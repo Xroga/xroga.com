@@ -9,14 +9,18 @@ const done = { ...newBuildSession('a', 'a calculator'), status: 'done' as const,
 
 test('every build ends with what was done, tested and not checked', () => {
   const text = buildSummary(done);
-  for (const part of [/Built 1 file/, /What was done\n- Digit buttons/, /Passed \| Opened the page \|/, /Not checked \| Sign-in \|/]) assert.match(text, part);
+  for (const part of [/Built index\.html/, /Passed \| Opened the page \|/, /Not checked \| Sign-in \|/]) assert.match(text, part);
   assert.doesNotMatch(text, /Run it/);
+  // The finished plan is already ticked in the card above, so it is not listed a second time.
+  assert.doesNotMatch(text, /What was done|Digit buttons/);
+  assert.match(buildSummary({ ...done, status: 'stopped' as typeof done.status, check: { failures: ['x'], checked: [], unchecked: [] } }), /Done so far/);
   assert.match(buildSummary({ ...done, report: 'You now have a calculator.' }), /^You now have a calculator\.\n\nMade with \[HTML\]\(https:\/\/html\.spec\.whatwg\.org\)\n\n### \{shield-check blue\} Checks\n\| Result \| What \|/);
   assert.match(buildSummary({ ...done, status: 'needs_reader', plan: [{ id: 'step-0', title: 'History', status: 'active' }] }), /Partly done[\s\S]*Not done yet\n- History/);
-  assert.match(buildSummary({ ...done, report: "I'll build the shell. Here are the complete files:" }), /^\*\*Built 1 file/);
-  assert.match(buildSummary({ ...done, report: 'Here are the complete files:' }), /^\*\*Built 1 file/);
+  assert.match(buildSummary({ ...done, report: "I'll build the shell. Here are the complete files:" }), /^\*\*Built index\.html/);
+  assert.match(buildSummary({ ...done, report: 'Here are the complete files:' }), /^\*\*Built index\.html/);
   const broken = buildSummary({ ...done, status: 'needs_reader', check: { failures: ['Uncaught TypeError: x is null'], checked: [], unchecked: [] } });
-  assert.match(broken, /Problem \| The app hit a coding error[\s\S]*fix the problems/);
+  assert.match(broken, /Problem \| The app hit a coding error/);
+  assert.doesNotMatch(broken, /fix the problems/);
   assert.equal(buildSummary(newBuildSession('b', 'x')), '');
 });
 
@@ -30,4 +34,18 @@ test('a Worker with plain SQL is named for what it is, never as Supabase', () =>
   const text = buildSummary(worker);
   assert.doesNotMatch(text, /Supabase/);
   for (const name of ['Cloudflare Workers', 'Hono', 'SQL', 'TypeScript']) assert.match(text, new RegExp(name));
+});
+
+test('a build that reaches for no outside service does not say that services were not checked', () => {
+  const session = { id: 'x', request: 'timer', status: 'done', files: { 'index.html': '<p>hi</p>' }, plan: [], repairs: 0, seen: [], check: { failures: [], checked: ['Opened the page'], unchecked: ['Outside services, sign-in and saved data on a server'] } } as unknown as Parameters<typeof buildSummary>[0];
+  assert.doesNotMatch(buildSummary(session), /Outside services/);
+  const withFetch = { ...session, files: { 'index.html': '<script>fetch("/api")</script>' } } as typeof session;
+  assert.match(buildSummary(withFetch), /Outside services/);
+});
+
+test('a page with nothing to press does not claim it tried 0 controls', async () => {
+  const { checkFromReport } = await import('./browserCheck');
+  const none = checkFromReport({ pressed: 0, failed: [], quiet: [], loadErrors: [], responded: false } as never);
+  assert.deepEqual(none.checked, ['Opened the page']);
+  assert.ok(checkFromReport({ pressed: 2, failed: [], quiet: [], loadErrors: [], responded: false } as never).checked.includes('Tried 2 controls'));
 });

@@ -58,6 +58,10 @@ import {
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { useWorkspaceAuthGate } from '@/components/workspace/WorkspaceAuthGate';
 
+/** Connected before, and that connection stopped working: the app itself has to be connected again. */
+const lapsedConnection = (one: XrogaConnectToolkit) =>
+  !one.connected && Boolean(one.connectedAccountId) && /^(EXPIRED|REVOKED|FAILED|INACTIVE)$/i.test(one.statusMessage ?? '');
+
 type NativeSnapshot = {
   state: ConnectionState;
   accountLabel?: string;
@@ -1196,6 +1200,7 @@ export function PluginMarketplace() {
           try {
             const connected = await xrogaConnect.toolkits(sessionResult.value.sessionId, {
               connectedOnly: true,
+              includeLapsed: true,
             });
             if (active) absorbConnections(connected.toolkits ?? []);
           } catch {
@@ -1219,7 +1224,7 @@ export function PluginMarketplace() {
   // An app connected from the Workspace chat, or in another tab, shows here on return without a reload.
   useEffect(() => {
     if (!sessionId) return;
-    const back = () => void xrogaConnect.toolkits(sessionId, { connectedOnly: true })
+    const back = () => void xrogaConnect.toolkits(sessionId, { connectedOnly: true, includeLapsed: true })
       .then((result) => absorbConnections(result.toolkits ?? []))
       .catch(() => undefined);
     window.addEventListener('focus', back);
@@ -1291,7 +1296,7 @@ export function PluginMarketplace() {
 
           if (sessionId) {
             void xrogaConnect
-              .toolkits(sessionId, { connectedOnly: true })
+              .toolkits(sessionId, { connectedOnly: true, includeLapsed: true })
               .then((result) => absorbConnections(result.toolkits ?? []))
               .catch(() => undefined);
           }
@@ -1448,6 +1453,7 @@ export function PluginMarketplace() {
 
     return pluginFromCatalog(item, {
       connected: Boolean(connection?.connected || overrideConnected),
+      ...(connection && !overrideConnected && lapsedConnection(connection) ? { connectionState: 'needs_attention' as const } : {}),
       accountLabel: connection?.connected ? connection.statusMessage : undefined,
       statusMessage: connection?.statusMessage,
     });
@@ -1474,7 +1480,7 @@ export function PluginMarketplace() {
     return Object.values(toolkitConnections)
       .filter(
         (item) =>
-          item.connected &&
+          (item.connected || lapsedConnection(item)) &&
           !existingToolkits.has(item.toolkit) &&
           !nativeIds.has(canonicalPluginId(item.toolkit)),
       )
@@ -1489,7 +1495,8 @@ export function PluginMarketplace() {
           category: inferCategory(item.name || generic.name, item.description),
           toolkit: item.toolkit,
           logo: item.logo,
-          connected: true,
+          connected: item.connected,
+          ...(lapsedConnection(item) ? { connectionState: 'needs_attention' as const } : {}),
           noAuth: item.noAuth,
           accountLabel: item.statusMessage,
           statusMessage: item.statusMessage,

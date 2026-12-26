@@ -1,4 +1,11 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { Agent } from 'undici';
+import { storableJson } from '../services/integrations/exactJson.js';
+
+// The database is an ocean away from the API, and Node drops an idle connection after 4 s, so a quiet
+// moment cost a fresh TCP and TLS handshake (measured: about 80 ms per call). Keep them open for a minute.
+// Undici 6 on purpose: it is the major Node 22 runs `fetch` with.
+const keptOpen = new Agent({ keepAliveTimeout: 60_000, keepAliveMaxTimeout: 600_000 });
 
 let supabaseAdmin: SupabaseClient | null = null;
 
@@ -18,7 +25,9 @@ function supabaseFetchFor(projectUrl:string):typeof fetch {
     catch{return denied();}
     const signal=init?.signal??(input instanceof Request?input.signal:undefined);
     signal?.throwIfAborted();
-    const response=await fetch(input,{...init,redirect:'manual',signal:AbortSignal.any([AbortSignal.timeout(30000),...(signal?[signal]:[])])});
+    const body=typeof init?.body==='string'&&target.pathname.startsWith('/rest/v1/')?{body:storableJson(init.body)}:{};
+    const response=await fetch(input,{...init,...body,redirect:'manual',signal:AbortSignal.any([AbortSignal.timeout(30000),...(signal?[signal]:[])]),
+      ...(base.protocol==='https:'?{dispatcher:keptOpen}:{})} as RequestInit);
     if(signal?.aborted){await response.body?.cancel().catch(()=>undefined);signal.throwIfAborted();}
     if(response.type==='opaqueredirect'||response.redirected||response.status>=300&&response.status<400){await response.body?.cancel().catch(()=>undefined);return denied();}
     return response;

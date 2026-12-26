@@ -2,9 +2,10 @@ import {requireTenantContext,requireResourceOwner,type TenantContext} from '../.
 import { createTenantContext } from '../../security/tenantContext.js';
 import { getSupabaseAdmin } from '../../config/supabase.js';
 import { isComposioConfigured, upsertComposioTriggerForUser,resolveComposioTriggerTarget,composioControlSource } from './composioClient.js';
+import { composioWebhookSecret } from './composioWebhookSecret.js';
 import {prepareComposioControl,requireComposioControl,type ComposioControlAdmission,type ComposioControlPending} from './composioControl.js';
 import { splitExplicitBusinessWorkflow, type BusinessWorkflowStep } from './businessWorkflow.js';
-import { createBusinessWorkflowRun } from './businessWorkflowRuns.js';
+import { MAX_HANDED_ON, createBusinessWorkflowRun } from './businessWorkflowRuns.js';
 
 export interface BusinessAutomationRule {
   id: string;
@@ -62,7 +63,7 @@ export async function createBusinessAutomationRule(userId: string, input: {
     intervalSeconds = input.schedule.intervalSeconds;
     if (!Number.isInteger(intervalSeconds) || intervalSeconds < 3_600 || intervalSeconds > 2_592_000) throw new Error('The interval must be between one hour and 30 days.');
   } else {
-    if (!process.env.COMPOSIO_WEBHOOK_SECRET?.trim()) throw new Error('Xroga Connect event delivery must be set up before event automations can be created.');
+    if (!await composioWebhookSecret({ register: true })) throw new Error('Xroga Connect event delivery must be set up before event automations can be created.');
     const target=await resolveComposioTriggerTarget(actor,input.schedule),parameters={resource:`${target.toolkit}:${target.triggerSlug}:${target.connectedAccountId}`,connection:composioControlSource(actor),account:target.connectedAccountId,input};
     if(!admission)return prepareComposioControl(actor,'CREATE_AUTOMATION_TRIGGER',parameters,`Register only ${target.triggerSlug} for ${target.toolkit} account ${target.connectedAccountId} and save this exact automation as a paused draft. Provider events use the existing signed project webhook. No workflow is enabled.`);
     const approval=requireComposioControl(admission,actor,'CREATE_AUTOMATION_TRIGGER',parameters);checkApproval=approval.check;
@@ -93,6 +94,7 @@ export async function listBusinessAutomationRules(userId: string): Promise<Busin
   const { data, error } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .select('*')
+    .eq('run_kind', 'workflow')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(100);
@@ -117,11 +119,12 @@ export async function setBusinessAutomationEnabled(userId: string, ruleId: strin
   const { data: existing, error: readError } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .select('*')
+    .eq('run_kind', 'workflow')
     .eq('id', ruleId)
     .eq('user_id', userId)
     .maybeSingle();
   if (readError || !validRule(existing)) throw new Error('Automation not found.');
-  if (enabled && existing.schedule_kind === 'trigger' && !process.env.COMPOSIO_WEBHOOK_SECRET?.trim()) throw new Error('Xroga Connect event delivery is not set up.');
+  if (enabled && existing.schedule_kind === 'trigger' && !await composioWebhookSecret({ register: true })) throw new Error('Xroga Connect event delivery is not set up.');
   const now = Date.now();
   const nextRunAt = enabled && existing.schedule_kind === 'interval'
     ? new Date(now + (existing.interval_seconds ?? 3_600) * 1_000).toISOString()
@@ -129,6 +132,7 @@ export async function setBusinessAutomationEnabled(userId: string, ruleId: strin
   const { data, error } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .update({ enabled, next_run_at: nextRunAt, updated_at: new Date(now).toISOString() })
+    .eq('run_kind', 'workflow')
     .eq('id', ruleId)
     .eq('user_id', userId)
     .select('*')
@@ -172,6 +176,7 @@ export async function processDueBusinessAutomations(): Promise<void> {
   const { data, error } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .select('*')
+    .eq('run_kind', 'workflow')
     .eq('enabled', true)
     .eq('schedule_kind', 'interval')
     .lte('next_run_at', now)
@@ -202,9 +207,16 @@ export async function handleBusinessAutomationTrigger(input: {
   triggerSlug: string;
   payload: unknown;
 }): Promise<void> {
+  const { wakeTasks } = await import('./taskTriggers.js');
+  if (await wakeTasks(input.userId, input.triggerId)) {
+    // Not waited for: the app only needs to know that its event arrived. The minute tick takes over whatever this misses.
+    void import('./scheduledPrompts.js').then((m) => m.processDueScheduledTasks())
+      .catch((error) => console.warn('[scheduledTasks] woken run failed:', error instanceof Error ? error.message : 'unknown'));
+  }
   const { data, error } = await getSupabaseAdmin()
     .from('business_automation_rules')
     .select('*')
+    .eq('run_kind', 'workflow')
     .eq('trigger_id', input.triggerId)
     .eq('user_id', input.userId)
     .eq('enabled', true)
@@ -212,7 +224,7 @@ export async function handleBusinessAutomationTrigger(input: {
   if (error) throw new Error('Triggered automation could not be loaded.');
   if (!validRule(data)) return;
   const eventData = JSON.stringify(input.payload ?? {});
-  if (eventData.length > 8_000) throw new Error('Trigger data is too large for a bounded workflow.');
+  if (eventData.length > MAX_HANDED_ON) throw new Error('Trigger data is too large for a bounded workflow.');
   await launchRule(data, `trigger:${input.eventKey}`, { toolkit: input.triggerSlug.split('_')[0]?.toLowerCase() ?? 'app', toolSlug: input.triggerSlug, data: eventData });
 }
 
@@ -221,7 +233,7 @@ export function startBusinessAutomationScheduler(): () => void {
   const timer = setInterval(() => {
     if (polling) return;
     polling = true;
-    void processDueBusinessAutomations()
+    void Promise.all([processDueBusinessAutomations(), import('./scheduledPrompts.js').then((m) => m.processDueScheduledTasks())])
       .catch((error) => console.warn('[businessAutomations] Scheduler cycle failed:', error instanceof Error ? error.message : 'unknown'))
       .finally(() => { polling = false; });
   }, 60_000);

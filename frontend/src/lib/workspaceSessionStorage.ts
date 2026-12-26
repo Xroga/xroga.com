@@ -1,4 +1,5 @@
 import type { WorkspaceSession } from '@/lib/workspacePersistence';
+import { putWhole } from '@/lib/storageSafe';
 
 const DB_NAME = 'xroga_workspace_v1';
 const STORE = 'sessions';
@@ -31,7 +32,7 @@ export async function saveWorkspaceToIndexedDB(session: WorkspaceSession): Promi
       const tx = db.transaction(STORE, 'readwrite');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'));
-      tx.objectStore(STORE).put(session, SESSION_KEY);
+      putWhole(tx.objectStore(STORE), session, SESSION_KEY, true);
     });
     db.close();
   } catch (err) {

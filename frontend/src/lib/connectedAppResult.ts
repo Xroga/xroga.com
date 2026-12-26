@@ -8,6 +8,10 @@ export function workspaceReviewId(href?: string): string | null {
   return href?.match(ACTION_REVIEW_PATH)?.[1] ?? null;
 }
 
+/** A card to connect an app or approve an action is written as a link. Only the usual renderer draws it: anywhere else it is a link nobody can approve with. */
+export const holdsAppCard = (text: string): boolean =>
+  [...text.matchAll(/\]\(\s*<?([^)\s>]+)/g)].some(([, href]) => Boolean(workspaceReviewId(href)) || /(?:^|\/)xroga\/tool-ui(?:[/?#]|$)/.test(href ?? ''));
+
 export function readableActionSpend(microUsd: string | null, currency: string | null): string | null {
   if (currency !== 'USD' || microUsd === null || !/^\d+$/.test(microUsd)) return null;
   const amount = Number(microUsd);

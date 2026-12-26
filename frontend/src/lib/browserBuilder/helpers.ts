@@ -5,8 +5,26 @@
  *  xroga-data  reads paged APIs and CSV, checks rows and merges updates (the ideas of Airbyte's loaders and dbt's tests)
  *  xroga-sql   analytical SQL over files and rows in the browser (DuckDB, MIT)
  *  xroga-rest  a ready API over named database tables (the idea of Hasura's instant APIs)
+ *  xroga-flow  work in steps that survives a restart, asks a person and never pays twice (flowHelper.ts)
+ *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
+ *  xroga-documents  joins, changes, fills, signs, blacks out and reads PDFs (paperHelper.ts, from papers/engine.js)
+ *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
+ *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
+ *  xroga-product  fair experiments, switches, error groups and survey scores
+ *  xroga-widget  the app's assistant on any listed website, by one script tag (widgetHelper.ts)
+ *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */
+import { SEARCH, SEARCH_NAMES } from './searchHelper';
+import { WIDGET, WIDGET_NAMES } from './widgetHelper';
+import { FLOW, FLOW_NAMES } from './flowHelper';
+import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
+import { MEDIA, MEDIA_NAMES } from './mediaHelper';
+import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
+import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
+import { XROGA_3D, XROGA_MOTION } from './helpers3d';
+import { XROGA_AI } from './helpersAi';
+import { XROGA_PRODUCT } from './helpersProduct';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -238,7 +256,11 @@ function openSql() {
       var table;
       if (values && values.length) { var statement = await link.prepare(text); table = await statement.query.apply(statement, values); await statement.close(); }
       else table = await link.query(text);
-      return table.toArray().map(function (row) { return Object.fromEntries(Object.entries(row.toJSON()).map(function (e) { return [e[0], plain(e[1])]; })); });
+      var found = table.toArray().map(function (row) { return Object.fromEntries(Object.entries(row.toJSON()).map(function (e) { return [e[0], plain(e[1])]; })); });
+      // The answer is the list of rows. It also answers to .rows and .columns, which pages written for other database tools often read.
+      Object.defineProperty(found, 'rows', { value: found });
+      Object.defineProperty(found, 'columns', { value: table.schema.fields.map(function (field) { return field.name; }) });
+      return found;
     };
     var load = async function (name, text, kind) {
       if (!/^\\w+$/.test(name)) throw new Error('A table name is letters, digits and underscores');
@@ -460,6 +482,26 @@ function graphqlApi(express, db, tables, options) {
       return row;
     };
   });
+  // Fields served by another GraphQL service (a remote schema): remote: { forecast: { url: 'https://...', args: { city: 'String!' }, fields: 'temp humidity', headers: { authorization: 'Bearer ...' } } }
+  Object.keys((options && options.remote) || {}).forEach(function (name) {
+    var spec = options.remote[name], args = spec.args || {}, field = spec.field || name, names = Object.keys(args);
+    if (!/^\\w+$/.test(name) || !/^\\w+$/.test(field)) throw new Error('Not a field name: ' + name);
+    if (!/^https:\\/\\//.test(String(spec.url))) throw new Error('A remote schema address starts with https://');
+    if (!/^[\\w\\s,{}]*$/.test(spec.fields || '')) throw new Error('The fields to read from ' + name + ' are names, spaces and braces only');
+    names.forEach(function (a) { if (!/^\\w+$/.test(a) || !/^\\w+!?$/.test(args[a])) throw new Error('Not a name or type: ' + a); });
+    queries.push(name + (names.length ? '(' + names.map(function (a) { return a + ': ' + args[a]; }).join(', ') + ')' : '') + ': Value');
+    root[name] = async function (given, req) {
+      if (scope) { var own = await scope(req); if (!own || Object.values(own).some(function (v) { return v === undefined || v === null; })) throw new Error('Sign in first'); }
+      var headers = Object.assign({ 'content-type': 'application/json' }, typeof spec.headers === 'function' ? await spec.headers(req) : (spec.headers || {}));
+      var text = 'query' + (names.length ? '(' + names.map(function (a) { return '$' + a + ': ' + args[a]; }).join(', ') + ')' : '') + ' { ' + field + (names.length ? '(' + names.map(function (a) { return a + ': $' + a; }).join(', ') + ')' : '') + (spec.fields ? ' { ' + spec.fields + ' }' : '') + ' }';
+      var variables = {}; names.forEach(function (a) { variables[a] = given[a]; });
+      var got = await fetch(spec.url, { method: 'POST', headers: headers, body: JSON.stringify({ query: text, variables: variables }) });
+      if (!got.ok) throw new Error('The remote schema answered ' + got.status);
+      var out = await got.json();
+      if (out.errors && out.errors.length) throw new Error(String(out.errors[0].message));
+      return out.data ? out.data[field] : null;
+    };
+  });
   var schema = buildSchema(['scalar Value'].concat(types, ['type Query { ' + queries.join(' ') + ' }', 'type Mutation { ' + changes.join(' ') + ' }']).join(' '));
   var api = express.Router(); api.use(express.json());
   api.post('/', function (req, res) {
@@ -617,14 +659,385 @@ async function readMetric(db, fs, name, by) {
 }
 `;
 
+const STORE = `
+/**
+ * A live dependency store for data screens. Every input (a filter, the selected row, the page, the signed-in person) is
+ * a named value; every query names the values it reads. Setting a value reruns, in dependency order, only the queries
+ * that read it and the ones that read their results; a slower older reply never overwrites a newer one.
+ *   const s = createStore({ page: 1 });
+ *   s.query('rows', ['filter', 'page'], (filter, page) => fetch('/api/items?q=' + filter + '&page=' + page).then(r => r.json()));
+ *   s.query('total', ['rows'], rows => rows.reduce((t, r) => t + r.price, 0));
+ *   s.watch('rows', (rows, state) => render(rows, state.loading, state.error));
+ *   s.set('filter', 'tea');
+ * A query waits until every value it reads exists. On failure the last good value stays and state.error says why.
+ * graph() lists which query reads which value. A query that would read itself, directly or through others, is refused.
+ */
+function createStore(initial) {
+  var values = Object.assign({}, initial || {}), readers = {}, runs = {}, watchers = {}, status = {};
+  function tell(name) { (watchers[name] || []).slice().forEach(function (fn) { fn(values[name], status[name] || {}); }); }
+  function set(name, value) {
+    if (Object.is(values[name], value)) return;
+    values[name] = value;
+    tell(name);
+    (readers[name] || []).forEach(function (reader) { refresh(reader); });
+  }
+  function readsItself(name, reads) {
+    var seen = {}, stack = reads.slice();
+    while (stack.length) {
+      var next = stack.pop();
+      if (next === name) return true;
+      if (seen[next]) continue;
+      seen[next] = true;
+      if (runs[next]) stack.push.apply(stack, runs[next].reads);
+    }
+    return false;
+  }
+  async function refresh(name) {
+    var q = runs[name];
+    if (!q) return;
+    if (q.reads.some(function (r) { return values[r] === undefined; })) return;
+    var n = ++q.n;
+    status[name] = { loading: true, error: (status[name] || {}).error };
+    tell(name);
+    try {
+      var result = await q.run.apply(null, q.reads.map(function (r) { return values[r]; }));
+      if (n !== q.n) return;
+      status[name] = { loading: false };
+      if (Object.is(values[name], result)) tell(name); else set(name, result);
+    } catch (error) {
+      if (n !== q.n) return;
+      status[name] = { loading: false, error: error };
+      tell(name);
+    }
+  }
+  function query(name, reads, run) {
+    if (readsItself(name, reads)) throw new Error('The query ' + name + ' would read its own result');
+    reads.forEach(function (r) { (readers[r] = readers[r] || []).push(name); });
+    runs[name] = { reads: reads.slice(), run: run, n: 0 };
+    return refresh(name);
+  }
+  function watch(name, fn) {
+    (watchers[name] = watchers[name] || []).push(fn);
+    if (values[name] !== undefined || status[name]) fn(values[name], status[name] || {});
+    return function () { watchers[name] = (watchers[name] || []).filter(function (f) { return f !== fn; }); };
+  }
+  function get(name) { return values[name]; }
+  function stateOf(name) { return status[name] || {}; }
+  function graph() { var out = {}; Object.keys(runs).forEach(function (k) { out[k] = runs[k].reads.slice(); }); return out; }
+  return { set: set, get: get, state: stateOf, query: query, watch: watch, refresh: refresh, graph: graph };
+}
+`;
+
+const APPROVALS = `
+/**
+ * Sign-off for a record (a leave request, an order, an expense). State lives on the request, never on the record it is about.
+ *   draft -submit-> running; running -approve-> approved, -reject-> rejected, -return-> returned, -withdraw-> withdrawn;
+ *   returned -resubmit-> running, -cancel-> withdrawn; running or returned -terminate-> terminated.
+ *   approved, rejected, withdrawn and terminated are final.
+ * await approvalMove(request, 'approve', { by: userId, note, allowed }) returns { request, entry } or throws with a reason.
+ * allowed(move, request, by) is required and is your own permission check (it may be async and must return true) (only the approver approves, only the sender withdraws);
+ * run this on the server, never trust the page for it. Store entry as one history row: who, when, from, to, note.
+ */
+var APPROVAL_MOVES = {
+  submit: [['draft'], 'running'], withdraw: [['running'], 'withdrawn'], cancel: [['returned'], 'withdrawn'],
+  resubmit: [['returned'], 'running'], approve: [['running'], 'approved'], reject: [['running'], 'rejected'],
+  return: [['running'], 'returned'], terminate: [['running', 'returned'], 'terminated'],
+};
+var APPROVAL_FINAL = ['approved', 'rejected', 'withdrawn', 'terminated'];
+async function approvalMove(request, move, opts) {
+  opts = opts || {};
+  var rule = APPROVAL_MOVES[move];
+  if (!rule) throw new Error('Unknown move ' + move);
+  var from = request.status || 'draft';
+  if (APPROVAL_FINAL.indexOf(from) >= 0) throw new Error('This request is already ' + from);
+  if (rule[0].indexOf(from) < 0) throw new Error('A request that is ' + from + ' cannot be moved by ' + move);
+  if (typeof opts.allowed !== 'function') throw new Error('approvalMove needs an allowed(move, request, by) check');
+  if ((await opts.allowed(move, request, opts.by)) !== true) throw new Error('Not allowed to ' + move + ' this request');
+  var at = new Date().toISOString();
+  var entry = { requestId: request.id, move: move, from: from, to: rule[1], by: opts.by == null ? null : opts.by, note: opts.note || '', at: at };
+  return { request: Object.assign({}, request, { status: rule[1], statusChangedAt: at }), entry: entry };
+}
+function approvalMovesFrom(status) {
+  return Object.keys(APPROVAL_MOVES).filter(function (m) { return APPROVAL_MOVES[m][0].indexOf(status || 'draft') >= 0; });
+}
+
+/**
+ * A step that waits for a person. decide(data) shows the data and resolves { approved: true|false, data?: changed };
+ * the work continues down the approved or rejected path with the data the reviewer left.
+ *   const { path, data } = await reviewStep(order, showReviewDialog); if (path === 'approved') ship(data); else notify(data);
+ */
+async function reviewStep(data, decide) {
+  var answer = (await decide(data)) || {};
+  return { path: answer.approved ? 'approved' : 'rejected', data: answer.data === undefined ? data : answer.data };
+}
+
+/**
+ * Before a scheduled job runs, check what it needs. needs maps a name to a check that returns true when it is usable
+ * (a key exists and works, an input is set). told is what the owner was already told (keep it saved between runs).
+ *   const verdict = await beforeScheduledRun({ apiKey: () => !!process.env.SHOP_KEY, sheet: () => sheetExists(id) }, told);
+ *   if (!verdict.run) { log(verdict.problem); if (verdict.tellOwner) { email(owner, verdict.problem); told.push(verdict.fingerprint); } return; }
+ * The owner hears once for each different problem; a different problem is a different set of failing names.
+ */
+async function beforeScheduledRun(needs, told) {
+  var failing = [];
+  for (var name of Object.keys(needs).sort()) {
+    var ok = false;
+    try { ok = !!(await needs[name]()); } catch (e) { ok = false; }
+    if (!ok) failing.push(name);
+  }
+  if (!failing.length) return { run: true };
+  var fingerprint = 'skip:' + failing.join(',');
+  var already = Array.isArray(told) ? told.indexOf(fingerprint) >= 0 : !!(told && told[fingerprint]);
+  return { run: false, failing: failing, fingerprint: fingerprint, tellOwner: !already,
+    problem: 'Skipped: ' + failing.join(', ') + (failing.length > 1 ? ' are' : ' is') + ' missing or not working' };
+}
+
+/** matches(field, 'greater', 5): equal, not_equal, less, greater, contains, empty, not_empty; numbers and dates compare as such. */
+function matches(field, condition, value) {
+  var a = field, b = value;
+  var num = function (v) { return typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v))); };
+  if (num(a) && num(b)) { a = Number(a); b = Number(b); }
+  else if (typeof a === 'string' && typeof b === 'string' && !isNaN(Date.parse(a)) && !isNaN(Date.parse(b)) && /\\d{4}-\\d{2}/.test(a + b)) { a = Date.parse(a); b = Date.parse(b); }
+  switch (condition) {
+    case 'equal': return a === b;
+    case 'not_equal': return a !== b;
+    case 'less': return a < b;
+    case 'greater': return a > b;
+    case 'contains': return Array.isArray(field) ? field.indexOf(value) >= 0 : String(field == null ? '' : field).toLowerCase().indexOf(String(value).toLowerCase()) >= 0;
+    case 'empty': return field == null || field === '' || (Array.isArray(field) && !field.length);
+    case 'not_empty': return !(field == null || field === '' || (Array.isArray(field) && !field.length));
+    default: throw new Error('Unknown condition ' + condition);
+  }
+}
+`;
+
+const SAFE = `
+/**
+ * Server calls to an address a person typed or saved. safeFetch resolves the name, refuses private, loopback,
+ * link-local and other internal addresses, and then connects to exactly the address it checked (the name is not looked
+ * up a second time, so it cannot be switched to an internal one in between). Every redirect is checked the same way,
+ * the call has a time limit and the reply a size limit. Certificates are still checked against the name.
+ *   const reply = await safeFetch(userUrl, { headers: { authorization: 'Bearer ' + key } }, { timeoutMs: 15000 });
+ *   reply.status, reply.headers, reply.text, reply.json(); if (needsReconnect(reply)) ask the person to connect again.
+ */
+function privateAddress(ip) {
+  var v = String(ip).toLowerCase().replace(/^\\[|\\]$/g, '').split('%')[0];
+  var mapped = /^::ffff:(\\d+\\.\\d+\\.\\d+\\.\\d+)$/.exec(v);
+  if (mapped) v = mapped[1];
+  var hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v);
+  if (hex) { var h = parseInt(hex[1], 16), l = parseInt(hex[2], 16); v = [h >> 8, h & 255, l >> 8, l & 255].join('.'); }
+  var four = /^(\\d+)\\.(\\d+)\\.(\\d+)\\.(\\d+)$/.exec(v);
+  if (four) {
+    var a = +four[1], b = +four[2];
+    if ([a, b, +four[3], +four[4]].some(function (n) { return n > 255; })) return true;
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0 && +four[3] === 0) ||
+      (a === 198 && (b === 18 || b === 19)) || a >= 224;
+  }
+  // IPv6: only global unicast (2000::/3) is public; 6to4, Teredo and documentation ranges embed or stand for other addresses.
+  if (v.indexOf(':') < 0 || v.indexOf('::') === 0) return true;
+  var groups = v.split(':'), first = parseInt(groups[0], 16), second = parseInt(groups[1] || '0', 16);
+  if (!(first >= 0x2000 && first <= 0x3fff)) return true;
+  return first === 0x2002 || (first === 0x2001 && (second === 0 || second === 0xdb8));
+}
+async function checkAddress(address) {
+  return (await publicTarget(address)).url;
+}
+async function publicTarget(address) {
+  var url = new URL(address);
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Only web addresses are allowed: ' + url.protocol);
+  if (url.username || url.password) throw new Error('Addresses with a user part are refused');
+  var dns = await import('node:dns');
+  var host = url.hostname.replace(/^\\[|\\]$/g, '');
+  var found = await dns.promises.lookup(host, { all: true });
+  if (!found.length || found.some(function (f) { return privateAddress(f.address); })) throw new Error('Refused: ' + host + ' is not a public address');
+  return { url: url, address: found[0].address, family: found[0].family };
+}
+async function pinnedRequest(target, init, timeoutMs, limit) {
+  var http = await import(target.url.protocol === 'https:' ? 'node:https' : 'node:http');
+  var headers = {};
+  new Headers(init.headers || {}).forEach(function (value, key) { headers[key] = value; });
+  return new Promise(function (resolve, reject) {
+    var request = http.request(target.url, {
+      method: init.method || 'GET', headers: headers,
+      // The connection goes to the address that was checked, never to a fresh answer for the name.
+      lookup: function (_host, options, done) {
+        if (options && options.all) done(null, [{ address: target.address, family: target.family }]);
+        else done(null, target.address, target.family);
+      },
+    }, function (response) {
+      var chunks = [], size = 0;
+      var declared = Number(response.headers['content-length']);
+      if (declared > limit) { request.destroy(new Error('The reply is larger than ' + limit + ' bytes')); return; }
+      response.on('data', function (chunk) {
+        size += chunk.length;
+        if (size > limit) { request.destroy(new Error('The reply is larger than ' + limit + ' bytes')); return; }
+        chunks.push(chunk);
+      });
+      response.on('end', function () { clearTimeout(timer); resolve({ status: response.statusCode, headers: response.headers, bytes: concatBytes(chunks, size) }); });
+      response.on('error', function (error) { clearTimeout(timer); reject(error); });
+    });
+    var timer = setTimeout(function () { request.destroy(new Error('The call took longer than ' + timeoutMs + ' ms')); }, timeoutMs);
+    request.on('error', function (error) { clearTimeout(timer); reject(error); });
+    if (init.body != null) request.write(typeof init.body === 'string' || init.body instanceof Uint8Array ? init.body : JSON.stringify(init.body));
+    request.end();
+  });
+}
+async function safeFetch(address, init, opts) {
+  init = Object.assign({}, init || {});
+  opts = opts || {};
+  var limit = opts.maxBytes || 5 * 1024 * 1024, hops = opts.maxRedirects == null ? 5 : opts.maxRedirects;
+  var current = String(address);
+  for (var hop = 0; ; hop++) {
+    var target = await publicTarget(current);
+    var res = await pinnedRequest(target, init, opts.timeoutMs || 15000, limit);
+    var to = res.headers.location;
+    if (res.status >= 300 && res.status < 400 && to) {
+      if (hop >= hops) throw new Error('Too many redirects');
+      var next = new URL(to, current);
+      if (next.origin !== new URL(current).origin) {
+        // Sign-in values are never carried to another site, and neither is a body.
+        var kept = new Headers(init.headers);
+        Array.from(kept.keys()).forEach(function (k) { if (SECRET_NAME.test(k)) kept.delete(k); });
+        init.headers = kept;
+        if (res.status === 307 || res.status === 308) delete init.body;
+      }
+      current = next.toString();
+      if (res.status === 303 || ((res.status === 301 || res.status === 302) && init.method && init.method !== 'GET')) { init.method = 'GET'; delete init.body; }
+      continue;
+    }
+    var text = new TextDecoder().decode(res.bytes);
+    return { status: res.status, ok: res.status >= 200 && res.status < 300, url: current, headers: redact(res.headers), text: text, json: function () { return JSON.parse(text); } };
+  }
+}
+function concatBytes(chunks, size) { var out = new Uint8Array(size), at = 0; chunks.forEach(function (c) { out.set(c, at); at += c.length; }); return out; }
+var SECRET_NAME = /authorization|cookie|token|secret|password|passwd|api[-_]?key|oauth|session|signature|private[-_]?key/i;
+/** A copy of headers with sign-in values hidden, for logs and for showing a request or reply to a person. */
+function redact(headers) {
+  var out = {};
+  Object.keys(headers || {}).forEach(function (k) { out[k] = SECRET_NAME.test(k) ? '[hidden]' : headers[k]; });
+  return out;
+}
+/** A deep copy with every value under a secret-looking name hidden, for test results and logs shown to people. */
+function stripSecrets(value) {
+  if (Array.isArray(value)) return value.map(stripSecrets);
+  if (value && typeof value === 'object') {
+    var out = {};
+    Object.keys(value).forEach(function (k) { out[k] = SECRET_NAME.test(k) ? '[hidden]' : stripSecrets(value[k]); });
+    return out;
+  }
+  return value;
+}
+/** True when a connected account answered that its sign-in is no longer valid: ask the person to connect it again. */
+function needsReconnect(reply) {
+  if (!reply) return false;
+  if (reply.status === 401) return true;
+  return reply.status === 400 && /invalid_grant|token (has )?expired|expired token/i.test(reply.text || '');
+}
+`;
+
+const FILES = `
+/**
+ * A shared list kept as files that several people change at once: each item in its own file (dir/<id>.json) and the
+ * order in dir/order.json, so two people adding items at the same time never write the same file and merge cleanly.
+ *   const list = sharedList(fs, 'notes'); list.add({ text: 'Call Sam' }); list.move([idB, idA]); list.update(id, { done: true }); list.all();
+ * fs is require('fs') or anything with readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync and unlinkSync.
+ */
+function sharedList(fs, dir) {
+  var orderFile = dir + '/order.json';
+  function ensure() { if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true }); }
+  function read(path) { return JSON.parse(String(fs.readFileSync(path, 'utf8'))); }
+  function order() { return fs.existsSync(orderFile) ? read(orderFile) : []; }
+  function fileOf(id) {
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id) || id === 'order') throw new Error('Not a valid item id: ' + id);
+    return dir + '/' + id + '.json';
+  }
+  function newId() { return (globalThis.crypto && globalThis.crypto.randomUUID) ? globalThis.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
+  function add(item) {
+    ensure();
+    var id = item.id || newId();
+    var path = fileOf(id);
+    if (fs.existsSync(path)) throw new Error('An item with id ' + id + ' already exists');
+    var stored = Object.assign({}, item, { id: id, createdAt: item.createdAt || new Date().toISOString() });
+    fs.writeFileSync(path, JSON.stringify(stored, null, 2) + '\\n');
+    return stored;
+  }
+  function update(id, changes) {
+    var path = fileOf(id);
+    var next = Object.assign(read(path), changes, { id: id });
+    fs.writeFileSync(path, JSON.stringify(next, null, 2) + '\\n');
+    return next;
+  }
+  function remove(id) { var path = fileOf(id); if (fs.existsSync(path)) fs.unlinkSync(path); }
+  function move(ids) { ids.forEach(fileOf); ensure(); fs.writeFileSync(orderFile, JSON.stringify(ids, null, 2) + '\\n'); }
+  function all() {
+    if (!fs.existsSync(dir)) return [];
+    var items = fs.readdirSync(dir).filter(function (f) { return /\\.json$/.test(f) && f !== 'order.json'; }).map(function (f) { return read(dir + '/' + f); });
+    var rank = {};
+    order().forEach(function (id, i) { rank[id] = i; });
+    return items.sort(function (a, b) {
+      var ra = rank[a.id] === undefined ? Infinity : rank[a.id], rb = rank[b.id] === undefined ? Infinity : rank[b.id];
+      return ra !== rb ? ra - rb : String(a.createdAt).localeCompare(String(b.createdAt));
+    });
+  }
+  return { add: add, update: update, remove: remove, move: move, all: all };
+}
+
+/**
+ * The manifest of an app other people install. checkManifest(m) returns { ok, problems, manifest } with the version
+ * made x.y.z, folders read only unless writing is asked for, and each setting default kept as text, used only when saved.
+ *   { id, name, version, port, description?, dependencies?: [appId], permissions?: [name],
+ *     folders?: [{ path, readOnly? }], settings?: [{ name, default?, secret? }] }
+ */
+function checkManifest(m) {
+  var problems = [], out = Object.assign({}, m || {});
+  if (!out.id || !/^[a-z0-9][a-z0-9-]*$/.test(out.id)) problems.push('id must be lower-case letters, digits and dashes');
+  if (!out.name) problems.push('name is missing');
+  var parts = String(out.version == null ? '' : out.version).match(/\\d+/g);
+  if (!parts) problems.push('version is missing'); else out.version = [parts[0], parts[1] || '0', parts[2] || '0'].join('.');
+  if (!Number.isInteger(Number(out.port)) || Number(out.port) < 1 || Number(out.port) > 65535) problems.push('port must be a whole number from 1 to 65535'); else out.port = Number(out.port);
+  ['dependencies', 'permissions'].forEach(function (k) { if (out[k] != null && !Array.isArray(out[k])) problems.push(k + ' must be a list'); out[k] = out[k] || []; });
+  out.folders = (out.folders || []).map(function (f) {
+    // Only relative paths made of plain parts; the installer must still resolve the real path and confirm it is inside the app.
+    var p = f && f.path;
+    if (typeof p !== 'string' || !p || /^[\\\\/]/.test(p) || /^[A-Za-z]:/.test(p) || p.indexOf('\\0') >= 0 || p.split(/[\\\\/]/).some(function (part) { return part === '..'; })) problems.push('each folder needs a relative path inside the app, without ..');
+    return { path: f && f.path, readOnly: !(f && f.readOnly === false) };
+  });
+  out.settings = (out.settings || []).map(function (s) {
+    if (!s || !s.name) problems.push('each setting needs a name');
+    return { name: s && s.name, default: s && s.default != null ? String(s.default) : undefined, secret: !!(s && s.secret) };
+  });
+  return { ok: !problems.length, problems: problems, manifest: out };
+}
+`;
+
 export const HELPERS: Readonly<Record<string, { body: string; names: readonly string[]; global: string; needs?: Record<string, readonly [string, string]> }>> = {
   'xroga-data': { body: DATA, names: ['fetchAll', 'parseCsv', 'checkRows', 'mergeByKey', 'syncRows', 'parseJsonl', 'readRecords', 'fetchChildren', 'funnel', 'retention', 'correlation', 'quantiles', 'sampleSeries', 'freshness'], global: 'xrogaData' },
   'xroga-sql': { body: SQL, names: ['openSql'], global: 'xrogaSql' },
   'xroga-rest': { body: CORE + REST, names: ['restApi'], global: 'xrogaRest' },
   'xroga-graphql': { body: CORE + GRAPHQL, names: ['graphqlApi'], global: 'xrogaGraphql', needs: { graphql: ['{ buildSchema, graphql }', '^16'] } },
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
+  'xroga-3d': XROGA_3D,
+  'xroga-motion': XROGA_MOTION,
+  'xroga-product': XROGA_PRODUCT,
+  'xroga-ai': XROGA_AI,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
+  'xroga-store': { body: STORE, names: ['createStore'], global: 'xrogaStore' },
+  'xroga-safe': { body: SAFE, names: ['safeFetch', 'checkAddress', 'privateAddress', 'redact', 'stripSecrets', 'needsReconnect'], global: 'xrogaSafe' },
+  'xroga-files': { body: FILES, names: ['sharedList', 'checkManifest'], global: 'xrogaFiles' },
+  'xroga-flow': { body: APPROVALS + FLOW + FLOW_PLANS, names: ['approvalMove', 'approvalMovesFrom', 'reviewStep', 'beforeScheduledRun', 'matches', ...FLOW_NAMES, ...FLOW_PLAN_NAMES], global: 'xrogaFlow' },
+  'xroga-documents': { body: PAPERS, names: PAPER_NAMES, global: 'xrogaDocuments', needs: PAPER_NEEDS },
+  'xroga-shop': { body: SHOP, names: SHOP_NAMES, global: 'xrogaShop' },
+  'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
+  'xroga-widget': { body: WIDGET, names: WIDGET_NAMES, global: 'xrogaWidget' },
+  'xroga-search': { body: SEARCH, names: SEARCH_NAMES, global: 'xrogaSearch' },
+  'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
 };
+
+/** Every library by name, longest first, so a new one is found without being listed a second time. */
+const NAMED = Object.keys(HELPERS).sort((a, b) => b.length - a.length).join('|');
+const LOADED = new RegExp(`<script\\b[^>]*\\ssrc\\s*=\\s*["']([^"']*?(${NAMED})\\.js)["']`, 'gi');
+const IMPORTED = new RegExp(`(?:\\bfrom\\s+|\\bimport\\s*\\(\\s*|\\brequire\\(\\s*)["']((?:\\.{1,2}/|@/)[^"']*?(${NAMED}))(?:\\.js)?["']`, 'g');
 
 /** The manifest with what a helper imports, so the downloaded app installs it. */
 function withDependencies(text: string, needs: Record<string, readonly [string, string]>): string {
@@ -642,20 +1055,21 @@ export function withHelpers(files: BuildFiles): BuildFiles {
   let out = files;
   for (const [from, body] of Object.entries(files)) {
     if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from)) continue;
-    const page = /\.html?$/i.test(from);
-    const asked = page ? body.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']*?(xroga-(?:data|sql|rest|graphql|keys|models))\.js)["']/gi)
-      : body.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\(\s*)["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-(?:data|sql|rest|graphql|keys|models)))(?:\.js)?["']/g);
+    const html = /\.html?$/i.test(from);
+    // A page can load a library with src, or import it in a module script written into the page.
+    const asked = [...(html ? body.matchAll(LOADED) : []), ...body.matchAll(IMPORTED)];
     for (const match of asked) {
+      const page = html && match[0].startsWith('<');
       const spec = match[1]!, helper = HELPERS[match[2]!.toLowerCase()]!;
       const parts = spec.startsWith('@/') ? ['src'] : spec.startsWith('/') ? [] : from.split('/').slice(0, -1);
       for (const step of spec.replace(/^@\/|^\//, '').split('/')) { if (step === '..') parts.pop(); else if (step !== '.') parts.push(step); }
       const path = parts.join('/').replace(/\.js$/, '') + '.js';
       if (out[path] !== undefined) continue;
-      if (page && helper.needs) continue;
+      if (html && helper.needs) continue;
       const names = helper.names.join(', ');
-      const commonJs = !page && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
+      const commonJs = !html && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
       const tail = page ? `window.${helper.global} = { ${names} };\n` : commonJs ? `module.exports = { ${names} };\n` : `export { ${names} };\n`;
-      const uses = Object.entries(helper.needs ?? {}).map(([name, [wanted]]) => (commonJs ? `const ${wanted} = require('${name}');\n` : `import ${wanted} from '${name}';\n`)).join('');
+      const uses = Object.entries(helper.needs ?? {}).map(([name, [wanted]]) => (commonJs ? `const ${wanted.replace('* as ', '')} = require('${name}');\n` : `import ${wanted} from '${name}';\n`)).join('');
       out = { ...out, [path]: HEADER + uses + helper.body + tail };
       if (helper.needs && out['package.json'] !== undefined) out = { ...out, 'package.json': withDependencies(out['package.json'], helper.needs) };
     }

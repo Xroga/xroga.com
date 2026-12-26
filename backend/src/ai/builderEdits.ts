@@ -46,6 +46,26 @@ function closest(lines: string[], wanted: string[]): string {
   return at < 0 ? '' : lines.slice(at, at + Math.min(wanted.length, 8)).join('\n').slice(0, 500);
 }
 
+/** A line of three dots stands for lines left as they are (Aider's edit blocks). */
+const GAP = /^[ \t]*(?:\.\.\.|…)[ \t]*$/m;
+
+/** Each stretch between the dots is its own edit. Undefined when the two sides do not skip the same way. */
+function aroundGaps(content: string, edit: Edit): { content: string } | { problem: string } | undefined {
+  const search = edit.search.split(GAP), replace = edit.replace.split(GAP);
+  if (search.length < 2 || search.length !== replace.length) return;
+  const piece = (text: string) => text.replace(/^\n/, '').replace(/\n$/, '');
+  let done = content;
+  for (let at = 0; at < search.length; at++) {
+    const part = { search: piece(search[at]!), replace: piece(replace[at]!) };
+    if (!part.search.trim()) { if (part.replace.trim()) return; continue; }
+    if (part.search === part.replace) continue;
+    const result = applyEdit(done, part);
+    if ('problem' in result) return result;
+    done = result.content;
+  }
+  return { content: done };
+}
+
 export function applyEdit(content: string, edit: Edit): { content: string } | { problem: string } {
   // A file with Windows line endings keeps them (Pi's edit tool): it is matched without them and put back after.
   if (content.includes('\r\n')) {
@@ -69,6 +89,12 @@ export function applyEdit(content: string, edit: Edit): { content: string } | { 
   if (!found.length && wanted.length > 2 && !wanted[0]!.trim()) {
     const replace = edit.replace.split('\n');
     return applyEdit(content, { search: wanted.slice(1).join('\n'), replace: (replace[0]!.trim() ? replace : replace.slice(1)).join('\n') });
+  }
+  if (!found.length) {
+    const skipped = aroundGaps(content, edit);
+    if (skipped) return skipped;
+    // The file already reads as asked, as after a reply that was sent twice (OpenCode's edit tool): nothing to redo.
+    if (edit.replace.trim().length >= 40 && places(lines, replacement, (line, want) => plain(line) === plain(want)).length === 1) return { content };
   }
   if (found.length > 1) return { problem: `the SEARCH lines appear ${found.length} times; include more lines around them` };
   if (!found.length) {

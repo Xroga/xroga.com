@@ -1,0 +1,198 @@
+{
+  "version": "1.0",
+  "missionId": "COMPUTER-AGENT-UNBLOCK-20261222",
+  "baseSha": "e02cbae6f334bd79dd08b6834d0237b7348f9c6b",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Computer Agent: no counter of repeated steps ends a task any more (the model is told ever more firmly and finishes, or Stop, or the balance ends it); a task resumed after a closed page, a reload or a lost connection keeps one run id, answers an already finished builder, app or browser job from its receipt instead of doing it again, and is told how to find the commands still running on the computer; long histories keep a ledger of the steps left out of the model's context; the install, Blender, video and image playbooks install a missing tool and carry on and never stop after two attempts. The helpers tell what is free at the moment and which server already runs for a project, a long job steps behind the person, and commands side by side follow the free memory.",
+  "changedFiles": [
+    "backend/src/ai/computerHistory.test.ts",
+    "backend/src/ai/computerHistory.ts",
+    "backend/src/ai/computerSkills.ts",
+    "backend/src/ai/computerStep.test.ts",
+    "backend/src/ai/computerStep.ts",
+    "backend/src/ai/openaiCompat.egress.test.ts",
+    "backend/src/ai/openaiCompat.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/zurelayRepeatUsage.test.ts",
+    "backend/src/ai/zurelayWire.ts",
+    "backend/src/routes/computer.ts",
+    "backend/src/routes/computerDevices.ts",
+    "backend/src/workers/stallRace.test.ts",
+    "backend/src/workers/stallRace.ts",
+    "docs/xroga/donor-study/COMPUTER-AGENT-PROOF-20261222.md",
+    "docs/xroga/donor-study/COMPUTER-AGENT-REPOS-20261223.md",
+    "docs/xroga/missions/batch-1-phase-4-google-integration.json",
+    "docs/xroga/missions/computer-agent-unblock-20261222.json",
+    "docs/xroga/missions/workspace-native-openui-20261109.json",
+    "frontend/public/connect/localsend.ps1",
+    "frontend/public/connect/unix.py",
+    "frontend/public/connect/windows.ps1",
+    "frontend/src/app/(workspace)/workspace/page.tsx",
+    "frontend/src/components/icons/animated/animatedIcons.test.ts",
+    "frontend/src/components/response-experience-v2/ResponseExperienceGate.tsx",
+    "frontend/src/components/settings/ComputerActivityCard.tsx",
+    "frontend/src/components/settings/DataAiSettingsPanel.tsx",
+    "frontend/src/components/settings/PrivacySettingsPanel.tsx",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
+    "frontend/src/components/terminal/WorkingElsewhere.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/chatRunControl.ts",
+    "frontend/src/lib/computer/agent.test.ts",
+    "frontend/src/lib/computer/agent.ts",
+    "frontend/src/lib/computer/attached.test.ts",
+    "frontend/src/lib/computer/attached.ts",
+    "frontend/src/lib/computer/buildWorker.ts",
+    "frontend/src/lib/computer/chatNote.test.ts",
+    "frontend/src/lib/computer/chatNote.ts",
+    "frontend/src/lib/computer/checkpoint.test.ts",
+    "frontend/src/lib/computer/checkpoint.ts",
+    "frontend/src/lib/computer/controls.test.ts",
+    "frontend/src/lib/computer/finish.test.ts",
+    "frontend/src/lib/computer/finish.ts",
+    "frontend/src/lib/computer/handoff.ts",
+    "frontend/src/lib/computer/history.test.ts",
+    "frontend/src/lib/computer/history.ts",
+    "frontend/src/lib/computer/keptWork.test.ts",
+    "frontend/src/lib/computer/keptWork.ts",
+    "frontend/src/lib/computer/leftOpen.test.ts",
+    "frontend/src/lib/computer/localsend.test.ts",
+    "frontend/src/lib/computer/loop.test.ts",
+    "frontend/src/lib/computer/mac.test.ts",
+    "frontend/src/lib/computer/program.test.ts",
+    "frontend/src/lib/computer/program.ts",
+    "frontend/src/lib/computer/resume.test.ts",
+    "frontend/src/lib/computer/runAttached.test.ts",
+    "frontend/src/lib/computer/saveBuild.ts",
+    "frontend/src/lib/computer/sketch.ts",
+    "frontend/src/lib/computer/store.ts",
+    "frontend/src/lib/computer/usbcache.test.ts",
+    "frontend/src/lib/work/leases.test.ts",
+    "frontend/src/lib/work/leases.ts",
+    "frontend/src/lib/workspaceEmptyComposer.test.ts",
+    "supabase/migrations/20261224150000_computer_operations.sql",
+    "frontend/public/connect/mediacheck.ps1",
+    "frontend/public/connect/mediacheck.py",
+    "frontend/src/lib/computer/find.test.ts",
+    "frontend/src/lib/computer/measure.test.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "Ask mode and Full access keep their approval rules. In \"Approve for me\" delete, registry, endprocess, share, input, record, autostart paths and every run that is not read-only still ask.",
+      "User Stop, plan balance, per-task cost reservation, refusal of consequential actions without consent"
+    ],
+    "extend": [
+      "frontend/src/lib/computer/agent.ts runTask resume path and checkpoint.ts SavedTask"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same runTask loop, same checkpoint store and the same /api/computer/step route; no scheduler or control plane added.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": true,
+    "migrations": [
+      "supabase/migrations/20261224150000_computer_operations.sql"
+    ],
+    "rollout": "One new table for the record of computer tasks. Apply it before the API that writes to it. Not applied to production; needs the founder's yes.",
+    "rollback": "Revert the commits. The table can stay unused; nothing else reads it."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "The saved task stays per account and per chat in this browser; the run id is a random UUID used only as the lease name and in the saved record."
+    },
+    "approval": {
+      "changed": true,
+      "description": "Founder direction 2026-12-22 (remove self-made restrictions, do not disturb the person). Windows helper, \"Approve for me\" only: opening a program or file by name, and working in a window Xroga opened, no longer ask; a window the person already had asks once per connection; see, ocr, clipboard write and stopping Xroga's own command no longer ask. Still asks: a step the model marks final (sends, posts, buys, pays, publishes, deletes for good), typing into shells, terminals, Explorer or Registry Editor; typing into any other program not on a short list of plain ones (once per window); Start menu and program-switch keys; open with arguments, of a network path, of anything but a folder, plain document or installed program, of an address with a query, or of a new site (once per site); a control id read from another window (judged by its real window); and closing the person's own window. Limit: whether a click is final is the model's own mark; the helper cannot tell a Send button from another."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": true,
+      "description": "New helper script localsend.ps1 sends a file the person names to a device on their own network, only when a task asks for it. No new internet destination."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A task that is going round in circles is no longer ended by a counter, so it can use more model steps until the model finishes, the person presses Stop or the plan balance ends it. Reservation and settlement are unchanged."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/computer/agent.test.ts frontend/src/lib/computer/resume.test.ts frontend/src/lib/computer/checkpoint.test.ts",
+      "scope": "No counter ends a looping task; resumed task rebuilds receipts and is told about running commands; run id survives pause and continue.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/agent.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/computerStep.test.ts",
+      "scope": "Playbook text still loads and matches.",
+      "negative": false,
+      "reference": "backend/src/ai/computerStep.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/ai/openaiCompat.egress.test.ts backend/src/workers/stallRace.test.ts frontend/src/lib/computer/controls.test.ts",
+      "scope": "A silent stream is settled when stopped; a silent call is raced; Store apps are one window.",
+      "negative": true,
+      "reference": "backend/src/ai/openaiCompat.egress.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test \"frontend/src/lib/computer/*.test.ts\"",
+      "scope": "A task ends when what was asked for is on the disk; a silent command at work is waited for; a program left open does not hold a command; results put into commands stay data.",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/leftOpen.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/computer/load.test.ts",
+      "scope": "Real servers and programs on Windows and Linux (WSL2): load, second server, taken port, priority, memory running out; loop: next command waits while memory is nearly full",
+      "negative": true,
+      "reference": "frontend/src/lib/computer/agent.test.ts"
+    }
+  ],
+  "rollout": "Frontend changes need a web release; playbook changes need an API release. Owner release approval is required before either.",
+  "rollback": "Redeploy the previous web deployment and API revision.",
+  "knownGaps": [
+    "The saved task lives in this browser's storage: resuming from another browser or device is not possible.",
+    "macOS was not run. Linux ran 14 of 15 checks in WSL2; its window reading needs packages that were not installed.",
+    "Click, type, keys, mouse and open ask for approval for every call outside Full access: a long task that drives a program's window needs Full access or many Allow clicks. Changing that is the owner's decision.",
+    "Working behind the person's windows is Windows only. Mac and Linux still use the screen and keep the older approval rule.",
+    "In Ask mode a window Xroga opened is not closed at the end, because closing it would need one more approval.",
+    "Live runs cover Calculator and Settings only. A step that borrows the screen has been run by script, not yet by the live model; Chromium and Office windows have not been run.",
+    "No Blender run by the live model has finished by itself; the finish was proved on 2026-12-23 with prepared replies only.",
+    "Photoshop, Illustrator and InDesign scripting, sending to a real phone and writing to a USB device were not run."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/COMPUTER-AGENT-PROOF-20261222.md",
+    "docs/xroga/donor-study/COMPUTER-AGENT-REPOS-20261223.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "e2b8af20b was released to production on 2026-12-23 with the owner's approval and FAILED the live chair test the same evening. The automatic measurement and the tab priority after it need a new approval and have not run with the live model. Still to prove live: the chair, video, animation, several-program, parallel, reconnection and cancellation tasks, a step that borrows the screen, Chromium and Office windows, macOS, and the USB stick.",
+      "In production since 2026-12-24: e4606c9956e524d3b802f0ce6e590109cf705d43 (API and website). Not live: every later commit of this branch, and migration 20261224150000."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

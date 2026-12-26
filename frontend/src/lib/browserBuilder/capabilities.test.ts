@@ -63,7 +63,7 @@ test('the builder may look again for as long as each look finds something new, a
 });
 
 test('an unclear request is asked about instead of guessed', async () => {
-  const stopped = await runBuild(newBuildSession('4', 'do it'), { ...base, plan: async () => ({ plan: [], question: 'What should be built?' }) });
+  const stopped = await runBuild(newBuildSession('4', 'do it'), { ...base, write: async () => ({ question: 'What should be built?' }) });
   assert.equal(stopped.status, 'needs_reader');
   assert.equal(stopped.question, 'What should be built?');
 });
@@ -103,10 +103,59 @@ test('the chat before a build and its attached files go with it; addresses are n
   assert.equal(givenWithBuild([], []), undefined);
 });
 
-test('a long chat keeps its first message with the latest turns', () => {
+test('a build is given the whole conversation, however long', () => {
   const history = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: i === 0 ? 'Use only plain CSS, no frameworks' : `turn ${i}` }));
   const given = givenWithBuild(history);
   assert.match(given?.material ?? '', /plain CSS/);
   assert.match(given?.material ?? '', /turn 11/);
-  assert.doesNotMatch(given?.material ?? '', /turn 3\b/);
+  assert.match(given?.material ?? '', /turn 3\b/);
+});
+
+test('every new look-up in a step is answered, and its notes add up', async () => {
+  const replies: Written[] = [
+    { need: { read: [], search: [], web: ['stripe checkout docs'] } },
+    { need: { read: [], search: [], web: ['stripe webhooks'] } },
+    { need: { read: [], search: [], web: [], docs: ['supabase auth'] } },
+    { 'index.html': 'done' },
+  ];
+  const seen: Array<string | undefined> = [];
+  let looks = 0;
+  const done = await runBuild(newBuildSession('5', 'x'), { ...base,
+    write: async (_r, _p, _e, _s, _b, more) => { seen.push(more?.notes); return replies.shift()!; },
+    look: async (need) => { looks++; return { files: {}, notes: 'found ' + JSON.stringify(need.web.length ? need.web : need.docs) }; } });
+  assert.equal(done.status, 'done');
+  assert.equal(looks, 3);
+  assert.match(seen[3]!, /checkout[\s\S]*webhooks[\s\S]*supabase/);
+});
+
+test('the same look-up again gets a reminder, a third time asks the person', async () => {
+  const same: Written = { need: { read: [], search: [], web: ['Stripe docs '] } };
+  let looks = 0;
+  const notes: Array<string | undefined> = [];
+  const stopped = await runBuild(newBuildSession('6', 'x'), { ...base,
+    write: async (_r, _p, _e, _s, _b, more) => { notes.push(more?.notes); return { need: { read: [], search: [], web: [notes.length % 2 ? 'stripe docs' : ' Stripe docs'] } }; },
+    look: async () => { looks++; return { files: {}, notes: 'docs' }; } });
+  assert.equal(looks, 1, 'looked up once');
+  assert.match(notes[2]!, /already shown here/);
+  assert.equal(stopped.status, 'needs_reader');
+  void same;
+});
+
+test('a change that leaves every file as it was is repaired, never called done', async () => {
+  const start = newBuildSession('7', 'make the title red', { 'index.html': '<h1>Hi</h1>' });
+  const failures: string[][] = [];
+  const done = await runBuild(start, { ...base,
+    write: async () => ({ 'index.html': '<h1>Hi</h1>' }),
+    repair: async (_r, _f, problems) => { failures.push([...problems]); return { 'index.html': '<h1 style="color:red">Hi</h1>' }; } });
+  assert.match(failures[0]!.join(' '), /changed no file/);
+  assert.equal(done.files['index.html'], '<h1 style="color:red">Hi</h1>');
+  assert.equal(done.status, 'done');
+});
+
+test('every look-up and what it found is kept for the build card', async () => {
+  const replies: Written[] = [{ need: { read: ['lib/a.ts'], search: [], web: ['vite config'] } }, { 'index.html': 'x' }];
+  const done = await runBuild(newBuildSession('8', 'x'), { ...base, write: async () => replies.shift()!, look: async () => ({ files: { 'lib/a.ts': 'a' }, notes: 'Vite docs say...' }) });
+  assert.deepEqual(done.lookups![0]!.asked, ['read: lib/a.ts', 'web: vite config']);
+  assert.match(done.lookups![0]!.found, /Vite docs/);
+  assert.deepEqual(done.lookups![0]!.files, ['lib/a.ts']);
 });

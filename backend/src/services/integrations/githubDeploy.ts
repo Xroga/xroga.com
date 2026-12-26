@@ -8,6 +8,7 @@ import {
   deployStaticSiteWithToken,
   ensureManagedVercelProjectPublic,
   pollDeploymentReady,
+  VercelReleaseUnresolved,
 } from '../../lib/vercel.js';
 import { syncEnvVarsToVercelProject, type VercelEnvSyncResult } from '../../lib/vercelEnv.js';
 import { deployToNetlify, pollNetlifyDeploy } from '../../lib/netlify.js';
@@ -424,6 +425,8 @@ export interface UserVercelDeployOptions {
   teamId?: string;
   githubRepo?: string;
   githubBranch?: string;
+  /** False when only a release in the person's own account counts, so a managed copy would be published for nothing. */
+  managedFallback?: boolean;
 }
 
 export interface VercelGitProjectResult {
@@ -522,7 +525,7 @@ async function deployToVercel(_projectSlug: string, staticFiles: ProjectFile[]):
     deployment.deploymentId,
     deployment.deployUrl,
     undefined,
-    framework ? 240_000 : 180_000,
+    framework ? 600_000 : 180_000,
   );
   return {
     deployUrl,
@@ -555,6 +558,11 @@ export function managedVercelProjectName(): string {
   return clean || 'xroga-managed-builds';
 }
 
+/** What is known of a release that may exist but was not confirmed; an empty address for any other failure. */
+const unresolvedRelease = (error: unknown) => error instanceof VercelReleaseUnresolved
+  ? { deployUrl: error.deployUrl, vercelDeploymentId: error.deploymentId }
+  : { deployUrl: '' };
+
 export async function deployManagedVercelPreview(
   projectSlug: string,
   files: ProjectFile[],
@@ -583,7 +591,7 @@ export async function deployManagedVercelPreview(
     if(isTerminalModelFailure(error))throw error;
     const message = (error as Error).message || 'Managed Vercel deployment failed';
     return {
-      deployUrl: '',
+      ...unresolvedRelease(error),
       deployVerified: false,
       error: message.slice(0, 240),
     };
@@ -667,7 +675,7 @@ async function deployToVercelWithUserToken(
     deployment.deploymentId,
     deployment.deployUrl,
     token,
-    framework ? 240_000 : 180_000,
+    framework ? 600_000 : 180_000,
     opts.teamId ?? null,
   );
   return {
@@ -722,6 +730,10 @@ export async function deployStaticPreview(
     } catch (err) {
       if(isTerminalModelFailure(err))throw err;
       console.warn(`[githubDeploy] ${attempt.name}:`, (err as Error).message);
+      if (err instanceof VercelReleaseUnresolved) {
+        const known = unresolvedRelease(err);
+        return { ...known, platform: known.deployUrl ? 'vercel' : 'none', deployVerified: false };
+      }
     }
   }
 
@@ -760,6 +772,8 @@ export async function deployToAllPlatforms(
   let vercel: PlatformDeployResult | undefined;
   let netlify: PlatformDeployResult | undefined;
   let envSync: VercelEnvSyncResult | undefined;
+  // A release that may already exist is never followed by a second one.
+  let mayPublishAgain = opts.managedFallback !== false;
 
   const userVercelToken = userId ? await getVercelToken(userId) : null;
 
@@ -779,9 +793,10 @@ export async function deployToAllPlatforms(
     } catch (err) {
       if(isTerminalModelFailure(err))throw err;
       const msg = (err as Error).message;
-      errors.push(`Vercel: ${msg.slice(0, 120)}`);
+      errors.push(`Vercel: ${msg.slice(0, 240)}`);
+      if (err instanceof VercelReleaseUnresolved) mayPublishAgain = false;
       vercel = {
-        deployUrl: '',
+        ...unresolvedRelease(err),
         deployVerified: false,
         authority: 'user',
         error: msg.slice(0, 240),
@@ -789,10 +804,11 @@ export async function deployToAllPlatforms(
     }
   }
 
-  if ((!vercel?.deployUrl || !vercel.deployVerified) && hasManagedVercelDeployment()) {
+  if (mayPublishAgain && (!vercel?.deployUrl || !vercel.deployVerified) && hasManagedVercelDeployment()) {
     const managed = await deployManagedVercelPreview(projectSlug, staticFiles, userId);
     if (managed.deployUrl) {
-      vercel = managed;
+      // An unchecked copy does not replace the person's own release, or hide why that one failed.
+      if (managed.deployVerified || !vercel?.deployUrl) vercel = managed;
     } else {
       errors.push(`Managed Vercel: ${managed.error || 'deployment failed'}`);
       if (!vercel) vercel = managed;
@@ -897,6 +913,16 @@ export function parseRepoName(input:string):{owner:string;repo:string}{
  const[owner,repo]=value.split('/');return{owner:owner!,repo:repo!};
 }
 
+/**
+ * Reads the paths eight at a time, in the order asked. The first is read alone: when access has been withdrawn that one
+ * answer stops the rest before they are sent.
+ */
+async function readRepoPaths(paths: readonly string[], read: (path: string) => Promise<string | null>): Promise<ProjectFile[]> {
+  const texts: Array<string | null> = [];
+  for (let at = 0; at < paths.length; at += at ? 8 : 1) texts.push(...await Promise.all(paths.slice(at, at + (at ? 8 : 1)).map(read)));
+  return paths.flatMap((path, index) => (texts[index] == null ? [] : [{ path, content: texts[index]! }]));
+}
+
 async function fetchRepoTextFile(
   token: string,
   owner: string,
@@ -955,11 +981,7 @@ export async function fetchBuildFilesFromGitHub(
   const token = integration.access_token;
   const source = await createGitHubSourceReader(userId, token, `${owner}/${repo}`, tenantContext);
 
-  const out: ProjectFile[] = [];
-  for (const path of UPDATE_HYDRATE_PATHS) {
-    const text = await fetchRepoTextFile(token, owner, repo, path, branch, source.request);
-    if (text != null) out.push({ path, content: text });
-  }
+  const out = await readRepoPaths(UPDATE_HYDRATE_PATHS, (path) => fetchRepoTextFile(token, owner, repo, path, branch, source.request));
 
   if (!out.length) {
     throw new Error('No buildable files found in GitHub repo');
@@ -999,8 +1021,10 @@ export async function fetchRepositoryBranches(userId: string, repoName: string, 
   return branches.map((item) => item.name);
 }
 
-const UNIVERSAL_REPOSITORY_FILE_LIMIT = 80;
-const UNIVERSAL_REPOSITORY_TOTAL_BYTES = 1_500_000;
+/** Dependency, build output and lock files are left out by name; nothing else is dropped for being the 81st file. */
+const GENERATED_PATH = /(^|\/)(node_modules|vendor|dist|build|out|\.next|\.nuxt|\.git|target|__pycache__|\.venv|coverage)\/|(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|poetry\.lock|go\.sum)$|\.min\.(js|css)$|\.map$/i;
+/** The snapshot is limited by what a request can carry (about 1.5 million tokens of text is far past the model), not by a count of files. */
+const UNIVERSAL_REPOSITORY_TOTAL_BYTES = 8_000_000;
 const UNIVERSAL_REPOSITORY_FILE_BYTES = 250_000;
 
 /** Decode a Git blob without assuming a language, framework, or filename extension. */
@@ -1050,18 +1074,17 @@ export async function fetchRepositoryTextFilesFromGitHub(
 
   const candidates = (tree.tree ?? [])
     .filter((entry): entry is { path: string; type: 'blob'; sha: string; size?: number } =>
-      entry.type === 'blob' && Boolean(entry.path) && Boolean(entry.sha) &&
+      entry.type === 'blob' && Boolean(entry.path) && Boolean(entry.sha) && !GENERATED_PATH.test(entry.path ?? '') &&
       (entry.size ?? 0) <= UNIVERSAL_REPOSITORY_FILE_BYTES)
     .sort((a, b) => {
       const depth = a.path.split('/').length - b.path.split('/').length;
       return depth || (a.size ?? 0) - (b.size ?? 0) || a.path.localeCompare(b.path);
-    })
-    .slice(0, UNIVERSAL_REPOSITORY_FILE_LIMIT);
+    });
 
   const files: ProjectFile[] = [];
   let totalBytes = 0;
-  for (let offset = 0; offset < candidates.length && totalBytes < UNIVERSAL_REPOSITORY_TOTAL_BYTES; offset += 8) {
-    const batch = candidates.slice(offset, offset + 8);
+  for (let offset = 0; offset < candidates.length && totalBytes < UNIVERSAL_REPOSITORY_TOTAL_BYTES; offset += 16) {
+    const batch = candidates.slice(offset, offset + 16);
     const decoded = await Promise.all(batch.map(async (entry) => {
       const response = await source.request(token, `/repos/${owner}/${repo}/git/blobs/${encodeURIComponent(entry.sha)}`);
       if (!response.ok) return null;
@@ -1096,13 +1119,9 @@ export async function fetchGitHubFilesByPaths(
   const { owner, repo } = parseRepoName(repoName);
   const token = integration.access_token;
   const source = await createGitHubSourceReader(userId, token, `${owner}/${repo}`, tenantContext);
-  const unique = [...new Set(paths.map((p) => p.replace(/^\//, '')))].slice(0, 40);
+  const unique = [...new Set(paths.map((p) => p.replace(/^\//, '')))].slice(0, 400);
 
-  const out: ProjectFile[] = [];
-  for (const path of unique) {
-    const text = await fetchRepoTextFile(token, owner, repo, path, branch, source.request);
-    if (text != null) out.push({ path, content: text });
-  }
+  const out = await readRepoPaths(unique, (path) => fetchRepoTextFile(token, owner, repo, path, branch, source.request));
 
   if (!out.length) {
     await source.assertCurrent();
@@ -1363,4 +1382,98 @@ export async function pushAndDeployLivePreview(
 export async function rollbackRepoToCommit(userId:string,repoName:string,commitSha:string,branch='main',tenantContext?:TenantContext){
  const {prepareGitHubRestore}=await import('./githubPublication.js');
  return prepareGitHubRestore(userId,repoName,commitSha,branch,tenantContext);
+}
+
+/** Files that are never source text, told by their name, so they take no place among the files that are read. */
+const NOT_TEXT = /\.(?:png|jpe?g|gif|webp|avif|ico|bmp|tiff?|psd|woff2?|ttf|otf|eot|mp[34]|m4[av]|mov|webm|wav|ogg|flac|zip|gz|tgz|bz2|xz|7z|rar|jar|war|class|exe|dll|so|dylib|wasm|bin|dat|pdf|docx?|xlsx?|pptx?|sqlite3?|db|map|lockb|pyc|parquet)$|(?:^|\/)(?:node_modules|dist|build|vendor|\.next|coverage)\/|(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|composer\.lock|Cargo\.lock|poetry\.lock)$|\.min\.(?:js|css)$/i;
+
+const HELD_BLOB_CHARACTERS = 48_000_000;
+/**
+ * File contents by their Git id, which changes whenever the content does, so what is held is never out of date. Each
+ * is held for one account and one repository, and is only used after GitHub has listed it for that account just now.
+ */
+const heldBlobs = new Map<string, string | null>();
+let heldCharacters = 0;
+function holdBlob(key: string, content: string | null) {
+  if (heldBlobs.has(key)) return;
+  heldBlobs.set(key, content);
+  heldCharacters += content?.length ?? 0;
+  for (const [oldest, body] of heldBlobs) {
+    if (heldCharacters <= HELD_BLOB_CHARACTERS || oldest === key) break;
+    heldBlobs.delete(oldest);
+    heldCharacters -= body?.length ?? 0;
+  }
+}
+
+export interface RepositorySnapshot {
+  files: ProjectFile[];
+  /** Source files of the branch that were not read, by path. Nothing is left out without being named here. */
+  unread: string[];
+  /** GitHub itself did not list every file. */
+  partial: boolean;
+}
+
+/**
+ * The source files of a branch, with the names of any that were not read. A file already read at the same content is not
+ * downloaded again, so a second lookup in the same repository costs two requests instead of eighty. `first` names files
+ * that must be read whatever the limits.
+ */
+export async function readRepositorySnapshot(
+  userId: string, repoName: string, branch: string, tenantContext: TenantContext | undefined,
+  wanted: { files: number; bytes: number; first?: readonly string[]; rank?: (path: string) => number },
+): Promise<RepositorySnapshot> {
+  requireResourceOwner(requireTenantContext(tenantContext), userId);
+  const integration = await getIntegration(userId);
+  if (!integration?.access_token) throw new Error('GitHub not connected');
+  const { owner, repo } = parseRepoName(repoName);
+  const token = integration.access_token;
+  const source = await createGitHubSourceReader(userId, token, `${owner}/${repo}`, tenantContext);
+  const branchRes = await source.request(token, `/repos/${owner}/${repo}/branches/${encodeURIComponent(branch)}`);
+  if (!branchRes.ok) throw new Error(`GitHub branch lookup failed: ${branchRes.status}`);
+  const treeSha = ((await branchRes.json()) as { commit?: { commit?: { tree?: { sha?: string } } } }).commit?.commit?.tree?.sha;
+  if (!treeSha) throw new Error('GitHub branch did not expose a source tree');
+  const treeRes = await source.request(token, `/repos/${owner}/${repo}/git/trees/${encodeURIComponent(treeSha)}?recursive=1`);
+  if (!treeRes.ok) throw new Error(`GitHub tree lookup failed: ${treeRes.status}`);
+  const tree = (await treeRes.json()) as { truncated?: boolean; tree?: Array<{ path?: string; type?: string; sha?: string; size?: number }> };
+
+  const first = new Set(wanted.first ?? []);
+  const rank = (path: string) => (first.has(path) ? -1 : wanted.rank?.(path) ?? 0);
+  const listed = (tree.tree ?? [])
+    .filter((entry): entry is { path: string; type: 'blob'; sha: string; size?: number } =>
+      entry.type === 'blob' && Boolean(entry.path) && Boolean(entry.sha) && (first.has(entry.path!) || !NOT_TEXT.test(entry.path!)))
+    .sort((a, b) => rank(a.path) - rank(b.path) || a.path.split('/').length - b.path.split('/').length || (a.size ?? 0) - (b.size ?? 0) || a.path.localeCompare(b.path));
+
+  const chosen: typeof listed = [], unread: string[] = [];
+  let bytes = 0;
+  for (const entry of listed) {
+    const size = entry.size ?? 0;
+    const fits = size <= UNIVERSAL_REPOSITORY_FILE_BYTES && (first.has(entry.path) || (chosen.length < wanted.files && bytes + size <= wanted.bytes));
+    if (!fits) { unread.push(entry.path); continue; }
+    chosen.push(entry);
+    bytes += size;
+  }
+  const contents = new Array<string | null | undefined>(chosen.length);
+  let next = 0;
+  // A steady number are read at once: the next starts when any one ends, so one slow file does not hold up a whole group.
+  await Promise.all(Array.from({ length: Math.min(12, chosen.length) }, async () => {
+    while (next < chosen.length) {
+      const index = next++, entry = chosen[index]!, key = `${userId}\n${owner}/${repo}\n${entry.sha}`.toLowerCase();
+      if (heldBlobs.has(key)) { contents[index] = heldBlobs.get(key)!; continue; }
+      const response = await source.request(token, `/repos/${owner}/${repo}/git/blobs/${encodeURIComponent(entry.sha)}`);
+      if (!response.ok) continue;
+      const blob = (await response.json()) as { content?: string; encoding?: string };
+      // An empty file is a real file; only content that is not text is left out.
+      const content = blob.content === '' ? '' : decodeRepositoryTextBlob(blob.content ?? '', blob.encoding);
+      holdBlob(key, content);
+      contents[index] = content;
+    }
+  }));
+  await source.assertCurrent();
+  const files: ProjectFile[] = [];
+  chosen.forEach((entry, index) => {
+    const content = contents[index];
+    if (typeof content === 'string') files.push({ path: entry.path, content });
+    else if (content === undefined) unread.push(entry.path);
+  });
+  return { files, unread, partial: tree.truncated === true };
 }

@@ -1,14 +1,24 @@
 /** The connection to the reader's computer. Tasks on it run inside the ordinary Workspace chat. Only this browser holds the pairing key. */
+import { lineBroke } from '../chatRunControl';
 import { apiFetch, API_URL } from '@/lib/api';
 import { computersTool, describeDevices, devices, overInternet, runOn, type DeviceDeps } from './devices';
 import { announce } from '../work/leases';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
 import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from './agent';
-import { rememberRun } from './learned';
+import { learnedHints, rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
-import { beginGoal, dropTask, interruptedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining } from './checkpoint';
+import { stayAwake } from './awake';
+import { journal } from './history';
+import { beginGoal, claimCarryOn, dropTask, holdNotes, interruptedTask, stoppedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining, type Notes } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
-import { describeFiles, rememberTurns } from './files';
+import { sketchPicture } from './sketch';
+import { describeAttached, saveAttached, type Attached } from './attached';
+import { describePrograms, namedPrograms, programsIn, type Program } from './programs';
+import { describeFiles, rememberTurns, steadily } from './files';
+import { githubTool } from './github';
+import { mediaTool } from './media';
+import { modelTool } from './modelTool';
+import { pdfTool } from './pdf';
 import { buildArchive, builtNote, runBuildTool, type BuildLink } from './buildWorker';
 import { builds } from '@/lib/browserBuilder/runner';
 import { runAppTool, type AppLink, type Apps } from './appWorker';
@@ -26,22 +36,27 @@ const APP_MODE: Record<Mode, XrogaPluginPermissionMode> = { auto: 'full_access',
 export const modeOfApps = (mode: XrogaPluginPermissionMode): Mode => mode === 'no_ask' ? 'full' : mode === 'full_access' ? 'auto' : 'ask';
 export interface ComputerState {
   connected: boolean;
+  /** "ask" until the saved choice is known: nothing runs with more access than the person is known to have given. */
   mode: Mode;
+  /** Whether `mode` is the person's own choice. Until then it is neither shown as theirs nor sent to the computer. */
+  modeKnown: boolean;
   /** An action that waits for the reader's Allow. */
   pending?: { text: string; answer: (allowed: boolean) => void };
   /** Set from the click on "Connect my computer" until the computer answers. */
   waiting?: { how: 'file' | 'open' | 'terminal'; command?: string; blocked?: boolean };
   computer: string;
+  /** Why a computer that should be there is not answering, in words for the reader. */
+  problem?: string;
   /** The name of the folder picked in the browser, which needs nothing installed. */
   folder: string;
 }
 
-let state: ComputerState = { connected: false, mode: 'auto', computer: '', folder: '' };
-/** The checkpoint comes first, then hints, then the latest chat lines. */
-const shapeEarlier = (checkpoint: string[], hints: string[], chat: string[]): string[] => {
-  const first = [...checkpoint, ...hints.slice(0, 2)];
-  return [...first, ...chat.slice(-Math.max(0, 6 - first.length))];
-};
+let state: ComputerState = { connected: false, mode: 'ask', modeKnown: false, computer: '', folder: '' };
+/** What the person chose in this browser. A later read of the saved choice (every new composer reads it) never overrides it with an older or fallback answer. */
+let chosenMode: Mode | undefined;
+let readingMode: Promise<void> | undefined;
+/** What Xroga itself notes comes first, as one item, so that it never pushes a part of the conversation out of the six the server takes. */
+export const shapeEarlier = (notes: string[], chat: string[]): string[] => [...(notes.length ? [notes.join('\n\n')] : []), ...chat.slice(-5)];
 let folder: FolderHandle | undefined;
 const listeners = new Set<() => void>();
 const change = (patch: Partial<ComputerState>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
@@ -58,11 +73,15 @@ export function pairingKey(): string {
 /** The small file the reader opens once. It is plain text and does only what it says. */
 export const connectFile = (key: string, site: string) => [
   '@echo off', 'title Xroga computer connection',
-  `set "XROGA_KEY=${key}"`, 'set "XROGA_REMEMBER=1"',
-  `powershell.exe -NoProfile -Command "irm ${site}/connect/windows.ps1 | iex"`, '',
+  `set "XROGA_KEY=${key}"`, `set "XROGA_ORIGIN=${site}"`,
+  // The helper is saved as a visible file and started from there. Nothing is piped into a shell.
+  'if not exist "%LOCALAPPDATA%\\Xroga" mkdir "%LOCALAPPDATA%\\Xroga"',
+  `curl.exe -fsS -o "%LOCALAPPDATA%\\Xroga\\connect.ps1" "${site}/connect/windows.ps1"`,
+  'if errorlevel 1 (echo Xroga could not be reached. Check the internet connection and open this file again.& pause& exit /b 1)',
+  'powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%LOCALAPPDATA%\\Xroga\\connect.ps1"', '',
 ].join('\r\n');
 /** Mac and Linux do not run a downloaded script on a double click, so there it is one line for Terminal. */
-export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} XROGA_REMEMBER=1 python3`;
+export const connectCommand = (key: string, site: string) => `curl -fsSL ${site}/connect/unix.py | XROGA_KEY=${key} XROGA_REMEMBER=1 XROGA_ORIGIN=${site} python3`;
 export const systemOf = (agent: string): 'windows' | 'unix' | 'phone' =>
   /Android|iPhone|iPad|iPod/i.test(agent) ? 'phone' : /Mac OS X|Macintosh|Linux|X11/.test(agent) ? 'unix' : 'windows';
 const READY_NAME = 'xroga-computer-ready';
@@ -86,6 +105,17 @@ async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body:
   return response.json() as Promise<ToolAnswer>;
 }
 
+/** What is installed, asked once and again after each task. The computer takes a few seconds the first time, so it is asked early. */
+let installed: Promise<Program[]> | undefined;
+const installedPrograms = (): Promise<Program[]> => installed ??= helper('/tool', { tool: 'map', args: {} })
+  .then(answer => programsIn(answer.ok ? answer.result : undefined)).catch(() => { installed = undefined; return []; });
+
+/** A connect window from before `see` could open a file would send a picture of the screen instead: that is never shown as the file. */
+const ofThatFile = (name: string, args: Record<string, unknown>, answer: ToolAnswer): ToolAnswer =>
+  name === 'see' && args.path && answer.ok && !(answer.result as { path?: unknown } | undefined)?.path
+    ? { ok: false, error: 'This connection cannot open a picture file yet. It updates itself after this task; until then open the picture on the computer and use see on its window.' }
+    : answer;
+
 /** What reaching the person's other computers over the internet needs. */
 const reach = (signal: AbortSignal, local: boolean): DeviceDeps => ({
   api: apiFetch,
@@ -103,9 +133,9 @@ const apps: Apps = {
 };
 
 /** What the builder made in this chat is zipped here and written to the computer by its helper. */
-async function saveBuiltFiles(buildId: string | undefined, args: Record<string, unknown>, approved: boolean, signal: AbortSignal): Promise<ToolAnswer> {
+async function saveBuiltFiles(buildId: string | undefined, args: Record<string, unknown>, approved: boolean, signal: AbortSignal, notes?: Notes): Promise<ToolAnswer> {
   const built = await buildArchive(buildId, builds);
-  return saveBuild(built ? buildId! : null, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, signal), { download: async () => built! });
+  return saveBuild(built ? buildId! : null, args, approved, (tool, toolArgs, ok) => helper('/tool', { tool, args: toolArgs, approved: ok }, signal), { download: async () => built! }, notes);
 }
 
 /**
@@ -137,13 +167,22 @@ export const computer = {
       const answer = await helper('/tool', { tool: 'info', args: {} });
       if (!answer.ok) throw new Error(answer.error);
       const first = !state.connected;
-      if (first) await helper('/mode', { mode: state.mode });
+      // A helper that started again (an update, a crash, a restart of the computer) begins in "ask". Whatever the person chose is pushed
+      // again whenever the helper reports a different mode, not only on the first connection, so a long task never falls back to asking.
+      const reported = (answer.result as { mode?: unknown } | undefined)?.mode;
+      if (state.modeKnown && (first || (typeof reported === 'string' && reported !== state.mode))) await helper('/mode', { mode: state.mode });
       localStorage.setItem(READY_NAME, '1');
-      change({ connected: true, waiting: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
-      if (first) updateHelper();
+      change({ connected: true, waiting: undefined, problem: undefined, computer: JSON.stringify(answer.result).slice(0, 3_000) });
+      if (first) { updateHelper(); void switching?.then(installedPrograms); }
       return true;
-    } catch {
+    } catch (error) {
       if (state.connected) change({ connected: false });
+      // A helper that answers with a refusal, or a browser that will not let the page reach it, looks from here like
+      // no computer at all. Either is said, or the person sees their helper running and nothing happening.
+      const problem = (error as { final?: boolean }).final ? (error as Error).message
+        : localStorage.getItem(READY_NAME) && await browserBlocks() ? 'Your browser is blocking Xroga from reaching your computer. Click the icon left of the web address, allow access to this device, then reload.'
+        : undefined;
+      if (state.problem !== problem) change({ problem });
       if (state.waiting) {
         const blocked = await browserBlocks();
         if (state.waiting && state.waiting.blocked !== blocked) change({ waiting: { ...state.waiting, blocked } });
@@ -170,11 +209,6 @@ export const computer = {
     }
     // A file that is already waiting is not downloaded a second time.
     if (!again && state.waiting?.how === 'file') return;
-    if (!again && localStorage.getItem(READY_NAME)) {
-      window.location.href = 'xroga-computer://start';
-      change({ waiting: { how: 'open' } });
-      return;
-    }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([connectFile(pairingKey(), window.location.origin)], { type: 'application/octet-stream' }));
     link.download = 'Connect Xroga.cmd';
@@ -192,11 +226,20 @@ export const computer = {
     // A computer added for internet access can be worked on from here, with nothing connected to this browser.
     return Boolean(state.folder) || (computer.paired() && await computer.check()) || (await devices(apiFetch)).some(device => device.online);
   },
-  /** Reads the saved choice, so it is the same on every visit. */
-  async loadMode() {
-    const saved = await xrogaConnect.permissionPolicy.get().catch(() => undefined);
+  /** Reads the saved choice, so it is the same on every visit. It is asked for until it is known: never guessed, never replaced by "ask". */
+  loadMode(): Promise<void> {
+    return readingMode ??= computer.readMode().finally(() => { readingMode = undefined; });
+  },
+  async readMode() {
+    let saved: Awaited<ReturnType<typeof xrogaConnect.permissionPolicy.get>> | undefined;
+    for (const wait of [0, 1_000, 3_000, 8_000, 20_000]) {
+      if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+      if (chosenMode) return;
+      saved = await xrogaConnect.permissionPolicy.get().catch(() => undefined);
+      if (saved) break;
+    }
     if (!saved) return;
-    change({ mode: modeOfApps(saved.mode) });
+    if (!chosenMode) change({ mode: modeOfApps(saved.mode), modeKnown: true });
     if (state.connected) await helper('/mode', { mode: state.mode }).catch(() => change({ connected: false }));
   },
   async chooseFolder() {
@@ -204,12 +247,14 @@ export const computer = {
     change({ folder: folder.name, waiting: undefined });
   },
   async setMode(mode: Mode) {
-    const before = state.mode;
-    change({ mode });
+    const { mode: before, modeKnown } = state;
+    chosenMode = mode;
+    change({ mode, modeKnown: true });
     try {
       await xrogaConnect.permissionPolicy.update(APP_MODE[mode]);
     } catch (error) {
-      change({ mode: before });
+      chosenMode = before === mode ? chosenMode : undefined;
+      change({ mode: before, modeKnown });
       throw error;
     }
     if (state.connected) await helper('/mode', { mode }).catch(() => change({ connected: false }));
@@ -226,46 +271,77 @@ export const computer = {
   async interrupted(): Promise<string | undefined> {
     const request = interruptedTask();
     if (!request || !navigator.locks) return undefined;
-    return navigator.locks.request(TASK_LOCK, { ifAvailable: true }, async lock => (lock ? request : undefined));
+    return navigator.locks.request(TASK_LOCK, { ifAvailable: true }, async lock => (lock && claimCarryOn() ? request : undefined));
   },
   /**
    * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
    * instead: the message is not about the computer, or nothing could be started.
    */
-  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink = {}): Promise<string | null> {
+  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink & { attached?: Attached } = {}): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
+    // A task sent right after the page opened waits a moment for the saved permission, instead of asking for things already allowed.
+    if (!state.modeKnown) await Promise.race([computer.loadMode(), new Promise(resolve => setTimeout(resolve, 5_000))]);
     const steps: string[] = [];
-    const saved = savedTask(request);
-    beginGoal(saved?.request ?? goal);
+    // The person may open another chat while this goes on: its notes stay those of the chat it was asked in.
+    const { notes, release: letGo } = holdNotes();
+    link.notes = notes;
+    const saved = savedTask(request, notes);
+    const stopped = saved ? [] : stoppedTask(request, earlier, describeCall, notes);
+    const runId = saved?.runId ?? globalThis.crypto.randomUUID();
+    // A task carried on goes on in the same record, after what may have been written and not yet noted here.
+    const received = Date.now(), log = journal(runId, body => apiFetch('/api/computer/history', { method: 'POST', body: JSON.stringify(body) }), Date.now, saved ? (saved.logged ?? 0) + 100 : 0);
+    beginGoal(saved?.request ?? goal, notes);
     link.asked ??= goal;
+    // Made ready once, while the first step is being prepared, and sent the same way with each step.
+    const attached = describeAttached(link.attached).catch(() => link.attached?.files.map((file, at) => ({ name: file.name || `attachment-${at + 1}` })));
     let about = '';
     const others = describeDevices(await devices(apiFetch));
-    const describeHere = () => {
+    // A step costs far more than this short wait, which is only needed when the computer was connected a moment ago.
+    const programs = state.connected && !inFolder
+      ? describePrograms(namedPrograms(await Promise.race([installedPrograms(), new Promise<Program[]>(resolve => setTimeout(() => resolve([]), 4_000))]), [request, ...earlier.filter(line => line.startsWith('Person:')).slice(-2)].join('\n')))
+      : '';
+    const steady = steadily();
+    const describeHere = () => steady(`${state.connected}|${state.mode}|${inFolder?.name ?? ''}|${state.computer}`, () => {
       const here = inFolder ? describeFolder(inFolder.name) : state.connected ? state.computer : others ? 'No computer is connected to this browser.' : noComputer();
       const files = state.connected ? describeFiles() : '';
-      const room = 3_000 - Math.min(others?.length ?? 0, 900) - Math.min(files.length, 1_500) - 2;
-      return [here.slice(0, Math.max(room, 600)), files.slice(0, 1_500), others?.slice(0, 900)].filter(Boolean).join('\n').slice(0, 3_000);
-    };
+      const room = 12_000 - (others?.length ?? 0) - files.length - programs.length - 3;
+      return [here.slice(0, Math.max(room, 600)), programs, files, others].filter(Boolean).join('\n').slice(0, 12_000);
+    });
     const named = state.connected ? nameRoutine(request) : undefined;
-    if (named) return named;
-    const over = announce(`computer-${globalThis.crypto.randomUUID()}`, goal);
+    if (named) { letGo(); return named; }
+    const over = announce(`computer-${runId}`, goal);
     if (state.connected && !inFolder) await switching;
     let release = () => {};
     void globalThis.navigator?.locks?.request(TASK_LOCK, { mode: 'shared' }, () => new Promise<void>(done => { release = done; }));
+    const awake = stayAwake();
+    // Read once, so the text sent with every step of this task stays the same and is not paid for again.
+    let learned: string[] = [];
+    try { learned = learnedHints(saved?.request ?? request); } catch { /* storage may be unavailable */ }
+    // While a task runs, the helper is asked every 10 seconds which mode it holds, and told again if it restarted and fell back to "ask".
+    const keepMode = state.connected ? setInterval(() => void computer.check(), 10_000) : undefined;
+    log.add('user.request_received', (saved?.request ?? request).replace(/\s+/g, ' ').slice(0, 200), 'done', received);
     try {
       const answer = await runTask({
         resume: saved?.turns,
-        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, turns: trimHistory(turns) }); },
-        step: async (turns, stepSignal, picture) => { const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: request.slice(0, 100_000), computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(), ...builtNote(link.buildId, builds)], [], earlier), turns, picture, ...(about ? { about } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        sketch: sketchPicture,
+        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, logged: log.count(), turns: trimHistory(turns) }, notes); },
+        trace: (name, what, stateOf, from) => log.add(name, what, stateOf, from),
+        step: async (turns, stepSignal, picture, clock, others, broken) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 400_000), parts: true, computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(notes), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(others?.length ? { others } : {}), ...(clock ? { clock } : {}), ...(broken ? { broken } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
-          ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved })
+          ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved }, notes)
           : name === 'app'
           ? runAppTool(args, link, toolSignal, apps)
           : name === 'build'
           ? runBuildTool(args, link, toolSignal, builds)
           : name === 'computers'
           ? computersTool(args, approved, toolSignal, reach(toolSignal, state.connected))
+          : name === 'save_attached' && (inFolder || !(state.connected || overInternet(args)))
+          ? { ok: false, error: 'Putting an attached file on the computer needs the full computer connection.' }
+          : name === 'save_attached'
+          ? saveAttached(link.attached, args, approved, (tool, toolArgs, ok) => overInternet(args)
+            ? runOn({ ...toolArgs, on: args.on }, tool, ok, toolSignal, reach(toolSignal, state.connected))
+            : helper('/tool', { tool, args: toolArgs, approved: ok }, toolSignal))
           : overInternet(args)
           ? runOn(args, name, approved, toolSignal, reach(toolSignal, state.connected))
           : !state.connected && !inFolder
@@ -273,7 +349,20 @@ export const computer = {
           : name === 'save_build'
           ? (inFolder
             ? { ok: false, error: 'Saving a build needs the full computer connection, not a shared folder. Use Download ZIP in the build.' }
-            : saveBuiltFiles(link.buildId, args, approved, toolSignal))
+            : saveBuiltFiles(link.buildId, args, approved, toolSignal, notes))
+          : name === 'skill'
+          ? apiFetch<Record<string, unknown>>('/api/computer/skill', { method: 'POST', signal: toolSignal, body: JSON.stringify({ find: args.find, open: args.open, ask: args.ask }) })
+            .then(result => ({ ok: true, result }), error => ({ ok: false, error: error instanceof Error ? error.message : 'The skill library could not be reached.' }))
+          : name === 'pdf' || name === 'media' || name === 'model'
+          ? (inFolder
+            ? { ok: false, error: 'This needs the full computer connection, not a shared folder.' }
+            : (name === 'pdf' ? pdfTool : name === 'model' ? modelTool : (given: typeof args, call: Parameters<typeof mediaTool>[1]) => mediaTool(given, call, toolSignal))(args, (tool, toolArgs) => helper('/tool', { tool, args: toolArgs, approved }, toolSignal)))
+          : name === 'github'
+          ? githubTool(args, {
+            call: (tool, toolArgs) => inFolder ? folderTool(inFolder, state.mode, tool, toolArgs, approved, toolSignal) : helper('/tool', { tool, args: toolArgs, approved }, toolSignal),
+            send: body => apiFetch('/api/computer/github', { method: 'POST', signal: toolSignal, body: JSON.stringify(body) }),
+            onCard: link.onCard,
+          })
           : name === 'transfer'
           ? (inFolder
             ? { ok: false, error: 'Sending files between computers needs the full computer connection, not a shared folder.' }
@@ -284,35 +373,49 @@ export const computer = {
             }))
           : inFolder
           ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
-          : inParts(name, args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)),
+          : inParts(name, name === 'read' ? { ...args, base64: undefined } : args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)).then(answer => ofThatFile(name, args, answer)),
         approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {
           const answer = (allowed: boolean) => { change({ pending: undefined }); resolve(allowed); };
           approveSignal.addEventListener('abort', () => answer(false), { once: true });
-          change({ pending: { text: describeCall(name, args), answer } });
+          // In "Approve for me" one yes covers the ordinary work in that window; what it covers is said where it is given.
+          const covers = state.mode === 'auto' && args.window && args.final !== true && ['click', 'type', 'keys', 'mouse'].includes(name);
+          change({ pending: { text: `${describeCall(name, args)}${args.final === true ? ' (this sends, pays, publishes or deletes for good)' : covers ? ' (and go on working in this window)' : ''}`, answer } });
         }),
+        measure: state.connected && !inFolder ? (args, measureSignal) => helper('/tool', { tool: 'measure', args, approved: false }, measureSignal) : undefined,
+        posix: state.connected && !/"system":"Windows"/.test(state.computer),
+        timed: clock => console.info('[computer-run]', JSON.stringify(clock)),
         onStep: text => { steps.push(text); onStep(text); },
         onProgress,
         routine: state.connected ? routineFor(request) : undefined,
         routineFailed: () => forgetRoutine(request),
         finish: reply => {
           const line = (reply.done ?? '').replace(/^\{=[^}]*\}\s*/, '').split(/\n\s*\n/)[0]!.trim();
-          if (reply.status === 'complete') { markDone(line); setRemaining([]); }
-          else if (reply.status === 'partial' || reply.status === 'blocked') { forgetRoutine(request); setRemaining(reply.remaining ?? []); markBlocked(line); }
+          if (reply.status === 'complete') { markDone(line, undefined, notes); setRemaining([], notes); }
+          else if (reply.status === 'partial' || reply.status === 'blocked') { forgetRoutine(request); setRemaining(reply.remaining ?? [], notes); markBlocked(line, notes); }
         },
-        learn: turns => { try { rememberRun(request, turns); if (state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
+        learn: (turns, took, said) => { try { rememberRun(saved?.request ?? request, turns, took); if (said && state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
       }, signal);
-      dropTask(saved?.request ?? request);
+      dropTask(saved?.request ?? request, notes);
+      log.add('workspace.response_delivered', '', 'done', received);
       return answer;
     } catch (error) {
+      log.add('workspace.response_delivered', '', signal.aborted ? 'stopped' : 'failed', received);
       // Stop only stops: the steps are kept for "continue", and it does not start again by itself.
-      if (signal.aborted) { pauseTask(); throw error; }
+      if (signal.aborted) { pauseTask(notes); throw error; }
       // A lost connection is not an ending: the task carries on by itself once it is back.
-      if (!(error instanceof TypeError) && navigator.onLine !== false) pauseTask();
+      const broke = lineBroke(error);
+      if (!broke) pauseTask(notes);
       if (!steps.length) return null;
       const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
-      return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}\n\nSay "continue" and Xroga will pick up from here.`;
+      if (broke) return `{=Waiting for the connection yellow}\n\nThe connection was lost. The task goes on by itself as soon as it is back.\n\nLast steps tried:\n${done}`;
+      return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}`;
     } finally {
+      if (keepMode) clearInterval(keepMode);
+      void log.flush();
       release();
+      letGo();
+      void awake.then(rest => rest());
+      installed = undefined;   // a task may have installed something
       if (state.connected && !inFolder) setTimeout(updateHelper, 1_000);
       over();
       if (state.pending) change({ pending: undefined });

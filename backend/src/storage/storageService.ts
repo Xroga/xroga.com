@@ -250,11 +250,15 @@ export class StorageService {
 
     if (head.size !== cur.declaredSize) await fail('QUARANTINED', 'SIZE_MISMATCH', { declared: cur.declaredSize, actual: head.size });
 
-    const head4k = await this.#store.readRange(cur.bucket, cur.objectKey, 0, 4096);
+    // Both read the stored bytes back and neither needs the other. The checks keep their order.
+    const [head4k, readBack] = await Promise.all([
+      this.#store.readRange(cur.bucket, cur.objectKey, 0, 4096),
+      this.#store.openRead(cur.bucket, cur.objectKey).then(hashStream),
+    ]);
     const verdict = checkContentMatchesDeclaration(cur.contentType, head4k, cur.objectClass !== 'upload');
     if (!verdict.ok) await fail('QUARANTINED', verdict.reason, {});
 
-    const { sha256, size } = await hashStream(await this.#store.openRead(cur.bucket, cur.objectKey));
+    const { sha256, size } = readBack;
     if (size !== cur.declaredSize) await fail('QUARANTINED', 'SIZE_MISMATCH', { declared: cur.declaredSize, actual: size });
     if (cur.sha256Declared && sha256 !== cur.sha256Declared) await fail('CORRUPT', 'CHECKSUM_MISMATCH', { declared: cur.sha256Declared, actual: sha256 });
 
@@ -568,7 +572,7 @@ export class StorageService {
 
   // ---- reconciliation ----------------------------------------------------------------------------
 
-  async reconcile(opts: { limit?: number; scanOrphans?: boolean; orphanPrefix?: string } = {}): Promise<ReconcileReport> {
+  async reconcile(opts: { limit?: number; scanOrphans?: boolean; orphanPrefix?: string; checkReady?: boolean } = {}): Promise<ReconcileReport> {
     const limit = opts.limit ?? 200;
     const now = this.#now();
     const report: ReconcileReport = { expiredReservations: 0, abandonedCleaned: 0, reverified: 0, deletionsFinished: 0, missingObjects: [], orphanKeys: [], usageDrift: [], errors: [] };
@@ -595,7 +599,7 @@ export class StorageService {
       if (await this.#finishDeletion(o)) report.deletionsFinished++;
     }
 
-    for (const o of await this.#repo.listByState(['READY'], now, limit)) {
+    if (opts.checkReady !== false) for (const o of await this.#repo.listByState(['READY'], now, limit)) {
       tenants.add(o.tenantId);
       const h = await this.#store.head(o.bucket, o.objectKey).catch(() => 'ERR' as const);
       if (h === 'ERR') continue; // provider hiccup: say nothing rather than guess

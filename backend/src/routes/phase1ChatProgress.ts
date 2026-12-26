@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type NextFunction, type Response } from 'express';
 import { publicAiPayload } from '../lib/publicAiIdentity.js';
 import { withPartialSink, withProgressSink } from '../ai/progressChannel.js';
 import { splitNativeOpenUiAnswer } from '../ai/nativeOpenUi.js';
@@ -6,6 +6,10 @@ import { resolvePictureBlocks } from '../ai/answerPictures.js';
 import { publicAiText } from '../lib/publicAiIdentity.js';
 import { redactSecrets } from '../lib/truthfulExecution.js';
 import type { AuthRequest } from '../middleware/auth.js';
+import { chatTurns, turnId } from '../ai/turnRelay.js';
+import { withStopSignal } from '../ai/stopSignal.js';
+import { followTurn, shareTurn, turnStoreFor, type TurnStore } from '../ai/turnStore.js';
+import { createTurnTrace } from '../ai/turnTrace.js';
 
 /**
  * Optional live progress for the Workspace chat answer lane.
@@ -37,6 +41,9 @@ export const progressTiming = {
   everyMs: 12_000,
 };
 
+/** Where a turn is shared with the other servers. Tests replace it. */
+export const sharedTurns = { storeFor: turnStoreFor };
+
 /** Each line only restates what is known while the request is still open. */
 function stillWorking(sourceCount: number): readonly string[] {
   const found = sourceCount ? ` with ${sourceCount} ${sourceCount === 1 ? 'source' : 'sources'}` : '';
@@ -51,6 +58,21 @@ function wantsStream(accept: unknown): boolean {
   return typeof accept === 'string' && accept.toLowerCase().includes('text/event-stream');
 }
 
+/**
+ * Stop for one chat turn. Closing the stream alone cannot mean Stop, because a dropped connection must keep the
+ * turn going so it can be rejoined. The browser says so here, and the model call in flight ends at once, so a
+ * stopped answer is not written (or charged) to the end. Only the signed-in owner of the turn can stop it.
+ */
+router.post('/chat/stop', async (req: AuthRequest, res) => {
+  const owner = typeof req.userId === 'string' && req.userId ? req.userId : undefined;
+  const id = turnId(req.headers['x-xroga-turn']);
+  if (!owner) return res.status(401).json({ error: 'Sign in to stop an answer.', code: 'UNAUTHENTICATED' });
+  if (!id) return res.status(400).json({ error: 'Which answer to stop is missing.', code: 'TURN_ID_INVALID' });
+  if (chatTurns.stop(owner, id)) return res.json({ stopped: true });
+  // Written by another server: it hears the Stop the next time it reports.
+  return res.json({ stopped: await sharedTurns.storeFor(req.tenantContext)?.stop(id).catch(() => false) ?? false });
+});
+
 router.post('/chat', (req: AuthRequest, res, next) => {
   if (!wantsStream(req.headers.accept)) return next();
 
@@ -62,7 +84,7 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   res.flushHeaders?.();
 
   let open = true;
-  const write = (event: string, data: unknown) => {
+  const show = (event: string, data: unknown) => {
     if (!open || res.writableEnded || res.destroyed) return;
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
@@ -73,12 +95,51 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   heartbeat.unref?.();
   res.once('close', () => { open = false; clearInterval(heartbeat); });
 
+  // A reconnect for a turn already under way rejoins it: no second model call and no second charge.
+  const owner = typeof req.userId === 'string' && req.userId ? req.userId : undefined;
+  const id = owner ? turnId(req.headers['x-xroga-turn']) : undefined;
+  const joined = owner && id ? chatTurns.rejoin(owner, id) : undefined;
+  if (joined) {
+    const end = () => { open = false; clearInterval(heartbeat); if (!res.writableEnded) res.end(); };
+    for (const event of joined.snapshot) show(event.event, event.data);
+    if (joined.finished) { end(); return; }
+    const stop = joined.listen((event) => { show(event.event, event.data); if (event.event === 'result') end(); });
+    res.once('close', stop);
+    return;
+  }
+  const store = owner && id ? sharedTurns.storeFor(req.tenantContext) : undefined;
+  const close = () => { open = false; clearInterval(heartbeat); };
+  const run = () => answerTurn(req, res, next, { show, close, owner, id, store });
+  // Only a reconnect looks for the answer on another server, so a first request never waits for the database.
+  if (!store || req.query.rejoin !== '1') return run();
+  void followTurn(store, id!, (event) => show(event.event, event.data), () => open).catch(() => false).then((followed) => {
+    // Gone again while looking: nobody is waiting, so nothing is started (or charged) for them.
+    if (!open) return;
+    if (!followed) return run();
+    close();
+    if (!res.writableEnded) res.end();
+  }).catch(next);
+});
+
+/** Runs the request's own handler, relaying what it reports and its one reply. */
+function answerTurn(req: AuthRequest, res: Response, next: NextFunction, stream: {
+  show: (event: string, data: unknown) => void; close: () => void; owner?: string; id?: string; store?: TurnStore;
+}) {
+  const { show, close, owner, id, store } = stream;
+  const trace = createTurnTrace(id, undefined, turnId(req.body?.planTurn));
+  const turn = owner && id ? chatTurns.start(owner, id, () => !res.destroyed && !res.writableEnded) : undefined;
+  const shared = turn && store ? shareTurn(store, id!, turn.state, turn.stop) : undefined;
+  const write = (event: string, data: unknown, fromHandler = true) => {
+    turn?.send({ event, data }, fromHandler);
+    show(event, data);
+  };
+
   // A long answer reports nothing while the model writes, so this says it is still running, in its own step.
   const sourceUrls = new Set<string>();
   let updates = 0;
   const still = (activityStatus: 'running' | 'completed' | 'failed', text: string) => write('progress', publicAiPayload({
     agent: 'session', status: 'step', activityId: 'still-working', activityStatus, message: text, swarmActivity: text,
-  }));
+  }), false);
   const reminder = setInterval(() => {
     const lines = stillWorking(sourceUrls.size);
     still('running', lines[Math.min(updates++, lines.length - 1)]!);
@@ -126,15 +187,19 @@ router.post('/chat', (req: AuthRequest, res, next) => {
   let status = 200;
   res.status = ((code: number) => { status = code; return res; }) as typeof res.status;
   res.json = ((body: unknown) => {
-    clearInterval(heartbeat);
     clearInterval(reminder);
     res.status = originalStatus;
     res.json = sendJson;
     if (status < 400) preparing('completed', 'Prepared your answer');
     else preparing('failed', 'Could not prepare the answer');
-    if (updates) still(status < 400 ? 'completed' : 'failed', status < 400 ? 'Finished the answer' : 'Could not finish the answer');
-    write('result', { status, body });
-    open = false;
+    if (updates) still(status < 400 ? 'completed' : 'failed', status < 400 ? 'Finished this part' : 'Could not finish the answer');
+    trace.mark('result');
+    console.info('[turn-timing]', JSON.stringify({ ...trace.logged(), status }));
+    show('timing', trace.receipt());
+    turn?.finish({ event: 'result', data: { status, body } });
+    shared?.finish();
+    show('result', { status, body });
+    close();
     res.end();
     return res;
   }) as typeof res.json;
@@ -147,15 +212,17 @@ router.post('/chat', (req: AuthRequest, res, next) => {
     // Pictures appear only in the checked reply, so a half-written draft can never load an address.
     const text = publicAiText(redactSecrets(resolvePictureBlocks(splitNativeOpenUiAnswer(raw, true).text, []))).trim();
     if (!text || text.startsWith('{') || (text === shown && (finished || !written))) return;
+    if (!shown) trace.mark('first_shown');
     shown = text;
     finished = Boolean(written);
     write('partial', { text, ...(written ? { written: true } : {}) });
   };
 
-  return withPartialSink(partial, () => withProgressSink((frame) => {
+  const handle = () => withPartialSink(partial, () => withProgressSink((frame) => {
     for (const source of frame.sources ?? []) sourceUrls.add(source.url);
     write('progress', publicAiPayload({ ...frame }));
-  }, () => next()));
-});
+  }, () => { trace.mark('handler'); trace.run(() => next()); }));
+  return turn ? withStopSignal(turn.signal, handle) : handle();
+}
 
 export default router;

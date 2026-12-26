@@ -3,7 +3,6 @@ import {
 } from '@cline/sdk';
 
 /** The SDK default is unbounded; a looping model must hit a ceiling instead of spending without limit. */
-const SOFTWARE_AGENT_MAX_ITERATIONS = 60;
 
 import type {
   SoftwareExecutionContract,
@@ -46,6 +45,16 @@ import {
 import {
   VerificationContinuationTracker,
 } from './verificationContinuationPolicy.js';
+
+import {
+  ToolResourceLock,
+  adaptiveToolConcurrency,
+  softwareToolClaims,
+} from '../toolCallDispatch.js';
+
+import {
+  getModelRuntimeHealth,
+} from '../providerRuntime.js';
 
 export type AgentSoftwareExecutionStatus =
   | 'implemented'
@@ -444,6 +453,13 @@ export class AgentSoftwareExecutor {
       );
 
     let toolStep = 0;
+    // The SDK starts every tool call of one reply at once. Calls that touch the same file or tree (a write with a
+    // read or another write) wait for the earlier one, in the model's order; independent calls still run together.
+    // The only limit is live provider health, never a constant.
+    const routeParts = typeof (model as { routeId?: unknown }).routeId === 'string' ? (model as { routeId: string }).routeId.split(':') : [];
+    const healthModelId = routeParts[0] === 'xroga' ? routeParts[1] : undefined;
+    const toolLock = new ToolResourceLock((load) =>
+      adaptiveToolConcurrency(healthModelId ? getModelRuntimeHealth(healthModelId as never) : undefined, load));
     const registeredTools = [
       ...tools,
       completionTool,
@@ -459,7 +475,7 @@ export class AgentSoftwareExecutor {
           console.log(
             `[software-agent-step] ${JSON.stringify({ step: toolStep, tool: String(tool?.name ?? 'unknown'), argKeys: keys })}`,
           );
-          return run.apply(tool, args);
+          return toolLock.run(softwareToolClaims(String(tool?.name ?? ''), arg), () => run.apply(tool, args), input.signal);
         },
       };
     });
@@ -475,8 +491,9 @@ export class AgentSoftwareExecutor {
             tools:
               registeredTools,
 
-            maxIterations:
-              SOFTWARE_AGENT_MAX_ITERATIONS,
+            // No iteration count: the run ends when the work is done, cancelled, or no longer progressing. Independent tool calls of one reply run together.
+            // No Xroga ceiling: every independent call is dispatched at once; Zurelay and tool quotas apply backpressure downstream.
+            maxParallelToolCalls: Number.MAX_SAFE_INTEGER,
           })
         : new Agent({
             providerId:
@@ -517,8 +534,9 @@ export class AgentSoftwareExecutor {
             tools:
               registeredTools,
 
-            maxIterations:
-              SOFTWARE_AGENT_MAX_ITERATIONS,
+            // No iteration count: the run ends when the work is done, cancelled, or no longer progressing. Independent tool calls of one reply run together.
+            // No Xroga ceiling: every independent call is dispatched at once; Zurelay and tool quotas apply backpressure downstream.
+            maxParallelToolCalls: Number.MAX_SAFE_INTEGER,
           });
 
     let externallyAborted =

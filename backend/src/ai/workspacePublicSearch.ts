@@ -154,6 +154,11 @@ function fitQuery(words: readonly string[]): string {
 
 const webSearchChip = /@web\s*search\b/giu;
 
+/** The person pressed the web search button, which writes this mark into the message. */
+export function pressedWebSearch(prompt: string): boolean {
+  return new RegExp(webSearchChip.source, 'iu').test(prompt);
+}
+
 /**
  * Someone who asks for a web search should get one. A request too long to project as one phrase is
  * shortened to its opening words. Every privacy check still applies to the whole request first.
@@ -163,7 +168,7 @@ function requestedSearchFallback(prompt: string) {
   webSearchChip.lastIndex = 0;
   if (!chosen && !explicitlyRequestsWorkspaceWebSearch(prompt)) return;
   const request = prompt.replace(webSearchChip, ' ').replace(/\s+/gu, ' ').trim();
-  if ([...request].length <= DEEPSEEK_QUERY_MAX || workspaceSearchOptOut(prompt)
+  if ((!chosen && [...request].length <= DEEPSEEK_QUERY_MAX) || workspaceSearchOptOut(prompt)
     || specificIdentityOrUrl.test(request) || hasNonPublicSearchTerms(request)) return;
   const query = fitQuery(request.split(' '));
   return /[\p{L}\p{N}]{2}/u.test(query) ? { query, officialDomains: [] as string[] } : undefined;
@@ -224,8 +229,7 @@ function projectedPublicSearchQuery(prompt: string, officialOnly: boolean, plann
     const publication = projectedPublicSearchQuery(prompt, officialOnly);
     if (publication?.originalSourceQuestion) return publication;
     const scopedQuery = scopeOfficialSearchQuery(query, officialDomains);
-    if (scopedQuery) return { query: scopedQuery, officialDomains };
-    return;
+    return { query: scopedQuery ?? query, officialDomains };
   }
 
   // Compatibility for saved or older plans with no search query. Only this

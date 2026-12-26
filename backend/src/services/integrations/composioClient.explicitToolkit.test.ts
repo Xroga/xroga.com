@@ -31,6 +31,12 @@ test('multi-app and unnamed requests are not silently pinned to one app', () => 
   );
 });
 
+test('an app named in the singular is the same app, so where facts come from is not taken for where the work goes', () => {
+  const withMail = [...connected, { toolkit: 'gmail', name: 'Gmail' }];
+  assert.equal(explicitlyNamedConnectedToolkit('Create a Google Doc of my latest Gmail subjects', withMail), undefined);
+  assert.equal(explicitlyNamedConnectedToolkit('Create a Google Doc called Plan', withMail), 'googledocs');
+});
+
 test('an app mentioned in passing does not narrow the search to it', () => {
   assert.equal(
     explicitlyNamedConnectedToolkit('Last quarter our designers moved everything to Canva and it went well. Find my recent spreadsheets and list their owners.', connected),

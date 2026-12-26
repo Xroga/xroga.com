@@ -6,7 +6,8 @@
 import { getSelectedRepoContext } from '@/lib/repoContext';
 import { safeStorageSet } from '@/lib/storageSafe';
 
-const KEY = 'xroga_repo_sessions_v1';
+export const REPO_SESSIONS_KEY = 'xroga_repo_sessions_v1';
+const KEY = REPO_SESSIONS_KEY;
 
 export type RepoActivityKind = 'chat' | 'code' | 'image' | 'research' | 'mixed';
 
@@ -94,6 +95,8 @@ export function registerRepoSession(opts: {
     status: opts.status ?? prev?.status ?? 'complete',
     activityKind: opts.activityKind ?? prev?.activityKind ?? 'chat',
   };
+  // Registering what is already there is no news: writing it anyway woke every other open tab.
+  if (prev && JSON.stringify({ ...prev, updatedAt: now }) === JSON.stringify({ ...prev, ...entry })) return prev;
   const rest = existing.filter((e) => e.id !== entry.id);
   saveRaw([entry, ...rest]);
   return entry;

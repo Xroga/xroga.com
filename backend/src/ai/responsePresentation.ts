@@ -267,9 +267,43 @@ function completedRoot(raw: string): { values: Record<string, unknown>; count: n
   return { values: prefix, count };
 }
 
+/** Resumable form of completedRoot: each call scans only the text added since the last one, so a long streamed answer costs
+ * one pass instead of one pass per chunk. Chunk boundaries may fall anywhere, including inside a string or an escape. */
+export function createRootScanner() {
+  let raw = '', i = 0, depth = 0, quoted = false, escaped = false, count = 0;
+  let values: Record<string, unknown> = {};
+  return {
+    push(piece: string): { values: Record<string, unknown>; count: number; completed: boolean } {
+      raw += piece;
+      let completed = false;
+      for (; i < raw.length; i++) {
+        const c = raw[i];
+        if (quoted) {
+          if (escaped) escaped = false;
+          else if (c === '\\') escaped = true;
+          else if (c === '"') quoted = false;
+          continue;
+        }
+        if (c === '"') quoted = true;
+        else if (c === '{' || c === '[') depth++;
+        else if (c === '}' || c === ']') {
+          depth--;
+          if (c === '}' && depth === 1) {
+            count++;
+            try { values = JSON.parse(raw.slice(0, i + 1) + '}'); completed = true; } catch { /* A later completed property may close a valid prefix. */ }
+          }
+        }
+      }
+      return { values, count, completed };
+    },
+    get length() { return raw.length; },
+  };
+}
+
 export function createPresentationProjection(plan: PresentationPlan) {
   presentationPlanSchema.parse(plan);
   let raw = '', published = '';
+  const scanner = createRootScanner();
   const project = (record: Record<string, unknown>) => {
     let next = '';
     for (let i = 0; i < plan.length; i++) {
@@ -298,7 +332,9 @@ export function createPresentationProjection(plan: PresentationPlan) {
       raw += delta;
       if (raw.length > 200_000) return '';
       try {
-        const next = project(completedRoot(raw).values);
+        const scanned = scanner.push(delta);
+        if (!scanned.completed) return '';
+        const next = project(scanned.values);
         if (!next.startsWith(published)) return '';
         const addition = next.slice(published.length); published = next;
         return addition;

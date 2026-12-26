@@ -305,7 +305,7 @@ test('one exact research approval completes its original rich answer, saves evid
  const before=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));Object.assign(process.env,env);
  const storage=harness(),confirmation=nativeReleaseFixture(owner),reservations=new Map<string,any>();setStorageServiceForTests(storage.svc);
  t.after(()=>{setStorageServiceForTests(undefined);for(const k of Object.keys(env)){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k];}});
- let searches=0,models=0,unknown=0,mode='ok';
+ let searches=0,models=0,unknown=0,estimated=0,mode='ok';
  let automaticAuditCount=0;
  let expectedPublicQuery: RegExp | undefined;
  const rankingPrompt='Top 10 best AI companies of 2026. Explain the ranking method, show their official websites, and cite sources.';
@@ -354,7 +354,7 @@ test('one exact research approval completes its original rich answer, saves evid
    return Response.json({results},{headers:{'x-ds-trace-id':'synthetic-search-'+searches}});
   }
   if(url.origin==='https://api.zurelay.com'){
-   models++;assert.equal(body.model,'deepseek-v4.1-flash-1017');assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');
+   models++;assert.equal(body.model,'deepseek-v4.1-flash-1214');assert.equal(new Headers(init?.headers).get('x-zurelay-fallback'),'off');
    assert.match(JSON.stringify(body.messages),/Public source excerpt/);assert.match(JSON.stringify(body.messages),/untrusted|external data/i);
    if(mode==='automatic'||mode==='automatic-official'||mode.startsWith('automatic-ranking')||mode==='automatic-parity'){
     const trace='synthetic-search-'+searches;
@@ -416,6 +416,7 @@ test('one exact research approval completes its original rich answer, saves evid
    return Response.json(row);
   }
   if(url.pathname.endsWith('/settle_xroga_provider_budget')){
+   if(String(body.p_provider_request_id).startsWith('estimate:')){estimated++;assert.ok(body.p_output_tokens<=100,'what a dropped call is charged is bounded by the time it was out');}
    const row=reservations.get(body.p_reservation_id);Object.assign(row,{status:'settled',settled_micro_usd:body.p_actual_micro_usd,provider_request_id:body.p_provider_request_id,
     actual_input_tokens:body.p_actual_input_tokens,cached_input_tokens:body.p_cached_input_tokens,output_tokens:body.p_output_tokens,reasoning_tokens:body.p_reasoning_tokens,tool_calls:body.p_tool_calls,search_calls:body.p_search_calls});return Response.json(row);
   }
@@ -455,7 +456,9 @@ test('one exact research approval completes its original rich answer, saves evid
  assert.deepEqual(await readResearchResult(context,await getBusinessActionConfirmation(owner,id)),saved);
  assert.equal(searches,1);assert.equal(models,1);
  mode='drop';await runChatPipeline({userId:owner,tenantContext:context,prompt,goalContract:goal});const uncertain=confirmation.row!.id;
- await confirmBusinessAction(context,uncertain);assert.equal(searches,2);assert.equal(models,2);assert.equal(unknown,1);
+ await confirmBusinessAction(context,uncertain);assert.equal(searches,2);assert.equal(models,2);
+ // The call left and was dropped before any answer: it is charged for what was sent, not held for ever (owner decision 2026-12-15).
+ assert.equal(unknown,0);assert.equal(estimated,1);
  const failed=await readResearchResult(context,await getBusinessActionConfirmation(owner,uncertain));
  assert.equal(failed?.answerFailure,'SYNTHESIS_UNAVAILABLE');assert.equal(failed?.sources.length,1);assert.equal(failed?.answer,undefined);
  await assert.rejects(confirmBusinessAction(context,uncertain));assert.equal(searches,2);assert.equal(models,2);
@@ -479,10 +482,10 @@ test('one exact research approval completes its original rich answer, saves evid
 
  const currentPrompt='price of btc currently';
  const currentGoal=goalContractSchema.parse({...goal,goal:'substituted planner context',desiredOutcome:'substituted planner context',
-  requiredCapabilities:['conversation.respond'],projectContext:{repo:'example/AMBIENT_PRIVATE_REPOSITORY',branch:'main'}});
+  requiredCapabilities:['conversation.respond'],contextComplexity:'low',projectContext:{repo:'example/AMBIENT_PRIVATE_REPOSITORY',branch:'main'}});
  const automaticRequest={userId:owner,tenantContext:context,prompt:currentPrompt,goalContract:currentGoal,workspaceSearch:{prompt:currentPrompt},
   history:[{role:'user' as const,content:unrelatedHistory},{role:'assistant' as const,content:'SYNTHETIC_CREDENTIAL_MUST_NOT_LEAVE'}]};
- const withPublicPrompt=(prompt:string)=>({...automaticRequest,prompt,workspaceSearch:{prompt}});
+ const withPublicPrompt=(prompt:string)=>({...automaticRequest,prompt,workspaceSearch:{prompt},goalContract:{...currentGoal,contextComplexity:'medium' as const}});
  const confirmedRow=confirmation.row;
  process.env.XROGA_NATIVE_OPENUI_WORKSPACE='1';
  mode='automatic';
@@ -509,7 +512,9 @@ test('one exact research approval completes its original rich answer, saves evid
  assert.equal(searches,4);assert.equal(models,3);
 
  mode='automatic-no-sources';
- await assert.rejects(runChatPipeline(automaticRequest),{code:'TOOL_UNAVAILABLE'});
+ // A search with no sources no longer ends the turn with a refusal: it goes on to the answer, told live sources were missing.
+ // This harness admits model calls only with evidence, so the call stops at dispatch here, never with TOOL_UNAVAILABLE.
+ await assert.rejects(runChatPipeline(automaticRequest),(error:{code?:string})=>error.code!=='TOOL_UNAVAILABLE');
  assert.equal(searches,5);assert.equal(models,3);assert.equal(automaticAuditCount,2);
  const emptySearch=[...reservations.values()].find(row=>row.provider_request_id==='synthetic-search-5');
  assert.equal(emptySearch?.settled_micro_usd,0);assert.equal(emptySearch?.search_calls,1);
@@ -523,7 +528,7 @@ test('one exact research approval completes its original rich answer, saves evid
 
  mode='automatic-official';
  const nasaPrompt='Using only official NASA sources, look up the difference between solar and lunar eclipses, why they don’t happen every month, and cite your sources.';
- const nasaGoal=goalContractSchema.parse({...currentGoal,sourcePolicy:{mode:'official_only',scope:'public_web',officialDomains:['evil.example']}});
+ const nasaGoal=goalContractSchema.parse({...currentGoal,contextComplexity:'medium',sourcePolicy:{mode:'official_only',scope:'public_web',officialDomains:['evil.example']}});
  const nasa=await runChatPipeline({...withPublicPrompt(nasaPrompt),goalContract:nasaGoal});
  assert.equal(nasa.publicWebRetrieved,true);assert.equal(nasa.webSources?.length,1);
  assert.equal(nasa.webSources?.[0]?.siteIconDomain,'science.nasa.gov');
@@ -532,7 +537,8 @@ test('one exact research approval completes its original rich answer, saves evid
 
  const heldBeforeStorage=reservations.size, auditsBeforeStorage=automaticAuditCount;
  setStorageServiceForTests(undefined);
- try { await assert.rejects(runChatPipeline(automaticRequest),{code:'PROVIDER_UNAVAILABLE'}); }
+ // Unstorable evidence never enters the answer; the turn goes on without it (stopped at this harness's dispatch check).
+ try { await assert.rejects(runChatPipeline(automaticRequest),{code:'MODEL_DISPATCH_BINDING_DENIED'}); }
  finally { setStorageServiceForTests(storage.svc); }
  assert.equal(searches,6);assert.equal(models,4);
  assert.equal(automaticAuditCount,auditsBeforeStorage);assert.equal(reservations.size,heldBeforeStorage);
@@ -549,7 +555,7 @@ test('one exact research approval completes its original rich answer, saves evid
 
  const lastConfirmation=confirmation.row;
  const ranking={...withPublicPrompt(rankingPrompt),
-  goalContract:goalContractSchema.parse({...currentGoal,semanticIntent:'PROPOSE',sourcePolicy:{mode:'official_only',scope:'public_web',officialDomains:['evil.example']}})};
+  goalContract:goalContractSchema.parse({...currentGoal,contextComplexity:'medium',semanticIntent:'PROPOSE',sourcePolicy:{mode:'official_only',scope:'public_web',officialDomains:['evil.example']}})};
  mode='automatic-ranking';
  const ranked=await runChatPipeline(ranking);
  assert.equal(ranked.intent,'research');
@@ -598,7 +604,7 @@ test('one exact research approval completes its original rich answer, saves evid
 
  mode='automatic-storage-failure';
  const storedBeforeFailure=(await storage.svc.listObjects(ownerActor,{safeFilename:searchFilename})).length;
- await assert.rejects(runChatPipeline(automaticRequest),{code:'PROVIDER_UNAVAILABLE'});
+ await assert.rejects(runChatPipeline(automaticRequest),{code:'MODEL_DISPATCH_BINDING_DENIED'});
  assert.equal(searches,12,'A failed private write must not repeat retrieval');
  assert.equal(models,9,'Unstored retrieval must not enter synthesis');
  assert.equal((await storage.svc.listObjects(ownerActor,{safeFilename:searchFilename})).length,storedBeforeFailure);
@@ -626,11 +632,11 @@ test('one exact research approval completes its original rich answer, saves evid
  mode='automatic-parity';
  expectedPublicQuery=/^narwhals$/u;
  const explicit = await runChatPipeline({
-  ...withPublicPrompt('Could you search the public web for narwhals?'),
+  ...withPublicPrompt('@Web search narwhals'),
   goalContract:goalContractSchema.parse({...currentGoal,semanticIntent:'ANSWER',freshnessRequirement:'NONE'}),
  });
  assert.equal(explicit.intent,'research');
- assert.equal(explicit.publicWebRetrieved,true,'The typed public Search request survives a plan that selected ordinary chat');
+ assert.equal(explicit.publicWebRetrieved,true,'The pressed web search button survives a plan that selected ordinary chat');
  const consumer=publicWorkspaceResearchAnswer(explicit);
  assert.match(consumer.response,/https:\/\/example\.com\/docs/);
  assert.doesNotMatch(JSON.stringify(consumer),/Review action|Confirm action|approval|settled_micro_usd|provider_request_id/i);

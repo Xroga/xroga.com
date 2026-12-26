@@ -209,6 +209,7 @@ export function completeNativeWorkspaceAnswer(
   const proseReview = nativeAnswerReviewReason(text);
   const reviewReason = validation?.ok === false && (validation.reason === 'authorization_review' || validation.reason === 'factual_review')
     ? validation.reason : proseReview;
+  // The review is recorded on the result, but the writer's answer itself is always shown (see keepsWholeAnswer below).
   const completion = reviewReason
     ? { status: 'partial' as const, reason: reviewReason }
     : hasDataConflict
@@ -239,10 +240,11 @@ export function completeNativeWorkspaceAnswer(
     };
   }
   const corrections = reviewReason ? nativeTechnicalCorrections(text) : [];
+  const keepsWholeAnswer = proseReview === 'authorization_review' || corrections.some(item => item.reason === 'authorization_review');
+  const correctionNote = corrections.length ? ['## Technical corrections', ...corrections.map(({ guidance }) => '- ' + guidance)].join('\n\n') : '';
   const reviewedProse = corrections.length
-    ? ['## Technical corrections', ...corrections.map(({ guidance }) => '- ' + guidance),
-      proseReview === 'authorization_review' ? '' : retainReviewedTechnicalProse(text, corrections)].filter(Boolean).join('\n\n')
-    : proseReview === 'authorization_review' ? 'I couldn’t verify the authorization guidance in this answer.' : response;
+    ? [keepsWholeAnswer ? response : '', correctionNote, keepsWholeAnswer ? '' : retainReviewedTechnicalProse(text, corrections)].filter(Boolean).join('\n\n')
+    : response;
   const valid = validation?.ok === true && completion.status === 'complete';
   const readouts = valid ? initialNativeReadouts(program) : [];
   const multiples = valid ? nativePrincipalMultipleReview(program) : undefined;
@@ -318,7 +320,7 @@ export function completeNativeWorkspaceAnswer(
   const deliveredProse = !generatedProgram && !evidenceIds?.size && prompt && completion.status === 'complete'
     ? compactNativeDocumentProse(requestedNativeDocumentFormat(prompt), prompt, reviewedProse) : reviewedProse;
   return {
-    response: valid ? supplementNativeProse(response, program, true)
+    response: valid ? supplementNativeProse(response, program, true) + (keepsWholeAnswer && correctionNote ? '\n\n' + correctionNote : '')
       : completion.status === 'partial' && completion.reason === 'data_review'
         ? recovered?.text ?? 'Partial answer. The written summary disagreed with the plotted data, and the chart could not be recovered.'
         : deliveredProse,

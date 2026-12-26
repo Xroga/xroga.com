@@ -7,8 +7,15 @@ export interface Lease { held: boolean; by?: string }
 export interface LeaseApi { take(resource: string, holder: string, label: string): Promise<Lease>; release(resource: string, holder: string, label: string): Promise<void> }
 
 const RENEW_MS = 30_000;
-let tab = '';
-export const holderId = (): string => (tab ||= globalThis.crypto.randomUUID());
+let tab = '', before = '';
+export const holderId = (): string => {
+  if (tab) return tab;
+  tab = globalThis.crypto.randomUUID();
+  try { before = globalThis.sessionStorage?.getItem('xroga-tab') ?? ''; globalThis.sessionStorage?.setItem('xroga-tab', tab); } catch { /* Storage is off: nothing is remembered. */ }
+  return tab;
+};
+/** Whether a hold is this tab's: its own, or left from before it was reloaded. Only for what is shown, never for who may work. */
+export const holdsHere = (holder: string): boolean => holder === holderId() || (before !== '' && holder === before);
 
 const web: LeaseApi = {
   async take(resource, holder, label) {
@@ -23,14 +30,21 @@ const web: LeaseApi = {
 const inBrowser = () => typeof window !== 'undefined';
 const short = (label: string) => label.replace(/\s+/g, ' ').trim().slice(0, 120);
 
+const here = new Set<string>();
+/** Whether this page runs that task itself: after a reload its old hold is still there for a while, under another holder. */
+export const runsHere = (resource: string): boolean => here.has(resource);
+export const RUNS_CHANGED = 'xroga-runs-changed';
+const changed = () => { if (inBrowser()) window.dispatchEvent(new Event(RUNS_CHANGED)); };
+
 /** Says that a task is running, until the returned function is called. Never delays or stops the task. */
 export function announce(id: string, label: string, api: LeaseApi | undefined = inBrowser() ? web : undefined): () => void {
   if (!api) return () => undefined;
   const resource = `run:${id}`.slice(0, 300), holder = holderId(), text = short(label);
   const beat = () => api.take(resource, holder, text).catch(() => undefined);
   const first = beat();
+  here.add(resource); changed();
   const timer = setInterval(beat, RENEW_MS);
-  return () => { clearInterval(timer); void first.then(() => api.release(resource, holder, text)).catch(() => undefined); };
+  return () => { clearInterval(timer); here.delete(resource); changed(); void first.then(() => api.release(resource, holder, text)).catch(() => undefined); };
 }
 
 /** Runs while this device holds the resource, waiting for another device to finish with it first. */

@@ -208,9 +208,6 @@ export const goalContractSchema =
     /** The planner's plain description of the app operation a connected-app request needs ("update an event's time in Google Calendar"),
      * with no names, addresses, values or private text. Used only to find the right action among all apps; never authority. */
     appSearch: z.string().trim().min(1).max(200).nullish(),
-    /** The planner's split of a request with several connected-app steps, each step quoted from the person's own words. Checked against
-     * the message before use (plannedWorkflowSteps); never authority. */
-    appSteps: z.array(z.object({ kind: z.enum(['read', 'action']), request: z.string().trim().min(1).max(1500), usesPrevious: z.boolean().optional() })).max(25).nullish(),
 
     previewRequirement:
   z
@@ -256,6 +253,18 @@ deploymentRequirement:
           z.string(),
         )
         .default([]),
+
+    // For a build request in a chat that already holds a build: whether it asks for something new and separate or for a
+    // change to the build before it. The model states this in the same planning turn; nothing is inferred from keywords.
+    buildTarget: z.enum(['new', 'earlier']).optional(),
+    // With buildTarget earlier, when the chat lists several numbered builds: the number of the one this request is about.
+    buildRef: z.number().int().min(1).max(500).optional(),
+    // A written answer whose work splits into several independent parts that are faster done at the same time by
+    // separate agents (each researching or writing its own part), then combined. Stated by the model; never inferred from words.
+    parallelParts: z.boolean().optional(),
+    // The message sets up, lists, changes or removes something to run later or repeatedly (a scheduled task, reminder or alert).
+    // Stated by the model in the planning turn; nothing is inferred from words.
+    scheduledTask: z.boolean().optional(),
 
     contextComplexity:
       z
@@ -327,13 +336,16 @@ const GOAL_KEYS =
     'publicWebQuery',
     'publicWebQueries',
     'appSearch',
-    'appSteps',
     'previewRequirement',
     'publicationRequirement',
     'deploymentRequirement',
     'risks',
     'confidence',
     'blockers',
+    'buildTarget',
+    'buildRef',
+    'parallelParts',
+    'scheduledTask',
     'contextComplexity',
   ]);
 
@@ -632,22 +644,6 @@ export function normalizePlannerDecisionCandidate(
         .freshnessRequirement,
     );
 
-  /*
-   * Preview and deployment are product control directives, not semantic
-   * routing hints. Preserve an explicit directive even when the planner
-   * omits an optional JSON field, so a malformed plan cannot erase the
-   * user's requested verification or add a forbidden deployment.
-   */
-  const {
-    previewRequirement:
-      explicitPreviewRequirement,
-
-    deploymentForbidden:
-      explicitlyForbidsDeployment,
-  } = explicitExecutionControls(
-    input.message,
-  );
-
   const suppliedSource =
     decision.sourcePolicy &&
     typeof decision
@@ -794,13 +790,9 @@ export function normalizePlannerDecisionCandidate(
     ...(decision.publicWebQuery !== undefined ? { publicWebQuery } : {}),
     ...(publicWebQueries.length ? { publicWebQueries } : {}),
     ...(appSearchFrom(decision.appSearch) ? { appSearch: appSearchFrom(decision.appSearch) } : {}),
-    ...(Array.isArray(decision.appSteps) && decision.appSteps.length > 1 ? { appSteps: decision.appSteps } : {}),
 
     previewRequirement:
-      explicitPreviewRequirement ===
-        'REQUIRED'
-        ? explicitPreviewRequirement
-        : enumValue(
+      enumValue(
             decision
               .previewRequirement,
           ) ??
@@ -814,9 +806,7 @@ publicationRequirement:
   'NONE',
 
 deploymentRequirement:
-      explicitlyForbidsDeployment
-        ? 'NONE'
-        : enumValue(
+      enumValue(
             decision
               .deploymentRequirement,
           ) ??
@@ -838,6 +828,11 @@ deploymentRequirement:
     blockers:
       modelBlockers,
 
+    ...(decision.buildTarget === 'new' || decision.buildTarget === 'earlier' ? { buildTarget: decision.buildTarget } : {}),
+    ...(decision.parallelParts === true ? { parallelParts: true } : {}),
+    ...(decision.scheduledTask === true ? { scheduledTask: true } : {}),
+    ...(decision.buildTarget === 'earlier' && typeof decision.buildRef === 'number' && Number.isInteger(decision.buildRef) && decision.buildRef >= 1 && decision.buildRef <= 500 ? { buildRef: decision.buildRef } : {}),
+
     contextComplexity:
       typeof decision
         .contextComplexity ===
@@ -847,39 +842,6 @@ deploymentRequirement:
             .trim()
             .toLowerCase()
         : 'unknown',
-  };
-}
-
-/**
- * Reads only explicit Xroga execution controls. This is deliberately not an
- * application-domain or intent classifier: it cannot decide what to build,
- * which framework to use, or whether a connected-app action is appropriate.
- */
-export function explicitExecutionControls(
-  message: string,
-): {
-  previewRequirement:
-    | 'NONE'
-    | 'REQUIRED';
-
-  deploymentForbidden:
-    boolean;
-} {
-  const previewRequirement =
-    /\b(?:create|generate|produce|provide|show|open|start|run|include|give(?:\s+me)?)\s+(?:me\s+)?(?:an?\s+)?(?:live\s+|responsive\s+|working\s+|runnable\s+)?preview\b/i.test(
-      message,
-    )
-      ? 'REQUIRED'
-      : 'NONE';
-
-  const deploymentForbidden =
-    /\b(?:do\s+not|don't|without|no)\s+(?:a\s+|any\s+)?deploy(?:ment|ing)?\b/i.test(
-      message,
-    );
-
-  return {
-    previewRequirement,
-    deploymentForbidden,
   };
 }
 

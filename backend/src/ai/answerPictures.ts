@@ -30,11 +30,19 @@ function attributes(tag: string): Record<string, string> {
   return found;
 }
 
+/** The one picture a site puts on every page it shares ("trip-og-image.png" on trip.com) shows the site, never what a page is about. */
+const shareWord = /^(?:og|open|graph|opengraph|image|images|img|share|shared|sharing|social|twitter|facebook|default|fallback|meta|preview|site|website|v?\d+)$/i;
+export function siteWide(url: URL): boolean {
+  const site = url.hostname.toLowerCase().split('.');
+  const named = decodeURIComponent(url.pathname.split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return named.some(word => /^(?:og|opengraph|share|sharing|social|default|fallback)$/i.test(word)) && named.every(word => shareWord.test(word) || site.includes(word.toLowerCase()));
+}
+
 function address(raw: string | undefined, page: URL): string | undefined {
   if (!raw) return;
   try {
     const url = publicHttpsUrl(decode(raw).trim(), page);
-    if (url.href.length > 600 || /[|()\s]/.test(url.href) || /\.(svg|gif|ico)$/i.test(url.pathname) || decoration.test(url.pathname)
+    if (url.href.length > 600 || /[|()\s]/.test(url.href) || /\.(svg|gif|ico)$/i.test(url.pathname) || decoration.test(url.pathname) || siteWide(url)
       // Google Books answers a missing cover with a real picture reading "image not available", so none is offered.
       || /(?:^|\.)books\.google\./i.test(url.hostname)) return;
     return url.href;
@@ -235,8 +243,10 @@ async function subjectPicture(name: string, about: string, read: PageFetch, sign
       if (title.length > 1 || !missing.length || !sameWord(words[words.length - 1]!, title[0]!)) return true;
       const said = new Set(significant(page.title + ' ' + (page.description ?? '')));
       return missing.some(word => said.has(word));
-    }).map(page => ({ page, agrees: agreement(page.description ?? '', context) }))
-      .sort((a, b) => b.agrees - a.agrees || (a.page.index ?? 0) - (b.page.index ?? 0));
+    }).map(page => ({ page, agrees: agreement(page.description ?? '', context),
+      // A page that carries the whole name comes before one that carries part of it: "Wazir Khan Mosque" is not the man it is named after.
+      whole: [...asked].every(word => significant(page.title!).some(other => sameWord(word, other))) }))
+      .sort((a, b) => Number(b.whole) - Number(a.whole) || b.agrees - a.agrees || (a.page.index ?? 0) - (b.page.index ?? 0));
     const best = named[0]?.page;
     if (!best) return;
     // A page filed under another meaning ("Name (field)") that shares nothing with what the answer says is not it.

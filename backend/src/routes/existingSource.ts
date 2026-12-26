@@ -17,6 +17,7 @@
  * Identity comes only from the issued TenantContext. A repository is named by GitHub's immutable id and judged with the caller's own
  * connected-account token; the response never contains a token.
  */
+import { inspectBuild } from '../ai/buildInspection.js';
 import express, { Router, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -84,7 +85,7 @@ export type ExistingSourceChangesFactory = (tenant: TenantContext, service: Exis
 export const defaultExistingSourceChanges: ExistingSourceChangesFactory = (tenant, service, intel) => {
   const store = new SupabaseChangeStore(requireTenantContext(tenant));
   return {
-    changes: new ChangeService({ source: service, intel, store, execution: productionExecutionPort, runAgent: productionAgentRunner, modelRouteFor: (userId, changeId) => selectCodingModelRoute(userId, changeId, requireTenantContext(tenant)),
+    changes: new ChangeService({ source: service, intel, store, execution: productionExecutionPort, runAgent: productionAgentRunner, inspect: inspectBuild, modelRouteFor: (userId, changeId) => selectCodingModelRoute(userId, changeId, requireTenantContext(tenant)),
       canonicalRunAlive: async (userId, runId) => { const { getRunAsync } = await import('../ai/runStore.js'); return (await getRunAsync(runId, userId, true))?.status === 'running'; } }),
     delivery: new ChangeDelivery({ source: service, store, apiFor: githubDeliveryApi }),
   };

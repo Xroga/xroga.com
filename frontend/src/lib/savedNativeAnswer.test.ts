@@ -37,3 +37,20 @@ test('ordinary text and code are left to the usual renderer', () => {
 test('a running build raises no popups; its progress is shown in the conversation', () => {
   assert.doesNotMatch(readFileSync(new URL('../context/TerminalChatContext.tsx', import.meta.url), 'utf8'), /still building/i);
 });
+
+test('every way an answer writes an icon reaches the renderer that draws it', async () => {
+  const { NOTHING_CHANGED } = await import('./computer/proof');
+  for (const text of [NOTHING_CHANGED, `Done.\n\n${NOTHING_CHANGED}`, '## {map} Plan\nGo.', '| {wifi} Wi-Fi | Fast |', '- {circle-check green} Saved', 'Outcome: {triangle-alert red} failed', '**{blue} Book early**']) {
+    assert.equal(usesWorkspaceMarks(text), true, text);
+  }
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(MarkdownBlocks, { text: NOTHING_CHANGED })), /\{shield\}/);
+  const gate = readFileSync(new URL('../components/terminal/SwarmMessageLog.tsx', import.meta.url), 'utf8');
+  assert.match(gate, /workspace=\{Boolean\(msg\.executionActivity/);
+});
+
+test('an answer that holds a card to connect or approve keeps the view that draws the card', async () => {
+  const { holdsAppCard } = await import('./connectedAppResult');
+  assert.equal(holdsAppCard('{mail} Ready.\n\n[Review](/dashboard/actions/confirm/11111111-1111-4111-8111-111111111111)'), true);
+  assert.equal(holdsAppCard('[Connect](/xroga/tool-ui?type=connection_required)'), true);
+  assert.equal(holdsAppCard('{mail} Ready. [Site](https://example.com/a)'), false);
+});

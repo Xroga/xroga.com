@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readWhopCheckoutOwner} from './whopCheckoutOwnership.js';
+import {readWhopCheckoutOwner,readWhopMembership} from './whopCheckoutOwnership.js';
 
 test('new checkout readback cannot substitute an older checkout for the same owner',async t=>{
  const input={checkoutId:'ch_fixture',accountId:'biz_fixture',planId:'plan_fixture',apiKey:'synthetic',apiVersion:'2026-09-06',expectedCheckoutNonce:'exact-new-approval'};
@@ -32,4 +32,27 @@ test('Whop checkout owner readback binds exact resource account plan and canonic
   const before=calls;
   for(const checkoutId of ['https://other.invalid/ch_fixture','ch_../../other','ch_fixture?owner=other',''])await assert.rejects(readWhopCheckoutOwner({...input,checkoutId}),{message:'checkout_owner_unavailable'});
   assert.equal(calls,before,'Invalid target cannot choose a provider host or path');
+});
+
+test('the current membership is read from Whop, and anything that is not exactly it is left out',async t=>{
+  const input={membershipId:'mem_fixture',accountId:'biz_fixture',planId:'plan_fixture',apiKey:'synthetic',apiVersion:'2026-09-06'};
+  const valid={id:'mem_fixture',status:'canceled',account:{id:'biz_fixture'},variant_id:'plan_fixture',cancel_at_period_end:false};
+  let reply:()=>Response=()=>Response.json(valid),calls=0;
+  t.mock.method(globalThis,'fetch',async(url:Parameters<typeof fetch>[0],init?:RequestInit)=>{
+    calls++;assert.equal(String(url),'https://api.whop.com/api/v1/memberships/mem_fixture');
+    assert.equal(init?.method,'GET');assert.equal(init?.redirect,'error');assert.ok(init?.signal);
+    return reply();
+  });
+  assert.deepEqual(await readWhopMembership(input),valid);
+  for(const wrong of [null,[],{...valid,id:'mem_other'},{...valid,status:''}]){
+    reply=()=>Response.json(wrong);assert.equal(await readWhopMembership(input),null);
+  }
+  for(const foreign of [{account:{id:'biz_other'}},{company_id:'biz_other'},{variant_id:'plan_other'},{plan:{id:'plan_other'}}]){
+    reply=()=>Response.json({...valid,...foreign});await assert.rejects(readWhopMembership(input),{message:'membership_owner_mismatch'});
+  }
+  for(const broken of [()=>{throw new Error('offline');},()=>new Response('not json'),()=>Response.json(valid,{status:403}),()=>new Response('x'.repeat(70_000))]){reply=broken;assert.equal(await readWhopMembership(input),null);}
+  const before=calls;
+  for(const membershipId of ['','LICENSE-KEY','mem_../../payments','mem_a?b'])assert.equal(await readWhopMembership({...input,membershipId}),null);
+  assert.equal(await readWhopMembership({...input,apiKey:' '}),null);
+  assert.equal(calls,before,'nothing is asked without an exact id and a key');
 });

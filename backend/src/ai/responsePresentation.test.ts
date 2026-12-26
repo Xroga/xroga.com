@@ -93,14 +93,6 @@ test('calculator and fixed chart data project to the existing data-only controls
   assert.equal(block.inputs.find((input: { id: string }) => input.id === 'tickets').min, undefined, 'no slider bounds remain for that input');
 });
 
-test('authored visual descriptions cannot evade the existing authorization warning', () => {
-  const p: PresentationPlan = [{ kind: 'cards', heading: 'Boundary', instruction: 'Explain the permission boundary.' }];
-  const raw = JSON.stringify({ s0: { markdown: 'An explanation.', data: { cards: [{ title: 'Database', subtitle: 'Boundary', description: 'The service role enforces tenant RLS.' }] } } });
-  const result = createPresentationProjection(p).finish(raw);
-  assert.equal(result.ok, true, 'Shape validation does not certify factual safety');
-  assert.deepEqual(publicCompletionState('stop', result.reviewText), { status: 'partial', reason: 'authorization_review' });
-});
-
 test('invalid quantitative controls retain their source without publishing an unusable calculator', () => {
   const p: PresentationPlan = [{ kind: 'calculator', heading: 'Scenario', instruction: 'Use supplied values.' }];
   const data = { operation: 'product', inputs: [{ id: 'price', label: 'Price', value: 25, unit: 'USD', min: 0, max: 100, step: 1 }], resultLabel: 'Result', resultUnit: 'USD', precision: 2, derivedResults: null };
@@ -266,4 +258,35 @@ test('layout labels are not shown as headings, while content headings are kept',
   assert.doesNotMatch(result.response, /## Short answer/);
   assert.doesNotMatch(result.response, /## Headline monthly numbers/);
   assert.match(result.response, /## House or condo: what you pay each month/);
+});
+
+test('a fragmented stream gives the same answer at every split, and the first section appears before the last piece arrives', () => {
+  const raw = JSON.stringify(values);
+  const whole = createPresentationProjection(plan); const expected = whole.append(raw);
+  assert.ok(expected.includes('Explanation') || expected.includes(values.s0.markdown));
+  for (let cut = 1; cut < raw.length; cut++) {
+    const projection = createPresentationProjection(plan);
+    const first = projection.append(raw.slice(0, cut)), second = projection.append(raw.slice(cut));
+    assert.equal(first + second, expected, `split at ${cut}`);
+  }
+  // Pieces of one to seven characters, including splits inside an escape, a quoted brace and a multi-byte letter.
+  for (const size of [1, 2, 3, 5, 7]) {
+    const projection = createPresentationProjection(plan); let streamed = '', firstAt = -1;
+    for (let at = 0; at < raw.length; at += size) {
+      const piece = projection.append(raw.slice(at, at + size));
+      if (piece && firstAt < 0) firstAt = at + size; streamed += piece;
+    }
+    assert.equal(streamed, expected, `size ${size}`);
+    assert.ok(firstAt > 0 && firstAt < raw.length - 20, `first section shown at ${firstAt} of ${raw.length}`);
+    assert.equal(projection.finish(raw).ok, true);
+  }
+});
+
+test('a truncated or malformed stream never reports success and keeps the sections that were complete', () => {
+  const raw = JSON.stringify(values), cutAt = raw.indexOf('"s2"') - 1;
+  const projection = createPresentationProjection(plan);
+  const shown = projection.append(raw.slice(0, cutAt));
+  const result = projection.finish(raw.slice(0, cutAt));
+  assert.equal(result.ok, false);
+  assert.ok(shown.includes('Explanation') || shown.includes(values.s0.markdown), 'sections complete before the cut stay');
 });

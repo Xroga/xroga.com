@@ -40,8 +40,8 @@ export function createLocalBrowserPluginCatalog() {
     try {
       const actor = requireTenantContext(req.tenantContext);
       const query = catalogQuery.parse(req.query);
-      const page = await listComposioCatalog({ ...query, limit: 25, sortBy: 'usage' }, actor);
-      if (!await req.revalidateBrowserDevice!()) return res.sendStatus(403);
+      const [page, current] = await Promise.all([listComposioCatalog({ ...query, limit: 25, sortBy: 'usage' }, actor), req.revalidateBrowserDevice!()]);
+      if (!current) return res.sendStatus(403);
       const items = filterComposioCatalogForUser(actor.userId, page.items).map(item => ({
         slug: item.slug, name: item.name, description: item.description, categories: item.categories,
         toolsCount: item.toolsCount, noAuth: item.noAuth, deprecated: item.deprecated,
@@ -69,8 +69,8 @@ export function createLocalBrowserPluginCatalog() {
       const actor = requireTenantContext(req.tenantContext);
       const toolkit = browserPluginToolkit.parse(req.params.toolkit);
       if (!canUserAccessComposioToolkit(actor.userId, toolkit)) return res.sendStatus(404);
-      const page = await listComposioCatalogTools(toolkit, { limit: 12 }, actor);
-      if (!await req.revalidateBrowserDevice!()) return res.sendStatus(403);
+      const [page, current] = await Promise.all([listComposioCatalogTools(toolkit, { limit: 12 }, actor), req.revalidateBrowserDevice!()]);
+      if (!current) return res.sendStatus(403);
       return res.json({ tools: page.items.map(tool => ({ slug: tool.slug, name: tool.name, risk: tool.risk, scopes: tool.scopes })) });
     } catch {
       return res.status(503).json({ error: 'BROWSER_PLUGIN_DETAILS_UNAVAILABLE' });
@@ -83,8 +83,9 @@ export function createLocalBrowserPluginCatalog() {
   router.get('/permission', async (req: BrowserDeviceRequest, res) => {
     try {
       const actor = requireTenantContext(req.tenantContext);
-      const mode = await getUserPluginPermissionMode(actor.userId);
-      if (!await req.revalidateBrowserDevice!()) return res.sendStatus(403);
+      // The device check and the read run side by side: the database is far from this server, and nothing is returned unless both pass.
+      const [mode, current] = await Promise.all([getUserPluginPermissionMode(actor.userId), req.revalidateBrowserDevice!()]);
+      if (!current) return res.sendStatus(403);
       return res.json({ mode });
     } catch {
       return res.status(503).json({ error: 'BROWSER_PLUGIN_PERMISSION_UNAVAILABLE' });
@@ -95,8 +96,8 @@ export function createLocalBrowserPluginCatalog() {
       const actor = requireTenantContext(req.tenantContext);
       const toolkit = browserPluginToolkit.parse(req.params.toolkit);
       if (!canUserAccessComposioToolkit(actor.userId, toolkit)) return res.sendStatus(404);
-      const mode = await getUserPluginPermissionMode(actor.userId, toolkit);
-      if (!await req.revalidateBrowserDevice!()) return res.sendStatus(403);
+      const [mode, current] = await Promise.all([getUserPluginPermissionMode(actor.userId, toolkit), req.revalidateBrowserDevice!()]);
+      if (!current) return res.sendStatus(403);
       return res.json({ toolkit, mode });
     } catch {
       return res.status(503).json({ error: 'BROWSER_PLUGIN_PERMISSION_UNAVAILABLE' });

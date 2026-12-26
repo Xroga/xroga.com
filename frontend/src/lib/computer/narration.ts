@@ -10,7 +10,7 @@ import { iconForCommand, iconForFile, iconForTarget, type StepIconKey } from '..
 export type StepKind = 'read' | 'check' | 'command' | 'look' | 'change' | 'drive' | 'browser' | 'app' | 'make' | 'build' | 'other';
 export interface StepLabel { doing: string; did: string; kind: StepKind; icon: StepIconKey }
 export type Progress =
-  | { phase: 'thinking' }
+  | { phase: 'thinking'; /** A long reply is being written, such as a whole scene. */ writing?: boolean }
   /** A plan for a complex task: what will be done, in order, one short line each. */
   | { phase: 'plan'; items: string[] }
   /** The 1-based plan step the next action belongs to; earlier steps are finished. */
@@ -87,6 +87,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'share': label = { doing: 'Sharing to your other device', did: 'Shared to your other device', kind: 'change', icon: 'cog' }; break;
     case 'transfer': { const receiving = args.send === undefined; label = { doing: receiving ? 'Getting a file sent from your other computer' : 'Sending a file to your other computer', did: receiving ? 'Checked files sent from your other computer' : 'Sent a file to your other computer', kind: 'change', icon: 'cog' }; break; }
     case 'layout': label = { doing: 'Arranging windows', did: 'Arranged windows', kind: 'drive', icon: 'cog' }; break;
+    case 'save_attached': { const file = base(args.name); label = { doing: `Putting ${file} on this computer`, did: `Put ${file} on this computer`, kind: 'change', icon: 'folder-down' }; break; }
     case 'see': case 'table': case 'screen': case 'windows': case 'ocr': case 'look': case 'record':
       label = { doing: 'Looking at the screen', did: 'Looked at the screen', kind: 'look', icon: tool === 'ocr' || tool === 'look' ? 'scan-text' : tool === 'record' ? 'video' : tool === 'see' ? 'camera' : tool === 'windows' ? 'app-window' : 'monitor' }; break;
     case 'click': case 'type': case 'keys': case 'mouse': case 'window': case 'clipboard': case 'input': case 'wait':
@@ -94,10 +95,16 @@ export function stepLabel(tool: string, args: Record<string, unknown>, say?: str
     case 'browser': label = { doing: 'Handing a web job to the browser', did: 'Browser did the web job', kind: 'browser', icon: 'globe' }; break;
     case 'app': { const named = appNamed(String(args.task ?? '')) ?? 'your apps'; label = { doing: `Using ${named}`, did: `Used ${named}`, kind: 'app', icon: 'plug' }; break; }
     case 'build': label = { doing: 'Building it', did: 'Built it', kind: 'make', icon: 'code' }; break;
+    case 'skill': label = args.ask ? { doing: 'Looking up current documentation', did: 'Looked up current documentation', kind: 'read', icon: 'file-text' } : { doing: 'Reading a published method', did: 'Read a published method', kind: 'read', icon: 'file-text' }; break;
+    case 'pdf': label = { doing: 'Working on the PDF', did: 'Worked on the PDF', kind: 'change', icon: 'file-text' }; break;
+    case 'media': label = Array.isArray(args.jobs) && args.jobs.length ? { doing: 'Editing the video, sound or pictures', did: 'Edited the video, sound or pictures', kind: 'change', icon: 'video' } : { doing: 'Watching the video', did: 'Watched the video', kind: 'look', icon: 'video' }; break;
+    case 'model': label = args.name || args.keep ? { doing: 'Working on the 3D model', did: 'Worked on the 3D model', kind: 'change', icon: 'cog' } : { doing: 'Measuring the 3D model', did: 'Measured the 3D model', kind: 'read', icon: 'cog' }; break;
+    case 'github': { const project = base(args.from); label = { doing: `Preparing ${project} for your GitHub`, did: `Prepared ${project} for your GitHub`, kind: 'build', icon: 'folder-down' }; break; }
     case 'save_build': label = { doing: 'Saving the project on this computer', did: 'Saved the project on this computer', kind: 'build', icon: 'folder-down' }; break;
     case 'output': label = { doing: 'Waiting for the command to finish', did: 'Read the command output', kind: 'command', icon: 'cog' }; break;
     default: label = { doing: `Working (${tool})`, did: `Worked (${tool})`, kind: 'other', icon: 'cog' };
   }
+  if (tool === 'see' && args.path) label = { doing: `Looking at ${target}`, did: `Looked at ${target}`, kind: 'look', icon: 'camera' };
   // The model's own short line says it best while the step runs; a long one is left to the answer.
   const spoken = (say ?? '').replace(/\s+/g, ' ').trim().replace(/[.:]$/, '');
   return spoken && spoken.length <= 80 ? { ...label, doing: spoken } : label;

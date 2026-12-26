@@ -37,6 +37,9 @@ test('an unreadable linked page is said plainly, an unreadable result is left ou
 
 test('answers include what the pages say, never with private material', () => {
   const pipeline = readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8');
-  assert.match(pipeline, /mayReadPages\s*=\s*native && !directPublicLookup && !opts\.approvedResearch && !opts\.projectEvidence && !searchWithFiles/);
+  assert.match(pipeline, /const mayRead = native && !opts\.approvedResearch && !opts\.projectEvidence && !searchWithFiles/);
+  assert.match(pipeline, /pageNotesReady = mayRead && !directPublicLookup/);
+  // Read ahead of time only under the same rule, and nothing reaches the model before the search is stored.
+  assert.match(pipeline, /readEarly = \(urls: string\[\]\) => { if \(mayRead && !oneFactLookup\)/);
   assert.match(pipeline, /readPageNotes\(opts\.workspaceSearch!\.prompt/);
 });

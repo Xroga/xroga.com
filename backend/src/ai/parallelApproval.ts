@@ -23,6 +23,8 @@ import {requireResearchResultStorage,saveResearchResult} from '../services/integ
 import {deepseekSearchBody,researchSearchMicroUsd,EXTRA_PUBLIC_SEARCHES,DEEPSEEK_DISCOVERY_RESULTS,DEEPSEEK_PRIMARY_PAGE_RESULTS,DEEPSEEK_SEARCH_URL,type normaliseDeepseekSearch} from './researchSearchProvider.js';
 import { followOfficialPublication, requestedPublication } from './researchPublicationEvidence.js';
 import {requestsOfficialLinkCoverage,workspacePublicSearchQuery} from './workspacePublicSearch.js';
+import {readOpenData,splitSearchLines} from './openData.js';
+import {containsCredentialSecretText} from '../security/egress/dataClassification.js';
 
 const pdfParse=createRequire(import.meta.url)('pdf-parse/lib/pdf-parse.js') as (data:Uint8Array,options:{max:number})=>Promise<{text:string}>;
 function extractUrls(body:Record<string,unknown>):string[]{
@@ -73,13 +75,17 @@ export function requireParallelAdmission(value:ParallelAdmission|undefined,scope
  * private research, backed by a distinct READ/PUBLIC audit decision. */
 export async function executeWorkspacePublicSearch(
  scope:TenantModelScope, prompt:string, officialOnly:boolean, signal?:AbortSignal, plannerQuery?:string, moreQueries:readonly string[]=[],
- /** A search only for pages to take photos from is never used as answer evidence, so no evidence copy is kept. */
- keepEvidence=true,
-):Promise<{result:unknown;officialDomains:string[];officialLinkCoverage:boolean;primaryPageContentRequested:boolean;searches:number}|undefined>{
+ /** A search only for pages to take photos from is never used as answer evidence, so no evidence copy is kept.
+  * 'handed' returns the write still running, as `stored`: the caller must wait for it before the results reach the model. */
+ keepEvidence:boolean|'handed'=true,
+ /** What the results still lack, searched for once more before the evidence is kept. */
+ lookAgain?:(found:readonly {url:string}[],asked:readonly string[])=>Promise<readonly string[]>,
+):Promise<{result:unknown;officialDomains:string[];officialLinkCoverage:boolean;primaryPageContentRequested:boolean;searches:number;stored?:Promise<void>}|undefined>{
  const context=requireTenantContext(scope.context);requireResourceOwner(context,scope.userId);
  if(scope.projectId!==undefined||scope.repository!==undefined||scope.runAttempt||scope.authority
   ||scope.researchAnswer||scope.connectedAccountId!=='platform')throw denied();
- const request=workspacePublicSearchQuery(prompt, officialOnly, plannerQuery);
+ const lines=splitSearchLines(plannerQuery,moreQueries);
+ const request=workspacePublicSearchQuery(prompt, officialOnly, lines.first);
  if(!request)return;
  const officialLinkCoverage=requestsOfficialLinkCoverage(prompt);
  const readPrimaryPage=!!request.originalSourceQuestion&&request.officialDomains.length>0;
@@ -112,15 +118,42 @@ export async function executeWorkspacePublicSearch(
  await check();
  requireResearchResultStorage();
  // Extra lookups pass the same public-query checks. A publication read stays one exact search.
- const extras=readPrimaryPage?[]:[...new Set(moreQueries.slice(0,EXTRA_PUBLIC_SEARCHES)
+ const extras=readPrimaryPage?[]:[...new Set(lines.others.slice(0,EXTRA_PUBLIC_SEARCHES)
   .flatMap(item=>{const next=workspacePublicSearchQuery(prompt,officialOnly,item);return next&&!next.originalSourceQuestion?[next.query]:[];}))]
   .filter(query=>query!==request.query);
+ // Open public services are free and need no account. Each read has its own READ decision, and one that fails is left out.
+ const readOpen=async(url:string)=>{
+  const target={url},targetDigest=digest(target);
+  const readBinding={userId:context.userId,provider:'public-web',connectedAccountId:'public-web:credential-free',
+   operation:'extract',targetDigest,planDigest:digest({correlationId:context.correlationId,targetDigest})};
+  const read=await boundedPublicGet(url,{maxBytes:4*1024*1024,timeoutMs:7000,maxRedirects:2,signal,identify:true,beforeRequest:async()=>{
+   await check();
+   await enforceEgress({context,actionClass:'READ',destination:url,recipient:readBinding.connectedAccountId,purpose:'workspace-open-data',
+    payload:target,declaredClass:'PUBLIC',toolTrust:'SERVER_REGISTERED',binding:readBinding},receipt=>persistSecurityDecision(context,receipt));
+   await check();
+  }});
+  return read.bytes.toString('utf8');
+ };
+ const openData=officialOnly||readPrimaryPage||request.officialDomains.length?[]:lines.data.slice(0,EXTRA_PUBLIC_SEARCHES)
+  .filter(line=>!containsCredentialSecretText(line)).map(line=>readOpenData(line,{text:readOpen,json:async url=>JSON.parse(await readOpen(url)) as unknown}).catch(()=>[]));
  const [first,...others]=await Promise.allSettled([dispatch(request.query,true),...extras.map(query=>dispatch(query,false))]);
  // A completed charge that cannot be reconciled stops the answer, whichever search it was.
  for(const outcome of [first!,...others])if(outcome.status==='rejected'&&outcome.reason instanceof PostCompletionAccountingError)throw outcome.reason;
  if(first!.status==='rejected')throw first!.reason;
- const found=others.flatMap(outcome=>outcome.status==='fulfilled'?[outcome.value]:[]);
+ const found:Awaited<ReturnType<typeof dispatch>>[]=others.flatMap(outcome=>outcome.status==='fulfilled'?[outcome.value]:[]);
  const result=first!.value;
+  if(lookAgain&&!readPrimaryPage){
+    const asked=[request.query,...extras],seen={results:[...result.results]};
+    mergeSearchResults(seen,found);
+    // Every further query passes the same public-query checks, admission, egress decision and budget as the first.
+    const missing=[...new Set((await lookAgain(seen.results,asked).catch(()=>[])).flatMap(item=>{const next=workspacePublicSearchQuery(prompt,officialOnly,item);return next&&!next.originalSourceQuestion&&!asked.includes(next.query)?[next.query]:[];}))].slice(0,4);
+    await check();
+    const again=await Promise.allSettled(missing.map(query=>dispatch(query,false)));
+    for(const outcome of again){
+      if(outcome.status==='fulfilled')found.push(outcome.value);
+      else if(outcome.reason instanceof PostCompletionAccountingError)throw outcome.reason;
+    }
+  }
   const work = readPrimaryPage ? requestedPublication(prompt) : undefined;
   if (work) {
     const publication = await followOfficialPublication(work, result.results, async url => {
@@ -144,13 +177,19 @@ export async function executeWorkspacePublicSearch(
     });
     if (publication) result.results.unshift(publication);
   }
-  mergeSearchResults(result,found);
+  const opened=(await Promise.all(openData)).filter(results=>results.length).map(results=>({results}));
+  mergeSearchResults(result,[...opened,...found]);
   const evidence={ok:true,operation:'search',result,trust:'UNTRUSTED_DATA'};
   // Link private evidence to the request's READ audit after verified provider
   // settlement. A failed write never enters synthesis or replays retrieval.
-  if(keepEvidence){requireResearchResultStorage();await saveResearchResult(context,context.correlationId,JSON.stringify(evidence),digest(evidence));}
+  let stored:Promise<void>|undefined;
+  if(keepEvidence){
+    requireResearchResultStorage();
+    stored=saveResearchResult(context,context.correlationId,JSON.stringify(evidence),digest(evidence));
+    if(keepEvidence==='handed')stored.catch(()=>undefined);else await stored;
+  }
   await check();
-  return {result,officialDomains:request.officialDomains,officialLinkCoverage,primaryPageContentRequested:readPrimaryPage,searches:1+found.length};
+  return {result,officialDomains:request.officialDomains,officialLinkCoverage,primaryPageContentRequested:readPrimaryPage,searches:1+found.length+opened.length,...(keepEvidence==='handed'?{stored}:{})};
 }
 
 /** Takes results from each search in turn, once per page, within the private evidence storage bound. */

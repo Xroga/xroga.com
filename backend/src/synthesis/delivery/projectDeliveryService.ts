@@ -1278,6 +1278,9 @@ export async function deployProjectDelivery(
           githubBranch:
             project.repository
               ?.branch,
+
+          managedFallback:
+            false,
         },
       );
 

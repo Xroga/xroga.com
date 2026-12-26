@@ -44,7 +44,11 @@ function Send-Json([string]$url, [string]$auth, [string]$body, [string]$origin, 
 function Start-Connection($now) {
   try { $probe = New-Object Net.Sockets.TcpClient; $probe.Connect('127.0.0.1', $port); $probe.Close(); return } catch { }
   $env:XROGA_KEY = $now.key
-  Start-Process powershell.exe -WindowStyle Minimized -ArgumentList '-NoProfile', '-Command', "`"irm $($now.site)/connect/windows.ps1 | iex`""
+  # The helper is saved as a file and started from there, never piped into a shell.
+  $dir = Join-Path $env:LOCALAPPDATA 'Xroga'; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  $file = Join-Path $dir 'connect.ps1'
+  try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 30 "$($now.site)/connect/windows.ps1" -OutFile $file } catch { $env:XROGA_KEY = $null; return }
+  Start-Process powershell.exe -WindowStyle Minimized -ArgumentList '-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-File', "`"$file`""
   $env:XROGA_KEY = $null
   for ($i = 0; $i -lt 60; $i++) {
     Start-Sleep -Milliseconds 500

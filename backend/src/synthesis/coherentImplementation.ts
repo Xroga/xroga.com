@@ -14,10 +14,11 @@ import type { ProjectFile } from '../ai/patches.js';
 import { preservesRequiredSymbols, type ModelCandidate } from './incrementalImplementation.js';
 
 export const MAX_COHERENT_FILES = 24;
-export const COHERENT_BUNDLE_MAX_TOKENS = 32_000;
-export const COHERENT_CONTINUATION_MAX_TOKENS = 20_000;
+export const COHERENT_BUNDLE_MAX_TOKENS = 393_216;
+export const COHERENT_CONTINUATION_MAX_TOKENS = 393_216;
 export const COHERENT_FIRST_TOKEN_TIMEOUT_MS = 60_000;
-export const COHERENT_ACTIVE_TIMEOUT_MS = 240_000;
+/** Silence, not total time: restarts on every token, so a long implementation is never cut by the clock. */
+export const COHERENT_ACTIVE_TIMEOUT_MS = 180_000;
 export const COHERENT_CONTEXT_TOKENS = 24_000;
 export const MAX_COHERENT_PROVIDER_ATTEMPTS = 1;
 
@@ -611,7 +612,7 @@ const defaultCompletion: CoherentCompletionFn = async (modelId, messages, opts) 
     {
       budget: {
         firstTokenMs: COHERENT_FIRST_TOKEN_TIMEOUT_MS,
-        generationMs: COHERENT_ACTIVE_TIMEOUT_MS,
+        stallMs: COHERENT_ACTIVE_TIMEOUT_MS,
         maxOutputChars: 1_500_000,
       },
       signal: opts.signal,

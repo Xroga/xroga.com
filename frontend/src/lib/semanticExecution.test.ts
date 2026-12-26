@@ -95,5 +95,20 @@ test('one message that needs a build and a connected app goes to the lead, whate
   assert.equal(needsTeam(both('business.read')), true);
   assert.equal(needsTeam(plan({ goalContract: { ...plan().goalContract, requiredCapabilities: ['software.implement'] } })), false);
   assert.equal(needsTeam(plan({ goalContract: { ...plan().goalContract, requiredCapabilities: ['business.action'] } })), false);
+  // Several steps in their apps are one piece of work for the server, not for the lead.
+  assert.equal(needsTeam(plan({ goalContract: { ...plan().goalContract, requiredCapabilities: ['business.read', 'business.action'] } })), false);
   assert.equal(needsTeam(plan()), false);
+});
+
+test('a plan blocked for no stated reason is answered, and a stated reason still stops it', async () => {
+  const { withoutEmptyRefusal } = await import('./semanticExecution');
+  const plan = (blockers: string[]) => ({ dispatch: 'blocked', blockers, goalContract: { requiredCapabilities: [] } }) as never;
+  assert.equal(withoutEmptyRefusal(plan([])).dispatch, 'chat');
+  assert.equal(withoutEmptyRefusal(plan(['COMPUTER_NOT_CONNECTED'])).dispatch, 'blocked');
+});
+
+test('a web job at the browser still gives way to the first decision, and work on the computer or in an app does not', async () => {
+  const { leadHasActed } = await import('./semanticExecution');
+  assert.equal(leadHasActed({ kind: 'browser' }), false);
+  for (const kind of ['app', 'build', 'command', undefined]) assert.equal(leadHasActed({ kind }), true);
 });

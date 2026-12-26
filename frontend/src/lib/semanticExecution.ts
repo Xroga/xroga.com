@@ -15,21 +15,43 @@ export function requiresSoftwareExecution(plan: SemanticRequestPlan): boolean {
     || plan.goalContract.requiredCapabilities.includes('software.implement');
 }
 
-/** Something to build and nothing else: no connected app and nothing on the person's computer, so the builder takes it. */
-export function onlyBuild(plan: SemanticRequestPlan): boolean {
-  return requiresSoftwareExecution(plan) && !needsTeam(plan) && !plan.goalContract.requiredCapabilities.includes('computer.use');
-}
-
-/** An answer in words alone, asked for while a computer is connected: no worker has to look first. */
-export function onlyWords(plan: SemanticRequestPlan): boolean {
-  return plan.dispatch === 'chat' && plan.goalContract.requiredCapabilities.every(capability => capability !== 'computer.use' && capability !== 'software.implement' && !capability.startsWith('business.'));
+/**
+ * With a computer connected the lead reads each message at the same time as the first call. It is let go when somebody else does
+ * the whole job: only work on the computer or in the browser, and something built together with an app, stay with it.
+ */
+export function leadIsFree(plan: SemanticRequestPlan): boolean {
+  return !plan.goalContract.requiredCapabilities.includes('computer.use') && !needsTeam(plan);
 }
 
 /**
- * One message that needs a build and a connected app together needs two specialists, so the lead takes it (RFC-003).
- * The planner already decided what is needed, so this costs no extra model call.
+ * Whether the lead has begun something that must not be left half done. A web job handed to the browser is not that yet: the
+ * lead can hand one over before the first call has decided, and a plain question about a price then spent minutes in the
+ * person's browser although the first call had said "search" (live, 2026-12-25). The decision that comes in still counts.
+ */
+export function leadHasActed(step: { kind?: string }): boolean {
+  return step.kind !== 'browser';
+}
+
+/**
+ * One message that needs several specialists goes to the lead (RFC-003): something built and a connected app. Work in the
+ * person's apps alone, however many steps, files or public facts it takes, is done by the server in one go: through the lead
+ * every app job was planned, searched for and written up on its own, and two of them took 1 min 43 s (live, 2026-12-24).
  */
 export function needsTeam(plan: SemanticRequestPlan): boolean {
   const needed = plan.goalContract.requiredCapabilities;
   return needed.includes('software.implement') && needed.some(capability => capability.startsWith('business.'));
+}
+
+/** Something built, an app and facts from the public web: the facts are found first, then the lead uses them. */
+export function searchesThenActs(plan: SemanticRequestPlan): boolean {
+  const needed = plan.goalContract.requiredCapabilities;
+  return needsTeam(plan) && needed.includes('business.action') && needed.some(capability => capability.startsWith('research.'));
+}
+
+/**
+ * A plan that is "blocked" without saying what is missing is a planner's doubt, not a limit: it is answered like any
+ * other message. Only a named reason (no computer connected, a sign-in that is needed) may turn a request away.
+ */
+export function withoutEmptyRefusal(plan: SemanticRequestPlan): SemanticRequestPlan {
+  return plan.dispatch === 'blocked' && !plan.blockers.length ? { ...plan, dispatch: 'chat' } : plan;
 }

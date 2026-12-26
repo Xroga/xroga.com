@@ -1,5 +1,6 @@
 import {
   loadProviderToken,
+  StoredPolicyRejected,
   storeProviderToken,
 } from './oauthPkceStore.js';
 import { requireTenantContext, type TenantContext } from '../../security/tenantContext.js';
@@ -48,17 +49,31 @@ function providerForToolkit(
   return clean ? `${PROVIDER}__${clean}` : PROVIDER;
 }
 
+/**
+ * The last choice this server read or wrote for a person. A database that does not answer for a moment (common in a long or busy run)
+ * must not turn "Full access" into "ask for everything" in the middle of a task: the read is tried again, and if it still fails the
+ * last authoritative answer stands. With no earlier answer the policy stays closed (ask).
+ */
+const lastKnown = new Map<string, PluginPermissionMode>();
+const sleep = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
+
 async function loadMode(
   userId: string,
   provider: string,
+  /** For showing the choice: without an answer it is unknown. Only a decision whether to act treats that as "ask". */
+  toShow = false,
   options: { skipInherited?: boolean } = {},
 ): Promise<PluginPermissionMode | null> {
+  const key = `${userId}|${provider}`;
   try {
-    const stored = await loadProviderToken(
-      userId,
-      provider,
-      { authoritativeOnly: true },
-    );
+    let stored: Awaited<ReturnType<typeof loadProviderToken>> | undefined;
+    let failure: unknown;
+    for (const wait of [0, 150, 500]) {
+      if (wait) await sleep(wait);
+      try { stored = await loadProviderToken(userId, provider, { authoritativeOnly: true }); failure = undefined; break; }
+      catch (error) { failure = error; if (error instanceof StoredPolicyRejected) break; }
+    }
+    if (failure) throw failure;
 
     // An app record written only to hold tool settings follows the account's setting.
     if (options.skipInherited && stored?.metadata?.inherits_mode === true) return null;
@@ -71,6 +86,7 @@ async function loadMode(
         metadataMode,
       )
     ) {
+      lastKnown.set(key, metadataMode);
       return metadataMode;
     }
 
@@ -79,15 +95,31 @@ async function loadMode(
         stored?.access_token,
       )
     ) {
+      lastKnown.set(key, stored.access_token);
       return stored.access_token;
     }
-    if (stored) return 'always_ask';
-  } catch {
-    console.warn('[pluginPermissionPolicy] authoritative policy unavailable');
-    return 'always_ask';
+    if (stored) { lastKnown.delete(key); return 'always_ask'; }
+  } catch (error) {
+    if (error instanceof StoredPolicyRejected) { lastKnown.delete(key); return 'always_ask'; }
+    const remembered = lastKnown.get(key);
+    console.warn('[pluginPermissionPolicy] authoritative policy unavailable', remembered ? 'using the last answer' : 'closed');
+    if (!remembered && toShow) throw new PolicyUnknown();
+    return remembered ?? 'always_ask';
   }
 
   return null;
+}
+
+/** The database did not answer and nothing was read before. */
+export class PolicyUnknown extends Error { constructor() { super('Your permission setting could not be read just now.'); } }
+
+/**
+ * The person's own choice, to show it. On 2026-12-24 a first read that failed was shown as "Ask for approval": the page took it for
+ * the choice and put a computer with full access back into asking, so tasks stood waiting for clicks nobody expected.
+ */
+export async function chosenPluginPermissionMode(userId: string, toolkit?: string): Promise<PluginPermissionMode> {
+  if (cleanToolkitPermissionKey(toolkit)) return getUserPluginPermissionMode(userId, toolkit);
+  return (await loadMode(userId, PROVIDER, true)) ?? DEFAULT_MODE;
 }
 
 /**
@@ -111,7 +143,7 @@ export async function getUserPluginPermissionMode(
     const specific = await loadMode(
       userId,
       providerForToolkit(cleanToolkit),
-      { skipInherited: true },
+      false, { skipInherited: true },
     );
 
     if (specific) return specific;
@@ -202,7 +234,7 @@ export async function setUserToolPermission(
   if (Object.keys(next).length > MAX_TOOL_SETTINGS) throw new Error('Too many tool settings for this app.');
   // The app keeps the setting it has now. With no app setting of its own, the record is marked as following the account's setting,
   // so adding a tool setting never changes what the app's other tools do, now or after the account's setting changes.
-  const own = await loadMode(userId, provider, { skipInherited: true });
+  const own = await loadMode(userId, provider, false, { skipInherited: true });
   const mode = own ?? (await loadMode(userId, PROVIDER)) ?? DEFAULT_MODE;
   await writePolicy(userId, provider, mode, cleanToolkit, next, own === null);
   return next;
@@ -274,5 +306,6 @@ export async function setUserPluginPermissionMode(
     },
   );
 
+  lastKnown.set(`${userId}|${provider}`, mode);
   return mode;
 }

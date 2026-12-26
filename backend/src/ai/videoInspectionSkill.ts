@@ -5,6 +5,8 @@
  * docs/xroga/video-intelligence/THIRD_PARTY_NOTICES.md.
  */
 export const VIDEO_INDEX_NAME = 'xroga-video-index.txt';
+/** Lists the pictures of a conversation; sent only when the request is about changing one. */
+export const PICTURE_INDEX_NAME = 'xroga-picture-index.txt';
 
 export const videoInspectionSkill = `
 
@@ -24,11 +26,62 @@ Tools (up to 6 requests per block; times as seconds or m:ss; region is [x, y, wi
 - {"tool":"window","video":"V1","start":"0:11","end":"0:13","fps":30,"region":[0,0,0.3,1]} dense frames of a range up to 20 seconds with measured change timing; use it for animations and transitions, covering before, during and after. fps and region are optional.
 - {"tool":"zoom","video":"V1","at":"0:12","region":[0.0,0.0,0.4,0.2]} enlarge one area to read text or inspect UI details.
 - {"tool":"compare","a":{"video":"V1","at":"0:03"},"b":{"video":"V2","at":"0:03"}} two moments side by side with their differences marked.
-- {"tool":"transcript","video":"V1","query":"price"} spoken words with times; query is optional.
+- {"tool":"transcript","video":"V1","query":"price"} spoken words with times; query is optional, and "lines":true gives the exact time of every line.
+- {"tool":"watch","video":"V1","line":[0.5,0,0.5,1],"region":[0.2,0.3,0.4,0.4],"start":0,"end":60} counts moving things from a camera that stands still: how many, across a line [x1,y1,x2,y2] and which way, time spent in an area, the busiest moment. It also gives the person a heat picture and a table. It sees movement, not what a thing is: check a few moments with frames and say when things move together.
 Work from coarse to fine: choose the moment from the overview, open a range, then zoom. Do not request what you already have.
 For a request to recreate or study an interface, cover layout, navigation, components, typography, spacing, colours, visible states, motion with timings, and what differs between videos; list what the footage cannot show.`;
+
+/** What one edit can hold, the same in the chat and in the computer agent's media tool. */
+export const MEDIA_EDIT_FIELDS = `- parts, in order: video, start, end, speed (0.25-8), region to crop. Several parts are joined. A picture is a part too: {"video":"P1","seconds":3}.
+- format: mp4, webm, mov, gif, m4a, wav, ogg, srt, vtt, txt (spoken words), csv, jpg, png, webp. A still from a video is a jpg or png of a part with start.
+- shape "9:16" keeps the pixels of the source, size [1080,1920] sets them (words and cards stay sharp then); fit "crop" or "pad". focus [{"video":"V1","at":"0:06","region":[...]}] keeps that subject in the crop while it moves.
+- captions true writes what is spoken on the picture (or into srt/vtt). For translated captions first use transcript with "lines":true, then give lines [{"start":1.2,"end":3.4,"text":"..."}] in source times.
+- text [{"text":"...","place":"top|middle|bottom","start":0,"end":3}], overlay [{"picture":"P1","region":[...],"opacity":1}]; their times are those of the finished file.
+- hide [{"video":"V1","at":"0:06","region":[...],"style":"blur|box"}] covers a face, plate or text and follows it; times are source times. Tell the person to check the result.
+- tighten true removes long pauses. mute, fade (seconds), music {"video":"V2","volume":0.2}, pitch (-12 to 12 half tones), level true for quiet speech.
+- Pictures only: cutout {"region":[...]} with the box tightly around the subject removes the background; background "transparent", "#ffffff" or "P2". outline true gives a line drawing.
+More, for the same edit object:
+- parts also take: {"card":"Title","sub":"smaller line","seconds":3,"background":"#101828","color":"#ffffff"} words on a colour; move in|out|left|right|up|down (slow camera move, good on pictures); reverse true; hold 2 with start (that moment stands still).
+- transition fade|black|slide|wipe|zoom between parts. turn 90|180|270, flip horizontal|vertical. steady true takes out hand shake. background "blur" with fit pad fills the bars.
+- look {"brightness":1.1,"contrast":1.1,"saturation":1.2,"warmth":0.3,"sharpen":0.5,"denoise":0.5,"blur":0,"vignette":0.4,"filter":"grey|sepia|negative|faded","auto":true}; only what is needed, auto for dull or dark pictures. style sketch|cartoon|painting|edges|normal.
+- key {"color":"#00b140"} makes a green or blue screen see-through, with background or with behind it.
+- with [{"video":"V2","place":[0.68,0.68,0.3,0.3],"start":0,"behind":false,"volume":0}] shows other videos or pictures at the same time; place [x,y,w,h] puts the main part (side by side: size [1920,1080], place [0,0,0.5,1], with place [0.5,0,0.5,1]).
+- captions "words" colours the word being said; captionPlace top|middle|bottom. text also takes color, box (a colour behind it) and size 0.4-4.
+- wave true shows a sound recording as moving bars. mark {"line":[...],"region":[...]} boxes, numbers and counts moving things.
+- Sound: clean true removes steady noise; keep voice|music separates a singer in the middle of a stereo song (say it is approximate); effect robot|echo|phone; bass and treble -12 to 12; bleep [{"start":3.1,"end":3.5,"style":"beep|silent"}] in source times; music {"style":"calm|bright|tense|beat"} is composed here and free to use. Music goes quiet under speech unless duck is false.
+- Pictures: flatten true (or "ink" for black on white) straightens a photographed page, with corners [[x,y],...] clockwise from top left when it is not found; erase [{"video":"P1","region":[...]}] takes something out and fills the place; panorama true joins overlapping photos; cutout {"mask":true} gives only the mask; each true makes one file per part, for the same change to many pictures.
+For a promo or explainer plan a hook, one idea per card or shot and a clear last card, with transition, music and captions where they help.`;
+
+/** How to have files made from attached media. The person's own device does the work; nothing here is generated. */
+export const mediaEditingSkill = `
+
+MEDIA EDITING
+Xroga makes real files on the person's device from the attached videos (V1), sound recordings (V2) and pictures (P1), or from cards of words when nothing is attached. When a changed or new file is asked for, reply with one short sentence in the person's language saying what is being made, then exactly one block, then stop:
+\`\`\`xroga-video
+{"requests":[{"tool":"edit","name":"short","parts":[{"video":"V1","start":"0:05","end":"0:20"}],"shape":"9:16","captions":true}]}
+\`\`\`
+The finished, checked file appears under your sentence with a download button, so never say it is done, give no link and offer no commands or other programs. One edit object per file, up to 6. Use only what was asked for:
+${MEDIA_EDIT_FIELDS}
+Regions are fractions of the frame, read from a picture you have seen; look closer first when unsure. If times or the subject are not stated, choose them from the evidence and say what you chose. Changing what someone says or imitating a voice cannot be done here; say so plainly.`;
 
 /** True when the user's message carries the Workspace's own video index. */
 export function hasVideoIndex(attachments: ReadonlyArray<{ name?: unknown }> | undefined): boolean {
   return Boolean(attachments?.some(item => item?.name === VIDEO_INDEX_NAME));
 }
+
+/** The instructions one message needs, and nothing for a message without media to work on. */
+export function mediaSkillFor(attachments: ReadonlyArray<{ name?: unknown }> | undefined): string {
+  const video = hasVideoIndex(attachments);
+  return (video ? videoInspectionSkill : '') + (video || attachments?.some(item => item?.name === PICTURE_INDEX_NAME) ? mediaEditingSkill : '');
+}
+/**
+ * No list of words decides who may have a file made. Every signed-in answer knows it can be done here, in one sentence, and asks
+ * for the full instructions only when this request needs them.
+ */
+const makes = (reader: unknown, attachments?: ReadonlyArray<{ name?: unknown }>) => Boolean(reader && typeof reader === 'object' && (reader as { files?: unknown }).files === true) && !mediaSkillFor(attachments);
+export const makeFilesRule = (reader: unknown, attachments?: ReadonlyArray<{ name?: unknown }>): string => (makes(reader, attachments)
+  ? 'Xroga can make and change real video, GIF, picture and sound files on this device: from what is attached, from the pictures and videos of this conversation, or a simple clip, title card or tune from words alone. A film or motion graphic to be made from words, with scenes, real subjects, 3D or camera movement, is not this: that is something to build. When what the person wants is such a file and not words about it, or not an app or code, reply with exactly [[make-files]] and nothing else, and Xroga gives you the tools. Never say such a file cannot be made here, and never mention this mark.' : '');
+export const makeFilesPlanning = (reader: unknown, attachments?: ReadonlyArray<{ name?: unknown }>): string => (makes(reader, attachments)
+  ? '\n\nXroga can make and change video, GIF, picture and sound files inside the ordinary answer, from attached and earlier media, and simple clips, title cards and tunes from words alone. A film or motion graphic to be made from words, with scenes, real subjects, 3D or camera movement, is software.implement with previewRequirement REQUIRED instead. A request for such a simple file is conversation.respond with semanticIntent ANSWER and no blockers.' : '');
+/** Said to the planner only when such media is attached. */
+export const MEDIA_PLANNING = 'The attached video or picture index means Xroga can inspect the attached media and make edited files from it (trim, join, crop, captions, text, blur, colours, background removal, counting movement, sound, other formats), or make a simple clip, title card or tune from words, inside the ordinary answer. For any such request choose conversation.respond with attachment.analyze and semanticIntent ANSWER, with no blockers. Choose software.implement only when the person wants an app, a website or code.';

@@ -15,6 +15,7 @@ import {persistUsageAccounting} from './usageAccounting.js';
 import {PostCompletionAccountingError} from './postCompletionAccounting.js';
 import {registerModelSdkAdmission} from './modelSdkAdmission.js';
 import {withProviderReservation,actualProviderCostMicroUsd,type ProviderUsageResult,type BudgetPurpose} from './providerBudget.js';
+import {wasSuperseded} from '../workers/stallRace.js';
 import {requireAdmittedRunAttempt,type AdmittedRunAttempt} from './runStore.js';
 import type {ResearchAnswerRequest} from './researchAnswer.js';
 
@@ -77,6 +78,9 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
   estimatedInputTokens:number;maximumOutputTokens:number;
   purpose?:BudgetPurpose;
   idempotencyKey?:string;
+  releaseUncertain?:boolean;
+  /** The signal of one raced copy (stallRace.ts). A copy that lost is given back: the person asked once and pays once. */
+  raced?:AbortSignal;
   validateResponse?:(result:T)=>void;
   execute:(dispatch:BoundModelDispatch)=>Promise<T>;
 }):Promise<T>{
@@ -125,10 +129,9 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
     if(data.user_id!==context.userId||data.provider!==expectedAccount)denied();
     return structuredClone(data) as CredentialRow;
   };
-  await project();
-  await execution();
+  // Three independent reads of far-away state: run them together, all must pass before anything is reserved.
   // Platforms remain explicit and don't inherit a user key discovered later.
-  const selected=scope.connectedAccountId==='platform'?null:await read();
+  const [,,selected]=await Promise.all([project(),execution(),scope.connectedAccountId==='platform'?Promise.resolve(null):read()]);
   const connected=scope.connectedAccountId===expectedAccount||Boolean(selected?.access_token&&selected.metadata?.revoked!==true);
   if(connected&&(typeof selected?.access_token!=='string'||!selected.access_token||selected.metadata?.revoked===true||!selected.access_token.startsWith('vault:v3:')
     ||typeof selected.credential_revision!=='string'||! /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(selected.credential_revision)))denied();
@@ -148,11 +151,22 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
   };
   checkAuthority();
   let sdk:ReturnType<typeof registerModelSdkAdmission>|undefined;
+  const recordUsage=(usage:{inputTokens:number;outputTokens:number;cachedInputTokens?:number;reasoningTokens?:number;providerCostMicroUsd?:number})=>
+    persistUsageAccounting(context,{receiptId:randomUUID(),modelId,poolRole:poolRoleFor(modelId),
+      inputTokens:usage.inputTokens,outputTokens:usage.outputTokens,
+      costUsd:actualProviderCostMicroUsd({ ...usage, modelId })/1_000_000}).then(()=>true,()=>false);
+  // The usage meter of a delivered answer is written while the reservation is settled: two far database calls side by side.
+  // It never rejects (false means it failed), so a failed settlement cannot leave it unhandled.
+  let usageWrite:Promise<boolean>|undefined;
+  // Set by the last check before the bytes leave. Until then a failure can have cost nothing.
+  let admittedToWire=false;
   const accounted = await withProviderReservation<ProviderUsageResult & (
     { accepted: true; value: T } | { accepted: false; error: unknown }
   )>({userId:context.userId,modelId,
     escalation: scope.escalation,
     estimatedInputTokens,maximumOutputTokens,purpose,idempotencyKey:input.idempotencyKey,
+    ...(input.releaseUncertain?{releaseUncertain:true}:{}),
+    giveBack:()=>wasSuperseded(input.raced)?'superseded':admittedToWire?undefined:'not_sent',
     execute:async(reservation)=>{
       let active=true;
       try{
@@ -173,16 +187,15 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
           if(payload.responseFormat!==undefined
             ? !isDeepStrictEqual(wire.response_format,payload.responseFormat)
             : wire.response_format?.type==='json_schema')denied();
-          await project();
-          await execution();
-          if(connected&&!isDeepStrictEqual(await read(),selected))denied();
-          await project();
-          await execution();
-          await scope.revalidateBeforeDispatch?.();
+          // One pass of every pre-send check, side by side (they were two sequential passes of the same reads).
+          // Nothing is sent until all of them have passed.
+          const [,,again]=await Promise.all([project(),execution(),connected?read():Promise.resolve(null),scope.revalidateBeforeDispatch?.()]);
+          if(connected&&!isDeepStrictEqual(again,selected))denied();
           checkAuthority();
           assertModelSelection(modelId, reservationCeiling, scope.escalation);
           if (modelId === 'claude_sonnet_5_5') await consumeAuthorityPermit(scope.escalation!.permit, scope.escalation!.binding);
           if(!active)denied();
+          admittedToWire=true;
         };
         sdk=registerModelSdkAdmission(beforeDispatch,modelId,credential??undefined,{userId:context.userId,reservationId:reservation.id});
         const attempt = await execute({payload:structuredClone(payload),credentialOverride:credential??undefined,beforeDispatch}).then(
@@ -198,9 +211,10 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
         const completed=sdk.completion()?.result;
         if(completed&&['inputTokens','outputTokens','cachedInputTokens','reasoningTokens','providerRequestId','providerCostMicroUsd'].some(key=>
           result[key as keyof ProviderUsageResult]!==completed[key as keyof ProviderUsageResult]))throw new PostCompletionAccountingError();
+        if(completed&&(!('modelId' in result)||result.modelId===modelId))usageWrite=recordUsage(completed);
         return { ...result, accepted: true, value: result };
       }finally{active=false;sdk?.revoke();}
-    }});
+    }}).catch(async error=>{await usageWrite;throw error;});
   const completion=sdk?.completion();
   try {
     if (accounted.accepted && completion) {
@@ -210,11 +224,7 @@ export async function withTenantModelReservation<T extends ProviderUsageResult>(
         ||('modelId' in result&&result.modelId!==modelId))throw Error('Changed completion usage');
     }
     const usage = accounted.accepted ? completion?.result : accounted;
-    if (usage) {
-      await persistUsageAccounting(context,{receiptId:randomUUID(),modelId,poolRole:poolRoleFor(modelId),
-        inputTokens:usage.inputTokens,outputTokens:usage.outputTokens,
-        costUsd:actualProviderCostMicroUsd({ ...usage, modelId })/1_000_000});
-    }
+    if (usage && !await (usageWrite ?? recordUsage(usage))) throw Error('Usage was not recorded');
   } catch { throw new PostCompletionAccountingError(); }
   if (!accounted.accepted) {
     const empty = sdk?.emptyCompletion();

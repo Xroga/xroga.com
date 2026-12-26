@@ -44,8 +44,11 @@ export type BuilderAttemptFailure =
 export interface BuilderAttemptBudget {
   /** No meaningful stream activity within this window means the provider is not answering. */
   firstTokenMs: number;
-  /** Streamed: the longest silence allowed once the provider has started. Buffered: total wall-clock for one attempt. */
-  generationMs: number;
+  /**
+   * Longest silence once output has started. It restarts on every token, so a build that keeps producing output
+   * is never cut by the clock, however long it takes. This detects a stalled provider; it is not a time limit.
+   */
+  stallMs: number;
   /** Hard cap on streamed characters, so a looping model cannot exhaust memory. */
   maxOutputChars: number;
 }
@@ -54,7 +57,7 @@ export const DEFAULT_BUILDER_BUDGET: BuilderAttemptBudget = {
   // Large builder prompts genuinely take a while to first token on a cold route;
   // 60s is well past normal and still far short of the old unbounded behaviour.
   firstTokenMs: 60_000,
-  generationMs: 300_000,
+  stallMs: 180_000,
   maxOutputChars: 1_500_000,
 };
 
@@ -177,6 +180,11 @@ export interface BuilderAttemptRecord {
   readonly outputChars: number;
 }
 
+function usageRecord(error: unknown): { xrogaStreamed?: unknown; xrogaUnsent?: true } {
+  const from = error as { xrogaStreamed?: unknown; xrogaUnsent?: unknown } | null;
+  return { ...(from?.xrogaStreamed ? { xrogaStreamed: from.xrogaStreamed } : {}), ...(from?.xrogaUnsent === true ? { xrogaUnsent: true as const } : {}) };
+}
+
 /**
  * Runs one builder attempt under the budget.
  *
@@ -243,28 +251,25 @@ export async function runBuilderAttempt<T>(
     );
   }, budget.firstTokenMs);
 
-  // A streamed attempt is stopped only by silence: every piece of activity restarts this window, so a long build that
-  // keeps writing is never cut off part way. A buffered attempt shows nothing until it is done, so its window is total.
-  const generationExpired = () => abortWith(
-    timeoutError(
-      'BUILDER_GENERATION_TIMEOUT',
-      opts.responseMode === 'buffered'
-        ? `Provider did not finish within ${Math.round(budget.generationMs / 1000)}s`
-        : `Provider sent nothing for ${Math.round(budget.generationMs / 1000)}s`,
-    ),
-  );
-  let generationTimer = setTimeout(generationExpired, budget.generationMs);
-  /** Set once the attempt is over, so late activity never starts a new window. */
-  let finished = false;
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  const armStall = () => {
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(() => {
+      abortWith(
+        timeoutError(
+          'BUILDER_GENERATION_TIMEOUT',
+          `Provider went silent for ${Math.round(budget.stallMs / 1000)}s`,
+        ),
+      );
+    }, budget.stallMs);
+  };
+  armStall();
 
   const onActivity = (answerCharacters=0) => {
+    armStall();
     if (firstActivityAt === null) {
       firstActivityAt = Date.now();
       clearTimeout(firstTokenTimer);
-    }
-    if (opts.responseMode !== 'buffered' && !failure && !finished) {
-      clearTimeout(generationTimer);
-      generationTimer = setTimeout(generationExpired, budget.generationMs);
     }
     if(answerCharacters>0){
       if(firstTokenAt===null)firstTokenAt=Date.now();
@@ -291,12 +296,12 @@ export async function runBuilderAttempt<T>(
   } catch (error) {
     // Our own deadline is the real cause; the provider's own abort error is the
     // symptom, and reporting the symptom would classify a timeout as "cancelled".
-    if (failure) throw failure;
+    // What the call used, or that it never left, is on the provider's error and goes along: without it the whole reservation was held.
+    if (failure) throw Object.assign(failure as Error, usageRecord(error));
     throw error;
   } finally {
-    finished = true;
     clearTimeout(firstTokenTimer);
-    clearTimeout(generationTimer);
+    clearTimeout(stallTimer);
     opts.signal?.removeEventListener('abort', onUpstreamAbort);
   }
 }

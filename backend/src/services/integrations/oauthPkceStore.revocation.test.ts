@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { clearPkceSession, clearProviderToken, loadProviderToken, storePkceSession, storeProviderToken } from './oauthPkceStore.js';
-import { getUserPluginPermissionMode, setUserPluginPermissionMode } from './pluginPermissionPolicy.js';
+import { chosenPluginPermissionMode, getUserPluginPermissionMode, PolicyUnknown, setUserPluginPermissionMode } from './pluginPermissionPolicy.js';
 import { getSupabaseOAuthAccessToken } from './supabaseAuth.js';
 import { createTenantContext } from '../../security/tenantContext.js';
 const context=createTenantContext({userId:'11111111-1111-4111-8111-111111111111',via:'remote_getuser'});
@@ -76,6 +76,8 @@ test('shared OAuth requires authority, persists revocation and rejects path trav
     assert.equal(calls.length, 0);
     outage = true;
     assert.equal(await getUserPluginPermissionMode('owner', 'github'), 'always_ask');
+    // To act it stays closed; to show it, an unread choice is unknown and never "ask".
+    await assert.rejects(chosenPluginPermissionMode('owner'), PolicyUnknown);
     await assert.rejects(setUserPluginPermissionMode(context, 'full_access'), /could not be saved/);
     await assert.rejects(storePkceSession(context, 'supabase_oauth_pkce', session), /could not be saved/);
     await assert.rejects(clearProviderToken('owner', 'supabase_oauth'), /could not be recorded/);
@@ -124,12 +126,13 @@ test('shared OAuth requires authority, persists revocation and rejects path trav
     toolkitOutage = true;
     calls.length = 0;
     assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'always_ask');
-    assert.equal(calls.length, 2, 'the account-wide policy and the unavailable app policy are the only reads');
+    assert.equal(calls.length, 4, 'the account-wide policy once and the unavailable app policy three times are the only reads');
     toolkitOutage = false;
     await setUserPluginPermissionMode(context, 'read_only', 'github');
     assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'read_only');
+    // Nothing answers: the choice read a moment ago stands. A damaged row below is an answer, and asks.
     outage = true;
-    assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'always_ask');
+    assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'read_only');
     outage = false;
     rows.set(`${context.userId}/xroga_plugin_permission_policy__github`, { access_token: 'malformed' });
     assert.equal(await getUserPluginPermissionMode(context.userId, 'github'), 'always_ask');

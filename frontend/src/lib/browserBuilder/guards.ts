@@ -2,16 +2,43 @@
  * Problems that running a build does not show: unreadable settings files, and a secret key written into the code,
  * which everyone who opens the app could read.
  */
+import { mergesVariants, pretending } from './pretending';
 import type { BuildFiles } from './loop';
+import { wrongModelNames } from '../model3d/modelModule';
+import { newPastedSql, newWeakSpots } from '../../../../backend/src/ai/weakSpots';
 
-const SECRETS = /sk-(?:proj-|ant-)?[A-Za-z0-9_-]{24,}|sk_live_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,}|xox[baprs]-[A-Za-z0-9-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|sb_secret_[A-Za-z0-9_-]{20,}|rk_live_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}|GOCSPX-[A-Za-z0-9_-]{24,}|https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]{6,}\/B[A-Z0-9]{6,}\/[A-Za-z0-9]{20,}|\b\d{8,10}:AA[A-Za-z0-9_-]{33}\b/g;
+/** The server's list is backend/src/security/secretRules.ts; secretSamples.json beside it holds both to the same samples. */
+const SECRETS = new RegExp('(?<![A-Za-z0-9_])(?:' + [
+  'sk-(?:proj-|ant-|or-v1-|svcacct-|admin-)?[A-Za-z0-9_-]{24,}', '[sr]k_live_[A-Za-z0-9]{16,}', 'whsec_[A-Za-z0-9+/=]{24,}', 'xai-[A-Za-z0-9]{20,}', '(?:AKIA|ASIA)[0-9A-Z]{16}',
+  'gh[pousr]_[A-Za-z0-9]{30,}', 'github_pat_[A-Za-z0-9_]{40,}', 'glpat-[A-Za-z0-9_-]{20,}', 'xox[abeprs]-[A-Za-z0-9-]{20,}', 'hooks\\.slack\\.com/services/T[A-Z0-9]{6,}/B[A-Z0-9]{6,}/[A-Za-z0-9]{20,}',
+  '-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----', 'sb_secret_[A-Za-z0-9_-]{20,}', 'sbp_[a-f0-9]{40}', 'npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])', 'hf_[A-Za-z0-9]{34}(?![A-Za-z0-9])', 'r8_[A-Za-z0-9]{37}(?![A-Za-z0-9])',
+  're_[A-Za-z0-9]{8}_[A-Za-z0-9]{24}(?![A-Za-z0-9])', 'SG\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{43}', 'GOCSPX-[A-Za-z0-9_-]{24,}', '\\d{8,10}:AA[A-Za-z0-9_-]{33}(?![A-Za-z0-9_-])',
+].join('|') + ')', 'g');
+/** An address that carries the password of a database on the internet. One for this computer, or with a setting in it, is not a secret. */
+const DATABASE_URL = /(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s:@/'"`<>]*:([^\s@/'"`<>]+)@([^\s:/'"`?<>]+)/g;
+const openAddress = (password: string, host: string) => /^(?:localhost|127\.|0\.0\.0\.0|\[|db$|postgres$|mysql$|mongo(?:db)?$|redis$|host\b|.*\.local$|.*example\.)/i.test(host)
+  || /[${}[\]%*]|^(?:password|passwd|pass|postgres|root|admin|secret|user|changeme|example|test|x+|\.+)$|your|password\b/i.test(password);
 
 const JWT = /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
 /** Supabase's older admin key is a token that says its own role. */
 const adminKey = (token: string) => {
-  try { return atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')).includes('"service_role"'); } catch { return false; }
+  try { const said = atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')); return said.includes('"service_role"') && !said.includes('"supabase-demo"'); } catch { return false; }
 };
-const secretsIn = (body: string) => [...(body.match(SECRETS) ?? []), ...(body.match(JWT) ?? []).filter(adminKey)];
+const openSecrets = (body: string) => [...(body.match(SECRETS) ?? []), ...(body.match(JWT) ?? []).filter(adminKey),
+  ...(body.includes('://') ? Array.from(body.matchAll(DATABASE_URL)).filter((match) => !openAddress(match[1]!, match[2]!)).map((match) => match[0]) : [])];
+
+/** What a disguised piece of code says when it runs: pieces joined with +, characters written as escapes, or base64. */
+const JOINED = /(["'`])[^"'`\n]{1,300}\1(?:\s*\+\s*(["'`])[^"'`\n]{1,300}\2){1,40}/g;
+const ESCAPED = /(?:\\x[0-9a-f]{2}|\\u[0-9a-f]{4}|\\u\{[0-9a-f]{1,6}\}|&#x[0-9a-f]{1,6};|&#\d{1,7};){8,}/gi;
+const ENCODED = /(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/_-]{24,4000}={0,2}(?![A-Za-z0-9+/=_-])/g;
+const plainOf = (text: string) => text.replace(/\\x([0-9a-f]{2})|\\u\{?([0-9a-f]{1,6})\}?|&#x([0-9a-f]{1,6});|&#(\d{1,7});/gi, (_, a, b, c, d) => { const code = d ? Number(d) : Number.parseInt(a ?? b ?? c, 16); return code < 0x11_0000 ? String.fromCodePoint(code) : ''; });
+const decoded = (text: string) => { try { const said = atob(text.replace(/-/g, '+').replace(/_/g, '/')); return /^[\t\n\r -~]+$/.test(said) ? said : ''; } catch { return ''; } };
+/** Keys as they are, and keys that only show when the code runs. */
+function secretsIn(body: string): string[] {
+  const pieces = [...(/["'`]\s*\+\s*["'`]/.test(body) ? Array.from(body.matchAll(JOINED), (match) => Array.from(match[0].matchAll(/(["'`])([^"'`\n]*)\1/g), (part) => part[2]).join('')) : []),
+    ...(/\\[xu]|&#/.test(body) ? (body.match(ESCAPED) ?? []).map(plainOf) : []), ...(body.match(ENCODED) ?? []).map(decoded)].filter((says) => says.length >= 16);
+  return [...openSecrets(body), ...pieces.flatMap(openSecrets)];
+}
 
 /** Files that hold a real secret key, so they are not sent to a repository. */
 export const filesWithSecrets = (files: BuildFiles): string[] => Object.keys(files).filter((name) => secretsIn(files[name]!).length > 0);
@@ -99,45 +126,78 @@ function missingExports(files: BuildFiles, base: BuildFiles): string[] {
   return problems;
 }
 
-/** A database call whose statement is written right there, in any of the three quoting styles. */
-const SQL_CALL = /(?:\.|->|::|\b)(?:query|execute|executemany|exec|prepare|raw|rawQuery|all|get|run|\$queryRawUnsafe|\$executeRawUnsafe|mysqli_query|pg_query)\s*\(\s*(?:\$\w+\s*,\s*)?(f?)(`|"|')((?:\\.|(?!\2)[\s\S])*)\2(\s*[+.]\s*(?=[$\w]))?/g;
-const STATEMENT = /^\s*(?:select|insert\s+into|update|delete\s+from|with)\b/i;
+const IMPORTS = /(?:^|[;\s])(?:import|export)\s[^'"`;]*?from\s*['"]([^'"]+)['"]|(?:^|[;\s])import\s*['"]([^'"]+)['"]|\b(?:require|import)\(\s*['"]([^'"]+)['"]\s*\)/gm;
+const PY_NEAR = /^[ \t]*from\s+(\.+)([A-Za-z_][\w.]*)\s+import\b/gm;
+/** What a tool writes when the project is set up or built is not in the repository, and that is no mistake. */
+const MADE_LATER = /(?:^|\/)(?:\+types|\$types|\.[\w-]+|dist|build|out|gen|generated|__generated__|_generated)(?:\/|$)|[._-]?generated\b/i;
+/** The outline of a repository this long may have left names out, so what it does not name may still exist. */
+const WHOLE_OUTLINE = 55_000;
 
 /**
- * A value pasted into a SQL statement instead of passed beside it, which lets anyone who types into a form read or
- * change the database (Appsmith generates its queries this way; a built app must not). Only a value position counts:
- * inside quotes, or straight after a comparison. Placeholders, lists of placeholders and tagged sql templates are fine.
+ * An import of a project file that is not there: never written, or deleted while others still use it. A preview shows this by
+ * itself; this is for a project that cannot run in the browser. `outline` names the files of the repository that were not opened.
  */
-function pastedIntoSql(body: string): number {
-  let count = 0;
-  for (const [, python, quote, text = '', joined] of bare(body).matchAll(SQL_CALL)) {
-    if (!STATEMENT.test(text)) continue;
-    const value = quote === '`' ? /(?:'%?|=|<|>|\blike)\s*\$\{/i
-      : python ? /(?:'%?|=|<|>|\blike)\s*\{(?!\{)/i
-        : quote === '"' ? /(?:'%?|=|<|>|\blike)\s*\{?\$[A-Za-z_]/i : undefined;
-    if (value?.test(text) || (joined && /(?:'%?|=|<|>|\blike)\s*$/i.test(text))) count += 1;
+export function missingImports(files: BuildFiles, base: BuildFiles = {}, outline = ''): string[] {
+  const listed = new Set([...Object.keys(files), ...Array.from(outline.matchAll(/^- (.+)$/gm), (match) => match[1]!.trim())]);
+  const near = (from: string, steps: string[]) => {
+    const at = from.split('/').slice(0, -1);
+    for (const step of steps) { if (step === '..') at.pop(); else if (step && step !== '.') at.push(step); }
+    return at.join('/');
+  };
+  const wantedBy = (name: string, body: string): Array<{ said: string; forms: string[] }> => {
+    if (/\.py$/i.test(name)) {
+      return Array.from(body.matchAll(PY_NEAR), ([, dots = '', rest = '']) => {
+        const path = near(name, [...Array<string>(dots.length - 1).fill('..'), ...rest.split('.')]);
+        return { said: dots + rest, forms: [`${path}.py`, `${path}.pyi`, `${path}/`] };
+      });
+    }
+    if (!/\.(?:tsx?|jsx?|mts|cts|mjs|cjs)$/i.test(name) || /\.d\.ts$/i.test(name)) return [];
+    return Array.from(bare(body).matchAll(IMPORTS), (match) => (match[1] ?? match[2] ?? match[3])!)
+      // Pictures, styles and other files need not be named in the outline, so only code is looked for.
+      .filter((said) => /^\.{1,2}(?:\/|$)/.test(said) && !/[?!]/.test(said) && (!/\.[a-z0-9]+$/i.test(said) || /\.[mc]?[jt]sx?$/i.test(said)))
+      .map((said) => {
+        const path = near(name, said.split('/')), stem = path.replace(/\.[mc]?jsx?$/i, '');
+        return { said, forms: [path, ...[path, stem].flatMap((one) => ['.', '/index.'].map((end) => one + end))] };
+      });
+  };
+  // "x." stands for x with any ending, "x/" for anything inside x.
+  const all = [...listed], there = (forms: string[], names: readonly string[]) => forms.some((form) => (/[./]$/.test(form) ? names.some((one) => one.startsWith(form)) : names.includes(form)));
+  const problems = new Set<string>(), gone = Object.keys(base).filter((name) => files[name] === undefined);
+  for (const [name, body] of Object.entries(files)) {
+    const before = body === base[name] ? undefined : new Set(wantedBy(name, base[name] ?? '').map((one) => one.said));
+    if (!before && !gone.length) continue;
+    for (const { said, forms } of wantedBy(name, body)) {
+      if (there(forms, all)) continue;
+      if (there(forms, gone)) problems.add(`${name} imports ${said}, which was deleted. Put it back, or change the import.`);
+      else if (before && !before.has(said) && outline.length < WHOLE_OUTLINE && !MADE_LATER.test(forms[0]!)) problems.add(`${name} imports ${said}, which was never written. Write it, or change the import.`);
+    }
   }
-  return count;
+  return [...problems];
 }
 
 /** A setting whose name says it is secret, given a prefix that puts it in the page anyone can read (Infisical's rule). */
 const PUBLIC_SECRET = /\b(?:NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC|PUBLIC)_\w*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD)\w*/;
 const plainSql = (text: string) => text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
-const count = (text: string, pattern: RegExp) => Array.from(plainSql(text).matchAll(pattern)).length;
+/** Quoted text is data, not a statement, unless it is what an EXECUTE runs. */
+const statements = (text: string) => plainSql(text).replace(/(\bexecute\s+(?:format\s*\(\s*)?)?'((?:[^']|'')*)'/gi, (_all, run: string | undefined, held: string) => (run ? `${run} ${held} ` : "''"));
+const count = (text: string, pattern: RegExp) => Array.from(statements(text).matchAll(pattern)).length;
+const SQL_NAME = '(?:"[^"]+"|[\\w$]+)(?:\\s*\\.\\s*(?:"[^"]+"|[\\w$]+))?';
+/** Postgres takes "alter table t drop email" for "drop column email", so the word COLUMN cannot be waited for (Supabase's own check knows this). */
+const DROPS_COLUMN = new RegExp(`\\balter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?${SQL_NAME}\\s(?:[^;]*?,)?\\s*drop\\s+(?!constraint\\b)["\\w]`, 'gi');
 /** A required column added with no default fails on every table that already has rows. */
 const NEEDS_DEFAULT = /\badd\s+(?:column\s+)?(?!constraint\b)[\w"]+(?![^,;]*\bdefault\b)[^,;]*?\bnot\s+null\b(?![^,;]*\bdefault\b)/gi;
-const DELETES: Array<[RegExp, string]> = [[/\bdrop\s+table\b/gi, 'removes a table'], [/\bdrop\s+column\b/gi, 'removes a column'], [/\btruncate\b/gi, 'empties a table'],
-  [/\bdelete\s+from\s+[\w."]+\s*(?=;|$)/gi, 'deletes every row of a table'], [/\balter\s+column\s+[\w"]+\s+(?:set\s+data\s+)?type\b/gi, 'changes the type of a column']];
+const DELETES: Array<[RegExp, string]> = [[/\bdrop\s+table\b/gi, 'removes a table'], [DROPS_COLUMN, 'removes a column'], [/\btruncate\b/gi, 'empties a table'],
+  [/\bdelete\s+from\s+[\w."]+\s*(?=;|$)/gi, 'deletes every row of a table'], [new RegExp(`(?:^|;)\\s*update\\s+(?:only\\s+)?${SQL_NAME}\\s+(?:(?:as\\s+)?[\\w"]+\\s+)?set\\b(?![^;]*\\bwhere\\b)`, 'gi'), 'changes every row of a table'], [/\balter\s+column\s+[\w"]+\s+(?:set\s+data\s+)?type\b/gi, 'changes the type of a column']];
 
 /** What a database change will do to data already there, told to the reader, who may well have asked for it. */
 export function dataWarnings(files: BuildFiles, base: BuildFiles = {}): string[] {
-  return Object.entries(files).filter(([name, body]) => /\.sql$/i.test(name) && !/^tests\//.test(name) && body !== base[name] && Object.keys(base).length)
+  return [...pretending(files, base), ...Object.entries(files).filter(([name, body]) => /\.sql$/i.test(name) && !/^tests\//.test(name) && body !== base[name] && Object.keys(base).length)
     .flatMap(([name, body]) => DELETES.filter(([pattern]) => count(body, pattern) > count(base[name] ?? '', pattern))
-      .map(([, words]) => `${name} ${words}. Back up the data before running it.`));
+      .map(([, words]) => `${name} ${words}. Back up the data before running it.`))];
 }
 
 export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string[] {
-  const problems: string[] = [...missingRouter(files), ...missingExports(files, base)];
+  const problems: string[] = [...missingRouter(files), ...missingExports(files, base), ...wrongModelNames(files, base), ...newWeakSpots(files, base), ...newPastedSql(files, base)];
   for (const [name, body] of Object.entries(files)) {
     if (body === base[name]) continue;
     if (/\.json$/i.test(name) && !/(^|\/)(tsconfig|jsconfig)[^/]*\.json$|(^|\/)\.vscode\//i.test(name)) {
@@ -156,11 +216,11 @@ export function staticProblems(files: BuildFiles, base: BuildFiles = {}): string
     // Lighthouse's first mobile audit: without this tag a phone shows the page zoomed out.
     if (/\.html?$/i.test(name) && /<head[\s>]/i.test(body) && /<body[\s>]/i.test(body) && !/<meta[^>]+name\s*=\s*["']?viewport/i.test(body)
       && base[name] === undefined) problems.push(`${name} has no viewport tag, so phones show it zoomed out. Add one to its head.`);
-    if (/\.(?:tsx|ts|jsx|js|mjs|py|php)$/i.test(name) && pastedIntoSql(body) > pastedIntoSql(base[name] ?? '')) {
-      problems.push(`${name} builds a SQL statement by pasting a value into the text, so anyone could change the query. Pass values as query parameters (placeholders), and choose column or table names from a fixed list.`);
-    }
     if (/\.sql$/i.test(name) && count(body, NEEDS_DEFAULT) > count(base[name] ?? '', NEEDS_DEFAULT) && /\balter\s+table\b/i.test(body)) {
       problems.push(`${name} adds a required column with no default, which fails on a table that already has rows. Give it a default.`);
+    }
+    if (SCRIPT.test(name) && mergesVariants(body) && !mergesVariants(base[name] ?? '')) {
+      problems.push(`${name} joins cart lines by product id alone, so two sizes or colours of one product become one line and the buyer gets the wrong goods. Match on the id together with every chosen option.`);
     }
     if (PUBLIC_SECRET.test(body) && !PUBLIC_SECRET.test(base[name] ?? '')) {
       problems.push(`${name} puts a secret setting (${PUBLIC_SECRET.exec(body)![0]}) where anyone can read it. Use it only on the server, under a name with no public prefix.`);

@@ -4,6 +4,17 @@ import {reconcileOrphanedRuns} from '../ai/runReconciler.js';
 import {sweepStaleEngineeringReservations} from '../ai/resourceMeter.js';
 import {purgeExpiredEngineeringReservations} from '../ai/engineeringOperator.js';
 import {sweepUnrecordedGceAllocations} from '../sandbox/google/orphanReconciler.js';
+import {recoverStaleProviderHolds} from '../ai/staleProviderHolds.js';
+import {sweepChatTurns} from '../ai/turnStore.js';
+
+/** The last part of every authenticated Cloud Scheduler tick, whether or not Google deliveries are on: nobody waits
+ * for it, so it comes after the work people do wait for. Best effort, and bounded in time. */
+export async function tidyAfterTick():Promise<void>{
+  // Remove chat answers shared between servers once their ten minutes are over.
+  await Promise.resolve().then(()=>sweepChatTurns()).catch(()=>undefined);
+  // Give back plan budget a dead server left locked (charging only what was sent; XROGA_STALE_HOLD_POLICY=hold turns it off).
+  await Promise.resolve().then(()=>recoverStaleProviderHolds()).catch(()=>undefined);
+}
 
 /** One bounded tick from the existing authenticated Cloud Scheduler route.
  * Repairs only delivery of already-persisted requests. Does not plan tasks,

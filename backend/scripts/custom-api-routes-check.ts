@@ -1,4 +1,4 @@
-// HTTP check for RFC-004: the real /api/integrations router on a real local port, called over HTTP.
+// HTTP check for RFC-005: the real /api/integrations router on a real local port, called over HTTP.
 // Run from backend/:  NODE_ENV=test npx tsx scripts/custom-api-routes-check.ts
 // Stand-ins: sign-in is replaced by a header naming a test user (no Supabase locally) and the table is in memory.
 // Everything else is real: body parsing and size limits, validation, spec download, sealing, listing, removal, error text.
@@ -13,6 +13,7 @@ import integrationsRouter from '../src/routes/integrations.js';
 configureCredentialVaultProvider(new DevelopmentCryptoProvider('route-check', new Map([['route-check', Buffer.alloc(32, 7)]])));
 const table: CustomApiRow[] = [];
 setCustomApiStoreForTests((context: TenantContext): CustomApiStore => ({
+  async names() { return table.filter(row => row.userId === context.userId && !row.revokedAt).map(row => row.name); },
   async list() { return table.filter(row => row.userId === context.userId && !row.revokedAt); },
   async get(id) { return table.find(row => row.userId === context.userId && row.id === id); },
   async insert(row) { table.push(structuredClone(row)); },

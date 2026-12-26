@@ -11,18 +11,20 @@ const require = createRequire(import.meta.url);
 test('version-qualified Undici replacement preserves every non-v5 receiver in both lock graphs', () => {
   for (const file of ['../../package-lock.json', '../../backend/package-lock.json']) {
     const lock = JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
-    assert.equal(lock.packages['node_modules/dify-ai-provider/node_modules/undici'].version, '6.28.1');
-    assert.equal(lock.packages['node_modules/undici'].version, '7.29.1');
+    // The nearest copy above a package is the one Node gives it; which folder it lies in is up to npm.
+    const given = (from) => { for (let at = from; ; at = at.slice(0, Math.max(0, at.lastIndexOf('/node_modules/')))) { const one = lock.packages[`${at ? `${at}/` : ''}node_modules/undici`]; if (one || !at) return one?.version; } };
+    assert.equal(given('node_modules/dify-ai-provider/node_modules/@ai-sdk/provider-utils'), '6.29.2');
+    assert.equal(given('node_modules/@ai-sdk/provider-utils'), '7.30.5');
     assert.equal(lock.packages['node_modules/@fastify/busboy'], undefined);
     for (const [path, pkg] of Object.entries(lock.packages)) {
-      if (path.endsWith('node_modules/undici')) assert.ok(['6.28.1', '7.29.1'].includes(pkg.version));
+      if (path.endsWith('node_modules/undici')) assert.ok(['6.29.2', '7.30.5'].includes(pkg.version));
     }
   }
   const dify = createRequire(require.resolve('dify-ai-provider'));
   const utils = createRequire(dify.resolve('@ai-sdk/provider-utils'));
-  assert.equal(utils('undici/package.json').version, '6.28.1');
+  assert.equal(utils('undici/package.json').version, '6.29.2');
   const modern = createRequire(require.resolve('@ai-sdk/provider-utils'));
-  assert.equal(modern('undici/package.json').version, '7.29.1');
+  assert.equal(modern('undici/package.json').version, '7.30.5');
 });
 
 test('actual Dify Undici receiver preserves custom DNS, manual redirects, abort and multipart parsing', async () => {

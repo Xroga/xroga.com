@@ -10,7 +10,7 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "high",
-  "scope": "RFC-004: a person connects their own web API (base URL, optional OpenAPI/Swagger JSON or YAML, own key or OAuth 2 client credentials) on Plugins > Custom, and the Workspace chat can read and change it through the existing business read/action path, approval record and card. Off by default (XROGA_CUSTOM_API). No new scheduler, loop or control plane. Pushed on its own branch; not merged, not deployed.",
+  "scope": "RFC-005: a person connects their own web API (base URL, optional OpenAPI/Swagger JSON or YAML, own key or OAuth 2 client credentials) on Plugins > Custom, and the Workspace chat can read and change it through the existing business read/action path, approval record and card. Off by default (XROGA_CUSTOM_API). No new scheduler, loop or control plane. Pushed on its own branch; not merged, not deployed.",
   "changedFiles": [
     "backend/package.json",
     "backend/scripts/custom-api-live-check.ts",
@@ -23,19 +23,30 @@
     "backend/src/services/integrations/businessRead.ts",
     "backend/src/services/integrations/customApi.test.ts",
     "backend/src/services/integrations/customApi.ts",
+    "backend/src/services/integrations/customApiBrowserSignIn.ts",
+    "backend/src/services/integrations/customApiSignIn.test.ts",
+    "backend/src/services/integrations/customApiSignIn.ts",
+    "backend/src/services/integrations/customApiXml.ts",
+    "backend/src/services/integrations/customMailbox.test.ts",
+    "backend/src/services/integrations/customMailbox.ts",
     "backend/src/services/integrations/standingConsent.ts",
     "docs/xroga/evidence/custom-api/e2e-report-20261223.md",
     "docs/xroga/evidence/custom-api/migration-check.mjs",
     "docs/xroga/missions/custom-api-connect-20261223.json",
-    "docs/xroga/rfcs/RFC-004-custom-api-connect.md",
+    "docs/xroga/rfcs/RFC-005-custom-api-connect.md",
+    "frontend/src/app/(shell)/dashboard/integrations/api/callback/page.tsx",
     "frontend/src/components/integrations/CustomApiManager.tsx",
     "frontend/src/components/integrations/PluginMarketplace.tsx",
+    "frontend/src/lib/browserBuilder/guards.test.ts",
+    "frontend/src/lib/browserBuilder/guards.ts",
+    "frontend/src/lib/browserBuilder/runner.ts",
     "frontend/src/lib/customApi.test.ts",
     "frontend/src/lib/customApi.ts",
     "frontend/src/lib/customApiText.ts",
     "frontend/src/lib/formatAiMarkdown.tsx",
     "package-lock.json",
-    "supabase/migrations/20261223120000_custom_api_connections.sql"
+    "supabase/migrations/20261223120000_custom_api_connections.sql",
+    "supabase/migrations/20261225090000_custom_api_sign_in.sql"
   ],
   "decisions": {
     "keep": [
@@ -54,10 +65,11 @@
   "schemaImpact": {
     "changed": true,
     "migrations": [
-      "supabase/migrations/20261223120000_custom_api_connections.sql"
+      "supabase/migrations/20261223120000_custom_api_connections.sql",
+      "supabase/migrations/20261225090000_custom_api_sign_in.sql"
     ],
-    "rollout": "Additive table custom_api_connections with RLS enabled and service-role only access. Unused while XROGA_CUSTOM_API is off.",
-    "rollback": "Unset XROGA_CUSTOM_API: listing, registration, candidates and dispatch all refuse. Rows stay sealed and unused; the table can be dropped later, nothing references it."
+    "rollout": "Additive table custom_api_connections with RLS enabled and service-role only access. Unused while XROGA_CUSTOM_API is off. The second migration adds auth styles and two columns with defaults; it is applied before the code that uses it.",
+    "rollback": "Unset XROGA_CUSTOM_API: listing, registration, candidates and dispatch all refuse. Rows stay sealed and unused; the table can be dropped later, nothing references it. Code from before the second migration ignores its columns and attaches no key to a row with a new style."
   },
   "securityImpact": {
     "auth": {
@@ -74,11 +86,11 @@
     },
     "credentials": {
       "changed": true,
-      "description": "New vault credential type custom-api/api-key. Sealed at registration, opened only after the permit is asserted, the egress receipt written and the permit consumed. Never in a plan, card, model prompt, log or error; echoes in responses are replaced."
+      "description": "New vault credential type custom-api/api-key. Sealed at registration, opened only after the permit is asserted, the egress receipt written and the permit consumed. Never in a plan, card, model prompt, log or error; echoes in responses are replaced. Browser sign-in tokens, private keys and mailbox passwords are sealed in the same way; removing an API also withdraws its sign-in at the service."
     },
     "egress": {
       "changed": true,
-      "description": "New fixed-origin credentialed adapter: public https only, DNS resolved once and pinned per hop, private addresses refused, redirects followed only on the same scheme/host/port (max 5), 60 s, 5 MiB, one attempt; the final URL must keep the registered origin and path prefix. OAuth 2 token requests go only to the saved public https token address."
+      "description": "New fixed-origin credentialed adapter: public https only, DNS resolved once and pinned per hop, private addresses refused, redirects followed only on the same scheme/host/port (max 5), 60 s, 5 MiB, one attempt; the final URL must keep the registered origin and path prefix. OAuth 2 token requests go only to the saved public https token address. Mailboxes use IMAP and SMTP with required TLS and a checked certificate, to one public address looked up per connection, on mail ports only."
     },
     "cost": {
       "changed": true,
@@ -130,7 +142,7 @@
   "architecture": {
     "change": "extends_canonical",
     "reason": "Extends the existing business read/action path, confirmation records, permits and egress gate. No scheduler, loop or control plane is added.",
-    "rfc": "docs/xroga/rfcs/RFC-004-custom-api-connect.md"
+    "rfc": "docs/xroga/rfcs/RFC-005-custom-api-connect.md"
   },
   "rollout": "Apply the migration, then turn the flag on in one environment with the owner's approval. Not pushed or deployed by this mission.",
   "rollback": "Unset the flag; redeploy the previous revision if needed.",
@@ -157,7 +169,7 @@
     "deployedSha": null
   },
   "evidenceRefs": [
-    "docs/xroga/rfcs/RFC-004-custom-api-connect.md",
+    "docs/xroga/rfcs/RFC-005-custom-api-connect.md",
     "docs/xroga/evidence/custom-api/e2e-report-20261223.md"
   ]
 }

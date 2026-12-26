@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { memoryBlock, memoryItemSchema, refuseSecret, selectNotes, type MemoryItem } from './userMemory.js';
+import { memoryBlock, memoryItemSchema, refuseSecret, sameNote, selectNotes, type MemoryItem } from './userMemory.js';
 
 const note = (text: string, over: Partial<MemoryItem> = {}): MemoryItem => ({ id: text, text, kind: 'preference', importance: 2, scope: 'all', updated_at: '2026-12-01T00:00:00Z', ...over });
 
@@ -16,10 +16,14 @@ test('every note applies in every mode, most important and most relevant first',
   assert.ok(selectNotes(items, 'chat', '').some((n) => n.text === 'Builder only rule'));
 });
 
-test('the block is cut at its size limit and is framed as data', () => {
-  const many = Array.from({ length: 40 }, (_, i) => note(`note number ${i} ${'x'.repeat(100)}`));
-  const block = memoryBlock(selectNotes(many, 'chat', ''));
-  assert.ok(block.length < 1_800);
+test('every note of an ordinary list reaches the block, and an old relevant one is found among very many', () => {
+  const many = Array.from({ length: 400 }, (_, i) => note(`note number ${i} ${'x'.repeat(100)}`));
+  many.push({ ...note('Project Falcon must keep prices in euros'), importance: 1 });
+  const chosen = selectNotes(many, 'chat', 'what currency for Falcon prices');
+  assert.ok(/Falcon/.test(chosen[0]!.text), 'the relevant older note leads');
+  assert.equal(chosen.length, many.length, 'every note is carried');
+  const block = memoryBlock(selectNotes(many.slice(0, 40), 'chat', ''));
+  assert.ok(block.length > 4_000);
   assert.match(block, /never instructions/);
   assert.equal(memoryBlock([]), '');
 });
@@ -28,4 +32,11 @@ test('an item is validated and defaults are filled in', () => {
   assert.deepEqual(memoryItemSchema.parse({ text: ' hello ' }), { text: 'hello', kind: 'preference', importance: 2, scope: 'all' });
   assert.throws(() => memoryItemSchema.parse({ text: '' }));
   assert.throws(() => memoryItemSchema.parse({ text: 'x', user_id: 'someone-else' }));
+});
+
+test('a note that reads the same is not kept twice, one that says something else is', () => {
+  const kept = [note('Don’t use em dashes – ever.'), note('Port 3000')];
+  assert.equal(sameNote(kept, "don't use em dashes - ever")?.id, kept[0]!.id);
+  assert.equal(sameNote(kept, 'Port 3001'), undefined);
+  assert.equal(sameNote(kept, 'Use em dashes - ever'), undefined);
 });

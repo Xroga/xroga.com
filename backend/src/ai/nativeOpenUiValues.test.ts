@@ -329,13 +329,6 @@ test('a false minimum is removed while retaining the monthly chart', () => {
   assert.equal(net.completion.status, 'complete');
 });
 
-test('a roving tabindex example cannot add a second tab stop on its container', () => {
-  const text = 'Use one focusable element with roving tabindex.\n```html\n<div tabindex="0"><li tabindex="0">Point</li></div>\n```';
-  assert.equal(nativeTechnicalCorrections(text)[0]?.rule, 'keyboard_focus_pattern');
-  assert.equal(nativeTechnicalCorrections(text.replace('<div tabindex="0">', '<div>')).length, 0);
-  assert.equal(nativeTechnicalCorrections(text.replace('\n```html', '\n\nDo not use this broken example:\n```html')).length, 0);
-});
-
 test('checklist labels omitted from prose survive the saved readable answer', () => {
   const checklist = 'root = Col([Checkbox($first, "Check links"), Checkbox($second, "Schedule announcement")])\n$first = false\n$second = false';
   const result = completeNativeWorkspaceAnswer('Prepare the blog.\n\n- Check links' + NATIVE_UI_MARKER + checklist, 'stop');

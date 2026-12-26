@@ -1,8 +1,12 @@
-import { MODELS, ACTIVE_MODEL_IDS } from './models.js';
+import { MODELS, EXECUTABLE_MODEL_IDS } from './models.js';
 import { assertModelEnabled } from './providerPolicy.js';
 
-const externalIds = new Set(ACTIVE_MODEL_IDS.map(id => MODELS[id].apiModel));
-function denied(afterDispatch = false): never {
+const externalIds = new Set(EXECUTABLE_MODEL_IDS.map(id => MODELS[id].apiModel));
+/** A provider's own short label, never its text. */
+const word = (label: unknown) => typeof label === 'string' && /^[a-z_]{1,30}$/.test(label) ? label : '-';
+function denied(afterDispatch = false, reason?: string): never {
+  // Which check refused the reply, never any of its text: without it a cut answer cannot be traced.
+  if (afterDispatch) console.warn('[zurelay-rejected]', reason ?? 'usage-receipt');
   throw Object.assign(new Error('Zurelay model, routing or receipt could not be verified.'),
     { code: 'MODEL_DESTINATION_DENIED', status: 400,
       ...(afterDispatch ? { type: 'xroga_model_redirect_denied_after_dispatch' } : {}) });
@@ -22,7 +26,7 @@ export const zurelayStreamUsageVerified = (env: NodeJS.ProcessEnv = process.env)
 export function validateZurelayRequest(body: unknown, expectedModel: string): void {
   if (!body || typeof body !== 'object' || Array.isArray(body)) denied();
   const value = body as Record<string, unknown>;
-  const id = ACTIVE_MODEL_IDS.find(id => MODELS[id].apiModel === expectedModel);
+  const id = EXECUTABLE_MODEL_IDS.find(id => MODELS[id].apiModel === expectedModel);
   if (!id) denied();
   assertModelEnabled(id);
   if (!externalIds.has(expectedModel) || value.model !== expectedModel || 'models' in value
@@ -57,11 +61,11 @@ export function validateZurelayUsage(usage: unknown): void {
 
 /** Inspect before the SDK can publish text or tools. A failure follows provider
  * bytes and therefore retains an unknown-cost reservation, never a free retry. */
-export async function verifyZurelayResponse(response: Response, apiModel: string, streaming: boolean): Promise<Response> {
+export async function verifyZurelayResponse(response: Response, apiModel: string, streaming: boolean, putsInOrder = false): Promise<Response> {
   if (!response.ok) return response;
   const trace = response.headers.get('x-request-id');
   if (!trace || !/^[A-Za-z0-9_.:/-]{1,200}$/.test(trace)
-    || response.headers.get('x-zurelay-model') !== apiModel || response.headers.has('x-zurelay-routed-from')) denied(true);
+    || response.headers.get('x-zurelay-model') !== apiModel || response.headers.has('x-zurelay-routed-from')) denied(true, 'response-headers');
   const stopped = response.headers.get('x-zurelay-stopped');
   if (!streaming) {
     const body = await response.clone().json() as { model?: string; usage?: unknown; choices?: { index?:number;finish_reason?: string }[] };
@@ -73,32 +77,54 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
   }
   if (!response.body) denied(true);
   let buffer = '', usageSeen = false, done = false, finishSeen = false;
+  let finishedAs = '', late = false;
+  let counted: { prompt_tokens: number; completion_tokens: number } | undefined;
   const decoder = new TextDecoder();
   const consume = (line: string) => {
     if (!line.startsWith('data:')) return;
     const payload = line.slice(5).trim();
     if (!payload) return;
-    if (payload === '[DONE]') { if (done || !usageSeen || !finishSeen) denied(true); done = true; return; }
-    if (done) denied(true);
+    if (payload === '[DONE]') { if (done || !usageSeen || !finishSeen) denied(true, `done-early usage=${usageSeen} finish=${finishSeen}`); done = true; return; }
+    if (done) denied(true, 'data-after-done');
     let chunk: { model?: string; error?: unknown; usage?: unknown; choices?: {index?:number;delta?:{content?:unknown;tool_calls?:unknown}; finish_reason?: string | null }[] };
-    try { chunk=JSON.parse(payload); } catch { denied(true); }
-    if (chunk.error || chunk.model !== apiModel) denied(true);
+    try { chunk=JSON.parse(payload); } catch { denied(true, 'unreadable-chunk'); }
+    if (chunk.error) denied(true, `provider-error ${String((chunk.error as { code?: unknown; type?: unknown }).code ?? (chunk.error as { type?: unknown }).type ?? '').slice(0, 60)}`);
+    if (chunk.model !== apiModel) denied(true, chunk.model === undefined ? 'chunk-without-model' : 'other-model');
     const choices=chunk.choices??[];
-    if(!Array.isArray(choices)||choices.length>1||choices.some(c=>c.index!==undefined&&c.index!==0))denied(true);
-    if(finishSeen&&choices.some(c=>c.finish_reason||c.delta?.content||c.delta?.tool_calls))denied(true);
+    if(!Array.isArray(choices)||choices.length>1||choices.some(c=>c.index!==undefined&&c.index!==0))denied(true, 'choices');
+    // Zurelay may say "finished" twice, or send a short reply with its end first: last words, "finished", then the beginning
+    // (seen 2026-12-23: every such reply was thrown away and asked for again, minutes lost). Words after "finished" are taken only
+    // for a reader that puts them in front (orderedReply); any other would join the halves the wrong way round, so it asks again.
+    // A late tool call is never taken: nothing puts its pieces in order. Words after the count need a new count.
+    if(finishSeen)for(const c of choices){
+      const more=Boolean(c.delta?.content||c.delta?.tool_calls);
+      // Ended by itself, with or without a tool call, is one and the same end. Cut off or withheld is not.
+      if(c.finish_reason&&c.finish_reason!==finishedAs&&![c.finish_reason,finishedAs].every(end=>end==='stop'||end==='tool_calls'))denied(true, `finish-changed ${word(finishedAs)}>${word(c.finish_reason)}`);
+      if(!late&&(more||c.finish_reason)){late=true;console.info('[zurelay-late]',c.delta?.content?'words':c.delta?.tool_calls?'tool-call':'finish-again',`${word(finishedAs)}>${word(c.finish_reason)}`,usageSeen?'after-count':'before-count');}
+      if(more&&(!putsInOrder||c.delta?.tool_calls))denied(true, 'data-after-finish');
+      if(more)usageSeen=false;
+    }
     if (chunk.usage) {
-      if(usageSeen||(!finishSeen&&!choices.some(c=>c.finish_reason)))denied(true);
-      validateZurelayUsage(chunk.usage); usageSeen = true;
+      // A count in the middle of a reply (first seen 2026-12-24, in a thinking reply) is not its receipt and not its end: reading goes
+      // on, and the reply still needs its end and a count after it that is no smaller.
+      const early=!finishSeen&&!choices.some(c=>c.finish_reason);
+      if(early)console.info('[zurelay-early-count]');
+      validateZurelayUsage(chunk.usage);
+      // Zurelay repeats the count in a second chunk (seen 2026-12-16, cutting finished answers). A repeat for the same
+      // input that never goes down is the same receipt; the last one is what gets charged.
+      const count = chunk.usage as { prompt_tokens: number; completion_tokens: number };
+      if (counted && (count.prompt_tokens !== counted.prompt_tokens || count.completion_tokens < counted.completion_tokens)) denied(true, 'usage-changed');
+      counted = count; if (!early) usageSeen = true;
     }
     for (const choice of chunk.choices ?? []) if (choice.finish_reason) {
-      finishSeen = true;
-      if (stopped && stopped !== 'false' && choice.finish_reason === 'stop') denied(true);
+      finishSeen = true; finishedAs = choice.finish_reason;
+      if (stopped && stopped !== 'false' && choice.finish_reason === 'stop') denied(true, 'provider-stopped-header');
     }
   };
   const checked = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(bytes, controller) {
       buffer += decoder.decode(bytes, { stream: true });
-      if (buffer.length > 1_000_000) denied(true);
+      if (buffer.length > 1_000_000) denied(true, 'oversized-line');
       let end: number;
       while ((end = buffer.indexOf('\n')) >= 0) { consume(buffer.slice(0, end).replace(/\r$/, '')); buffer = buffer.slice(end + 1); }
       controller.enqueue(bytes);
@@ -106,7 +132,7 @@ export async function verifyZurelayResponse(response: Response, apiModel: string
     flush() {
       buffer += decoder.decode();
       if (buffer.trim()) consume(buffer.replace(/\r$/, ''));
-      if (!usageSeen || !finishSeen || !done) denied(true);
+      if (!usageSeen || !finishSeen || !done) denied(true, `stream-ended usage=${usageSeen} finish=${finishSeen} done=${done}`);
     },
   }));
   return new Response(checked, { status: response.status, statusText: response.statusText, headers: response.headers });

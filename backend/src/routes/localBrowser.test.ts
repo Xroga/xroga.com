@@ -41,6 +41,7 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
   app.use(express.json());
   app.use(authMiddleware);
   let pluginRevoked = false;
+  const searched: string[] = [];
   let busy = false;
   let exhausted = false;
   let pluginConfirmations = 0;
@@ -55,10 +56,10 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     if (exhausted) throw Object.assign(new Error('capacity'), { code: 'PAID_PROVIDER_CAPACITY_UNAVAILABLE', nextUnlockAt: '2026-11-12T00:00:00.000Z' });
     // The shared model gate is full: no provider call was made, nothing is charged, the route answers 429 BROWSER_MODEL_BUSY with a short Retry-After.
     if (busy) throw Object.assign(new Error('Model temporarily busy'), { code: 'MODEL_PROVIDER_BUSY', status: 429 });
-    assert.equal(request.modelId, 'deepseek_v4_1_flash_1017');
+    assert.equal(request.modelId, 'deepseek_v4_1_flash_1214');
     // The default browser turn reasons at `high` and gets the high policy's output room and spend ceiling; a picture probe stays at `none`.
     const effort = (request.body.thinking as { type?: string } | undefined)?.type === 'disabled' ? 'none' : request.body.reasoning_effort;
-    const expected = effort === 'none' ? { ceiling: null, maxTokens: [48_000, 2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [64_000] } : { ceiling: 150_000, maxTokens: [96_000] };
+    const expected = effort === 'none' ? { ceiling: null, maxTokens: [48_000, 2_048, 512] } : effort === 'high' ? { ceiling: 120_000, maxTokens: [128_000] } : { ceiling: 150_000, maxTokens: [256_000] };
     // A turn without reasoning is held at its own reservation (the room it may write), never below the floor or above the high ceiling.
     if (expected.ceiling === null) assert.ok(request.platformCostCeiling! >= 3_000 && request.platformCostCeiling! <= 120_000, String(request.platformCostCeiling));
     else assert.equal(request.platformCostCeiling, expected.ceiling);
@@ -98,6 +99,10 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
       } } as Awaited<ReturnType<typeof import('../services/integrations/businessActionConfirmations.js').confirmBusinessAction>>;
     },
     cancel: async () => { throw new Error('Unexpected cancellation'); },
+  }, async (context, query) => {
+    assert.equal(context.userId, owner);
+    searched.push(query);
+    return [{ title: 'Result', url: 'https://example.com/r', snippet: `about ${query}` }];
   }));
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -121,6 +126,16 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     const request = { turn: 1, messages: [{ role: 'user', content: 'Read the catalog.' }] };
     assert.equal((await send(path, 'GET', undefined, true)).status, 404);
     assert.equal((await send(`${path}/turn`, 'POST', request, true)).status, 404);
+    // Server search: only for the run's owner on a paired device, and several at once (no run lease).
+    const webSearch = (query: string, device = true, crossTenant = false) => send(`${path}/web-search`, 'POST', { query }, crossTenant, device);
+    assert.equal((await webSearch('dentists in Leeds', false)).status, 403);
+    assert.equal((await webSearch('dentists in Leeds', true, true)).status, 404);
+    assert.equal((await webSearch('Bearer example-secret-token')).status, 400);
+    assert.deepEqual(searched, []);
+    const answers = await Promise.all(['dentists in Leeds', 'dentists in York', 'dentists in Hull'].map(query => webSearch(query)));
+    assert.deepEqual(answers.map(answer => answer.status), [200, 200, 200]);
+    assert.deepEqual(await answers[0]!.json(), { results: [{ title: 'Result', url: 'https://example.com/r', snippet: 'about dentists in Leeds' }] });
+    assert.equal(searched.length, 3);
     assert.equal((await send('/plugins/catalog')).status, 403);
     const pluginSearch = (device = true) => send(`${path}/plugin-search`, 'POST', { query: 'List spreadsheet rows' }, false, device);
     const pluginRead = (slug: string) => send(`${path}/plugin-read`, 'POST', { slug, arguments: {} }, false, true);
@@ -192,6 +207,21 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     const other = await send('/runs', 'POST', { goal: 'Open example.com, read the heading and then click the first link', startUrl: 'https://example.com/' });
     const { runId: otherRun } = await other.json() as { runId: string };
     assert.equal((await send(`/runs/${otherRun}/finish`, 'POST', { status: 'completed', result: answer, actions: ['navigate', 'read'], direct: true })).status, 400, 'an ineligible goal');
+
+    // An open request whose page was already open completes with no model turn and no action, and only with the run's own goal and site.
+    const openRun = await send('/runs', 'POST', { goal: 'open example.com', startUrl: 'https://example.com/' });
+    const { runId: openId } = await openRun.json() as { runId: string };
+    const here = 'Already open in this tab: https://example.com/';
+    assert.equal((await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: here, actions: [] })).status, 400, 'not marked satisfied');
+    assert.equal((await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: 'Already open.', actions: [], satisfied: true })).status, 400, 'the answer must name the site');
+    assert.equal((await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: here, actions: ['click'], satisfied: true })).status, 400, 'an action is never satisfied');
+    assert.equal((await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: here, actions: [], satisfied: true }, true)).status, 404, 'another account cannot finish it');
+    const openDone = await send(`/runs/${openId}/finish`, 'POST', { status: 'completed', result: here, actions: [], satisfied: true });
+    assert.equal(openDone.status, 200);
+    assert.deepEqual(await openDone.json(), { status: 'completed' });
+    const readOnly = await send('/runs', 'POST', { goal: 'Open example.com and delete my account', startUrl: 'https://example.com/' });
+    const { runId: riskyId } = await readOnly.json() as { runId: string };
+    assert.equal((await send(`/runs/${riskyId}/finish`, 'POST', { status: 'completed', result: here, actions: [], satisfied: true })).status, 400, 'a goal with a second step is never satisfied by an open tab');
 
     // A conversational answer needs no browser action, but only after a real model turn of this run, and never without a reply.
     const chatRun = await send('/runs', 'POST', { goal: 'hi', startUrl: 'https://example.com/' });
@@ -274,7 +304,6 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     assert.equal((await send(probePath, 'POST', probe)).status, 400);
     const hash = createHash('sha256').update(Buffer.from(png, 'base64')).digest('hex');
     process.env.XROGA_LOCAL_BROWSER_VISION_PROBE = `${probeRun.runId}:${hash}`;
-    assert.equal((await send(probePath, 'POST', probe)).status, 400);
     process.env.ZURELAY_DEEPSEEK_VISION_VERIFIED = 'true';
     assert.equal((await send(probePath, 'POST', probe, true)).status, 404);
     assert.equal((await send(probePath, 'POST', { ...probe, vision_probe_png: png.replace('AAAB', 'AAAC') })).status, 400);

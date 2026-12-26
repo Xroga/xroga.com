@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import test from 'node:test';
 import express from 'express';
-import router from './browserBuilder.js';
+import router, { builderLaneKey } from './browserBuilder.js';
 import { builderStepLimits, builderStepMessages, builderStepSchema, readBuilderStep } from '../ai/browserBuilderStep.js';
 
 const attempt = '10000000-0000-4000-8000-000000000001';
@@ -27,10 +27,14 @@ test('the server can close the route', async () => {
 
 test('the caller cannot choose the effort, spend limit or identity', () => {
   for (const extra of [{ reasoningMode: 'high' }, { maxTokens: 5 }, { userId: 'other' }, { model: 'x' }])
-    assert.equal(builderStepSchema.safeParse({ step: 'plan', attempt, request: 'x', ...extra }).success, false);
+    // Left out rather than refused: a page from another release is still served, and nothing it adds is ever read.
+    assert.deepEqual(builderStepSchema.parse({ step: 'plan', attempt, request: 'x', ...extra }), { step: 'plan', attempt, request: 'x' });
   assert.equal(builderStepSchema.safeParse({ step: 'repair', attempt, request: 'x', files: {}, failures: [] }).success, false);
   assert.equal(builderStepLimits({ step: 'write', attempt, request: 'x', plan: [] }).reasoningMode, 'none');
-  assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'] }).reasoningMode, 'high');
+  // The level is the request's own wording, raised only by the failures the client reports (two failed repairs -> high, four -> max).
+  assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'] }).reasoningMode, 'none');
+  assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'], effort: 'high' }).reasoningMode, 'high');
+  assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'], effort: 'max' }).reasoningMode, 'max');
 });
 
 test('a repair shows the model every file and problem, and only safe files are read back', () => {
@@ -90,4 +94,13 @@ test('a reply cut off or without its receipt is asked again, and a refused reque
   assert.equal(replyWasCutOff(Object.assign(new Error('x'), { code: 'MODEL_DESTINATION_DENIED', status: 400 })), false);
   assert.equal(replyWasCutOff(Object.assign(new Error('x'), { code: 'PROVIDER_BUDGET_EXHAUSTED' })), false);
   assert.equal(replyWasCutOff(new Error('Build cancelled')), false);
+});
+
+test('a second request on a step, and the thinking-off retry, get their own valid ledger keys, the same on a retried step', () => {
+  const step = '2b0c6c1e-8d1f-4a4e-9b5a-0f6a1c2d3e4f';
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const second = builderLaneKey(step, 'second'), direct = builderLaneKey(step, 'direct');
+  assert.match(second, uuid); assert.match(direct, uuid);
+  assert.notEqual(second, step); assert.notEqual(second, direct);
+  assert.equal(builderLaneKey(step, 'second'), second);
 });

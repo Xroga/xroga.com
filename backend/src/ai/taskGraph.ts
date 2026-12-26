@@ -74,6 +74,17 @@ export interface GraphTask {
   evidence: TaskEvidence[];
   /** Paths this task is expected to touch. Used to detect two tasks racing one file. */
   touches?: readonly string[];
+  /** The task that spawned this one, when it is a sub-agent task. */
+  parentId?: string;
+  /** What the sub-agent was asked to do. */
+  prompt?: string;
+  /**
+   * A combining task that still runs when some of the parts it combines could not be finished,
+   * as long as its parent and at least one part succeeded. It is told which parts are missing.
+   */
+  acceptsPartial?: boolean;
+  /** Live web searches this part runs before it writes, chosen by the planner when the part needs current facts. */
+  search?: readonly string[];
 }
 
 export interface TaskGraphSnapshot {

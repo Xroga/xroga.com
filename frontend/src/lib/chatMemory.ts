@@ -1,8 +1,6 @@
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { isSimpleChat, isTrivialPrompt } from '@/lib/promptClassifier';
 
-const MAX_CONTEXT_TURNS = 10;
-const MAX_SNIPPET = 320;
 
 const UPDATE_HINT =
   /\b(update|change|edit|modify|redo|regenerate|same|previous|earlier|last|that image|those images|again)\b/i;
@@ -205,8 +203,26 @@ export function isWebsiteBuildUpdate(prompt: string, messages: ChatMessage[]): b
 }
 
 /** User wants to build a product — triggers full build pipeline UI and routing */
+/**
+ * A question or a musing about websites is not a request to make one. An explicit instruction to produce something
+ * ("build me", "create it") or a concrete subject after a how-to ("how do I build a site for my bakery") still counts.
+ */
+const EXPLICIT_PRODUCE = /\b(build|create|make|generate|design|develop|launch)\s+(me|us|it|this|that|one)\b/i;
+const INFORMATIONAL_START = /^\s*(what|what's|whats|why|who|when|which|where|how\s+(long|much|many|come)|tips?|ideas?|advice|summari[sz]e|explain|compare|define|describe|list|suggest|recommend)\b/i;
+const HOW_TO_START = /^\s*how\s+(to|do|can|should|would|could)\b/i;
+const SPECULATIVE = /\b(thinking\s+(about|of)|someday|some\s+day|one\s+day|wondering|might\s+want|maybe\s+later|in\s+the\s+future)\b/i;
+export function isInformationalAboutBuilding(prompt: string): boolean {
+  const t = prompt.trim();
+  if (EXPLICIT_PRODUCE.test(t)) return false;
+  if (SPECULATIVE.test(t)) return true;
+  if (INFORMATIONAL_START.test(t)) return true;
+  if (HOW_TO_START.test(t) && !/\bfor\s+(my|a|an|the|our)\b/i.test(t)) return true;
+  return false;
+}
+
 export function isWebsiteBuildPrompt(prompt: string): boolean {
   const t = prompt.trim();
+  if (isInformationalAboutBuilding(t)) return false;
   if (NON_BUILD_MEDIA.test(t) && !/\b(website|site|blog|app|landing)\b/i.test(t)) return false;
 
   // Include "building/creating" — stemmed forms previously fell through to chat essays
@@ -261,7 +277,7 @@ function isBuildClarificationFollowUp(prompt: string, messages: ChatMessage[]): 
 function formatContextBlock(messages: ChatMessage[], current: string): string {
   const recent = messages
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && (m.content || m.featureOutput))
-    .slice(-MAX_CONTEXT_TURNS);
+    ;
 
   const lines = recent.map((m) => {
     const label = m.role === 'user' ? 'User' : 'Assistant';
@@ -273,7 +289,7 @@ function formatContextBlock(messages: ChatMessage[], current: string): string {
       else if (o.type === 'landing_page')
         body = `[Built website: ${(o as { deployUrl?: string }).deployUrl ?? 'live preview'}]`;
     }
-    return `${label}: ${body.slice(0, MAX_SNIPPET)}`;
+    return `${label}: ${body}`;
   });
 
   return `[Previous conversation for context — refer when user asks about earlier messages]\n${lines.join('\n')}\n\n[Current message]\n${current}`;

@@ -1,9 +1,10 @@
+import { withoutDrafts } from '@/lib/chatRunControl';
 import type { ChatMessage } from '@/context/TerminalChatContext';
 import { getSelectedRepoContext } from '@/lib/repoContext';
 import { projectContextKey } from '@/lib/projectContext';
 import { getActiveSidebarProject } from '@/lib/sidebarProjectTask';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
-import { messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
+import { lightCopy, messagesForStorage, safeStorageSet } from '@/lib/storageSafe';
 import { saveTerminalSessionToIndexedDB, deleteTerminalSessionFromIndexedDB } from '@/lib/terminalSessionStorage';
 import { isLegacyFabricatedLiveText } from '@/lib/landingOutcome';
 import { stableConversationTitle } from './conversationTitle';
@@ -17,7 +18,8 @@ import {
   pushTerminalSessionToCloud,
 } from '@/lib/cloudTerminalSessions';
 
-const KEY = 'xroga_terminal_history';
+export const TERMINAL_HISTORY_KEY = 'xroga_terminal_history';
+const KEY = TERMINAL_HISTORY_KEY;
 const BROWSER_KEYWORDS = /scrape|browser|automate|crawl|linkedin jobs|apply to|web search/i;
 
 export type TerminalHistoryKind = 'chat' | 'code' | 'business' | 'mixed' | 'image' | 'research';
@@ -111,11 +113,22 @@ function extractProjectMeta(messages: ChatMessage[]) {
   };
 }
 
+/** The list as last read, with the text it was read from: opening the Workspace asks for it many times over. */
+let read: { raw: string; entries: TerminalHistoryEntry[] } | undefined;
+
 export function loadTerminalHistory(): TerminalHistoryEntry[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return [];
+    if (read?.raw !== raw) read = { raw, entries: parseHistory(raw) };
+    return [...read.entries];
+  } catch {
+    return [];
+  }
+}
+
+function parseHistory(raw: string): TerminalHistoryEntry[] {
     const parsed = JSON.parse(raw) as TerminalHistoryEntry[];
     if (!Array.isArray(parsed)) return [];
     return parsed.map((entry) => {
@@ -141,18 +154,52 @@ export function loadTerminalHistory(): TerminalHistoryEntry[] {
           )
         : [],
     }); });
-  } catch {
-    return [];
-  }
 }
 
-function save(entries: TerminalHistoryEntry[]) {
+/** Characters this list may use of the roughly 5 million the browser gives the whole site. Full storage saved nothing any more. */
+export const HISTORY_SHARE = 1_500_000;
+/** Chats known to be whole in the local database, where they are opened from. */
+const whole = new Set<string>();
+
+/**
+ * Saves the list. The newest chats keep their messages in it; an older one that no longer fits keeps its line, and its messages
+ * stay in the local database. Messages leave this list only after the database has said that it holds them.
+ */
+export function saveTerminalHistory(entries: TerminalHistoryEntry[]): void {
   if (typeof window === 'undefined') return;
-  const slim = entries.slice(0, 100).map((e) => ({
-    ...e,
-    messages: messagesForStorage(e.messages),
-  }));
-  safeStorageSet(localStorage, KEY, JSON.stringify(slim));
+  let room = HISTORY_SHARE;
+  const waiting: TerminalHistoryEntry[] = [];
+  const rows = entries.slice(0, 100).map((entry) => {
+    const full = { ...entry, messages: messagesForStorage(entry.messages) };
+    const text = JSON.stringify({ ...full, messages: lightCopy(full.messages) });
+    if (!full.messages.length) return text;
+    if ((room -= text.length) >= 0) return text;
+    if (whole.has(entry.id)) return JSON.stringify({ ...full, messages: [] });
+    waiting.push(full);
+    return text;
+  });
+  safeStorageSet(localStorage, KEY, `[${rows.join(',')}]`);
+  if (waiting.length) void moveOut(waiting);
+}
+
+let moving = false;
+async function moveOut(entries: TerminalHistoryEntry[]): Promise<void> {
+  if (moving) return;
+  moving = true;
+  let moved = 0;
+  try {
+    for (const entry of entries) if (await saveTerminalSessionToIndexedDB(entry)) { whole.add(entry.id); moved += 1; }
+  } finally { moving = false; }
+  // Read again: the list may have changed meanwhile.
+  if (moved) saveTerminalHistory(loadTerminalHistory());
+}
+
+/** Whether saving this chat would change nothing. A save that changes nothing still woke every other open tab. */
+function unchanged(before: TerminalHistoryEntry | undefined, after: TerminalHistoryEntry): boolean {
+  if (!before) return false;
+  const text = (entry: TerminalHistoryEntry) => JSON.stringify({ ...entry, updatedAt: '', messages: lightCopy(messagesForStorage(entry.messages)) }, (_, value: unknown) =>
+    value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value);
+  return text(before) === text(after);
 }
 
 function detectStatus(messages: ChatMessage[], kind: TerminalHistoryKind): TerminalHistoryStatus {
@@ -177,6 +224,7 @@ export function saveTerminalHistorySession(opts: {
   forceBranch?: string;
 }): TerminalHistoryEntry | null {
   if (!opts.messages.length) return null;
+  opts = { ...opts, messages: withoutDrafts(opts.messages) };
 
   const existing = loadTerminalHistory().find((e) => e.id === opts.sessionId);
   const firstUser = existing?.messages?.find(m => m.role === 'user' && m.content?.trim())
@@ -244,9 +292,11 @@ export function saveTerminalHistorySession(opts: {
     updatedAt: now,
   };
 
-  const rest = loadTerminalHistory().filter((e) => e.id !== opts.sessionId);
-  save([entry, ...rest]);
-  void saveTerminalSessionToIndexedDB(entry);
+  if (unchanged(existing, entry)) entry.updatedAt = existing!.updatedAt;
+  else {
+    saveTerminalHistory([entry, ...loadTerminalHistory().filter((e) => e.id !== opts.sessionId)]);
+    void saveTerminalSessionToIndexedDB(entry);
+  }
   // Project membership is durable sidebar metadata, not a GitHub or model-routing side effect.
   const ownerId = opts.ownerId;
   const activeProjectAtSave = ownerId ? getActiveSidebarProject(ownerId) : null;
@@ -285,7 +335,7 @@ export async function flushTerminalHistorySessionToCloud(sessionId: string): Pro
 }
 
 export function removeTerminalHistoryEntry(id: string) {
-  save(loadTerminalHistory().filter((e) => e.id !== id));
+  saveTerminalHistory(loadTerminalHistory().filter((e) => e.id !== id));
   void deleteTerminalSessionFromIndexedDB(id);
 }
 
@@ -295,9 +345,9 @@ export function attachCloudProjectId(sessionId: string, cloudProjectId: string) 
   const next = entries.map((e) =>
     e.id === sessionId ? { ...e, cloudProjectId, updatedAt: new Date().toISOString() } : e
   );
-  save(next);
+  saveTerminalHistory(next);
   const hit = next.find((e) => e.id === sessionId);
-  if (hit) void saveTerminalSessionToIndexedDB(hit);
+  if (hit?.messages.length) void saveTerminalSessionToIndexedDB(hit);
   markRepoSessionCloudId(sessionId, cloudProjectId);
 }
 

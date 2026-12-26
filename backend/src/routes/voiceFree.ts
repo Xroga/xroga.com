@@ -5,6 +5,7 @@ import {containsCredentialSecretText} from '../security/egress/dataClassificatio
 import {AuthorityError} from '../security/authority/enforce.js';
 import {beginVoiceRequest, FREE_VOICE_MODEL, voiceAwait} from '../ai/voiceBudget.js';
 import {requireVoicePcm} from '../ai/voicePcm.js';
+import {voiceLines} from '../ai/voiceLines.js';
 
 const router = Router();
 /** Product vocabulary only. Measured on 17 human clips (Urdu, Hindi, Arabic, English): no harm to word error
@@ -82,7 +83,7 @@ router.post('/transcribe-free', express.raw({type: ['audio/wav'], limit: 8 * 102
       throw Object.assign(new Error('Speech provider unavailable.'), {code: 'VOICE_PROVIDER_UNAVAILABLE'});
     }
     const body = await receipt(upstream, signal) as {
-      success?: unknown; errors?: unknown; result?: {text?: unknown; transcription_info?: {duration?: unknown; language?: unknown}};
+      success?: unknown; errors?: unknown; result?: {text?: unknown; segments?: unknown; transcription_info?: {duration?: unknown; language?: unknown}};
     } | null;
     requestActive(); current.check();
     if (body?.success !== true || !Array.isArray(body.errors) || body.errors.length || !body.result) throw new AuthorityError('VOICE_RECEIPT_NOT_ADMITTED');
@@ -100,8 +101,11 @@ router.post('/transcribe-free', express.raw({type: ['audio/wav'], limit: 8 * 102
     // returned as empty text so a quiet passage never invents words or fails a long recording.
     if (text.length > 16000 || containsCredentialSecretText(text)) throw new AuthorityError('VOICE_TRANSCRIPT_NOT_ADMITTED');
     const language = body.result.transcription_info?.language;
+    // Times are sent only to a client that asks, so dictation stays as small as it was.
+    const lines = req.query.lines === '1' ? voiceLines(body.result.segments, pcm.seconds) : [];
+    if (lines.length && containsCredentialSecretText(lines.map(line => line.text).join(' '))) throw new AuthorityError('VOICE_TRANSCRIPT_NOT_ADMITTED');
     const transcript = {text, provider: 'cloudflare-free', model: FREE_VOICE_MODEL,
-      language: typeof language === 'string' && /^[A-Za-z -]{1,40}$/.test(language) && !containsCredentialSecretText(language) ? language : 'auto'};
+      language: typeof language === 'string' && /^[A-Za-z -]{1,40}$/.test(language) && !containsCredentialSecretText(language) ? language : 'auto', ...(lines.length ? {lines} : {})};
     if (!early) {res.json(transcript); return;}
     // From here a disconnect must not abandon the accounting. The response stays open until it
     // finishes, so the instance keeps its CPU; the burst slot is free for the next piece of speech.

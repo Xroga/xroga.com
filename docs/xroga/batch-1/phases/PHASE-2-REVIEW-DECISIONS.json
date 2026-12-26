@@ -1760,7 +1760,7 @@
     },
     {
       "packetId": "B1-P2-5f7aa13240647b98",
-      "sourceSha256": "7134da04e50a5575ff165edd6381c171abe4fe0c160bd889ba87769d92453f39",
+      "sourceSha256": "c512ca4bb5878cc0e7e16f7bd508591c85c639492c43cb902dd0aa5f2e61e07d",
       "executionStatus": "IN_PROGRESS",
       "finding": "UNCHANGED_SOFTWARE_CHECKPOINT_LOADER_AND_ISSUED_FACTORY_PROOF_RECONCILED",
       "actorTrace": "The sole production default store constructor is softwareAgentImplementationAdapter.checkpointStoreFor, which captures a current admitted run/user attempt before construction. Exact owner/run load validates embedded recovery identity. Save rechecks original uncloneable attempt, queues immutable snapshot and validates true persistence receipt. RPC and its separate caller proof retain current generation and current database parent.",
@@ -1800,11 +1800,17 @@
           "Bind final-source receipts, preserve separate RPC and caller obligations",
           "External effects and full provider lifecycle are not certified by these checkpoint boundaries"
         ]
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/ai/softwareAgent/softwareAgentCheckpoint.ts",
+        "note": "Optional model reasoning kept by tool-call id inside the owner-scoped checkpoint. No authority or credential field."
       }
     },
     {
       "packetId": "B1-P2-d068943836963a9c",
-      "sourceSha256": "9db12e08d9f2ec0705e32fa8e00d4d1896939381d191b4f05bb6d23e219f97d5",
+      "sourceSha256": "e5cdb8c6ef1586eaef273e49f480189cf6f32d51361b00553e37d2f838da3e8f",
       "executionStatus": "IN_PROGRESS",
       "finding": "ALL_SIXTEEN_ISSUED_OWNER_PKCE_TOKEN_AND_STORAGE_CALLS_PROVEN_AT_7BE44030",
       "actorTrace": "index.ts authenticates GitHub, Supabase, Vercel and publishing mounts. Start/callback/disconnect producers require the original issued TenantContext and pass it unchanged to the four fixed provider PKCE wrappers. Store/consume/clear derive only its verified owner. SQL binds exact owner/provider/authorization revision, current one-use state and database expiry. Raw token/policy and shared storage primitives are separate callers and remain unresolved.",
@@ -1920,6 +1926,12 @@
         "previousSourceSha256": "48e77d82d62e5d791cb5c299fb86e51510dfb4fffeb308278ee2312c9777ca94",
         "review": "Read 272762ac9: loadProviderToken now returns a plugin permission preference row only in the exact shape setUserPluginPermissionMode writes (same user and provider, null refresh token, one of five modes matching its metadata), otherwise null or an authority error. Credential rows, PKCE sessions and their owner binding are unchanged. The consumer (autoApprovesCall) still asks for sending, publishing, deleting and paying in every mode. Progress record only; executionStatus unchanged.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/services/integrations/oauthPkceStore.ts",
+        "note": "A rejected stored value now has its own error type so an earlier cached answer cannot stand in for it. Fail-closed behaviour unchanged."
       }
     },
     {
@@ -2066,7 +2078,7 @@
     },
     {
       "packetId": "B1-P2-392b9b628a9b92be",
-      "sourceSha256": "fd7d646d6d55f3e464bb9b058339cfa24ae469599e25baad3fccc6ff0ec85d12",
+      "sourceSha256": "39255002c34339ab4a2bf65de767aab723b62cb596f3094e68bb60bf838fa9d5",
       "executionStatus": "IN_PROGRESS",
       "finding": "DORMANT_ISSUED_OWNER_AND_EXACT_BUDGET_RECEIPTS_REPAIRED_PROOF_PENDING",
       "actualVerification": {
@@ -2394,11 +2406,17 @@
         "previousSourceSha256": "ccec1009a57392366b476c85f0c6ae703709b1ea4cbbe1a4b760645b1db6bb35",
         "review": "b762287ad reads the database error text to report a full plan. 315dcd476 adds chargedEstimate: only from finishFailedProviderReservation for a stream cut before finishing, it settles the same owner-keyed reservation with the admitted userId, amount capped at the reservation and request id marked \"estimate:\", falling back to release on any error (owner decision 2026-12-15). Reserve, release, cycle-owner checks and receipt validation are unchanged. Progress record only; executionStatus unchanged.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/ai/providerBudget.ts",
+        "note": "Reservation and cycle owner checks and receipt validation unchanged. 1214 books under the 1017 route at the same price. Settlement is retried once; cancelled or unsent calls can be released by the server caller, never by a request."
       }
     },
     {
       "packetId": "B1-P2-f4ec01f111f4e6a3",
-      "sourceSha256": "a7ab9896df1a729f603a742a1951fd81357562d86ed289bcce64deca45a75f15",
+      "sourceSha256": "eac107c7c128334a294bd92e9ed01ac95d307b6b31a0d4c2c785e9764af87e1d",
       "executionStatus": "IN_PROGRESS",
       "finding": "SOURCE_TRACED_SIGNED_DELIVERY_EXCEPTION_VERIFIED_AT_AAEFE",
       "actualVerification": {
@@ -2453,11 +2471,17 @@
           "Attach final-source signed and direct-browser proof for the explicit narrow exception",
           "Do not exempt raw shared factories, uncertain recovery policy or universal financial authority"
         ]
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/routes/billingWebhook.ts",
+        "note": "Signature check and owner rules unchanged. A claim left processing past 5 minutes can be taken over; attempt_count fences late writes; an older membership event is not applied over a newer one. Payments stay once per payment id."
       }
     },
     {
       "packetId": "B1-P2-a582cdd6898c81f0",
-      "sourceSha256": "96aa6a02668b9d2a568bf7863c3546edbdc7a26d9bf98d2ff9c8a54202108fe3",
+      "sourceSha256": "0cb83525e4dc8a0a442f8970db564cd6dc37f522074d48d0d20d9a9c79c420bb",
       "executionStatus": "IN_PROGRESS",
       "finding": "DEMONSTRATED_FIRST_OWNER_BINDING_GAP_FIXED_VERIFIED_AT_7BE44030",
       "actualVerification": {
@@ -2533,6 +2557,12 @@
         "ref": "b0cd0ec31be56a8945ae41998563475237ed52fb",
         "sha256": "8731470f767f1c58999c1763467ea1f18bfe1c85fe80d25e5a3d58eaa75324a2",
         "proof": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/services/BillingService.ts",
+        "note": "Owner still comes from the persisted row or verified checkout, never from the Whop membership read, which only supplies current state for the approved account and plan (mismatch is refused). Writes stay bound to membership id and user id, now also to the last read time."
       }
     },
     {
@@ -2805,7 +2835,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "783ade2d965d50d374869e673069c54a3bb18e5684d559c2c85f7916badb25ce",
+          "sha256": "b33cd40b55ee7721529155850a9d742d4cfcf5aa55e773b56bdac0d7a772bc05",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -3092,7 +3122,7 @@
         },
         {
           "path": "backend/src/routes/swarm.ts",
-          "sha256": "88fc53a36c6e19af61f028579be00dcd5e43d7e61105ff588601821a35a6d695",
+          "sha256": "68b00f56f59a02616c722fe018db9b2234933940b57b54ca7d186975894482be",
           "preGoogleMigrationSha256": "7ae4bf0e05640eefccbaf8868183fc5b4301788e58a022a3b1dd42955fd59478",
           "buildAdmissionRebinding": {
             "previousSha256": "bfd7f8aa7bf0be0806fd4665282147ce886abedc2b662c7909a0472c6ee276ec",
@@ -3209,6 +3239,12 @@
         "prNumber": 922,
         "baseRef": "origin/main",
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374"
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/routes/swarm.ts",
+        "note": "New sub-agent routes require sign-in and tenant context; every read and write is filtered by tenant and user; model calls are reserved against the caller."
       }
     },
     {
@@ -3421,7 +3457,7 @@
     },
     {
       "packetId": "B1-P2-84b9011a0d2b4754",
-      "sourceSha256": "b8dbbbba6fe1087d89b8bdc244205f2cc0425da576a4b7a3d6c5e6d19ae013ec",
+      "sourceSha256": "c3209058f6411eee97253fb4bb14c01f524adaf800a409523544e2f117b2b1de",
       "executionStatus": "IN_PROGRESS",
       "finding": "UNCHANGED_CONFIRMATION_METADATA_BOUNDARY_TARGETED_POSITIVE_PROOF_PREPARED",
       "actorTrace": "The auth-mounted phase1 router obtains actor only from requireUserId(req). Create is reached only after the existing prepared execution returns confirmation_required. Read, cancel and confirm ignore request-body owner and apply exact server actor plus confirmation ID. Private expiry updates reuse only owner-bound rows. Claim binds full plan, digest, expiry and current pending status. The original finish routine binds immutable claimed identity and plan. No production code changed.",
@@ -3485,6 +3521,12 @@
             "review": "Reviewed on PR 922: adds requireResearchResultStorage and requireModelResultStorage guards before execution and saves the execution result afterwards through tenant-context storage. The reviewed claim, authorize and confirmation calls are unchanged."
           }
         ]
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/services/integrations/businessActionConfirmations.ts",
+        "note": "The approval card preview keeps up to 400000 characters instead of 24000 so the person sees more of what they approve; redaction is unchanged."
       }
     },
     {
@@ -3692,7 +3734,7 @@
     },
     {
       "packetId": "B1-P2-346186bea635be22",
-      "sourceSha256": "7a8309dd2b48af62e1a93c38776b193502afaf316c07d36c1c32001df0471970",
+      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
       "executionStatus": "IN_PROGRESS",
       "finding": "DORMANT_ISSUED_OWNER_AND_EXACT_BUDGET_RECEIPTS_REPAIRED_PROOF_PENDING",
       "actorTrace": "All active accounting, pacing and read functions are byte-identical to accepted5722. Only the dormant export and context import change. Its callable contract now binds an original issued context and exact canonical persistence receipt. No active producer is invented or financial execution authorized.",
@@ -3748,11 +3790,17 @@
         "previousSourceSha256": "33f0ab8cf98b74e9e1fcd3519c1a158cf20a3f0a6269a1128ea9a39e0c37e98d",
         "review": "82b34eb83 ran the three recordUsage RPCs in parallel; at a month change the per-model merge could move the row month before the counter reset it, carrying last month's spend forward. Fixed on this branch (fc1dc9c84): counter first, then merge and ledger together, with quota.rolloverOrder.test.ts. Owner binding, RPC targets and the dormant syncPlanBudget contract are unchanged. Progress record only; executionStatus unchanged.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/ai/quota.ts",
+        "note": "Model 1214 maps to the existing 1017 entitlement pool; no new allowance."
       }
     },
     {
       "packetId": "B1-P2-47ed76ce09cbb18f",
-      "sourceSha256": "d40f54be043f2aa8414ea62f948c4ec0b916ab6214ceae3f932ed8533d8fab7c",
+      "sourceSha256": "18170d0dabbc440bc3c29ff8cd569a9ea3654a95c8daf8e7408fb7d9dd0ab5c9",
       "executionStatus": "IN_PROGRESS",
       "finding": "EXISTING_AUTHENTICATED_CONSUMER_OWNERSHIP_PROOF_PREPARED_NO_PRODUCTION_CHANGE",
       "actorTrace": "index mounts delivery routes behind authMiddleware. The GET handler uses requireUser(req) and validated project path only. loadProjectDelivery reads the exact owner/project revision before any envelope is returned, and its private evidence query filters that same owner/project with a fixed event-type projection. Fresh disposable subjects have no provider credentials. Actual HTTP evidence uses distinct owner rows under the same logical project label and a second private project. No publish/deploy action is called.",
@@ -3772,11 +3820,17 @@
         "ref": "b0cd0ec31be56a8945ae41998563475237ed52fb",
         "sha256": "b91e324ac71817102b0d8f12e6f7d99a8632d774b551c42f920a16312130218b",
         "proof": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/synthesis/delivery/projectDeliveryService.ts",
+        "note": "Deploy now passes managedFallback false, so it never falls back to a platform account. Narrower than before."
       }
     },
     {
       "packetId": "B1-P2-50f57cd7c2568e3b",
-      "sourceSha256": "8a4e4525686b82ae4b943d29caff07c8cad077b85e3cbd000f0426e617902839",
+      "sourceSha256": "c161284f509d868e56246b4dba27b080f343858a4e5f60b7fb4a50a4d0aa1b8b",
       "executionStatus": "IN_PROGRESS",
       "finding": "DORMANT_READINESS_EXPORT_REQUIRES_EXISTING_ISSUED_CONTEXT_REAL_PROOF_PENDING",
       "actorTrace": "The dormant readiness export now requires the original WeakSet-issued TenantContext before any credential or database access, derives its only userId from that immutable context, and selects the current canonical Supabase bundle for only that owner. The query constrains xroga_user_id. No active production caller or new identity issuer is invented. All other module functions remain byte-identical.",
@@ -3801,6 +3855,12 @@
         "ref": "b0cd0ec31be56a8945ae41998563475237ed52fb",
         "sha256": "78a71490f381ab699c55168fc075b0042dbb081bc0cc3b6e13d440d2a13fe014",
         "proof": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/services/integrations/supabaseProvision.ts",
+        "note": "Adds fixed read-only addresses, five fixed log queries and one fixed health check for the one connected project, through the same access checks. No free SQL or new write path."
       }
     },
     {
@@ -4016,7 +4076,7 @@
     },
     {
       "packetId": "B1-P2-f8cb123dcb4c4a53",
-      "sourceSha256": "6b4b9f517da211f946235b31c82dcd7c4a3ea1ffcd1298018dc5a22189d93733",
+      "sourceSha256": "3c78e711174ffae50d371b374bde35386964e19a88820ecf3edff23a629194d4",
       "executionStatus": "IN_PROGRESS",
       "finding": "UNAVAILABLE_REVIEW_ONLY_CONSTRUCTOR_POLICY_AND_INDEPENDENT_RECIPIENT_PROOF_PENDING",
       "originalCriteria": [
@@ -4088,6 +4148,12 @@
         "previousSourceSha256": "c942cc2588c0ffeb77eba5c789c05b03b1158d4ef8dd4ea29dbbf1041c76d280",
         "review": "2a7d1c700 registers computer_device_agent for routes/computer.ts. Checked the consumer: devices authenticate by the hash of a 256-bit key on an unrevoked row, and every later read or write is bound to that device id; creating, listing and queueing stay behind the tenant constructor. Constructors unchanged. Progress record only; executionStatus unchanged.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "date": "2026-12-26",
+        "reviewer": "author-side session review; not an independent security review",
+        "path": "backend/src/security/serviceRoleGuard.ts",
+        "note": "Two exceptions added for the authenticated scheduler tick: chat turn sweep (count only) and stale provider holds (accounting fields only)."
       }
     },
     {

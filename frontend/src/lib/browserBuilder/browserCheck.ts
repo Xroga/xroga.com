@@ -5,13 +5,15 @@
 import { sqlBranch, sqlBranchDocument } from './sqlBranch';
 import { CHECK_SANDBOX, previewCheckOf, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 import { RUN_FRAME } from '@/lib/runPreview';
+import { needsEngineFrame } from '@/lib/isolatedPreview';
+import { PLACES, markInline, sourceMark } from './places';
 import { showTest } from './testStage';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import type { BuildFiles, CheckResult } from './loop';
 import { CHECKS_FILE, checksDocument, programDocument, projectKind, syntaxDocument, syntaxFiles, triedFor } from './programs';
 
 const SILENCE_MS = 20_000;
-const NOT_TRIED = ['How it looks (no screenshot is taken yet)', 'Outside services, sign-in and saved data on a server'];
+const NOT_TRIED = ['Outside services, sign-in and saved data on a server'];
 
 /** The pages of a site, the home page first. */
 export function sitePages(files: BuildFiles): string[] {
@@ -26,18 +28,20 @@ export function localName(address: string, from: string): string | undefined {
 }
 
 const attribute = (tag: string, name: string) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)?.slice(1).find((value) => value !== undefined) ?? '';
-const inline = (code: string, module: boolean) => `<script${module ? ' type="module"' : ''}>\n${code.replace(/<\/script/gi, '<\\/script')}\n</script>`;
+const inline = (code: string, module: boolean, mark = '') => `<script${module ? ' type="module"' : ''}>\n${code.replace(/<\/script/gi, '<\\/script')}${mark}\n</script>`;
 
 /**
  * One page as it was written, so its head, its body's attributes and its direction stay, with the project's own
  * stylesheets and scripts put where the page links them. The sealed frame has no server to fetch them from.
+ * `traced` names every script after its file, so an error can say where it happened; a page to download is left without.
  */
-export function sitePage(files: BuildFiles, name: string | undefined = sitePages(files)[0]): string | undefined {
+export function sitePage(files: BuildFiles, name: string | undefined = sitePages(files)[0], traced = false): string | undefined {
   const source = name === undefined ? undefined : files[name];
   if (name === undefined || source === undefined) return;
   const used = new Set<string>();
   const late: string[] = [];
-  let page = source.replace(/<link\b[^>]*>/gi, (tag) => {
+  const mark = (file: string) => (traced ? sourceMark(file) : '');
+  let page = (traced ? markInline(source, name) : source).replace(/<link\b[^>]*>/gi, (tag) => {
     const file = /\srel\s*=\s*["']?stylesheet/i.test(tag) ? localName(attribute(tag, 'href'), name) : undefined;
     if (!file || !/\.css$/i.test(file)) return tag;
     used.add(file);
@@ -48,7 +52,7 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
     used.add(file);
     if (files[file] === undefined) return '';
     const isModule = /\stype\s*=\s*["']?module/i.test(tag);
-    const script = inline(files[file]!, isModule);
+    const script = inline(files[file]!, isModule, mark(file));
     // A deferred script runs once the page is there; an inline one would not wait, so it is moved to the end.
     if (!isModule && !/\sdefer\b/i.test(tag)) return script;
     late.push(script);
@@ -60,8 +64,9 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
   // A site with one page also gets the files that page forgot to link.
   const forgotten = sitePages(files).length > 1 ? [] : Object.keys(files).sort().filter((file) => !used.has(file) && !/\.config\.|\.test\./i.test(file));
   const styles = forgotten.filter((file) => /\.css$/i.test(file)).map((file) => `<style>\n${files[file]}\n</style>`).join('\n');
-  late.push(...forgotten.filter((file) => /\.js$/i.test(file)).map((file) => inline(files[file]!, false)));
+  late.push(...forgotten.filter((file) => /\.js$/i.test(file)).map((file) => inline(files[file]!, false, mark(file))));
   if (styles) page = page.replace(/<\/head>/i, () => `${styles}</head>`);
+  if (traced) page = page.replace(/<head(?:\s[^>]*)?>/i, (tag) => tag + PLACES);
   if (!late.length) return page;
   const end = page.toLowerCase().lastIndexOf('</body>');
   return end < 0 ? page + late.join('\n') : page.slice(0, end) + late.join('\n') + page.slice(end);
@@ -117,8 +122,8 @@ export function checkFromReport(report: PreviewCheckReport | undefined): CheckRe
       ...report.failed.map((item) => `Using “${item.name}” raised: ${item.error}`),
       ...report.quiet.map((name) => `Nothing happens when “${name}” is used. Make it do what its label says, or remove it.`),
     ],
-    checked: ['Opened the page', `Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`],
-    unchecked: NOT_TRIED,
+    checked: ['Opened the page', ...(report.pressed > 0 ? [`Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`] : []), ...(report.responded ? ['Used the keyboard and the pointer on the screen, and it responded'] : [])],
+    unchecked: [...(!report.responded && report.canvas ? ['Used the keyboard and the pointer on the screen, but a drawing on a canvas cannot be read, so its response was not seen'] : []), ...NOT_TRIED],
   };
 }
 
@@ -139,9 +144,11 @@ export function patience(view: Window, page: Document, ms: number, gaveUp: () =>
 
 /** A first run downloads the runtime, so it is given longer than a plain page. */
 const PROGRAM_MS = 90_000;
+/** A page is already loaded and each of its checks reports in and is over within seconds, so silence means it hung. */
+const PAGE_CHECKS_MS = 15_000;
 
 /** Runs a document that reports for itself, in a sealed frame: a program in the run frame, or a page's own checks. */
-async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files)): Promise<CheckResult> {
+async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files), silence = PROGRAM_MS): Promise<CheckResult> {
   const frame = page.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('aria-hidden', 'true');
@@ -165,7 +172,7 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
       if (signal?.aborted) return stop();
       signal?.addEventListener('abort', stop, { once: true });
       view.addEventListener('message', heard);
-      clock = patience(view, page, PROGRAM_MS, () => resolve({ failures: [], checked: [], unchecked: ['It stopped responding during the test, so the result was not seen.'] }));
+      clock = patience(view, page, silence, () => resolve({ failures: [], checked: [], unchecked: ['It stopped responding during the test, so the result was not seen.'] }));
       if (runFrame) {
         frame.addEventListener('load', () => frame.contentWindow?.postMessage({ xrogaRun: document }, '*'), { once: true });
         frame.src = RUN_FRAME;
@@ -194,6 +201,9 @@ export async function checkSyntax(files: BuildFiles, signal?: AbortSignal, page:
   return found.checked.length ? found : { ...found, unchecked: [NOT_RUN, ...found.unchecked] };
 }
 
+/** What the database engine said about exactly these files. A repair of the page does not run the same SQL again. */
+const triedDatabases = new Map<string, CheckResult>();
+
 /** The build's database changes, tried on a throwaway copy first. */
 export async function checkDatabase(files: BuildFiles, base: BuildFiles = {}, signal?: AbortSignal, page: Document = document): Promise<CheckResult | undefined> {
   const plan = sqlBranch(files, base);
@@ -201,7 +211,16 @@ export async function checkDatabase(files: BuildFiles, base: BuildFiles = {}, si
   const nonce = Math.random().toString(36).slice(2);
   const count = plan.after.length;
   const tried = { checked: [`Ran ${count} database ${count === 1 ? 'file' : 'files'} on a throwaway ${plan.engine === 'postgres' ? 'Postgres' : 'SQLite'} database`], unchecked: [] };
-  return runSealed(files, sqlBranchDocument(plan, nonce), nonce, true, signal, page, tried);
+  const same = JSON.stringify(plan);
+  const held = triedDatabases.get(same);
+  if (held) return { failures: [...held.failures], checked: [...held.checked], unchecked: [...held.unchecked] };
+  const result = await runSealed(files, sqlBranchDocument(plan, nonce), nonce, true, signal, page, tried);
+  // Only a real result is held: a run that could not start, or gave no answer, is tried again.
+  if (result.checked.length) {
+    triedDatabases.set(same, { failures: [...result.failures], checked: [...result.checked], unchecked: [...result.unchecked] });
+    if (triedDatabases.size > 20) triedDatabases.delete(triedDatabases.keys().next().value!);
+  }
+  return result;
 }
 
 export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {
@@ -226,20 +245,19 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   let picture: string | undefined;
   for (const name of checkedPages) {
     const nonce = Math.random().toString(36).slice(2);
-    const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, nonce, name), nonce, false, signal, page);
+    const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name, true)!), tests, nonce, name), nonce, needsEngineFrame(sitePage(files, name)!), signal, page, undefined, needsEngineFrame(sitePage(files, name)!) ? PROGRAM_MS : PAGE_CHECKS_MS);
     // Checks that never reported are said to have not run, never passed over.
     if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
     // Checks share one page, so what one leaves behind (a saved booking) can fail the next. A failed check is tried
     // again alone on a fresh page, and only what fails there too is a fault of the app.
-    const real: string[] = [];
-    for (const failure of tried.failures) {
+    // The reruns are independent fresh pages, so they are run side by side.
+    const real = (await Promise.all(tried.failures.map(async (failure) => {
       const only = /^The check “([\s\S]*?)” failed: /.exec(failure)?.[1];
-      if (!only) { real.push(failure); continue; }
+      if (!only) return [failure];
       const again = Math.random().toString(36).slice(2);
-      const alone = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name)!), tests, again, name, only), again, false, signal, page);
-      if (!alone.checked.length) real.push(failure);
-      else real.push(...alone.failures.filter((other) => other.startsWith(`The check “${only}” failed: `)));
-    }
+      const alone = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name, true)!), tests, again, name, only), again, needsEngineFrame(sitePage(files, name)!), signal, page, undefined, needsEngineFrame(sitePage(files, name)!) ? PROGRAM_MS : PAGE_CHECKS_MS);
+      return alone.checked.length ? alone.failures.filter((other) => other.startsWith(`The check “${only}” failed: `)) : [failure];
+    }))).flat();
     failures.push(...real.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
     picture ??= tried.picture;
   }
@@ -255,18 +273,24 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
   if (missing.length) return { failures: missing, checked: ['Looked for every file the pages point to'], unchecked: NOT_TRIED };
   const pages = sitePages(files);
   if (!pages.length || files['index.html'] === undefined && !sitePage(files)) return { failures: ['There is no page to open: index.html is missing.'], checked: [], unchecked: NOT_TRIED };
-  const all: PreviewCheckReport = { pressed: 0, failed: [], quiet: [], loadErrors: [] };
-  for (const name of pages.slice(0, PAGES)) {
-    const report = await tryPage(sitePage(files, name)!, signal, page);
+  const all: PreviewCheckReport = { pressed: 0, failed: [], quiet: [], loadErrors: [], responded: false, canvas: false };
+  // Desktop, further pages and the phone width are independent, so they are tried side by side.
+  const [reports, phone] = await Promise.all([
+    Promise.all(pages.slice(0, PAGES).map((name) => tryPage(sitePage(files, name, true)!, signal, page))),
+    // The home page is used again at phone width, where a menu button is what the reader taps.
+    tryPage(sitePage(files)!, signal, page, 390, 780),
+  ]);
+  for (const [index, name] of pages.slice(0, PAGES).entries()) {
+    const report = reports[index];
     const on = pages.length > 1 ? `${name}: ` : '';
     if (!report) return checkFromReport(undefined);
     all.pressed += report.pressed;
+    all.responded = all.responded || report.responded === true;
+    all.canvas = all.canvas || report.canvas === true;
     all.failed.push(...report.failed.map((item) => ({ ...item, name: on + item.name })));
     all.quiet.push(...report.quiet.map((item) => on + item));
     all.loadErrors.push(...report.loadErrors.map((error) => on + error));
   }
-  // The home page is used again at phone width, where a menu button is what the reader taps.
-  const phone = await tryPage(sitePage(files)!, signal, page, 390, 780);
   if (phone) {
     all.failed.push(...phone.failed.filter((item) => !all.failed.some((met) => met.name.endsWith(item.name))).map((item) => ({ ...item, name: `${item.name} (on a phone)` })));
     all.quiet.push(...phone.quiet.filter((item) => !all.quiet.some((met) => met.endsWith(item))).map((item) => `${item} (on a phone)`));
@@ -302,7 +326,11 @@ async function tryPage(document: string, signal: AbortSignal | undefined, page: 
       signal?.addEventListener('abort', stop, { once: true });
       view.addEventListener('message', heard);
       clock = patience(view, page, SILENCE_MS, () => resolve(undefined));
-      frame.srcdoc = previewCheckOf(document, nonce);
+      // A page that loads an engine is tried in the run frame, the same place the reader sees it.
+      if (needsEngineFrame(document)) {
+        frame.addEventListener('load', () => frame.contentWindow?.postMessage({ xrogaRun: previewCheckOf(document, nonce) }, '*'), { once: true });
+        frame.src = RUN_FRAME;
+      } else frame.srcdoc = previewCheckOf(document, nonce);
       page.body.appendChild(frame);
     });
   } finally {

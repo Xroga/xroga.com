@@ -152,7 +152,8 @@ test('a video that failed is described as unread, never guessed at', () => {
 test('speech is read in pieces with times, quiet pieces are skipped and a failure keeps what was heard', async () => {
   const rate = 22_050, seconds = videoLimits.speechChunkSeconds;
   const samples = new Float32Array(rate * seconds * 4);
-  samples.fill(0.4, 0, rate * seconds);
+  // The speaker pauses around the end of the first minute, as people do.
+  samples.fill(0.4, 0, rate * (seconds - 1));
   samples.fill(0.4, rate * seconds * 2);
   let calls = 0;
   const result = await transcribeSamples(samples, async wav => {
@@ -161,12 +162,13 @@ test('speech is read in pieces with times, quiet pieces are skipped and a failur
     if (calls === 3) throw new Error('Free speech allowance reached.');
     return calls === 1 ? 'The price is ten dollars.' : 'Thanks for watching.';
   });
-  assert.deepEqual(result.segments.map(segment => [segment.start, segment.end]), [[0, 60], [120, 180]]);
+  // Pieces end at a quiet moment near the minute, never beyond it.
+  assert.deepEqual(result.segments.map(segment => [Math.round(segment.start), Math.round(segment.end)]), [[0, 60], [120, 180]]);
   assert.match(result.note!, /Free speech allowance reached/);
   assert.deepEqual(searchSpeech(result.segments, 'price dollars').map(segment => segment.start), [0]);
   assert.deepEqual(searchSpeech(result.segments, 'elephant'), []);
   assert.equal(isSilent(new Float32Array(100)), true);
   const header = new TextDecoder().decode(wavBytes(new Float32Array(4)).slice(0, 4));
   assert.equal(header, 'RIFF');
-  assert.match(speechAnswer({ id: 'V1', speech: result } as VideoEntry, 'price'), /\[0:00\.0-1:00\.0\] The price/);
+  assert.match(speechAnswer({ id: 'V1', speech: result } as VideoEntry, 'price'), /\[0:00\.0-0:59\.9\] The price/);
 });

@@ -8,6 +8,7 @@ test('answers start without private reasoning and are never read back by a secon
   const pipeline = read('../pipeline.ts');
   assert.doesNotMatch(pipeline, /reasoningMode: 'default'|answerReview/);
   // The one retry in chat follows a reply that could not be read at all.
-  assert.match(pipeline, /maxTokens: nativeAnswerBudget, reasoningMode: 'high'/);
+  // It takes its effort from the one shared policy, as every other call does.
+  assert.match(pipeline, /maxTokens: nativeAnswerBudget, reasoningMode: buildEffort\(/);
   assert.equal(pipeline.match(/maxTokens: nativeAnswerBudget, reasoningMode: 'none'/g)?.length ?? 0, 0);
 });

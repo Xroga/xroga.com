@@ -22,8 +22,8 @@ function secure(url: string): URL | undefined {
   } catch { return undefined; }
 }
 
-/** At most this many items are searched for their own page in one answer. */
-const OWN_PAGE_SEARCHES = 8;
+/** A bound on search spend per answer, high enough that a long list of repositories or shops is linked whole. */
+export const OWN_PAGE_SEARCHES = 24;
 
 /** A page comparing or listing several things is not any one item's page. */
 const severalThings = (url: URL, title = '') => /\/compare\b|[?&](?:product|compare|ids?)\d?=|price[-_]?list|[-_/](?:best|top)[-_]|[-_]under[-_]\d/i.test(url.pathname + url.search)
@@ -79,7 +79,59 @@ export function searchedCountry(pages: readonly LinkPage[]): string {
   return first && first[1].size >= 3 && first[1].size > (second?.[1].size ?? 0) ? first[0] : '';
 }
 
-export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction: boolean): { url: string; kind: LinkKind } | undefined {
+/** The card's own button words, so a card that says "View repo" is searched for as a repo and one that says "Buy" as a purchase. */
+const searchWords = (label: string) => label.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+
+/** "View repo @ github.com/owner/name": the words of the button, the one site it opens and, when the writer knows it, the
+ * page's path there. These only choose among found pages and word the search; they are never opened as an address. */
+const SITE_SUFFIX = /\s*@\s*((?:[a-z0-9-]+\.)+[a-z]{2,})((?:\/[\w.-]+){0,4})\/?\s*$/i;
+/** A card's own address line, when the button names no site, says which page the writer means: the same kind of hint. */
+function hinted(action: string, address: string | undefined): string {
+  const url = address && !buttonSite(action) ? secure(address) : undefined;
+  return url && url.pathname.split('/').filter(Boolean).length >= 2 && !url.search ? `${action} @ ${url.hostname}${url.pathname.replace(/\/$/, '')}` : action;
+}
+function buttonSite(label: string): { host: string; path: string } | undefined {
+  const found = SITE_SUFFIX.exec(label);
+  return found ? { host: found[1]!.toLowerCase().replace(/^www\./, ''), path: found[2] ?? '' } : undefined;
+}
+/** Words that search for that page: its own path and site, or the item's name and site. */
+const siteSearch = (name: string, { host, path }: { host: string; path: string }) => `${path ? path.slice(1) : name} ${host}`;
+const buttonWords = (label: string) => label.replace(SITE_SUFFIX, '').trim();
+
+/** The item's own page on that site: the site itself (not its API or file hosts), with the item named where an item's page
+ * sits (the first two parts of the address, or the end of a short one), the shortest address first. A file deep inside
+ * another project that only mentions the item is not its page. */
+function pageOnSite(name: string, { host, path }: { host: string; path: string }, pages: readonly LinkPage[]): URL | undefined {
+  const parts = (url: URL) => url.pathname.split('/').filter(Boolean);
+  const named = (words: string[]) => namesSubject(name, words.join(' ').replace(/[_.+-]+/g, ' '));
+  const here = (url: URL) => url.hostname.replace(/^www\./, '') === host;
+  // A known path is matched exactly (a fork or look-alike has another), and nothing else will do.
+  const wanted = path.toLowerCase();
+  const candidates = wanted
+    ? pages.flatMap(page => { const url = secure(page.url); return url && here(url) && (url.pathname.toLowerCase() + '/').startsWith(wanted + '/') ? [url] : []; })
+    : itemPages(name, pages).filter(url => here(url) && (named(parts(url).slice(0, 2)) || parts(url).length <= 3 && named(parts(url).slice(-1))));
+  // A project that moved to an account named after itself (name/name) is its own page too, never someone's fork.
+  const moved = wanted && !candidates.length
+    ? itemPages(name, pages).filter(url => here(url) && parts(url).length >= 2 && named(parts(url).slice(0, 1)) && named(parts(url).slice(1, 2))) : [];
+  const best = [...candidates, ...moved].sort((a, b) => parts(a).length - parts(b).length)[0];
+  // A release list or a file under the named path proves the page exists: its front is opened, spelled as found.
+  return best && wanted ? new URL('/' + best.pathname.split('/').filter(Boolean).slice(0, wanted.split('/').length - 1).join('/'), best) : best;
+}
+
+/** What to search so that an item's button has a page to open: its name with the button's own site or words. */
+export const itemSearchQuery = (name: string, label = '') => {
+  const site = buttonSite(label);
+  return site ? siteSearch(name, site) : name + ' ' + (searchWords(label) || 'buy');
+};
+
+export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction: boolean, actionLabel = ''): { url: string; kind: LinkKind } | undefined {
+  const site = buttonSite(actionLabel);
+  if (site) {
+    const there = pageOnSite(name, site, pages);
+    if (there) return { url: there.href, kind: isOwnSite(name, there.hostname) ? 'official' : 'page' };
+    if (!wantsAction) return;
+    return { url: searchAddress(site.path ? siteSearch(name, site) : `${name} site:${site.host}`), kind: 'search' };
+  }
   const local = searchedCountry(pages);
   // A shop of another country is never offered when the search shows where the reader is buying.
   const found = itemPages(name, pages).filter(url => !local || !country(url.hostname) || country(url.hostname) === local);
@@ -89,8 +141,42 @@ export function chooseLink(name: string, pages: readonly LinkPage[], wantsAction
   if (official) return { url: official.href, kind: 'official' };
   if (found[0]) return { url: found[0].href, kind: 'page' };
   if (!wantsAction) return;
-  return { url: 'https://www.google.com/search?q=' + encodeURIComponent(name + ' buy').replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16)), kind: 'search' };
+  return { url: searchAddress(name + ' ' + (searchWords(actionLabel) || 'buy')), kind: 'search' };
 }
+
+const searchAddress = (query: string) => 'https://www.google.com/search?q=' + encodeURIComponent(query).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16));
+
+const plain = (words: string) => words.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+/** The last part of the address is the item's own name, however it is punctuated. */
+function endsInName(name: string, url: URL): boolean {
+  const last = plain(url.pathname.split('/').filter(Boolean).pop() ?? ''), wanted = plain(name);
+  return last.length >= 3 && (wanted.includes(last) || last.includes(wanted));
+}
+
+/** Named pages the search did not return, asked for directly to see that they exist. Only on a site the search itself
+ * returned pages from, at a short address ending in the item's own name, so an answer cannot send a read anywhere it likes. */
+export async function confirmNamedPages(answer: string, pages: readonly LinkPage[],
+  read: (url: string) => Promise<{ finalUrl: string }>): Promise<LinkPage[]> {
+  const host = (url: string) => secure(url)?.hostname.replace(/^www\./, '');
+  const known = new Set(pages.map(page => host(page.url)));
+  const wanted = new Map<string, string>();
+  for (const [name, action] of cardButtons(answer)) {
+    const site = buttonSite(action);
+    if (!safeName(name) || !site?.path || site.path.length > 100 || !known.has(site.host) || pageOnSite(name, site, pages)) continue;
+    const url = secure(`https://${site.host}${site.path}`);
+    if (url && url.pathname === site.path && !containsCredentialSecretText(site.path) && endsInName(name, url)) wanted.set(url.href, name);
+  }
+  const found = await Promise.all([...wanted].slice(0, OWN_PAGE_SEARCHES).map(async ([url, name]) => {
+    try {
+      const end = secure((await read(url)).finalUrl);
+      return end && host(end.href) === host(url) && endsInName(name, end) ? [{ url, title: name }] : [];
+    } catch { return []; }
+  }));
+  return found.flat();
+}
+
+/** A search worded for one site: a visitor's city does not belong in it. */
+export const isSiteQuery = (query: string) => /(?:^| )(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(query);
 
 /** Items with an action button for which no page of that exact item has been found yet. */
 export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]): string[] {
@@ -100,10 +186,34 @@ export function namesNeedingOwnSite(answer: string, pages: readonly LinkPage[]):
     for (const line of match[3]!.split('\n')) {
       const text = line.trim();
       if (text.startsWith('#')) name = cleanName(text);
-      else if (text.startsWith('>') && name && safeName(name) && !names.includes(name) && !itemPages(name, pages).length) names.push(name);
+      else if (text.startsWith('>') && name && safeName(name) && !names.includes(name)) {
+        const site = buttonSite(actionWords(text));
+        if (site ? !pageOnSite(name, site, pages) : !itemPages(name, pages).length) names.push(name);
+      }
     }
   }
   return names.slice(0, OWN_PAGE_SEARCHES);
+}
+
+/** Each card's button words by item name, with the site its own address line points to when the button names none. */
+function cardButtons(answer: string): Map<string, string> {
+  const buttons = new Map<string, string>(), addresses = new Map<string, string>();
+  for (const match of answer.matchAll(CARDS)) {
+    let name = '';
+    for (const line of match[3]!.split('\n')) {
+      const text = line.trim();
+      if (text.startsWith('#')) name = cleanName(text);
+      else if (name && text.startsWith('>') && !buttons.has(name)) buttons.set(name, actionWords(text));
+      else if (name && /^https:\/\/\S+$/i.test(text) && !addresses.has(name)) addresses.set(name, text);
+    }
+  }
+  return new Map([...buttons].map(([name, action]) => [name, hinted(action, addresses.get(name))]));
+}
+
+/** The search for each of those names, worded by its own button. */
+export function itemSearchQueries(answer: string, names: readonly string[]): string[] {
+  const labels = cardButtons(answer);
+  return names.map(name => itemSearchQuery(name, labels.get(name)));
 }
 
 /** Companies, tools and services whose website the writer does not know and asks the server to find: a card line "@ site". */
@@ -123,10 +233,10 @@ export function namesAskingSite(answer: string, pages: readonly LinkPage[]): str
 const cleanName = (line: string) => line.replace(/^#+\s*/, '').split('|')[0]!.replace(/\{[^}]*\}|\*\*|\[\d{1,3}\]/g, '').trim().slice(0, 80);
 /** Account, phone and card numbers, addresses and keys are never searched for or put into a link. */
 const safeName = (name: string) => name.length >= 3 && !containsCredentialSecretText(name) && !/@|https?:|\d[\d\s().-]{6,}\d/i.test(name);
-const actionWords = (line: string) => line.replace(/^>\s*/, '').replace(/https?:\/\/\S+/gi, '').split('|')[0]!.replace(/\*\*|[<>]/g, '').trim().slice(0, 40);
+const actionWords = (line: string) => line.replace(/^>\s*/, '').replace(/https?:\/\/\S+/gi, '').split('|')[0]!.replace(/\*\*|[<>]/g, '').trim().slice(0, 120);
 
 /** At most this many sellers are listed under one item. */
-const SELLERS = 6;
+const SELLERS = 20;
 const sellerWords = (text: string) => text.replace(/https?:\/\/\S+|\*\*|[<>|`]|\{[^}]*\}|\[\d{1,3}\]/gi, '').replace(/\s+/g, ' ').trim().slice(0, 60);
 
 /** The found page of exactly this item on this seller's own site, if the search returned one. */
@@ -185,7 +295,7 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       // A card that names its sellers sends Buy to the first of them, never to some other store.
       const first = listed.map(line => line.split('|')[2]?.trim()).find(Boolean);
       const link = action && first ? { url: first, kind: first.startsWith('https://www.google.com/search?') ? 'search' as const : 'page' as const }
-        : chooseLink(name, pages, Boolean(action));
+        : chooseLink(name, pages, Boolean(action), action === undefined ? '' : hinted(action, ownSite));
       if (company) {
         // The writer's own address stands when it is registered under the company's name: a search can return a
         // same-named mirror in another country. Otherwise the official page the search found.
@@ -196,7 +306,7 @@ export function addItemLinks(answer: string, pages: readonly LinkPage[]): { answ
       }
       if (!link) return [head, ...kept];
       urls.push(link.url);
-      return [head, `${indent}> ${link.url} | ${action ?? ''} | ${link.kind}`, ...kept];
+      return [head, `${indent}> ${link.url} | ${buttonWords(action ?? '').slice(0, 40)} | ${link.kind}`, ...kept];
     });
     return `${lead}${indent}\`\`\`cards\n${out.join('\n')}\n${indent}\`\`\``;
   });

@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {prepareSonnetApproval,requestedSonnetReason,SONNET_TASK_MAXIMUM_MICRO_USD} from './sonnetApproval.js';
+import {prepareSonnetApproval,prepareSonnetConversation,requestedSonnetReason,SONNET_TASK_MAXIMUM_MICRO_USD} from './sonnetApproval.js';
 import {confirmBusinessAction,getBusinessActionConfirmation} from '../services/integrations/businessActionConfirmations.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
 import {setStorageServiceForTests} from '../storage/runtime.js';
 import {createTenantContext} from '../security/tenantContext.js';
 import {actionPlanDigest} from '../services/integrations/businessAction.js';
-import {planSemanticRequest} from './universal/semanticRequestPlanner.js';
 
 test('only an explicit complex engineering request proposes Sonnet, never formatting or frustration',()=>{
  assert.equal(requestedSonnetReason('Use Sonnet to debug this complex concurrency race condition.'),'user_requested_complex_work');
@@ -23,7 +22,7 @@ test('actual confirmation adapter resumes pending approval once, persists its re
  const owner='11111111-1111-4111-8111-111111111111',foreign='22222222-2222-4222-8222-222222222222';
  const context=createTenantContext({userId:owner,via:'remote_getuser'}),scope={context,userId:owner,connectedAccountId:'platform'};
  const rows=new Map<string,any>(),reservations=new Map<string,any>(),objects=new Map<string,Buffer>();
- let effects=0,settlements=0,unknown=0,failMode='',storageWrites=0;
+ let effects=0,settlements=0,unknown=0,estimated=0,failMode='',storageWrites=0;
  setStorageServiceForTests({
   putServerObject:async(_actor:unknown,input:any)=>{if(failMode==='storage')throw Error('Synthetic private storage outage');storageWrites++;objects.set(input.filename,Buffer.from(input.body));},
   listObjects:async(_actor:unknown,input:any)=>objects.has(input.safeFilename)?[{id:input.safeFilename}]:[],
@@ -66,7 +65,7 @@ test('actual confirmation adapter resumes pending approval once, persists its re
     internal_route:body.p_internal_route,price_version:body.p_price_version,estimated_input_tokens:body.p_estimated_input_tokens,
     maximum_output_tokens:body.p_maximum_output_tokens,reserved_micro_usd:body.p_reservation_micro_usd};reservations.set(row.id,row);return Response.json(row);
   }
-  if(url.pathname.endsWith('/settle_xroga_provider_budget')){
+  if(url.pathname.endsWith('/settle_xroga_provider_budget')){if(String(body.p_provider_request_id).startsWith('estimate:'))estimated++;
    settlements++;const row=reservations.get(body.p_reservation_id);Object.assign(row,{status:'settled',settled_micro_usd:body.p_actual_micro_usd,provider_request_id:body.p_provider_request_id,
     actual_input_tokens:body.p_actual_input_tokens,cached_input_tokens:body.p_cached_input_tokens,output_tokens:body.p_output_tokens,reasoning_tokens:body.p_reasoning_tokens,tool_calls:body.p_tool_calls,search_calls:body.p_search_calls});return Response.json(row);
   }
@@ -79,10 +78,9 @@ test('actual confirmation adapter resumes pending approval once, persists its re
  const messages=[{role:'system' as const,content:'Review only. No actions are authorized.'},{role:'user' as const,content:'Use Sonnet to debug this complex multi-file concurrency race condition.'}];
  await assert.rejects(prepareSonnetApproval(scope,[messages[0],{...messages[1],content:messages[1].content+' SYNTHETIC_CREDENTIAL_CANARY_MUST_NOT_LEAVE'}]));
  assert.equal(rows.size,0);assert.equal(effects,0);
- const workspacePlan=await planSemanticRequest({userId:owner,tenantContext:context,message:messages[1].content,history:['USER: The failure is a concurrency regression.','ASSISTANT: Inspect the transaction boundary.']});
- assert.equal(workspacePlan.dispatch,'chat');assert.deepEqual(workspacePlan.capabilityIds,['conversation.respond']);
- assert.match(workspacePlan.directResponse!,/separate capped spending approval/);
- const pending={confirmationId:workspacePlan.directResponse!.match(/\/confirm\/([a-f0-9-]{36})/)![1]};
+ const proposal=await prepareSonnetConversation(scope,messages[1].content,[{role:'user',content:'The failure is a concurrency regression.'},{role:'assistant',content:'Inspect the transaction boundary.'}]);
+ assert.match(proposal,/separate capped spending approval/);
+ const pending={confirmationId:proposal.match(/\/confirm\/([a-f0-9-]{36})/)![1]};
  assert.equal(effects,0);assert.equal(rows.get(pending.confirmationId).status,'pending');
  await assert.rejects(confirmBusinessAction(createTenantContext({userId:foreign,via:'remote_getuser'}),pending.confirmationId));assert.equal(effects,0);
  const approved=await confirmBusinessAction(context,pending.confirmationId);
@@ -107,6 +105,6 @@ test('actual confirmation adapter resumes pending approval once, persists its re
  assert.equal(await readModelResult(context,(await getBusinessActionConfirmation(owner,storageFailure.confirmationId))!),null);
  failMode='';
  const uncertain=await prepareSonnetApproval(scope,messages);failMode='drop';
- await assert.rejects(confirmBusinessAction(context,uncertain.confirmationId));assert.equal(effects,3);assert.equal(unknown,1);
+ await assert.rejects(confirmBusinessAction(context,uncertain.confirmationId));assert.equal(effects,3);assert.equal(unknown,0);assert.equal(estimated,1,'A dropped call is charged from what was sent, not held for ever');
  await assert.rejects(confirmBusinessAction(context,uncertain.confirmationId));assert.equal(effects,3,'Unknown dispatch must not be replayed after restart');
 });

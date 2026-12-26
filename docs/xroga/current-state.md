@@ -1,22 +1,22 @@
 # Xroga repository truth map
 
-Source SHA: `879bafff7f39ff8a9145faf3377fdb4778a90ca6`. Branch observed: `claude/localbrowser-limits-b043c2`. Audit started: 2026-12-25T10:16:06.917Z.
+Source SHA: `6d623673fae30d884f35395d9e1193be893962a0`. Branch observed: `claude/workspace-batch4-20261215`. Audit started: 2026-12-26T08:49:16.424Z.
 
 This inventory records static source and call-path evidence. A mounted endpoint is reachable in source; that does not certify live success, tenant safety, approval enforcement, or completion. All implementation surfaces retain an unverified/partial/placeholder state until their own acceptance tests establish behavior. No architecture was replaced and no production operations were performed.
 
 ## Counts
 
-- surfaces: 2194
-- routeRegistrations: 486
-- routes: 406
-- reachableRoutes: 284
-- queues: 4
-- migrations: 171
+- surfaces: 2395
+- routeRegistrations: 522
+- routes: 437
+- reachableRoutes: 305
+- queues: 5
+- migrations: 182
 - workflows: 21
-- testSuites: 1798
-- declaredTests: 12058
-- classifiedMarkers: 463
-- reachableMarkers: 396
+- testSuites: 1982
+- declaredTests: 13300
+- classifiedMarkers: 513
+- reachableMarkers: 447
 - absentRequiredPaths: 5
 - duplicateIds: 0
 
@@ -48,7 +48,7 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 | backend/src/middleware/phase1Auth.ts | PRESENT | IMPLEMENTED_BUT_UNVERIFIED |
 | backend/src/config/supabase.ts | PRESENT | IMPLEMENTED_BUT_UNVERIFIED |
 | backend/src/config/jobQueues.ts | PRESENT | IMPLEMENTED_BUT_UNVERIFIED |
-| backend/src/ai/taskGraphRunner.ts | PRESENT | DEAD_OR_UNREACHABLE |
+| backend/src/ai/taskGraphRunner.ts | PRESENT | IMPLEMENTED_BUT_UNVERIFIED |
 | backend/src/ai/runReconciler.ts | PRESENT | IMPLEMENTED_BUT_UNVERIFIED |
 | backend/src/ai/universal/semanticRequestPlanner.ts | PRESENT | IMPLEMENTED_BUT_UNVERIFIED |
 | backend/src/services/integrations/composioClient.ts | PRESENT | IMPLEMENTED_BUT_UNVERIFIED |
@@ -66,6 +66,7 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 
 ## Queue processing
 
+- **<dynamic>**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: frontend/src/lib/model3d/attached.ts:46. Producer/consumer source recorded; runtime connectivity unverified.
 - **email-jobs**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:36. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **notifications**: PRODUCER_CODE_PRESENT; caller activation must be verified; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:18. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **swarm-tasks**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/redis.ts:22. Queue definition is not proof of active processing; no Worker consumer found in inspected source.

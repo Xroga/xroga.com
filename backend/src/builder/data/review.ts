@@ -92,7 +92,7 @@ interface Rule {
 
 const RULES: readonly Rule[] = [
   { rule: 'drop', level: 'destructive', test: (s) => /^drop\s+(table|schema|column|database|type|view|materialized|index|function|trigger|policy)\b/i.test(s) && !/^drop\s+(policy|trigger)\s+if\s+exists\b/i.test(s), message: 'Removes an object. Data or behaviour may be lost.' },
-  { rule: 'alter-drop', level: 'destructive', test: (s) => /^alter\s+table\b.*\bdrop\s+(column|constraint)\b/i.test(s), message: 'Drops a column or constraint from an existing table.' },
+  { rule: 'alter-drop', level: 'destructive', test: (s) => (/^alter\s+table\b.*\bdrop\s+(column|constraint)\b/i.test(s) || /^alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:"[^"]+"|[\w$]+)(?:\s*\.\s*(?:"[^"]+"|[\w$]+))?\s(?:.*,)?\s*drop\s+["\w]/i.test(s)), message: 'Drops a column or constraint from an existing table.' },
   { rule: 'truncate', level: 'destructive', test: (s) => /^truncate\b/i.test(s), message: 'Deletes every row in a table.' },
   { rule: 'delete-all', level: 'destructive', test: (s) => /^delete\s+from\b/i.test(s) && !/\bwhere\b/i.test(s), message: 'Deletes every row: there is no WHERE condition.' },
   { rule: 'update-all', level: 'destructive', test: (s) => /^update\b/i.test(s) && !/\bwhere\b/i.test(s), message: 'Rewrites every row: there is no WHERE condition.' },

@@ -1,4 +1,4 @@
-// Live check for RFC-004 (connect a custom API) against real public test APIs. Not part of the unit tests.
+// Live check for RFC-005 (connect a custom API) against real public test APIs. Not part of the unit tests.
 // Run from backend/:  NODE_ENV=test XROGA_CUSTOM_API=on npx tsx scripts/custom-api-live-check.ts
 //
 // Real: spec download, YAML/JSON parsing, request building, key placement, pinned DNS, HTTPS calls, redirects, scrubbing, the
@@ -17,6 +17,7 @@ import {
 const table: CustomApiRow[] = [];
 const receipts: string[] = [];
 setCustomApiStoreForTests((context: TenantContext): CustomApiStore => ({
+  async names() { return table.filter(row => row.userId === context.userId && !row.revokedAt).map(row => row.name); },
   async list() { return table.filter(row => row.userId === context.userId && !row.revokedAt); },
   async get(id) { return table.find(row => row.userId === context.userId && row.id === id); },
   async insert(row) { table.push(structuredClone(row)); },

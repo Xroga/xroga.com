@@ -105,7 +105,7 @@ export interface Inspection { files: File[]; notes: string[] }
 
 /** One closer look: exact frames, a dense time range, an enlarged region or a comparison. */
 export async function inspect(
-  request: Exclude<VideoRequest, { tool: 'transcript' }>,
+  request: Exclude<VideoRequest, { tool: 'transcript' | 'watch' }>,
   fileOf: (video: string) => File | undefined,
   signal?: AbortSignal,
 ): Promise<Inspection> {
@@ -160,7 +160,7 @@ export async function inspect(
       }
       result.files.push(await jpegFile(contactSheet(tiles, tiles[0]!.canvas.height > tiles[0]!.canvas.width ? 5 : 4), `${request.video} range ${formatTime(start)}-${formatTime(end)}.jpg`.replace(/:/g, '.'), 0.82));
       result.notes.push(`${request.video} from ${formatTime(start)} to ${formatTime(end)}: ${count} samples (${fps.toFixed(1)} per second), ${tiles.length} shown.`,
-        ...(spans.length ? spans.map(span => `Change from ${span.start.toFixed(3)}s to ${span.end.toFixed(3)}s, about ${Math.round(span.duration * 1000)} ms (±${Math.round(1000 / fps)} ms); estimated motion: ${span.profile}; changed region [${span.region.join(', ')}].`) : ['No visible change in this range.']));
+        ...(spans.length ? spans.map(span => `Change from ${span.start.toFixed(3)}s to ${span.end.toFixed(3)}s, about ${Math.round(span.duration * 1000)} ms (±${Math.round(1000 / fps)} ms); estimated motion: ${span.profile}; changed region [${span.region.join(', ')}].`) : ['No change large enough to measure in this range; small or thin things may still move, so trust the frames.']));
     }
     return result;
   } finally {

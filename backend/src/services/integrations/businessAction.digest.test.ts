@@ -25,6 +25,9 @@ function fixture(): BusinessActionPlan {
   return { ...unsigned, planDigest: createHash('sha256').update(JSON.stringify(canonical(unsigned))).digest('hex') };
 }
 
+/** A saved permission as the store writes it: only a complete row of the same person is accepted. */
+const savedPolicy = (url: URL, owner: string, mode: string) => ({ ...policyRow(url, mode), user_id: owner, credential_revision: null, provider_user_id: null });
+
 test('original request display requires a digest-verified scoped plan and preserves redacted approval metadata', async t => {
   const owner = '11111111-1111-4111-8111-111111111111';
   const id = '22222222-2222-4222-8222-222222222222';
@@ -109,7 +112,7 @@ test('metadata waits cannot change the admitted actor plan or confirmation autho
     }
     assert.equal(url.origin,'http://127.0.0.1:1','no provider execution endpoint is allowed');
     assert.equal(url.pathname,'/rest/v1/user_integrations');assert.equal(url.searchParams.get('user_id'),`eq.${owner}`);policies++;
-    return respond(policyRow(url,'always_ask'));
+    return respond(savedPolicy(url,owner,'always_ask'));
   });
   const input:Parameters<typeof executePreparedBusinessAction>[0]={userId:owner,plan:fixture(),authorization:{explicitUserAuthorization:true}};
   const admitted=structuredClone(input.plan);const pending=executePreparedBusinessAction(input);await entered;
@@ -158,7 +161,7 @@ test('current plugin policy promotes routine writes to digest-bound pending conf
     assert.equal(url.origin, 'http://127.0.0.1:1', 'No execution endpoint or unexpected network request allowed');
     if (url.pathname === '/rest/v1/user_integrations') {
       assert.equal(url.searchParams.get('user_id'), `eq.${owner}`);
-      return mode === 'outage' ? respond({ message: 'Synthetic policy outage' }, 503) : respond(policyRow(url, mode));
+      return mode === 'outage' ? respond({ message: 'Synthetic policy outage' }, 503) : respond(savedPolicy(url, owner, mode));
     }
     assert.equal(url.pathname, '/rest/v1/business_action_confirmations');
     assert.equal(init?.method, 'POST');

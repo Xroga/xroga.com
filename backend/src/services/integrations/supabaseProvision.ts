@@ -214,6 +214,28 @@ const terminalSupabaseDenial = (error: unknown) => error instanceof SupabaseMana
 
 /** Fixed management operations only. A bounded authenticated transport does not
  * grant project ownership, schema authority or consent to create resources. */
+/** What the Builder may look at in a project: its shape and Supabase's own advice, never its rows. */
+/** The only questions asked of a project's logs: its errors, each a fixed text (written after Supabase's MCP server, Apache-2.0). */
+const ERROR_LOGS = {
+  database: "select timestamp, event_message from logs where source = 'postgres_logs' and log_attributes['parsed.error_severity'] in ('ERROR', 'FATAL', 'PANIC') order by timestamp desc limit 100",
+  functions: "select timestamp, event_message from logs where (source = 'function_logs' and lower(log_attributes['level']) in ('error', 'fatal')) or (source = 'function_edge_logs' and toInt32OrZero(log_attributes['response.status_code']) >= 400) order by timestamp desc limit 100",
+  api: "select timestamp, log_attributes['request.method'] as method, log_attributes['request.path'] as path, log_attributes['response.status_code'] as status_code from logs where source = 'edge_logs' and toInt32OrZero(log_attributes['response.status_code']) >= 400 order by timestamp desc limit 100",
+  signin: "select timestamp, concat(log_attributes['method'], ' ', log_attributes['path'], ' answered ', log_attributes['status'], ': ', log_attributes['msg'], ' ', log_attributes['error']) as event_message from logs where source = 'auth_logs' and (toInt32OrZero(log_attributes['status']) >= 400 or lower(log_attributes['level']) in ('error', 'fatal', 'panic')) order by timestamp desc limit 100",
+  storage: "select timestamp, log_attributes['req.method'] as method, cutQueryString(log_attributes['req.url']) as path, log_attributes['res.statusCode'] as status_code from logs where source = 'storage_logs' and toInt32OrZero(log_attributes['res.statusCode']) >= 400 order by timestamp desc limit 100",
+} as const;
+/** Supabase's own check of how many requests fail now, asked with this one fixed text. It changes nothing in the project. */
+const HEALTH_CHECK = /^\/projects\/[a-z0-9]{1,63}\/advisors\/run$/;
+const HEALTH_BODY = JSON.stringify({ data: { type: 'project_advisors', attributes: { lints: ['log_data_api_error_rate_high', 'log_auth_error_rate_high', 'log_storage_error_rate_high', 'log_edge_function_error_rate_high'].map((name) => ({ name })) } } });
+function readsErrorLogs(path: string): boolean {
+  const [where, query = ''] = path.split('?');
+  if (!/^\/projects\/[a-z0-9]{1,63}\/analytics\/endpoints\/logs$/.test(where!)) return false;
+  const asked = new URLSearchParams(query);
+  return [...asked.keys()].join() === 'sql,iso_timestamp_start,iso_timestamp_end' && (Object.values(ERROR_LOGS) as string[]).includes(asked.get('sql')!);
+}
+const READ_ONLY_LOOK = /^\/projects\/[a-z0-9]{1,63}\/(?:types\/typescript\?included_schemas=public|advisors\/(?:security|performance)|functions|storage\/buckets|database\/migrations)$/;
+/** The code of one function, which Supabase sends as a form of files. */
+const FUNCTION_SOURCE = /^\/projects\/[a-z0-9]{1,63}\/functions\/[A-Za-z][\w-]{0,99}\/body$/;
+
 async function mgmtFetch<T>(
   path: string,
   accessToken: string,
@@ -225,13 +247,13 @@ async function mgmtFetch<T>(
   const actor = requireTenantContext(context);
   const access = requireSupabaseAccess(source, actor);
   await access.check();
-  const method = init.method ?? 'GET', storageRef = storageOrigin ? projectRefFromUrl(storageOrigin) : null;
+  const method = init.method ?? 'GET', health = !storageOrigin && method === 'POST' && HEALTH_CHECK.test(path) && init.body === HEALTH_BODY, storageRef = storageOrigin ? projectRefFromUrl(storageOrigin) : null;
   if (storageOrigin && !storageRef) throw managementDenied();
   if (typeof accessToken !== 'string' || !accessToken || accessToken.length > 16384 || /[\x00-\x20\x7f]/.test(accessToken)
     || !(storageRef && path === '/storage/v1/bucket' && (method === 'GET' || method === 'POST')
-      || !storageRef && method === 'GET' && (path === '/projects' || /^\/projects\/[a-z0-9]{1,63}\/api-keys\?reveal=true$/.test(path))
-      || !storageRef && method === 'POST' && /^\/projects\/[a-z0-9]{1,63}\/database\/query$/.test(path))) throw managementDenied();
-  if (method === 'POST') {
+      || !storageRef && method === 'GET' && (path === '/projects' || /^\/projects\/[a-z0-9]{1,63}\/api-keys\?reveal=true$/.test(path) || READ_ONLY_LOOK.test(path) || FUNCTION_SOURCE.test(path) || readsErrorLogs(path))
+      || health || !storageRef && method === 'POST' && /^\/projects\/[a-z0-9]{1,63}\/database\/query$/.test(path))) throw managementDenied();
+  if (method === 'POST' && !health) {
     if (typeof init.body !== 'string' || Buffer.byteLength(init.body) > 512 * 1024) throw managementDenied();
     let body: unknown; try { body = JSON.parse(init.body); } catch { throw managementDenied(); }
     if (storageRef) {
@@ -244,15 +266,15 @@ async function mgmtFetch<T>(
         || typeof (body as {query?:unknown}).query !== 'string' || !(body as {query:string}).query.trim()) throw managementDenied();
       await beforeSupabaseWrite(access,'management-sql',{projectRef:path.split('/')[2],query:(body as {query:string}).query});
     }
-  } else if (init.body != null) throw managementDenied();
+  } else if (init.body != null && !health) throw managementDenied();
   const signal = AbortSignal.any([AbortSignal.timeout(20000), ...(init.signal ? [init.signal] : [])]);
   signal.throwIfAborted();
   await access.check();
   let res: Response;
   try {
-    res = await fetch(`${storageOrigin ?? MGMT}${path}`, {
+    res = await fetch(`${storageOrigin ?? (health ? MGMT.replace(/v1$/, 'v2') : MGMT)}${path}`, {
       method, body: init.body, redirect: 'manual', signal,
-      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json', ...(storageRef ? {apikey:accessToken} : {}) },
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: FUNCTION_SOURCE.test(path) ? 'multipart/form-data' : 'application/json', 'Content-Type': 'application/json', ...(storageRef ? {apikey:accessToken} : {}) },
     });
   } catch { signal.throwIfAborted(); if (method === 'POST') throw managementDenied();
     throw new Error('Supabase management service is unavailable. No automatic retry was made.'); }
@@ -271,9 +293,17 @@ async function mgmtFetch<T>(
   } finally { await reader?.cancel().catch(() => undefined); reader?.releaseLock(); }
   signal.throwIfAborted();
   await access.check();
+  if (!storageRef && FUNCTION_SOURCE.test(path)) {
+    try {
+      const form = await new Response(Buffer.concat(chunks), { headers: { 'content-type': res.headers.get('content-type') ?? '' } }).formData();
+      const files = [...form.values()].flatMap((part) => (typeof part === 'string' ? [] : [part as unknown as { name: string; text: () => Promise<string> }]));
+      return await Promise.all(files.map(async (file) => ({ name: file.name, content: await file.text() }))) as T;
+    } catch { throw new Error('The code of this function could not be read.'); }
+  }
   let body: unknown; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw managementDenied(); }
   if (storageRef && method==='POST') { if(!body || typeof body!=='object' || Array.isArray(body)) throw managementDenied(); }
-  else if (!Array.isArray(body)) throw managementDenied();
+  // Types, advice and logs are answered as one object; every other address answers with a list.
+  else if (!Array.isArray(body) && !(health && body && typeof body === 'object') && !(method === 'GET' && body && typeof body === 'object' && (READ_ONLY_LOOK.test(path) || readsErrorLogs(path)))) throw managementDenied();
   return body as T;
 }
 
@@ -292,6 +322,32 @@ export async function listSupabaseProjects(accessToken: string, context?: Tenant
   if (new Set(projects.map(p => p.ref)).size !== projects.length) throw managementDenied();
   return projects;
   } finally { if (!source) access.close(); }
+}
+
+/** Read-only looks at the one project this person connected, each through the same checked address list and access. */
+export function supabaseProjectReads(accessToken: string, projectUrl: string, context: TenantContext) {
+  const actor = requireTenantContext(context), ref = projectRefFromUrl(projectUrl);
+  if (!ref || !validProjectRef(ref)) throw managementDenied();
+  const read = async <T>(path: string, init?: RequestInit): Promise<T> => {
+    const access = await captureSupabaseAccess(actor);
+    try { return await mgmtFetch<T>(`/projects/${ref}/${path}`, accessToken, init, actor, access); } finally { access.close(); }
+  };
+  return {
+    health: async () => (await read<{ data?: { attributes?: { lints?: unknown } } }>('advisors/run', { method: 'POST', body: HEALTH_BODY })).data?.attributes?.lints,
+    types: async () => String((await read<{ types?: unknown }>('types/typescript?included_schemas=public')).types ?? ''),
+    advice: async (kind: 'security' | 'performance') => (await read<{ lints?: unknown }>(`advisors/${kind}`)).lints ?? [],
+    functions: () => read<unknown>('functions'),
+    buckets: () => read<unknown>('storage/buckets'),
+    migrations: () => read<unknown>('database/migrations'),
+    source: (slug: string) => read<Array<{ name: string; content: string }>>(`functions/${slug}/body`),
+    errors: async (from: keyof typeof ERROR_LOGS) => {
+      const now = Date.now();
+      const query = new URLSearchParams({ sql: ERROR_LOGS[from], iso_timestamp_start: new Date(now - 86_400_000).toISOString(), iso_timestamp_end: new Date(now).toISOString() });
+      const got = await read<{ result?: unknown; error?: unknown }>(`analytics/endpoints/logs?${query}`);
+      if (got.error || !Array.isArray(got.result)) throw new Error('The logs could not be read.');
+      return got.result;
+    },
+  };
 }
 
 export async function fetchProjectApiKeys(

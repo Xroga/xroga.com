@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 
-import { customApiAbilities, isCustomApiToolkit } from './customApiText';
+import { CUSTOM_API_AUTH_CHOICES, customApiAbilities, customApiFields, customApiSecret, customApiSignInInput, isCustomApiToolkit } from './customApiText';
 
 const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
 
@@ -29,4 +29,26 @@ test('the key field is hidden, cleared after saving, and the chat card names the
   assert.equal(manager.split('{apiKey}').length, manager.split('value={apiKey}').length);
   assert.match(source('frontend/src/lib/formatAiMarkdown.tsx'), /isCustomApiToolkit\(toolkit\)\) return 'Your API'/);
   assert.match(source('frontend/src/components/integrations/PluginMarketplace.tsx'), /<CustomApiManager \/>/);
+});
+
+test('each way of signing in asks for its own details, and only those are sent', () => {
+  for (const { value } of CUSTOM_API_AUTH_CHOICES) {
+    const names = (customApiFields[value] ?? []).map((one) => one.name);
+    assert.equal(new Set(names).size, names.length, value);
+  }
+  assert.equal(customApiSecret('none'), null);
+  assert.equal(customApiSecret('browser')?.optional, true);
+  assert.equal(customApiSecret('jwt')?.severalLines, true);
+  assert.equal(customApiSecret('bearer')?.label, 'Your key');
+  const typed = { tokenUrl: ' https://a.example/login ', username: ' amina ', fields: 'login={username}\n', region: 'left from another way', secretInBase64: true, scope: '' };
+  assert.deepEqual(customApiSignInInput('password', typed), { tokenUrl: 'https://a.example/login', signIn: { username: 'amina', fields: 'login={username}\n' } });
+  assert.deepEqual(customApiSignInInput('bearer', typed), {});
+  assert.deepEqual(customApiSignInInput('signature', typed), { signIn: { secretInBase64: true } });
+});
+
+test('a mailbox asks for the address and the password, not for a web address', () => {
+  assert.deepEqual(customApiFields.mailbox!.filter((one) => one.required).map((one) => one.name), ['username']);
+  assert.equal(customApiSecret('mailbox')?.label, 'Password or app password');
+  assert.deepEqual(customApiSignInInput('mailbox', { username: 'a@b.example', imapServer: '', clientId: 'amina' }), { clientId: 'amina', signIn: { username: 'a@b.example' } });
+  assert.match(source('frontend/src/components/integrations/CustomApiManager.tsx'), /Connect a mailbox/);
 });

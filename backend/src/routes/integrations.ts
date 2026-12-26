@@ -1,5 +1,5 @@
 import { supabaseCustomMcpPinStore, customMcpExecutionEnabled } from '../services/integrations/customMcpPins.js';
-import { customApiEnabled, listCustomApis, registerCustomApi, removeCustomApi } from '../services/integrations/customApi.js';
+import { customApiEnabled, listCustomApis, registerCustomApi, removeCustomApi, CUSTOM_API_AUTH_STYLES, finishCustomApiSignIn, startCustomApiSignIn } from '../services/integrations/customApi.js';
 import {AuthorityError} from '../security/authority/enforce.js';
 import {EgressDenied} from '../security/egress/egressPolicy.js';
 import {requireTenantContext,requireResourceOwner} from '../security/tenantContext.js';
@@ -34,7 +34,8 @@ import {
 } from '../services/integrations/vercelAuth.js';
 
 import {
-  getUserPluginPermissionMode,
+  chosenPluginPermissionMode,
+  PolicyUnknown,
   getUserToolPermissions,
   setUserPluginPermissionMode,
   setUserToolPermission,
@@ -67,6 +68,7 @@ import {
   listUserCustomMcpToolkits,
   listComposioTriggerTypes,
   listConnectedComposioToolkits,
+  listLapsedComposioToolkits,
   searchComposioActionTools,
   searchComposioTools,
   syncUserCustomMcpToolkit,
@@ -1103,7 +1105,7 @@ router.get(
     }
 
     try {
-      const mode = await getUserPluginPermissionMode(
+      const mode = await chosenPluginPermissionMode(
         req.userId!,
         parsed.data.toolkit,
       );
@@ -1118,7 +1120,7 @@ router.get(
           : {}),
       });
     } catch (error) {
-      res.status(500).json({
+      res.status(error instanceof PolicyUnknown ? 503 : 500).json({
         ok: false,
         error:
           error instanceof Error
@@ -1802,6 +1804,7 @@ router.post(
         .trim()
         .regex(/^trs_[A-Za-z0-9_-]+$/),
       connectedOnly: z.boolean().optional().default(false),
+      includeLapsed: z.boolean().optional(),
       toolkits: z
         .array(
           z
@@ -1836,6 +1839,8 @@ router.post(
       const toolkits = parsed.data.connectedOnly
         ? await listConnectedComposioToolkits(req.userId!, input,requireTenantContext(req.tenantContext))
         : await listComposioToolkits(req.userId!, input,requireTenantContext(req.tenantContext));
+      // An app whose connection stopped working is shown with a way to connect it again; not knowing never hides the others.
+      if (parsed.data.includeLapsed) toolkits.push(...await listLapsedComposioToolkits(toolkits, requireTenantContext(req.tenantContext)).catch(() => []));
 
       res.json({
         ok: true,
@@ -1970,8 +1975,29 @@ router.post(
   },
 );
 
+/** Finds a server by the name of the service, so nobody has to know its address. Only the typed words are sent, to the official registry. */
+router.get('/xroga-connect/custom-mcp-directory', async (req: AuthRequest, res) => {
+  const query = z.string().trim().min(2).max(100).safeParse(req.query.q);
+  if (!query.success) { res.status(400).json({ ok: false, error: 'Type the name of a service.' }); return; }
+  const { findMcpServers } = await import('../ai/directories.js');
+  res.json({ ok: true, servers: await findMcpServers(query.data, fetch, 8) });
+});
+
+/** How the chosen server lets people in, asked of its public addresses with no account and nothing about the person. */
+router.post('/xroga-connect/custom-mcp-directory/access', async (req: AuthRequest, res) => {
+  const chosen = z.object({
+    url: z.string().url().max(1000),
+    headers: z.array(z.object({ name: z.string().regex(/^[A-Za-z0-9-]{1,80}$/), prefix: z.string().max(80), required: z.boolean() })).max(10).optional(),
+  }).strict().safeParse(req.body);
+  if (!chosen.success) { res.status(400).json({ ok: false, error: 'This server address is not valid.' }); return; }
+  try {
+    const [{ mcpAccess }, { boundedPublicGet }] = await Promise.all([import('../ai/directories.js'), import('../security/egress/urlPolicy.js')]);
+    res.json({ ok: true, access: await mcpAccess(chosen.data, async (address) => JSON.parse((await boundedPublicGet(address, { maxBytes: 200_000, timeoutMs: 6_000, maxRedirects: 2 })).bytes.toString('utf8')) as unknown) });
+  } catch { res.status(400).json({ ok: false, error: 'This server address is not valid.' }); }
+});
+
 /**
- * Custom APIs the person connects with their own key (RFC-004, flag XROGA_CUSTOM_API). Only safe fields come back: never the key,
+ * Custom APIs the person connects with their own key (RFC-005, flag XROGA_CUSTOM_API). Only safe fields come back: never the key,
  * its ciphertext or the full address with any secret. Every row is read and written for the verified owner only.
  */
 router.get('/custom-api', async (req: AuthRequest, res) => {
@@ -1986,15 +2012,21 @@ router.get('/custom-api', async (req: AuthRequest, res) => {
 router.post('/custom-api', async (req: AuthRequest, res) => {
   const parsed = z.object({
     name: z.string().trim().min(1).max(60),
-    baseUrl: z.string().trim().min(10).max(500),
+    baseUrl: z.string().trim().max(500).default(''),
     specText: z.string().max(10 * 1024 * 1024).optional(),
     specUrl: z.string().trim().max(1000).optional(),
-    authStyle: z.enum(['bearer', 'header', 'query', 'basic', 'oauth2', 'none']),
+    authStyle: z.enum(CUSTOM_API_AUTH_STYLES),
     authName: z.string().trim().max(60).optional(),
     apiKey: z.string().max(8000).optional(),
+    moreKeys: z.string().max(8000).optional(),
     tokenUrl: z.string().trim().max(1000).optional(),
     clientId: z.string().trim().max(500).optional(),
     scope: z.string().trim().max(1000).optional(),
+    signIn: z.object({
+      ...Object.fromEntries((['username', 'fields', 'tokenHeader', 'keyId', 'claims', 'region', 'service', 'sessionToken', 'token', 'tokenSecret', 'realm', 'method', 'text', 'kind', 'form', 'lines', 'authorizeUrl', 'imapServer', 'smtpServer'] as const)
+        .map(name => [name, z.string().max(4000).optional()])),
+      secretInBase64: z.boolean().optional(),
+    }).strict().optional(),
     dailyCallLimit: z.number().int().positive().optional(),
   }).strict().safeParse(req.body ?? {});
   // The parse error never echoes the submitted values (the key is one of them).
@@ -2002,6 +2034,27 @@ router.post('/custom-api', async (req: AuthRequest, res) => {
   try {
     res.set('Cache-Control', 'no-store');
     res.json({ ok: true, api: await registerCustomApi(requireTenantContext(req.tenantContext), parsed.data) });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
+
+/** The person comes back from the sign-in page of their API. The state is checked against the owner's own connection. */
+router.post('/custom-api/sign-in', async (req: AuthRequest, res) => {
+  const parsed = z.object({ state: z.string().min(20).max(200), code: z.string().min(1).max(4000), issuer: z.string().max(1000).optional() }).strict().safeParse(req.body ?? {});
+  if (!parsed.success) { res.status(400).json({ ok: false, error: 'This sign-in is not complete. Start it again from the Plugins page.', code: 'CUSTOM_API_INPUT_INVALID' }); return; }
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, api: await finishCustomApiSignIn(requireTenantContext(req.tenantContext), parsed.data) });
+  } catch (error) {
+    sendComposioError(res, error);
+  }
+});
+
+router.post('/custom-api/:id/sign-in', async (req: AuthRequest, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, ...await startCustomApiSignIn(requireTenantContext(req.tenantContext), String(req.params.id ?? '')) });
   } catch (error) {
     sendComposioError(res, error);
   }

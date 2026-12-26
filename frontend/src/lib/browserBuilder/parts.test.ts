@@ -35,7 +35,9 @@ test('each page of a site gets only its own files, and links are resolved from t
 test('errors fail the build and untried things are named, never claimed', () => {
   const result = checkFromReport({ pressed: 3, failed: [{ name: 'Start', error: 'boom' }], quiet: ['Help'], loadErrors: ['x is not defined'] });
   assert.deepEqual(result.failures, ['While the page opened: x is not defined', 'Using “Start” raised: boom', 'Nothing happens when “Help” is used. Make it do what its label says, or remove it.']);
-  assert.ok(result.unchecked.some(item => /screenshot/.test(item)));
+  assert.ok(result.unchecked.some(item => /sign-in and saved data/.test(item)));
+  assert.ok(checkFromReport({ pressed: 1, failed: [], quiet: [], loadErrors: [], responded: true, canvas: true }).checked.some(item => /keyboard and the pointer/.test(item)));
+  assert.ok(checkFromReport({ pressed: 1, failed: [], quiet: [], loadErrors: [], responded: false, canvas: true }).unchecked.some(item => /canvas cannot be read/.test(item)));
   assert.equal(checkFromReport(undefined).failures.length, 1);
 });
 
@@ -72,7 +74,7 @@ test('a page that points to a file nobody wrote fails, while outside and inline 
 test('shares are written again once the data one of them asked for has been read', async () => {
   let looked = 0;
   const writes: Array<string | undefined> = [];
-  const done = await runBuild(newBuildSession('shop from my sheet', 'r'), {
+  const done = await runBuild({ ...newBuildSession('shop from my sheet', 'r'), status: 'writing', plan: [{ id: 'step-0', title: 'write', status: 'active' }], parts: [['a.js'], ['index.html']], agreement: 'x' }, {
     save: async () => {}, check: async () => ({ failures: [], checked: [], unchecked: [] }), repair: async () => ({}),
     plan: async () => ({ plan: ['write'], parts: [['a.js'], ['index.html']], agreement: 'x' }),
     look: async () => { looked++; return { files: {}, notes: 'Mug, Cap' }; },

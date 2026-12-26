@@ -1,5 +1,5 @@
 import type { TerminalHistoryEntry } from '@/lib/terminalHistory';
-import { messagesForStorage } from '@/lib/storageSafe';
+import { messagesForStorage, putWhole } from '@/lib/storageSafe';
 
 const DB_NAME = 'xroga_terminal_sessions_v1';
 const STORE = 'sessions';
@@ -22,9 +22,9 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-/** Full terminal session — survives localStorage quota and message stripping. */
-export async function saveTerminalSessionToIndexedDB(entry: TerminalHistoryEntry): Promise<void> {
-  if (typeof window === 'undefined' || !entry.id) return;
+/** Full terminal session — survives localStorage quota and message stripping. Says whether it is really stored. */
+export async function saveTerminalSessionToIndexedDB(entry: TerminalHistoryEntry): Promise<boolean> {
+  if (typeof window === 'undefined' || !entry.id) return false;
   try {
     const db = await openDb();
     const payload: TerminalHistoryEntry = {
@@ -35,11 +35,13 @@ export async function saveTerminalSessionToIndexedDB(entry: TerminalHistoryEntry
       const tx = db.transaction(STORE, 'readwrite');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'));
-      tx.objectStore(STORE).put(payload);
+      putWhole(tx.objectStore(STORE), payload, payload.id);
     });
     db.close();
+    return true;
   } catch (err) {
     console.warn('[terminalSessionStorage] save failed:', (err as Error).message);
+    return false;
   }
 }
 

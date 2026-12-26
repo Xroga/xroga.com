@@ -32,3 +32,31 @@ test('a card Buy button goes to the seller that card names', async () => {
   assert.match(buyingRule, /so nothing is said twice/);
   assert.ok(nativeWrittenPrompt(true).includes(buyingRule));
 });
+
+test('a trip or booking question that only asks the cost still gets the buying shape, and offers are never put in a table', async () => {
+  const { buyingRule } = await import('./nativeOpenUiPrompt.js');
+  assert.match(buyingRule, /A trip, a holiday, a flight, a stay[^:]*is never that, even when the question is only what it costs/);
+  assert.match(buyingRule, /never put in a table/);
+  assert.doesNotMatch(buyingRule, /even when they mention buying: no pictures, sellers or cards/);
+});
+
+test('a Normal Chat answer waits for a slow start instead of failing at a first-word deadline or paying for a second attempt', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('./pipeline.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /firstTokenMs:\s*30_000/);
+  assert.match(source, /budget:\s*\{\s*firstTokenMs:\s*NORMAL_CHAT_SILENCE_MS\s*\}/);
+  assert.doesNotMatch(source, /BUILDER_FIRST_TOKEN_TIMEOUT'\)\s*throw error;\s*return read\(\)/);
+});
+
+test('a trip gets flight and hotel cards with Book buttons, shown by example', async () => {
+  const { buyingRule } = await import('./nativeOpenUiPrompt.js');
+  assert.match(buyingRule, /two headed parts, each one cards block, never a table/);
+  assert.match(buyingRule, /"> Book"/);
+});
+
+test('a card with no found page searches with its own button words, not always for a purchase', async () => {
+  const { chooseLink } = await import('./itemLinks.js');
+  assert.match(chooseLink('Computer Use Mini', [], true, 'View repo')!.url, /q=Computer%20Use%20Mini%20View%20repo$/);
+  assert.match(chooseLink('Sony WH-1000XM5', [], true, 'Buy')!.url, /q=Sony%20WH-1000XM5%20Buy$/);
+  assert.match(chooseLink('Sony WH-1000XM5', [], true)!.url, /q=Sony%20WH-1000XM5%20buy$/);
+});

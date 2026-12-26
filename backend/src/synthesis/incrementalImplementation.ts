@@ -43,7 +43,7 @@ export const MAX_PLANNED_FILES = 24;
  * production. One source file rarely needs more than a couple of thousand tokens; the rest
  * is headroom for the model to think first.
  */
-export const PER_FILE_MAX_TOKENS = 16_000;
+export const PER_FILE_MAX_TOKENS = 393_216;
 
 /**
  * Output ceiling for the manifest.
@@ -51,7 +51,7 @@ export const PER_FILE_MAX_TOKENS = 16_000;
  * Only paths and one-line purposes, but the same reasoning-budget argument applies: the
  * planning step is where a model is most likely to deliberate.
  */
-export const MANIFEST_MAX_TOKENS = 8_000;
+export const MANIFEST_MAX_TOKENS = 393_216;
 
 /** Per-provider deadline before the existing coding fallback chain advances. */
 export const IMPLEMENTATION_ATTEMPT_TIMEOUT_MS = 60_000;
@@ -70,7 +70,7 @@ export const MAX_CANDIDATE_ATTEMPTS_PER_UNIT = 1;
 /** A repair may touch only a small, existing slice of the validated snapshot. */
 export const MAX_REPAIR_FILES = 4;
 /** Bound repository evidence placed in one repair request. */
-export const REPAIR_CONTEXT_CHARS = 48_000;
+export const REPAIR_CONTEXT_CHARS = 400_000;
 
 export interface PlannedFile {
   readonly path: string;

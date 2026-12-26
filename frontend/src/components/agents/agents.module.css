@@ -1,0 +1,33 @@
+.page { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 20px; }
+.form { display: grid; gap: 10px; }
+.form textarea { width: 100%; min-height: 96px; padding: 12px; border-radius: 12px; border: 1px solid var(--xv-border, #2a2f3a); background: transparent; color: inherit; font: inherit; resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--xv-border, #2a2f3a); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.btn:disabled { opacity: .5; cursor: default; }
+.primary { background: #2f6bff; border-color: #2f6bff; color: #fff; }
+.banner { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--xv-border, #2a2f3a); }
+.wait { border-color: #d9a400; }
+.scroll { overflow-x: auto; border: 1px solid var(--xv-border, #2a2f3a); border-radius: 14px; }
+.node { cursor: pointer; }
+.node rect { fill: transparent; stroke-width: 1.5; }
+.node text { fill: currentColor; font-size: 12px; }
+.node:focus-visible rect, .node[data-selected] rect { stroke-width: 3; }
+.s_pending rect { stroke: #8a93a6; } .s_running rect { stroke: #2f6bff; } .s_succeeded rect { stroke: #22a06b; }
+.s_failed rect, .s_blocked rect { stroke: #e5484d; } .s_skipped rect { stroke: #8a93a6; stroke-dasharray: 4 3; }
+.s_running .pulse { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .s_running .pulse { animation: none; } }
+.edge { stroke: #8a93a6; fill: none; stroke-width: 1.2; } .spawn { stroke-dasharray: 3 3; }
+.list { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.item { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--xv-border, #2a2f3a); display: grid; gap: 4px; }
+.answer { white-space: pre-wrap; line-height: 1.6; }
+@media (max-width: 640px) { .page { padding: 16px 12px 48px; } }
+.hole { margin: 0; display: grid; justify-items: center; gap: 6px; }
+.hole svg { width: min(100%, 260px); height: auto; }
+.ringOuter, .ringInner { fill: none; stroke: #8a93a6; stroke-width: 1; stroke-dasharray: 2 5; }
+.core { fill: #0b0d12; stroke: #2f6bff; stroke-width: 2; }
+.coreNumber { fill: #fff; font-size: 16px; font-weight: 600; } .coreLabel { fill: #aab; font-size: 8px; }
+.dotQueued { fill: #8a93a6; } .dotWorking { fill: #2f6bff; }
+.spin { transform-origin: 110px 110px; animation: orbit 6s linear infinite; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }

@@ -1,6 +1,7 @@
 import './runtime/installSafeLogging.js';
 import './loadPlatformEnvironment.js';
 import 'dotenv/config';
+import { hopTrace } from './lib/hopTrace.js';
 import { createServer } from 'http';
 import express from 'express';
 import cors from 'cors';
@@ -36,12 +37,15 @@ import v1Router from './routes/v1.js';
 import phase1Router from './routes/phase1.js';
 import nativeOpenUiEvaluationRouter from './routes/nativeOpenUiEvaluation.js';
 import browserBuilderRouter from './routes/browserBuilder.js';
+import buildRunsRouter from './routes/buildRuns.js';
 import computerRouter from './routes/computer.js';
 import guestChatRouter from './routes/guestChat.js';
 import phase1BusinessPreflightRouter from './routes/phase1BusinessPreflight.js';
 import phase1ChatProgressRouter from './routes/phase1ChatProgress.js';
 import phase1HiddenKeysRouter from './routes/phase1HiddenKeys.js';
 import businessAutomationsRouter from './routes/businessAutomations.js';
+import scheduledTasksRouter from './routes/scheduledTasks.js';
+import appFilesRouter from './routes/appFiles.js';
 import businessAutomationWebhookRouter from './routes/businessAutomationWebhook.js';
 import businessAutomationSchedulerRouter from './routes/businessAutomationScheduler.js';
 import storageReconcileRouter from './routes/storageReconcileScheduler.js';
@@ -149,7 +153,9 @@ const corsOptions: cors.CorsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Xroga-Language'],
+  // X-Xroga-Turn names one chat turn so a dropped stream can rejoin it and Stop can end it (routes/phase1ChatProgress.ts).
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Xroga-Language', 'X-Xroga-Trace', 'X-Xroga-Turn'],
+  exposedHeaders: ['X-Xroga-Trace'],
 };
 
 app.use(cors((req, done) => {
@@ -178,6 +184,10 @@ if(googleBackgroundSelected()){
 }
 // A message may carry up to 25 attached pictures.
 app.use('/api/phase1', express.json({ limit: '24mb' }));
+// A build can be given a whole screen recording: its index and up to 24 contact sheets, as the chat is.
+app.use('/api/browser-builder', express.json({ limit: '24mb' }));
+// A step on the person's computer carries its history and the pictures looked at; refused as too large, the whole task would end.
+app.use('/api/computer', express.json({ limit: '24mb' }));
 // Documents attached in the browser extension can be up to 25 MB (base64 in JSON). The larger body limit applies to that one route and only
 // to a request that carries a device bearer token in the expected shape; the token itself is verified by the route's own auth afterwards.
 const documentsAuth = createLocalBrowserAuth();
@@ -187,7 +197,7 @@ app.use('/api/browser/local/documents', (req, res, next) => {
   // The device token is verified BEFORE the large body is read, so an unauthenticated caller cannot make the server parse 36 MB.
   return documentsAuth(req, res, (error?: unknown) => (error ? next(error) : express.json({ limit: '36mb' })(req, res, next)));
 });
-// A pasted API description may be up to 10 MiB (RFC-004); this one route gets room for it plus the other fields.
+// A pasted API description may be up to 10 MiB (RFC-005); this one route gets room for it plus the other fields.
 app.use('/api/integrations/custom-api', express.json({ limit: '12mb' }));
 app.use(express.json({ limit: '10mb' }));
 
@@ -257,10 +267,12 @@ app.use(
   phase1ChatProgressRouter,
   phase1BusinessPreflightRouter,
   businessAutomationsRouter,
+  scheduledTasksRouter,
   phase1Router,
 );
 app.use('/api/native-openui', nativeOpenUiEvaluationRouter);
 app.use('/api/browser-builder', browserBuilderRouter);
+app.use('/api/build-runs', buildRunsRouter);
 app.use('/api/computer', computerRouter);
 app.use('/api/dashboard', authMiddleware, dashboardRouter);
 app.use('/api/tasks', authMiddleware, tasksRouter);
@@ -268,6 +280,8 @@ app.use('/api/referrals', authMiddleware, referralsRouter);
 app.use('/api/community', communityRouter);
 // Read access is token-scoped; create/revoke apply auth inside the router.
 app.use('/api/message-shares', messageSharesRouter);
+// A file a connected app gave back: the random address is the permission, and it lives a few minutes.
+app.use('/api/app-files', appFilesRouter);
 // Team invitations: auth required; permissions are enforced in service-only SQL functions.
 app.use('/api/teams', authMiddleware, teamsRouter);
 app.use('/api/token-distribution', authMiddleware, tokenDistributionRouter);
@@ -296,7 +310,7 @@ app.use('/api/media', authMiddleware, mediaRouter);
 app.use('/api/drive', authMiddleware, driveRouter);
 app.use('/api/browser/runs', authMiddleware, browserRunsRouter);
 app.use('/api/browser/local/device', createBrowserDeviceRouter());
-app.use('/api/browser/local', createLocalBrowserAuth(), localBrowserRouter);
+app.use('/api/browser/local', hopTrace(), createLocalBrowserAuth(), localBrowserRouter);
 app.use('/api/builder', authMiddleware, builderRouter);
 app.use('/api/capabilities', authMiddleware, capabilitiesRouter);
 app.use('/api/debug', authMiddleware, debugRouter);

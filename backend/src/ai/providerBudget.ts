@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { getSupabaseAdmin } from '../config/supabase.js';
 import { requireResourceOwner, requireTenantContext, type TenantContext } from '../security/tenantContext.js';
-import { MODELS, assertActiveModelId, requirePricing, resolveModelSpec, type ModelId } from './models.js';
+import { MODELS, assertActiveModelId, isZurelayInclusiveUsageModel, requirePricing, resolveModelSpec, type ModelId } from './models.js';
+
+/** The database admits provider requests under the routes it knows. The Browser Operator model books under the 1017 route (same price, same pool) until a migration names 1214. */
+export function reservationRoute(modelId: ModelId): ModelId { return modelId === 'deepseek_v4_1_flash_1214' ? 'deepseek_v4_1_flash_1017' : modelId; }
 import { normalizeProviderError } from './providerRuntime.js';
 import { capacityUnavailableError } from './capacityUnavailable.js';
 import { PostCompletionAccountingError, recordCompletedProviderUsage } from './postCompletionAccounting.js';
@@ -109,18 +112,18 @@ export function actualProviderCostMicroUsd(input: {
     return input.providerCostMicroUsd;
   }
   const price = requirePricing(input.modelId);
-  const isZurelay=input.modelId==='deepseek_v4_1_flash_1017'||input.modelId==='claude_sonnet_5_5';
+  const isZurelay=isZurelayInclusiveUsageModel(input.modelId);
   if(isZurelay&&(input.cachedInputTokens??0)>input.inputTokens)throw new Error('Invalid provider usage');
   const cachedInput = Math.min(Math.max(0, input.cachedInputTokens ?? 0), Math.max(0, input.inputTokens));
   const billableInput = Math.max(0, input.inputTokens - cachedInput);
   // Zurelay's completion_tokens already includes hidden reasoning. Historical
   // adapters used disjoint counters, and retain their original pricing meaning.
-  const inclusiveOutput = input.modelId === 'deepseek_v4_1_flash_1017' || input.modelId === 'claude_sonnet_5_5';
+  const inclusiveOutput = isZurelayInclusiveUsageModel(input.modelId);
   if (inclusiveOutput && (input.reasoningTokens ?? 0) > input.outputTokens) throw new Error('Invalid provider usage');
   const billableOutput = Math.max(0, input.outputTokens + (inclusiveOutput ? 0 : input.reasoningTokens ?? 0));
   // Published 2026-11-03 model-page cache-read rates. Cache writes remain
   // refused at the wire boundary until their separate usage receipt is verified.
-  const cacheRate=input.modelId==='deepseek_v4_1_flash_1017'?.00074:input.modelId==='claude_sonnet_5_5'?.079:price.inputUsdPer1M;
+  const cacheRate=input.modelId==='deepseek_v4_1_flash_1017'||input.modelId==='deepseek_v4_1_flash_1214'?.00074:input.modelId==='claude_sonnet_5_5'?.079:price.inputUsdPer1M;
   const priced=billableInput*price.inputUsdPer1M+cachedInput*cacheRate+billableOutput*price.outputUsdPer1M;
   // New low-cost requests must not disappear into repeated sub-micro rounding.
   return asSafeInteger(inclusiveOutput ? Math.ceil(priced) : priced);
@@ -346,7 +349,7 @@ export async function reserveProviderBudget(input: {
       p_user_id: input.userId,
       p_idempotency_key: idempotencyKey,
       p_purpose: purpose,
-      p_internal_route: input.modelId,
+      p_internal_route: reservationRoute(input.modelId),
       p_price_version: PROVIDER_PRICE_VERSION,
       p_estimated_input_tokens: Math.max(0, Math.round(input.estimatedInputTokens)),
       p_maximum_output_tokens: Math.max(0, Math.round(input.maximumOutputTokens)),
@@ -369,7 +372,7 @@ export async function reserveProviderBudget(input: {
     const row = result.data as Record<string, unknown> | null;
     if (!row || Array.isArray(row) || typeof row.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row.id) ||
       row.user_id !== input.userId || row.idempotency_key !== idempotencyKey ||
-      row.internal_route !== input.modelId || row.purpose !== purpose || row.status !== 'reserved' ||
+      row.internal_route !== reservationRoute(input.modelId) || row.purpose !== purpose || row.status !== 'reserved' ||
       !exactAccountingCount(row.estimated_input_tokens, input.estimatedInputTokens) ||
       !exactAccountingCount(row.maximum_output_tokens, input.maximumOutputTokens) ||
       !exactAccountingCount(row.reserved_micro_usd, amount) ||
@@ -448,7 +451,7 @@ export async function reserveOperationsProviderBudget(input: {
     p_actor: input.actorId,
     p_expected: input.admittedAction,
     p_idempotency_key: input.idempotencyKey,
-    p_internal_route: input.modelId,
+    p_internal_route: reservationRoute(input.modelId),
     p_price_version: PROVIDER_PRICE_VERSION,
     p_estimated_input_tokens: Math.max(0, Math.round(input.estimatedInputTokens)),
     p_maximum_output_tokens: Math.max(0, Math.round(input.maximumOutputTokens)),
@@ -464,7 +467,7 @@ export async function reserveOperationsProviderBudget(input: {
   if (!row || Array.isArray(row) || typeof row.id !== 'string'
     || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row.id)
     || row.user_id !== input.ownerId || row.idempotency_key !== input.idempotencyKey
-    || row.internal_route !== input.modelId || row.purpose !== 'completion' || row.status !== 'reserved'
+    || row.internal_route !== reservationRoute(input.modelId) || row.purpose !== 'completion' || row.status !== 'reserved'
     || row.authority_action_id !== input.admittedAction.id
     || !exactAccountingCount(row.estimated_input_tokens, input.estimatedInputTokens)
     || !exactAccountingCount(row.maximum_output_tokens, input.maximumOutputTokens)
@@ -550,7 +553,7 @@ export async function settleProviderBudget(input: {
     throw new Error('Provider cost exceeded the conservative reservation');
   }
   if (hasDurableStore()) {
-    const { data, error } = await getSupabaseAdmin().rpc('settle_xroga_provider_budget', {
+    const settle = () => getSupabaseAdmin().rpc('settle_xroga_provider_budget', {
       p_user_id: input.userId,
       p_reservation_id: input.reservation.id,
       p_actual_micro_usd: actual,
@@ -562,12 +565,17 @@ export async function settleProviderBudget(input: {
       p_tool_calls: input.result.toolCalls ?? 0,
       p_search_calls: input.result.searchCalls ?? 0,
     });
+    // The usage is known and the write is safe to repeat (a settled row is returned as it is), so a dropped connection or a busy
+    // database is asked once more instead of holding the longest possible answer for good. A refusal is final.
+    let written = await settle();
+    if (written.error && (!written.status || written.status >= 500)) written = await settle();
+    const { data, error } = written;
     if (error) throw new Error('Provider reservation settlement failed');
     const row = data as Record<string, unknown> | null;
     const exactCount = exactAccountingCount;
     if (!row || Array.isArray(row) ||
       row.id !== input.reservation.id || row.user_id !== input.userId || row.status !== 'settled' ||
-      row.internal_route !== input.modelId || row.price_version !== input.reservation.priceVersion ||
+      row.internal_route !== reservationRoute(input.modelId) || row.price_version !== input.reservation.priceVersion ||
       !exactCount(row.reserved_micro_usd, input.reservation.reservedMicroUsd) ||
       !exactCount(row.settled_micro_usd, actual) ||
       row.provider_request_id !== (input.result.providerRequestId?.trim() || null) ||
@@ -621,22 +629,39 @@ async function chargedEstimate(input: { userId: string; reservation: ProviderRes
   }
 }
 
+/** Kept as the row's category, so what Xroga itself carries can still be counted. */
+export type GiveBack = 'not_sent' | 'superseded';
+
 export async function finishFailedProviderReservation(input: {
   userId: string;
   reservation: ProviderReservation;
   error: unknown;
+  /** A caller that owns the decision (the browser operator, owner decision 2026-12-20) gives an uncertain outcome back instead of holding it. */
+  releaseUncertain?: boolean;
+  /** The person owes nothing for this call: it never left, or it was Xroga's own extra copy. */
+  giveBack?: GiveBack;
 }): Promise<void> {
-  const failure = normalizeProviderError(input.error);
-  const pending = ['timeout', 'cancelled', 'transient', 'unknown'].includes(failure.kind)
+  const normalized = normalizeProviderError(input.error);
+  // The SDK reports our own abort (a stall race's slower call, a Stop) as a plain Error, "Request was aborted.". That is a
+  // cancelled call, not an unknown one: without this a caller that gives cancelled calls back kept them held for good.
+  const sdkAbort = normalized.kind === 'unknown' && /^request was aborted\.?$/i.test((input.error as { message?: string })?.message ?? '');
+  const failure = sdkAbort ? { ...normalized, kind: 'cancelled' as const } : normalized;
+  const uncertain = ['timeout', 'cancelled', 'transient', 'unknown'].includes(failure.kind)
     || (input.error as {type?:unknown})?.type===MODEL_REDIRECT_AFTER_DISPATCH;
+  // Only a call that was stopped or timed out is given back: nothing proves it was answered. An unknown or transient failure, or a reply
+  // the guards refused, may already have cost money, so those stay held for reconciliation.
+  const returnable = failure.kind === 'timeout' || failure.kind === 'cancelled';
+  const giveBack = input.giveBack ?? ((input.error as { xrogaUnsent?: unknown } | null)?.xrogaUnsent === true ? 'not_sent' as const : undefined);
+  const pending = !giveBack && uncertain && !(input.releaseUncertain && returnable);
   // A reply cut off part way has no receipt. Holding the whole reservation for it charged the plan many times what was
   // used, and nothing ever gave it back, so what was sent and what arrived are charged instead (owner decision 2026-12-15).
-  if (pending && await chargedEstimate(input)) return;
+  if (!giveBack && uncertain && await chargedEstimate(input)) return;
   if (hasDurableStore()) {
     const { error } = await getSupabaseAdmin().rpc('release_xroga_provider_budget', {
       p_user_id: input.userId,
       p_reservation_id: input.reservation.id,
-      p_error_category: failure.kind,
+      // A refusal of our own keeps its kind; only a row that would have been held or charged says why it was given back.
+      p_error_category: uncertain && giveBack ? giveBack : failure.kind,
       p_pending_reconciliation: pending,
     });
     if (error) console.error('[provider-budget] failed to record reservation outcome', { category: 'accounting_write_failure' });
@@ -661,6 +686,10 @@ export async function withProviderReservation<T extends ProviderUsageResult>(inp
   maximumOutputTokens: number;
   purpose?: BudgetPurpose;
   idempotencyKey?: string;
+  /** Cancelled and timed-out calls are released, not held for reconciliation. A reply that was cut part way is still charged from what arrived. */
+  releaseUncertain?: boolean;
+  /** Asked when the call failed; see finishFailedProviderReservation. A call that completed is always settled. */
+  giveBack?: () => GiveBack | undefined;
   execute: (reservation:ProviderReservation) => Promise<T>;
 }): Promise<T> {
   let reservation: ProviderReservation;
@@ -691,7 +720,8 @@ export async function withProviderReservation<T extends ProviderUsageResult>(inp
       }
       throw new PostCompletionAccountingError();
     }
-    try { await finishFailedProviderReservation({ userId: input.userId, reservation, error }); }
+    const giveBack = input.giveBack?.();
+    try { await finishFailedProviderReservation({ userId: input.userId, reservation, error, ...(input.releaseUncertain ? { releaseUncertain: true } : {}), ...(giveBack ? { giveBack } : {}) }); }
     catch {
       // An unverified release must not become permission to spend again.
       throw Object.assign(new Error('Provider budget release could not be verified.'),

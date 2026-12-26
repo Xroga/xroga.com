@@ -3,7 +3,7 @@ import test from 'node:test';
 import { connectCommand, systemOf } from './store';
 
 test('the Mac and Linux line fetches the helper from this site and hands it the key', () => {
-  assert.equal(connectCommand('ab12', 'https://example.test'), 'curl -fsSL https://example.test/connect/unix.py | XROGA_KEY=ab12 XROGA_REMEMBER=1 python3');
+  assert.equal(connectCommand('ab12', 'https://example.test'), 'curl -fsSL https://example.test/connect/unix.py | XROGA_KEY=ab12 XROGA_REMEMBER=1 XROGA_ORIGIN=https://example.test python3');
 });
 
 test('the system is told apart, and a phone is not mistaken for a computer', () => {
@@ -46,4 +46,12 @@ test('a browser that refused this device is noticed, and nobody is asked to past
     assert.equal(await store.browserBlocks(), false);
   } finally { Object.defineProperty(globalThis, 'navigator', before); }
   assert.equal('windowsCommand' in store, false);
+});
+
+test('a step whose answer was lost on the way is asked again with how often that happened', async () => {
+  const { askStep } = await import('./agent');
+  const told: Array<number | undefined> = [];
+  const deps = { pause: async () => {}, step: async (...given: unknown[]) => { told.push(given[5] as number | undefined); if (told.length < 4) throw Object.assign(new Error(told.length === 2 ? 'The step returned nothing usable.' : 'lost'), { status: 502 }); return { done: 'ok' }; } };
+  await askStep(deps as never, [], new AbortController().signal);
+  assert.deepEqual(told, [0, 1, 1, 2]);
 });

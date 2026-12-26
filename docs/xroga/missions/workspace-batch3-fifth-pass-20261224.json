@@ -1,0 +1,181 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-BATCH3-FIFTH-PASS-20261224",
+  "baseSha": "747a7d4facf67c1ab0bc4a5cb5c1a220bf82dbda",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Batch 3 fifth pass: failed GitHub checks, wider database errors and health, exact ids, safe saves, embedded pictures, users of a file in more languages, and SQL that changes data never runs as a read.",
+  "changedFiles": [
+    "backend/src/ai/black-hole/structuredOutput.ts",
+    "backend/src/ai/browserBuilderStep.ts",
+    "backend/src/ai/codeMap.test.ts",
+    "backend/src/ai/codeMap.ts",
+    "backend/src/ai/databaseLook.test.ts",
+    "backend/src/ai/databaseLook.ts",
+    "backend/src/ai/databaseReads.test.ts",
+    "backend/src/ai/embeddedData.test.ts",
+    "backend/src/ai/embeddedData.ts",
+    "backend/src/ai/repositoryAddresses.test.ts",
+    "backend/src/ai/universal/abilitiesTold.test.ts",
+    "backend/src/ai/universal/productTruth.ts",
+    "backend/src/config/supabase.ts",
+    "backend/src/routes/browserBuilder.ts",
+    "backend/src/services/integrations/businessAction.ts",
+    "backend/src/services/integrations/businessModelEgress.test.ts",
+    "backend/src/services/integrations/composioClient.ts",
+    "backend/src/services/integrations/exactJson.test.ts",
+    "backend/src/services/integrations/exactJson.ts",
+    "backend/src/services/integrations/githubChecks.test.ts",
+    "backend/src/services/integrations/githubChecks.ts",
+    "backend/src/services/integrations/githubSourceRead.transport.security.test.ts",
+    "backend/src/services/integrations/githubSourceRead.ts",
+    "backend/src/services/integrations/sqlChange.test.ts",
+    "backend/src/services/integrations/sqlChange.ts",
+    "backend/src/services/integrations/supabaseProvision.ts",
+    "docs/xroga/donor-study/WORKSPACE-BATCH3-SECOND-PASS-20261223.md",
+    "docs/xroga/donor-study/WORKSPACE-REPO-TRACKER.md",
+    "docs/xroga/missions/workspace-batch3-fifth-pass-20261224.json",
+    "frontend/src/components/workspace/BuildThinking.tsx"
+  ],
+  "decisions": {
+    "keep": [
+      "Review and approval before a custom MCP server is registered",
+      "Approval rules for connected-app actions",
+      "Refusal of any model request that holds a credential"
+    ],
+    "extend": [
+      "Connected-app reads and actions (businessRead.ts, businessAction.ts)",
+      "Scheduled tasks on the existing minute tick",
+      "Builder look-ups and rules",
+      "Drawn answer blocks"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same first decision, minute tick, approval path and look-up route; no scheduler, agent loop or control plane added.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No database change.",
+    "rollback": "Revert the commits."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No change. An event is still matched to the person and trigger it belongs to."
+    },
+    "approval": {
+      "changed": true,
+      "description": "Stricter: SQL that changes data, sent through a tool that counts as a read, is refused as a read and prepared as a destructive change that asks the person."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No change. The GitHub token is never sent to the host that serves a log."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Reads only: check runs, statuses, annotations and job logs on GitHub with the person’s own connection; the log file from GitHub’s signed address without a token; one fixed health-check request for the person’s own Supabase project."
+    },
+    "cost": {
+      "changed": true,
+      "description": "No extra model call. About 150 more prompt tokens; fewer where files hold embedded pictures."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/sqlChange.test.ts",
+      "scope": "SQL that changes data is seen; ordinary searches are not held back.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/sqlChange.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/businessModelEgress.test.ts",
+      "scope": "A deleting SQL through discovery, model choice and preparation, as a read and as a change.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/businessModelEgress.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/githubChecks.test.ts",
+      "scope": "Failed checks, logs, many pages, honest gaps.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/githubChecks.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/githubSourceRead.transport.security.test.ts",
+      "scope": "Only GitHub’s own log addresses are returned.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/githubSourceRead.transport.security.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/exactJson.test.ts",
+      "scope": "Exact ids both ways, storable text.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/exactJson.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/ai/embeddedData.test.ts",
+      "scope": "A picture inside a file survives every kind of edit.",
+      "negative": true,
+      "reference": "backend/src/ai/embeddedData.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/ai/codeMap.test.ts",
+      "scope": "Users of a file in more languages.",
+      "negative": true,
+      "reference": "backend/src/ai/codeMap.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/ai/databaseLook.test.ts",
+      "scope": "Database errors and health.",
+      "negative": true,
+      "reference": "backend/src/ai/databaseLook.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/ai/universal/abilitiesTold.test.ts",
+      "scope": "Each ability is in the text the model reads.",
+      "negative": true,
+      "reference": "backend/src/ai/universal/abilitiesTold.test.ts"
+    }
+  ],
+  "rollout": "One API release, and one website release for the wording of three look-ups. Owner approval is required.",
+  "rollback": "API revision xroga-api-build-b4051399 with its fence; the former website deployment.",
+  "knownGaps": [
+    "Not every file of every repository was read; the record states what was not.",
+    "No run with the real model or a signed-in account, at the owner’s instruction.",
+    "GitHub checks were tried on real public data, not with a person’s own connection. The health check was tried only against a stand-in.",
+    "A SELECT that calls a function which changes data cannot be recognised from its text.",
+    "Model-written scripts do not run on the server."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/WORKSPACE-BATCH3-SECOND-PASS-20261223.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner approval of the release",
+      "Signed-in runs, held until all batches are finished"
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

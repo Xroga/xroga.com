@@ -1,3 +1,4 @@
+import { SHORT_CALL_STALL_MS, stallRace } from '../../workers/stallRace.js';
 import {requireTenantContext,requireResourceOwner} from '../../security/tenantContext.js';
 import { startProgressStep } from '../progressChannel.js';
 import {
@@ -17,6 +18,7 @@ import {withTenantModelReservation,type TenantModelScope} from '../tenantModelDi
 import {isTerminalModelFailure} from '../providerRuntime.js';
 import { DEEPSEEK_PRIMARY_PAGE_EXCERPT, scopeOfficialSearchQuery } from '../researchSearchProvider.js';
 import { executeWorkspacePublicSearch } from '../parallelApproval.js';
+import { THOROUGH_SEARCHES } from '../researchGaps.js';
 import { presentResearchResult } from '../../services/integrations/researchResult.js';
 
 import {
@@ -70,8 +72,12 @@ export interface WebIntelligenceResult {
 
 /** Set by the authenticated Workspace route. Only the typed turn can go to Search. */
 export interface WorkspacePublicSearch {
+  /** The found pages, told while the private copy is still being stored, so that they can already be read. */
+  onSources?: (urls: string[]) => void;
   prompt?: string;
   signal?: AbortSignal;
+  /** What the first results still lack for this question; asked only for a thorough search. */
+  missing?: (found: readonly { url: string }[], asked: readonly string[]) => Promise<readonly string[]>;
 }
 
 const ACTIONS: readonly WebAction[] = [
@@ -361,7 +367,8 @@ ${redactSecrets(
 
   try {
     const result =
-      await withTenantModelReservation({
+      await stallRace((_copy, raced) => withTenantModelReservation({
+        raced,
         scope: input.dispatchScope!,
         payload:{messages},
 
@@ -385,11 +392,12 @@ ${redactSecrets(
               maxTokens: 500,
               temperature: 0,
               json: true,
+              signal: raced,
               credentialOverride:dispatch.credentialOverride,
               beforeDispatch:dispatch.beforeDispatch,
             },
           ),
-      });
+      }), new AbortController().signal, SHORT_CALL_STALL_MS, isTerminalModelFailure);
 
     return (
       parseDecision(result.text) ?? {
@@ -558,6 +566,7 @@ async function gatherWebIntelligence(
   let preferDistinctHosts = false;
   let evidenceExcerptLimit: number | undefined;
   let sourceLimit = 12;
+  let stored: Promise<void> | undefined;
 
   if (input.workspaceSearch) {
     const { prompt, signal } = input.workspaceSearch;
@@ -567,13 +576,15 @@ async function gatherWebIntelligence(
       ? await executeWorkspacePublicSearch({
           context: requireTenantContext(input.dispatchScope?.context),
           userId: input.userId, connectedAccountId: 'platform',
-        }, prompt, decision.sourcePolicy === 'official_only', signal, query, moreQueries)
+        }, prompt, decision.sourcePolicy === 'official_only', signal, query, moreQueries, 'handed',
+          moreQueries.length >= THOROUGH_SEARCHES || decision.action === 'deep_research' ? input.workspaceSearch.missing : undefined)
       : undefined;
     if (!automatic) {
       return { action: decision.action, evidence: '', bundle: null, sourceCount: 0,
         injectionAttempts: 0, reason: 'PUBLIC_QUERY_UNVERIFIED' };
     }
     provider = 'parallel';
+    stored = automatic.stored;
     automaticOfficialDomains = automatic.officialDomains.length ? automatic.officialDomains : undefined;
     preferDistinctHosts = automatic.officialLinkCoverage && !automaticOfficialDomains;
     if (automatic.primaryPageContentRequested) evidenceExcerptLimit = DEEPSEEK_PRIMARY_PAGE_EXCERPT;
@@ -712,6 +723,12 @@ async function gatherWebIntelligence(
       includedXSearch:
         provider === 'grok_x',
     };
+
+  if (stored) {
+    // The private copy takes seconds to store. The pages are read meanwhile; nothing goes to the model before it is stored.
+    input.workspaceSearch?.onSources?.(bundle.sources.map(source => source.url));
+    await stored;
+  }
 
   return {
     action: decision.action,

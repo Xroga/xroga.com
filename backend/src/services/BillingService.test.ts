@@ -243,7 +243,7 @@ test('membership callback denies a foreign owner and closes a concurrent insert 
     assert.equal(url.pathname,'/rest/v1/whop_memberships');
     const method=init?.method??'GET';
     requests.push({method,url,headers:new Headers(init?.headers)});
-    const data=method==='GET'?(mode==='foreign'?{user_id:other,whop_membership_id:'mem_fixture'}:mode==='own'?{user_id:owner,whop_membership_id:'mem_fixture',whop_plan_id:APPROVED_PLAN.id,whop_account_id:APPROVED_PLAN.account_id}:null)
+    const data=method==='GET'?(mode==='foreign'||(mode==='race'&&requests.length>1)?{user_id:other,whop_membership_id:'mem_fixture',last_synced_at:'2026-12-01T00:00:00+00:00'}:mode==='own'?{user_id:owner,whop_membership_id:'mem_fixture',whop_plan_id:APPROVED_PLAN.id,whop_account_id:APPROVED_PLAN.account_id}:null)
       :method==='PATCH'?(mode==='own'?{whop_membership_id:'mem_fixture'}:null):null;
     return Response.json(data);
   };
@@ -258,7 +258,7 @@ test('membership callback denies a foreign owner and closes a concurrent insert 
   assert.equal(checkoutReads,0);
   requests.length=0;mode='race';
   await assert.rejects(BillingService.handleWebhookEvent(event,'msg_fixture'),/membership_owner_mismatch/);
-  assert.deepEqual(requests.map(r=>r.method),['GET','POST','PATCH']);
+  assert.deepEqual(requests.map(r=>r.method),['GET','POST','PATCH','GET'],'after the refused save it only reads who owns the row, and never writes again');
   assert.match(requests[1].headers.get('Prefer')??'',/resolution=ignore-duplicates/);
   assert.equal(requests[2].url.searchParams.get('whop_membership_id'),'eq.mem_fixture');
   assert.equal(requests[2].url.searchParams.get('user_id'),`eq.${owner}`);

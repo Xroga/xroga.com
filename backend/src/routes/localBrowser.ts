@@ -5,7 +5,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { createCanonicalExecutionState, type ExecutableTaskNode } from '../ai/executionRuntime.js';
 import { actualProviderCostMicroUsd, estimateProviderReservationMicroUsd } from '../ai/providerBudget.js';
-import { resolveModelSpec } from '../ai/models.js';
+import { BROWSER_OPERATOR_MODEL_ID, resolveModelSpec } from '../ai/models.js';
 import { DIRECT_READ_MAX_AGE_MS, isPlainOpenAndRead, namesSite } from './localBrowserDirectRead.js';
 import { browserDeviceExtension, localBrowserAccountAllowed, type BrowserDeviceRequest } from './localBrowserDevice.js';
 import { boundedPublicGet, publicHttpsUrl } from '../security/boundedPublicGet.js';
@@ -16,6 +16,9 @@ import { touchesMoney } from '../services/integrations/standingConsent.js';
 import { classifyOutboundData } from '../security/egress/dataClassification.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { createPool } from '../storage/runtime.js';
+import { PostgresOperationStore, type OperationStore } from '../browserOps/operationStore.js';
+import { ContentError, PostgresContentStore, type ContentStore } from '../browserOps/contentStore.js';
+import { OperationExecutor, OperationFailure, type FailureClass } from '../browserOps/operationExecutor.js';
 import { BROWSER_RUN_DEFAULTS } from '../workers/browserCapability.js';
 import { parseBrowserJob } from '../workers/browserJob.js';
 import type { Lease, LeaseStore } from '../workers/leaseStore.js';
@@ -24,6 +27,7 @@ import { stallRace } from '../workers/stallRace.js';
 import { isTerminalRunStatus, PostgresBrowserRunStore, type BrowserRunRecord, type BrowserRunStore } from '../workers/browserRunStore.js';
 import { PostgresLeaseStore } from '../workers/postgresLeaseStore.js';
 import { DocumentError, readBrowserDocument } from './browserDocuments.js';
+import { defaultBrowserSearch, type BrowserSearch } from './localBrowserSearch.js';
 import { createLocalBrowserPluginCatalog } from './localBrowserPlugins.js';
 import { canUserAccessComposioToolkit, createComposioConnectionLink, executeComposioReadTool, getComposioToolDetails, listPinnedCustomReadTools, listPinnedCustomWriteTools, isComposioConfigured, searchComposioActionTools, searchComposioTools } from '../services/integrations/composioClient.js';
 import type { XrogaConnectSearchResult } from '../services/integrations/composioClient.js';
@@ -33,13 +37,16 @@ import { isFinancialAction, prepareBusinessAction } from '../services/integratio
 import { createBusinessActionConfirmation } from '../services/integrations/businessActionConfirmations.js';
 import { drawingCatalogue, readingShapeRule } from '../ai/nativeOpenUiPrompt.js';
 
-const MODEL = 'deepseek_v4_1_flash_1017';
+// The Browser Operator runs on exactly one model: DeepSeek V4.1 Flash 1214 through Zurelay. There is no second model, no alias and no fallback:
+// a failed turn is classified and asked again on this same model (the extension retries temporary codes), never sent anywhere else.
+const MODEL = BROWSER_OPERATOR_MODEL_ID;
 const MAX_TURNS = 2_000;
 /**
  * What one model request may carry. Advertised to the extension with every run (`limits` in the allowance), which fits its requests to exactly these numbers, so the two cannot
  * drift: raise a number here and a new extension uses it at once, while an older server (no `limits`) keeps the extension on the earlier numbers.
  */
-export const REQUEST_LIMITS = { tools: 128, textChars: 200_000, descriptionChars: 20_000, argumentChars: 64_000, toolCalls: 64, contentParts: 64 } as const;
+// Counts of tool calls and message parts are not limited: a response may carry any number of parallel calls and a message any number of parts.
+export const REQUEST_LIMITS = { tools: 128, textChars: 200_000, descriptionChars: 20_000, argumentChars: 64_000 } as const;
 // A run is admitted in segments: when it reaches the end of one, `extend` grants the next, so a task is bounded by its outcome, not by a
 // turn or time count. Money is bounded where it is spent: every model turn reserves and settles against the owner's canonical
 // entitlement ledger, and a refused reservation stops the run with its progress saved (BROWSER_ALLOWANCE_EXHAUSTED).
@@ -76,8 +83,8 @@ const TURN_POLICY: Record<BrowserEffort, { maxTokens: number; ceilingMicros: num
   none: { maxTokens: 48_000, ceilingMicros: TURN_CEILING_MICROS, timeoutMs: 300_000 },
   // The model reads a million tokens at about three cents per million (cached input far less), so a turn is bounded by room to think and a cost ceiling that a
   // 200,000-token request fits under, not by a small window. A long task (many pages read, many items handled) must not stop for a limit the model does not have.
-  high: { maxTokens: 64_000, ceilingMicros: 120_000, timeoutMs: 600_000 },
-  max: { maxTokens: 96_000, ceilingMicros: 150_000, timeoutMs: 800_000 },
+  high: { maxTokens: 128_000, ceilingMicros: 120_000, timeoutMs: 600_000 },
+  max: { maxTokens: 256_000, ceilingMicros: 150_000, timeoutMs: 800_000 },
 };
 /** The spend ceiling of one turn: the effort's own ceiling, raised to what this request's reservation costs when its history is long, never above the high ceiling. A turn without reasoning has a small ceiling meant for short requests; a long task must not be refused for it. */
 export function browserTurnCeiling(policyCeilingMicros: number, requestBytes: number, maxTokens: number): number {
@@ -99,9 +106,6 @@ const SEGMENT_MS = 90 * MINUTE;
 const RENEW_BEFORE_MS = 10 * MINUTE;
 const MAX_GOAL = 200_000;
 // These bound the size of one run's saved state, not what a person may do: a long task makes many searches, reads and changes.
-const MAX_PLUGIN_ACTIONS = 5_000;
-const MAX_PLUGIN_DISCOVERIES = 2_000;
-const MAX_PLUGIN_READS = 10_000;
 
 /**
  * Whether a connected-app call runs without a card. Reading never needs one, and neither does a change that only touches the owner's own
@@ -239,17 +243,17 @@ type ToolArgs = z.infer<typeof toolArgs>;
 const pluginState = z.object({
   discoveries: z.array(z.object({
     query: z.string(), sessionId: z.string().optional(), tools: z.array(z.object({ slug: z.string(), toolkit: z.string(), args: toolArgs.optional() })).max(24),
-  })).max(MAX_PLUGIN_DISCOVERIES),
+  })),
   reads: z.array(z.object({
     digest: z.string(), slug: z.string(), toolkit: z.string(), approvalId: z.string().uuid().optional(), used: z.boolean(),
-  })).max(MAX_PLUGIN_READS),
+  })),
   /** Changes the agent asked to make through a connected app; each needs the user's approval on its own card. */
   actions: z.array(z.object({
     digest: z.string(), slug: z.string(), toolkit: z.string(), approvalId: z.string().uuid().optional(), used: z.boolean(),
-  })).max(MAX_PLUGIN_ACTIONS).default([]),
+  })).default([]),
   actionDiscoveries: z.array(z.object({
     query: z.string(), sessionId: z.string().optional(), tools: z.array(z.object({ slug: z.string(), toolkit: z.string(), args: toolArgs.optional() })).max(24),
-  })).max(MAX_PLUGIN_DISCOVERIES).default([]),
+  })).default([]),
 });
 function runPlugins(row: BrowserRunRecord) {
   return pluginState.parse(row.state.productManifest.localBrowserPlugins ?? { discoveries: [], reads: [], actions: [], actionDiscoveries: [] });
@@ -260,6 +264,13 @@ const startBody = z.object({
   attachmentCount: z.number().int().min(0).max(5).default(0),
 }).strict();
 
+/** A goal that only asks to open something: one short line starting with an opening verb and holding no second step. Mirrors the extension's check. */
+const OPENING_GOAL = /^\s*(?:please\s+)?(?:(?:can|could) you\s+)?(?:go to|goto|open|visit|navigate to|browse to|head to|load|take me to)\b/i;
+function opensOnlyGoal(goal: string): boolean {
+  const text = goal.trim();
+  if (!text || text.length > 90 || /\n/.test(text) || !OPENING_GOAL.test(text)) return false;
+  return !/\b(?:and|then|after|before|click|press|type|fill|search|log ?in|sign ?in|read|find|tell|show|extract|download|upload|compare|summari[sz]e|if|when)\b|[,;]/i.test(text.replace(OPENING_GOAL, ''));
+}
 function runAllowance(goal: string, attachmentCount: number) {
   const extended = attachmentCount > 0 || goal.length > 2_000;
   const configuredTurns = Number(process.env.XROGA_LOCAL_BROWSER_MAX_TURNS);
@@ -287,10 +298,12 @@ const imagePart = z.object({
   type: z.literal('image_url'),
   image_url: z.object({ url: z.string().max(1_800_000).regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/), detail: z.enum(['low', 'high', 'auto']).optional() }).strict(),
 }).strict();
+// Large text lives in the content store (sent in verified chunks); a turn carries only its identifier, resolved to the stored text before the model sees it.
+const contentRefPart = z.object({ type: z.literal('content_ref'), contentId: z.string().uuid() }).strict();
 const message = z.object({
   role: z.enum(['system', 'user', 'assistant', 'tool']),
-  content: z.union([z.string().max(REQUEST_LIMITS.textChars), z.array(z.union([textPart, imagePart])).max(REQUEST_LIMITS.contentParts), z.null()]).optional(),
-  tool_calls: z.array(toolCall).max(REQUEST_LIMITS.toolCalls).optional(),
+  content: z.union([z.string().max(REQUEST_LIMITS.textChars), z.array(z.union([textPart, imagePart, contentRefPart])), z.null()]).optional(),
+  tool_calls: z.array(toolCall).optional(),
   tool_call_id: z.string().max(200).optional(),
   /** The model's own reasoning for a tool call it made, returned with its tool result when the provider needs it. Private: never shown or stored. */
   reasoning_content: z.string().max(24_000).optional(),
@@ -300,7 +313,7 @@ const turnBody = z.object({
   messages: z.array(message).min(1).max(2_000),
   tools: z.array(tool).max(REQUEST_LIMITS.tools).optional(),
   tool_choice: z.enum(['auto', 'none', 'required']).optional(),
-  max_tokens: z.number().int().min(1).max(131_072).optional(),
+  max_tokens: z.number().int().min(1).max(384_000).optional(),
   reasoning_effort: z.enum(['none', 'high', 'max']).optional(),
   vision_probe_png: z.string().min(32).max(24_000).regex(/^[A-Za-z0-9+/]+={0,2}$/).optional(),
 }).strict();
@@ -312,6 +325,8 @@ const endBody = z.object({
   direct: z.literal(true).optional(),
   /** A conversational answer with no browser action (extension #chatFirst). Accepted only after a settled model turn of this run. */
   chat: z.literal(true).optional(),
+  /** An open request whose page the extension found already open in the active tab: no navigation and no model turn. See `satisfied` in finish. */
+  satisfied: z.literal(true).optional(),
 }).strict();
 /**
  * The only actions a result without a model turn may report: opening a page and reading it. Nothing that changes anything can be
@@ -320,13 +335,15 @@ const endBody = z.object({
 const DIRECT_READ_ACTIONS = new Set(['navigate', 'read']);
 const DIRECT_READ_RESULT_MAX = 600;
 
-type Runtime = { runs: BrowserRunStore; leases: LeaseStore };
+type Runtime = { runs: BrowserRunStore; leases: LeaseStore; ops?: OperationStore; content?: ContentStore;
+  /** Tests inject the owner's permission choice; production reads it from the account settings. */
+  permissionMode?: (userId: string, toolkit: string) => Promise<PluginPermissionMode> };
 let runtime: Runtime | undefined;
 const configured = () => {
   if (process.env.XROGA_LOCAL_BROWSER_ENABLED !== 'true') return null;
   if (!runtime) {
     const pool = createPool();
-    runtime = { runs: new PostgresBrowserRunStore(pool), leases: new PostgresLeaseStore(pool) };
+    runtime = { runs: new PostgresBrowserRunStore(pool), leases: new PostgresLeaseStore(pool), ops: new PostgresOperationStore(pool), content: new PostgresContentStore(pool) };
   }
   return runtime;
 };
@@ -397,6 +414,23 @@ function checkData(value: unknown) {
     if (classifyOutboundData(value).classification !== 'CREDENTIAL_SECRET') return;
   } catch { /* unbounded or invalid payload */ }
   throw new BrowserRequestError(400, 'BROWSER_DATA_DENIED');
+}
+
+/**
+ * What went wrong with a model request, as a fixed reason the extension and the logs can act on. Null when the failure is not the model's (ownership,
+ * budget, cancellation...) and keeps its own handling. A request the provider refused for its size is reported as too large, so the extension
+ * compacts and asks again on the same model instead of failing the run.
+ */
+export function classifyModelFailure(error: unknown, clientGone = false): { reason: 'MODEL_TIMEOUT' | 'MODEL_CONTEXT_EXCEEDED' | 'MODEL_PROVIDER_ERROR' | 'MODEL_RATE_LIMITED' } | null {
+  if (clientGone) return null;
+  const e = error as { name?: unknown; status?: unknown; code?: unknown; message?: unknown } | null;
+  const name = String(e?.name ?? ''), status = typeof e?.status === 'number' ? e.status : undefined, message = String(e?.message ?? '');
+  if (name === 'TimeoutError' || /timed? ?out|ETIMEDOUT/i.test(message) && !status) return { reason: 'MODEL_TIMEOUT' };
+  if (status === 400 && /context|maximum.*tokens|too (long|large)|max_tokens/i.test(message)) return { reason: 'MODEL_CONTEXT_EXCEEDED' };
+  if (status === 429) return { reason: 'MODEL_RATE_LIMITED' };
+  if (typeof status === 'number' && status >= 500) return { reason: 'MODEL_PROVIDER_ERROR' };
+  if (name === 'APIConnectionError' || name === 'APIConnectionTimeoutError') return { reason: 'MODEL_PROVIDER_ERROR' };
+  return null;
 }
 
 function sendError(res: Response, error: unknown) {
@@ -559,7 +593,8 @@ type PluginAdapter = Omit<typeof defaultPlugins, ActionMembers> & Partial<Pick<t
 /** How long a repository change check may run before it answers with what it has (the extension's call limit is 85 s). */
 const REPO_CHANGE_BUDGET_MS = 70_000;
 
-export function createLocalBrowserRouter(resolve = configured, dispatch = dispatchBrowserModel, plugins: PluginAdapter = defaultPlugins) {
+export function createLocalBrowserRouter(resolve = configured, dispatch = dispatchBrowserModel, plugins: PluginAdapter = defaultPlugins,
+  search: BrowserSearch = defaultBrowserSearch) {
   const actionPlugins = () => {
     if (!plugins.discoverActions || !plugins.prepareAction || !plugins.createActionConfirmation) {
       throw new BrowserRequestError(403, 'BROWSER_PLUGIN_ACTIONS_NOT_AVAILABLE');
@@ -594,7 +629,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const lease = await leases.acquire({ tenantId: ctx.tenantId, runId: ctx.userId, taskId: 'local-chrome-admission' }, `chrome-api-${randomUUID()}`, 10_000);
     if (!lease) throw new BrowserRequestError(429, 'BROWSER_ADMISSION_BUSY');
     try {
-      if (await runs.countActive(ctx.tenantId) >= activeRunLimit()) throw new BrowserRequestError(429, 'BROWSER_RUN_LIMIT');
+      // No refusal by count: a run beyond what the account's workers can serve waits its turn at the shared model gate (BROWSER_MODEL_BUSY is
+      // answered with a wait, never an error), and every run is saved. activeRunLimit() is only the number of Chrome windows the extension opens at once.
       const admitted = runAllowance(data.goal, data.attachmentCount);
       const state = createCanonicalExecutionState({
         projectId: `user:${ctx.userId}`, requiredCapabilities: ['browser_automation'], tasks: [browserTask(data.goal, admitted.durationMs)],
@@ -605,7 +641,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         executionTarget: 'local_chrome', goal: data.goal, startUrl, allowedOrigins: [new URL(startUrl).origin],
         limits, plan: null, driveProject: null,
       } });
-      return res.status(201).json({ runId: state.runId, turns: 0, maxTurns: admitted.turns, remainingMs: admitted.durationMs, activeRunLimit: activeRunLimit(),
+      return res.status(201).json({ runId: state.runId, turns: 0, maxTurns: admitted.turns, remainingMs: admitted.durationMs, activeRunLimit: activeRunLimit(), limits: REQUEST_LIMITS,
         ...(resolveModelSpec(MODEL)?.supportsImages ? { vision: true } : {}),
         ...(req.revalidateBrowserDevice && plugins.configured() ? { plugins: true } : {}) });
     } finally {
@@ -659,8 +695,12 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     route(async (req, res, rt) => {
       const ctx = requireTenantContext(req.tenantContext);
       const runId = id.parse(req.params.runId);
-      localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId);
-      const lease = await rt.leases.acquire({ tenantId: ctx.tenantId, runId, taskId: 'execute' }, `chrome-api-${randomUUID()}`, 100_000);
+      // The lease and the first look at the run start together: the database is far from this server, and a run that fails the look
+      // gives its lease straight back.
+      const leasing = rt.leases.acquire({ tenantId: ctx.tenantId, runId, taskId: 'execute' }, `chrome-api-${randomUUID()}`, 100_000);
+      try { localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId); }
+      catch (error) { void leasing.then(held => held && rt.leases.release(held)).catch(() => undefined); throw error; }
+      const lease = await leasing;
       if (!lease) throw new BrowserRequestError(409, 'BROWSER_RUN_BUSY');
       try {
         return await handler(req, res, rt, localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId), lease);
@@ -677,11 +717,25 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     return requireTenantContext(req.tenantContext);
   };
 
+  // Public web search for the browser agent through Xroga's own search service: no robot checks, no pages to load. Each search is
+  // reserved and settled against the owner's ledger like a Workspace search. It changes nothing in the run, so it takes no lease and
+  // several searches can run at once.
+  router.post('/runs/:runId/web-search', route(async (req, res, { runs }) => {
+    const ctx = requireTenantContext(req.tenantContext);
+    active(localRecord(await runs.load(ctx.userId, id.parse(req.params.runId)), ctx.userId));
+    if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+    const { query } = z.object({ query: z.string().trim().min(2).max(1_000) }).strict().parse(req.body);
+    checkData(query);
+    return res.json({ results: await search(ctx, query) });
+  }));
+
   // A direct read of a public web address (an official free API, a documentation page, a data file) for the browser agent. Credential-free:
   // nothing of the user's is attached, the address must be public HTTPS (no private network, no ports, no embedded logins), the answer is
   // size- and time-bounded and returned as untrusted text. It reads only; a change to a service goes through its own authorised tool.
-  router.post('/runs/:runId/public-get', withLease(async (req, res, _rt, row) => {
-    active(row);
+  router.post('/runs/:runId/public-get', route(async (req, res, { runs }) => {
+    // Reads only and changes nothing in the run, so (like web-search) it takes no lease: several reads of one run overlap.
+    const ctx0 = requireTenantContext(req.tenantContext);
+    active(localRecord(await runs.load(ctx0.userId, id.parse(req.params.runId)), ctx0.userId));
     if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
     requireTenantContext(req.tenantContext);
     const { url, offset } = z.object({ url: z.string().trim().min(10).max(2_000), offset: z.number().int().min(0).max(5_000_000).optional() }).strict().parse(req.body);
@@ -796,7 +850,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const { query } = z.object({ query: z.string().trim().min(1).max(PLUGIN_TEXT_CHARS) }).strict().parse(req.body);
     checkData(query);
     const state = runPlugins(row);
-    if (state.discoveries.length >= MAX_PLUGIN_DISCOVERIES || state.discoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
+    if (state.discoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
       throw new BrowserRequestError(409, 'BROWSER_PLUGIN_DISCOVERY_LIMIT');
     }
     const discovery: typeof state.discoveries[number] = { query, tools: [] };
@@ -838,7 +892,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const { query } = z.object({ query: z.string().trim().min(1).max(PLUGIN_TEXT_CHARS) }).strict().parse(req.body);
     checkData(query);
     const state = runPlugins(row);
-    if (state.actionDiscoveries.length >= MAX_PLUGIN_DISCOVERIES || state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
+    if (state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
       throw new BrowserRequestError(409, 'BROWSER_PLUGIN_DISCOVERY_LIMIT');
     }
     const discovery: typeof state.actionDiscoveries[number] = { query, tools: [] };
@@ -879,7 +933,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     if (!source?.sessionId || !tool) throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
     assertToolArguments(data.arguments, tool.args);
     const digest = preparedActionDigest(data);
-    if (state.actions.length >= MAX_PLUGIN_ACTIONS || state.actions.some(item => item.digest === digest)) {
+    if (state.actions.some(item => item.digest === digest)) {
       throw new BrowserRequestError(409, 'BROWSER_PLUGIN_ACTION_ALREADY_REQUESTED');
     }
     if (state.actions.some(item => item.approvalId && !item.used)) throw new BrowserRequestError(409, 'BROWSER_PLUGIN_APPROVAL_PENDING');
@@ -931,7 +985,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       const { confirmation: done, execution } = finished;
       const receipt = done.receipt;
       if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText });
     }
     return res.json({ approval: { id: confirmation.id, summary: confirmation.summary, account: confirmation.approval.accountReference,
       argumentsPreview: confirmation.argumentsPreview, risk: outcome.plan.risk } });
@@ -954,7 +1008,141 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const { confirmation, execution } = await plugins.confirm(actor, approvalId, { toolkit: action.toolkit.toLowerCase(), toolSlug: action.slug });
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== action.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText });
+  }));
+
+  // ---- Durable, asynchronous connected-app reads (operation table). No run lease, no 45 s wait: the request only accepts the work.
+  // A read that auto-approves runs on the worker side and is stored as its own operation row; a read that needs the person's
+  // approval keeps using the synchronous route above, because approving it is a human step that already has its own durable state.
+  const contentOf = (rt: Runtime): ContentStore => { if (!rt.content) throw new BrowserRequestError(503, 'BROWSER_CONTENT_UNAVAILABLE'); return rt.content; };
+  const contentFailure = (error: unknown): never => {
+    if (error instanceof ContentError) throw new BrowserRequestError(error.code === 'CONTENT_NOT_FOUND' ? 404 : error.code === 'CONTENT_SEALED' ? 409 : 400, `BROWSER_${error.code}`);
+    throw error;
+  };
+  /** Replaces each content reference in a turn with the sealed text it names (same owner, same run). Unknown or unsealed content refuses the turn. */
+  const resolveContent = async (rt: Runtime, ownerId: string, runId: string, messages: Array<z.infer<typeof message>>): Promise<Array<z.infer<typeof message>>> => {
+    if (!messages.some(m => Array.isArray(m.content) && m.content.some(p => p.type === 'content_ref'))) return messages;
+    const store = contentOf(rt);
+    return Promise.all(messages.map(async m => {
+      if (!Array.isArray(m.content)) return m;
+      const parts = await Promise.all(m.content.map(async p => {
+        if (p.type !== 'content_ref') return p;
+        const text = await store.read(ownerId, runId, p.contentId);
+        if (text === null) throw new BrowserRequestError(404, 'BROWSER_CONTENT_NOT_FOUND');
+        return { type: 'text' as const, text };
+      }));
+      return { ...m, content: parts };
+    }));
+  };
+  const opsOf = (rt: Runtime): OperationStore => { if (!rt.ops) throw new BrowserRequestError(503, 'BROWSER_OPERATIONS_UNAVAILABLE'); return rt.ops; };
+  const classifyFailure = (error: unknown): OperationFailure => {
+    if (error instanceof OperationFailure) return error;
+    const text = `${(error as { name?: string })?.name ?? ''} ${(error as { code?: string })?.code ?? ''} ${(error as Error)?.message ?? ''}`;
+    const status = Number((error as { status?: number; statusCode?: number })?.status ?? (error as { statusCode?: number })?.statusCode);
+    let cls: FailureClass = 'internal';
+    if (status === 429 || /rate.?limit|too many requests/i.test(text)) cls = 'rate_limited';
+    else if (status === 401 || /unauthori[sz]ed|expired|reconnect/i.test(text)) cls = 'auth_expired';
+    else if (status === 403) cls = 'denied';
+    else if (status >= 500 || /timeout|abort|ECONN|ETIMEDOUT|ENOTFOUND|fetch failed|socket|network/i.test(text)) cls = 'transient';
+    return new OperationFailure(cls, cls);
+  };
+  const readAdapter = (req: BrowserDeviceRequest, rt: Runtime) => async (op: { runId: string; input: unknown }, { signal }: { signal: AbortSignal }) => {
+    const actor = await assertPluginRun(req, localRecord(await rt.runs.load(requireTenantContext(req.tenantContext).userId, op.runId), requireTenantContext(req.tenantContext).userId));
+    const d = op.input as { sessionId: string; query: string; slug: string; toolkit: string; arguments: Record<string, unknown> };
+    // Revalidate at dispatch time, not only at accept time: the stored operation is data, so the run's own record must still
+    // list this exact tool (same toolkit, same session, read-only) with arguments that fit its declared schema.
+    const live = runPlugins(localRecord(await rt.runs.load(actor.userId, op.runId), actor.userId));
+    const found = live.discoveries.filter(item => item.sessionId === d.sessionId).flatMap(item => item.tools).find(tool => tool.slug === d.slug);
+    if (!found || found.toolkit !== d.toolkit) throw new OperationFailure('denied', 'BROWSER_PLUGIN_NOT_DISCOVERED');
+    try { assertToolArguments(d.arguments, found.args); } catch { throw new OperationFailure('invalid', 'BROWSER_PLUGIN_ARGUMENTS_REJECTED'); }
+    try {
+      const result = await plugins.prepare(actor.userId, { sessionId: d.sessionId, useCase: d.query, toolSlug: d.slug, arguments: d.arguments, tenantContext: actor, signal });
+      const approval = result.confirmation;
+      if (!result.needsConfirmation || !approval || !id.safeParse(approval.id).success || !approval.approval) throw new OperationFailure('internal', 'BROWSER_PLUGIN_APPROVAL_UNAVAILABLE');
+      const mode = await (rt.permissionMode ?? getUserPluginPermissionMode)(actor.userId, d.toolkit).catch((): PluginPermissionMode => 'always_ask');
+      if (!autoApprovesCall('read', d.slug, process.env, mode)) {
+        await plugins.cancel(actor.userId, approval.id).catch(() => undefined);
+        throw new OperationFailure('denied', 'BROWSER_PLUGIN_USE_SYNC_READ');
+      }
+      const { confirmation, execution } = await plugins.confirm(actor, approval.id, { toolkit: d.toolkit.toLowerCase(), toolSlug: d.slug });
+      const receipt = confirmation.receipt;
+      if (execution.toolSlug !== d.slug || !receipt) throw new OperationFailure('internal', 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
+      return { receiptId: receipt.id, result: execution.resultText };
+    } catch (error) { throw classifyFailure(error); }
+  };
+  const driveRun = (req: BrowserDeviceRequest, rt: Runtime, runId: string) => {
+    const ctx = requireTenantContext(req.tenantContext);
+    const executor = new OperationExecutor(opsOf(rt), { 'plugin-read': readAdapter(req, rt) as never }, { workerId: `api-${randomUUID()}` });
+    // Durable state is the source of truth: if this process is stopped, the next status request drives the run again.
+    void executor.drive(ctx.userId, runId).catch(error => console.error('[operations] drive failed', (error as Error)?.message));
+  };
+
+  router.post('/runs/:runId/plugin-read-async', route(async (req, res, rt) => {
+    const ops = opsOf(rt);
+    const ctx = requireTenantContext(req.tenantContext);
+    const row = localRecord(await rt.runs.load(ctx.userId, id.parse(req.params.runId)), ctx.userId);
+    const actor = await assertPluginRun(req, row);
+    const data = z.object({ slug: z.string().regex(/^[a-z0-9_-]{3,200}$/i), arguments: z.record(z.string(), z.unknown()),
+      requestId: z.string().trim().min(1).max(120).optional() }).strict().parse(req.body);
+    checkData(data);
+    const state = runPlugins(row);
+    const source = [...state.discoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
+    const tool = source?.tools.find(tool => tool.slug === data.slug);
+    if (!source?.sessionId || !tool) throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
+    assertToolArguments(data.arguments, tool.args);
+    const digest = preparedActionDigest({ slug: data.slug, arguments: data.arguments });
+    // A stable key: the same logical read (same tool call id, or the same tool and arguments) is the same operation on every retry.
+    const key = createHash('sha256').update(`plugin-read:${data.requestId ?? digest}`).digest('hex');
+    const { operation } = await ops.create({ ownerId: actor.userId, runId: row.runId, idempotencyKey: key, kind: 'plugin-read', effect: 'authenticated_read',
+      resourceKey: `${tool.toolkit}:${digest}`, toolCallId: data.requestId ?? null,
+      input: { sessionId: source.sessionId, query: source.query, slug: data.slug, toolkit: tool.toolkit, arguments: data.arguments } });
+    driveRun(req, rt, row.runId);
+    return res.status(202).json({ operationId: operation.id, runId: row.runId, status: operation.status });
+  }));
+
+  // Chunked content: lease-free, owner- and run-scoped, verified by chunk count and SHA-256 before it can be used.
+  const ownRun = async (req: BrowserDeviceRequest, rt: Runtime) => {
+    const ctx = requireTenantContext(req.tenantContext);
+    if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+    const runId = id.parse(req.params.runId);
+    localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId);
+    return { ownerId: ctx.userId, runId };
+  };
+  router.post('/runs/:runId/content', route(async (req, res, rt) => {
+    const { ownerId, runId } = await ownRun(req, rt);
+    try { return res.status(201).json({ contentId: await contentOf(rt).begin(ownerId, runId) }); } catch (e) { return contentFailure(e); }
+  }));
+  router.put('/runs/:runId/content/:contentId/:index', route(async (req, res, rt) => {
+    const { ownerId, runId } = await ownRun(req, rt);
+    const data = z.object({ text: z.string().max(1_000_000) }).strict().parse(req.body);
+    const index = z.coerce.number().int().min(0).parse(req.params.index);
+    try { await contentOf(rt).putChunk(ownerId, runId, id.parse(req.params.contentId), index, data.text); return res.status(204).end(); } catch (e) { return contentFailure(e); }
+  }));
+  router.post('/runs/:runId/content/:contentId/seal', route(async (req, res, rt) => {
+    const { ownerId, runId } = await ownRun(req, rt);
+    const data = z.object({ chunks: z.number().int().min(1), sha256: z.string().regex(/^[0-9a-f]{64}$/) }).strict().parse(req.body);
+    try { return res.json(await contentOf(rt).seal(ownerId, runId, id.parse(req.params.contentId), data.chunks, data.sha256)); } catch (e) { return contentFailure(e); }
+  }));
+
+  router.get('/runs/:runId/operations/:operationId', route(async (req, res, rt) => {
+    const ops = opsOf(rt); const ctx = requireTenantContext(req.tenantContext);
+    if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+    const runId = id.parse(req.params.runId);
+    const op = await ops.get(ctx.userId, id.parse(req.params.operationId));
+    if (!op || op.runId !== runId) throw new BrowserRequestError(404, 'BROWSER_OPERATION_NOT_FOUND');
+    // A queued or due-for-retry operation (for example after a restart of the process that accepted it) is driven by the next look at it.
+    if (op.status === 'queued' || (op.status === 'retry_scheduled' && op.nextEligibleAt.getTime() <= Date.now())) driveRun(req, rt, runId);
+    const waiting = op.status.startsWith('waiting_') || op.status === 'retry_scheduled';
+    return res.json({ operationId: op.id, status: op.status, attempt: op.attempt, waiting,
+      retryAt: op.status === 'retry_scheduled' ? op.nextEligibleAt.toISOString() : undefined,
+      failureClass: op.failureClass ?? undefined, ...(op.status === 'succeeded' ? { output: op.output } : {}) });
+  }));
+
+  router.get('/runs/:runId/events', route(async (req, res, rt) => {
+    const ops = opsOf(rt); const ctx = requireTenantContext(req.tenantContext);
+    if (!req.revalidateBrowserDevice || !await req.revalidateBrowserDevice()) throw new BrowserRequestError(403, 'BROWSER_DEVICE_REVOKED');
+    const after = Math.max(0, Number.parseInt(String(req.query.after ?? '0'), 10) || 0);
+    return res.json({ events: await ops.eventsAfter(ctx.userId, id.parse(req.params.runId), after) });
   }));
 
   router.post('/runs/:runId/plugin-read', withLease(async (req, res, { runs }, row, lease) => {
@@ -977,8 +1165,6 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     // The person's setting for this one tool: "block" is refused here, before any approval record exists.
     const toolSetting = await toolPermission(actor.userId, tool.toolkit, data.slug);
     if (toolSetting === 'block') throw new BrowserRequestError(403, 'BROWSER_POLICY_DENIED', { reason: ['tool_blocked'] });
-    // The same read may be repeated (polling a run, re-reading after a change); only the size of the saved state is bounded.
-    if (state.reads.length >= MAX_PLUGIN_READS) state.reads.splice(0, state.reads.length - MAX_PLUGIN_READS + 1);
     const read: typeof state.reads[number] = { digest, slug: data.slug, toolkit: tool.toolkit, used: false };
     state.reads.push(read);
     row.state.productManifest.localBrowserPlugins = state;
@@ -1008,7 +1194,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
       const receipt = confirmation.receipt;
       if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-      return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
+      return res.json({ receiptId: receipt.id, result: execution.resultText });
     }
     return res.json({ approval: { id: approval.id, summary: approval.summary,
       account: approval.approval.accountReference, argumentsPreview: approval.argumentsPreview } });
@@ -1032,13 +1218,14 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     await assertPluginRun(req, localRecord(await runs.load(actor.userId, row.runId), actor.userId));
     const receipt = confirmation.receipt;
     if (execution.toolSlug !== read.slug || !receipt) throw new BrowserRequestError(503, 'BROWSER_PLUGIN_RECEIPT_UNAVAILABLE');
-    return res.json({ receiptId: receipt.id, result: execution.resultText.slice(0, REQUEST_LIMITS.textChars) });
+    return res.json({ receiptId: receipt.id, result: execution.resultText });
   }));
 
   router.post('/runs/:runId/turn', withLease(async (req, res, rt, row, lease) => {
     active(row);
     const ctx = requireTenantContext(req.tenantContext);
-    const { turn, vision_probe_png: probe, reasoning_effort: askedEffort, ...body } = turnBody.parse(req.body);
+    const { turn, vision_probe_png: probe, reasoning_effort: askedEffort, ...parsedBody } = turnBody.parse(req.body);
+    const body = { ...parsedBody, messages: await resolveContent(rt, ctx.userId, row.runId, parsedBody.messages) };
     const vetted = vetTurnImages(body.messages, !!resolveModelSpec(MODEL)?.supportsImages);
     checkDataBounded(vetted.textOnly);
     const image = probe ? visionProbe(row.runId, turn, probe) : undefined;
@@ -1061,7 +1248,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const maxTokens = Math.min(body.max_tokens ?? policy.maxTokens, policy.maxTokens);
     // Images are bounded on their own (count, size and dimensions above); the text cap counts everything else.
     const requestBytes = Buffer.byteLength(JSON.stringify({ ...body, messages }).replace(/data:image\/png;base64,[A-Za-z0-9+/=]+/g, 'data:image/png;base64,'));
-    if (requestBytes > MAX_TURN_REQUEST_BYTES) throw new BrowserRequestError(400, 'BROWSER_CONTEXT_TOO_LARGE');
+    // The 8 MB bound is for what travels in this one request; stored content (resolved above) is limited only by what the model can take in.
+    if (Buffer.byteLength(JSON.stringify(parsedBody)) > MAX_TURN_REQUEST_BYTES) throw new BrowserRequestError(400, 'BROWSER_CONTEXT_TOO_LARGE');
     // A turn without reasoning has a small ceiling, but the model's input is cheap and a long task has a long history: the ceiling for a turn is at least what this
     // request's own reservation costs, never above the 'high' ceiling, so a long conversation is never refused for a limit meant for short ones.
     const turnCeiling = browserTurnCeiling(policy.ceilingMicros, requestBytes, maxTokens);
@@ -1080,7 +1268,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     row.state.productManifest.localBrowserTurn = turn;
     row.state.productManifest.localBrowserSpendMicros = priorSpend + turnCeiling;
     row.state.updatedAt = new Date().toISOString();
-    await rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
+    // Written before anything is spent, but not waited for on its own: the first ownership check runs beside it below.
+    const charged = rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
 
     const job = parseBrowserJob({ version: 1, userId: ctx.userId, tenantId: ctx.tenantId, projectId: row.projectKey,
       runId: row.runId, taskId: task.id, attempt: 1, startUrl: row.spec.startUrl, allowedOrigins: row.spec.allowedOrigins, limits });
@@ -1096,9 +1285,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         rt.runs.load(ctx.userId, row.runId).then(record => active(localRecord(record, ctx.userId))),
       ]);
     };
-    // The timer below re-checks every second for as long as the turn lasts, so the turn's own back-to-back checks reuse a pass
-    // that finished less than 1.5 s ago instead of each waiting on the far database again (measured: 2-10 s per turn).
-    // A failed check is never reused.
+    // The timer below re-checks every second for as long as the turn lasts and aborts the turn the moment a check fails, so the
+    // turn's own back-to-back checks reuse a pass that finished less than 1.5 s ago instead of each waiting on the far database
+    // again. The closing check after the answer runs beside the save of the settled spend, which waits on the same database
+    // anyway, so it no longer adds its own 2 s. A failed check is never reused.
     const checks = { count: 0, ms: 0 };
     let running: Promise<void> | undefined;
     let passedAt = -Infinity;
@@ -1113,6 +1303,8 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       return running;
     };
     const revalidate = (): Promise<void> => (performance.now() - passedAt < 1_500 ? Promise.resolve() : check());
+    // A failed check is not reused, so the check before the model call runs again and answers for it.
+    await Promise.all([charged, check().catch(() => undefined)]);
     const abort = new AbortController();
     const disconnect = () => { if (!res.writableFinished) abort.abort(); };
     res.once('close', disconnect);
@@ -1120,6 +1312,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const digest = createHash('sha256').update(`local-browser:${row.runId}:${turn}`).digest('hex');
     const started = performance.now();
     const timings: Record<string, number> = {};
+    let providerRequestId: string | undefined;
     try {
       // Each attempt is a separately reserved call; see stallRace. Only turns without reasoning, whose answers are
       // normally back in seconds, are raced.
@@ -1128,6 +1321,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         return dispatch({ job, authority: { context: ctx, revalidate },
           modelId: MODEL, signal: AbortSignal.any([cancelled, AbortSignal.timeout(policy.timeoutMs)]),
           onTiming: (phase, elapsed) => { timings[phase] = Math.round(elapsed); },
+          onReceipt: receipt => { providerRequestId = receipt.providerRequestId; },
           body: { ...body, messages: told, stream: false, ...(policy.effort === 'none' ? { thinking: { type: 'disabled' } } : { reasoning_effort: policy.effort }), max_tokens: maxTokens },
           estimatedInputTokens: Math.ceil(requestBytes / 3),
           maximumOutputTokens: maxTokens, platformCostCeiling: turnCeiling,
@@ -1142,12 +1336,13 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         cachedInputTokens: result.usage.prompt_tokens_details?.cached_tokens,
         reasoningTokens: result.usage.completion_tokens_details?.reasoning_tokens,
       });
-      await revalidate();
+      // The settled spend is saved whatever the check finds (it only lowers the charge); the answer is sent only if both pass.
       row.state.productManifest.localBrowserSpendMicros = priorSpend + settled;
       const saveStarted = performance.now();
-      await rt.runs.stateStore(ctx.userId, () => lease).save(row.state);
+      await Promise.all([revalidate(), rt.runs.stateStore(ctx.userId, () => lease).save(row.state)]);
       timings.save = Math.round(performance.now() - saveStarted);
-      console.info('[browser-turn]', { runId: row.runId, turn, timings, checks, requestBytes,
+      console.info('[browser-turn]', { runId: row.runId, turn, model: MODEL, providerModel: result.model, providerRequestId, toolCalls: choice.message.tool_calls?.length ?? 0,
+        finishReason: choice.finish_reason, timings, checks, requestBytes,
         elapsedMs: Math.round(performance.now() - started), inputTokens: result.usage.prompt_tokens,
         cachedTokens: result.usage.prompt_tokens_details?.cached_tokens ?? 0, outputTokens: result.usage.completion_tokens,
         settledMicroUsd: settled, effort: policy.effort, reasoningTokens: result.usage.completion_tokens_details?.reasoning_tokens ?? 0 });
@@ -1164,6 +1359,15 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         await rt.runs.stateStore(ctx.userId, () => lease).save(row.state).catch(() => undefined);
         res.setHeader('Retry-After', '3');
         throw new BrowserRequestError(429, 'BROWSER_MODEL_BUSY', { retryAfterMs: ['3000'] });
+      }
+      // Classified, never swapped: a provider failure is reported under a fixed reason and the same model is asked again by the extension.
+      const klass = classifyModelFailure(error, abort.signal.aborted && !res.writableFinished);
+      if (klass) {
+        row.state.productManifest.localBrowserSpendMicros = priorSpend;
+        await rt.runs.stateStore(ctx.userId, () => lease).save(row.state).catch(() => undefined);
+        console.error('[browser-turn] model failed', { runId: row.runId, turn, model: MODEL, reason: klass.reason, providerRequestId, timings });
+        if (klass.reason === 'MODEL_CONTEXT_EXCEEDED') throw new BrowserRequestError(400, 'BROWSER_CONTEXT_TOO_LARGE');
+        throw new BrowserRequestError(503, 'BROWSER_GATEWAY_UNAVAILABLE', { reason: [klass.reason], model: [MODEL] });
       }
       throw error;
     } finally {
@@ -1205,10 +1409,13 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     return res.json({ ...next, ...(resolveModelSpec(MODEL)?.supportsImages ? { vision: true } : {}), ...(req.revalidateBrowserDevice && plugins.configured() ? { plugins: true } : {}) });
   }));
 
-  router.post('/runs/:runId/finish', withLease(async (req, res, { runs }, row, lease) => {
+  router.post('/runs/:runId/finish', withLease(async (req, res, rt, row, lease) => {
+    const { runs } = rt;
     const data = endBody.parse(req.body);
     checkData(data);
-    if (isTerminalRunStatus(row.status)) return res.json({ status: row.status });
+    // Whatever the outcome, the run is over: its large text is removed from the server (the person's device keeps its own copy).
+    const purge = () => { void rt.content?.purgeRun(requireTenantContext(req.tenantContext).userId, row.runId).catch(() => undefined); };
+    if (isTerminalRunStatus(row.status)) { purge(); return res.json({ status: row.status }); }
     if (data.status === 'completed') {
       active(row);
       // The flag alone proves nothing: the run's own recorded goal has to be a plain open-and-read request, the answer has to name the
@@ -1223,7 +1430,15 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         && !(task0?.evidence?.length);
       // A conversation answer needs no browser action, but it does need a real, settled model turn of this run and a non-empty reply.
       const chat = data.chat === true && !data.actions.length && !!row.state.productManifest.localBrowserTurn && !!data.result?.trim();
-      if (!chat && (!data.actions.length || !data.result?.trim() || (!row.state.productManifest.localBrowserTurn && !direct))) {
+      // The page was already open: the run's own goal is a plain opening request, the answer names the site the run started on, the run has
+      // no model turn, no evidence and no action, and is young. Nothing that changes anything can be completed this way.
+      const satisfied = data.satisfied === true && !data.actions.length && !row.state.productManifest.localBrowserTurn
+        && (data.result?.length ?? 0) <= DIRECT_READ_RESULT_MAX && !!data.result?.trim()
+        && opensOnlyGoal(String(row.spec.goal ?? ''))
+        && namesSite(data.result ?? '', String(row.spec.startUrl ?? ''))
+        && Date.now() - Date.parse(row.state.createdAt) <= DIRECT_READ_MAX_AGE_MS
+        && !(row.state.tasks[0]?.evidence?.length);
+      if (!chat && !satisfied && (!data.actions.length || !data.result?.trim() || (!row.state.productManifest.localBrowserTurn && !direct))) {
         throw new BrowserRequestError(400, 'BROWSER_RESULT_UNVERIFIED');
       }
     }
@@ -1232,10 +1447,11 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     task.completedAt = new Date().toISOString();
     row.state.updatedAt = task.completedAt;
     if (task.status === 'completed') task.output = { source: 'local_chrome', text: data.result ?? '' };
-    task.evidence = (data.actions.length || data.status !== 'completed' || data.chat !== true ? data.actions : ['conversation_answer']).map(action => ({
+    task.evidence = (data.actions.length || data.status !== 'completed' || (data.chat !== true && data.satisfied !== true) ? data.actions : [data.satisfied === true ? 'already_open' : 'conversation_answer']).map(action => ({
       id: randomUUID(), kind: 'local_browser_receipt', summary: action, timestamp: task.completedAt!,
     }));
     await runs.stateStore(row.userId, () => lease).save(row.state);
+    purge();
     return res.json({ status: task.status });
   }));
 

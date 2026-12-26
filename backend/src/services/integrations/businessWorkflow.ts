@@ -7,6 +7,10 @@ export interface BusinessWorkflowStep {
   kind: 'read' | 'action';
   request: string;
   dependsOnPrevious: boolean;
+  /** The app this step is done in. */
+  app?: string;
+  /** On the first step only: the marks of the files that came with the request. */
+  files?: unknown;
 }
 
 const READ_VERBS = /^(?:please\s+)?(?:find|search|list|show|check|look up|lookup|fetch|retrieve|read|summarize|inspect|review|get)\b/i;
@@ -16,26 +20,6 @@ const DEPENDENT_REFERENCE = /\b(?:them|those|these|it|that|their|each|every|all|
 
 /** How many explicit app steps one message may chain. Each still has its own approval and cost check. */
 export const MAX_WORKFLOW_STEPS = 25;
-
-/**
- * The planner (an LLM) splits a request into app steps in any language. A step is used only when it is an unbroken piece of the
- * person's own message, so every name, value and target still comes from the person, never from the model.
- */
-export function plannedWorkflowSteps(
-  message: string,
-  planned: ReadonlyArray<{ kind: 'read' | 'action'; request: string; usesPrevious?: boolean }> | null | undefined,
-): BusinessWorkflowStep[] | null {
-  if (!Array.isArray(planned) || planned.length < 2 || planned.length > MAX_WORKFLOW_STEPS) return null;
-  const flat = (text: string) => text.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
-  const whole = flat(message);
-  const steps: BusinessWorkflowStep[] = [];
-  for (const step of planned) {
-    const request = step.request.replace(/\s+/g, ' ').trim().replace(/^[,.;:\s]+|[,.;:\s]+$/g, '');
-    if (!request || !whole.includes(flat(request)) || (step.kind !== 'read' && step.kind !== 'action')) return null;
-    steps.push({ kind: step.kind, request, dependsOnPrevious: steps.length > 0 && step.usesPrevious === true });
-  }
-  return steps;
-}
 
 export function splitExplicitBusinessWorkflow(message: string): BusinessWorkflowStep[] | null {
   const text = message.trim();

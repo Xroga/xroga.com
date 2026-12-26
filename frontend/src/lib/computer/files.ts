@@ -40,6 +40,18 @@ export function rememberTurns(turns: ReadonlyArray<{ tool: string; args: Record<
 }
 
 /** The part of the computer's description that saves a search. Newest first, as many as fit. */
+/** What the model is told about the computer, in the same words for a whole task. It stands before the history, so one changed
+ *  character there (the free space of a disk, every ten seconds) makes the provider read, and the person pay for, all of the
+ *  history again: 42% of the input was reused on 2026-12-23. A drive that comes or goes, or another connection, is told. */
+export function steadily(): (now: string, tell: () => string) => string {
+  let key: string | undefined, said = '';
+  return (now, tell) => {
+    const next = now.replace(/"free\w*":\s*\d+/gi, '').replace(/"now":\{[^}]*\}/, '');
+    if (key !== next) { key = next; said = tell(); }
+    return said;
+  };
+}
+
 export function describeFiles(room = 1_200): string {
   const head = 'Files Xroga already made or saved here. Use these paths (Test-Path or ls confirms one); never search the disk for them:';
   const lines: string[] = [];

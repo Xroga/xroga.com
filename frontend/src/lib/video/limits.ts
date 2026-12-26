@@ -15,6 +15,8 @@ export const videoLimits = {
   keyframes: 36,
   framesPerRequest: 6,
   requestsPerRound: 6,
+  /** Files one block may ask to have made. */
+  editsPerAnswer: 6,
   /** Times one answer may go back to the video before it must answer. */
   rounds: 3,
   windowSeconds: 20,

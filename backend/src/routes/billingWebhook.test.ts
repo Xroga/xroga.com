@@ -20,7 +20,7 @@ test('signed webhook retry requires an acquired row and never persists raw failu
     if(method==='POST')return Response.json({code:'23505',message:'fixture duplicate'},{status:409});
     if(method==='GET') {
       if(mode==='read-error')return Response.json({message:'PRIVATE_RAW_CREDENTIAL_CANARY'},{status:503});
-      return Response.json({status:mode==='processing'?'processing':mode==='completed'?'completed':'failed',payload_digest:createHash('sha256').update(raw).digest('hex')});
+      return Response.json({status:mode==='processing'?'processing':mode==='completed'?'completed':'failed',payload_digest:createHash('sha256').update(raw).digest('hex'),attempt_count:1,updated_at:new Date().toISOString()});
     }
     assert.equal(method,'PATCH');assert.equal(url.searchParams.get('provider'),'eq.whop');assert.equal(url.searchParams.get('delivery_id'),'eq.msg_fixture');
     const body=JSON.parse(String(init?.body)) as Record<string,unknown>;writes.push(body);

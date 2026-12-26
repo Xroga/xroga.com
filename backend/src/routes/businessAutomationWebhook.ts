@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import express, { Router, type Request, type Response } from 'express';
+import { composioWebhookSecret } from '../services/integrations/composioWebhookSecret.js';
 import { handleBusinessAutomationTrigger } from '../services/integrations/businessAutomations.js';
 
 const router = Router();
@@ -23,16 +24,22 @@ export function verifyComposioWebhookSignature(input: {
   });
 }
 
-router.post('/', express.raw({ type: 'application/json', limit: '64kb' }), async (req: Request, res: Response) => {
-  const secret = process.env.COMPOSIO_WEBHOOK_SECRET?.trim();
-  if (!secret) return res.status(503).json({ error: 'Webhook signing is not configured.' });
+router.post('/', express.raw({ type: 'application/json', limit: '4mb' }), async (req: Request, res: Response) => {
   const id = req.get('webhook-id') ?? '';
   const timestamp = req.get('webhook-timestamp') ?? '';
   const signature = req.get('webhook-signature') ?? '';
   if (!Buffer.isBuffer(req.body) || !id || !timestamp) {
     return res.status(400).json({ error: 'Invalid webhook envelope.' });
   }
-  const verified = verifyComposioWebhookSignature({ secret, id, timestamp, signature, body: req.body });
+  const secret = await composioWebhookSecret();
+  if (!secret) return res.status(503).json({ error: 'Webhook signing is not configured.' });
+  const envelope = { id, timestamp, signature, body: req.body };
+  let verified = verifyComposioWebhookSignature({ secret, ...envelope });
+  if (!verified) {
+    // The key may have been changed at the provider since it was read.
+    const fresh = await composioWebhookSecret({ again: true });
+    verified = Boolean(fresh && fresh !== secret) && verifyComposioWebhookSignature({ secret: fresh!, ...envelope });
+  }
   if (!verified) return res.status(401).json({ error: 'Invalid webhook signature.' });
   let event: unknown;
   try { event = JSON.parse(req.body.toString('utf8')); } catch { return res.status(400).json({ error: 'Invalid JSON.' }); }

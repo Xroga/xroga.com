@@ -208,7 +208,17 @@ export async function getSupabaseOAuthAccessToken(userId: string): Promise<strin
   }
 }
 
-export async function refreshSupabaseOAuthToken(
+const refreshing = new Map<string, Promise<SupabaseOAuthTokens>>();
+
+/** A refresh token works once, so requests that arrive together share one exchange (as Vercel tokens already do). */
+export function refreshSupabaseOAuthToken(userId: string, refreshToken: string): Promise<SupabaseOAuthTokens> {
+  const key = `${userId}\n${refreshToken}`;
+  const running = refreshing.get(key) ?? exchangeSupabaseRefreshToken(userId, refreshToken).finally(() => refreshing.delete(key));
+  refreshing.set(key, running);
+  return running;
+}
+
+async function exchangeSupabaseRefreshToken(
   userId: string,
   refreshToken: string,
 ): Promise<SupabaseOAuthTokens> {

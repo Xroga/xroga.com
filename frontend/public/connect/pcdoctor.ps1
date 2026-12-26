@@ -553,7 +553,7 @@ function Get-ExePath([string]$command) {
 function Test-XrogaHelper($p) {
   if (([string]$p.Name) -ne 'powershell.exe') { return $false }
   if (([string]$p.ExecutablePath) -ine (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe')) { return $false }
-  return ([string]$p.CommandLine) -match '^("[^"]*\\)?powershell\.exe"?\s+-NoProfile\s+-Command\s+"irm https://xroga\.com/connect/windows\.ps1 \| iex"\s*$'
+  return ([string]$p.CommandLine) -match '^("[^"]*\\)?powershell\.exe"?\s+-NoProfile\s+-ExecutionPolicy\s+RemoteSigned\s+-File\s+"?[A-Za-z]:\\Users\\[^\\"]+\\AppData\\Local\\Xroga\\connect\.ps1"?\s*$'
 }
 
 function Run-Threats {

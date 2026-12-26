@@ -1,10 +1,7 @@
 /**
- * Write while planning: the answer starts at the same time as the plan, and the plan still decides
- * whether anyone sees it.
- *
- * The early request asks only for an ordinary read-only answer, with no repository, file, search or
- * action. It is shown only when the finished plan is exactly that. Otherwise it is dropped and the
- * turn continues as the plan says. A dropped answer has still been paid for.
+ * One first call decides who does a message, and does it itself when words are the whole job. Its first characters are either
+ * the answer, shown as it is written, or a marker naming the worker that has to do it, which then starts at once. The planner
+ * is asked only when a repository is open, a build is resumed, or the first call gave no decision.
  */
 import type { Phase1ChatResult, SemanticRequestPlan } from './api';
 
@@ -17,20 +14,27 @@ export type AnswerHandlers = {
 };
 export type RunAnswer = (body: Record<string, unknown>, options: AnswerHandlers) => Promise<Phase1ChatResult>;
 
-/** A request that asks to search, or names a web address, would start a search before it was planned. */
-const ASKS_FOR_THE_WEB = /https?:\/\/|www\.|\b(?:search|google|browse|look\s+(?:it\s+|this\s+)?up|on\s+the\s+web|online|sources?|cite|citations?)\b/i;
+/** The mark the web search button writes into the message: the person chose a search, so words from memory are not the answer. */
+const PRESSED_WEB_SEARCH = /@web\s*search\b/gi;
+export const pressedWebSearch = (prompt: string): boolean => prompt.search(PRESSED_WEB_SEARCH) >= 0;
 
 export function canWriteWhilePlanning(turn: {
   prompt: string;
-  hasAttachments: boolean;
-  hasProject: boolean;
-  /** A build, a build update, a build clarification or a resumed run. */
+  /** A resumed run. */
   isBuildWork: boolean;
 }): boolean {
   const prompt = turn.prompt.trim();
-  return Boolean(prompt) && !prompt.startsWith('/') && !turn.hasAttachments && !turn.hasProject
-    && !turn.isBuildWork && !ASKS_FOR_THE_WEB.test(prompt);
+  return Boolean(prompt) && !asksForBuild(prompt) && !turn.isBuildWork;
 }
+
+/** The person typed the build command itself, so nobody has to decide anything. */
+export const asksForBuild = (prompt: string): boolean => /^\/build\b/i.test(prompt.trim());
+
+export type OpenProject = { repo: string; branch: string; projectRoot?: string };
+
+/** Tells the first call which project is open. What it then does with it is its own decision. */
+export const openProjectNote = (project: OpenProject): string =>
+  `Xroga note: the person has their project ${project.repo} (branch ${project.branch}) open in this chat. You have not seen its files.`;
 
 /** The plain read-only answer that most turns are planned as. It grants nothing beyond writing text. */
 export function provisionalGoal(prompt: string) {
@@ -72,14 +76,58 @@ export function writtenAnswerPlan(prompt: string): SemanticRequestPlan {
   } as unknown as SemanticRequestPlan;
 }
 
-/** A change to a build already in this chat is something to build; the plan that says so is known without a model call. */
-export function buildPlan(prompt: string): SemanticRequestPlan {
+/** Stands in for the plan when the model said the job is a build and nothing else. */
+export function writtenBuildPlan(prompt: string, target?: { target: 'new' | 'earlier'; ref?: number }): SemanticRequestPlan {
   return {
-    goalContract: {
-      ...provisionalGoal(prompt), desiredOutcome: 'The existing build changed as asked.', semanticIntent: 'BUILD',
-      requiredCapabilities: ['software.implement'], requiredAuthorities: ['model:execute'], previewRequirement: 'REQUIRED',
-    }, dispatch: 'build', capabilityIds: ['software.implement'], rationale: 'A change to the build already in this chat.', blockers: [],
+    goalContract: { ...provisionalGoal(prompt), semanticIntent: 'MODIFY', desiredOutcome: 'The thing asked for, built and working.', requiredCapabilities: ['software.implement'], previewRequirement: 'REQUIRED', ...(target ? { buildTarget: target.target, ...(target.target === 'earlier' && target.ref ? { buildRef: target.ref } : {}) } : {}) },
+    dispatch: 'build', capabilityIds: ['software.implement'], rationale: '', blockers: [],
   } as unknown as SemanticRequestPlan;
+}
+
+/** Stands in for the plan when the model said that only public facts are missing, and wrote the searches itself. */
+export function writtenSearchPlan(prompt: string, queries: readonly string[] = []): SemanticRequestPlan {
+  const [first = fitSearch(prompt.replace(PRESSED_WEB_SEARCH, ' ')), ...others] = queries;
+  return {
+    goalContract: { ...provisionalGoal(prompt), semanticIntent: 'INVESTIGATE', requiredCapabilities: ['research.public-web', 'conversation.respond'], requiredAuthorities: ['model:execute', 'network:public-read'],
+      freshnessRequirement: 'PREFERRED', ...(first ? { publicWebQuery: first } : {}), ...(others.length ? { publicWebQueries: others } : {}) },
+    dispatch: 'chat', capabilityIds: ['research.public-web', 'conversation.respond'], rationale: '', blockers: [],
+  } as unknown as SemanticRequestPlan;
+}
+
+const needing = (prompt: string, requiredCapabilities: string[], more: Record<string, unknown> = {}): SemanticRequestPlan => ({
+  goalContract: { ...provisionalGoal(prompt), semanticIntent: 'EXTERNAL_ACTION', requiredCapabilities, ...more }, dispatch: 'chat', capabilityIds: requiredCapabilities, rationale: '', blockers: [],
+} as unknown as SemanticRequestPlan);
+
+/** The plan for the worker the first call named. What a worker may do is still decided by the server, not by this. */
+export function writtenPlanFor(prompt: string, worker: Worker, here: { connected: boolean; project?: OpenProject | null }): SemanticRequestPlan {
+  switch (worker.kind) {
+    // Without an open project there are no files to read, so it is an ordinary answer.
+    case 'repo': return here.project ? needing(prompt, ['repository.read', 'conversation.respond'], { semanticIntent: 'INVESTIGATE', requiredAuthorities: ['model:execute', 'repository:read'],
+      projectContext: { repo: here.project.repo, branch: here.project.branch, projectRoot: here.project.projectRoot || '/' } }) : writtenAnswerPlan(prompt);
+    case 'build': return writtenBuildPlan(prompt, worker.target);
+    case 'search': return writtenSearchPlan(prompt, worker.search);
+    case 'schedule': return writtenSchedulePlan(prompt);
+    // The parts are written at the same time; the searches serve the ordinary answer when that cannot be done.
+    case 'report': { const plan = writtenSearchPlan(prompt, worker.search); return { ...plan, goalContract: { ...plan.goalContract, parallelParts: true } } as SemanticRequestPlan; }
+    case 'computer': case 'browser': {
+      const plan = needing(prompt, ['computer.use']);
+      return here.connected ? plan : { ...plan, dispatch: 'blocked', blockers: [worker.kind === 'computer' ? 'COMPUTER_NOT_CONNECTED' : 'BROWSER_NOT_CONNECTED'] } as SemanticRequestPlan;
+    }
+    case 'app': return worker.act ? needing(prompt, ['business.action']) : needing(prompt, ['business.read'], { semanticIntent: 'INVESTIGATE' });
+    // Something built and an app: the lead brings the two together.
+    case 'team': return needing(prompt, ['software.implement', 'business.read', 'business.action']);
+    case 'apps': {
+      const [first, ...others] = worker.search;
+      return first ? needing(prompt, ['research.public-web', 'business.action'], { freshnessRequirement: 'PREFERRED', publicWebQuery: first, ...(others.length ? { publicWebQueries: others } : {}) })
+        : needing(prompt, ['business.read', 'business.action']);
+    }
+  }
+}
+
+/** Stands in for the plan when the model said the message is about something done later or again and again. */
+export function writtenSchedulePlan(prompt: string): SemanticRequestPlan {
+  const plan = writtenAnswerPlan(prompt);
+  return { ...plan, goalContract: { ...plan.goalContract, scheduledTask: true } } as SemanticRequestPlan;
 }
 
 /** Shapes an answer writes directly. Calculators and relationship diagrams are written again with the plan's outline. */
@@ -103,57 +151,138 @@ export type EarlyAnswer = {
   adopt: (handlers: AnswerHandlers) => Promise<Phase1ChatResult>;
   /** Stop listening. Nothing from this request is shown. */
   discard: () => void;
+  /** True once the reply has begun with this mark, by which the assistant asks for something before it can answer. */
+  begins: (mark: string) => boolean;
   /** Resolves when the request is over, however it ended. */
   settled: Promise<void>;
+  /** True once words arrive that are the whole answer; false when the model asked for more, or it failed. */
+  words: Promise<boolean>;
+  /** Who has to do it, when words are not the whole job; false when the first call gave no decision, or failed. */
+  worker: Promise<Worker | false>;
+  /** Why the first call failed, once it did. */
+  failure: () => unknown;
 };
 
-/**
- * Showing the draft before the plan arrives. `show` paints each piece as it is written, so the planner is never
- * on the path to the first visible words of an ordinary answer. `retract` runs once if the draft was shown and the
- * plan then turns out to be a build or an action: the draft is taken away and that work takes over the message.
- */
-export type EarlyPreview = { show: (text: string, written?: boolean) => void; retract: () => void };
+export type Worker =
+  | { kind: 'search' | 'report'; search: string[] }
+  /** `skills`: ways of working the model chose for the build. */
+  | { kind: 'build'; skills: string[]; target?: { target: 'new' | 'earlier'; ref?: number } }
+  | { kind: 'computer' | 'browser' | 'schedule' | 'repo' }
+  | { kind: 'app'; act: boolean }
+  | { kind: 'apps'; search: string[] } | { kind: 'team' };
 
-export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSignal, run: RunAnswer, preview?: EarlyPreview): EarlyAnswer {
+const HAND_ON = '[[more]]';
+/** The chat's own word for "this has to be done on their computer or in their browser". Taken for an answer, it cancelled the lead that
+ *  was already doing the job and started it a second time (found live 2026-12-24). */
+const USE_DEVICE = '[[use-device]]';
+/** The mark of an earlier build, copied from the chat instead of an answer: the model meant that this is something to build. */
+const BUILD_MARK = '```xroga-build';
+/** Without what nobody sees before it: the provider sometimes puts a zero-width space first, which trimStart() keeps, and the marker was shown as the answer. */
+const fromFirstLetter = (text: string) => text.replace(/^[\s\u200B\u2060\uFEFF]+/, '');
+/** The search service takes 128 characters: a longer line ends at a word. */
+const fitSearch = (text: string) => { const line = text.replace(/\s+/g, ' ').replace(/^[\s,:]+/, '').trim(); return [...line].length <= 128 ? line : [...line].slice(0, 128).join('').replace(/\s+\S*$/, ''); };
+const searchesIn = (text: string) => [...new Set(text.split('|').map(fitSearch).filter((line) => /[\p{L}\p{N}]/u.test(line)))].slice(0, 8);
+
+/** The worker a marker names. Undefined while the marker is not complete or there is none; false for one that names nobody. */
+export function workerIn(reply: string): Worker | false | undefined {
+  if (fromFirstLetter(reply).startsWith(USE_DEVICE)) return { kind: 'computer' };
+  if (fromFirstLetter(reply).startsWith(BUILD_MARK)) return { kind: 'build', skills: [] };
+  const marker = /^\[\[more\b[\s:,]*([^\]]*)\]\]/.exec(fromFirstLetter(reply));
+  if (!marker) return undefined;
+  const [, name = '', rest = ''] = /^([a-z]*)\b[\s,:]*([\s\S]*)$/i.exec(marker[1]!.trim()) ?? [];
+  switch (name.toLowerCase()) {
+    case 'search': case 'report': return { kind: name.toLowerCase() as 'search' | 'report', search: searchesIn(rest) };
+    case 'computer': case 'browser': case 'schedule': case 'repo': return { kind: name.toLowerCase() as 'computer' | 'browser' | 'schedule' | 'repo' };
+    case 'app': return { kind: 'app', act: !/^read\b/i.test(rest) };
+    case 'apps': return { kind: 'apps', search: searchesIn(rest) };
+    case 'team': return { kind: 'team' };
+    case 'build': {
+      const parts = rest.split(/[\s,:]+/).filter(Boolean);
+      const first = parts[0]?.toLowerCase();
+      const which = first === 'new' || first === 'earlier' ? first : undefined;
+      const ref = Number(parts[1]);
+      const numbered = which === 'earlier' && Number.isInteger(ref) && ref >= 1;
+      return { kind: 'build', skills: parts.slice(which ? (Number.isInteger(ref) && parts[1] ? 2 : 1) : 0).slice(0, 3), ...(which ? { target: { target: which, ...(numbered ? { ref } : {}) } } : {}) };
+    }
+    // Now and then the name is left out and only the searches are written.
+    default: { const search = searchesIn(marker[1]!); return search.length ? { kind: 'search', search } : false; }
+  }
+}
+
+/** Undefined while the first characters could still turn out to be the marker. */
+export function wordsAreTheAnswer(text: string): boolean | undefined {
+  const start = fromFirstLetter(text);
+  if (start.startsWith(HAND_ON.slice(0, 6)) || start.startsWith(USE_DEVICE) || start.startsWith(BUILD_MARK)) return false;
+  return HAND_ON.startsWith(start) || USE_DEVICE.startsWith(start) || BUILD_MARK.startsWith(start) ? undefined : true;
+}
+
+export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSignal, run: RunAnswer): EarlyAnswer {
   const controller = new AbortController();
-  let shown = false;
-  let adopted = false;
-  const stop = () => {
-    controller.abort();
-    if (shown && !adopted) { shown = false; try { preview?.retract(); } catch { /* Display only. */ } }
-  };
-  if (signal.aborted) controller.abort();
-  else signal.addEventListener('abort', () => controller.abort(), { once: true });
+  const stop = () => controller.abort();
+  if (signal.aborted) stop();
+  else signal.addEventListener('abort', stop, { once: true });
   let live: AnswerHandlers | undefined;
   let latest: string | undefined;
   let written: boolean | undefined;
   const progress: Record<string, unknown>[] = [];
-  const answer = Promise.resolve().then(() => run(body, {
+  let decide: (value: boolean) => void = () => undefined;
+  const words = new Promise<boolean>((resolve) => { decide = resolve; });
+  let name: (value: Worker | false) => void = () => undefined;
+  const worker = new Promise<Worker | false>((resolve) => { name = resolve; });
+  const read = (text: string) => {
+    const said = wordsAreTheAnswer(text);
+    if (said !== undefined) decide(said);
+    if (said) name(false);
+    else { const named = workerIn(text); if (named !== undefined) name(named); }
+  };
+  const answer = Promise.resolve().then(() => run({ ...body, mayHandOn: true }, {
     signal: controller.signal,
     onPartial: (text, done) => {
-      if (live) { live.onPartial?.(text, done); return; }
-      latest = text; written = done;
-      if (preview && !controller.signal.aborted) {
-        try { preview.show(text, done); shown = true; } catch { /* Display only. */ }
-      }
+      read(text);
+      if (wordsAreTheAnswer(text) !== true) return;
+      if (live) live.onPartial?.(text, done);
+      else { latest = text; written = done; }
     },
     onProgress: (frame) => {
       if (live) live.onProgress?.(frame);
       else progress.push(frame);
     },
   }));
-  const settled = answer.then(() => undefined, () => undefined);
+  let failed: unknown;
+  let reply: string | undefined;
+  const settled = answer.then((result) => { reply = result?.response; read(result?.response ?? ''); decide(wordsAreTheAnswer(result?.response ?? '') === true); name(false); }, (error: unknown) => { failed = error; decide(false); name(false); })
+    .finally(() => signal.removeEventListener('abort', stop));
   return {
     adopt: (handlers) => {
-      adopted = true;
       live = handlers;
       for (const frame of progress.splice(0)) handlers.onProgress?.(frame);
       if (latest !== undefined) handlers.onPartial?.(latest, written);
       return answer;
     },
     discard: stop,
+    begins: (mark) => (reply ?? latest ?? '').trimStart().startsWith(mark),
     settled,
+    words,
+    worker,
+    failure: () => failed,
   };
+}
+
+/** The first call broke off or named nobody, so the same question is worth one more try. A refusal, such as a used-up allowance, is not. */
+export const worthDecidingAgain = (failure: unknown): boolean =>
+  failure === undefined || planningUnavailable(failure) || failure instanceof TypeError;
+
+/** What the reader is told when the plan is blocked: the reason in plain words, and what to do about it where there is something to do. */
+export function blockedReply(blockers: readonly string[]): string {
+  if (blockers.includes('COMPUTER_NOT_CONNECTED')) {
+    return 'This needs your computer, and none is connected to this chat. Press “Connect computer” under the message box, then send it again and Xroga will do it there.';
+  }
+  if (blockers.includes('BROWSER_NOT_CONNECTED')) {
+    return 'This has to be done on a website in your own browser, and none is connected to this chat. Connect the Xroga browser extension, or press “Connect computer” under the message box, then send it again and Xroga will do it there.';
+  }
+  return blockers.length
+    ? `I can't complete that with the capabilities or authorization currently available: ${blockers.join(' · ')}`
+    : 'I did not understand what should be done here. Tell me what you want to have at the end, and where, and I will start on it.';
 }
 
 /** What the reader gets when Xroga cannot do the thing yet: the written help, and plainly what is still needed. */

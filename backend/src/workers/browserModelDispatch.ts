@@ -31,7 +31,9 @@ export function requireBrowserModelAuthority(job:BrowserJob,authority:BrowserMod
 export async function dispatchBrowserModel(input:{job:BrowserJob;authority:BrowserModelAuthority|undefined;signal:AbortSignal;
   modelId:ModelId;body:Record<string,unknown>&{messages:unknown;tools?:unknown};estimatedInputTokens:number;maximumOutputTokens:number;
   idempotencyKey:string;client?:()=>BrowserModelClient;platformCostCeiling?:number;
-  onTiming?:(phase:'queue'|'provider_headers'|'reservation'|'settled',elapsedMs:number)=>void}):Promise<any>{
+  onTiming?:(phase:'queue'|'provider_headers'|'reservation'|'settled',elapsedMs:number)=>void;
+  /** The provider's own request id and the model name it answered with: for traces only, never a secret. */
+  onReceipt?:(receipt:{providerRequestId:string;answeredModel:string|undefined})=>void}):Promise<any>{
   const job=structuredClone(input.job);
   const authority=requireBrowserModelAuthority(job,input.authority);
   const scope={context:authority.context,userId:authority.context.userId,
@@ -47,13 +49,17 @@ export async function dispatchBrowserModel(input:{job:BrowserJob;authority:Brows
   const result=await withTenantModelReservation({scope,modelId:input.modelId,
     payload:{messages:body.messages,tools:body.tools},estimatedInputTokens:input.estimatedInputTokens,
     maximumOutputTokens:input.maximumOutputTokens,idempotencyKey:input.idempotencyKey,
+    // A browser turn that is cancelled or times out gives its reservation back at once; the plan is not held for a call that returned nothing.
+    releaseUncertain:true,
     execute:async dispatch=>{
       input.onTiming?.('reservation', performance.now() - reserveStarted);
       const endpoint=resolveEndpoint(input.modelId,dispatch.credentialOverride);
       const request=snapshotModelEgressPayload({...body,model:endpoint.apiModel,messages:dispatch.payload.messages,
         ...(dispatch.payload.tools?{tools:dispatch.payload.tools}:{})},endpoint.apiKey);
       const wire=JSON.stringify(request);
-      const beforeDispatch=async(serialized:string)=>{await current();await dispatch.beforeDispatch(serialized);await current();};
+      // Ownership recheck and pacing claim are independent reads of different state; run them together.
+      // Nothing is sent until both pass, and the recheck still completes immediately before egress.
+      const beforeDispatch=async(serialized:string)=>{checkCancellation();await Promise.all([authority.revalidate(),dispatch.beforeDispatch(serialized)]);checkCancellation();};
       const admission=requireModelSdkAdmission(dispatch.beforeDispatch,input.modelId,dispatch.credentialOverride);
       // Keep the existing no-retry browser policy. Ordinary provider outages can
       // recover through a later authorized call, security/accounting denials cannot.
@@ -71,11 +77,12 @@ export async function dispatchBrowserModel(input:{job:BrowserJob;authority:Brows
       if(!Number.isSafeInteger(cachedInputTokens)||cachedInputTokens<0||cachedInputTokens>inputTokens)throw new PostCompletionAccountingError();
       const usage={modelId:input.modelId,inputTokens,outputTokens,cachedInputTokens,reasoningTokens,providerRequestId};
       admission.complete(usage,()=>{},checkCancellation);
+      input.onReceipt?.({providerRequestId,answeredModel:typeof completion?.model==='string'?completion.model:undefined});
       return {...usage,completion};
     }});
   // Settlement can await I/O too. Denied ownership/cancellation never publishes
   // an already completed answer or authorizes a second provider request.
-  await requireModelProjectBinding(scope);await current();
+  checkCancellation();await Promise.all([requireModelProjectBinding(scope),authority.revalidate()]);checkCancellation();
   input.onTiming?.('settled', performance.now() - reserveStarted);
   return result.completion;
 }

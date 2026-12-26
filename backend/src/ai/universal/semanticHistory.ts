@@ -1,6 +1,6 @@
-export const SEMANTIC_HISTORY_MAX_ITEMS = 12;
-export const SEMANTIC_HISTORY_MAX_ITEM_CHARS = 2_000;
-export const SEMANTIC_HISTORY_MAX_TOTAL_CHARS = 16_000;
+export const SEMANTIC_HISTORY_MAX_ITEMS = 200;
+export const SEMANTIC_HISTORY_MAX_ITEM_CHARS = 200_000;
+export const SEMANTIC_HISTORY_MAX_TOTAL_CHARS = 1_000_000;
 
 /**
  * Keep recent conversational intent without resending whole research reports,
@@ -17,7 +17,10 @@ export function boundedSemanticHistory(value: unknown): string[] {
     const prefix = `${role}: `;
     const available = Math.min(SEMANTIC_HISTORY_MAX_ITEM_CHARS, Math.max(0, remaining - prefix.length));
     if (!available) break;
-    const content = String(item.content ?? '').slice(0, available);
+    const said = String(item.content ?? '');
+    // The last thing said keeps its end as well: the question a short "yes" or "the second" answers usually stands there.
+    const content = index === recent.length - 1 && role === 'assistant' && said.length > available && available > 1_000
+      ? `${said.slice(0, available - 707)}\n[...]\n${said.slice(-700)}` : said.slice(0, available);
     selected.unshift(`${prefix}${content}`);
     remaining -= prefix.length + content.length;
   }

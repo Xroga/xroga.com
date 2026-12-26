@@ -82,7 +82,7 @@ export function inline(text: string, key = "i", renderCitation?: RenderEvidenceC
     const token = m[0];
     const k = `${key}-${n++}`;
     if (!m[5] && !m[6]) cluster.clear();
-    if (m[1]) out.push(<code key={k} className="iui-code">{token.slice(1, -1)}</code>);
+    if (m[1]) out.push(<code key={k} className="iui-code" data-long={/\S{25}/.test(token) || undefined}>{token.slice(1, -1)}</code>);
     else if (m[2]) {
       const bold = takeAccent(token.slice(2, -2));
       const period = periodLead(bold.text);

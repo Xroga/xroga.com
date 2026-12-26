@@ -15,7 +15,7 @@ import { nativeOpenUiPrompt } from '../ai/nativeOpenUiPrompt.js';
 import { readNativeOpenUiRun } from '../ai/nativeOpenUiRun.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
-const externalModelId = 'deepseek-v4.1-flash-1017';
+const externalModelId = 'deepseek-v4.1-flash-1214';
 const outputTokens = 3200;
 const bodySchema = z.object({ prompt: z.string().trim().min(1).max(6000), attempt: z.string().uuid() }).strict();
 const router = Router();

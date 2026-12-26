@@ -1,3 +1,4 @@
+import { turnTiming } from './turnTiming';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { createClient } from '@/lib/supabase/client';
@@ -1638,9 +1639,11 @@ export async function uploadChatFile(
 }
 
 /** The browser's own language and time zone, so answers can use the reader's currency and local examples. */
-function browserReader(): { language?: string; timeZone?: string; devices?: string } {
+function browserReader(): { language?: string; timeZone?: string; devices?: string; files?: true } {
   // What is connected to this Workspace right now, so an answer never guesses it.
-  return { language: globalThis.navigator?.language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, devices: globalThis.document?.documentElement.dataset.xrogaDevices || undefined };
+  return { language: globalThis.navigator?.language, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, devices: globalThis.document?.documentElement.dataset.xrogaDevices || undefined,
+    // This page can make and change files itself and hands over the tools when an answer asks for them.
+    ...(globalThis.document?.documentElement.dataset.xrogaFiles ? { files: true as const } : {}) };
 }
 
 /**
@@ -1649,21 +1652,104 @@ function browserReader(): { language?: string; timeZone?: string; devices?: stri
  * the final `result` frame is returned (or thrown as an ApiError, exactly like the JSON path).
  * A server that answers with plain JSON is handled too, so this is safe to ship first.
  */
+/** How long to wait before each reconnect to a turn whose stream broke. */
+export const TURN_RECONNECT_WAITS_MS = [300, 1_000, 3_000];
+
+const newTurnId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
+/** Which planning call each goal came from, so the answer to it can say so and the two are read as one wait. */
+const plannedIn = new WeakMap<object, string>();
+
+/** Planning is a wait of its own before the answer, so it is timed like one. */
+async function timedPlan(ask: (turn: string) => Promise<SemanticRequestPlan>): Promise<SemanticRequestPlan> {
+  const turn = newTurnId();
+  const mark = turnTiming(turn);
+  const plan = await ask(turn);
+  mark('planned');
+  if (plan?.goalContract && typeof plan.goalContract === 'object') plannedIn.set(plan.goalContract, turn);
+  return plan;
+}
+
+/**
+ * The answer for one chat turn. The turn has an id, so when the connection breaks (a phone losing signal, a
+ * sleeping laptop) the same turn is joined again: the server shows the draft so far and then the rest, or the
+ * finished reply, without asking the model a second time or charging twice. Stop still stops it.
+ */
 export async function phase1ChatWithProgress(
   body: Record<string, unknown>,
-  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void } = {},
+  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void; turnId?: string; waits?: readonly number[] } = {},
+): Promise<Phase1ChatResult> {
+  const turn = options.turnId ?? newTurnId();
+  const waits = options.waits ?? TURN_RECONNECT_WAITS_MS;
+  // Closing the stream is not Stop to the server (a dropped connection keeps the turn going to be rejoined), so
+  // Stop is said out loud: the model call in flight ends, and the rest of the answer is not written or charged.
+  let finished = false;
+  const stop = () => { if (!finished) void stopChatTurn(turn); };
+  options.signal?.addEventListener('abort', stop, { once: true });
+  const mark = turnTiming(turn);
+  try {
+    return await phase1ChatAttempts(body, { ...options, mark }, turn, waits);
+  } finally {
+    finished = true;
+    mark('finished');
+    options.signal?.removeEventListener('abort', stop);
+  }
+}
+
+/** Tells the server to end this turn's model work. Best effort: if it does not arrive, the turn ends as before. */
+export async function stopChatTurn(turn: string): Promise<void> {
+  try {
+    const token = await getAccessToken();
+    await fetchApiResponse(`${API_URL}/api/phase1/chat/stop`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'X-Xroga-Turn': turn, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+  } catch { /* Best effort. */ }
+}
+
+async function phase1ChatAttempts(
+  body: Record<string, unknown>,
+  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void; mark?: ReturnType<typeof turnTiming> },
+  turn: string,
+  waits: readonly number[],
+): Promise<Phase1ChatResult> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await phase1ChatTurn(body, options, turn, attempt > 0);
+    } catch (error) {
+      options.signal?.throwIfAborted();
+      const broken = !(error instanceof ApiError) || error.status === 0 || (error.data as { code?: unknown } | undefined)?.code === 'STREAM_CUT';
+      if (!broken || attempt >= waits.length) throw error;
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => { options.signal?.removeEventListener('abort', stop); resolve(); }, waits[attempt]);
+        const stop = () => { clearTimeout(timer); reject(options.signal?.reason); };
+        options.signal?.addEventListener('abort', stop, { once: true });
+      });
+    }
+  }
+}
+
+async function phase1ChatTurn(
+  body: Record<string, unknown>,
+  options: { signal?: AbortSignal; onProgress?: (frame: Record<string, unknown>) => void; onPartial?: (text: string, written?: boolean) => void; mark?: ReturnType<typeof turnTiming> },
+  turn: string,
+  again = false,
 ): Promise<Phase1ChatResult> {
   const token = await getAccessToken();
-  const res = await fetchApiResponse(`${API_URL}/api/phase1/chat`, {
+  // A reconnect says so, and the server then looks for the answer on the other servers too.
+  const res = await fetchApiResponse(`${API_URL}/api/phase1/chat${again ? '?rejoin=1' : ''}`, {
     method: 'POST',
     signal: options.signal,
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream, application/json;q=0.9',
+      'X-Xroga-Turn': turn,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ ...body, reader: browserReader() }),
+    body: JSON.stringify({ ...body, reader: browserReader(), planTurn: body.goalContract && typeof body.goalContract === 'object' ? plannedIn.get(body.goalContract) : undefined }),
   });
+  options.mark?.('connected');
   const contentType = res.headers.get('content-type') ?? '';
   if (!contentType.includes('text/event-stream') || !res.body) {
     const data = await res.json().catch(() => ({})) as Record<string, unknown>;
@@ -1675,7 +1761,10 @@ export async function phase1ChatWithProgress(
   let buffer = '';
   let result: { status: number; body: Record<string, unknown> } | null = null;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch((error: unknown) => {
+      options.signal?.throwIfAborted();
+      throw new ApiError('The connection broke while the answer was being written.', 0, { code: 'STREAM_CUT', cause: String(error) });
+    });
     if (value) buffer += decoder.decode(value, { stream: !done });
     let boundary = buffer.indexOf('\n\n');
     while (boundary !== -1) {
@@ -1686,8 +1775,9 @@ export async function phase1ChatWithProgress(
       if (event && data) {
         try {
           const parsed = JSON.parse(data) as Record<string, unknown>;
-          if (event === 'progress') options.onProgress?.(parsed);
-          else if (event === 'partial') { if (typeof parsed.text === 'string') options.onPartial?.(parsed.text, parsed.written === true); }
+          if (event === 'progress') { options.mark?.('first_progress'); options.onProgress?.(parsed); }
+          else if (event === 'partial') { if (typeof parsed.text === 'string') { options.mark?.('first_words'); options.onPartial?.(parsed.text, parsed.written === true); } }
+          else if (event === 'timing') options.mark?.('server', parsed.spans);
           else if (event === 'result') result = parsed as unknown as { status: number; body: Record<string, unknown> };
         } catch { /* A malformed frame is skipped; the result frame decides the outcome. */ }
       }
@@ -1695,7 +1785,7 @@ export async function phase1ChatWithProgress(
     }
     if (done) break;
   }
-  if (!result) throw new ApiError('The reply ended before it was complete. Please send it again.', 502, {});
+  if (!result) throw new ApiError('The reply ended before it was complete. Please send it again.', 502, { code: 'STREAM_CUT' });
   if (result.status >= 400) {
     const data = result.body ?? {};
     throw new ApiError(typeof data.error === 'string' ? data.error : `Request failed (${result.status})`, result.status, data);
@@ -1707,10 +1797,10 @@ export async function phase1ChatWithProgress(
  * A POST whose reply may arrive as lines: progress first, then {"result"} or an error with its status. A server that
  * answers with ordinary JSON, as it does for a refusal, is read the same way as apiFetch reads it.
  */
-export async function apiFetchLines(path: string, body: unknown, signal: AbortSignal | undefined, onLine: (line: Record<string, unknown>) => void): Promise<unknown> {
+export async function apiFetchLines(path: string, body: unknown, signal: AbortSignal | undefined, onLine: (line: Record<string, unknown>) => void, onBytes?: () => void, extraHeaders?: Record<string, string>): Promise<unknown> {
   const token = await getAccessToken();
   const res = await fetchApiResponse(`${API_URL}${path}`, { method: 'POST', signal, body: JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson', ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
+    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson', ...extraHeaders, ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
     .catch((error) => { signal?.throwIfAborted(); throw error instanceof ApiError ? error : new ApiError('Cannot reach the Xroga API. Check your connection and try again.', 0, { code: 'NETWORK_ERROR' }); });
   const failed = (data: Record<string, unknown>, status: number) => new ApiError(typeof data.error === 'string' ? data.error : `Request failed (${status})`, status, data);
   if (!res.body || !res.headers.get('content-type')?.includes('ndjson')) {
@@ -1723,6 +1813,8 @@ export async function apiFetchLines(path: string, body: unknown, signal: AbortSi
   let text = '';
   for (;;) {
     const { done, value } = await reader.read();
+    // Anything that arrives is a sign the server is still working on the reply.
+    if (value?.length) onBytes?.();
     text += decoder.decode(value, { stream: !done });
     const lines = text.split('\n');
     text = lines.pop()!;
@@ -5043,6 +5135,16 @@ concurrency:
   },
 
   phase1: {
+    /** Stop one answer on the server. Leaving the chat is not a stop; only this call is. */
+    cancelChat: (assistantMessageId: string) => apiFetch<{ cancelled: boolean }>('/api/phase1/chat/cancel', {
+      method: 'POST',
+      body: JSON.stringify({ assistantMessageId }),
+    }),
+    /** Whether the server is still writing one answer, or finished it a moment ago. */
+    chatRunning: (assistantMessageId: string) => apiFetch<{ running: boolean }>('/api/phase1/chat/running', {
+      method: 'POST',
+      body: JSON.stringify({ assistantMessageId }),
+    }),
     plan:
       (
         message:
@@ -5082,13 +5184,14 @@ concurrency:
         signal?: AbortSignal,
         computerConnected?: boolean,
       ) =>
-        apiFetch<
+        timedPlan((turn) => apiFetch<
           SemanticRequestPlan
         >(
           '/api/phase1/plan',
 
           {
             signal,
+            headers: { 'X-Xroga-Turn': turn },
             method:
               'POST',
 
@@ -5103,7 +5206,7 @@ concurrency:
                 computerConnected,
               }),
           },
-        ),
+        )),
 
     chat:
       (
@@ -6324,6 +6427,14 @@ export interface SemanticRequestPlan {
       | 'medium'
       | 'high'
       | 'unknown';
+
+    /** Set by the planner for a build request in a chat that already holds a build. */
+    buildTarget?: 'new' | 'earlier';
+    /** Which numbered earlier build, when the planner was shown several. */
+    buildRef?: number;
+    /** Set by the planner when a written answer divides into independent parts done by separate agents at once. */
+    parallelParts?: boolean;
+    scheduledTask?: boolean;
   };
 
   dispatch:

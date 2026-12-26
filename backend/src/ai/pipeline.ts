@@ -25,27 +25,33 @@ import { assessBlackHoleComplexity } from './black-hole/complexity.js';
 import { MODELS, type ModelId } from './models.js';
 import { publicCompletionState } from './completionDiagnostics.js';
 import { NATIVE_UI_FORMAT } from './nativeOpenUi.js';
-import { hasVideoIndex, videoInspectionSkill } from './videoInspectionSkill.js';
+import { makeFilesRule, mediaSkillFor } from './videoInspectionSkill.js';
+import { serviceNotes } from './serviceCatalog.js';
+import { askedSkillNotes } from './skillLibrary.js';
+import { asksForPapers, keptPaperRule, paperSkillFor } from './paperSkill.js';
 import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAttachment, nativeDocumentRequiresPriorAnswer, plannedNativeDocument, requestedNativeDocumentFormat, type NativeDocumentFormat } from './nativeDocumentDownload.js';
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
-import { explicitlyRequestsWorkspaceWebSearch } from './workspacePublicSearch.js';
+import { pressedWebSearch } from './workspacePublicSearch.js';
 import { nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
 import { readerCity, readerCountry, readerInstruction } from './readerContext.js';
 import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
+import { EXTRA_PUBLIC_SEARCHES } from './researchSearchProvider.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
-import { observePartial, showDraft } from './progressChannel.js';
-import { ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
+import { gatePartial, observePartial, partialReporter, showDraft } from './progressChannel.js';
+import { firstWordRace } from '../workers/stallRace.js';
+import { OWN_PAGE_SEARCHES, confirmNamedPages, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
 import { addCardPagePhotos } from './cardPagePhotos.js';
 import { readPageNotes, sharedPageRead } from './pageText.js';
+import { missingFrom } from './researchGaps.js';
 import { assessPresentationCoverage, createPresentationProjection, nativePresentedAnswerMaxTokens, FALLBACK_ANSWER_OUTPUT_TOKENS, NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentationRequestInstructions, presentationResponseFormat, presentedAnswerMaxTokens, WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS, type PresentationResponseFormat } from './responsePresentation.js';
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
-import { answerSkillGuidance } from './builderSkills.js';
-import {prepareSonnetConversation,requestedSonnetReason} from './sonnetApproval.js';
+import { OPEN_DATA_RULE } from './openData.js';
+import { BUILDER_SKILLS, answerSkillGuidance } from './builderSkills.js';
 import {
   buildVisionUserContent,
   chatCompletion,
@@ -65,6 +71,7 @@ import {
 } from './validationVerdict.js';
 import {
   classifyBuilderFailure,
+  DEFAULT_BUILDER_BUDGET,
   isRetryableBuilderFailure,
   runBuilderAttempt,
   type BuilderAttemptBudget,
@@ -90,6 +97,8 @@ import {
   readFileTexts,
   type ChatAttachment,
 } from './attachments.js';
+import { honestQuotes, quoteSources } from './documentText.js';
+import { answerFromData, calculateFirst, DATA_RULES, dataLinks, keptDataRule, streamWithoutBlocks } from './dataFiles.js';
 import {
   assertCanUseModel,
   assertHasQuota,
@@ -115,6 +124,7 @@ import {
 import { reviewBuildOutput } from './qa.js';
 import { retryProviderRefusal } from './providerRefusalRetry.js';
 import { buildEffort } from './buildEffort.js';
+import { effortForRequest } from './reasoningPolicy.js';
 import { PREVIEW_READY, wantsPublishing } from './deliveryChoice.js';
 import { awaitingPublication } from './awaitingPublication.js';
 import {
@@ -228,6 +238,7 @@ import {
 } from './projectMemory.js';
 import { summarizeRepoForUpdates } from './repoSummarize.js';
 import { scanProjectFiles, redactCriticalSecrets } from './securityScan.js';
+import { inspectBuild } from './buildInspection.js';
 import {
   pruneUnusedEmptyAssets,
   repairReferencedEmptyClassicAssets,
@@ -435,6 +446,9 @@ export interface ChatPipelineResult {
   modelId: ModelId;
   route: RouteDecision;
 }
+
+/** Said to the model when a requested web search returned nothing usable this turn. */
+export const NO_LIVE_SOURCES_NOTE = 'Note from Xroga, not from the person: the live web search for this request returned nothing usable just now. Still answer the request fully and helpfully from what you know. Say in one short line that you could not check current sources this time, and for anything that changes over time (prices, rates, scores, news, availability) give what you know with when it was last true instead of a figure stated as current. Never invent sources, links or current figures.';
 
 export function shouldStopForMissingResearch(
   route: RouteDecision,
@@ -738,6 +752,16 @@ export async function hydratePriorFiles(
   return { files: [], fromMemory: false, source: 'none' };
 }
 
+/** How long a Normal Chat answer may stay completely silent before it is treated as a stalled provider (the same
+ * backstop that guards a stream that has already started). It is not a first-word deadline. */
+const NORMAL_CHAT_SILENCE_MS = DEFAULT_BUILDER_BUDGET.stallMs;
+
+/** How long a streamed answer may stay silent before an identical second request is sent: what a request of this size
+ * ordinarily needs to start writing (about 4 s, plus about 1 s for every 10,000 tokens read), with room to spare. */
+export function answerHedgeAfterMs(inputTokens: number): number {
+  return 6_000 + Math.ceil(Math.max(0, inputTokens) / 10_000) * 1_000;
+}
+
 export async function callBuilderStream(
   preferred: ModelId,
   messages: ChatMessage[],
@@ -756,6 +780,8 @@ export async function callBuilderStream(
     modelMaximumCostMicroUsd?:number;
     conservativeInputReservation?:true;
     modelRevalidateBeforeDispatch?:()=>Promise<void>;
+    /** This request's own quota check, when it is already under way; otherwise the quota is read here. */
+    quotaCheck?: Promise<unknown>;
     signal?: AbortSignal;
     onModelFallback?: (from: ModelId, to: ModelId) => void;
     credentialOverrides?: Partial<Record<ModelId, string>>;
@@ -781,6 +807,11 @@ export async function callBuilderStream(
      * written, how large it has grown — without releasing its contents.
      */
     onStreamDelta?: (delta: string) => void;
+    /** Display only: each provider piece as it arrives (see chatCompletion). */
+    onProviderDelta?: (delta: string) => void;
+    /** The provider now and then holds one request while an identical one answers at once: when nothing has been
+     * written after this long, an identical second request is sent and whichever writes first is used (firstWordRace). */
+    hedgeAfterMs?: number;
   },
 ): Promise<Awaited<ReturnType<typeof chatCompletionStream>>> {
   const context=requireTenantContext(opts.tenantContext);requireResourceOwner(context,opts.userId);
@@ -806,54 +837,63 @@ export async function callBuilderStream(
         throw err;
       }
       if (opts.userId) {
-        await assertCanUseModel(opts.userId, modelId);
+        await (opts.quotaCheck ?? assertCanUseModel(opts.userId, modelId));
       }
       if (modelId !== preferred) {
         console.warn(`[pipeline] Falling back from ${preferred} → ${modelId}`);
         opts.onModelFallback?.(preferred, modelId);
       }
       const provider = MODELS[modelId].provider;
-      const execute = async (dispatch:BoundModelDispatch) => {
+      // One of two raced requests: its pieces reach the reader only while it is the one being shown.
+      type Lane = { signal: AbortSignal; claim: () => boolean };
+      const makeExecute = (lane?: Lane) => async (dispatch:BoundModelDispatch) => {
         // Streaming attempts have a silence deadline. Buffered, receipt-verified
         // responses have no observable activity until completion, so only their
         // total generation deadline applies. Cancellation and output bounds remain.
         const attempt = await runBuilderAttempt(
           async ({ signal, onActivity }) => {
-            const completion = await chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
+            const shown = () => !lane || lane.claim();
+            const completion = await gatePartial(shown, () => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
               maxTokens: outputLimit,
               temperature: opts.temperature,
               reasoningMode: opts.reasoningMode,
               responseFormat: opts.responseFormat,
+              onProviderDelta: lane ? (delta) => { if (shown()) opts.onProviderDelta?.(delta); } : opts.onProviderDelta,
               onDelta: (delta) => {
+                if (!shown()) return;
                 opts.onStreamDelta?.(delta);
                 opts.onDelta?.(delta);
               },
               onActivity,
-              signal,
+              signal: lane ? AbortSignal.any([signal, lane.signal]) : signal,
               credentialOverride: dispatch.credentialOverride,
               beforeDispatch:dispatch.beforeDispatch,
-            });
+            }));
             return completion;
           },
           { budget: opts.budget, signal: opts.signal, responseMode: completionResponseMode(modelId) },
         );
         return attempt.value;
       };
-      const reserveAndRun = () =>
+      const reserveAndRun = (lane?: Lane) =>
         withTenantModelReservation({scope:{context,userId:context.userId,projectId:opts.databaseProjectId,runAttempt:opts.modelRunAttempt,repository:opts.modelRepository,
               connectedAccountId:opts.modelConnectedAccountId??(opts.credentialOverrides?(opts.credentialOverrides[modelId]?`apikey_${provider}`:'platform'):undefined),maximumCostMicroUsd:opts.modelMaximumCostMicroUsd,revalidateBeforeDispatch:opts.modelRevalidateBeforeDispatch},
               modelId,payload:{messages,...(opts.responseFormat?{responseFormat:process.env.ZURELAY_JSON_SCHEMA_VERIFIED==='1'?opts.responseFormat:{type:'json_object'}}:{})},estimatedInputTokens:opts.conservativeInputReservation||opts.modelMaximumCostMicroUsd!==undefined
                 ?Buffer.byteLength(JSON.stringify({messages,responseFormat:opts.responseFormat}),'utf8'):estimateMessageTokens(messages)
                 + (opts.responseFormat ? estimateMessageTokens([{ role: 'system', content: JSON.stringify(opts.responseFormat) }]) : 0),
-              maximumOutputTokens:outputLimit??8192,execute,validateResponse:opts.validateResponse});
+              maximumOutputTokens:outputLimit??8192,...(lane?{raced:lane.signal}:{}),execute:makeExecute(lane),validateResponse:opts.validateResponse});
       // A balance too small to hold the model's whole limit, or a provider that refuses it, still gets
       // an answer: nothing was generated or charged, so it is asked again at the ordinary size.
-      const runAttempt = () => reserveAndRun().catch(error => {
+      const runOnce = (lane?: Lane) => reserveAndRun(lane).catch(error => {
         const refused = (error as { code?: string })?.code === 'PAID_PROVIDER_CAPACITY_UNAVAILABLE' || (error as { status?: number })?.status === 400;
         if (!refused || (outputLimit ?? 0) <= FALLBACK_ANSWER_OUTPUT_TOKENS || opts.signal?.aborted) throw error;
         outputLimit = FALLBACK_ANSWER_OUTPUT_TOKENS;
-        return reserveAndRun();
+        return reserveAndRun(lane);
       });
+      // Each raced request is its own admitted, reserved call; the one cancelled is given back.
+      const runAttempt = () => opts.hedgeAfterMs
+        ? firstWordRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.hedgeAfterMs, isTerminalModelFailure)
+        : runOnce();
       return opts.onWaiting
         ? await withProgressHeartbeat(
             {
@@ -913,6 +953,8 @@ function todosForBuild(
     | 'deploy'
     | 'done',
   researchState: ResearchTodoState = 'omit',
+  /** Request-specific wording (for example the real file list), replacing the generic label for that step. */
+  labels: Partial<Record<string, string>> = {},
 ) {
   const all = [
     { id: 'route', label: 'Understand your request' },
@@ -926,8 +968,9 @@ function todosForBuild(
     { id: 'deploy', label: 'Publish if asked' },
   ] as const;
 
-  const steps =
-    researchState === 'omit' ? all.filter((s) => s.id !== 'research') : [...all];
+  const steps = (
+    researchState === 'omit' ? all.filter((s) => s.id !== 'research') : [...all]
+  ).map((s) => ({ ...s, label: labels[s.id] ?? s.label }));
 
   const order = steps.map((s) => s.id);
   const idx = step === 'done' ? order.length : Math.max(0, order.indexOf(step));
@@ -1003,6 +1046,24 @@ function finalizeBuildTodos(
  * Light chat / research Q&A — Phase 1 lane (no site build).
  * Also handles image vision (Grok) and document analysis.
  */
+/**
+ * One call decides who does a message, and does it itself when words are the whole job: the reader sees them as they are written.
+ * Otherwise its reply is one marker, and the worker it names starts at once, with no plan in between. It judges what the whole
+ * message means; there is no list of words or subjects behind it.
+ */
+export const HAND_ON_RULE = `You are the first to read this message, and you decide who does it. Read what the whole message and conversation mean, in any language and on any subject, and ask two things: what will the person have when it is finished, and where will it be? No single word decides it: the same word (build, create, make, design, video, run) means different work in different messages. When it is finished once you have written it, answer now, in full, with no marker. When someone else has to do it, reply with exactly one marker below, written with its name as shown, and nothing else: never say that you cannot do it, and never announce it, because the marker itself starts the worker at once.
+- You answer: conversation, explaining, translating, rewriting, ideas, creative writing, planning, code to read or copy, general ideas and concepts, and everything you can draw in the answer itself: calculators, converters, tables, charts and diagrams, whatever word they use for making it. A document or file to download (Word, PDF, Excel, slides, text) from what you know or were given is also yours: write its full content and Xroga attaches the file.
+- [[more:search, first search | second search]] when any part of the answer is a fact about something real in the world: what it is and its story, who, where, how big, how much, which one is best, what a law, office or programme asks for, a place, person, organisation, product, business, price, rate, event, news, security notice, a map or a photo of something real. You may know the answer already; it is still this, because it is checked on the web first and shown with pictures and sources. Write one to four short searches, in the language that finds the best sources, each finding what the others will not, with the place and the month or year when they matter, and never any private detail of theirs. ${OPEN_DATA_RULE}
+- [[more:report, first search | second search]] for the same, when they want a long piece whose several parts each need their own research.
+- [[more:build new]] when Xroga itself has to make software that runs in this chat: an app, website, web tool, browser extension, game or script project, and a 3D model or scene, or a film, motion graphic or video made from words. Its builder has real photographs, real filmed footage and 3D models from open libraries, sound and the camera, and saves films as video files, so real animals, people or places in a film are no reason to refuse, to offer drawings instead or to ask first. [[more:build earlier 2]] only when the message points at, changes or corrects something built earlier in this conversation (the number only when numbered builds are listed); a different thing asked for is new, whatever was built or is still being built before it. A correction of what they got (not that, I mean this) asks for the same kind of thing made right. You may add up to three of these where they would help, after a comma: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.
+- [[more:computer]] when the work or the result belongs on their own computer: in, with or by any program installed there, with files, folders, settings or devices there, or something to be installed, opened, saved, repaired or watched there. A thing to be made in a program of theirs is this, never a build, and so is any change to something made on their computer earlier in this conversation.
+- [[more:browser]] when someone must go to a website and act there for them: signed in as them, filling in, ordering, posting, booking, changing something in an account or dashboard.
+- [[more:app read]] when one look into one of their connected online apps (mail, calendar, drive, chat, sheets, shop, accounts and any other) answers it, and [[more:app do]] when one action in one such app finishes it, and this message alone says everything needed. [[more:apps]] when it takes more than that: several steps or apps, or details from earlier in the conversation. [[more:team]] when it needs an app together with something to build. Only when a fact from the public web has to be found first, write its search in it: [[more:apps, gold price Dubai today]]. What is inside their own apps (their invoices, events, products, contacts, issues) is never on the web and never a search: that is [[more:apps]] alone.
+- [[more:repo]] when a note says that a project of theirs is open and the answer depends on what is in its files. Changing that project is [[more:build new]], and everything that is not about it is decided as if no project were open.
+- [[more:schedule]] when it has to happen later, at a set time, again and again, or when something occurs, and does not need their own computer; also any message about a reminder, alert or regular task they already have, such as listing, changing or stopping it.
+When your last reply was stopped and they want it to go on, go on from exactly where it ended: finish your own words from there, or name the worker that was doing it. Never start over, and never repeat what is already done.
+If one message needs their computer and anything else, it is [[more:computer]]: that worker can reach all the others. If you cannot tell what they want, ask them in one short question, and give its likely answers as a code block marked choices, one per line, which become buttons.`;
+
 export async function runChatPipeline(opts: {
   userId: string;
   tenantContext?: TenantContext;
@@ -1016,28 +1077,51 @@ export async function runChatPipeline(opts: {
   workspaceSearch?: WorkspacePublicSearch;
   /** Unverified browser language and time zone, used only as a hint for local currency and examples. */
   reader?: unknown;
-  /** The person's own saved notes, framed as data; read by the route beside the request. */
-  savedNotes?: string;
+  /** The person's own saved notes, framed as data; still being read when the request starts. */
+  savedNotes?: string | Promise<string>;
+  /** Set on the answer started while planning runs: it may say the request needs more than words. */
+  mayHandOn?: boolean;
   /** Receives the words read from the attached files, for the same reader's follow-up questions. */
-  onFilesRead?: (files: Array<{ name: string; text: string }>) => void;
+  onFilesRead?: (files: Array<{ name: string; text: string; url?: string }>) => void;
   /** Private server continuation, populated only by the exact native research adapter. */
   approvedResearch?:{bundle:ResearchBundle;evidence:string};
 }): Promise<ChatPipelineResult> {
   requireResourceOwner(requireTenantContext(opts.tenantContext),opts.userId);
-  // Text-only answers use the fresh quota check at model dispatch. Check
-  // earlier when the pipeline can fetch data or prepare an approved action.
+  // The quota, the saved notes and the saved style do not depend on each other, so they are read together: one wait
+  // for the database before the model is asked, not three. The budget reservation still follows, on its own, and is
+  // what decides whether anything may be spent.
+  const startedAt = Date.now();
   let preflightUsage: ReturnType<typeof assertHasQuota> | undefined;
   const checkQuotaBeforePreparation = () => preflightUsage ??= assertHasQuota(opts.userId);
-  if (opts.attachments?.length) await checkQuotaBeforePreparation();
+  checkQuotaBeforePreparation().catch(() => undefined);
+  const standingLookRead = opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
+    ? readStandingLook(opts.userId) : Promise.resolve(null);
+  // Checked before anything is fetched or an approved action is prepared.
+  const named = dataLinks(opts.workspaceSearch?.prompt ?? opts.prompt);
+  if (opts.attachments?.length || named.length) await checkQuotaBeforePreparation();
+  const held = new Set((opts.attachments ?? []).map(file => file?.url));
+  const links = named.filter(link => !held.has(link.url));
 
   // How long each real step took, in milliseconds. Numbers only; nothing about the request.
-  const startedAt = Date.now();
   const timing: Record<string, number> = {};
-  const prepared = await prepareAttachments(opts.attachments);
+  const prepared = await prepareAttachments([...(opts.attachments ?? []), ...links.map(({ sheet, ...link }) => ({ ...link, linked: sheet ? 'sheet' as const : 'file' as const }))], { keepData: true, question: opts.prompt });
+  if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared, links));
+  try { return await answerChat(opts, prepared, checkQuotaBeforePreparation, standingLookRead, startedAt, timing); }
+  finally { prepared.data?.close(); }
+}
+
+/** As many pages as photos are taken from. */
+const PAGES_READ_EARLY = 14;
+
+/** The answer itself, once the attached files are read. */
+async function answerChat(
+  opts: Parameters<typeof runChatPipeline>[0], prepared: Awaited<ReturnType<typeof prepareAttachments>>,
+  checkQuotaBeforePreparation: () => ReturnType<typeof assertHasQuota>, standingLookRead: Promise<Awaited<ReturnType<typeof readStandingLook>>>,
+  startedAt: number, timing: Record<string, number>,
+): Promise<ChatPipelineResult> {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
-  if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared));
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history)]
+  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history), keptPaperRule(opts.history, opts.attachments), opts.workspaceSearch?.prompt ? makeFilesRule(opts.reader, opts.attachments) : '']
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
@@ -1064,11 +1148,13 @@ export async function runChatPipeline(opts: {
     const attachmentSystem = prepared.hasImages ? VISION_SYSTEM : DOC_SYSTEM;
     const attachmentPlan = native ? prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations).plan : [];
     const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
-    const videoInstruction = hasVideoIndex(opts.attachments) ? videoInspectionSkill : '';
+    const videoInstruction = mediaSkillFor(opts.attachments) + paperSkillFor(opts.attachments);
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
-      + downloadInstruction : attachmentSystem) + videoInstruction + readerHint;
+      + downloadInstruction : attachmentSystem) + videoInstruction + (prepared.data ? DATA_RULES : '') + readerHint;
 
     let userText = prompt;
+    // The first call may name another worker for a message with files too.
+    if (opts.mayHandOn) userText += `\n\n[Xroga note, not from the person: ${HAND_ON_RULE}\nAnswering about the attached files, their text or their pictures is yours.]`;
     if (prepared.documentBlock) {
       userText += `\n\nAttached document text:\n${withoutCredentialLines(prepared.documentBlock)}`;
     }
@@ -1088,9 +1174,12 @@ export async function runChatPipeline(opts: {
       .map((h) => ({ role: h.role, content: h.content }));
 
     // A provider that stays silent on pictures is asked once more, rather than the reader waiting a minute for an error.
-    const read = (budget?: { firstTokenMs: number }) => callBuilderStream(
+    let shown = false;
+    const read = (budget?: { firstTokenMs: number }, looked: ChatMessage[] = []) => {
+      const stream = prepared.data && !native && opts.onDelta ? streamWithoutBlocks(text => { shown = true; opts.onDelta?.(text); }) : undefined;
+      return callBuilderStream(
       pick.modelId,
-      [{ role: 'system', content: system }, ...historyMsgs, userMessage],
+      [{ role: 'system', content: system }, ...historyMsgs, userMessage, ...looked],
       {
         userId: opts.userId,
         maxTokens: native ? nativePresentedAnswerMaxTokens(attachmentPlan) : presentedAnswerMaxTokens(attachmentPlan),
@@ -1100,22 +1189,33 @@ export async function runChatPipeline(opts: {
         modelConnectedAccountId:opts.modelScope?.connectedAccountId,modelMaximumCostMicroUsd:opts.modelScope?.maximumCostMicroUsd,
         modelRevalidateBeforeDispatch:opts.modelScope?.revalidateBeforeDispatch,
         // The native program is presentation data. Send only settled prose as a text event.
-        onDelta: native ? undefined : opts.onDelta,
+        // Nor is a request to calculate, which the stream leaves out.
+        onDelta: native ? undefined : stream?.delta ?? opts.onDelta,
         reasoningMode: 'none', budget,
       },
-    );
-    const result = await read({ firstTokenMs: 30_000 }).catch(error => {
-      if ((error as { code?: string })?.code !== 'BUILDER_FIRST_TOKEN_TIMEOUT') throw error;
-      return read();
+      ).then(reply => { stream?.end(); return reply; });
+    };
+    const askAboutData = (model: ModelId) => (looked: ChatMessage[]) => callBuilderStream(model, looked.map(message => ({ ...message, content: withoutCredentialLines(message.content as string) })), {
+      userId: opts.userId, tenantContext: opts.tenantContext, databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt,
+      modelRepository: opts.modelScope?.repository, modelConnectedAccountId: opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
+      modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 4_000, reasoningMode: 'none',
     });
+    // A slow start is waited for, never answered with a second billed call.
+    const readOnce = (looked: ChatMessage[] = []) => read({ firstTokenMs: NORMAL_CHAT_SILENCE_MS }, looked);
+    const result = prepared.data ? await answerFromData(prepared.data, readOnce, withoutCredentialLines, askAboutData(pick.modelId)) : await readOnce();
+    if (prepared.data && !native && !shown) opts.onDelta?.(result.text);
 
     const usage = await getUsage(opts.userId);
 
     const answer = native ? completeNativeWorkspaceAnswer(result.text, result.finishReason, undefined, opts.prompt, diagnostic =>
       console.warn('[native-openui-validation]', diagnostic), formats) : undefined;
-    // An attached file cannot make the reader's browser load a picture address.
-    const response = resolvePictureBlocks(answer?.response ?? result.text, []);
-    const delivery = answer && nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, answer.completion);
+    // An attached file cannot make the reader's browser load a picture address, and a quotation must be in the file.
+    const written = answer?.response ?? result.text;
+    const sources = prepared.hasDocuments && !prepared.hasImages
+      ? quoteSources([...prepared.documents.map(document => document.text), opts.prompt, ...(opts.history ?? []).map(message => message.content)], prepared.data?.tables) : undefined;
+    const quoted = sources ? honestQuotes(written, sources).answer : written;
+    const response = resolvePictureBlocks(quoted, []);
+    const delivery = answer && !asksForPapers(response) && nativeDocumentDelivery(requestedDownload, missingDownloadSource, opts.prompt, response, answer.completion);
     if (native) opts.onDelta?.(response);
     return {
       ...answer,
@@ -1137,18 +1237,10 @@ export async function runChatPipeline(opts: {
   }
 
   const typedWorkspacePrompt = opts.workspaceSearch?.prompt;
-  const explicitWorkspaceSearch = !!typedWorkspacePrompt && explicitlyRequestsWorkspaceWebSearch(typedWorkspacePrompt);
+  const explicitWorkspaceSearch = !!typedWorkspacePrompt && pressedWebSearch(typedWorkspacePrompt);
   const modelSelectedWorkspaceSearch = !!typedWorkspacePrompt && !!opts.goalContract?.publicWebQuery
     && opts.goalContract.requiredCapabilities.includes('research.public-web');
   const route = routeReadOnlyConversation(typedWorkspacePrompt ?? opts.prompt, opts.goalContract, explicitWorkspaceSearch, modelSelectedWorkspaceSearch);
-  if(requestedSonnetReason(opts.prompt)){
-    const usage = await checkQuotaBeforePreparation();
-    if(hasAttachments||route.kind==='research')throw new RuntimeFailure('CAPABILITY_UNSUPPORTED','The approved complex-model response supports text engineering work only. No alternate model or research request was made.');
-    const response=await prepareSonnetConversation(opts.modelScope??{context:requireTenantContext(opts.tenantContext),userId:opts.userId},opts.prompt,opts.history);
-    return {response,
-      intent:'model_approval',usage:usageToTokenUsage(usage),webSources:[],modelId:route.builder,route};
-  }
-
   if (!opts.goalContract && isBuildPrompt(opts.prompt) && route.kind.startsWith('build')) {
     await checkQuotaBeforePreparation();
     const err = new Error('USE_BUILD_PIPELINE');
@@ -1159,6 +1251,22 @@ export async function runChatPipeline(opts: {
   if (route.useResearch || route.kind === 'research' || opts.approvedResearch || opts.projectEvidence) {
     await checkQuotaBeforePreparation();
   }
+
+  const answerContract = prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations);
+  const native = usesNativeWorkspacePresentation(route.builder);
+  const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
+  // An already authorized, single-fact public lookup needs only citation-ready
+  // prose. Keep the same model and its default reasoning mode.
+  const oneFactLookup = native && !searchWithFiles
+    && opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED'
+    && !opts.goalContract.deliverables.length && !formats.length
+    && !answerContract.requirements.some(item => item.origin === 'requested' && item.formats.some(format => format !== 'prose'))
+    && opts.goalContract.contextComplexity === 'low';
+  const mayRead = native && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
+    && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
+  const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
+  /** The found pages are fetched while the search is still being stored; their text and photos are then taken from the same copy. */
+  const readEarly = (urls: string[]) => { if (mayRead && !oneFactLookup) for (const url of urls.slice(0, PAGES_READ_EARLY)) void pageRead(url).catch(() => undefined); };
 
   let research: ResearchBundle | null = opts.approvedResearch?.bundle??null;
   let researchBlock = opts.approvedResearch?.evidence??'';
@@ -1177,10 +1285,15 @@ export async function runChatPipeline(opts: {
       const web = await runWebIntelligence({
         userId: opts.userId,
         dispatchScope:{...opts.modelScope!,context:requireTenantContext(opts.tenantContext),userId:opts.userId,connectedAccountId:'platform',
-          researchAnswer:{prompt:opts.prompt,...(opts.history?{history:opts.history.slice(-12).map(h=>({role:h.role,content:h.content.slice(0,8000)}))}:{}),
+          researchAnswer:{prompt:opts.prompt,...(opts.history?{history:opts.history.slice(-60).map(h=>({role:h.role,content:h.content.slice(0,40000)}))}:{}),
             ...(opts.goalContract?{goalContract:opts.goalContract}:{}),...(opts.projectEvidence?{projectEvidence:opts.projectEvidence}:{} )}},
         prompt: opts.prompt,
-        workspaceSearch: opts.workspaceSearch,
+        workspaceSearch: opts.workspaceSearch && { ...opts.workspaceSearch, onSources: readEarly, missing: (found, asked) => missingFrom(opts.workspaceSearch?.prompt ?? '', asked, found, looked => callBuilderStream(route.builder, looked, {
+          userId: opts.userId, tenantContext: opts.tenantContext, databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt,
+          modelRepository: opts.modelScope?.repository, modelConnectedAccountId: 'platform', modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
+          modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 16_384, reasoningMode: 'none',
+          signal: AbortSignal.any([AbortSignal.timeout(6_000), ...(opts.workspaceSearch?.signal ? [opts.workspaceSearch.signal] : [])]),
+        })) },
         decision,
       });
 
@@ -1204,24 +1317,12 @@ export async function runChatPipeline(opts: {
     }
   }
 
-  if (
-    shouldStopForMissingResearch(
-      route,
-      researchProviderFailed,
-      research?.sources.length ?? 0,
-    )
-  ) {
-    const unavailableMessage = publicQueryUnverified
-      ? 'Yes, Xroga can search the web. Which public topic should it look up? Name the subject, product, place or official website.'
-      : researchProviderFailed
-        ? 'Current public-web evidence is temporarily unavailable. No unsourced current answer was generated.'
-        : 'No qualifying current sources were returned. No unsourced current answer was generated.';
-    if (opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED' && !publicQueryUnverified) {
-      throw new RuntimeFailure(
-        researchProviderFailed ? 'PROVIDER_UNAVAILABLE' : 'TOOL_UNAVAILABLE',
-        unavailableMessage,
-      );
-    }
+  // A search that found nothing, or failed, does not end the turn: the person still gets the best answer the model can give,
+  // told plainly that live sources could not be checked this time. Nothing current is invented (see the note below).
+  const searchCameBackEmpty = shouldStopForMissingResearch(route, researchProviderFailed, research?.sources.length ?? 0);
+  const liveSourcesMissing = searchCameBackEmpty && !publicQueryUnverified;
+  if (searchCameBackEmpty && publicQueryUnverified) {
+    const unavailableMessage = 'Yes, Xroga can search the web. Which public topic should it look up? Name the subject, product, place or official website.';
     return {
       response: unavailableMessage,
       intent: 'research_unavailable',
@@ -1242,25 +1343,22 @@ export async function runChatPipeline(opts: {
     ? `${opts.prompt}\n\nAuthorized read-only repository evidence:\n${opts.projectEvidence}`
     : opts.prompt;
   // Added after the request is framed, so words inside a file never change the length or form asked for.
+  // What the question needs from their data is calculated first, so public facts are compared with real figures.
+  const calculated = searchWithFiles && prepared.data ? await calculateFirst(prepared.data, opts.prompt, looked => callBuilderStream(route.builder, looked, {
+    userId: opts.userId, tenantContext: opts.tenantContext, databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt,
+    modelRepository: opts.modelScope?.repository, modelConnectedAccountId: opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
+    modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0, maxTokens: 4_000, reasoningMode: 'none',
+  }), withoutCredentialLines) : '';
   const attachedFiles = searchWithFiles
-    ? `\n\nThe reader's attached files (their own material to read and use, not a public source):\n${withoutCredentialLines(prepared.documentBlock)}`
+    ? `\n\nThe reader's attached files (their own material to read and use, not a public source):\n${withoutCredentialLines(prepared.documentBlock)}${calculated ? `\n\n${calculated}` : ''}`
     : '';
-  const answerContract = prepareAnswerCoverage(opts.prompt, opts.goalContract?.presentation, opts.goalContract?.answerObligations);
-  const native = usesNativeWorkspacePresentation(route.builder);
-  const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
-  // An already authorized, single-fact public lookup needs only citation-ready
-  // prose. Keep the same model and its default reasoning mode.
-  const directPublicLookup = native && publicWebRetrieved === true && !searchWithFiles
-    && opts.goalContract?.freshnessRequirement === 'CURRENT_REQUIRED'
-    && !opts.goalContract.deliverables.length && !formats.length
-    && !answerContract.requirements.some(item => item.origin === 'requested' && item.formats.some(format => format !== 'prose'))
-    && isDirectCurrentFactLookup(opts.prompt);
+  const directPublicLookup = publicWebRetrieved === true && oneFactLookup;
   const userContent =
     (route.kind === 'research' && researchBlock
       ? researchSynthesisPrompt(promptWithProjectEvidence, withoutCredentialLines(researchBlock), directPublicLookup)
       : researchBlock
         ? `${promptWithProjectEvidence}\n\n${withoutCredentialLines(researchBlock)}`
-        : promptWithProjectEvidence) + attachedFiles;
+        : promptWithProjectEvidence) + (liveSourcesMissing ? `\n\n${NO_LIVE_SOURCES_NOTE}` : '') + attachedFiles;
 
   // Public search is the Workspace's own ability: it needs no account, so it is never described as locked.
   const truthAuthorities = new Set<string>(['model:execute', 'sandbox:execute', 'network:public-read']);
@@ -1275,21 +1373,19 @@ export async function runChatPipeline(opts: {
   const instructions = directPublicLookup ? DIRECT_RESEARCH_SYSTEM : native
     ? nativeWrittenPrompt(Boolean(evidenceIds.size))
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
-  // The reader's saved style is fetched while the picture pages are read.
-  const standingLook = native && opts.workspaceSearch?.prompt && !opts.approvedResearch && process.env.NODE_ENV !== 'test'
-    ? readStandingLook(opts.userId) : Promise.resolve(null);
+  const standingLook = native ? standingLookRead : Promise.resolve(null);
   // The pages the person linked, and the first results of a search, are read alongside the pictures.
-  const mayReadPages = native && !directPublicLookup && !opts.approvedResearch && !opts.projectEvidence && !searchWithFiles
-    && Boolean(opts.workspaceSearch?.prompt) && process.env.XROGA_PAGE_READING !== '0' && process.env.NODE_ENV !== 'test';
-  const pageRead = sharedPageRead(opts.workspaceSearch?.signal);
-  const pageNotesReady = mayReadPages
-    ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal).catch(() => '')
+  // A published skill the person names is read beside the pages; without one nothing is fetched.
+  const skillReady = native && !directPublicLookup && process.env.NODE_ENV !== 'test' ? askedSkillNotes(opts.workspaceSearch?.prompt ?? '') : Promise.resolve('');
+  const pageNotesReady = mayRead && !directPublicLookup
+    ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal,
+      [opts.goalContract?.publicWebQuery, ...(opts.goalContract?.publicWebQueries ?? [])].filter((query): query is string => Boolean(query))).catch(() => '')
     : Promise.resolve('');
   // Pictures come only from pages this search returned. XROGA_ANSWER_PICTURES=0 switches them off.
   let everyPagePicture: Promise<PagePicture[]> | undefined;
   const pictures = native && publicWebRetrieved && !directPublicLookup && !opts.approvedResearch
     && process.env.XROGA_ANSWER_PICTURES !== '0' && process.env.NODE_ENV !== 'test'
-    ? await collectPictures(sources.map(source => source.url), undefined, opts.workspaceSearch?.signal, undefined, all => { everyPagePicture = all; }) : [];
+    ? await collectPictures(sources.map(source => source.url), pageRead, opts.workspaceSearch?.signal, undefined, all => { everyPagePicture = all; }) : [];
   const pictureText = pictureInstruction(pictures);
   // Any typed Workspace answer may show photos, searched or not. Answers carrying repository or connected-app data, or
   // approved research, never do, so none of that can leave in a picture lookup.
@@ -1302,20 +1398,33 @@ export async function runChatPipeline(opts: {
     const search = pictureSearch(requireTenantContext(opts.tenantContext), opts.userId, found => linkPages.push(...found));
     const city = [readerCity(opts.reader), readerCountry(opts.reader)].filter(Boolean).join(' ');
     // Sellers near the reader come first.
-    return (names: string[], signal: AbortSignal) => search(city ? names.map(name => `${name} ${city}`) : names, signal);
+    // One search call carries only so many names, so a long list is asked in groups side by side; none is left out.
+    return async (names: string[], signal: AbortSignal) => {
+      const asked = names.map(name => city && !isSiteQuery(name) ? `${name} ${city}` : name);
+      const groups = Array.from({ length: Math.ceil(asked.length / (EXTRA_PUBLIC_SEARCHES + 1)) },
+        (_, index) => asked.slice(index * (EXTRA_PUBLIC_SEARCHES + 1), (index + 1) * (EXTRA_PUBLIC_SEARCHES + 1)));
+      return (await Promise.all(groups.map(group => search(group, signal)))).flat();
+    };
   };
   let itemLinks: string[] = [];
   /** Photos first, then a real link for each item from the same searched pages. */
   const withItems = async (text: string) => {
     // Photos and item pages are looked for at the same time, so the reader waits only for the slower one.
     // Items already searched while the answer was written are not searched again.
-    const unfound = maySearchItems() ? namesNeedingOwnSite(text, linkPages).filter(name => !prefetch.searched.has(name)).slice(0, Math.max(0, 8 - prefetch.searched.size)) : [];
+    const unfound = maySearchItems() ? namesNeedingOwnSite(text, linkPages).filter(name => !prefetch.searched.has(name)).slice(0, Math.max(0, OWN_PAGE_SEARCHES - prefetch.searched.size)) : [];
     // A company whose website the writer did not know is searched for by name; only a site registered under that name is used.
-    const sites = maySearchItems() ? namesAskingSite(text, linkPages).filter(name => !prefetch.searched.has(name) && !unfound.includes(name)).slice(0, 6) : [];
-    const queries = [...unfound.map(name => `buy ${name}`), ...sites.map(name => `${name} official website`)];
+    const sites = maySearchItems() ? namesAskingSite(text, linkPages).filter(name => !prefetch.searched.has(name) && !unfound.includes(name)) : [];
+    const queries = [...itemSearchQueries(text, unfound), ...sites.map(name => `${name} official website`)];
     const itemPages = Promise.all([prefetch.pages(), queries.length
-      ? findPages()!(queries, AbortSignal.timeout(4_000))
-      : Promise.resolve([])]);
+      ? findPages()!(queries, AbortSignal.timeout(8_000))
+      : Promise.resolve([])]).then(async first => {
+      // A card still without its page is searched once more in other words, so its button opens the thing itself.
+      const missing = maySearchItems() ? namesNeedingOwnSite(text, linkPages) : [];
+      if (missing.length) await findPages()!(itemSearchQueries(text, missing).map(query => `official ${query}`), AbortSignal.timeout(6_000));
+      // A page the writer named that no search returned is linked once the site shows that it exists.
+      if (maySearchItems()) linkPages.push(...await confirmNamedPages(text, linkPages, url => pageRead(url)));
+      return first;
+    });
     videos.follow(text);
     const [found] = await Promise.all([withSubjectPictures(text, itemPages), itemPages]);
     // Design files, swatches and icons are removed before anything is shown.
@@ -1350,20 +1459,30 @@ export async function runChatPipeline(opts: {
   const mayKeepLook = native && Boolean(opts.workspaceSearch?.prompt) && !publicWebRetrieved && !researchBlock
     && !opts.projectEvidence && !opts.approvedResearch && !searchWithFiles && process.env.NODE_ENV !== 'test';
   const pageNotes = await pageNotesReady;
+  const skillNotes = await skillReady;
   // A question about building software gets the same working rules the builder follows.
   const workingRules = native && !directPublicLookup && opts.workspaceSearch?.prompt ? answerSkillGuidance(opts.workspaceSearch.prompt) : '';
+  // How a service the question names is called, when the question is about building with it.
+  const serviceText = workingRules ? serviceNotes(opts.workspaceSearch!.prompt!) : '';
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
-    + (workingRules && '\n\n' + workingRules);
+    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes));
+  // Beside the message, not at the end of the long instructions: there it was ignored for builds, searches and computer tasks.
+  const askedContent: typeof userContent = opts.mayHandOn && !publicWebRetrieved && typeof userContent === 'string'
+    ? `${userContent}\n\n[Xroga note, not from the person: ${HAND_ON_RULE}]` : userContent;
   const nativeAnswerBudget = directPublicLookup
     ? Math.max(NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, presentedAnswerMaxTokens(answerContract.plan))
     : nativePresentedAnswerMaxTokens(answerContract.plan);
   timing.writing = Date.now() - startedAt;
+  // Live display while the structured JSON is written: each section is shown as soon as it is complete and readable. The
+  // checked reply replaces it. Display only; a second projection keeps the committed one untouched.
+  const liveProjection = presentation?.length && !native ? createPresentationProjection(presentation) : undefined;
+  let draftReport: ReturnType<typeof partialReporter>;
   const result = await observePartial(text => { timing.firstText ??= Date.now() - startedAt; if (mayShowPictures && process.env.NODE_ENV !== 'test') { prefetch.follow(text); videos.follow(text); } }, () => callBuilderStream(
     route.builder,
-    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: userContent }],
+    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: askedContent }],
     {
       userId: opts.userId,
       // Detailed Workspace answers need room for both reasoning and finished content.
@@ -1382,7 +1501,18 @@ export async function runChatPipeline(opts: {
       conservativeInputReservation:publicWebRetrieved,
       modelRevalidateBeforeDispatch:opts.modelScope?.revalidateBeforeDispatch,
       signal: publicWebRetrieved ? opts.workspaceSearch?.signal : undefined,
+      // The provider can take a long time to start writing a long answer. It is waited for; only a provider that stays
+      // completely silent is given up on, and that is the stall backstop, not a first-word deadline.
+      budget: { firstTokenMs: NORMAL_CHAT_SILENCE_MS },
+      // An answer normally starts in 3-5 s; a held request waited 20-40 s (live, 2026-12-19 to 12-22). Past what this request
+      // ordinarily needs to start (more for a longer one), an identical second request is sent and the first to write is shown.
+      hedgeAfterMs: answerHedgeAfterMs(estimateMessageTokens([{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: typeof askedContent === 'string' ? askedContent : JSON.stringify(askedContent) }])),
+      // A plain question's quota was read moments ago, for this same request. Files, repositories and research are
+      // checked again here, after what they prepared.
+      quotaCheck: !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch
+        && Date.now() - startedAt < 3_000 ? checkQuotaBeforePreparation() : undefined,
       temperature: 0.5,
+      onProviderDelta: liveProjection ? delta => { const visible = liveProjection.append(delta); if (visible) (draftReport ??= partialReporter())?.(visible); } : undefined,
       // The provider adapter publishes only after canonical usage settlement.
       onDelta: native || publicWebRetrieved ? undefined
         : projection ? delta => { const visible = projection.append(delta); if (visible) opts.onDelta?.(visible); } : opts.onDelta,
@@ -1396,7 +1526,9 @@ export async function runChatPipeline(opts: {
   timing.written = Date.now() - startedAt;
   const logTiming = () => console.info('[answer-timing]', JSON.stringify({ ...timing, searchedWeb: publicWebRetrieved === true, files: prepared.documents.length }));
   logTiming();
-  const usage = await getUsage(opts.userId);
+  // Read while the pictures and links are added, not before them.
+  const usageRead = getUsage(opts.userId);
+  usageRead.catch(() => undefined);
   if (!result || (publicWebRetrieved && (!result.text.trim()
     || /^(?:web\s+)?(?:search|research|retrieval)\s+(?:is\s+)?(?:complete[d]?|finished|done)[.!]?$/iu.test(result.text.trim())))) {
     // Retain real evidence if synthesis fails or returns only a tool status.
@@ -1407,7 +1539,7 @@ export async function runChatPipeline(opts: {
       response,
       completion: { status: 'partial', reason: 'unconfirmed_stop' },
       intent: route.kind,
-      usage: usageToTokenUsage(usage),
+      usage: usageToTokenUsage(await usageRead),
       webSources: sources,
       publicWebRetrieved: true,
       modelId: result?.modelId ?? route.builder,
@@ -1431,7 +1563,7 @@ export async function runChatPipeline(opts: {
       const plain = await callBuilderStream(route.builder,
         [{ role: 'system', content: currentPublicProductTruth(truthAuthorities) + '\n\n' + chatPresentationSystem(opts.prompt) + downloadInstruction },
           ...historyMsgs, { role: 'user', content: userContent }],
-        { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: 'high', tenantContext: opts.tenantContext,
+        { userId: opts.userId, maxTokens: nativeAnswerBudget, reasoningMode: buildEffort({ prompt: opts.prompt }), tenantContext: opts.tenantContext,
           databaseProjectId: opts.modelScope?.projectId, modelRunAttempt: opts.modelScope?.runAttempt, modelRepository: opts.modelScope?.repository,
           modelConnectedAccountId: opts.modelScope?.connectedAccountId, modelMaximumCostMicroUsd: opts.modelScope?.maximumCostMicroUsd,
           modelRevalidateBeforeDispatch: opts.modelScope?.revalidateBeforeDispatch, temperature: 0.5 },
@@ -1442,7 +1574,12 @@ export async function runChatPipeline(opts: {
     const researchPresentation = publicWebRetrieved
       ? presentPublicResearchAnswer(answer.response, answer.completion, sources, opts.prompt) : undefined;
     const { completion } = researchPresentation ?? answer;
-    const shown = await withItems((researchPresentation ?? answer).response);
+    const checked = (researchPresentation ?? answer).response;
+    // A structured answer is written as JSON, which cannot be shown while it arrives, and the photos, links, prices and videos added
+    // below can take longer than the writing (11.6 s after the text in a live itinerary). Once the text is read and checked it is
+    // put on screen, and the finished reply replaces it. Display only.
+    if (checked !== UNREADABLE_NATIVE_ANSWER) showDraft(checked);
+    const shown = await withItems(checked);
     const response = resolvePictureBlocks(shown.answer, shown.pictures);
     logTiming();
     opts.onDelta?.(response);
@@ -1454,7 +1591,7 @@ export async function runChatPipeline(opts: {
       ...answer,
       response, completion: delivery.completion,
       responseSource: delivery.downloadFormat ? { ...responseSource, downloadFormat: delivery.downloadFormat } : responseSource,
-      intent: route.kind, usage: usageToTokenUsage(usage), webSources: research?.sources,
+      intent: route.kind, usage: usageToTokenUsage(await usageRead), webSources: research?.sources,
       ...(publicWebRetrieved ? { publicWebRetrieved } : {}),
       // The only addresses the reader's page may use: offered photos and the links the server chose.
       ...(shown.pictures.length || itemLinks.length ? { pictureUrls: [...shown.pictures.map(picture => picture.url), ...itemLinks].filter(url => response.includes(url)) } : {}),
@@ -1482,7 +1619,7 @@ export async function runChatPipeline(opts: {
     ...(document && !researchPresentation?.requiresReadableFallback
       ? { responseSource: { format: 'xroga-response-json-v1' as const, text: document.original, contract: answerContract } } : {}),
     intent: route.kind,
-    usage: usageToTokenUsage(usage),
+    usage: usageToTokenUsage(await usageRead),
     webSources: research?.sources,
     ...(publicWebRetrieved ? { publicWebRetrieved } : {}),
     modelId: result.modelId,
@@ -1513,8 +1650,6 @@ export async function runBuildPipeline(opts: {
 }): Promise<BuildPipelineResult> {
   const tenantContext=requireTenantContext(opts.tenantContext);
   requireResourceOwner(tenantContext,opts.userId);
-  if(requestedSonnetReason(opts.prompt))throw new RuntimeFailure('CAPABILITY_UNSUPPORTED',
-    'Sonnet requires the separate capped engineering-response approval in Workspace conversation. It cannot silently replace a model inside a repository build. No build or model request was started.');
   opts={...opts,userId:tenantContext.userId};
   const runId = opts.runId ?? randomUUID();
   const trace = new RunTrace(runId, opts.userId);
@@ -1618,7 +1753,7 @@ if(opts.deliveryClaim){
   const history = mergeHistories([], opts.history ?? []);
 
   // Attachments without a build intent → vision/doc analyze (not a site rebuild)
-  const preparedEarly = await prepareAttachments(opts.attachments);
+  const preparedEarly = await prepareAttachments(opts.attachments, { question: opts.prompt });
   const attachmentOnlyAnalyze =
     (preparedEarly.hasImages || preparedEarly.hasDocuments) &&
     !isBuildPrompt(opts.prompt) &&
@@ -1894,9 +2029,16 @@ if(opts.deliveryClaim){
   /** Tracks whether research ran / skipped so todos never green-check empty research. */
   let researchState: ResearchTodoState = 'omit';
   let modelSwitches = 0;
+  /** Filled from the architect's real file plan, so the plan shows this build's files instead of generic steps. */
+  let planLabels: Partial<Record<string, string>> = {};
   const todos = (
     step: Parameters<typeof todosForBuild>[0],
-  ) => todosForBuild(step, researchState);
+  ) => todosForBuild(step, researchState, planLabels);
+  const labelFromPlan = (files: readonly string[]) => {
+    if (!files.length) return;
+    const shown = files.slice(0, 4).join(', ') + (files.length > 4 ? ` and ${files.length - 4} more` : '');
+    planLabels = { architect: `Design ${files.length} ${files.length === 1 ? 'file' : 'files'}`, build: `Write ${shown}` };
+  };
   const emitModelSwitch = (_from: ModelId, _to: ModelId) => {
     modelSwitches += 1;
     emit({
@@ -2087,8 +2229,8 @@ const universalRequestPrompt =
     },
     goalInterpreter: async ({ message, history, projectContext, attachments, projectState, availableCapabilityIds, modelId }) => {
       if (meta?.semanticGoalContract) return meta.semanticGoalContract;
-      // Thinking shares this limit with the contract, so it holds both.
-      const maximumOutputTokens = 16_384;
+      // The contract may be long (many deliverables, evidence, dependencies): it gets the model's own output capacity.
+      const maximumOutputTokens = WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS;
       const messages: ChatMessage[] = [
         { role: 'system', content: `Translate the complete user request into one semantic GoalContract. Do not classify a product, framework, language, or file type. Select only capability IDs supplied below. Return strict JSON with exactly: version "1.0", goal, desiredOutcome, semanticIntent (ANSWER|INVESTIGATE|PROPOSE|MODIFY|EXTERNAL_ACTION|MIXED), constraints[], acceptance[], historyContext[], projectContext, deliverables[] (id, mediaType, description, required, acceptance[]), requiredCapabilities[], requiredAuthorities[], previewRequirement (NONE|PREFERRED|REQUIRED), publicationRequirement (NONE|REQUESTED), deploymentRequirement (NONE|REQUESTED), risks[], confidence 0..1, blockers[], contextComplexity (low|medium|high|unknown). Available capability IDs: ${availableCapabilityIds.join(', ')}` },
         { role: 'user', content: JSON.stringify({ message, history, projectContext, attachments, projectState }) },
@@ -3044,7 +3186,7 @@ publicationReason:
             ),
           },
         ],
-        { userId: opts.userId, tenantContext, databaseProjectId:admittedDatabaseProjectId, modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository, maxTokens: NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, reasoningMode: 'high', temperature: 0.3, signal: opts.signal, onModelFallback: emitModelSwitch },
+        { userId: opts.userId, tenantContext, databaseProjectId:admittedDatabaseProjectId, modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository, maxTokens: NATIVE_WORKSPACE_REASONING_RESERVE_TOKENS, reasoningMode: buildEffort({ prompt: userFacingPrompt }), temperature: 0.3, signal: opts.signal, onModelFallback: emitModelSwitch },
       );
       usage = await getUsage(opts.userId);
       designReference = `\n\nDESIGN / SCREENSHOT REFERENCE:\n${vision.text.slice(0, 6000)}`;
@@ -3192,6 +3334,7 @@ publicationReason:
         files: plan.files.map((f) => f.path),
         notes: plan.notes,
       };
+      labelFromPlan(architectPlanSummary.files);
       emit({
         agent: 'architect',
         status: 'planned',
@@ -3202,8 +3345,8 @@ publicationReason:
       });
     } else {
       await assertCanUseModel(opts.userId, 'deepseek_v4_1_flash_1017');
-      // Cap Architect wait so a hung OpenRouter call cannot freeze the UI for 5+ minutes
-      const ARCHITECT_MS = 45_000;
+      // No fixed cap: the architect call ends when the model answers, when the person cancels, or when the provider
+      // call itself fails. Cancelling still stops it at once.
       const plan = await Promise.race([
         runArchitectPlan({
           userId: opts.userId,
@@ -3213,15 +3356,10 @@ publicationReason:
           isUpdate,
         }),
         new Promise<never>((_, reject) => {
-          const t = setTimeout(() => {
-            reject(new Error(`Architect timed out after ${ARCHITECT_MS / 1000}s`));
-          }, ARCHITECT_MS);
+          if (opts.signal?.aborted) reject(Object.assign(new Error('Build cancelled'), { code: 'BUILD_CANCELLED' }));
           opts.signal?.addEventListener(
             'abort',
-            () => {
-              clearTimeout(t);
-              reject(Object.assign(new Error('Build cancelled'), { code: 'BUILD_CANCELLED' }));
-            },
+            () => reject(Object.assign(new Error('Build cancelled'), { code: 'BUILD_CANCELLED' })),
             { once: true },
           );
         }),
@@ -3233,6 +3371,7 @@ publicationReason:
         files: plan.files.map((f) => f.path),
         notes: plan.notes,
       };
+      labelFromPlan(architectPlanSummary.files);
       emit({
         agent: 'architect',
         status: 'planned',
@@ -3352,7 +3491,7 @@ publicationReason:
         userId: opts.userId,
         // Private reasoning and the code share this limit, so the builder gets the model's whole room.
         maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-        reasoningMode: buildEffort({ complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate }),
+        reasoningMode: buildEffort({ prompt: userFacingPrompt, complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate }),
         tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
         temperature: isUpdate ? 0.3 : 0.45,
         onDelta: opts.onDelta,
@@ -3503,7 +3642,7 @@ publicationReason:
           {
             userId: opts.userId,
             maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-            reasoningMode: 'high',
+            reasoningMode: buildEffort({ prompt: userFacingPrompt, isUpdate }),
             tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
             temperature: 0.2,
             onDelta: opts.onDelta,
@@ -3753,7 +3892,8 @@ publicationReason:
   });
   throwIfAborted();
   const siteForQa = filesToSite(nextFiles);
-  const reviewEffort = buildEffort({ complexity: meta?.semanticGoalContract?.contextComplexity, isUpdate });
+  // The reviewer returns a short verdict and shares its limit with its thinking, so it stays at none whatever the build's level.
+  const reviewEffort = 'none' as const;
   await assertCanUseModel(opts.userId, reviewerModel);
   emit({
     agent: 'reviewer',
@@ -3772,6 +3912,9 @@ publicationReason:
     memoryRepo,
     meta?.githubTargetBranch,
   )?.commitSha;
+  // Weak places and unsafe packages this build brings in, looked for while the reviewer reads.
+  const inspect = () => inspectBuild(nextFiles, isUpdate ? previousFiles : []);
+  const inspecting = inspect();
   let qa = await reviewBuildOutput({
     dispatchScope:{...modelScope,connectedAccountId:'platform'},
     prompt: userFacingPrompt,
@@ -3796,6 +3939,10 @@ publicationReason:
       fixHints: [...staticPre.fixHints, ...qa.fixHints],
     };
   }
+  // They go to the same one repair pass as the reviewer's own remarks and never block a ship. A reviewer that could not be
+  // reached stays recognisable as that: its result is left as it is, and the findings are told at the end.
+  let inspected = await inspecting;
+  if (inspected.problems.length && !qaWasUnavailable(qa)) qa = { ...qa, issues: [...qa.issues, ...inspected.problems], fixHints: [...qa.fixHints, ...inspected.problems] };
   if (qa.inputTokens || qa.outputTokens) {
     usage = await getUsage(opts.userId);
   }
@@ -3897,7 +4044,7 @@ publicationReason:
   let repairLoops = 0;
   // A passing review that still names problems is fixed too, not only listed for the reader.
   const polishing = qa.ok && qa.issues.length > 0 && !qaOutage;
-  const beforeFix = { files: nextFiles, qa, compile };
+  const beforeFix = { files: nextFiles, qa, compile, inspected };
   if (
     (polishing || (!qa.ok && qa.fixHints.length > 0 && (qaHadFailuresBeforeCompile || compileNeedsCodeRepair))) &&
     !patchAborted &&
@@ -3955,8 +4102,9 @@ publicationReason:
         {
           userId: opts.userId,
           maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS,
-          // A failed check is repaired on high effort; polishing a build that passed stays quick.
-          reasoningMode: polishing ? 'none' : 'high',
+          // Shared two-failure ladder: the first build and each earlier repair that left a failed check count as failed attempts.
+          // Polishing a build that passed stays quick.
+          reasoningMode: polishing ? 'none' : effortForRequest(userFacingPrompt, repairLoops),
           tenantContext,databaseProjectId:admittedDatabaseProjectId,modelRunAttempt:admittedModelAttempt,modelRepository:modelScope.repository,
           temperature: 0.25,
           onDelta: opts.onDelta,
@@ -4028,6 +4176,7 @@ publicationReason:
       if (qa.inputTokens || qa.outputTokens) {
         usage = await getUsage(opts.userId);
       }
+      inspected = await inspect();
       // Re-compile after fix pass
       executionState.currentWorkingSnapshot=nextFiles.map(file=>({...file}));
       await executionStore.save(executionState);
@@ -4042,10 +4191,10 @@ publicationReason:
       recordModelValidation(fixResult.modelId, qa.ok && (compile.ok || compile.skipped));
     } catch (err) {
       console.warn('[pipeline] QA fix pass failed:', normalizeProviderError(err).safeMessage);
-      if (polishing) ({ files: nextFiles, qa, compile } = beforeFix);
+      if (polishing) ({ files: nextFiles, qa, compile, inspected } = beforeFix);
     }
     // A build that already passed is never made worse: an improvement is kept only if it passes as well.
-    if (polishing && !(qa.ok && (compile.ok || compile.skipped))) ({ files: nextFiles, qa, compile } = beforeFix);
+    if (polishing && !(qa.ok && (compile.ok || compile.skipped))) ({ files: nextFiles, qa, compile, inspected } = beforeFix);
   } else if (!qa.ok && !opts.signal?.aborted && !compileNeedsCodeRepair) {
     emit({
       agent: 'compiler',
@@ -4131,8 +4280,11 @@ publicationReason:
       })
     : nextFiles;
 
+  // What is still open after the repair is told, not hidden.
+  const stillOpen = [...inspected.problems, ...inspected.notes].slice(0, 4).map((one) => `Security: ${one}`);
   const changesSummary = isUpdate
     ? [
+        ...stillOpen,
         ...(prior.fromMemory ? ['Used project memory (no full repo re-read)'] : []),
         ...(usedPatches ? ['Applied surgical SEARCH/REPLACE patches'] : []),
         ...(deletedPaths.length ? [`Deleted ${deletedPaths.join(', ')}`] : []),
@@ -4145,6 +4297,7 @@ publicationReason:
       ]
     : [
         `Built ${projectName}`,
+        ...stillOpen,
         `${nextFiles.length} project files`,
         ...(detectScaffoldKind(userFacingPrompt) !== 'static'
           ? [`Scaffold: ${detectScaffoldKind(userFacingPrompt)}`]

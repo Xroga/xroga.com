@@ -17,6 +17,8 @@
  * that changes the outcome.
  */
 
+import { parseExactJson } from '../../services/integrations/exactJson.js';
+
 export type StructuredFailureReason =
   | 'unparseable'
   | 'schema_mismatch'
@@ -80,7 +82,7 @@ export function extractJson(text: string): unknown | undefined {
 
   for (const candidate of candidates) {
     try {
-      return JSON.parse(candidate);
+      return parseExactJson(candidate);
     } catch {
       continue;
     }

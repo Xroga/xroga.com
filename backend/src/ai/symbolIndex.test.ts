@@ -34,3 +34,20 @@ test('the notes put definitions first and ignore sentences', () => {
   assert.doesNotMatch(notes, /how does/);
   assert.deepEqual(rankedBySymbol(repo, 'price')[0], 'src/price.ts');
 });
+
+test('the files the rest of the project relies on rank first, however deep they sit', async () => {
+  const { rankedByUse } = await import('./symbolIndex.js');
+  const repo = [
+    { path: 'README.md', content: 'hello' },
+    { path: 'src/deep/core/money.ts', content: 'export function formatPrice(n: number) { return n.toFixed(2); }' },
+    { path: 'src/cart.ts', content: "import { formatPrice } from './deep/core/money';\nexport function cartTotal() { return formatPrice(1); }" },
+    { path: 'src/checkout.ts', content: "import { formatPrice } from './deep/core/money';\nimport { cartTotal } from './cart';\nformatPrice(cartTotal());" },
+    { path: 'src/page.ts', content: "import { cartTotal } from './cart';\nimport { formatPrice } from './deep/core/money';\nformatPrice(cartTotal());" },
+    { path: 'src/unused.ts', content: 'export function lonely() { return 1; }' },
+  ];
+  const rank = rankedByUse(repo);
+  const order = [...rank].sort((a, b) => b[1] - a[1]).map(([path]) => path);
+  assert.equal(order[0], 'src/deep/core/money.ts');
+  assert.equal(order[1], 'src/cart.ts');
+  assert.equal(rank.get('src/unused.ts'), 0);
+});

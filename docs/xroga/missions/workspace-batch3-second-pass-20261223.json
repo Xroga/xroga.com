@@ -1,0 +1,199 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-BATCH3-SECOND-PASS-20261223",
+  "baseSha": "67020abf3a662ebf45b5c32cb92ef9251c3a2251",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Batch 3 second pass, repositories 41 to 60: chat scheduling served, tasks for new items, files to and from connected apps, reads that follow on and correct themselves, app guides, open public services, answers as buttons, pasted MCP setup, and Builder look-ups for the person’s own database, package upgrades, compared repositories, covering tests and unused files.",
+  "changedFiles": [
+    "backend/src/ai/browserBuilderStep.ts",
+    "backend/src/ai/builderSkills.ts",
+    "backend/src/ai/codeMap.test.ts",
+    "backend/src/ai/codeMap.ts",
+    "backend/src/ai/databaseLook.test.ts",
+    "backend/src/ai/databaseLook.ts",
+    "backend/src/ai/nativeOpenUiPrompt.ts",
+    "backend/src/ai/openData.test.ts",
+    "backend/src/ai/openData.ts",
+    "backend/src/ai/openSource.test.ts",
+    "backend/src/ai/openSource.ts",
+    "backend/src/ai/packageDocs.test.ts",
+    "backend/src/ai/packageDocs.ts",
+    "backend/src/ai/pageText.ts",
+    "backend/src/ai/parallelApproval.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/index.ts",
+    "backend/src/routes/appFiles.ts",
+    "backend/src/routes/browserBuilder.ts",
+    "backend/src/routes/integrations.ts",
+    "backend/src/routes/phase1.ts",
+    "backend/src/routes/scheduledTasks.test.ts",
+    "backend/src/routes/scheduledTasks.ts",
+    "backend/src/services/integrations/appFiles.test.ts",
+    "backend/src/services/integrations/appFiles.ts",
+    "backend/src/services/integrations/appPlaybooks.ts",
+    "backend/src/services/integrations/businessAccounting.failure.test.ts",
+    "backend/src/services/integrations/businessAction.ts",
+    "backend/src/services/integrations/businessRead.ts",
+    "backend/src/services/integrations/businessReadSteps.test.ts",
+    "backend/src/services/integrations/composioClient.ts",
+    "backend/src/services/integrations/newItems.test.ts",
+    "backend/src/services/integrations/newItems.ts",
+    "backend/src/services/integrations/scheduledActions.ts",
+    "backend/src/services/integrations/scheduledNew.test.ts",
+    "backend/src/services/integrations/scheduledPrompts.ts",
+    "backend/src/services/integrations/supabaseProvision.ts",
+    "docs/xroga/donor-study/WORKSPACE-BATCH3-SECOND-PASS-20261223.md",
+    "docs/xroga/donor-study/WORKSPACE-REPO-TRACKER.md",
+    "docs/xroga/missions/workspace-batch3-second-pass-20261223.json",
+    "frontend/src/components/integrations/CustomMcpManager.tsx",
+    "frontend/src/components/integrations/PluginDetail.tsx",
+    "frontend/src/components/integrations/PluginMarketplace.tsx",
+    "frontend/src/components/native-openui/upstream/components/answer-blocks.tsx",
+    "frontend/src/components/native-openui/upstream/components/answer-choices.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/answerBlocks.ts",
+    "frontend/src/lib/answerChoices.test.ts",
+    "frontend/src/lib/mcpSetup.test.ts",
+    "frontend/src/lib/mcpSetup.ts",
+    "frontend/src/lib/xrogaConnect.ts",
+    "frontend/src/styles/answerExperience.css"
+  ],
+  "decisions": {
+    "keep": [
+      "Review and approval before a custom MCP server is registered",
+      "Approval rules for connected-app actions",
+      "Refusal of any model request that holds a credential"
+    ],
+    "extend": [
+      "Connected-app reads and actions (businessRead.ts, businessAction.ts)",
+      "Scheduled tasks on the existing minute tick",
+      "Builder look-ups and rules",
+      "Drawn answer blocks"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same first decision, minute tick, approval path and look-up route; no scheduler, agent loop or control plane added.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No database change.",
+    "rollback": "Revert the commits."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": true,
+      "description": "New signed-in routes for scheduled tasks and app files; each works only for the owner taken from the server identity."
+    },
+    "approval": {
+      "changed": true,
+      "description": "Same approval. An attached file is bound to it by fingerprint. A read an app refuses is chosen again; writes are never repeated."
+    },
+    "credentials": {
+      "changed": true,
+      "description": "Pasted MCP setup text is read in the browser and any key in it is dropped. No stored credential changes."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Read-only requests to a fixed list of open public services with only the words searched for; read-only Supabase addresses of the one connected project (types, advice, functions, three fixed log queries)."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A read that only leads to the answer takes further model calls, each reserved and settled. A task waiting for new items makes no model call when nothing is new."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/routes/scheduledTasks.test.ts",
+      "scope": "The address the website calls is served.",
+      "negative": true,
+      "reference": "backend/src/routes/scheduledTasks.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/scheduledNew.test.ts",
+      "scope": "Tasks for new items.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/scheduledNew.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/appFiles.test.ts",
+      "scope": "Files to and from apps, bound to the approval.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/appFiles.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/businessReadSteps.test.ts",
+      "scope": "Follow-on, paged and corrected reads.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/businessReadSteps.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/ai/databaseLook.test.ts",
+      "scope": "The database look-up says what could not be read.",
+      "negative": true,
+      "reference": "backend/src/ai/databaseLook.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/ai/codeMap.test.ts",
+      "scope": "Covering tests and unused files.",
+      "negative": true,
+      "reference": "backend/src/ai/codeMap.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/lib/mcpSetup.test.ts",
+      "scope": "Setup text, keys dropped.",
+      "negative": true,
+      "reference": "frontend/src/lib/mcpSetup.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/lib/answerChoices.test.ts",
+      "scope": "Answers as buttons.",
+      "negative": true,
+      "reference": "frontend/src/lib/answerChoices.test.ts"
+    }
+  ],
+  "rollout": "One API release and one web release. Owner approval is required before either.",
+  "rollback": "API revision xroga-api-build-67020abf with its fence, and web deployment xrogaai-pvhii7rdq.",
+  "knownGaps": [
+    "Not every file of every repository was read; the record states what was not.",
+    "No run with the real model or a signed-in account.",
+    "Running model-written scripts needs an RFC and was not built.",
+    "Supabase advice and logs may need more rights than the present sign-in has; then it is said they could not be read.",
+    "Push of new items from Composio needs a signing key from the owner; polling is used.",
+    "Released at a9789c1ee on 2026-12-23 with the owner’s approval; signed-in runs are still open, so the release state here stays blocked."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/WORKSPACE-BATCH3-SECOND-PASS-20261223.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner approval of the release",
+      "Signed-in runs, held until all batches are finished"
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

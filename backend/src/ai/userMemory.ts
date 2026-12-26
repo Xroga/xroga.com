@@ -6,8 +6,7 @@ import { z } from 'zod';
  */
 export const MEMORY_SCOPES = ['all', 'chat', 'builder', 'computer', 'extension'] as const;
 export type MemoryScope = (typeof MEMORY_SCOPES)[number];
-export const MAX_ACTIVE_ITEMS = 200;
-const BLOCK_LIMIT = 1_500;
+
 
 export const memoryItemSchema = z.object({
   text: z.string().trim().min(1).max(500),
@@ -36,6 +35,15 @@ export function refuseSecret(text: string): string | undefined {
   return undefined;
 }
 
+/** One spelling for what reads the same: quotes, dashes, spacing, a last full stop and capitals make no other note. */
+const spelling = (text: string) => text.normalize('NFKC').replace(/[‘’‚‛]/g, "'").replace(/[“”„«»]/g, '"').replace(/[‐‑–—−]/g, '-').replace(/\s+/g, ' ').trim().replace(/[.。]$/, '').toLowerCase();
+
+/** The note that already says this, if there is one. */
+export const sameNote = <T extends Pick<MemoryItem, 'text'>>(items: readonly T[], text: string): T | undefined => {
+  const said = spelling(text);
+  return items.find((item) => spelling(item.text) === said);
+};
+
 const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
 
 /**
@@ -44,17 +52,12 @@ const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3
  */
 export function selectNotes(items: readonly MemoryItem[], mode: Exclude<MemoryScope, 'all'>, request: string): MemoryItem[] {
   const asked = words(request);
-  const rank = (item: MemoryItem) => item.importance * 100 + [...words(item.text)].filter((word) => asked.has(word)).length * 10;
+  const rank = (item: MemoryItem) => item.importance * 100 + [...words(item.text)].filter((word) => asked.has(word)).length * 100;
   // Notes apply everywhere: chat, builder, computer and extension. The person is not asked where a note applies.
   const fits = items;
   const ordered = [...fits].sort((a, b) => rank(b) - rank(a) || Date.parse(b.updated_at) - Date.parse(a.updated_at));
-  const chosen: MemoryItem[] = [];
-  let size = 0;
-  for (const item of ordered) {
-    if (size + item.text.length + 4 > BLOCK_LIMIT) break;
-    chosen.push(item);
-    size += item.text.length + 4;
-  }
+  // No count or size budget: every note the person saved is carried, the ones that matter to this request first.
+  const chosen = ordered;
   return chosen;
 }
 

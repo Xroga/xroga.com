@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { createServer as tcp, type AddressInfo } from 'node:net';
 import test from 'node:test';
@@ -17,8 +19,10 @@ test('the real Windows helper switches to a newer version inside the same connec
   const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
   const port = await freePort();
   const key = 'a'.repeat(64);
+  const scriptFile = join(tmpdir(), `xroga-update-test-${process.pid}.ps1`);
+  writeFileSync(scriptFile, served, 'utf8');
   let printed = '';
-  const helper = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `irm ${origin}/connect/windows.ps1 | iex`],
+  const helper = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', scriptFile],
     { windowsHide: true, env: { ...process.env, XROGA_KEY: key, XROGA_PORT: String(port), XROGA_ORIGIN: origin, XROGA_REMEMBER: '' } });
   helper.stdout.on('data', chunk => { printed += chunk; });
   helper.stderr.on('data', chunk => { printed += chunk; });

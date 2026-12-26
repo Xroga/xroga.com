@@ -22,3 +22,7 @@ test('secrets, opt-outs, a planner with no public subject and unasked prompts ar
   assert.equal(workspacePublicSearchQuery('@Web search summarise my crm records'), undefined);
   assert.equal(workspacePublicSearchQuery(long + ' Here is the customer account number 123-45-6789.'), undefined);
 });
+
+test('a pressed web search button searches for a single word too', () => {
+  assert.deepEqual(workspacePublicSearchQuery('@Web search narwhals'), { query: 'narwhals', officialDomains: [] });
+});

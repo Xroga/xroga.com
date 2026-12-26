@@ -5,6 +5,7 @@ import {withTenantModelReservation,type TenantModelScope,type BoundModelDispatch
 import {requireTenantContext,requireResourceOwner} from '../../security/tenantContext.js';
 import {persistUsageAccounting} from '../usageAccounting.js';
 import {retryProviderRefusal} from '../providerRefusalRetry.js';
+import {runReasoningStore,flattenUnreasonedToolRounds} from './runReasoningStore.js';
 import {PostCompletionAccountingError} from '../postCompletionAccounting.js';
 
 import {
@@ -12,6 +13,7 @@ import {
   resolveEndpoint,
   snapshotModelEgressPayload,
   createModelProviderClient,
+  PUTS_IN_ORDER,
   modelTransportReceipt,
 } from '../openaiCompat.js';
 
@@ -417,6 +419,11 @@ function textContent(
     .join('\n');
 }
 
+/*
+ * DeepSeek thinking mode with tools needs the assistant's own `reasoning_content` sent back with its tool calls.
+ * It is kept per run (see runReasoningStore.ts), not per process.
+ */
+
 function assistantToolCalls(
   message: AgentMessage,
 ): OpenAI.Chat.ChatCompletionMessageToolCall[] {
@@ -486,6 +493,7 @@ function toolResultMessages(
 
 function toOpenAiMessages(
   request: AgentModelRequest,
+  reasoningScope: string,
 ): OpenAI.Chat.ChatCompletionMessageParam[] {
   const messages:
     OpenAI.Chat.ChatCompletionMessageParam[] =
@@ -546,9 +554,10 @@ function toOpenAiMessages(
           ? {
               tool_calls:
                 toolCalls,
+              ...(runReasoningStore.find(reasoningScope, toolCalls) ? { reasoning_content: runReasoningStore.find(reasoningScope, toolCalls) } : {}),
             }
           : {}),
-      });
+      } as OpenAI.Chat.ChatCompletionMessageParam);
 
       continue;
     }
@@ -732,6 +741,10 @@ async function runSingleModelTurn(
     maximumOutputTokens: number;
     request: AgentModelRequest;
     signal?: AbortSignal;
+    /** Run id (or, with no run id, this model instance) that owns kept reasoning. */
+    reasoningScope: string;
+    /** Retry of a round the provider refused for missing reasoning: lost rounds are sent as plain text. */
+    withoutLostReasoning?: boolean;
   },
 ): Promise<BufferedAgentTurn> {
   assertModelAvailable(
@@ -799,17 +812,18 @@ async function runSingleModelTurn(
                   : {}),
               },
 
-              input.signal
-                ? {
-                    signal:
-                      input.signal,
-                  }
-                : undefined,
+              {
+                headers: { [PUTS_IN_ORDER]: '1' },
+                ...(input.signal ? { signal: input.signal } : {}),
+              },
             );
 
           const events:
             AgentModelEvent[] =
             [];
+
+          // Words after "finished" are the beginning of a short reply (orderedReply): they go in front.
+          let finished = false, lateWords = 0;
 
           let providerRequestId:
             string |
@@ -836,6 +850,8 @@ async function runSingleModelTurn(
           const toolCallIds =
             new Set<string>();
 
+          let reasoningText = '';
+
           const mapToolCallDelta =
             createToolCallDeltaMapper();
 
@@ -860,7 +876,7 @@ async function runSingleModelTurn(
                 'string' &&
               delta.content
             ) {
-              events.push({
+              events.splice(finished ? lateWords++ : events.length, 0, {
                 type:
                   'text-delta',
 
@@ -868,6 +884,9 @@ async function runSingleModelTurn(
                   delta.content,
               } as AgentModelEvent);
             }
+
+            const thought = (delta as { reasoning_content?: unknown } | undefined)?.reasoning_content;
+            if (typeof thought === 'string') reasoningText += thought;
 
             const toolCalls =
               delta?.tool_calls ??
@@ -899,6 +918,7 @@ async function runSingleModelTurn(
               choice
                 ?.finish_reason
             ) {
+              finished = true;
               finalReason =
                 choice.finish_reason;
             }
@@ -953,6 +973,8 @@ async function runSingleModelTurn(
                 : {}),
             },
           } as AgentModelEvent);
+
+          runReasoningStore.keep(input.reasoningScope, toolCallIds, reasoningText);
 
           events.push({
             type:
@@ -1016,8 +1038,23 @@ async function runSingleModelTurn(
         }
       };
   return withTenantModelReservation({scope:input.dispatchScope,modelId:input.modelId,
-        payload:{messages:toOpenAiMessages(input.request),tools:toOpenAiTools(input.request.tools)},
+        payload:{messages:(input.withoutLostReasoning?flattenUnreasonedToolRounds:(m:ReturnType<typeof toOpenAiMessages>)=>m)(toOpenAiMessages(input.request,input.reasoningScope)),tools:toOpenAiTools(input.request.tools)},
         estimatedInputTokens,maximumOutputTokens:input.maximumOutputTokens,purpose:'daily_work',execute});
+}
+
+/**
+ * A provider that refuses a request because reasoning it expected is missing (a resumed run whose kept reasoning was
+ * lost) gets exactly one more try with the lost rounds sent as plain text. A second refusal is the caller's error.
+ */
+async function runWithReasoningFallback<T>(attempt: (withoutLostReasoning: boolean) => Promise<T>): Promise<T> {
+  try {
+    return await attempt(false);
+  } catch (error) {
+    const status = (error as { status?: number })?.status;
+    const message = error instanceof Error ? error.message : '';
+    if ((status === 400 || status === undefined) && /reasoning_content/i.test(message)) return attempt(true);
+    throw error;
+  }
 }
 
 async function runBufferedTurn(
@@ -1026,6 +1063,8 @@ async function runBufferedTurn(
     dispatchScope:TenantModelScope;
 
     runId?: string;
+
+    reasoningScope: string;
 
     modelId: ModelId;
 
@@ -1082,7 +1121,9 @@ async function runBufferedTurn(
           modelId,
           signal,
         ) =>
-          retryProviderRefusal(() => runSingleModelTurn({
+          retryProviderRefusal(() => runWithReasoningFallback((withoutLostReasoning) => runSingleModelTurn({
+            reasoningScope:input.reasoningScope,
+            withoutLostReasoning,
             dispatchScope:input.dispatchScope,
             userId:
               input.userId,
@@ -1096,7 +1137,7 @@ async function runBufferedTurn(
               input.request,
 
             signal,
-          }), { signal }),
+          })), { signal }),
     });
 
   const telemetry =
@@ -1179,6 +1220,9 @@ export function createXrogaAgentModel(
         input.modelId,
     );
 
+  // Run id when the caller has one; otherwise this instance, so unrelated runs can never share an entry.
+  const reasoningScope = input.runId ? `run:${input.runId}` : `model:${randomUUID()}`;
+
   const model:
     SoftwareAgentPrebuiltModel = {
       async *stream(
@@ -1195,6 +1239,8 @@ export function createXrogaAgentModel(
 
             runId:
               input.runId,
+
+            reasoningScope,
 
             modelId:
               input.modelId,

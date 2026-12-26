@@ -6,6 +6,7 @@ import { FolderGit2, History, Play } from 'lucide-react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { getSelectedRepoContext, saveSelectedRepoContext, PROJECT_CONTEXT_CHANGED_EVENT } from '@/lib/repoContext';
 import { loadTerminalHistory, type TerminalHistoryEntry } from '@/lib/terminalHistory';
+import { onSavedElsewhere } from '@/lib/storageSafe';
 import { loadTerminalHistoryEntry } from '@/lib/terminalSessionStorage';
 import { GITHUB_PROJECT_SAVED_EVENT, GITHUB_REPO_CONTEXT_EVENT, notifyGithubRepoContext } from '@/lib/githubProjectEvents';
 import { formatSafeDistance } from '@/lib/safeDates';
@@ -32,13 +33,13 @@ export function WorkspaceResumeList({ className }: { className?: string }) {
     window.addEventListener(GITHUB_REPO_CONTEXT_EVENT, refresh);
     window.addEventListener(PROJECT_CONTEXT_CHANGED_EVENT, refresh);
     window.addEventListener(GITHUB_PROJECT_SAVED_EVENT, refresh);
-    window.addEventListener('storage', refresh);
+    const offSaved = onSavedElsewhere(['xroga_terminal_history', 'xroga-repo-context'], refresh);
     window.addEventListener('xroga-resume-workspace', refresh);
     return () => {
       window.removeEventListener(GITHUB_REPO_CONTEXT_EVENT, refresh);
       window.removeEventListener(PROJECT_CONTEXT_CHANGED_EVENT, refresh);
       window.removeEventListener(GITHUB_PROJECT_SAVED_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
+      offSaved();
       window.removeEventListener('xroga-resume-workspace', refresh);
     };
   }, [refresh]);

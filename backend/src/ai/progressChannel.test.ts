@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { connectedAppLabel, partialReporter, trackProgress, withPartialSink, withProgressSink, type ProgressStepFrame, showDraft } from './progressChannel.js';
+import { connectedAppLabel, gatePartial, partialReporter, trackProgress, withPartialSink, withProgressSink, type ProgressStepFrame, showDraft } from './progressChannel.js';
 
 test('tracked work reports start and finish and returns its result unchanged', async () => {
   const frames: ProgressStepFrame[] = [];
@@ -89,4 +89,26 @@ test('a finished draft is shown at once to whoever is listening, and to nobody o
   showDraft('nobody is listening');
   withPartialSink((text, written) => shown.push([text, written]), () => { showDraft('The whole answer.'); showDraft('   '); });
   assert.deepEqual(shown, [['The whole answer.', true]]);
+});
+
+test('of two raced answers only the one allowed reaches the reader, and nothing changes without a listener', async () => {
+  const seen: string[] = [];
+  let shownLane = 0;
+  await withPartialSink(text => { seen.push(text); }, async () => {
+    await Promise.all([0, 1].map(lane => gatePartial(() => shownLane === lane, async () => {
+      await new Promise(resolve => setTimeout(resolve, lane ? 5 : 1));
+      partialReporter()?.(`lane ${lane}`);
+    })));
+  });
+  assert.deepEqual(seen, ['lane 0']);
+  assert.equal(gatePartial(() => false, () => 'ran'), 'ran');
+  assert.equal(partialReporter(), undefined);
+  shownLane = 1;
+});
+
+test('a streamed answer waits longer before a second request when it reads more', async () => {
+  const { answerHedgeAfterMs } = await import('./pipeline.js');
+  assert.equal(answerHedgeAfterMs(0), 6_000);
+  assert.equal(answerHedgeAfterMs(12_000), 8_000);
+  assert.equal(answerHedgeAfterMs(60_000), 12_000);
 });

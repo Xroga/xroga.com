@@ -1,0 +1,119 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-CHAT-REPLY-SURVIVES-LEAVING-20261219",
+  "baseSha": "1b5b51dcf6f1c59b996e5e0226de11562c17677d",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "high",
+  "scope": "A Normal Chat answer finishes and is stored on the owner's saved conversation even when the browser switches chat, opens a new chat or closes the tab. Only an explicit cancel request stops it. The saved message shows still working or the real failure reason, never a synthetic empty-turn text.",
+  "changedFiles": [
+    "backend/src/routes/chatReplyPersistence.test.ts",
+    "backend/src/routes/chatReplyPersistence.ts",
+    "backend/src/routes/phase1.ts",
+    "backend/src/routes/terminalSessions.ts",
+    "docs/xroga/missions/workspace-chat-reply-survives-leaving-20261219.json",
+    "frontend/src/components/terminal/SwarmMessageLog.tsx",
+    "frontend/src/context/TerminalChatContext.tsx",
+    "frontend/src/lib/api.ts",
+    "frontend/src/lib/chatRunControl.test.ts",
+    "frontend/src/lib/chatRunControl.ts",
+    "frontend/src/lib/sidebarOrganization.ts",
+    "frontend/src/lib/storageSafe.ts",
+    "supabase/migrations/20261219130000_terminal_session_patch_message.sql",
+    "supabase/migrations/20261219150000_sidebar_chat_reply_store.sql"
+  ],
+  "decisions": {
+    "keep": [
+      "The existing chat route, quota and budget reservation; the owner-bound terminal session write"
+    ],
+    "extend": [
+      "POST /api/phase1/chat with session and message ids; terminal session autosave merge"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same chat route and the same persistOwnedTerminal write path; no new scheduler or control plane.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": true,
+    "migrations": [
+      "supabase/migrations/20261219130000_terminal_session_patch_message.sql",
+      "supabase/migrations/20261219150000_sidebar_chat_reply_store.sql"
+    ],
+    "rollout": "Additive functions and triggers. 20261219130000 (terminal_sessions patch) is applied; 20261219150000 (xroga_sidebar_chats patch function and finished-reply triggers on both chat tables) is NOT applied and needs owner approval. The API falls back to read-modify-write while it is absent.",
+    "rollback": "drop trigger xroga_sidebar_chats_keep_finished on public.xroga_sidebar_chats; drop trigger terminal_sessions_keep_finished on public.terminal_sessions; drop function public.chat_keep_finished_replies(); drop function public.xroga_sidebar_chat_patch_message(uuid,text,text,jsonb,text,boolean); drop function public.terminal_session_patch_message(uuid,text,text,jsonb)."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": true,
+      "description": "Session and message ids from the body only select rows of the verified user; the owner is always the verified tenant context. Cancel is keyed by verified user plus message id."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval behaviour changes."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No credentials changes."
+    },
+    "egress": {
+      "changed": false,
+      "description": "Same two first-party routes; the early request carries no files, project or web access."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A run is no longer cancelled when the browser leaves, so an abandoned answer is completed and paid for. Reservation and settlement are unchanged; asking again for the same message cancels the earlier run."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/routes/chatReplyPersistence.test.ts",
+      "scope": "Reply stored after a dropped connection, failure stored, another user untouched, finished reply kept, autosave merge, cancel only by owner, atomic patch and fallback.",
+      "negative": true,
+      "reference": "backend/src/routes/chatReplyPersistence.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/chatRunControl.test.ts",
+      "scope": "Leaving a chat never cancels; Stop cancels; running and failed wording.",
+      "negative": true,
+      "reference": "frontend/src/lib/chatRunControl.test.ts"
+    }
+  ],
+  "rollout": "Backend and website together. Owner approval is required before release. Cloud Run cpu-throttling is on, so a detached answer needs the owner's billing decision (no-cpu-throttling) to be reliable.",
+  "rollback": "Redeploy the previous API revision and website deployment; the optional migration can stay.",
+  "knownGaps": [
+    "Not verified live or signed in.",
+    "Without the migration a client autosave landing mid-patch can drop one message.",
+    "Turns with attachments, a project or build work that the user leaves during planning store an honest failure, not an answer.",
+    "Live signed-in check of 4f47fe8e failed because the reply was written to terminal_sessions, not xroga_sidebar_chats; this change retargets it and is not yet verified live."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/missions/workspace-chat-reply-survives-leaving-20261219.json"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval, Cloud Run CPU decision, signed-in live check."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "NOT_APPLICABLE",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

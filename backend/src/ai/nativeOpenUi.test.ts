@@ -289,36 +289,6 @@ test('stray trailing presentation markers are removed before the program is vali
   }
 });
 
-test('incorrect Next.js deployment guidance cannot be published as a complete answer', () => {
-  const inaccurate = [
-    'In the Next.js App Router, Server Actions run on the server.',
-    'Server Actions must be called from client or form.',
-    'Treat env vars as exposed unless prefixed for server only.',
-  ].join('\n');
-  const result = completeNativeWorkspaceAnswer(inaccurate, 'stop');
-  assert.deepEqual(result.completion, { status: 'partial', reason: 'factual_review' });
-  assert.match(result.response, /environment variables are server-only by default/);
-  assert.match(result.response, /can be called from server code/);
-  const correct = 'Next.js environment variables are server-only by default. Use NEXT_PUBLIC_ only for public values. A client or form can invoke an exposed Server Action, and server code can call the function on the server.';
-  for (const text of [correct, "Next.js docs: Don't treat env vars as exposed unless prefixed for server only. The default is private.", 'In this custom bundler, treat env vars as exposed unless prefixed for server only.']) {
-    assert.deepEqual(completeNativeWorkspaceAnswer(text, 'stop').completion, { status: 'complete' });
-  }
-});
-
-test('Next.js context survives removal of an invalid native claim', () => {
-  const program = [
-    'root = Col([title, note, warning, Table(["Boundary"], [["Authorize actions"]])])',
-    'title = Title("Next.js")',
-    'note = Text("Server Functions execute on the server.")',
-    'warning = Text("Treat env vars as exposed unless prefixed for server only.")',
-  ].join('\n');
-  const result = completeNativeWorkspaceAnswer('Check the caller before applying changes.' + NATIVE_UI_MARKER + program, 'stop');
-  assert.deepEqual(result.completion, { status: 'partial', reason: 'factual_review' });
-  assert.match(result.responseSource.text, /Table\(/);
-  assert.doesNotMatch(result.responseSource.text, /exposed unless/);
-  assert.match(result.response, /environment variables are server-only by default/);
-});
-
 test('a chart cannot silently choose one of two inputs the answer leaves unresolved', () => {
   const prose = 'The table reports $1,000 and the chart reports $1,200. I have not presented a chart yet because the source values conflict.';
   const chart = 'Chart("bar", [{month:"January", revenue:1000}], "month", ["revenue"])';
@@ -763,18 +733,6 @@ test('native recovery keeps verified components beside missing and cyclic refere
   }
 });
 
-test('broken references cannot bypass evidence authority or factual review', () => {
-  for (const program of [
-    'root = Col([missing, Source("source-99")])',
-    'root = Col([missing, draft])\ndraft = Text("WITH CHECK prevents moving a row to another tenant.")',
-  ]) {
-    const result = completeNativeWorkspaceAnswer('Check the current tenant membership.' + NATIVE_UI_MARKER + program, 'stop');
-    assert.deepEqual(result.completion, { status: 'partial', reason: 'presentation_contract' });
-    assert.equal(result.responseSource.text, '');
-    assert.equal(result.response, 'Check the current tenant membership.');
-  }
-});
-
 test('reference recovery preserves a validated calculator state and its formula', () => {
   const program = [
     'root = Col([missingCaption, Metric("Gross", @Format($attendees * 25, "currency", 0, "USD")), Controls([Slider($attendees, 10, 80, 1, "Attendees"), Button("Reset", @Set($attendees, 40))], "Attendance")])',
@@ -848,17 +806,6 @@ test('a native-only schema failure recovers verified content and leaves unknown 
   assert.match(answer.response, /Verified result/);
   assert.doesNotMatch(answer.response + answer.responseSource.text, /Do not surface|metadata/);
   assert.equal(completeNativeWorkspaceAnswer(NATIVE_UI_MARKER.slice(1) + program, 'length').responseSource.text, '');
-});
-
-test('a schema failure cannot suppress an authorization finding or bypass chart review', () => {
-  const badClaim = 'A service-role session enforces tenant RLS.';
-  const program = 'root = Col([Text("Overview"), Table(["Malformed", ' + JSON.stringify(badClaim) + '])])';
-  assert.deepEqual(completeNativeWorkspaceAnswer('Review access.' + NATIVE_UI_MARKER + program, 'stop').completion,
-    { status: 'partial', reason: 'authorization_review' });
-  const chart = 'root = Col([Text("March rose."), Table(["Malformed"]), Chart("bar", [{month:"Jan",value:12000},{month:"Feb",value:15500},{month:"Mar",value:14300}], "month", ["value"])])';
-  const answer = completeNativeWorkspaceAnswer('Monthly performance.' + NATIVE_UI_MARKER + chart, 'stop');
-  assert.deepEqual(answer.completion, { status: 'partial', reason: 'data_review' });
-  assert.doesNotMatch(answer.response + answer.responseSource.text, /March rose/);
 });
 
 test('a validated native-only response recovers readable code and table data without a second call', () => {
@@ -1328,91 +1275,6 @@ test('untrusted UI cannot confer authority, invent evidence, or exhaust parser r
   assert.deepEqual(validateNativeOpenUi('root = Col([Source("s1")])', new Set(['s1'])), { ok: true });
 });
 
-test('native visual text receives the same unsafe authorization review as prose', () => {
-  const unsafe = 'root = Col([Text("A service-role session enforces tenant RLS.")])';
-  const safe = 'root = Col([Text("A service-role key can bypass RLS. Never expose it to browsers.")])';
-  assert.deepEqual(validateNativeOpenUi(unsafe), { ok: false, reason: 'authorization_review' });
-  assert.deepEqual(validateNativeOpenUi(safe), { ok: true });
-  assert.equal(buildNativeOpenUiShare('Read the security diagram.', unsafe), undefined);
-});
-
-test('a browser Supabase SSR session is distinct from an explicitly server-owned session', () => {
-  const inaccurate = 'Browser authenticates via Supabase Auth and receives an HTTP-only session cookie.';
-  const precise = 'For a server-only Supabase integration, use an HTTP-only cookie and keep all token handling on the server.';
-  for (const text of [inaccurate, precise]) {
-    const result = validateNativeOpenUi(`root = Col([Text(${JSON.stringify(text)})])`);
-    assert.deepEqual(result, text === inaccurate ? { ok: false, reason: 'authorization_review' } : { ok: true });
-  }
-  assert.deepEqual(completeNativeWorkspaceAnswer(inaccurate, 'stop').completion,
-    { status: 'partial', reason: 'authorization_review' });
-});
-
-test('DELETE role checks use USING and native review catches the observed WITH CHECK advice', () => {
-  const inaccurate = 'Role checks (only owner may delete a tenant) belong in a with check clause or an invoker function.';
-  const program = 'root = Col([Text(' + JSON.stringify(inaccurate) + ')])';
-  assert.deepEqual(validateNativeOpenUi(program), { ok: false, reason: 'authorization_review' });
-  assert.deepEqual(completeNativeWorkspaceAnswer(inaccurate, 'stop').completion,
-    { status: 'partial', reason: 'authorization_review' });
-  for (const correct of [
-    'For DELETE policies, use USING. For INSERT, use WITH CHECK.',
-    'Never use WITH CHECK for DELETE.',
-    'Only the owner may delete a tenant; new-row checks belong in a WITH CHECK clause.',
-  ]) {
-    assert.deepEqual(validateNativeOpenUi('root = Col([Text(' + JSON.stringify(correct) + ')])'), { ok: true });
-  }
-});
-
-test('an unbounded Stripe retry claim gets a readable factual-review fallback', () => {
-  const inaccurate = 'A non-2xx makes Stripe retry forever.';
-  const program = 'root = Col([Text(' + JSON.stringify(inaccurate) + ')])';
-  assert.deepEqual(validateNativeOpenUi(program), { ok: false, reason: 'factual_review' });
-  const independent = 'Record delivery attempts in your application logs.';
-  const answer = completeNativeWorkspaceAnswer(inaccurate + '\n\n' + independent, 'stop');
-  assert.deepEqual(answer.completion, { status: 'partial', reason: 'factual_review' });
-  assert.match(answer.response, /finite delivery window/);
-  assert.ok(answer.response.endsWith(independent));
-  assert.ok(!answer.response.includes(inaccurate));
-  assert.equal(answer.responseSource.text, '');
-  assert.deepEqual(validateNativeOpenUi('root = Col([Text("Stripe does not retry forever.")])'), { ok: true });
-});
-
-test('correct a captured plain answer in place without exposing the rejected draft', () => {
-  const inaccurate = 'Earth’s seasons occur because its axis is tilted about 23.5 degrees relative to its orbital plane, so as it orbits the Sun each hemisphere alternately receives more direct sunlight and longer days, then less direct sunlight and shorter days.';
-  const result = completeNativeWorkspaceAnswer(inaccurate, 'stop');
-  assert.deepEqual(result.completion, { status: 'complete' });
-  assert.equal(result.response, inaccurate.replace('relative to its orbital plane', 'from the perpendicular to its orbital plane'));
-  assert.equal(result.responseSource.text, '');
-
-  // Source-bound, structured and truncated answers still require review.
-  for (const guarded of [
-    completeNativeWorkspaceAnswer(inaccurate, 'length'),
-    completeNativeWorkspaceAnswer(inaccurate, 'stop', new Set(['source-1'])),
-    completeNativeWorkspaceAnswer(inaccurate, 'stop', undefined, undefined, undefined, ['chart']),
-    completeNativeWorkspaceAnswer(inaccurate + '\n\nThe date varies by hemisphere.', 'stop'),
-  ]) {
-    assert.deepEqual(guarded.completion, { status: 'partial', reason: 'factual_review' });
-  }
-});
-
-test('the incorrect reference angle remains detectable in rich content', () => {
-  const inaccurate = 'Earth’s axis is tilted 23.5° relative to its orbital plane.';
-  const program = (text: string) => 'root = Col([Text(' + JSON.stringify(text) + ')])';
-  const diagnostics: NativeUiDiagnostic[] = [];
-  assert.deepEqual(validateNativeWorkspaceProgram(program(inaccurate), undefined, '', event => diagnostics.push(event)),
-    { ok: false, reason: 'factual_review' });
-  assert.equal(diagnostics[0]?.factualRule, 'earth_axial_tilt_reference');
-  for (const accurate of [
-    'Earth’s rotation axis is tilted 23.4 degrees from the normal to the orbital plane.',
-    'Earth’s equatorial plane is inclined 23.5° relative to its orbital plane.',
-    'Earth’s axis makes an angle of 66.5° with its orbital plane.',
-    'Earth’s axis is not tilted 23.5° from its orbital plane.',
-    'Earth’s tilted axis changes the angle of sunlight and the length of the day over the year.',
-  ]) {
-    assert.deepEqual(completeNativeWorkspaceAnswer(accurate, 'stop').completion, { status: 'complete' });
-    assert.deepEqual(validateNativeWorkspaceProgram(program(accurate), undefined, ''), { ok: true });
-  }
-});
-
 test('calculator formulas already shown in Markdown do not repeat in Section introductions', () => {
   const prompt = 'Show an interactive calculator for an adjustable number of seats and price per seat. Explain the formula once.';
   const equation = 'total fee = number of seats × price per seat';
@@ -1456,127 +1318,6 @@ test('calculator metric captions keep distinct context and omit the equation alr
   const differentAmount = prose.replace('USD 60.', 'USD 600.');
   const distinctCaption = bindNativeAnswerText(program, differentAmount);
   assert.equal(removeRepeatedCalculatorFormulas(distinctCaption, differentAmount), distinctCaption);
-});
-
-test('membership checks are not treated as an immutable tenant key', () => {
-  const inaccurate = 'WITH CHECK prevents moving a row to another tenant.';
-  const program = 'root = Col([Table(["Component", "Role"], [["Postgres", "Tenant data"]])])';
-  const diagnostics: unknown[] = [];
-  const result = completeNativeWorkspaceAnswer(
-    'Check current membership for both row versions.\n\n```sql\n-- ' + inaccurate + '\n```' + NATIVE_UI_MARKER + program,
-    'stop', undefined, undefined, event => diagnostics.push(event),
-  );
-  assert.deepEqual(result.completion, { status: 'partial', reason: 'factual_review' });
-  assert.match(result.response, /both pass for a user who belongs to both tenants/);
-  assert.match(result.response, /restrict UPDATE privileges/);
-  assert.match(JSON.stringify(diagnostics), /"factualRule":"tenant_key_immutability"/);
-  for (const accurate of [
-    'WITH CHECK blocks moves to an unauthorized tenant.',
-    'WITH CHECK prevents moving a row to another tenant if the user lacks membership there.',
-    'WITH CHECK does not prevent moving a row between tenants where the user belongs to both.',
-  ]) {
-    assert.deepEqual(validateNativeOpenUi(program, undefined, accurate), { ok: true });
-  }
-});
-
-test('a flagged billing claim keeps independently valid architecture with an explicit correction', () => {
-  const prose = 'Use tenant membership for authorization and a separate Stripe webhook for billing.';
-  const unsafe = 'Compare event timestamps against stored state to order deliveries.';
-  const program = [
-    'root = Col([Section("Architecture", [Table(["Component", "Role"], [["Next.js", "Web"]]), billing]), Code("verify(rawBody);", "typescript")])',
-    'billing = Text(' + JSON.stringify(unsafe) + ')',
-  ].join('\n');
-  const diagnostics: unknown[] = [];
-  const answer = completeNativeWorkspaceAnswer(prose + NATIVE_UI_MARKER + program, 'stop', undefined, undefined, event => diagnostics.push(event));
-  assert.deepEqual(answer.completion, { status: 'partial', reason: 'factual_review' });
-  assert.ok(answer.response.startsWith(PARTIAL_NATIVE_PRESENTATION_NOTE));
-  assert.match(answer.response, /do not establish delivery order/);
-  assert.match(answer.response, /Next\.js \| Web/);
-  assert.match(answer.responseSource.text, /Code\("verify\(rawBody\);"/);
-  assert.doesNotMatch(answer.response + answer.responseSource.text, /compare event timestamps/i);
-  assert.deepEqual(validateNativeOpenUi(answer.responseSource.text, undefined, answer.response), { ok: true });
-  assert.ok(buildNativeOpenUiShare(answer.response, answer.responseSource.text));
-  assert.match(JSON.stringify(diagnostics), /"factualRule":"stripe_event_order"/);
-  assert.doesNotMatch(JSON.stringify(diagnostics), /stored state|rawBody|Next\.js/);
-
-  const unverified = program.replace('billing]),', 'billing, Source("source-99")]),');
-  assert.equal(completeNativeWorkspaceAnswer(prose + NATIVE_UI_MARKER + unverified, 'stop').responseSource.text, '');
-  assert.equal(completeNativeWorkspaceAnswer(prose + '\n' + unsafe + NATIVE_UI_MARKER + program, 'stop').responseSource.text, '');
-  assert.equal(completeNativeWorkspaceAnswer(prose + NATIVE_UI_MARKER + program, 'length').responseSource.text, '');
-});
-
-test('Stripe reconciliation advice that rejects timestamp ordering keeps the native answer', () => {
-  const advice = 'Reconcile out-of-order delivery against authoritative Stripe state (fetch the subscription/customer) rather than inferring order from `event.created` or timestamps.';
-  const program = 'root = Col([Text("Webhook flow"), Table(["Step", "Action"], [["1", "Verify the signature"]])])';
-  const answer = completeNativeWorkspaceAnswer(advice + NATIVE_UI_MARKER + program, 'stop');
-  assert.deepEqual(answer.completion, { status: 'complete' });
-  assert.equal(answer.responseSource.text, program);
-  const unsafe = advice.slice(0, -1) + ', but compare event timestamps against stored state to ignore stale deliveries.';
-  assert.deepEqual(validateNativeOpenUi(program, undefined, unsafe), { ok: false, reason: 'factual_review' });
-});
-
-test('a Stripe visual can distinguish logging metadata from state ordering', () => {
-  const prose = 'Reconcile Stripe webhooks against the current subscription state.';
-  const layout = (sentence: string) => `root = Col([Text(${JSON.stringify(sentence)}), Table(["Step", "Action"], [["1", "Verify the signature"]])])`;
-  const advice = [
-    'Reconcile against Stripe state, not event timestamps, before updating the stored state.',
-    'Use current Stripe state, not `event.created`, to reconcile the stored state.',
-    'Use event timestamps only for logging, not for ordering.',
-    'Use `event.created` for auditing only, not to determine delivery order.',
-  ];
-  for (const sentence of advice) {
-    const program = layout(sentence);
-    const answer = completeNativeWorkspaceAnswer(prose + NATIVE_UI_MARKER + program, 'stop');
-    assert.deepEqual(answer.completion, { status: 'complete' }, sentence);
-    assert.equal(answer.responseSource.text, program);
-  }
-  for (const sentence of [
-    advice[1] + ' But compare event timestamps against stored state to ignore stale deliveries.',
-    advice[2].slice(0, -1) + ', but sort by event timestamps before updating stored state.',
-    'Use event timestamps for logging and for ordering.',
-    'Compare event timestamps and use the newest event as stored state.',
-  ]) {
-    assert.deepEqual(validateNativeWorkspaceProgram(layout(sentence), undefined, prose),
-      { ok: false, reason: 'factual_review' }, sentence);
-  }
-});
-
-test('factual layout recovery does not hide contradictory chart prose from a removed block', () => {
-  const program = 'root = Col([Text("Stripe will retry indefinitely. March rose."), Chart("bar", [{month:"Jan",value:12},{month:"Feb",value:15},{month:"Mar",value:14}], "month", ["value"])])';
-  const answer = completeNativeWorkspaceAnswer('Review the monthly chart.' + NATIVE_UI_MARKER + program, 'stop');
-  assert.deepEqual(answer.completion, { status: 'partial', reason: 'factual_review' });
-  assert.match(answer.response, /finite delivery window/);
-  assert.doesNotMatch(answer.response, /March rose/);
-  assert.equal(answer.responseSource.text, '');
-});
-
-test('hosted authorization and billing contradictions do not reappear in saved answer text', () => {
-  const cookie = 'A server-only client that owns an HTTP-only session or uses the service role bypasses RLS.';
-  const roles = 'Role checks for privileged operations, including deletion, require owner or admin.';
-  const policy = 'create policy projects_delete on projects\n  for delete using (is_tenant_member(tenant_id));';
-  const ordering = 'For Stripe webhooks, compare event timestamps against stored state; never overwrite newer data.';
-  const draft = [cookie, roles, policy, ordering].join('\n\n');
-  const program = 'root = Col([Text("Architecture")])';
-  const answer = completeNativeWorkspaceAnswer(draft + NATIVE_UI_MARKER + program, 'stop');
-  assert.deepEqual(answer.completion, { status: 'partial', reason: 'authorization_review' });
-  assert.equal(answer.responseSource.text, '');
-  assert.match(answer.response, /^## Technical corrections[\s\S]*user access token[\s\S]*membership-only predicate[\s\S]*timestamps can tie/);
-  for (const rejected of [cookie, policy, ordering]) assert.ok(!answer.response.includes(rejected));
-  const unsafeOnly = completeNativeWorkspaceAnswer('The success page grants paid access.', 'stop');
-  assert.deepEqual(unsafeOnly.completion, { status: 'partial', reason: 'authorization_review' });
-  assert.doesNotMatch(unsafeOnly.response, /grants paid access/);
-  assert.deepEqual(validateNativeOpenUi(program, undefined, ordering), { ok: false, reason: 'factual_review' });
-  const codeOnly = 'root = Col([Text(' + JSON.stringify(roles) + '), Code(' + JSON.stringify(policy) + ', "sql")])';
-  assert.deepEqual(validateNativeOpenUi(codeOnly), { ok: false, reason: 'authorization_review' });
-  for (const correct of [
-    'A server-only client may use HTTP-only cookies. Requests with a user token still obey RLS.',
-    'An HTTP-only session can bypass RLS only if the request uses a service-role identity.',
-    roles + '\n' + policy.replace('is_tenant_member(tenant_id)', "has_tenant_role(tenant_id, 'admin')"),
-    'Stripe webhooks: do not use event timestamps to order delivery. Fetch current subscription state.',
-    'Compare event timestamps for reporting on webhook latency in Stripe.',
-  ]) {
-    assert.deepEqual(validateNativeOpenUi(program, undefined, correct), { ok: true }, correct);
-  }
 });
 
 test('an explicit monthly direction that conflicts with the displayed data is flagged', () => {

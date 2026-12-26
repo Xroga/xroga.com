@@ -16,7 +16,7 @@ The approved Whop plan must be an active USD renewal plan priced at exactly $25 
 
 Set these as GitHub Actions repository secrets so the Fly deployment workflow can stage them without printing values:
 
-- `WHOP_API_KEY`
+- `WHOP_API_KEY` (give it `member:basic:read` so that Xroga can read a membership's current state)
 - `WHOP_WEBHOOK_SECRET`
 
 Never expose either value through a `NEXT_PUBLIC_` variable or commit it to source control.

@@ -1,3 +1,4 @@
+import { messageOf } from './places';
 import type { BuildSession } from './loop';
 
 const bullets = (items: readonly string[]) => items.map((item) => `- ${item.replace(/\n+/g, ' ')}`).join('\n');
@@ -33,7 +34,8 @@ function checks(passed: readonly string[], broken: readonly string[], untried: r
 }
 
 /** A check's finding in everyday words. The technical text is kept further down for those who want it. */
-export function inPlainWords(failure: string): string {
+export function inPlainWords(problem: string): string {
+  const failure = messageOf(problem);
   const lacking = /^The package (\S+) could not be loaded/.exec(failure)?.[1];
   if (lacking) return `A building block the app needs (${lacking}) could not be downloaded, so parts of the screen may stay empty.`;
   if (/^(Uncaught )?(\w*Error)\b/.test(failure)) return 'The app hit a coding error while it was opening, so some or all of the screen may be blank.';
@@ -57,16 +59,17 @@ export function inPlainWords(failure: string): string {
  */
 export function buildSummary(session: BuildSession): string {
   const changed = Object.keys(session.files).filter((name) => session.base?.[name] !== session.files[name]);
-  if (!changed.length) return '';
+  const gone = (session.removed ?? []).filter((name) => session.base?.[name] !== undefined && session.files[name] === undefined);
+  if (!changed.length && !gone.length) return '';
   const failures = session.check?.failures ?? [];
   const finished = session.status === 'done' && !failures.length;
-  const files = `${changed.length} ${changed.length === 1 ? 'file' : 'files'}`;
-  const verb = session.base ? 'Updated' : 'Built';
+  const files = `${changed.length || gone.length} ${(changed.length || gone.length) === 1 ? 'file' : 'files'}`;
+  const verb = !changed.length ? 'Removed' : session.base ? 'Updated' : 'Built';
   // A lead-in such as "Here are the files:" was written before the work, so it does not report on it.
   const said = session.report?.trim() ?? '';
   const own = said.endsWith(':') ? '' : said;
   const opening = own
-    || (finished ? `**${verb} ${files}** for your request.` : `**Partly done.** ${verb} ${files}, but the work is not finished.`);
+    || (finished ? `**${!changed.length ? `${verb} ${files}` : `${verb} ${changed.slice(0, 6).join(', ')}${changed.length > 6 ? ` and ${changed.length - 6} more` : ''}`}.**` : `**Partly done.** ${verb} ${files}, but the work is not finished.`);
   const steps = session.plan.filter((step) => step.id !== 'check');
   // Languages come from the file names, libraries from what the files ask for.
   const code = Object.values(session.files).join('\n');
@@ -76,10 +79,13 @@ export function buildSummary(session: BuildSession): string {
     opening,
     made.length ? `Made with ${made.map(logoed).join(', ')}` : '',
     services(changed.map((name) => session.files[name]!)),
+    gone.length ? `Removed: ${gone.slice(0, 20).map((name) => '`' + name + '`').join(', ')}${gone.length > 20 ? ` and ${gone.length - 20} more` : ''}` : '',
     // The model's own words already say what was made; the plan stands in when it said nothing.
-    own ? '' : part('hammer blue', finished ? 'What was done' : 'Done so far', steps.filter((step) => finished || step.status === 'done').map((step) => step.title)),
+    // A finished build's steps are already shown ticked in the plan above; listing them again was a second copy of the same story.
+    own || finished ? '' : part('hammer blue', 'Done so far', steps.filter((step) => step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
-    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), session.check?.unchecked ?? []),
-    finished ? '' : `### {arrow-right-circle blue} What to do next\n${failures.length ? 'Send **fix the problems** and I will repair them in these files.' : 'Send **continue** and I will finish the remaining steps from these files.'}`,
+    // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
+    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code))),
+    finished || failures.length ? '' : `### {arrow-right-circle blue} What to do next\nSend **continue** and I will finish the remaining steps from these files.`,
   ].filter(Boolean).join('\n\n');
 }

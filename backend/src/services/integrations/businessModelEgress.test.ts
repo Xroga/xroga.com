@@ -14,9 +14,9 @@ function fixture(t: TestContext) {
     COMPOSIO_API_KEY:'synthetic-business-composio-credential'};
   const prior=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));Object.assign(process.env,env);
   t.after(()=>{for(const k of Object.keys(env))prior[k]===undefined?delete process.env[k]:process.env[k]=prior[k];});
-  const state={lane:'read',mode:'ok',effects:0,reservations:0,settlements:0,receipts:0,releases:0,composio:0,readExecutions:0,mutate:undefined as undefined|(()=>void)};
+  const state={lane:'read',mode:'ok',effects:0,reservations:0,settlements:0,receipts:0,releases:0,composio:0,readExecutions:0,mutate:undefined as undefined|(()=>void),sql:''};
   const held=new Map<string,Record<string,unknown>>();let config:Record<string,unknown>={};
-  const slug=()=>state.lane==='read'?'SLACK_LIST_MESSAGES':'SLACK_DELETE_MESSAGE';
+  const slug=()=>state.sql?'SLACK_RUN_SQL_QUERY':state.lane==='read'?'SLACK_LIST_MESSAGES':'SLACK_DELETE_MESSAGE';
   const usage={user_id:owner,plan_tier:'spark',plan_budget_usd:20,quota_period_start:new Date().toISOString().slice(0,7)+'-01',
     input_tokens:0,output_tokens:0,spent_usd:0,rollover_usd:0,model_usage:{}};
   const stringify=JSON.stringify;
@@ -33,7 +33,7 @@ function fixture(t: TestContext) {
       assert.equal(init?.redirect,'manual');assert.ok(body.messages.some((m:{content:string})=>m.content.includes('selected synthetic message')));
       if(state.mode==='outage')return Response.json({error:{message:'Synthetic provider outage'}},{status:503});
       assert.doesNotMatch(JSON.stringify(body),/synthetic-business-platform-credential|synthetic-business-glm-credential/);
-      return Response.json({id:'synthetic-model-result',model:body.model,choices:[{message:{content:JSON.stringify({toolSlug:slug(),arguments:{},summary:'Delete the selected synthetic message'})},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}},{headers:{'x-request-id':'synthetic-model-result','x-zurelay-model':body.model}});
+      return Response.json({id:'synthetic-model-result',model:body.model,choices:[{message:{content:JSON.stringify({toolSlug:slug(),arguments:state.sql?{query:state.sql}:{},summary:'Delete the selected synthetic message'})},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}},{headers:{'x-request-id':'synthetic-model-result','x-zurelay-model':body.model}});
     }
     if(url.origin==='https://backend.composio.dev'){
       state.composio++;
@@ -42,7 +42,7 @@ function fixture(t: TestContext) {
       if(url.pathname.endsWith('/search'))return Response.json({tool_schemas:{fixture:{tool_slug:slug(),toolkit:'slack',
         description:state.mode==='descriptor'?env.ZURELAY_API_KEY:'Synthetic owned tool metadata',input_schema:{type:'object',properties:{}}}}});
       if(url.pathname.endsWith('/toolkits'))return Response.json({items:[{slug:'slack',name:'Slack',connected_account:{id:'ca_synthetic_owner',status:'ACTIVE'}}]});
-      if(url.pathname.includes('/tools/'))return Response.json({slug:slug(),toolkit:{slug:'slack'},tags:[state.lane==='read'?'readOnlyHint':'destructiveHint'],input_parameters:{type:'object'},scopes:['fixture.message']});
+      if(url.pathname.includes('/tools/'))return Response.json({slug:slug(),toolkit:{slug:'slack'},tags:state.sql?[]:[state.lane==='read'?'readOnlyHint':'destructiveHint'],input_parameters:{type:'object'},scopes:['fixture.message']});
       if(url.pathname.endsWith('/execute')){assert.equal(state.lane,'read','Preparation must never execute an external action');state.readExecutions++;return Response.json({data:{messages:['SYNTHETIC_READ_RESULT']},error:null});}
       assert.fail('Unexpected Composio operation: '+url.pathname);
     }
@@ -141,4 +141,16 @@ test('business model outages stop after one request and a later explicit call se
     assert.equal(f.state.effects,before.effects+1);assert.equal(f.state.settlements,before.settlements+1);
     assert.equal(f.state.receipts,before.receipts+1);
   }
+});
+
+test('SQL that deletes never runs as a read, and as a change it is prepared for the person to approve',async t=>{
+  const f=fixture(t);f.state.sql='delete from orders';
+  await assert.rejects(f.call(),{code:'COMPOSIO_MUTATION_BLOCKED'});assert.equal(f.state.readExecutions,0);
+  f.state.lane='action';const change=await f.call();
+  assert.equal(change.status,'ready');
+  if(change.status==='ready'){assert.equal((change.plan as {risk:string}).risk,'destructive');assert.equal(change.plan.requiresConfirmation,true);}
+  // Text that only looks something up can still change data through a function, so asked for as a change it waits for the person too.
+  f.state.sql='select archive_old()';const hidden=await f.call();assert.equal(hidden.status,'ready');
+  if(hidden.status==='ready'){assert.equal((hidden.plan as {risk:string}).risk,'destructive');assert.equal(hidden.plan.requiresConfirmation,true);}
+  assert.equal(f.state.readExecutions,0);
 });

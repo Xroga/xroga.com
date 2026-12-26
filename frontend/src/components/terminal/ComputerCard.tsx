@@ -11,14 +11,14 @@ export function useComputer() {
 }
 
 const HOW = {
-  file: 'Open the downloaded file “Connect Xroga” and keep its window open.',
+  file: 'Open the downloaded file “Connect Xroga” and keep its window open. This card says Connected only after the helper on your computer answers; the browser extension is separate. If Windows Security blocks the file, leave protection on and tell us what its Protection history shows.',
   open: 'Press Open when your browser asks, and keep that window open.',
   terminal: 'The line is copied. Paste it into PowerShell or Terminal, press Enter and keep that window open.',
 } as const;
 
 /** Appears above the message box only when there is something to do: finish connecting, or allow an action. */
 export default function ComputerCard() {
-  const { waiting, pending, connected } = useComputer();
+  const { waiting, pending, connected, problem } = useComputer();
   const [asked, setAsked] = useState(false);
 
   useEffect(() => { if (computer.paired()) void computer.check(); }, []);
@@ -56,7 +56,12 @@ export default function ComputerCard() {
       </section>
     );
   }
-  if (!waiting) return null;
+  if (!waiting) return problem && !connected ? (
+    <section className={styles.card} aria-label="Computer not connected" role="alert">
+      <p className={styles.title}><Monitor aria-hidden="true" />Your computer is not connected</p>
+      <p className={styles.help}>{problem}</p>
+    </section>
+  ) : null;
   return (
     <section className={styles.card} aria-label="Connecting your computer" aria-live="polite">
       <p className={styles.title}><span className={styles.pulse} aria-hidden="true" />Waiting for your computer

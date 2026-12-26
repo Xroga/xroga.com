@@ -44,7 +44,7 @@ export const businessReadCapability:
       'Connected business app read',
 
     description:
-      'Read user-authorized data from connected business applications through Xroga Connect. This capability is read-only and cannot send, modify, delete, publish, refund, transfer, or otherwise mutate external data.',
+      'Read user-authorized data from connected applications through Xroga Connect. Several apps, accounts or periods are read at the same time, a long list is read page after page with counts and totals worked out exactly, and files kept in an app are opened and read. This capability is read-only and cannot send, modify, delete, publish, refund, transfer, or otherwise mutate external data.',
 
     inputMediaTypes: [
       'application/vnd.xroga.business-read-request+json',

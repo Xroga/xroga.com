@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addItemLinks, chooseLink, isOwnSite, linkNamedItems, namesAskingSite, namesNeedingOwnSite } from './itemLinks.js';
+import { addItemLinks, chooseLink, isOwnSite, linkNamedItems, namesAskingSite, namesNeedingOwnSite, itemSearchQueries, confirmNamedPages } from './itemLinks.js';
 
 test('only a site registered under the item name is official', () => {
   for (const [name, host] of [['Samsung Galaxy A07', 'www.samsung.com'], ['Vivo Y19s', 'vivo.com.pk'], ['Infinix Hot 50', 'www.infinixmobility.com'],
@@ -33,7 +33,7 @@ test('addresses written in the answer are removed and the server adds its own wi
   const result = addItemLinks(text, pages);
   assert.ok(!result.answer.includes('evil'));
   assert.ok(result.answer.includes('# Redmi 13 | camera\n> https://shop.example.com/redmi-13-price | Buy now | page\n= Rs 34000\n- 108MP'));
-  assert.ok(result.answer.includes('# Poco C85\n> https://www.google.com/search?q=Poco%20C85%20buy | Order | search'));
+  assert.ok(result.answer.includes('# Poco C85\n> https://www.google.com/search?q=Poco%20C85%20Order | Order | search'));
   assert.ok(result.answer.includes('# Plan total\n= 5'));
   assert.equal(result.urls.length, 2);
 });
@@ -48,7 +48,7 @@ test('private numbers are never put into a link, and text outside cards is untou
 test('only items with a button and no own site are searched for, a few at a time', () => {
   const text = '```cards\n# Samsung Galaxy A07\n> Buy now\n# Redmi 13\n> Buy now\n# Poco C85\n- no button\n# Card 4111 1111 1111 1111\n> Pay\n```';
   assert.deepEqual(namesNeedingOwnSite(text, pages), ['Samsung Galaxy A07']);
-  assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 8);
+  assert.equal(namesNeedingOwnSite('```cards\n' + Array.from({ length: 9 }, (_, i) => `# Item ${i}0\n> Buy`).join('\n') + '\n```', []).length, 9);
 });
 
 test('a company card keeps the website the writer gave when no page of its own was found, and drops it when the official page was', () => {
@@ -107,4 +107,62 @@ test('ordinary terms in an explanation are not linked to pages that merely menti
   const pages = [{ url: 'https://www.etsy.com/listing/crankshaft', title: 'Crankshaft' }, { url: 'https://shop.example.com/connecting-rod', title: 'Connecting rod' }];
   const answer = ['- **Crankshaft** turns.', '- **Connecting rod** links the piston.'].join(String.fromCharCode(10));
   assert.equal(linkNamedItems(answer, pages).answer, answer);
+});
+
+test('a button that names its site opens that site, not a blog about the item', () => {
+  const pages = [{ url: 'https://pypi.org/project/crewai/', title: 'CrewAI' }, { url: 'https://github.com/crewAIInc/crewAI', title: 'CrewAI' }];
+  const card = '```cards\n# CrewAI\n> View repo @ github.com\n```';
+  assert.match(addItemLinks(card, pages).answer, /> https:\/\/github\.com\/crewAIInc\/crewAI \| View repo \| page/);
+  assert.deepEqual(namesNeedingOwnSite(card, [pages[0]!]), ['CrewAI']);
+  assert.match(addItemLinks(card, [pages[0]!]).answer, /google\.com\/search\?q=CrewAI%20site%3Agithub\.com \| View repo \| search/);
+  assert.deepEqual(itemSearchQueries(card, ['CrewAI']), ['CrewAI github.com']);
+});
+
+test('on a named site the item\'s own page wins over its API and over files in other projects', () => {
+  const card = '```cards\n# Haystack\n> View repo @ github.com\n```';
+  const other = [{ url: 'https://api.github.com/repos/deepset-ai/haystack', title: 'Haystack' }, { url: 'https://github.com/someone/kit/blob/abc/docs/haystack.md', title: 'Haystack' }];
+  assert.match(addItemLinks(card, other).answer, /google\.com\/search\?q=Haystack%20site%3Agithub\.com/);
+  const own = [...other, { url: 'https://github.com/deepset-ai/haystack/releases', title: 'Haystack' }, { url: 'https://github.com/deepset-ai/haystack', title: 'Haystack' }];
+  assert.match(addItemLinks(card, own).answer, /> https:\/\/github\.com\/deepset-ai\/haystack \|/);
+});
+
+test('a named path opens that page only, never a fork, and is searched when not found', () => {
+  const card = '```cards\n# Scrapling\n> View repo @ github.com/D4Vinci/Scrapling\n```';
+  const fork = { url: 'https://github.com/someone/Scrapling', title: 'Scrapling' };
+  assert.match(addItemLinks(card, [fork]).answer, /google\.com\/search\?q=D4Vinci%2FScrapling%20github\.com \| View repo \| search/);
+  assert.match(addItemLinks(card, [fork, { url: 'https://github.com/D4Vinci/Scrapling', title: 'x' }]).answer, /> https:\/\/github\.com\/D4Vinci\/Scrapling \| View repo \|/);
+  assert.deepEqual(itemSearchQueries(card, ['Scrapling']), ['D4Vinci/Scrapling github.com']);
+});
+
+test('a deeper found page under the named path opens the front of that path', () => {
+  const card = '```cards\n# Scrapy\n> View repo @ github.com/scrapy/scrapy\n```';
+  const deep = [{ url: 'https://github.com/scrapy/scrapy/releases?after=1', title: 'Releases' }];
+  assert.match(addItemLinks(card, deep).answer, /> https:\/\/github\.com\/scrapy\/scrapy \| View repo \|/);
+});
+
+test('a moved project under its own account is opened, a fork still is not', () => {
+  const card = '```cards\n# Firecrawl\n> View repo @ github.com/mendableai/firecrawl\n```';
+  assert.match(addItemLinks(card, [{ url: 'https://github.com/sub4biz/firecrawl', title: 'Firecrawl' }]).answer, /google\.com\/search/);
+  assert.match(addItemLinks(card, [{ url: 'https://github.com/firecrawl/firecrawl', title: 'Firecrawl' }]).answer, /> https:\/\/github\.com\/firecrawl\/firecrawl \|/);
+});
+
+test('a named page is linked only after its site shows it exists, and only on a searched site', async () => {
+  const card = (name: string, address: string) => '```cards\n# ' + name + '\n> View repo @ ' + address + '\n```';
+  const searched = [{ url: 'https://github.com/other/thing', title: 'thing' }];
+  const read: string[] = [];
+  const ok = async (url: string) => { read.push(url); return { finalUrl: url }; };
+  const found = await confirmNamedPages(card('ScrapeGraphAI', 'github.com/ScrapeGraphAI/Scrapegraph-ai'), searched, ok);
+  assert.deepEqual(found.map(page => page.url), ['https://github.com/ScrapeGraphAI/Scrapegraph-ai']);
+  assert.deepEqual(await confirmNamedPages(card('Playwright', 'github.com/microsoft/playwright'), searched, async () => { throw new Error('404'); }), []);
+  read.length = 0;
+  await confirmNamedPages(card('Playwright', 'elsewhere.example.com/microsoft/playwright'), searched, ok);
+  await confirmNamedPages(card('Playwright', 'github.com/x/a-private-note'), searched, ok);
+  assert.deepEqual(read, []);
+});
+
+test('a card address line stands in for a site the button does not name', () => {
+  const card = '```cards\n# Scrapy\n> View repo\nhttps://github.com/scrapy/scrapy\n```';
+  const pages = [{ url: 'https://scrapy.example-blog.com/post', title: 'Scrapy' }, { url: 'https://github.com/scrapy/scrapy', title: 'Scrapy' }];
+  assert.match(addItemLinks(card, pages).answer, /> https:\/\/github\.com\/scrapy\/scrapy \| View repo \|/);
+  assert.deepEqual(itemSearchQueries(card, ['Scrapy']), ['scrapy/scrapy github.com']);
 });

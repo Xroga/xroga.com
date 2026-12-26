@@ -18,6 +18,5 @@ export function PreviewProblem() {
   return <div className="xv-preview-problem" role="alert">
     <strong>This app could not start properly</strong>
     {[...new Set(problems.map(inPlainWords))].filter(Boolean).map((text) => <p key={text}>{text}</p>)}
-    <p>Send <b>fix the problems</b> in the chat and I will repair it.</p>
   </div>;
 }

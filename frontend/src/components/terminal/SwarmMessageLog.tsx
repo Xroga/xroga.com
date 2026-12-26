@@ -1,5 +1,7 @@
 'use client';
 
+import { CARRY_ON, interruptedTask } from '@/lib/computer/checkpoint';
+import { unfinishedReplyText } from '@/lib/chatRunControl';
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { AnswerSourcesContext } from '@/lib/answerSources';
@@ -7,10 +9,7 @@ import { allowSaved } from '@/lib/offeredPictures';
 import { useTerminalScroll } from '@/context/TerminalScrollContext';
 import { useThemeStore } from '@/store/useThemeStore';
 import { useAppStore } from '@/store/useAppStore';
-import { MessageBubbleActions } from './MessageBubbleActions';
-import { MessageSuggestionChips } from './MessageSuggestionChips';
 import { ModernResponseText } from './ReasoningAndFollowUps';
-import { AttachedFiles } from './AttachedFiles';
 import { showsSourcesInline } from '@/lib/inlineCitations';
 import { FeatureOutputView } from './FeatureOutputView';
 import { readNativeWorkspaceAnswer, readNativeWorkspaceProse, NativeWorkspaceAnswer, buildNativeOpenUiShare } from '@/components/native-openui/NativeWorkspaceAnswer';
@@ -20,7 +19,7 @@ import { responseTextV2 } from '@/components/response-experience-v2/exportText';
 import { conversationActivityV2 } from '@/components/response-experience-v2/conversation';
 import { coalesceActivity, mergeActivitySnapshots } from '@/lib/terminal/activityPresentation';
 import conversationStyles from '@/components/response-experience-v2/conversation-v2.module.css';
-import { useResponseExperienceEnabled, ResponseExperienceGate } from '@/components/response-experience-v2/ResponseExperienceGate';
+import { ResponseExperienceGate } from '@/components/response-experience-v2/ResponseExperienceGate';
 import { ChatErrorBoundary } from './ChatErrorBoundary';
 import { StoppedBuildResumeCard } from './StoppedBuildResumeCard';
 import { CapacityUnavailableCard } from './CapacityUnavailableCard';
@@ -34,10 +33,6 @@ import { promptWantsLiveResearch } from '@/lib/researchWait';
 import { shareableDocumentText } from '@/lib/xrogaShareableOutput';
 import { publicAnswerText } from '@/lib/publicAnswerText';
 import { isQuickConversationPrompt } from '@/lib/terminal/executionIntent';
-import { UserPromptBubble } from '@/components/settings/PrivacySettingsPanel';
-import { generateMessageSuggestions } from '@/lib/messageHelpers';
-import { IncognitoProfileBox } from '@/components/incognito/IncognitoProfileBox';
-import { UserProfileBox } from '@/components/profile/UserProfileBox';
 import { WorkspacePeopleControls } from './WorkspacePeopleControls';
 import { usePrivacyStore } from '@/store/usePrivacyStore';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -55,7 +50,7 @@ import {
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { WorkspaceLauncher } from './WorkspaceLauncher';
 import toast from 'react-hot-toast';
-import { Lightbulb, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { WorkspaceIdentityMenu } from './WorkspaceIdentityMenu';
 import { AnimatedIcon } from '@/components/icons/animated/AnimatedIcon';
 import { ExpandIcon } from '@/components/icons/animated/ExpandIcon';
@@ -104,7 +99,6 @@ function scrollToMessage(root: HTMLElement, message: HTMLElement, behavior: Scro
 }
 
 export function SwarmMessageLog({ compact, incognito = false, chromeless = false }: SwarmMessageLogProps) {
-  const conversationV2 = useResponseExperienceEnabled();
   const { messages, sessionId, sessionRestoring, loading, animatingId, pendingReply, swarmNegotiationPhase, swarmTodos, terminalRun, setPrompt, branchChat, deleteTurn, updateFeatureOutput, retryStoppedBuild, retryWithFullPower, heavyBuildActive, heavyAssistantId } =
     useTerminalChat();
   const [rollbackId, setRollbackId] = useState<string | null>(null);
@@ -182,8 +176,6 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
       scrollTarget.removeEventListener('scroll', sync);
     };
   }, [setShowJumpToLatest, reserveTurnSpace]);
-
-  const displayInitial = profile?.display_name?.charAt(0)?.toUpperCase() ?? 'U';
 
   const visibleMessages = useMemo(
     () => messages.filter((m) => !(m.role === 'system' && m.agent)),
@@ -311,14 +303,6 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
     setActiveTurnId(turnId);
   }
 
-  const lastAssistantId = useMemo(() => {
-    for (let i = visibleMessages.length - 1; i >= 0; i--) {
-      const m = visibleMessages[i];
-      if (m.role === 'assistant' && (m.content || m.featureOutput)) return m.id;
-    }
-    return null;
-  }, [visibleMessages]);
-
   const lastUserText = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i].role === 'user') return messages[i].content;
@@ -340,11 +324,6 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
   const lightResearchWait =
     loading && !heavyBuildActive && promptWantsLiveResearch(lastUserText);
   const showResearchPages = lightResearchWait || researchTodoActive;
-
-  function handleSuggestion(text: string) {
-    setPrompt(text);
-    toast('Suggestion added — press GO', { icon: <Lightbulb className="h-4 w-4" aria-hidden="true" /> });
-  }
 
   return (
     <>
@@ -411,7 +390,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
           ref={transcriptRef}
           className={cn(
             'xv-terminal-body space-y-3 font-coding text-[13px]',
-            conversationV2 && conversationStyles.scope,
+            conversationStyles.scope,
             chromeless ? 'xv-terminal-body--flush' : 'px-4 py-3 overflow-visible rounded-b-xl'
           )}
         >
@@ -454,17 +433,8 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
           )}
 
           {renderedMessages.map((msg) => {
-            const isLastAssistant = msg.id === lastAssistantId && !loading;
-            const showSuggestions = isLastAssistant && msg.role === 'assistant';
-            const isImageOutput =
-              msg.featureOutput != null &&
-              (msg.featureOutput as { type?: string }).type === 'image';
             const featureType = (msg.featureOutput as { type?: string } | undefined)?.type;
             const isRenderedFeature = Boolean(msg.featureOutput && featureType !== 'image' && featureType !== 'chat');
-            const suggestions =
-              !isIncognito && showSuggestions && !isImageOutput
-                ? generateMessageSuggestions(lastUserText, msg.content)
-                : null;
             if (msg.role === 'assistant') allowSaved(msg.pictureUrls);
             const messagePrompt = promptByAssistantId.get(msg.id) || lastUserText;
             const suppressGreetingActivity = isQuickConversationPrompt(messagePrompt);
@@ -553,7 +523,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                 <NativeWorkspaceAnswer answer={nativeAnswer} sources={msg.webSources} />
               </ChatErrorBoundary>
             ) : (
-                        <ResponseExperienceGate message={msg} streaming={msg.id === animatingId && loading}>
+                        <ResponseExperienceGate message={msg} streaming={msg.id === animatingId && loading} workspace={Boolean(msg.executionActivity?.some((row) => row.id.includes('computer-step')))}>
                         <ResponseSourceScope>
                         {isRenderedFeature ? (
                           <ChatErrorBoundary>
@@ -584,9 +554,12 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                                   ? (msg.featureOutput as { content: string }).content
                                 : !loading && !msg.featureOutput && !msg.buildStopped && !msg.updateTrail
                                   ? (() => {
+                                      // What is really known about an empty reply: still running, or failed with its reason.
+                                      const savedState = unfinishedReplyText(msg);
+                                      if (savedState) return savedState;
                                       if (!(codeBuildActive || heavyBuildActive)) {
                                         return msg.executionActivity?.some((row) => row.id.includes('computer-step'))
-                                          ? 'This task stopped before it finished, because the page was closed or reloaded. The steps above are what ran. Say "continue" and I will pick up from there.'
+                                          ? interruptedTask() ? 'This task was cut off when the page closed. It goes on by itself from here as soon as your computer answers.' : 'This task was cut off when the page closed. The steps above are what ran.'
                                           : 'This turn ended without an AI response.';
                                       }
                                       // Keep update recovery copy separate from greenfield build recovery.
@@ -643,10 +616,13 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                   searchHit === msg.id && 'ring-1 ring-[#006aff]/40 rounded-lg'
                 )}
               >
-                {conversationV2 && msg.role !== 'system' ? (
+                {msg.role === 'user' && msg.content === CARRY_ON ? (
+                  <p className="w-full py-0.5 text-center text-xs text-[var(--muted)]">Went on by itself after it was cut off</p>
+                ) : msg.role !== 'system' ? (
                   <ConversationTurnV2 role={msg.role} content={msg.content}
                     message={msg}
                     attachedFiles={msg.attachedFiles}
+                    madeFiles={msg.madeFiles}
                     onEdit={msg.role === 'user' ? () => {
                       setPrompt(msg.content);
                       requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message Xroga"]')?.focus());
@@ -660,74 +636,11 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                     activity={work}>
                     {msg.role === 'assistant' ? answer : null}
                   </ConversationTurnV2>
-                ) : <>
-                {msg.role === 'user' && (
-                  <div className="xv-user-avatar-reveal">{isIncognito ? (
-                    <IncognitoProfileBox size="terminal" />
-                  ) : (
-                    <UserProfileBox
-                      url={profile?.avatar_url}
-                      initial={displayInitial}
-                      size="terminalCompact"
-                    />
-                  )}</div>
-                )}
-                <div
-                  className={cn(
-                    'min-w-0 w-full',
-                    msg.role === 'user' ? 'max-w-[85%] text-right' : 'max-w-full',
-                    msg.role === 'system' && (AGENT_STYLES[msg.agent ?? ''] ?? 'text-[var(--muted)] text-center max-w-full')
-                  )}
-                >
-                  {msg.role === 'user' ? (
-                    <>
-                      <AttachedFiles files={msg.attachedFiles} />
-                      {msg.content ? <UserPromptBubble content={msg.content} /> : null}
-                      <MessageBubbleActions
-                        role="user"
-                        content={msg.content}
-                        messageId={msg.id}
-                      />
-                    </>
-                  ) : msg.role === 'system' ? (
+                ) : (
+                  <div className={cn('min-w-0 w-full max-w-full', AGENT_STYLES[msg.agent ?? ''] ?? 'text-[var(--muted)] text-center')}>
                     <p className="py-0.5 text-xs xv-swarm-agent-line">{msg.content}</p>
-                  ) : (
-                    <>
-                      <div className="py-1 text-left space-y-2">
-                        {work}
-                        {taskControls}
-                        {answer}
-
-                      </div>
-                      {msg.content && (
-                        <MessageBubbleActions
-                          role="assistant"
-                          richResponse={nativeShare}
-                          content={nativeCopy ?? [publicAnswerText(msg.content), shareableDocumentText(msg.featureOutput)].filter(Boolean).join('\n\n')}
-                          messageId={msg.id}
-                          createdAt={msg.createdAt}
-                          prompt={promptByAssistantId.get(msg.id)}
-                        />
-                      )}
-                      {!msg.content && msg.featureOutput && (
-                        <MessageBubbleActions
-                          role="assistant"
-                          content={shareableDocumentText(msg.featureOutput)}
-                          messageId={msg.id}
-                          createdAt={msg.createdAt}
-                          prompt={promptByAssistantId.get(msg.id)}
-                        />
-                      )}
-                      {suggestions && !nativeAnswer && (
-                        <MessageSuggestionChips
-                          suggestions={suggestions}
-                          onSelect={handleSuggestion}
-                        />
-                      )}
-                    </>
-                  )}
-                </div>
-                </>}
+                  </div>
+                )}
               </div>
             );
           })}

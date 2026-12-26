@@ -17,8 +17,8 @@ test('actual Operations generic SDK path rechecks the admitted-action reservatio
       assert.equal(url.href,'https://api.zurelay.com/v1/chat/completions');wire++;
       assert.ok(reserves>=2,'Initial reservation and current pre-wire authority are both verified');
       if(mode==='revokedRetry'){revoked=true;return Response.json({error:{message:'Synthetic outage'}},{status:503});}
-      const result={id:'synthetic-ops-receipt',model:'deepseek-v4.1-flash-1017',choices:[b.stream?{delta:{content:'Synthetic result'},finish_reason:'stop'}:{message:{content:'Synthetic result'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}};
-      return b.stream?new Response('data: '+JSON.stringify(result)+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-ops-receipt','x-zurelay-model':'deepseek-v4.1-flash-1017'}}):Response.json(result,{headers:{'x-request-id':'synthetic-ops-receipt','x-zurelay-model':'deepseek-v4.1-flash-1017'}});
+      const result={id:'synthetic-ops-receipt',model:'deepseek-v4.1-flash-1214',choices:[b.stream?{delta:{content:'Synthetic result'},finish_reason:'stop'}:{message:{content:'Synthetic result'},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}};
+      return b.stream?new Response('data: '+JSON.stringify(result)+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream','x-request-id':'synthetic-ops-receipt','x-zurelay-model':'deepseek-v4.1-flash-1214'}}):Response.json(result,{headers:{'x-request-id':'synthetic-ops-receipt','x-zurelay-model':'deepseek-v4.1-flash-1214'}});
     }
     assert.equal(url.origin,env.SUPABASE_URL);
     if(url.pathname.endsWith('/reserve_operations_provider_budget')){

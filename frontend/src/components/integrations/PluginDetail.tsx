@@ -927,7 +927,11 @@ export function PluginDetail({ pluginId }: { pluginId: string }) {
   const connectionLabel =
     definition.source === 'native'
       ? native?.accountLabel
-      : connectionToolkit?.statusMessage || (composioConnected ? 'Connected account' : undefined);
+      : composioConnected
+        ? 'Connected account'
+        : connectionToolkit?.connectedAccountId && /expired|failed|inactive|revoked/i.test(connectionToolkit.statusMessage ?? '')
+          ? 'The sign-in to this account has ended. Connect it again to go on using it.'
+          : undefined;
 
   const permissionToolkit =
     catalog?.slug ||

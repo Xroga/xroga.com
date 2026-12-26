@@ -1,9 +1,14 @@
-import { readerPlaceRule } from '../ai/readerContext.js';
+import { beginChatRun, cancelChatRun, chatRunIds, chatRunIsActive, replyFromBody, storeReplyIfClientGone as storeReply, type ChatReply } from './chatReplyPersistence.js';
+import { getSupabaseAdmin as getChatReplyDb } from '../config/supabase.js';
+import { readerInstruction, readerPlaceRule } from '../ai/readerContext.js';
+import { makeFilesPlanning } from '../ai/videoInspectionSkill.js';
 import { customApiPlannerNote } from '../services/integrations/customApi.js';
+import { ownMcpPlannerNote } from '../services/integrations/ownMcpTools.js';
 import { readResearchResult, workspaceResearchConfirmationView } from '../services/integrations/researchResult.js';
 import { publicWorkspaceResearchAnswer } from '../ai/researchAnswer.js';
 import {readModelResult} from '../services/integrations/modelResult.js';
 import {isTerminalModelFailure} from '../ai/providerRuntime.js';
+import { prepareAttachments } from '../ai/attachments.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import {
   Buffer,
@@ -36,10 +41,11 @@ import {
 } from '../ai/providerBudget.js';
 
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
+import { currentStopSignal, endOfInterest } from '../ai/stopSignal.js';
+import { turnId } from '../ai/turnRelay.js';
+import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import {
-  enforceExplicitBusinessWorkflowControls,
-  enforceExplicitExecutionControls,
-  enforceExplicitPublicResearchControls,
+  enforceScheduledTask,
   planExplicitProjectBuild,
   planSemanticRequest,
 } from '../ai/universal/semanticRequestPlanner.js';
@@ -74,11 +80,10 @@ import {
   executePreparedBusinessAction,
   prepareBusinessAction,
 } from '../services/integrations/businessAction.js';
+import { appFileAddress, type ReceivedFile } from '../services/integrations/appFiles.js';
 
-import {
-  splitExplicitBusinessWorkflow,
-  plannedWorkflowSteps,
-} from '../services/integrations/businessWorkflow.js';
+import { appStepsIn, talkText, tellRead } from '../services/integrations/appSteps.js';
+import { workInApps, type AppWork } from '../services/integrations/appWork.js';
 
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
 import { xrogaBrandedText } from '../services/integrations/composioNamespace.js';
@@ -222,7 +227,7 @@ function toolUiLink(
 function displayToolkitName(
   toolkit: string,
 ): string {
-  // The person's own custom API (RFC-004): its id means nothing to a reader.
+  // The person's own custom API (RFC-005): its id means nothing to a reader.
   if (/^customapi_\d{10}$/.test(toolkit)) return 'your own connected API';
   return toolkit
     .split(
@@ -239,12 +244,17 @@ function displayToolkitName(
     .join(' ');
 }
 
-function businessWorkflowProgressMarkdown(progress: BusinessWorkflowProgress): string {
+/** `began`: the first word on this run. A later one tells only what is new: the step just approved and what followed it. */
+async function businessWorkflowProgressMarkdown(context: ReturnType<typeof requireTenantContext>, progress: BusinessWorkflowProgress, began = false): Promise<string> {
   const parts: string[] = [];
   const { run } = progress;
-  for (const outcome of run.outcomes) {
-    const excerpt = outcome.data.slice(0, 3_000).replace(/`/g, 'ʼ');
-    parts.push(`**${outcome.request}** — ${outcome.kind === 'read' ? 'read from' : 'completed in'} ${displayToolkitName(outcome.toolkit)}.\n\n\`\`\`text\n${excerpt}\n\`\`\``);
+  const since = began ? 0 : Math.max(0, ...run.outcomes.filter((outcome) => outcome.kind === 'action').map((outcome) => outcome.stepIndex));
+  const news = run.outcomes.filter((outcome) => outcome.stepIndex >= since);
+  // What was only looked up for a later step is not shown as data; the review of that step shows what became of it.
+  const told = await Promise.all(news.map((outcome) => (outcome.kind === 'read' && outcome.stepIndex >= run.lastDependent ? tellRead(context, outcome) : undefined)));
+  for (const [index, outcome] of news.entries()) {
+    parts.push(`- ${outcome.request} — ${outcome.kind === 'read' ? 'read from' : 'done in'} ${displayToolkitName(outcome.toolkit)}`);
+    if (told[index]) parts.push(told[index]!);
   }
   const pending = progress.pendingRead ?? progress.pendingAction;
   if (pending?.status === 'connection_required') {
@@ -272,12 +282,31 @@ function businessWorkflowProgressMarkdown(progress: BusinessWorkflowProgress): s
   } else if (run.status === 'setup_required') {
     parts.push(run.failureCode === 'READ_RESULT_TOO_LARGE'
       ? 'The app returned too many records to pass safely to the next action. Narrow the request and start a new workflow.'
+      : run.failureCode === 'APP_FILE_GONE' ? 'The attached file is no longer here, so this step and those after it were not done. Attach it again and ask for the rest.'
       : 'Connect or choose the app above, then resume this saved workflow. No pending action was executed.');
   } else if (run.status === 'completed') {
     parts.push('All requested workflow steps completed.');
   }
   parts.push(`[Open workflow](/dashboard/workflows/${encodeURIComponent(run.id)}) · Workflow ID: ${run.id}`);
-  return parts.join('\n\n');
+  return parts.join('\n\n').replace(/^(- .*)\n\n(?=- )/gm, '$1\n');
+}
+
+/** The answer of work done in connected apps, with a card for everything that only the person can settle. */
+function appWorkMarkdown(task: string, work: AppWork): string {
+  return [
+    work.answer + downloadLines(work.files),
+    ...work.waiting.map((one) => `${one.summary}: nothing has been changed yet. [Review action](${toolUiLink({
+      version: 1, type: 'confirmation_required', task, title: 'Confirm external action', message: 'Review this connected-app action before Xroga executes it.',
+      confirmationId: one.id, summary: one.summary, toolkit: one.toolkit, risk: one.risk, expiresAt: one.expiresAt,
+    })})`),
+    ...work.connect.map((one) => connectionCardMarkdown({ ...one, task })),
+  ].join('\n\n');
+}
+
+/** The person's own files, as untrusted data for the choice of what to look up in an app. */
+async function attachedEvidence(attachments: unknown, question: string) {
+  const { documentBlock } = await prepareAttachments(attachments, { maxDocChars: 100_000, question });
+  return documentBlock ? [{ sourceRequest: 'Files the person attached to this message', toolkit: 'attached-files', toolSlug: 'ATTACHED_FILES', data: documentBlock }] : undefined;
 }
 
 function buildBusinessEvidence(
@@ -285,6 +314,8 @@ function buildBusinessEvidence(
     toolkit: string;
 
     evidenceText: string;
+    /** What a good answer to this kind of job says: Xroga's own words, so outside the untrusted block. */
+    how?: string;
   },
 ): string {
   return [
@@ -321,10 +352,15 @@ function buildBusinessEvidence(
     '',
 
     'Answer the original user request using only the relevant portions of this evidence.',
+    ...(input.how ? [`For this kind of job, a useful answer does this: ${input.how}`] : []),
   ].join(
     '\n',
   );
 }
+
+/** Files a connected app gave back, for the person to download. */
+const downloadLines = (files: readonly ReceivedFile[] = []): string =>
+  files.map((file) => `\n\n[Download ${file.name}](${appFileAddress(file)}) (for the next 15 minutes)`).join('');
 
 function businessRuntimeFailure(
   error: unknown,
@@ -400,6 +436,11 @@ function businessRuntimeFailure(
         ),
     },
   );
+}
+
+/** Stores a finished reply (or its real failure) on the owner's saved message, only when the browser is no longer there to save it. */
+function storeReplyIfClientGone(req: AuthRequest, res: { destroyed: boolean; writable: boolean }, reply: ChatReply, cancelled: boolean): Promise<void> {
+  return storeReply(getChatReplyDb(), req.body, requireTenantContext(req.tenantContext), res, reply, cancelled);
 }
 
 /**
@@ -523,20 +564,21 @@ router.post(
         );
       }
 
-      const planStarted = Date.now();
+      const trace = createTurnTrace(turnId(req.get('x-xroga-turn')));
       // A client that has stopped waiting (it asks again after a stall) must not leave this call running and paid for.
       const gone = new AbortController();
       const onGone = () => { if (!res.writableEnded) gone.abort(); };
       res.once('close', onGone);
       const tenant = requireTenantContext(req.tenantContext);
       // The person's saved notes are read while the plan is prepared; a failure simply leaves them out.
-      // The names of the person's own connected APIs (RFC-004) are read at the same time, so the planner knows them; no added wait.
+      // The names of the person's own connected APIs (RFC-005) are read at the same time, so the planner knows them; no added wait.
       const [savedNotes, customApis] = await Promise.all([
         loadMemoryBlock(tenant, 'chat', message),
-        customApiPlannerNote(tenant).catch(() => ''),
+        Promise.all([customApiPlannerNote(tenant), ownMcpPlannerNote(tenant)].map((note) => note.catch(() => ''))).then((notes) => notes.filter(Boolean).join('\n')),
       ]);
+      trace.mark('handler');
       const plan =
-        await planSemanticRequest(
+        await trace.run(() => planSemanticRequest(
           {
             userId,
             signal: gone.signal,
@@ -547,7 +589,9 @@ router.post(
             message,
 
             placeRule: readerPlaceRule(req.body?.reader),
-            computerConnected: req.body?.computerConnected === true,
+            // true and false are both statements by the app; anything else means it did not say.
+            computerConnected: typeof req.body?.computerConnected === 'boolean' ? req.body.computerConnected : undefined,
+            makesFiles: makeFilesPlanning(req.body?.reader, Array.isArray(req.body?.attachments) ? req.body.attachments : undefined),
 
             history:
               boundedSemanticHistory(
@@ -600,22 +644,13 @@ router.post(
                     .projectState
                 : undefined,
           },
-        );
+        ));
 
       // Numbers only: how long a reader waits before the answer can be shown.
-      console.info('[plan-timing]', JSON.stringify({ ms: Date.now() - planStarted }));
+      console.info('[plan-timing]', JSON.stringify(finishedTrace(trace)));
 
       return res.json(
-        enforceExplicitPublicResearchControls(
-          enforceExplicitBusinessWorkflowControls(
-            enforceExplicitExecutionControls(
-              plan,
-              message,
-            ),
-            message,
-          ),
-          message,
-        ),
+        enforceScheduledTask(plan),
       );
     } catch (err) {
       const error =
@@ -790,6 +825,7 @@ router.post(
         );
     }
 
+    let detached: ReturnType<typeof beginChatRun> | null = null;
     try {
       const requiresBusinessRead =
         semanticGoal
@@ -822,97 +858,90 @@ router.post(
         );
       }
 
-      const explicitWorkflow = semanticGoal.data.requiredCapabilities.every((capability) =>
-          capability === 'business.action' ||
-          capability === 'business.read' ||
-          capability === 'conversation.respond',
-        )
-        ? plannedWorkflowSteps(message, semanticGoal.data.appSteps) ?? splitExplicitBusinessWorkflow(message)
-        : null;
-
-      if (explicitWorkflow) {
-        if (attachments?.length) {
-          throw new RuntimeFailure(
-            'CAPABILITY_UNSUPPORTED',
-            'Xroga Connect cannot combine uploaded attachments with connected-app actions in the same execution yet.',
-            { status: 422, retryable: false },
-          );
-        }
-        let workflow;
+      /*
+       * A message can hold several jobs: read here, then act there, or two actions. Each becomes its own saved step, with its
+       * own approval. What an app returned is handed to the next step as data, never as an instruction, and an action built
+       * from it is always shown to the person before it runs.
+       */
+      /*
+       * With Full access chosen in the chat bar the model does the whole job itself, with the tools of the person's apps
+       * (appWork.ts). Nobody is asked except about money and keys. The person sees each step, and Stop ends it.
+       */
+      if (requiresBusinessAction && await getUserPluginPermissionMode(userId) === 'no_ask') {
+        const context = requireTenantContext(req.tenantContext), run = chatRunIds(req.body), leaving = new AbortController();
+        detached = run ? beginChatRun(userId, run.assistantMessageId) : null;
+        // Without a saved message nobody would ever see the rest, so closing the connection is a stop, as for an answer.
+        const onClose = () => { if (!res.writableFinished) leaving.abort(); };
+        if (!detached) res.once('close', onClose);
+        const signal = detached?.signal ?? leaving.signal;
+        let work: AppWork;
         try {
-          workflow = await createBusinessWorkflowRun(requireTenantContext(req.tenantContext), message, explicitWorkflow);
+          const given = attachments?.length ? await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) : undefined;
+          work = await workInApps({ context, request: message.trim(), intent: semanticGoal.data.appSearch ?? undefined, talk: talkText(history), reader: readerInstruction(req.body?.reader), signal,
+            ...(given ? { files: given, filesText: (await attachedEvidence(attachments, message))?.[0]?.data } : {}) });
         } catch (error) {
-          throw businessRuntimeFailure(error, 'Xroga Connect could not start the multi-app workflow. Check its status before retrying because an earlier step may already have completed.');
-        }
-
-        const usage = await getUsage(userId);
-        return res.json({
-          response: businessWorkflowProgressMarkdown(workflow),
-          intent: `business_workflow_${workflow.run.status}`,
-          usage: usageToTokenUsage(usage),
+          if (signal.aborted) return res.status(499).json({ error: 'Stopped', code: 'CANCELLED' });
+          throw businessRuntimeFailure(error, 'Xroga could not finish this work in your connected apps.');
+        } finally { res.off('close', onClose); detached?.finish(); }
+        const body = {
+          response: appWorkMarkdown(message.trim(), work),
+          intent: work.waiting.length ? 'business_action_confirmation_required' : work.connect.length ? 'business_action_connection_required' : 'business_action_completed',
+          usage: usageToTokenUsage(await getUsage(userId)),
           webSources: [],
           engine: 'xroga',
           businessAction: true,
-          businessActionConfirmationRequired: workflow.run.status === 'awaiting_confirmation',
-          businessWorkflowRunId: workflow.run.id,
-        });
+          ...(work.done.length ? { businessActionCompleted: true } : {}),
+          ...(work.waiting.length ? { businessActionConfirmationRequired: true, businessActionConfirmationId: work.waiting[0]!.id } : {}),
+          ...(work.connect.length ? { connectRequired: true, connectToolkit: work.connect[0]!.candidates[0]?.toolkit } : {}),
+        };
+        await storeReplyIfClientGone(req, res, replyFromBody(body, false), false);
+        return res.json(body);
       }
 
-      /*
-       * Attachment analysis uses a separate
-       * vision/document trust boundary.
-       *
-       * Do not let uploaded content silently
-       * become instructions for a connected
-       * app read or state-changing action.
-       */
-      if (
-        (
-          requiresBusinessRead ||
-          requiresBusinessAction
-        ) &&
-        attachments?.length
-      ) {
-        throw new RuntimeFailure(
-          'CAPABILITY_UNSUPPORTED',
-
-          'Xroga Connect cannot combine uploaded attachments with connected-app reads or actions in the same execution yet. Please complete the connected-app request and attachment analysis as separate steps.',
-
-          {
-            status:
-              422,
-
-            retryable:
-              false,
-          },
-        );
-      }
-
-      /*
-       * An ambiguous read-then-act workflow cannot promote untrusted
-       * retrieved content into instructions for a mutation.
-       *
-       * Keep the single-turn mutation lane
-       * limited to explicit actions whose
-       * arguments come from the user request.
-       */
-      if (
-        requiresBusinessRead &&
-        requiresBusinessAction
-      ) {
-        throw new RuntimeFailure(
-          'CAPABILITY_UNSUPPORTED',
-
-          'Xroga Connect could not safely separate the connected-app read and action in this request. Ask for the data first, then specify the exact action and targets. No action was executed.',
-
-          {
-            status:
-              422,
-
-            retryable:
-              false,
-          },
-        );
+      let single: { stop: () => void; prepared: ReturnType<typeof prepareBusinessAction> } | undefined;
+      if (requiresBusinessAction) {
+        const context = requireTenantContext(req.tenantContext);
+        const files = attachments?.length ? await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) : undefined;
+        // Most messages hold one action, so it is prepared beside this question and nobody waits for it. Preparing changes nothing.
+        if (!requiresBusinessRead) {
+          const stop = new AbortController();
+          const prepared = prepareBusinessAction({ userId, tenantContext: context, useCase: message.trim(), signal: stop.signal, ...(files ? { files } : {}) });
+          prepared.catch(() => undefined);
+          single = { stop: () => stop.abort(), prepared };
+        }
+        const talk = talkText(history);
+        const orNothing = (error: unknown) => {
+          if (isTerminalModelFailure(error)) { single?.stop(); throw error; }
+          return null;
+        };
+        const split = await appStepsIn(context, message.trim(), talk, files?.map((file) => file.name)).catch(orNothing);
+        // The split says what has to be found on the web, not the first decision: that one also wrote searches for things inside the
+        // person's own apps, which are never on the web and are nobody else's business.
+        const [facts, written] = await Promise.all([
+          split?.publicFacts.length ? (await import('../ai/subAgentService.js')).searchesFor(split.publicFacts, { context, userId }).catch(orNothing) : null,
+          split?.readsFiles && files ? attachedEvidence(attachments, message).then((found) => found?.[0]?.data) : undefined,
+        ]);
+        // Web findings, files and the conversation can hold anybody's text, so they are data. An action made with them is shown first.
+        const known = [facts && `Found on the public web:\n${facts}`, split?.needsTalk && `Earlier in this conversation:\n${talk}`, written && `Written in the attached files:\n${written}`].filter(Boolean).join('\n\n');
+        if (split && (split.steps.length > 1 || split.steps[0]!.kind === 'read' || known || split.rest)) {
+          single?.stop();
+          let workflow: BusinessWorkflowProgress;
+          try {
+            workflow = await createBusinessWorkflowRun(context, message.trim(), split.steps, known ? { toolkit: 'xroga', toolSlug: 'GIVEN_FACTS', data: known } : undefined, files);
+          } catch (error) {
+            throw businessRuntimeFailure(error, 'Xroga could not finish every step of this request. An earlier step may already be done, so check the app before asking again.');
+          }
+          return res.json({
+            response: await businessWorkflowProgressMarkdown(context, workflow, true) + (split.rest ? `\n\nThe other part of your request comes next:\n\n\`\`\`choices\n${split.rest.replace(/\s+/g, ' ').replace(/`/g, 'ʼ')}\n\`\`\`` : ''),
+            intent: `business_workflow_${workflow.run.status}`,
+            usage: usageToTokenUsage(await getUsage(userId)),
+            webSources: [],
+            engine: 'xroga',
+            businessAction: true,
+            businessActionConfirmationRequired: workflow.run.status === 'awaiting_confirmation',
+            businessWorkflowRunId: workflow.run.id,
+          });
+        }
       }
 
       /*
@@ -932,7 +961,7 @@ router.post(
 
         try {
           prepared =
-            await prepareBusinessAction(
+            await (single?.prepared ?? prepareBusinessAction(
               {
                 userId,
                 tenantContext:requireTenantContext(req.tenantContext),
@@ -940,9 +969,11 @@ router.post(
                 useCase:
                   message
                     .trim(),
+
+                ...(attachments?.length ? { files: await (await import('../services/integrations/appFiles.js')).attachedFiles(attachments) } : {}),
                 ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
-            );
+            ));
         } catch (error) {
           throw businessRuntimeFailure(
             error,
@@ -972,7 +1003,7 @@ router.post(
                       message.trim(),
 
                     message:
-                      `Xroga needs access to ${prepared.candidate.name} to perform this action.`,
+                      prepared.message,
 
                     candidates: [
                       prepared.candidate,
@@ -1236,7 +1267,8 @@ router.post(
           {
             response:
               `Done — ${prepared.plan.summary}\n\n` +
-              `${appName} confirmed the action completed.`,
+              `${appName} confirmed the action completed.` +
+              downloadLines(execution.files),
 
             intent:
               'business_action_completed',
@@ -1289,6 +1321,9 @@ router.post(
                 useCase:
                   message
                     .trim(),
+
+                // The file helps to choose what to look up, as data. The answer itself reads the whole file beside the app's data.
+                ...(attachments?.length ? { referenceEvidence: await attachedEvidence(attachments, message) } : {}),
                 ...(semanticGoal.data.appSearch ? { appSearch: semanticGoal.data.appSearch } : {}),
               },
             );
@@ -1323,7 +1358,7 @@ router.post(
                       message.trim(),
 
                     message:
-                      `Xroga needs access to ${businessResult.candidate.name} to read the data required for this request.`,
+                      businessResult.message,
 
                     candidates: [
                       businessResult.candidate,
@@ -1433,6 +1468,7 @@ router.post(
               evidenceText:
                 businessResult
                   .evidenceText,
+              how: businessResult.how,
             },
           );
       }
@@ -1602,11 +1638,16 @@ router.post(
             )
           : message.trim();
 
-      const automaticSearch = new AbortController();
-      const onClientClose = () => automaticSearch.abort();
-      if (res.destroyed) onClientClose();
-      else res.once('close', onClientClose);
-      let readFiles: Array<{ name: string; text: string }> = [];
+      // A run that names its saved conversation and message outlives the browser: a closed connection (chat switched,
+      // new chat, tab left) no longer stops it, only the explicit cancel route does, and the finished reply is stored.
+      // A request without those ids keeps the old rule: it stops when the client goes away.
+      const run = chatRunIds(req.body);
+      detached = run ? beginChatRun(userId, run.assistantMessageId) : null;
+      const interest = endOfInterest(res), stop = currentStopSignal();
+      const searchSignal = !detached ? interest.signal : stop ? AbortSignal.any([detached.signal, stop]) : detached.signal;
+      const cancelled = () => Boolean(detached?.signal.aborted);
+      const storeAfterDisconnect = (reply: ChatReply) => storeReplyIfClientGone(req, res, reply, cancelled());
+      let readFiles: Array<{ name: string; text: string; url?: string }> = [];
       const result =
         await runChatPipeline(
           {
@@ -1624,7 +1665,9 @@ router.post(
 
             reader: req.body?.reader,
 
-            savedNotes: await loadMemoryBlock(requireTenantContext(req.tenantContext), 'chat', promptForChat),
+            savedNotes: loadMemoryBlock(requireTenantContext(req.tenantContext), 'chat', promptForChat),
+
+            mayHandOn: req.body?.mayHandOn === true,
 
             goalContract:
               semanticGoal
@@ -1637,15 +1680,20 @@ router.post(
               : {}),
             workspaceSearch: {
               prompt: businessEvidence || businessToolkit ? undefined : message.trim(),
-              signal: automaticSearch.signal,
+              signal: searchSignal,
             },
           },
-        ).finally(() => res.off('close', onClientClose));
+        ).finally(() => { interest.done(); detached?.finish(); });
+
+      if (detached?.signal.aborted) return res.status(499).json({ error: 'Stopped', code: 'CANCELLED' });
 
       if (result.publicWebRetrieved || result.intent === 'research_unavailable') {
-        return res.json({ ...publicWorkspaceResearchAnswer(result), ...(readFiles.length ? { readFiles } : {}) });
+        const researched = { ...publicWorkspaceResearchAnswer(result), ...(readFiles.length ? { readFiles } : {}) } as Record<string, unknown>;
+        await storeAfterDisconnect(replyFromBody(researched, req.body?.mayHandOn === true));
+        return res.json(researched);
       }
 
+      await storeAfterDisconnect(replyFromBody(result as unknown as Record<string, unknown>, req.body?.mayHandOn === true));
       return res.json(
         {
           response:
@@ -1686,6 +1734,8 @@ router.post(
           Error & {
             code?: string;
           };
+      const stopped = Boolean(detached?.signal.aborted);
+      detached?.finish();
 
       if (
         error.code ===
@@ -1720,6 +1770,7 @@ router.post(
             '',
         )
       ) {
+        await storeReplyIfClientGone(req, res, { kind: 'failed', reason: error.message }, stopped);
         return res
           .status(
             402,
@@ -1755,6 +1806,7 @@ router.post(
           err,
         );
 
+      await storeReplyIfClientGone(req, res, { kind: 'failed', reason: failure.body.error }, stopped);
       return res
         .status(
           failure.status,
@@ -1766,7 +1818,27 @@ router.post(
   },
 );
 
+/**
+ * Stop for one answer. The browser closing is not a stop: a run that names its saved message keeps going and stores its
+ * reply. Only this request cancels it, and only for the signed-in owner of that run.
+ */
+router.post('/chat/cancel', (req: AuthRequest, res) => {
+  const userId = requireUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Sign in required', code: 'UNAUTHORIZED' });
+  const id = typeof req.body?.assistantMessageId === 'string' ? req.body.assistantMessageId : '';
+  const ids = chatRunIds({ sessionId: 'placeholder-session', assistantMessageId: id });
+  if (!ids) return res.status(400).json({ error: 'assistantMessageId required', code: 'INVALID_REQUEST' });
+  return res.json({ cancelled: cancelChatRun(userId, ids.assistantMessageId) });
+});
 
+/** A browser that lost its connection asks this before it asks for the same answer a second time. */
+router.post('/chat/running', (req: AuthRequest, res) => {
+  const userId = requireUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Sign in required', code: 'UNAUTHORIZED' });
+  const ids = chatRunIds({ sessionId: 'placeholder-session', assistantMessageId: req.body?.assistantMessageId });
+  if (!ids) return res.status(400).json({ error: 'assistantMessageId required', code: 'INVALID_REQUEST' });
+  return res.json({ running: chatRunIsActive(userId, ids.assistantMessageId) });
+});
 
 /**
  * Creates a fresh provider authorization
@@ -1915,7 +1987,7 @@ router.post('/business-workflows/:id/resume', async (req: AuthRequest, res) => {
   if (!userId) return res.status(401).json({ error: 'Sign in required', code: 'UNAUTHORIZED' });
   try {
     const progress = await resumeBusinessWorkflowAfterSetup(requireTenantContext(req.tenantContext), String(req.params.id ?? ''));
-    return res.json({ workflow: progress.run, response: businessWorkflowProgressMarkdown(progress), confirmation: progress.confirmation ?? null });
+    return res.json({ workflow: progress.run, response: await businessWorkflowProgressMarkdown(requireTenantContext(req.tenantContext), progress), confirmation: progress.confirmation ?? null });
   } catch {
     return res.status(409).json({ error: 'Workflow could not resume; check its current state before retrying.', code: 'BUSINESS_WORKFLOW_RESUME_FAILED' });
   }
@@ -2084,10 +2156,11 @@ router.post(
             (confirmation.toolkit === 'xroga-native-research'
               ? 'Open the saved research result.'
               : `The provider reported completion: ${confirmation.summary}. Receipt ${confirmation.id}.`) +
+            downloadLines(result.execution.files) +
             (confirmation.toolkit !== 'xroga-native-research' && confirmation.risk === 'read' && !continuation
               ? confirmedReadResultMarkdown(result.execution.resultText)
               : '') +
-            (continuation ? `\n\n${businessWorkflowProgressMarkdown(continuation)}` : '') +
+            (continuation ? `\n\n${await businessWorkflowProgressMarkdown(requireTenantContext(req.tenantContext), continuation)}` : '') +
             (continuationNeedsAttention ? '\n\nThe external action completed, but Xroga could not advance the saved workflow. Check the workflow status before doing anything else.' : ''),
 
           workflowRunId: continuation?.run.id ?? null,

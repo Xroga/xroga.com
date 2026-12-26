@@ -6,10 +6,10 @@ import { runPlan, runWords } from '@/lib/browserBuilder/runPlan';
 import type { ToolAnswer } from './agent';
 import type { BuildSession, Given } from '../browserBuilder/loop';
 import { projectZip } from '../projectZip';
-import { addArtifact, markDone } from './checkpoint';
+import { addArtifact, markDone, type Notes } from './checkpoint';
 
 export interface Builder {
-  start(id: string, request: string, earlier?: string, repo?: NonNullable<BuildSession['repo']>, given?: Given): Promise<void>;
+  start(id: string, request: string, earlier?: string | readonly string[], repo?: NonNullable<BuildSession['repo']>, given?: Given): Promise<void>;
   view(id: string): { session?: BuildSession; running: boolean; problem?: string };
   stop(id: string): void;
 }
@@ -17,12 +17,16 @@ export interface Builder {
 /** What the chat knows that a build needs: the build it changes, the chosen repository and what came with the request. */
 export interface BuildLink {
   buildId?: string;
+  /** Every build of this chat, oldest first, so a change reaches the product it is about. */
+  chat?: string[];
   /** The person's own message. It is what gets built; the lead's task only adds details to it. */
   asked?: string;
   repo?: NonNullable<BuildSession['repo']>;
   given?: Given;
   /** Told as soon as a build starts, so the answer shows its work while it runs. */
   onBuild?(id: string): void;
+  /** The notes of the chat this work belongs to, which may no longer be the one open. */
+  notes?: Notes;
 }
 
 export async function runBuildTool(args: Record<string, unknown>, link: BuildLink, signal: AbortSignal, builder: Builder, newId: () => string = () => crypto.randomUUID()): Promise<ToolAnswer> {
@@ -39,20 +43,20 @@ export async function runBuildTool(args: Record<string, unknown>, link: BuildLin
     const given = asked && task !== asked
       ? { ...link.given, material: [`Details for this build, such as facts and data to use (not extra features):\n${task}`, link.given?.material].filter(Boolean).join('\n\n').slice(0, 40_000) }
       : link.given;
-    const running = builder.start(id, request, link.buildId, link.repo, given);
+    const running = builder.start(id, request, link.chat?.length ? link.chat : link.buildId, link.repo, given);
     await running;
   } finally {
     signal.removeEventListener('abort', stop);
   }
   signal.throwIfAborted();
   const { session, problem } = builder.view(id);
-  if (session && Object.keys(session.files).length) link.buildId = id;
+  if (session && Object.keys(session.files).length) { link.buildId = id; link.chat?.push(id); }
   if (!session || session.status !== 'done' || problem) {
     return { ok: false, error: problem ?? session?.question ?? 'The build did not finish.' };
   }
   const files = Object.keys(session.files).sort();
-  markDone(`Builder made: ${task.slice(0, 300)}`);
-  addArtifact(`Build in this chat with ${files.join(', ').slice(0, 500)}`);
+  markDone(`Builder made: ${task.slice(0, 300)}`, undefined, link.notes);
+  addArtifact(`Build in this chat with ${files.join(', ').slice(0, 500)}`, link.notes);
   return { ok: true, result: { files, checked: session.check?.checked ?? [], notChecked: session.check?.unchecked ?? [] } };
 }
 

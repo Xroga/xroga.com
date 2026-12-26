@@ -91,3 +91,10 @@ Counts after the candidate: aggregate51/high29/critical1; backend39/high20/criti
 | js-yaml, brace-expansion, source-map-js, nanoid and propagated packages | Exact versions/lock paths/primary advisory URLs are retained in the full JSON, not just the rows above. | Remaining compatible-path and runtime-input review is INCOMPLETE. No global audit waiver, guessed exploitability or claim that every high was remediated. |
 
 Release decision remains NO-GO. No owner waiver is requested to bypass these gates. Internal remediation continues before any separate staged/R2/KMS approval, production credential change or release.
+
+## Same-major updates, 2026-12-25
+
+Next.js and eslint-config-next 15.5.31, undici 6.29.2 (the copy of dify-ai-provider) and 7.30.5, zod 4.6.7, in the lock files where they occur. `npm audit` on the updated graphs: 0 critical and 9 high in each of the root and server graph.
+The audit is **not** clean and nothing is waived. What remains high has no compatible fix: `@cline/*` and `dify-ai-provider` (propagated), `exceljs` through `unzipper`, `node-forge` (no fixed release), `tar` 7 (used by the
+installer of `onnxruntime-node`), and `zod` 3.25.76. Xroga's own code imports neither `tar` nor `unzipper`. `dependency-advisories.json` is the inventory of 2026-10-15 and was not regenerated.
+The version test now looks up the copy of undici that Node gives each package, because npm may place it in either folder.

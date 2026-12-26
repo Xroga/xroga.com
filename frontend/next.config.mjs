@@ -112,14 +112,15 @@ const framableSecurityHeaders = [
 
 /**
  * The page that runs a reader's own code in their browser. The sandbox directive gives it no origin even if it is
- * opened directly; it may load code engines and packages from public package sources and can reach nothing else.
+ * opened directly; it may load code engines and packages from public package sources and call public web APIs over https.
+ * It holds nothing to steal (no cookies, no storage, no Xroga page), so an https request adds nothing that img-src https: did not already allow.
  */
-const ENGINES = 'https://cdn.jsdelivr.net';
+const ENGINES = 'https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com';
 const MODULES = 'https://esm.sh';
 // A Python server's own libraries, such as Flask and FastAPI.
 const PYTHON_PACKAGES = 'https://pypi.org https://files.pythonhosted.org';
-const RUN_FRAME_POLICY = "sandbox allow-scripts; default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; "
-  + `script-src 'unsafe-inline' 'unsafe-eval' blob: ${ENGINES} ${MODULES}; worker-src blob:; connect-src ${ENGINES} ${MODULES} ${PYTHON_PACKAGES} blob: data:; `
+const RUN_FRAME_POLICY = "sandbox allow-scripts allow-forms; default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; "
+  + `script-src 'unsafe-inline' 'unsafe-eval' blob: ${ENGINES} ${MODULES}; worker-src blob:; connect-src https: wss: ${ENGINES} ${MODULES} ${PYTHON_PACKAGES} blob: data:; `
   + "style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: data: blob:";
 const RUN_FRAME_SOURCE = '/run-frame.html';
 const runFrameHeaders = [
@@ -128,13 +129,21 @@ const runFrameHeaders = [
   { key: 'Content-Security-Policy', value: RUN_FRAME_POLICY },
 ];
 
+// Trained models run in one worker file with its own rule, so WebAssembly and the model sources are allowed there and
+// not on the Workspace page. The worker is given no sign-in and only downloads.
+const LOCAL_AI_SOURCE = '/local-ai/worker.js';
+const localAiHeaders = [
+  ...baseSecurityHeaders,
+  { key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co" },
+];
+
 // Exactly one rule must match any given path, so the catch-all excludes the
 // preview paths rather than relying on header-override ordering.
 const PREVIEW_SOURCE = '/showcase/:slug/preview';
 const CRYPTO_SHOWCASE_SOURCE = '/showcase/black-hole-vinfinity-crypto';
 const CLARITY_DEMO_SOURCE = '/demos/xroga-clarity-workflow.html';
 const BROWSER_EMPLOYEES_DEMO_SOURCE = '/demos/xroga-browser-employees-exact.html';
-const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$)).*)';
+const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$|local-ai/worker[.]js$)).*)';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -181,6 +190,7 @@ const nextConfig = {
       { source: CLARITY_DEMO_SOURCE, headers: framableSecurityHeaders },
       { source: BROWSER_EMPLOYEES_DEMO_SOURCE, headers: framableSecurityHeaders },
       { source: RUN_FRAME_SOURCE, headers: runFrameHeaders },
+      { source: LOCAL_AI_SOURCE, headers: localAiHeaders },
       { source: NON_PREVIEW_SOURCE, headers: securityHeaders },
     ];
   },

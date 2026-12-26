@@ -16,7 +16,7 @@ const ok = (content: string, extra: any = {}) => ({ id: 'cmpl-1', choices: [{ me
 const signal = new AbortController().signal;
 
 describe('browser model gateway (Stagehand ClientLLM through the canonical ledger and route)', () => {
-  it('passes the canonical browser reservation to production transport pacing and settles once', async () => {
+  it('sends under the canonical browser reservation with no capacity gate and settles once', async () => {
     const { gw, ledger, bodies } = harness(() => ok('Verified'));
     const prior = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
@@ -26,8 +26,8 @@ describe('browser model gateway (Stagehand ClientLLM through the canonical ledge
     } finally {
       process.env.NODE_ENV = prior;
     }
-    assert.equal(ledger.pacing, 1);
-    assert.equal(ledger.pacingRelease, 1);
+    assert.equal(ledger.pacing, 0, 'no request-start gate is claimed');
+    assert.equal(ledger.pacingRelease, 0);
     assert.equal(ledger.settled.length, 1);
     assert.equal(bodies.length, 1);
   });

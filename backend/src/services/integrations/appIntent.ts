@@ -55,12 +55,14 @@ function mentions(sentence: string, names: readonly string[]): number[] {
   for (const raw of names) {
     const name = words(raw);
     if (name.replace(/ /g, '').length < 3) continue;
-    const spaced = new RegExp(`(?:^|[^a-z0-9])(${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s_.-]*')})(?=$|[^a-z0-9])`, 'gu');
+    // "A Google Doc" is Google Docs. Without it "a Google Doc of my Gmail subjects" named Gmail alone, and became a mail draft (live, 2026-12-24).
+    const oneOrMany = (text: string) => name.length >= 5 && name.endsWith('s') ? `${text}?` : text;
+    const spaced = new RegExp(`(?:^|[^a-z0-9])(${oneOrMany(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s_.-]*'))})(?=$|[^a-z0-9])`, 'gu');
     for (const match of sentence.matchAll(spaced)) found.push(match.index! + match[0].length - match[1]!.length);
     // "googlesheets" and "google sheets" are the same app.
     const compact = name.replace(/ /g, '');
     if (compact.length >= 6 && name.includes(' ')) {
-      for (const match of sentence.matchAll(new RegExp(`(?:^|[^a-z0-9])(${compact})(?=$|[^a-z0-9])`, 'gu'))) {
+      for (const match of sentence.matchAll(new RegExp(`(?:^|[^a-z0-9])(${oneOrMany(compact)})(?=$|[^a-z0-9])`, 'gu'))) {
         found.push(match.index! + match[0].length - match[1]!.length);
       }
     }

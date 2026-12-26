@@ -41,7 +41,7 @@ import {
 } from './oauthPopupResult';
 
 import { xrogaConnect } from './xrogaConnect';
-import { compactConnectedAppConfirmationMarkdown, previewConnectedAppResult, readableActionResult, readableResultRows, readableActionSpend, takeConfirmedReadResult, workspaceReviewId } from './connectedAppResult';
+import { compactConnectedAppConfirmationMarkdown, holdsAppCard, previewConnectedAppResult, readableActionResult, readableResultRows, readableActionSpend, takeConfirmedReadResult, workspaceReviewId } from './connectedAppResult';
 import { RESEARCH_RECEIPT_AVAILABLE } from './researchHandoff';
 import { isCustomApiToolkit } from './customApiText';
 
@@ -156,7 +156,7 @@ interface SafeConfirmation {
 function toolkitLabel(
   toolkit: string,
 ): string {
-  // The person's own API (RFC-004): the card's sentence already names it.
+  // The person's own API (RFC-005): the card's sentence already names it.
   if (isCustomApiToolkit(toolkit)) return 'Your API';
   return toolkit
     .split(
@@ -1719,7 +1719,7 @@ const components:
   };
 
 export function FormattedAiMarkdown(props: Parameters<typeof PlainAiMarkdown>[0]) {
-  if (!props.streaming && !props.afterIntro && usesWorkspaceMarks(props.content)) {
+  if (!props.streaming && !props.afterIntro && !holdsAppCard(props.content) && usesWorkspaceMarks(props.content)) {
     const text = props.sources?.length ? props.content : withoutOrphanCitations(props.content);
     // Numbered source marks become the same source chips the live answer drew.
     const evidence = new Map((props.sources ?? []).map((source, index) => ['source-' + (index + 1), { ...source, id: 'source-' + (index + 1) }]));

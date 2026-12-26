@@ -45,7 +45,7 @@ test('a file named in a heading above its block is read too', async () => {
 test('files that did not fit are mapped, and are never overwritten unseen', async () => {
   const { readBuilderStep, repositoryForBuilder } = await import('./browserBuilderStep.js');
   const read = repositoryForBuilder([{ path: 'a.ts', content: 'x' }, { path: 'big/util.ts', content: 'export function money(n: number) {\n' + 'y'.repeat(100) }], 20);
-  assert.equal(read.outline, '- big/util.ts\n  export function money(n: number)');
+  assert.equal(read.outline, '- big/util.ts\n  export function money(n: number)  [1]');
   const reply = readBuilderStep('write', '```ts path=big/util.ts\nexport const money = 1;\n```', read.files, read.outline) as { files: object; unapplied: string[] };
   assert.deepEqual(reply.files, {});
   assert.match(reply.unapplied[0]!, /was not shown/);
@@ -55,3 +55,15 @@ test('Windows line endings are kept, and a stray blank line above the search is 
   assert.deepEqual(applyEdit('a\r\nb\r\nc\r\n', { search: 'b', replace: 'x\ny' }), { content: 'a\r\nx\r\ny\r\nc\r\n' });
   assert.deepEqual(applyEdit('one\ntwo\nthree', { search: '\ntwo\nthree', replace: '\n2\n3' }), { content: 'one\n2\n3' });
 });
+
+test('a large repository still names every file it could not show, so none is written over blind', async () => {
+  const { readBuilderStep, repositoryForBuilder } = await import('./browserBuilderStep.js');
+  const body = Array.from({ length: 8 }, (_, i) => `export function aLongFunctionNameNumber${i}(first: string, second: number) {}`).join('\n');
+  const snapshot = Array.from({ length: 400 }, (_, i) => ({ path: `src/module${i}.ts`, content: body }));
+  const given = repositoryForBuilder(snapshot, 0);
+  assert.equal(given.left, 400);
+  assert.match(given.outline, /- src\/module399\.ts/);
+  const read = readBuilderStep('write', '```ts path=src/module399.ts\nexport {};\n```', {}, given.outline);
+  assert.ok(!(read && 'files' in read && read.files['src/module399.ts']));
+});
+

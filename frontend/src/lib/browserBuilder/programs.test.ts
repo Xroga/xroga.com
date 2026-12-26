@@ -29,3 +29,9 @@ test('the checks of a site are told which page is open, and a link cannot take t
   assert.match(document, /e\.preventDefault\(\);window\.__left=to/);
   assert.ok(document.indexOf('window.__page=') < document.indexOf('window.__runChecks='));
 });
+
+test('a React project runs with storage, address and cookies stood in, as a plain page does', () => {
+  const doc = programDocument({ 'package.json': '{"dependencies":{"react":"18"}}', 'src/main.tsx': "import React from 'react'; localStorage.setItem('a','1');" }, 'preview')!;
+  assert.ok(doc.indexOf('defineProperty(window,name') > 0 && doc.indexOf('defineProperty(window,name') < doc.indexOf('localStorage.setItem'));
+  assert.match(doc, /replaceState/);
+});

@@ -30,7 +30,7 @@ import {
   type LocalProjectEntry,
 } from '@/lib/projectArchive';
 import { loadTerminalHistory, removeTerminalHistoryEntry, type TerminalHistoryEntry } from '@/lib/terminalHistory';
-import { loadChatArchive, removeChatArchiveEntry, type ChatArchiveEntry } from '@/lib/chatArchive';
+import { loadChatArchive, loadFullChatArchive, removeChatArchiveEntry, type ChatArchiveEntry } from '@/lib/chatArchive';
 import { getSelectedRepoContext, PROJECT_CONTEXT_CHANGED_EVENT } from '@/lib/repoContext';
 import { resumeToDashboard } from '@/lib/workspacePersistence';
 import { useTerminalChat } from '@/context/TerminalChatContext';
@@ -73,6 +73,7 @@ function ProjectsHubInner() {
     setLocalProjects(filterProjectsForSection(loadLocalProjects()));
     setHistory(loadTerminalHistory());
     setArchives(loadChatArchive());
+    void loadFullChatArchive().then(setArchives);
     const loadRemote = () => {
       const normalizeGithubProject = (p: Project): Project => {
         if (p.github_repo_name?.includes('/')) return p;
@@ -265,7 +266,7 @@ function ProjectsHubInner() {
       setHistory(loadTerminalHistory());
     } else {
       removeChatArchiveEntry(id);
-      setArchives(loadChatArchive());
+      setArchives((current) => current.filter((e) => e.id !== id));
     }
     toast.success('Conversation removed');
   }

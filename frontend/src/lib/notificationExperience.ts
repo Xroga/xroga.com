@@ -80,3 +80,9 @@ export function playNotificationChime() {
 export function previewNotificationChime() {
   playChime(true);
 }
+
+/** The whole result of a scheduled task, read where the notification is; other notifications lead to a page. */
+export function scheduledResult(n: { metadata?: unknown }): string | undefined {
+  const meta = n.metadata as { kind?: unknown; answer?: unknown } | null | undefined;
+  return meta?.kind === 'scheduled_task' && typeof meta.answer === 'string' && meta.answer.trim() ? meta.answer : undefined;
+}

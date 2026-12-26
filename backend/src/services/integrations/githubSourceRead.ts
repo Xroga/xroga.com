@@ -37,7 +37,7 @@ export async function createGitHubSourceReader(userId: string, token: string, re
     if (invalidated || await getGitHubToken(userId) !== token || await authority() !== selected || invalidated) throw denied();
   };
   await assertCurrent();
-  const request = async (_token: string, path: string, init?: RequestInit): Promise<Response> => {
+  const send = async (_token: string, path: string, init?: RequestInit, addressOnly = false): Promise<Response> => {
     if (_token !== token || typeof path !== 'string' || Buffer.byteLength(path)>8192 || (init?.method && init.method !== 'GET') || init?.body
       || !path.startsWith(`/repos/${repository}/`) && path !== `/repos/${repository}`
       || /[\\\r\n]/.test(path) || /(?:^|\/)\.\.?(?:\/|$)/.test(path.split('?')[0])) throw denied();
@@ -62,6 +62,11 @@ export async function createGitHubSourceReader(userId: string, token: string, re
       method: 'GET', redirect: 'manual', signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(30_000), ...(signal ? [signal] : [])]),
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
     });
+    if (addressOnly && response.status === 302 && !response.redirected && !signal?.aborted) {
+      await response.body?.cancel().catch(() => undefined);
+      await assertCurrent();
+      return new Response(null, { status: 200, headers: { location: response.headers.get('location') ?? '' } });
+    }
     if (signal?.aborted || response.redirected || response.status >= 300 && response.status < 400 || response.status === 401 || response.status === 403) {
       await response.body?.cancel().catch(() => undefined);
       throw denied();
@@ -88,5 +93,17 @@ export async function createGitHubSourceReader(userId: string, token: string, re
       throw error;
     } finally { reader?.releaseLock(); }
   };
-  return { request, assertCurrent };
+  const request = (_token: string, path: string, init?: RequestInit): Promise<Response> => send(_token, path, init);
+  /** GitHub keeps job logs at a storage address signed for a few minutes. Only that address is returned: it is read
+   * without the person's credential, and only from the storage GitHub documents for it. Every other redirect stays refused. */
+  const jobLogAddress = async (_token: string, jobId: number): Promise<string> => {
+    if (!Number.isSafeInteger(jobId) || jobId <= 0) throw denied();
+    const answer = await send(_token, `/repos/${repository}/actions/jobs/${jobId}/logs`, undefined, true);
+    const address = answer.headers.get('location');
+    if (!address) throw new Error(`GitHub gave no log for this job (${answer.status})`);
+    const url = publicHttpsUrl(address);
+    if (!/\.(?:blob\.core\.windows\.net|actions\.githubusercontent\.com)$/.test(url.hostname) || address.includes(token)) throw denied();
+    return url.href;
+  };
+  return { request, jobLogAddress, assertCurrent };
 }

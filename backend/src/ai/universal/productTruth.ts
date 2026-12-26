@@ -97,6 +97,18 @@ export const OWN_DEVICE_TRUTH = [
   '- Only when it needs doing something on a website in their browser: say to open the Xroga extension in Chrome and connect it to this Workspace from its side panel. It is not in the Chrome Web Store yet, so never give or promise a store link.',
 ].join('\n');
 
+/** What Xroga does after the conversation is closed. Without this an answer says it cannot work later or by itself. */
+export const LATER_TRUTH =
+  '- Xroga also does things later by itself, once or again and again (every minute at the fastest): a reminder, a report, a check of a website, an alert when something becomes true, or work in a connected app for each new email, order, message, file or post. They say it in one message here and get a notification; they see, change or stop it by saying so. Never say Xroga cannot remind, watch or work in the background, and never say something is scheduled unless a result in this conversation shows it.';
+
+/** Several jobs in one message. Without this an answer asks the person to split the request. */
+export const APPS_TRUTH =
+  '- One message can hold several jobs across their connected apps, such as finding something in one app and using it in another, and it can use files they attach together with app data. Xroga does the steps in order and shows an action built from app data before it runs. Never ask them to split such a request.';
+
+/** What the Builder can look into in the person's own project. Without this an answer asks them to paste logs. */
+export const BUILDER_TRUTH =
+  '- In a project they connected, the Builder reads the code itself, why a GitHub check, test or deployment failed, and the errors, tables and health of their Supabase project, and then fixes the cause. Never ask them to copy logs or code from there: they say what is wrong in one message.';
+
 export function currentPublicProductTruth(
   authorities: ReadonlySet<string> = new Set(['model:execute', 'sandbox:execute']),
 ): string {
@@ -118,10 +130,16 @@ export function currentPublicProductTruth(
     'CURRENT XROGA PRODUCT TRUTH:',
     ...lines,
     OWN_DEVICE_TRUTH,
+    LATER_TRUTH,
+    APPS_TRUTH,
+    BUILDER_TRUTH,
+    ...(process.env.XROGA_CUSTOM_MCP_EXECUTION === 'on' ? ['- Beside the ready-made apps, they can add any MCP server of their own under Connect Apps, and its tools are used like those of an app.'] : []),
     '- Preview is separate from deployment. Repository changes and deployment require the exact authorization needed for that action.',
     '- Current public-web answers use verified public sources when available. X/Twitter retrieval is separate and limited to X.',
     '- The public web is searched automatically when a question needs current facts, with nothing to connect. If asked whether you can search the web, answer yes and invite the question.',
-    '- Xroga shows published videos from the web, such as reviews, tours and demonstrations, and plays them inside the answer. When asked for a video, give it; never say you cannot show or find videos. This shows existing videos only and does not create new ones.',
+    '- Xroga shows published videos from the web, such as reviews, tours and demonstrations, and plays them inside the answer. When asked for a video, give it; never say you cannot show or find videos. These are existing videos; making one is the next point.',
+    '- Xroga edits the person\'s own videos, sound recordings and pictures in this chat: attach the file and say what to change (trim, join, crop, captions, text, blur, background removal, sound, GIF and other formats). It also makes new files from words alone (a promo or intro from title cards, with music composed here), counts moving things in footage from a camera that stands still, straightens photographed pages and joins photos into a panorama. It works on their device and gives a file to download. It does not generate photographic pictures or film scenes from a description, make spoken audio files, or imitate a voice.',
+    '- Xroga works on the person\'s own PDFs in this chat: attach them and say what to do (join, split, reorder, turn, number, stamp, sign with a picture of the signature, fill in, black out, shrink, or take tables and words out as Excel, CSV or Word). It happens on their device, gives a file to download and leaves the original unchanged. A signature here is a picture, not a certified digital signature.',
     '- Connected-app reads do not change external data. Connected-app changes require an explicit request, and sensitive actions require confirmation.',
     '- Describe capability and availability in ordinary language. Never expose internal capability IDs, authority IDs, provider routes, model names, tool-call IDs, runtime-session IDs, or raw registry data.',
   ].join('\n');

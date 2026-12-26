@@ -1,4 +1,4 @@
--- Custom APIs a person connected with their own key (RFC-004). Additive; unused while XROGA_CUSTOM_API is off.
+-- Custom APIs a person connected with their own key (RFC-005). Additive; unused while XROGA_CUSTOM_API is off.
 -- A row is one API of one owner: its base URL, how the key is sent, the operations read from its spec, and the key sealed by
 -- the CredentialVault. The plain key is never stored. Only the server (service_role) reads this table, always by owner.
 create table if not exists public.custom_api_connections (

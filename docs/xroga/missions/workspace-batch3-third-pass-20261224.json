@@ -1,0 +1,183 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-BATCH3-THIRD-PASS-20261224",
+  "baseSha": "a9789c1ee558785e989e1aa4164ebdeb11517a5b",
+  "requirementIds": [
+    "XR-ORIGINAL-F076"
+  ],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "Batch 3 third pass, repositories 41 to 60: whole app lists with exact totals, reads made together, less waiting before an app read, a second request for held short model calls, instant alerts from connected apps, encoded content read as words, and Builder look-ups for package source, Supabase function source and unused functions. Repairs the refused database view.",
+  "changedFiles": [
+    "backend/src/ai/attachments.ts",
+    "backend/src/ai/black-hole/webIntelligence.ts",
+    "backend/src/ai/browserBuilderStep.ts",
+    "backend/src/ai/builderSkills.ts",
+    "backend/src/ai/codeMap.test.ts",
+    "backend/src/ai/codeMap.ts",
+    "backend/src/ai/databaseLook.ts",
+    "backend/src/ai/databaseReads.test.ts",
+    "backend/src/ai/packageDocs.test.ts",
+    "backend/src/ai/packageDocs.ts",
+    "backend/src/ai/subAgentService.ts",
+    "backend/src/ai/universal/semanticRequestPlanner.ts",
+    "backend/src/routes/businessAutomationWebhook.ts",
+    "backend/src/services/integrations/appReadSpeed.test.ts",
+    "backend/src/services/integrations/businessAccounting.failure.test.ts",
+    "backend/src/services/integrations/businessAction.ts",
+    "backend/src/services/integrations/businessAutomations.ts",
+    "backend/src/services/integrations/businessRead.ts",
+    "backend/src/services/integrations/businessReadSteps.test.ts",
+    "backend/src/services/integrations/composioClient.ts",
+    "backend/src/services/integrations/composioControl.security.test.ts",
+    "backend/src/services/integrations/composioControl.ts",
+    "backend/src/services/integrations/resultData.test.ts",
+    "backend/src/services/integrations/resultData.ts",
+    "backend/src/services/integrations/scheduledNew.test.ts",
+    "backend/src/services/integrations/scheduledPrompts.ts",
+    "backend/src/services/integrations/supabaseProvision.ts",
+    "backend/src/services/integrations/taskTriggers.ts",
+    "backend/src/workers/stallRace.ts",
+    "docs/xroga/donor-study/WORKSPACE-BATCH3-SECOND-PASS-20261223.md",
+    "docs/xroga/donor-study/WORKSPACE-REPO-TRACKER.md",
+    "docs/xroga/missions/workspace-batch3-second-pass-20261223.json",
+    "docs/xroga/missions/workspace-batch3-third-pass-20261224.json"
+  ],
+  "decisions": {
+    "keep": [
+      "Review and approval before a custom MCP server is registered",
+      "Approval rules for connected-app actions",
+      "Refusal of any model request that holds a credential"
+    ],
+    "extend": [
+      "Connected-app reads and actions (businessRead.ts, businessAction.ts)",
+      "Scheduled tasks on the existing minute tick",
+      "Builder look-ups and rules",
+      "Drawn answer blocks"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Same first decision, minute tick, approval path and look-up route; no scheduler, agent loop or control plane added.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "No database change. Trigger ids are kept in the existing repeat field of a task.",
+    "rollback": "Revert the commits."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No auth changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "Same server identity. The provider lists only this person’s apps; an owner mismatch still stops the read before anything is used."
+    },
+    "approval": {
+      "changed": true,
+      "description": "Creating an instant alert goes through the existing control approval. All checks of an approved action are kept; the last account check and the session check now run together, and both must pass before the action is sent."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "No stored credential changes. A function file that holds a key is named, never shown."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Read-only: one more Supabase address (the code of one function of the connected project) and published package files from jsDelivr by package name and version."
+    },
+    "cost": {
+      "changed": true,
+      "description": "A short model call silent for 6 s is asked a second time. Each copy is reserved; the person is charged for one, Xroga may pay the provider for both. Further pages of a list need no model call."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/resultData.test.ts",
+      "scope": "Paging, totals, data queries, encoded content.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/resultData.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/businessReadSteps.test.ts",
+      "scope": "Whole lists and reads together.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/businessReadSteps.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/appReadSpeed.test.ts",
+      "scope": "Waits before an app read; a refused session still stops it; the kept catalogue.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/appReadSpeed.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/businessAccounting.failure.test.ts",
+      "scope": "Accounting failure is never repaired or repeated, also with the race.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/businessAccounting.failure.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/scheduledNew.test.ts",
+      "scope": "Tasks for new items and instant alerts.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/scheduledNew.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/services/integrations/composioControl.security.test.ts",
+      "scope": "A trigger is made only inside its approved control.",
+      "negative": true,
+      "reference": "backend/src/services/integrations/composioControl.security.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/ai/databaseReads.test.ts",
+      "scope": "The project is read through the real transport; keys are not shown.",
+      "negative": true,
+      "reference": "backend/src/ai/databaseReads.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/ai/packageDocs.test.ts",
+      "scope": "Package source at a version.",
+      "negative": true,
+      "reference": "backend/src/ai/packageDocs.test.ts"
+    },
+    {
+      "command": "npx tsx --experimental-test-module-mocks --test src/ai/codeMap.test.ts",
+      "scope": "Unused files and functions.",
+      "negative": true,
+      "reference": "backend/src/ai/codeMap.test.ts"
+    }
+  ],
+  "rollout": "One API release. The website is unchanged. Owner approval is required.",
+  "rollback": "API revision xroga-api-build-a9789c1e with its fence.",
+  "knownGaps": [
+    "Not every file of every repository was read; the record states what was not.",
+    "No run with the real model or a signed-in account, at the owner’s instruction.",
+    "Instant alerts stay off until COMPOSIO_WEBHOOK_SECRET is configured.",
+    "Model-written scripts do not run on the server."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/WORKSPACE-BATCH3-SECOND-PASS-20261223.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner approval of the release",
+      "Signed-in runs, held until all batches are finished"
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

@@ -9,11 +9,13 @@ import {
   KeyRound,
   Loader2,
   RefreshCw,
+  Search,
   Server,
   Trash2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+import { readMcpSetup, type McpSetup } from '@/lib/mcpSetup';
 import { PluginBrandLogo } from '@/components/integrations/PluginBrandLogo';
 import {
   clearOAuthResult,
@@ -25,6 +27,7 @@ import {
   type XrogaConnectCatalogToolkit,
   type XrogaConnectToolkit,
   type XrogaCustomMcpAuthMode,
+  type XrogaMcpListing,
 } from '@/lib/xrogaConnect';
 
 function customDetailHref(toolkit: string): string {
@@ -127,6 +130,55 @@ export function CustomMcpCreateForm({
   const [discoveryUrl, setDiscoveryUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [review,setReview]=useState<string|null>(null);
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<XrogaMcpListing[] | null>(null);
+  const [looking, setLooking] = useState<string | null>(null);
+  const [pasted, setPasted] = useState<McpSetup | null>(null);
+
+  async function find() {
+    if (query.trim().length < 2) return;
+    setLooking('search');
+    try {
+      setFound((await xrogaConnect.customMcp.find(query.trim())).servers);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'The search did not work. Please try again.');
+    } finally { setLooking(null); }
+  }
+
+  /** Fills in everything about the chosen server, how it signs people in included. */
+  async function choose(server: XrogaMcpListing) {
+    setLooking(server.url);
+    try {
+      const { access } = await xrogaConnect.customMcp.access(server);
+      setName(server.title);
+      setServerUrl(server.url);
+      setAuthMode(access.authMode);
+      setHeaderName(access.headerName ?? 'Authorization');
+      setHeaderPrefix(access.headerPrefix ?? 'Bearer ');
+      setDiscoveryUrl(access.discoveryUrl ?? '');
+      setFound(null);
+      toast.success(`${server.title} is filled in. Press Create Plugin to connect it.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'This server could not be read.');
+    } finally { setLooking(null); }
+  }
+
+  /** What a service shows as its setup can be pasted whole; the address and name are taken from it. */
+  function applySetup(server: McpSetup['servers'][number]) {
+    setName(server.name.slice(0, 80));
+    setServerUrl(server.url);
+    setAuthMode(server.headerName === undefined ? 'none' : 'api_key');
+    setHeaderName(server.headerName ?? 'Authorization');
+    setHeaderPrefix(server.headerPrefix ?? 'Bearer ');
+    setDiscoveryUrl('');
+  }
+
+  function changeAddress(value: string) {
+    const setup = readMcpSetup(value);
+    setPasted(setup ?? null);
+    if (setup?.servers[0]) applySetup(setup.servers[0]);
+    else setServerUrl(setup ? '' : value);
+  }
 
   async function create() {
     const cleanName = name.trim();
@@ -239,6 +291,61 @@ export function CustomMcpCreateForm({
         </p>
       </div>
 
+      <form
+        role="search"
+        onSubmit={(event) => { event.preventDefault(); void find(); }}
+        className="grid gap-2"
+      >
+        <label htmlFor="mcp-find" className="text-xs font-semibold text-[var(--text-primary)]">Find a service by name</label>
+        <div className="flex gap-2">
+          <input
+            id="mcp-find"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Notion, Linear, Stripe…"
+            maxLength={100}
+            className="min-w-0 flex-1 rounded-token-sm border border-[var(--border-subtle)] bg-[var(--background)] px-3 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
+          />
+          <button
+            type="submit"
+            disabled={looking !== null || query.trim().length < 2}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-token-sm border border-[var(--border-subtle)] px-3 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50"
+          >
+            {looking === 'search' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
+            Search
+          </button>
+        </div>
+        <div aria-live="polite">
+          {found && !found.length ? (
+            <p className="text-xs leading-5 text-[var(--text-secondary)]">No server was found for this name. If you have its address, enter it below.</p>
+          ) : null}
+          {found?.length ? (
+            <ul className="divide-y divide-[var(--border-subtle)] rounded-token-md border border-[var(--border-subtle)]">
+              {found.map((server) => (
+                <li key={server.url} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">{server.title}</span>
+                    <span className="block text-[11px] leading-4 text-[var(--text-secondary)]">{server.about}</span>
+                    <span className={`block text-[11px] leading-4 ${server.official ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'}`}>
+                      {server.official ? `Published by the owner of ${server.publisher}. Check that this is the service’s own site.` : `Published by ${server.publisher}, not confirmed as the service’s own. They can see what passes through it.`}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={looking !== null}
+                    onClick={() => void choose(server)}
+                    aria-label={`Use ${server.title} from ${server.publisher}`}
+                    className="shrink-0 rounded-token-sm border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] disabled:opacity-50"
+                  >
+                    {looking === server.url ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : 'Use'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </form>
+
       <div className="grid gap-3">
         <label className="grid gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
           Plugin name
@@ -255,11 +362,34 @@ export function CustomMcpCreateForm({
           MCP server URL
           <input
             value={serverUrl}
-            onChange={(event) => setServerUrl(event.target.value)}
-            placeholder="https://mcp.example.com/mcp"
+            onChange={(event) => changeAddress(event.target.value)}
+            placeholder="Its address, or the setup text its website gives"
             className="rounded-token-sm border border-[var(--border-subtle)] bg-[var(--background)] px-3 py-2.5 text-sm font-normal outline-none focus:border-[var(--accent)]"
           />
         </label>
+
+        {pasted ? (
+          <div role="status" className="grid gap-2 text-xs leading-5 text-[var(--text-secondary)]">
+            {pasted.servers.length > 1 ? (
+              <span className="flex flex-wrap items-center gap-2">
+                This setup has several servers. Add one at a time:
+                {pasted.servers.map((server) => (
+                  <button
+                    key={server.name + server.url}
+                    type="button"
+                    aria-pressed={server.url === serverUrl}
+                    onClick={() => applySetup(server)}
+                    className="rounded-token-sm border border-[var(--border-subtle)] px-2.5 py-1 font-semibold text-[var(--text-primary)] aria-pressed:border-[var(--accent)]"
+                  >
+                    {server.name}
+                  </button>
+                ))}
+              </span>
+            ) : null}
+            {pasted.hadKey ? <span>The key in it was not kept. You enter it on the secure page after pressing Create Plugin.</span> : null}
+            {pasted.programs.length ? <span>{pasted.programs.join(', ')} {pasted.programs.length === 1 ? 'is a program that runs' : 'are programs that run'} on a computer, with no address to connect to.</span> : null}
+          </div>
+        ) : null}
 
         <label className="grid gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
           Authentication

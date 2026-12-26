@@ -105,8 +105,11 @@ export function createPool(connectionString?: string): pg.Pool {
   return p;
 }
 
-/** The only place the running API opens the private bucket. */
-const openPrivateStore = (cfg: NonNullable<ReturnType<typeof r2ConfigFromEnv>>): ObjectStore => new R2ObjectStore(cfg);
+/** The private bucket itself, or null when it is not configured. The one place in the server where its client is made. */
+export function getPrivateBucket(): { store: ObjectStore; bucket: string } | null {
+  const cfg = r2ConfigFromEnv();
+  return cfg ? { store: new R2ObjectStore(cfg), bucket: cfg.bucket } : null;
+}
 
 export type AreaStore = Pick<ObjectStore, 'presignPut' | 'presignGet' | 'list' | 'delete'>;
 
@@ -125,22 +128,22 @@ export function confineStore(store: AreaStore, bucket: string, prefix: string): 
 
 /** Files on their way between one person's computers. Null when the private bucket is not configured. */
 export function getComputerTransferStore(): { store: AreaStore; bucket: string } | null {
-  const cfg = r2ConfigFromEnv();
-  return cfg ? { store: confineStore(openPrivateStore(cfg), cfg.bucket, 'transfers/'), bucket: cfg.bucket } : null;
+  const drive = getPrivateBucket();
+  return drive && { store: confineStore(drive.store, drive.bucket, 'transfers/'), bucket: drive.bucket };
 }
 
 /** Null when the private R2 bucket or the database is not configured: callers must treat that as "Drive unavailable". */
 export function getStorageService(): StorageService | null {
   if (service !== undefined) return service;
   try {
-    const cfg = r2ConfigFromEnv();
-    if (!cfg || !resolveDatabaseUrls().length) { service = null; return service; }
+    const drive = getPrivateBucket();
+    if (!drive || !resolveDatabaseUrls().length) { service = null; return service; }
     pool = createPool();
     const { quota, problem } = resolveStorageQuota();
     // A misspelt limit must not become "unlimited": Drive stays unavailable until it is corrected.
     if (problem) throw new Error(problem);
     service = new StorageService({
-      repo: new PostgresStorageRepository(pool), store: openPrivateStore(cfg), bucket: cfg.bucket,
+      repo: new PostgresStorageRepository(pool), store: drive.store, bucket: drive.bucket,
       policy: defaultPolicyConfig(), quota: async () => quota,
     });
   } catch (err) {

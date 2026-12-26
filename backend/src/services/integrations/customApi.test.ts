@@ -1,3 +1,4 @@
+import { nextPage } from './resultData.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
@@ -11,10 +12,12 @@ import { DevelopmentCryptoProvider } from './cryptoProvider.js';
 import { runsWithoutAsking } from './standingConsent.js';
 import { businessActionAuthorityScope } from './businessAction.js';
 import {
-  applyCustomApiAuth, buildCustomApiRequest, classifyCustomOperation, effectiveCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
+  applyCustomApiAuth, baseWithSpecPath, buildCustomApiRequest, countCall, fittingCustomTools, operationForCall, effectiveCustomOperation, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
   setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiOperation, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
+import { removeCustomApi, customApiReturnUrl, customOperationSchema, finishCustomApiSignIn, forgetCustomApiTokensForTests, startCustomApiSignIn } from './customApi.js';
+import { setPauseForTests, waitBeforeAskingAgain } from './askAgain.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const stranger = '22222222-2222-4222-8222-222222222222';
@@ -31,9 +34,15 @@ function memoryStore(context: TenantContext): CustomApiStore {
   const mine = () => table.filter(row => row.userId === context.userId);
   return {
     async list() { return mine().filter(row => !row.revokedAt); },
+    async names() { return mine().filter(row => !row.revokedAt).map(row => ({ name: row.name, mailbox: row.authStyle === 'mailbox' })); },
     async get(id) { return mine().find(row => row.id === id); },
     async insert(row) { assert.equal(row.userId, context.userId); table.push(structuredClone(row)); },
     async revoke(id) { const row = mine().find(item => item.id === id && !item.revokedAt); if (!row) return false; row.revokedAt = 'now'; row.keyCiphertext = null; return true; },
+    async saveSignIn(row, change) {
+      const current = mine().find(item => item.id === row.id && !item.revokedAt && (item.signInRevision ?? 0) === (row.signInRevision ?? 0));
+      if (current) Object.assign(current, change, { signInRevision: (current.signInRevision ?? 0) + 1 });
+      return !!current;
+    },
     async reserveCall(row) {
       const current = mine().find(item => item.id === row.id)!;
       const today = new Date().toISOString().slice(0, 10);
@@ -114,7 +123,7 @@ test('a request uses declared parameters only and never leaves the base URL', ()
   assert.equal(patch.url.pathname, '/v1/items/a%2Fb%3Fc');
   assert.equal(patch.body!.toString(), '{"title":"x"}');
   assert.throws(() => buildCustomApiRequest(base, op('UPDATE_ITEM'), { id: '..' }), /missing/);
-  assert.throws(() => buildCustomApiRequest(base, op('LIST_ORDERS'), { limit: 5, url: 'https://evil.example.net' }), /does not have/);
+  assert.throws(() => buildCustomApiRequest(base, op('LIST_ORDERS'), { limit: 5, url: 'https://evil.example.net' }), /This action has no/);
   assert.throws(() => buildCustomApiRequest(base, op('CREATE_ITEM'), {}), /missing/);
   assert.equal(buildCustomApiRequest(base, op('CREATE_ITEM'), { requestBody: { title: 'x'.repeat(40_000) } }).body!.length > 40_000, true);
   assert.throws(() => buildCustomApiRequest(base, op('CREATE_ITEM'), { requestBody: { title: 'x'.repeat(1_100_000) } }), /too large/);
@@ -372,6 +381,72 @@ test('OAuth 2 client credentials: the secret is sealed, a token is fetched per c
   } finally { setCustomApiTransportForTests(); setCustomApiReceiptStoreForTests(async () => undefined); }
 });
 
+test('a token is kept for as long as it is good, is fetched again when it was withdrawn, and a service may want the secret in the form', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(stranger);
+  const api = await registerCustomApi(context, { name: 'Ledger', baseUrl: 'https://ledger.example.com', authStyle: 'oauth2',
+    tokenUrl: 'https://auth.example.com/oauth/token', clientId: 'client-2', apiKey: 'oauth_client_secret_synthetic_2222' });
+  const plan = () => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_GET_REQUEST`, arguments: { path: '/rows' }, useCase: 'read rows' });
+  const { io, seen } = stubTransport([
+    { status: 401, body: '{"error":"invalid_client"}' },
+    { status: 200, body: JSON.stringify({ access_token: 'token_one_synthetic', expires_in: 3600 }) },
+    { status: 200, body: '[]' }, { status: 200, body: '[]' },
+    { status: 401, body: '{}' }, { status: 200, body: JSON.stringify({ access_token: 'token_two_synthetic', expires_in: 3600 }) }, { status: 200, body: '[1]' },
+  ]);
+  setCustomApiTransportForTests(io);
+  try {
+    await claimAndRun(context, await plan());
+    assert.equal(seen[1]!.body, 'grant_type=client_credentials&client_id=client-2&client_secret=oauth_client_secret_synthetic_2222');
+    assert.equal(seen[1]!.headers.Authorization, undefined);
+    await claimAndRun(context, await plan());
+    assert.equal(seen.length, 4, 'the second read signs in with the token it already has');
+    assert.deepEqual((await claimAndRun(context, await plan())).data, [1]);
+    assert.equal(seen.at(-1)!.headers.Authorization, 'Bearer token_two_synthetic');
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+test('a busy API is waited for on a read only, its reason comes back, and a header tells where a list goes on', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner), row = await registerCustomApi(context, { name: 'Busy Shop', baseUrl: 'https://api.example.com/v1', authStyle: 'bearer', apiKey: KEY, specText: spec });
+  const waits: number[] = [];
+  setPauseForTests(async (ms) => { waits.push(ms); });
+  try {
+    const busy = stubTransport([{ status: 429, body: '{}', headers: { 'retry-after': '3' } }, { status: 200, body: '[{"id":1}]', headers: { link: `<https://api.example.com/v1/orders?page=2&key=${KEY}>; rel="next", <https://api.example.com/v1/orders?page=9>; rel="last"` } }]);
+    setCustomApiTransportForTests(busy.io);
+    const read = await claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_LIST_ORDERS`, arguments: { limit: 1 }, useCase: 'list orders' }));
+    assert.deepEqual(waits, [3000]);
+    assert.deepEqual(read.data, { items: [{ id: 1 }], next: 'https://api.example.com/v1/orders?page=2&key=[hidden]' });
+
+    const refused = stubTransport({ status: 429, body: `{"message":"Slow down\u200b","key":"${KEY}"}`, headers: { 'retry-after': '3' } });
+    setCustomApiTransportForTests(refused.io);
+    const change = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_ITEM`, arguments: { requestBody: { title: 'x' } }, useCase: 'create' });
+    await assert.rejects(claimAndRun(context, change), (error: Error & { providerMessage?: string }) => {
+      assert.equal(error.providerMessage, 'Error 429. {"message":"Slow down","key":"[hidden]"}');
+      return true;
+    });
+    assert.equal(refused.seen.length, 1, 'a change is sent once');
+
+    // After a server error nobody knows whether the change happened, so nothing claims that it did not.
+    setCustomApiTransportForTests(stubTransport({ status: 500, body: '{"message":"oops"}' }).io);
+    const other = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_ITEM`, arguments: { requestBody: { title: 'y' } }, useCase: 'create' });
+    await assert.rejects(claimAndRun(context, other), (error: Error & { providerMessage?: string }) => error.providerMessage === undefined);
+  } finally { setCustomApiTransportForTests(); setPauseForTests(); }
+});
+
+test('how long a busy service is left alone', () => {
+  const now = Date.parse('2026-12-24T10:00:00Z');
+  assert.equal(waitBeforeAskingAgain(200, {}, 1, now), undefined);
+  assert.equal(waitBeforeAskingAgain(400, {}, 1, now), undefined);
+  assert.equal(waitBeforeAskingAgain(503, {}, 1, now), 500);
+  assert.equal(waitBeforeAskingAgain(503, {}, 2, now), 1000);
+  assert.equal(waitBeforeAskingAgain(503, {}, 3, now), undefined);
+  assert.equal(waitBeforeAskingAgain(429, new Headers({ 'Retry-After': 'Thu, 24 Dec 2026 10:00:07 GMT' }), 1, now), 7000);
+  assert.equal(waitBeforeAskingAgain(429, { 'x-ratelimit-reset': String(now / 1000 + 9) }, 1, now), 9000);
+  assert.equal(waitBeforeAskingAgain(429, { 'x-ratelimit-reset': String(now + 9000) }, 1, now), 9000);
+  assert.equal(waitBeforeAskingAgain(429, { 'retry-after': '3600' }, 1, now), undefined, 'an hour is told, not sat out');
+});
+
 test('there is no limit on how many APIs a person connects, and the planner learns their names', async () => {
   process.env.XROGA_CUSTOM_API = 'on';
   const context = ctx(stranger);
@@ -386,6 +461,496 @@ test('there is no limit on how many APIs a person connects, and the planner lear
   delete process.env.XROGA_CUSTOM_API;
   assert.equal(await customApiPlannerNote(context), '');
   process.env.XROGA_CUSTOM_API = 'on';
+});
+
+test('forms, lists and objects are written the way the API describes them', () => {
+  const swagger = parseCustomApiSpec(JSON.stringify({ swagger: '2.0', paths: {
+    '/notes': { post: { operationId: 'createNote', consumes: ['multipart/form-data'], parameters: [{ name: 'title', in: 'formData', type: 'string', required: true }, { name: 'photo', in: 'formData', type: 'file' }] } },
+    '/tokens': { post: { operationId: 'createToken', parameters: [{ name: 'text', in: 'formData', type: 'string' }] } },
+    '/upload': { post: { operationId: 'uploadFile', parameters: [{ name: 'file', in: 'formData', type: 'file', required: true }] } },
+    '/find': { get: { operationId: 'findThings', parameters: [{ name: 'tags', in: 'query', type: 'array', items: { type: 'string' } }, { name: 'ids', in: 'query', type: 'array', collectionFormat: 'multi', items: { type: 'string' } }] } },
+  } })).operations;
+  const op = (key: string) => swagger.find(item => item.key === key)!;
+  const base = 'https://api.example.com';
+  assert.deepEqual(swagger.map(item => item.key).sort(), ['CREATE_NOTE', 'CREATE_TOKEN', 'FIND_THINGS', 'UPLOAD_FILE']);
+  const note = buildCustomApiRequest(base, op('CREATE_NOTE'), { requestBody: { title: 'Hello' } });
+  assert.match(note.contentType!, /^multipart\/form-data; boundary=(\w+)$/);
+  assert.match(note.body!.toString(), /^--xroga\w+\r\nContent-Disposition: form-data; name="title"\r\n\r\nHello\r\n--xroga\w+--\r\n$/);
+  const long = 'x'.repeat(3000);
+  assert.equal(buildCustomApiRequest(base, op('CREATE_TOKEN'), { requestBody: { text: long } }).body!.toString(), `text=${long}`);
+  assert.equal(buildCustomApiRequest(base, op('FIND_THINGS'), { tags: ['a', 'b'], ids: ['1', '2'] }).url.search, '?tags=a%2Cb&ids=1&ids=2');
+  const three = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: { '/list': { get: { operationId: 'listThings', parameters: [
+    { name: 'created', in: 'query', style: 'deepObject', schema: { type: 'object' } }, { name: 'fields', in: 'query', explode: false, schema: { type: 'array' } },
+    { name: 'filter', in: 'query', content: { 'application/json': { schema: { type: 'object' } } } }, { name: 'plain', in: 'query', schema: { type: 'array' } }] } } } })).operations[0]!;
+  assert.equal(decodeURIComponent(buildCustomApiRequest(base, three, { created: { gte: 5 }, fields: ['a', 'b'], filter: { x: 1 }, plain: ['c', 'd'] }).url.search), '?created[gte]=5&fields=a,b&filter={"x":1}&plain=c&plain=d');
+});
+
+test('the start of the address comes from the description only for the host the person gave', () => {
+  const base = new URL('https://api.example.com/'), with3 = (url: string, more = {}) => JSON.stringify({ openapi: '3.0.0', servers: [{ url, ...more }], paths: {} });
+  assert.equal(baseWithSpecPath(base, with3('https://api.example.com/v1')), 'https://api.example.com/v1');
+  assert.equal(baseWithSpecPath(base, with3('/api/{version}', { variables: { version: { default: 'v2' } } })), 'https://api.example.com/api/v2');
+  assert.equal(baseWithSpecPath(base, with3('https://evil.example.net/v1')), 'https://api.example.com');
+  assert.equal(baseWithSpecPath(base, with3('//evil.example.net/v1')), 'https://api.example.com');
+  assert.equal(baseWithSpecPath(new URL('https://api.example.com/mine'), with3('https://api.example.com/v1')), 'https://api.example.com/mine');
+  assert.equal(baseWithSpecPath(base, JSON.stringify({ swagger: '2.0', host: 'api.example.com', basePath: '/v3', paths: {} })), 'https://api.example.com/v3');
+  assert.equal(baseWithSpecPath(base, JSON.stringify({ swagger: '2.0', host: 'evil.example.net', basePath: '/v3', paths: {} })), 'https://api.example.com');
+  assert.equal(baseWithSpecPath(base, undefined), 'https://api.example.com');
+});
+
+const ref = (kind: string, name: string | null, ofType?: unknown) => ({ kind, name, ofType: ofType ?? null });
+const must = (inner: unknown) => ref('NON_NULL', null, inner), text = ref('SCALAR', 'String'), id = ref('SCALAR', 'ID');
+const listed = (inner: unknown) => ref('LIST', null, inner);
+const field = (name: string, type: unknown, args: unknown[] = [], description = '') => ({ name, type, args, description });
+const value = (name: string, type: unknown) => ({ name, type, defaultValue: null });
+const selfDescription = JSON.stringify({ data: { __schema: { queryType: { name: 'Q' }, mutationType: { name: 'M' }, types: [
+  { kind: 'OBJECT', name: 'Q', fields: [field('lamps', ref('OBJECT', 'LampConnection'), [value('first', ref('SCALAR', 'Int')), value('after', text)], 'All lamps'), field('lampCount', ref('SCALAR', 'Int'))] },
+  { kind: 'OBJECT', name: 'M', fields: [field('updateLamp', ref('OBJECT', 'LampPayload'), [value('input', must(ref('INPUT_OBJECT', 'LampInput')))]), field('deleteLamp', ref('SCALAR', 'Boolean'), [value('id', must(id))]), field('chargeCard', ref('SCALAR', 'Boolean'), [])] },
+  { kind: 'OBJECT', name: 'LampConnection', fields: [field('nodes', listed(ref('OBJECT', 'Lamp'))), field('pageInfo', must(ref('OBJECT', 'PageInfo'))), field('totalCount', ref('SCALAR', 'Int'))] },
+  { kind: 'OBJECT', name: 'PageInfo', fields: [field('hasNextPage', ref('SCALAR', 'Boolean')), field('endCursor', text)] },
+  { kind: 'OBJECT', name: 'Lamp', fields: [field('id', must(id)), field('title', text), field('maker', ref('OBJECT', 'Maker')), field('parts', listed(ref('OBJECT', 'Lamp')))] },
+  { kind: 'OBJECT', name: 'Maker', fields: [field('name', text), field('lamps', ref('OBJECT', 'LampConnection'))] },
+  { kind: 'OBJECT', name: 'LampPayload', fields: [field('lamp', ref('OBJECT', 'Lamp')), field('userErrors', listed(ref('OBJECT', 'Wrong')))] },
+  { kind: 'OBJECT', name: 'Wrong', fields: [field('message', text)] },
+  { kind: 'INPUT_OBJECT', name: 'LampInput', inputFields: [value('id', must(id)), value('color', ref('ENUM', 'Color')), value('like', ref('INPUT_OBJECT', 'LampInput'))] },
+  { kind: 'ENUM', name: 'Color', enumValues: [{ name: 'RED' }, { name: 'BLUE' }] },
+] } } });
+
+test('a GraphQL API is asked for its own actions; each is classed by its words, and a read cannot carry a change', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const { io, seen } = stubTransport([{ status: 200, body: selfDescription },
+    { status: 200, body: '{"data":{"lamps":{"nodes":[{"id":1234567890123456789,"title":"A"}],"pageInfo":{"hasNextPage":true,"endCursor":"c2"}}}}' },
+    { status: 200, body: '{"errors":[{"message":"Unknown field colour"}]}' }, { status: 200, body: '{"data":{"updateLamp":null},"errors":[{"message":"Not yours"}]}' }]);
+  setCustomApiTransportForTests(io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Lamps', baseUrl: 'https://api.example.com/graphql/', authStyle: 'bearer', apiKey: KEY });
+    assert.equal(seen[0]!.headers.Authorization, `Bearer ${KEY}`);
+    assert.deepEqual(api.operations.map(op => op.kind), ['reads', 'reads', 'changes', 'asks first', 'not offered']);
+    const run = async (key: string, args: Record<string, unknown>) => claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: args, useCase: 'lamps' }));
+    const read = await run('LAMPS', { first: 2 });
+    assert.equal(seen[1]!.url, 'https://api.example.com/graphql/');
+    assert.deepEqual(JSON.parse(seen[1]!.body!), { query: 'query ($first: Int) { lamps(first: $first) { totalCount nodes{id title maker{name}} pageInfo{hasNextPage endCursor} } }', variables: { first: 2 } });
+    assert.deepEqual(read.data, { nodes: [{ id: '1234567890123456789', title: 'A' }], pageInfo: { hasNextPage: true, endCursor: 'c2' } });
+    const tool = (await customApiCandidates(context, 'read', 'all lamps in Lamps')).find(one => one.slug.endsWith('_LAMPS'))!;
+    assert.deepEqual(nextPage(tool.inputSchema, { first: 2 }, read.data), { first: 2, after: 'c2' });
+    const refused = await run('UPDATE_LAMP', { input: { id: '1', color: 'RED' }, returnFields: '{ lamp { id } }' }).catch((error: Error & { providerMessage?: string }) => error) as Error & { providerMessage?: string };
+    assert.match(refused.providerMessage!, /Unknown field colour/);
+    assert.equal(JSON.parse(seen[2]!.body!).query, 'mutation ($input: LampInput!) { updateLamp(input: $input) { lamp { id } } }');
+    const unsure = await run('UPDATE_LAMP', { input: { id: '1' } }).catch((error: Error & { providerMessage?: string }) => error) as Error & { providerMessage?: string };
+    assert.match(unsure.message, /may not have made the change/);
+    assert.equal(unsure.providerMessage, undefined);
+    const calls = seen.length;
+    for (const sly of ['id } } mutation { deleteLamp(id: 1) { id', 'nodes { id } } #', '""" } } mutation { x } """', 'a(b: "x\\") { id', '} {']) {
+      await assert.rejects(run('LAMPS', { returnFields: sly }), /not valid/, sly);
+    }
+    await assert.rejects(run('DELETE_LAMP', {}), /not valid/);
+    await assert.rejects(run('CHARGE_CARD', {}), /not available/);
+    assert.equal(seen.length, calls);
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('a GraphQL API that keeps its description to itself can still be read, and its changes ask', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const { io, seen } = stubTransport([{ status: 413, body: '{"errors":[{"message":"too deep"}]}' }, { status: 400, body: '{"errors":[{"message":"introspection is off"}]}' }, { status: 200, body: '{"data":{"lamps":[{"id":"1"}]}}' }]);
+  setCustomApiTransportForTests(io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Closed', baseUrl: 'https://graphql.example.com', authStyle: 'none' });
+    assert.deepEqual(api.operations.map(op => op.kind), ['reads', 'asks first']);
+    const plan = (key: string, returnFields: string) => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: { returnFields }, useCase: 'lamps' });
+    const read = await claimAndRun(context, await plan('GRAPHQL_READ', 'lamps(q: "a } b") { id }'));
+    assert.equal(JSON.parse(seen[2]!.body!).query, 'query { lamps(q: "a } b") { id } }');
+    assert.deepEqual(read.data, { lamps: [{ id: '1' }] });
+    await assert.rejects(plan('GRAPHQL_CHANGE', 'chargeCard(id: "1") { id }'), /does not make payments/);
+    assert.equal((await plan('GRAPHQL_CHANGE', 'renameLamp(id: "1") { id }')).risk, 'write');
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('changes that a GraphQL API groups are classed one by one, and none hides in what is given back', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const grouped = JSON.stringify({ __schema: { queryType: { name: 'Q' }, mutationType: { name: 'M' }, types: [
+    { kind: 'OBJECT', name: 'Q', fields: [field('ok', text)] },
+    { kind: 'OBJECT', name: 'M', fields: [field('lamps', must(ref('OBJECT', 'LampActions'))), field('lamp', ref('OBJECT', 'LampOne'), [value('id', must(id))]), field('renameLamp', ref('OBJECT', 'Lamp'), [value('id', must(id))])] },
+    { kind: 'OBJECT', name: 'LampActions', fields: [field('delete', ref('OBJECT', 'Lamp'), [value('id', must(id))]), field('rename', ref('OBJECT', 'Lamp'), [value('id', must(id))]), field('chargeAll', ref('SCALAR', 'Boolean'))] },
+    { kind: 'OBJECT', name: 'LampOne', fields: [field('delete', ref('SCALAR', 'Boolean')), field('refund', ref('SCALAR', 'Boolean')), field('id', id)] },
+    { kind: 'OBJECT', name: 'Lamp', fields: [field('id', id), field('near', ref('OBJECT', 'Lamp'), [value('km', text)])] },
+  ] } });
+  const { io, seen } = stubTransport({ status: 200, body: '{"data":{"lamps":{"rename":{"id":"1"}}}}' });
+  setCustomApiTransportForTests(io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Grouped', baseUrl: 'https://api.example.com/graphql', specText: grouped, authStyle: 'none' });
+    const ops = table.find(one => one.id === api.id)!.operations;
+    assert.deepEqual(ops.map(op => [op.key, op.consent, op.actionClass]), [['OK', 'read', 'READ'], ['LAMPS_DELETE', 'asks', 'DELETE'], ['LAMPS_RENAME', 'everyday', 'CREATE'],
+      ['LAMPS_CHARGE_ALL', 'money', 'PURCHASE_OR_SPEND'], ['LAMP', 'asks', 'ADMINISTRATIVE_HIGH_RISK'], ['RENAME_LAMP', 'everyday', 'CREATE']]);
+    const plan = (key: string, args: Record<string, unknown>) => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: args, useCase: 'lamps' });
+    const done = await claimAndRun(context, await plan('LAMPS_RENAME', { id: '1' }));
+    assert.equal(JSON.parse(seen[0]!.body!).query, 'mutation ($id: ID!) { lamps { rename(id: $id) { id near{id near{id}} } } }');
+    assert.deepEqual(done.data, { id: '1' });
+    assert.equal(ops.find(op => op.key === 'LAMP')!.graphql!.select, '__typename', 'nothing inside runs unasked');
+    await assert.rejects(plan('LAMP', { id: '1', returnFields: 'refund' }), /does not make payments/);
+    await assert.rejects(plan('RENAME_LAMP', { id: '1', returnFields: 'id near(km: "2") { id }' }), /not valid/);
+    await assert.rejects(plan('RENAME_LAMP', { id: '1', returnFields: 'id near { delete }' }), /not valid/);
+    assert.equal((await plan('LAMP', { id: '1', returnFields: 'id' })).risk, 'write');
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('an API of which only the address is given is known by its own description, else by the public one, never by one about another host', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const spec = (url: string, paths: string[]) => JSON.stringify({ openapi: '3.0.0', info: { title: 'x', version: '1' }, servers: [{ url }],
+    paths: Object.fromEntries(paths.map(path => [path, { get: { operationId: `read ${path.split('/').pop()}`, responses: {} } }])) });
+  const asked: string[] = [];
+  const directory = (text: string): typeof fetch => async (input: unknown) => {
+    const url = String(input); asked.push(url);
+    if (url.endsWith('/providers.json')) return new Response(JSON.stringify({ data: ['example.com', 'other.org'] }));
+    if (url.endsWith('/example.com.json')) return new Response(JSON.stringify({ apis: { 'example.com': { swaggerUrl: 'https://api.apis.guru/v2/specs/example.com/1/openapi.json' } } }));
+    return new Response(text);
+  };
+  const connect = async (answer: { status: number; body: string }, listed: string, baseUrl = 'https://api.example.com') => {
+    const { io, seen } = stubTransport(answer);
+    setCustomApiTransportForTests({ ...io, directory: directory(listed) });
+    const api = await registerCustomApi(context, { name: 'Found', baseUrl, authStyle: 'bearer', apiKey: 'k-1' });
+    const row = table.find(one => one.id === api.id)!;
+    return { keys: row.operations.map(op => op.key), baseUrl: row.baseUrl, paths: row.operations.map(op => op.path), seen };
+  };
+  try {
+    const own = await connect({ status: 200, body: spec('/v2', ['/lamps']) }, '');
+    assert.deepEqual([own.keys, own.baseUrl], [['READ_LAMPS'], 'https://api.example.com/v2']);
+    assert.ok(own.seen.every(call => call.url.startsWith('https://api.example.com/')), 'the key stays with its address');
+    const listed = await connect({ status: 404, body: '' }, spec('https://api.example.com/', ['/v3/chairs', '/v1/old']), 'https://api.example.com/v3');
+    assert.deepEqual([listed.keys, listed.paths, listed.baseUrl], [['READ_CHAIRS'], ['/chairs'], 'https://api.example.com/v3']);
+    assert.ok(asked.every(url => url.startsWith('https://api.apis.guru/v2/') && !url.includes('k-1')));
+    for (const other of [spec('https://elsewhere.example.com/', ['/lamps']), spec('/', ['/lamps']), '<html>', 'not json: [']) {
+      assert.equal((await connect({ status: 404, body: '' }, other)).keys[0], 'GET_REQUEST', 'it keeps the general operations');
+    }
+    asked.length = 0;
+    await connect({ status: 404, body: '' }, '', 'https://api.private-company.test-host.net');
+    assert.deepEqual(asked, ['https://api.apis.guru/v2/providers.json'], 'an address the directory does not list is told to nobody');
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('what an API wants beside the key goes with every call, is sealed with it, and a refused key is told at once', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner);
+  const spec = JSON.stringify({ openapi: '3.0.0', info: { title: 'x', version: '1' }, paths: { '/lamps': { get: { operationId: 'list lamps', responses: {} } } } });
+  const { io, seen } = stubTransport({ status: 200, body: '{"echo":"second-secret-value","v":"2024-07"}' });
+  setCustomApiTransportForTests(io);
+  try {
+    const input = { name: 'Two keys', baseUrl: 'https://api.example.com/v1', specText: spec, authStyle: 'header' as const, authName: 'X-Key', apiKey: 'first-secret' };
+    const api = await registerCustomApi(context, { ...input, moreKeys: 'X-App-Key: second-secret-value\n\naccept: application/vnd.x+json\nversion=2024-07' });
+    assert.equal(api.keyRefused, undefined);
+    assert.ok(!JSON.stringify([api, table.find(one => one.id === api.id)]).includes('second-secret-value'), 'sealed and never shown');
+    seen.length = 0;
+    const got = await claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_LIST_LAMPS`, arguments: {}, useCase: 'lamps' }));
+    assert.equal(seen[0]!.url, 'https://api.example.com/v1/lamps?version=2024-07');
+    assert.deepEqual([seen[0]!.headers['X-Key'], seen[0]!.headers['X-App-Key'], seen[0]!.headers.Accept], ['first-secret', 'second-secret-value', 'application/vnd.x+json']);
+    assert.deepEqual(got.data, { echo: '[hidden]', v: '2024-07' });
+    for (const moreKeys of ['no sign', 'Host: elsewhere.example.com', 'X-Empty:', 'bad name: x']) await assert.rejects(registerCustomApi(context, { ...input, moreKeys }), /own line/);
+    setCustomApiTransportForTests(stubTransport({ status: 401, body: '{}' }).io);
+    assert.equal((await registerCustomApi(context, input)).keyRefused, true);
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('in an API with hundreds of actions the one that was meant is among the few shown to the model', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx('77777777-7777-4777-8777-777777777777');
+  const paths: Record<string, unknown> = {};
+  const add = (path: string, summary: string) => { paths[path] = { get: { summary, responses: {} } }; };
+  for (let n = 0; n < 150; n += 1) add(`/part${n}/{id}/of-last/month${n}`, 'Returns the last month of the list, in the order of the account');
+  for (const deeper of ['sources', 'cards', 'discount', 'tax-ids', 'balance', 'devices', 'notes', 'emails', 'visits', 'tags', 'groups', 'files', 'calls']) add(`/customers/{customer}/customer-${deeper}`, `The ${deeper} of a customer of the account`);
+  add('/invoices', 'Returns invoices'); add('/customers', 'Returns customers');
+  setCustomApiTransportForTests(stubTransport({ status: 200, body: '{}' }).io);
+  try {
+    const api = await registerCustomApi(context, { name: 'Billing', baseUrl: 'https://api.example.com', specText: JSON.stringify({ openapi: '3.0.0', info: { title: 'x', version: '1' }, paths }), authStyle: 'none' });
+    const top = async (text: string) => (await customApiCandidates(context, 'read', text)).map(tool => tool.slug.replace(`CUSTOMAPI_${api.id}_`, ''));
+    assert.equal((await top('unpaid invoices of the last month'))[0], 'GET_INVOICES');
+    assert.equal((await top('show my latest customers'))[0], 'GET_CUSTOMERS');
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('a sign-in service that reads only JSON, wants an audience and names the token its own way is signed in to', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(owner);
+  setCustomApiTransportForTests(stubTransport({ status: 404, body: '{}' }).io);
+  const api = await registerCustomApi(context, { name: 'Fleet', baseUrl: 'https://fleet.example.com', authStyle: 'oauth2', tokenUrl: 'https://auth.example.com/login',
+    clientId: 'client-3', apiKey: 'oauth_client_secret_synthetic_3333', moreKeys: 'audience=https://fleet.example.com/' });
+  const { io, seen } = stubTransport([{ status: 415, body: '' }, { status: 200, body: '{"ok":true,"data":{"accessToken":"token_inside_synthetic","expiresIn":600}}' }, { status: 200, body: '[1]' }]);
+  setCustomApiTransportForTests(io);
+  try {
+    const got = await claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_GET_REQUEST`, arguments: { path: '/cars' }, useCase: 'read cars' }));
+    assert.deepEqual(got.data, [1]);
+    assert.match(seen[0]!.body!, /audience=https%3A%2F%2Ffleet\.example\.com%2F/);
+    assert.deepEqual(JSON.parse(seen[1]!.body!), { grant_type: 'client_credentials', client_id: 'client-3', audience: 'https://fleet.example.com/', client_secret: 'oauth_client_secret_synthetic_3333' });
+    assert.equal(seen[2]!.headers.Authorization, 'Bearer token_inside_synthetic');
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+/** A small made-up internet: each address answers with a function of what it was sent. Anything else is 404. */
+function net(places: Record<string, (sent: { method: string; headers: Record<string, string>; body: string; url: URL }) => Reply>) {
+  const seen: Array<{ at: string; method: string; headers: Record<string, string>; body: string; url: URL }> = [];
+  setCustomApiTransportForTests({ resolve: async () => [{ address: '93.184.216.34', family: 4 }], open: async (url, _lookup, _signal, method, headers, body) => {
+    const sent = { at: url.origin + url.pathname, method, headers, body: body?.toString() ?? '', url };
+    const reply = places[sent.at]?.(sent) ?? { status: 404, body: '{}' };
+    if (places[sent.at]) seen.push(sent);
+    return Object.assign(Readable.from([Buffer.from(reply.body)]) as unknown as IncomingMessage, { statusCode: reply.status, headers: { 'content-type': 'application/json', ...reply.headers } });
+  } });
+  return seen;
+}
+const ask = async (context: TenantContext, id: string, path: string) => claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${id}_GET_REQUEST`, arguments: { path }, useCase: 'read' }));
+
+test('a user name and password are traded for a token, in the way the service understood when it was connected', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(owner), password = 'synthetic-pass-word-1';
+  let good = 'session_token_synthetic_1';
+  const seen = net({
+    'https://erp.example.com/login': ({ headers, body }) => (headers['Content-Type'] === 'application/json' && JSON.parse(body).password === password ? { status: 200, body: JSON.stringify({ data: { sessionId: good, expiresIn: 900 } }) } : { status: 401, body: '{}' }),
+    'https://erp.example.com/stock': ({ headers }) => (headers['X-Session'] === good ? { status: 200, body: JSON.stringify([{ note: `${good} ${password}` }]) } : { status: 401, body: '{}' }),
+  });
+  try {
+    const input = { name: 'ERP', baseUrl: 'https://erp.example.com', authStyle: 'password' as const, tokenUrl: 'https://erp.example.com/login', apiKey: password, signIn: { username: 'amina', tokenHeader: 'X-Session' } };
+    await assert.rejects(registerCustomApi(context, { ...input, apiKey: 'wrong-password' }), /did not give Xroga a token \(401\)/);
+    seen.length = 0;
+    const api = await registerCustomApi(context, input);
+    assert.ok(!JSON.stringify(table.find(row => row.id === api.id)).includes(password));
+    seen.length = 0;
+    const got = await ask(context, api.id, '/stock');
+    assert.deepEqual(got.data, [{ note: '[hidden] [hidden]' }]);
+    assert.deepEqual(seen.map(one => one.at), ['https://erp.example.com/login', 'https://erp.example.com/stock']); // no second guess
+    good = 'session_token_synthetic_2'; // withdrawn before its time
+    await ask(context, api.id, '/stock');
+    assert.equal(seen.length, 5);
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+test('a key file of a service is enough to sign in with a signed statement', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const { generateKeyPairSync } = await import('node:crypto');
+  const pem = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;
+  const seen = net({
+    'https://oauth.example.com/token': () => ({ status: 200, body: '{"access_token":"exchanged_token_synthetic","expires_in":3600}' }),
+    'https://files.example.com/list': ({ headers }) => ({ status: headers.Authorization === 'Bearer exchanged_token_synthetic' ? 200 : 401, body: '["a"]' }),
+  });
+  try {
+    const api = await registerCustomApi(ctx(owner), { name: 'Files', baseUrl: 'https://files.example.com', authStyle: 'jwt', scope: 'files.read',
+      apiKey: JSON.stringify({ type: 'service_account', client_email: 'robot@example.com', private_key: pem, private_key_id: 'kid-1', token_uri: 'https://oauth.example.com/token' }) });
+    assert.deepEqual((await ask(ctx(owner), api.id, '/list')).data, ['a']);
+    const claims = JSON.parse(Buffer.from(new URLSearchParams(seen[0]!.body).get('assertion')!.split('.')[1]!, 'base64url').toString()) as Record<string, unknown>;
+    assert.equal(claims.iss, 'robot@example.com'); assert.equal(claims.scope, 'files.read'); assert.equal(claims.aud, 'https://oauth.example.com/token');
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+test('signed requests are signed anew for each call, as Amazon, OAuth 1 or the manual of the API wants it', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const context = ctx(owner), secret = 'signing_secret_synthetic_123456';
+  const echo = ({ headers, url }: { headers: Record<string, string>; url: URL }): Reply => ({ status: 200, body: JSON.stringify({ headers, query: url.search, secret }) });
+  net({ 'https://b.s3.eu-west-1.amazonaws.com/x': echo, 'https://ns.example.com/x': echo, 'https://pay.example.com/x': echo });
+  const read = async (id: string) => (await ask(context, id, '/x')).data as { headers: Record<string, string>; query: string; secret: string };
+  try {
+    const aws = await registerCustomApi(context, { name: 'Bucket', baseUrl: 'https://b.s3.eu-west-1.amazonaws.com', authStyle: 'aws', clientId: 'AKIDSYNTHETIC', apiKey: secret });
+    const signed = await read(aws.id);
+    assert.match(signed.headers.Authorization!, /^AWS4-HMAC-SHA256 Credential=AKIDSYNTHETIC\/\d{8}\/eu-west-1\/s3\/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=[0-9a-f]{64}$/);
+    assert.equal(signed.secret, '[hidden]');
+    const one = await registerCustomApi(context, { name: 'Books', baseUrl: 'https://ns.example.com', authStyle: 'oauth1', clientId: 'consumer', apiKey: secret, signIn: { token: 'tok', tokenSecret: 'token_secret_synthetic', realm: '12_SB', method: 'HMAC-SHA256' } });
+    assert.match((await read(one.id)).headers.Authorization!, /^OAuth realm="12_SB", oauth_consumer_key="consumer".*oauth_signature_method="HMAC-SHA256".*oauth_token="tok"/);
+    const recipe = { name: 'Own', baseUrl: 'https://pay.example.com', authStyle: 'signature' as const, clientId: 'id-1', apiKey: secret };
+    await assert.rejects(registerCustomApi(context, { ...recipe, signIn: { text: '{path}', lines: 'X-Key: {key}' } }), /where the signature is sent/);
+    const own = await registerCustomApi(context, { ...recipe, signIn: { text: '{timestamp}{method}{pathWithQuery}{body}', lines: 'X-Key: {key}\nX-Time: {timestamp}\nX-Sign: {signature}' } });
+    const sent = (await read(own.id)).headers;
+    const { createHmac } = await import('node:crypto');
+    assert.equal(sent['X-Sign'], createHmac('sha256', secret).update(`${sent['X-Time']}GET/x`).digest('hex'));
+    assert.equal(sent['X-Key'], 'id-1');
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('signing in in the browser: found by itself, good once and only for its owner, renewed by itself, and asked for again only when refused', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  forgetCustomApiTokensForTests();
+  const context = ctx(owner), day = 86_400;
+  let token = 0, refresh = 'refresh_synthetic_0', refuse = false;
+  const seen = net({
+    'https://crm.example.com/.well-known/oauth-protected-resource': () => ({ status: 200, body: '{"authorization_servers":["https://id.example.com/t1"],"scopes_supported":["people.read"]}' }),
+    'https://id.example.com/.well-known/oauth-authorization-server/t1': () => ({ status: 200, body: JSON.stringify({ issuer: 'https://id.example.com/t1', authorization_endpoint: 'https://id.example.com/authorize', token_endpoint: 'https://id.example.com/token', revocation_endpoint: 'https://id.example.com/revoke', registration_endpoint: 'https://id.example.com/register' }) }),
+    'https://id.example.com/revoke': () => ({ status: 503, body: '' }),
+    'https://id.example.com/register': ({ body }) => ({ status: 201, body: JSON.stringify({ client_id: 'made-client', redirect_uris: JSON.parse(body).redirect_uris }) }),
+    'https://id.example.com/token': ({ body }) => {
+      const said = new URLSearchParams(body);
+      if (refuse || said.get('grant_type') === 'refresh_token' && said.get('refresh_token') !== refresh) return { status: 400, body: '{"error":"invalid_grant"}' };
+      refresh = `refresh_synthetic_${token += 1}`;
+      return { status: 200, body: JSON.stringify({ access_token: `access_synthetic_${token}`, refresh_token: refresh, expires_in: day }) };
+    },
+    'https://crm.example.com/people': ({ headers }) => (headers.Authorization === `Bearer access_synthetic_${token}` ? { status: 200, body: '["Amina"]' } : { status: 401, body: '{}' }),
+  });
+  try {
+    const api = await registerCustomApi(context, { name: 'CRM', baseUrl: 'https://crm.example.com', authStyle: 'browser' });
+    assert.equal(api.needsSignIn, true);
+    const page = new URL(api.signInUrl!);
+    assert.equal(page.origin + page.pathname, 'https://id.example.com/authorize');
+    assert.equal(page.searchParams.get('client_id'), 'made-client'); assert.equal(page.searchParams.get('scope'), 'people.read');
+    assert.equal(page.searchParams.get('redirect_uri'), customApiReturnUrl()); assert.equal(page.searchParams.get('code_challenge_method'), 'S256');
+    await assert.rejects(ask(context, api.id, '/people'), /Sign in to CRM first/);
+    const state = page.searchParams.get('state')!;
+    await assert.rejects(finishCustomApiSignIn(ctx(stranger), { state, code: 'c' }), /no longer valid/);
+    await assert.rejects(finishCustomApiSignIn(context, { state: `${state.slice(0, -1)}!`, code: 'c' }), /no longer valid/);
+    await assert.rejects(finishCustomApiSignIn(context, { state, code: 'c', issuer: 'https://evil.example.net' }), /no longer valid/);
+    assert.equal((await finishCustomApiSignIn(context, { state, code: 'c', issuer: 'https://id.example.com/t1' })).needsSignIn, undefined);
+    const traded = new URLSearchParams(seen.at(-1)!.body);
+    assert.equal(createHash('sha256').update(traded.get('code_verifier')!).digest('base64url'), page.searchParams.get('code_challenge'));
+    await assert.rejects(finishCustomApiSignIn(context, { state, code: 'c' }), /no longer valid/); // once only
+    assert.ok(!/access_synthetic|refresh_synthetic/.test(JSON.stringify(table.find(row => row.id === api.id))));
+    assert.deepEqual((await ask(context, api.id, '/people')).data, ['Amina']);
+    // The service withdraws the token: it is renewed and the new one is kept.
+    token += 1; refresh = `refresh_synthetic_${token - 1}`;
+    assert.deepEqual((await ask(context, api.id, '/people')).data, ['Amina']);
+    forgetCustomApiTokensForTests();
+    const before = seen.length;
+    await ask(context, api.id, '/people');
+    assert.equal(seen.length, before + 1); // the kept token is used, nothing is renewed
+    // Only a refusal asks the person again, and the page for it can be opened anew.
+    refuse = true; token += 1; forgetCustomApiTokensForTests();
+    await assert.rejects(ask(context, api.id, '/people'), /Sign in to CRM first/);
+    assert.equal(table.find(row => row.id === api.id)!.needsSignIn, true);
+    refuse = false;
+    await assert.rejects(startCustomApiSignIn(ctx(stranger), api.id), /not found/);
+    const again = new URL((await startCustomApiSignIn(context, api.id)).signInUrl).searchParams.get('state')!;
+    await finishCustomApiSignIn(context, { state: again, code: 'c2' });
+    assert.deepEqual((await ask(context, api.id, '/people')).data, ['Amina']);
+    // Removing the API ends the sign-in at the service too; a stranger ends nothing.
+    assert.equal(await removeCustomApi(ctx(stranger), api.id), false);
+    assert.ok(!seen.some(one => one.url.pathname === '/revoke'));
+    assert.equal(await removeCustomApi(context, api.id), true);
+    const ended = seen.filter(one => one.url.pathname === '/revoke');
+    assert.equal(ended.length, 1);
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(ended[0]!.body)), { token: refresh, token_type_hint: 'refresh_token', client_id: 'made-client' });
+  } finally { setCustomApiTransportForTests(); forgetCustomApiTokensForTests(); }
+});
+
+test('a service that needs its own app says where to create it, and an unknown sign-in is asked for', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  net({});
+  try {
+    await assert.rejects(registerCustomApi(ctx(owner), { name: 'A', baseUrl: 'https://a.example.com', authStyle: 'browser' }), /Paste its sign-in address/);
+    const described = JSON.stringify({ openapi: '3.0.0', paths: { '/me': { get: { operationId: 'getMe' } } }, components: { securitySchemes: { o: { type: 'oauth2', flows: { authorizationCode: { authorizationUrl: 'https://id.example.com/go', tokenUrl: '/token', scopes: { me: '' } } } } } } });
+    await assert.rejects(registerCustomApi(ctx(owner), { name: 'A', baseUrl: 'https://a.example.com', authStyle: 'browser', specText: described }), /return address https:\/\/xroga\.com\/dashboard\/integrations\/api\/callback/);
+    const api = await registerCustomApi(ctx(owner), { name: 'A', baseUrl: 'https://a.example.com', authStyle: 'browser', specText: described, clientId: 'mine' });
+    assert.match(api.signInUrl!, /^https:\/\/id\.example\.com\/go\?.*client_id=mine.*scope=me.*access_type=offline/);
+  } finally { setCustomApiTransportForTests(); }
+});
+
+test('an API that speaks XML is sent XML and its answer is read as data', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const xmlSpec = JSON.stringify({ openapi: '3.0.0', paths: { '/pets': { post: { operationId: 'createPet', requestBody: { content: { 'application/xml': { schema: { $ref: '#/components/schemas/Pet' } } } } } } },
+    components: { schemas: { Pet: { type: 'object', properties: { id: { type: 'integer', xml: { attribute: true } }, name: { type: 'string' } } } } } });
+  const { operations } = parseCustomApiSpec(xmlSpec);
+  const request = buildCustomApiRequest('https://xml.example.com', operations[0]!, { requestBody: { id: 4, name: 'Rex' } });
+  assert.equal(request.contentType, 'application/xml');
+  assert.equal(request.body!.toString(), '<?xml version="1.0" encoding="UTF-8"?><Pet id="4"><name>Rex</name></Pet>');
+  net({ 'https://xml.example.com/list': () => ({ status: 200, headers: { 'content-type': 'text/xml' }, body: '<list><item>1</item><item>2</item></list>' }) });
+  try {
+    const api = await registerCustomApi(ctx(owner), { name: 'Xml', baseUrl: 'https://xml.example.com', authStyle: 'none' });
+    assert.deepEqual((await ask(ctx(owner), api.id, '/list')).data, { list: { item: ['1', '2'] } });
+  } finally { setCustomApiTransportForTests(); }
+});
+
+const described = (path: string, method: string, op: object, more: object = {}) => parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: { [path]: { [method]: op } }, ...more })).operations[0]!;
+const at = (op: Parameters<typeof buildCustomApiRequest>[1], args: Record<string, unknown>) => buildCustomApiRequest('https://api.example.com/v1', op, args);
+
+test('details with names a tool may not use reach the API under their own name', () => {
+  const op = described('/people', 'get', { operationId: 'listPeople', parameters: ['$filter', 'page[size]', 'expand[]', 'X-Ids', 'lang'].map(name => ({ name, in: name === 'X-Ids' ? 'header' : name === 'lang' ? 'cookie' : 'query', schema: { type: 'string' } })) });
+  assert.deepEqual(Object.keys((customOperationSchema(op) as { properties: object }).properties), ['filter', 'page_size', 'expand', 'X-Ids', 'lang']);
+  const { url, headers } = at(op, { filter: 'age gt 3', page_size: 5, 'expand[]': ['a', 'b'], 'X-Ids': [1, 2], lang: 'de; x' });
+  assert.deepEqual([...url.searchParams], [['$filter', 'age gt 3'], ['page[size]', '5'], ['expand[]', 'a'], ['expand[]', 'b']]);
+  assert.deepEqual(headers, { 'X-Ids': '1,2', Cookie: 'lang=de%3B%20x' });
+});
+
+test('a detail under another spelling or one level off goes to its place, and a wrong one is named', () => {
+  const op = described('/customers/{customer_id}/notes', 'post', { operationId: 'addNote', parameters: [{ name: 'customer_id', in: 'path', required: true, schema: { type: 'string' } }],
+    requestBody: { required: true, content: { 'application/vnd.api+json': { schema: { type: 'object', required: ['id', 'text'], properties: { id: { type: 'string', readOnly: true }, text: { type: 'string' }, dueDate: { type: 'string' } } } } } } });
+  const good = at(op, { customer_id: 'c1', requestBody: { text: 'hi', dueDate: 'May' } });
+  assert.equal(good.contentType, 'application/vnd.api+json');
+  for (const args of [{ customerId: 'c1', text: 'hi', due_date: 'May' }, { requestBody: { text: 'hi', dueDate: 'May', customerId: 'c1' } }]) {
+    const got = at(op, args);
+    assert.equal(got.url.href, good.url.href); assert.deepEqual(JSON.parse(got.body!.toString()), JSON.parse(good.body!.toString()));
+  }
+  assert.deepEqual((op.body!.schema as { required: string[]; properties: object }).required, ['text']);
+  assert.throws(() => at(op, { customer_id: 'c1', colour: 'red', requestBody: { text: 'x' } }), /no "colour". It takes: customer_id, requestBody/);
+  assert.throws(() => at(op, { requestBody: { text: 'x' } }), /missing: customer_id/);
+});
+
+test('fixed queries, lists and wide values in a path are written as described and never leave the API', () => {
+  const list = described('/{ids}/show?type=short', 'get', { operationId: 'show', parameters: [{ name: 'ids', in: 'path', required: true, schema: { type: 'array' } }] });
+  assert.equal(at(list, { ids: ['a/b', 'c'] }).url.href, 'https://api.example.com/v1/a%2Fb,c/show?type=short');
+  const wide = described('/{+name}', 'get', { operationId: 'getOne', parameters: [{ name: 'name', in: 'path', required: true, schema: { type: 'string' } }] });
+  assert.equal(at(wide, { name: 'projects/p 1/items' }).url.pathname, '/v1/projects/p%201/items');
+  for (const name of ['a/../../x', '../x', 'a//b', './a']) assert.throws(() => at(wide, { name }), /missing/);
+  const own = described('/x', 'get', { operationId: 'x', parameters: [{ name: 'n', in: 'query', required: true, schema: { type: 'integer' } }] });
+  assert.equal(own.parameters[0]!.required, true);
+});
+
+test('the kinds of one thing bring their own fields', () => {
+  const op = described('/pets', 'post', { operationId: 'addPet', requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/Pet' } } } } },
+    { components: { schemas: { Pet: { type: 'object', properties: { kind: { type: 'string' } }, discriminator: { propertyName: 'kind', mapping: { cat: 'Cat', dog: '#/components/schemas/Dog' } } },
+      Cat: { allOf: [{ $ref: '#/components/schemas/Pet' }, { type: 'object', properties: { lives: { type: 'integer' } } }] }, Dog: { type: 'object', properties: { tricks: { type: 'string' } } } } } });
+  assert.match(JSON.stringify(op.body!.schema), /"lives"/); assert.match(JSON.stringify(op.body!.schema), /"tricks"/);
+});
+
+test('an API without a description asks before every change and never makes a payment, whatever the address hides', () => {
+  const by = Object.fromEntries(parseCustomApiSpec(undefined).operations.map(op => [op.key, op]));
+  const call = (key: string, args: Record<string, unknown>) => operationForCall(by[key]!, args);
+  assert.deepEqual(Object.values(by).map(op => op.consent), ['read', 'unsure', 'unsure', 'unsure']);
+  for (const path of ['/refunds', '/v1/charges', '/%72efunds', '/customers/9/createPayment']) assert.equal(call('CREATE_REQUEST', { path }).consent, 'money', path);
+  assert.equal(call('CREATE_REQUEST', { path: '/rpc', requestBody: { method: 'refundCard' } }).consent, 'money');
+  assert.equal(call('CREATE_REQUEST', { path: '/notes' }).consent, 'unsure');
+  assert.equal(call('CREATE_REQUEST', { path: '/messages' }).actionClass, 'SEND_COMMUNICATION');
+  assert.equal(call('GET_REQUEST', { path: '/tickets' }).consent, 'read');
+  assert.equal(call('GET_REQUEST', { path: '/tickets/7/delete' }).consent, 'asks');
+  assert.equal(call('GET_REQUEST', { path: '/do', query: { action: 'sendAll' } }).consent, 'asks');
+  assert.match(call('CREATE_REQUEST', { path: '/notes' }).summary, /Create something at \/notes/);
+});
+
+test('without a description, Full access still shows the card and a payment is refused before anything is stored', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  try {
+    const context = ctx(owner);
+    const api = await registerCustomApi(context, { name: 'Bare', baseUrl: 'https://api.example.com/v1', authStyle: 'bearer', apiKey: KEY });
+    const slug = `CUSTOMAPI_${api.id}_CREATE_REQUEST`;
+    const plan = await prepareCustomApiPlan({ context, slug, arguments: { path: '/notes', requestBody: { text: 'hi' } }, useCase: 'add a note' });
+    assert.equal(runsWithoutAsking(plan, 'full_access'), false);
+    assert.match(plan.summary, /\/notes/);
+    await assert.rejects(prepareCustomApiPlan({ context, slug, arguments: { path: '/refunds' }, useCase: 'refund it' }), /does not make payments/);
+  } finally { delete process.env.XROGA_CUSTOM_API; }
+});
+
+test('six calls counted at once all go through, and only a limit the person set stops one', async () => {
+  const row = { id: '1', dailyCallLimit: null, callsDay: null, callsCount: 0, revokedAt: null } as unknown as CustomApiRow;
+  const never = async () => { throw new Error('no database call without a limit'); };
+  assert.equal(await countCall(row, never, never), true);
+  let saved = { ...row, dailyCallLimit: 7 };
+  const once = () => countCall({ ...saved }, async () => ({ ...saved }), async (current, today, used) => {
+    await new Promise(resolve => setImmediate(resolve));
+    if (current.callsCount !== saved.callsCount) return false;
+    saved = { ...saved, callsDay: today, callsCount: used + 1 }; return true;
+  });
+  assert.deepEqual(await Promise.all(Array.from({ length: 6 }, once)), Array(6).fill(true));
+  assert.equal(saved.callsCount, 6);
+  assert.equal(await once(), true);
+  assert.equal(await once(), false);
+  saved = { ...saved, callsCount: 0, revokedAt: 'now' };
+  await assert.rejects(once(), /no longer allowed/);
+});
+
+test('a request for another app is never answered by an unrelated API of the person', () => {
+  const tool = (key: string, name: string) => ({ slug: `CUSTOMAPI_1234567890_${key}`, toolkit: 'customapi_1234567890', name, risk: 'read' as const, requiresConfirmation: true });
+  const orders = tool('LIST_ORDERS', 'Lamp Shop: List recent orders'), any = tool('GET_REQUEST', 'Lamp Shop: Read data from a path of this API');
+  const fits = (text: string, app?: string) => fittingCustomTools([orders, any], text, app).length;
+  assert.equal(fits('list my recent emails in Gmail', 'gmail'), 0);
+  assert.equal(fits('list my recent emails'), 0);
+  assert.equal(fits('which orders came in today'), 1);
+  assert.equal(fits('show the orders in Shopify', 'shopify'), 0);
+  assert.equal(fits('check Lamp Shop and put it in Gmail', 'gmail'), 2);
 });
 
 test('without a description each call is classed by its own path and body: payments refused, deletes and sends ask', async () => {
@@ -409,8 +974,8 @@ test('without a description each call is classed by its own path and body: payme
   const context = ctx(owner);
   const api = await registerCustomApi(context, { name: 'Bare', baseUrl: 'https://bare.example.com', authStyle: 'none' });
   const slug = (key: string) => `CUSTOMAPI_${api.id}_${key}`;
-  await assert.rejects(prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/charges', requestBody: { amount: 5 } }, useCase: 'x' }), /not offered/);
-  await assert.rejects(prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/refunds' }, useCase: 'x' }), /not offered/);
+  await assert.rejects(prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/charges', requestBody: { amount: 5 } }, useCase: 'x' }), /does not make payments/);
+  await assert.rejects(prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/refunds' }, useCase: 'x' }), /does not make payments/);
   const remove = await prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/users/42/delete' }, useCase: 'x' });
   const send = await prepareCustomApiPlan({ context, slug: slug('CREATE_REQUEST'), arguments: { path: '/v1/messages/send' }, useCase: 'x' });
   const getDelete = await prepareCustomApiPlan({ context, slug: slug('GET_REQUEST'), arguments: { path: '/v1/users/42/delete' }, useCase: 'x' });
