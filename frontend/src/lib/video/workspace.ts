@@ -8,7 +8,7 @@ import type { EditRequest } from './edits';
 import { indexVideo, inspect, overviewSheets, sharedSheets } from './engine';
 import { describeVideo, mentionsVideo, sheetPlan, speechAnswer, VIDEO_INDEX_NAME } from './evidence';
 import { videoLimits } from './limits';
-import { keepPicture, keptPicture, pictureIndex, PICTURE_INDEX_NAME, wantsNewMedia, wantsPictureEdit } from './pictures';
+import { keepPicture, keptPicture, pictureIndex, PICTURE_INDEX_NAME, wantsPictureEdit } from './pictures';
 import type { VideoRequest } from './requests';
 import { createVideoSession, type VideoEntry } from './session';
 import { keepMade, type MadeCard } from './made';
@@ -208,14 +208,6 @@ export async function makeFiles(edits: readonly EditRequest[], onProgress?: (tex
     }
   }
   return { files, failed };
-}
-
-/** Lets the assistant make a video, picture or sound for a message that brings nothing with it. */
-export function newMediaAttachments(message: string): ChatAttachment[] {
-  if (!wantsNewMedia(message)) return [];
-  const list = textAttachment(PICTURE_INDEX_NAME, pictureIndex([]));
-  showCards(list, []);
-  return [list];
 }
 
 /** What an answer gets when it asks for the file tools: the media of this message, else of the conversation, else an empty list to make something new from. */

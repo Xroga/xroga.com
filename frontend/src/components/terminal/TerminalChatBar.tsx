@@ -5,7 +5,7 @@ import { builds } from '@/lib/browserBuilder/runner';
 import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
 import { canRecordScreen, recordScreen, type Recording } from '@/lib/video/recordScreen';
-import { followUpVideoAttachments, newMediaAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
+import { followUpVideoAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
 import { computer } from '@/lib/computer/store';
@@ -358,7 +358,6 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       setUploading(false);
     }
     // A video, picture or sound asked for out of nothing is made from words, colours and composed music. A guest is simply answered: an index counts as an upload, which needs an account.
-    if (!isGuest && !attachments?.length) { const list = newMediaAttachments(text); if (list.length) attachments = list; }
 
     const hasAttach = Boolean(attachments?.length);
     const promptText =

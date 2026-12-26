@@ -5,7 +5,7 @@ import { evenLines, passages, projectCues, toCsv, toSrt, toVtt, wrapped } from '
 import { cutOut, outlineOf } from './cutout';
 import { landed, planEdit, type EditRequest, type SourceFacts } from './edits';
 import { createGif, paletteOf } from './gif';
-import { wantsNewMedia, wantsPictureEdit } from './pictures';
+import { wantsPictureEdit } from './pictures';
 import { readVideoRequests } from './requests';
 import { describeVideo, speechAnswer } from './evidence';
 import { createVideoSession, type VideoEntry } from './session';
@@ -60,11 +60,6 @@ test('an edit for each part becomes one file each, and movement can be asked abo
   assert.deepEqual(many.map(one => [one.name, one.parts.map(part => part.video)]), [['shoe 1.png', ['P1']], ['shoe 2.png', ['P2']]]);
   assert.deepEqual(readVideoRequests(fence({ tool: 'watch', video: 'v1', line: [0.5, 0, 0.5, 1], end: '0:30' })).requests, [{ tool: 'watch', video: 'V1', end: 30, line: [0.5, 0, 0.5, 1] }]);
   assert.equal(toCsv([{ start: 0, end: 1, text: '=1+1 "x"' }]).split('\r\n')[1], '0.00,1.00,"\'=1+1 ""x"""');
-});
-
-test('something made from nothing is told from an app about videos', () => {
-  for (const yes of ['make a 10 second intro video for my bakery', 'Create a birthday GIF', 'make a trailer for my game', 'compose calm background music', 'दुकान के लिए वीडियो बना दो', 'meri dukaan ke liye video bana do']) assert.equal(wantsNewMedia(yes), true, yes);
-  for (const no of ['build a video editor app', 'make a website with a video background', 'what is a video codec', 'create a React component for a clip', 'how to make a video', 'make a video game', 'create a video gallery']) assert.equal(wantsNewMedia(no), false, no);
 });
 
 test('many short parts add up exactly, whatever their rounding', () => {

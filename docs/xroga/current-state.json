@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/workspace-batch4-20261215",
-    "sha": "d35246695526621c0f487954714504bbf3bdc062",
-    "sourceTimestampUtc": "2026-12-26T15:03:39+05:00",
-    "auditStartedUtc": "2026-12-26T10:19:25.857Z",
+    "sha": "6824018918e3d15adb86a7e55b26005d34865b69",
+    "sourceTimestampUtc": "2026-12-26T15:20:13+05:00",
+    "auditStartedUtc": "2026-12-26T10:52:02.614Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -119506,7 +119506,7 @@
       "id": "surface:3a6e395bda32efc304e5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "1560c1f70fa1147b1c8d2ebe9f9a46ec6baebb063c91c7c934f3f8decb01ea30",
+      "sha256": "e6cf1db1f170a80f2301c2f206cc0d3e646592f5d6c4a9e820009166565d342d",
       "symbols": [
         "COMPOSER_PLACEHOLDERS",
         "MIN_INPUT_H",
@@ -119560,7 +119560,6 @@
         "item",
         "items",
         "lastExternalPrompt",
-        "list",
         "long",
         "maxH",
         "newVideos",
@@ -144904,7 +144903,7 @@
       "callers": [
         "frontend/src/components/terminal/ImageStudioCard.tsx:26",
         "frontend/src/components/terminal/ReasoningAndFollowUps.tsx:6",
-        "frontend/src/components/terminal/TerminalChatBar.tsx:368",
+        "frontend/src/components/terminal/TerminalChatBar.tsx:367",
         "frontend/src/context/TerminalChatContext.tsx:78",
         "frontend/src/lib/pastedText.test.ts:8",
         "frontend/src/lib/phase1Routing.ts:2",
@@ -156753,7 +156752,7 @@
       "id": "surface:6166b77bdc85f04f17bf",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/video/pictures.ts",
-      "sha256": "faf8cee082905c1ad9e450a643642a944ea424e39977e51972e68d5b2e6bdcee",
+      "sha256": "37929d3dac4b015d38d2c017d908cd42dfe3678cba067703281ba9f3af2413c7",
       "symbols": [
         "FILES_MARK",
         "KeptPicture",
@@ -156764,7 +156763,6 @@
         "keptPicture",
         "pictureIndex",
         "pictures",
-        "wantsNewMedia",
         "wantsPictureEdit"
       ],
       "imports": [],
@@ -158164,7 +158162,7 @@
       "id": "surface:ee446a7ccf32593f58d9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/video/workspace.ts",
-      "sha256": "55b7f722fe7f732f2593c1dec18a4471659ca646228526821f54eff4f0262e6d",
+      "sha256": "34acc61613da7001215ca05039b6aa217f05b380f9de5c38111e06102be53570",
       "symbols": [
         "again",
         "apart",
@@ -158201,7 +158199,6 @@
         "makeFiles",
         "manifest",
         "media",
-        "newMediaAttachments",
         "note",
         "notes",
         "one",
@@ -159313,7 +159310,9 @@
         "frontend/src/context/TerminalChatContext.tsx:51",
         "frontend/src/lib/projectResume.ts:5",
         "frontend/src/lib/restoreRepoTerminal.ts:9",
-        "frontend/src/lib/syncRepoTerminalSessions.ts:8"
+        "frontend/src/lib/syncRepoTerminalSessions.ts:8",
+        "frontend/src/lib/workspaceTabChat.test.ts:20",
+        "frontend/src/lib/workspaceTabChat.test.ts:32"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -159323,7 +159322,9 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "frontend/src/lib/workspaceTabChat.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -190660,9 +190661,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:30d79f5364253f95336e",
+      "id": "finding:336b88ebae0c1854a6c8",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 846,
+      "line": 845,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -190670,9 +190671,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d3107f1b78ad6e823097",
+      "id": "finding:469a756b29baeb16a22f",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 854,
+      "line": 853,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -190680,9 +190681,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:41e5a1f1c2a591b6407b",
+      "id": "finding:3fd2218c7d8c17cb8cb6",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 854,
+      "line": 853,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -194461,42 +194462,42 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:91a839b2f33d08f79537",
+      "id": "frontend-call:164ae2f38a5d9ce61125",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 230,
       "callee": "api.github.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:1591818e480cc803848e",
+      "id": "frontend-call:fff8a461be4e9e8c2d65",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 230,
       "callee": "api.github.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:4b9d579350d8d3f1d0e8",
+      "id": "frontend-call:f4d9fcc040639f2e2396",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 230,
       "callee": "api.github.status",
       "reachable": true
     },
     {
-      "id": "frontend-call:8d54698de7b8dce9b3e7",
+      "id": "frontend-call:63dccf1068d534fffdde",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 234,
       "callee": "api.vercel.status().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:09e063be2433eefdb673",
+      "id": "frontend-call:a32d65794c3d69332f7b",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 234,
       "callee": "api.vercel.status().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:12983e7d1f3d13f277c4",
+      "id": "frontend-call:aa8caeb1eeb066fa3ea2",
       "sourcePath": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 234,
       "callee": "api.vercel.status",
@@ -208915,7 +208916,7 @@
     {
       "id": "test-suite:801bf195d3eb298b54b4",
       "sourcePath": "frontend/src/lib/video/editing.test.ts",
-      "declaredTests": 17,
+      "declaredTests": 16,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -209175,6 +209176,13 @@
       "id": "test-suite:f34b7b0a10db5ca737af",
       "sourcePath": "frontend/src/lib/workspaceSplit.test.ts",
       "declaredTests": 10,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:83be4e5bd16c6382fab0",
+      "sourcePath": "frontend/src/lib/workspaceTabChat.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
