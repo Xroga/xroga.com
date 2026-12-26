@@ -48,12 +48,14 @@ var loading = 0.0
 var cooldown = 0.0
 var score = 0
 var over = false
+var ways = AStarGrid2D.new()
 
 func _ready():
 	level = JSON.parse_string(FileAccess.get_file_as_string("res://level.json"))
 	health = float(level.player.health)
 	ammo = int(level.weapon.mag)
 	_world()
+	_grid()
 	_player()
 	for spec in level.enemies:
 		_enemy(spec)
@@ -102,6 +104,32 @@ func _world():
 	for wall in level.walls:
 		add_child(_box(_vec(wall.size), _vec(wall.at), wall.colour))
 
+# A grid of one-metre squares, so opponents find their way round walls.
+func _grid():
+	var half = int(float(level.ground) / 2.0)
+	ways.region = Rect2i(-half, -half, half * 2, half * 2)
+	ways.cell_size = Vector2(1, 1)
+	ways.offset = Vector2(0.5, 0.5)
+	ways.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	ways.update()
+	for wall in level.walls:
+		if wall.at[1] + wall.size[1] / 2.0 < 0.35:
+			continue
+		for x in range(int(floor(wall.at[0] - wall.size[0] / 2.0 - 0.4)), int(ceil(wall.at[0] + wall.size[0] / 2.0 + 0.4))):
+			for z in range(int(floor(wall.at[2] - wall.size[2] / 2.0 - 0.4)), int(ceil(wall.at[2] + wall.size[2] / 2.0 + 0.4))):
+				if ways.is_in_bounds(x, z) and abs(x + 0.5 - wall.at[0]) < wall.size[0] / 2.0 + 0.4 and abs(z + 0.5 - wall.at[2]) < wall.size[2] / 2.0 + 0.4:
+					ways.set_point_solid(Vector2i(x, z))
+
+func _next(from, to):
+	var a = Vector2i(int(floor(from.x)), int(floor(from.z)))
+	var b = Vector2i(int(floor(to.x)), int(floor(to.z)))
+	if not ways.is_in_boundsv(a) or not ways.is_in_boundsv(b):
+		return to
+	var path = ways.get_point_path(a, b, true)
+	if path.size() < 2:
+		return to
+	return Vector3(path[1].x, from.y, path[1].y)
+
 func _capsule(body, colour, visible_body):
 	var hit = CollisionShape3D.new()
 	var capsule = CapsuleShape3D.new()
@@ -128,7 +156,10 @@ func _player():
 	eye.position = Vector3(0, 0.7, 0)
 	eye.fov = 75
 	player.add_child(eye)
-	hands = _box(Vector3(0.08, 0.1, 0.55), Vector3(0.22, -0.2, -0.45), "#3a3f46", false)
+	hands = _box(Vector3(0.05, 0.07, 0.3), Vector3(0.2, -0.2, -0.45), "#4a5240", false)
+	hands.add_child(_box(Vector3(0.022, 0.022, 0.2), Vector3(0, 0.008, -0.24), "#3a3f46", false))
+	hands.add_child(_box(Vector3(0.035, 0.11, 0.045), Vector3(0, -0.08, 0.05), "#2a211b", false))
+	hands.add_child(_box(Vector3(0.03, 0.12, 0.05), Vector3(0, -0.08, -0.07), "#3a3f46", false))
 	eye.add_child(hands)
 	add_child(player)
 	var screen = CanvasLayer.new()
@@ -148,7 +179,7 @@ func _enemy(spec):
 	_capsule(body, "#8c2f2a", true)
 	body.position = _vec(spec.at)
 	add_child(body)
-	enemies.append({"body": body, "health": float(spec.health), "patrol": spec.patrol, "spot": 0, "wait": 1.0, "seen": null, "down": false})
+	enemies.append({"body": body, "health": float(spec.health), "patrol": spec.patrol, "spot": 0, "wait": 1.0, "seen": null, "idle": 0.0, "down": false})
 
 func _ray(from, to, skip):
 	var query = PhysicsRayQueryParameters3D.create(from, to)
@@ -236,6 +267,12 @@ func _think(foe, delta):
 			foe.wait = 0.6
 			if randf() < 0.6:
 				health -= 8.0
+	elif foe.seen == null and foe.patrol.size() < 2:
+		# With nowhere to walk, an opponent comes looking after a while.
+		foe.idle += delta
+		if foe.idle > 4.0:
+			foe.idle = 0.0
+			foe.seen = player.global_position
 	elif foe.seen != null:
 		goal = foe.seen
 		if body.global_position.distance_to(goal) < 1.0:
@@ -246,7 +283,7 @@ func _think(foe, delta):
 			foe.spot = (foe.spot + 2) % foe.patrol.size()
 	var walk = Vector3.ZERO
 	if goal != null:
-		walk = goal - body.global_position
+		walk = _next(body.global_position, goal) - body.global_position
 		walk.y = 0
 		walk = walk.normalized() * 3.0
 	body.velocity.x = walk.x
