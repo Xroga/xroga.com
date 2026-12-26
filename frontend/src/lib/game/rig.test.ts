@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { comparePixels } from '../site/audit.js';
 import { joints, skinWeights } from './rig.js';
-import { heightOf } from './world.js';
+import { heightOf, readSky } from './world.js';
 
 test('shoulders sit at the edge of the body, and arm and leg corners follow their own bones', () => {
   const places = joints([-0.75, 0, -0.1], [0.75, 1.8, 0.1], 'T', 0.2) as Record<string, number[]>;
@@ -31,4 +31,12 @@ test('a world is the same for the same seed, sinks into the sea at its rim and h
   for (let x = -100; x <= 100; x += 5) for (let z = -100; z <= 100; z += 5) highest = Math.max(highest, height(x, z));
   assert.ok(highest > 8);
   assert.ok(Math.abs(heightOf('desert', 2, 420)(209, 0) + 1) < 1e-9);
+});
+
+test('the sun is found where a sky picture is brightest', () => {
+  const data = new Float32Array(16 * 8 * 4).fill(0.2);
+  data.set([900, 900, 900], (1 * 16 + 8) * 4);
+  const { sun, horizon } = readSky(data, 16, 8) as { sun: number[]; horizon: number[] };
+  assert.ok(sun[1] > 0.5 && sun[0] > 0.3);
+  assert.ok(Math.abs(Math.hypot(...sun) - 1) < 1e-9 && Math.abs(horizon[0] - 0.2) < 1e-6);
 });

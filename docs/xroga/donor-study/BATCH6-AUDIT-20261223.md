@@ -426,3 +426,8 @@ vegetation, glow and grading written in code; a 3D render compared with a live T
 
 Not yet: cities, roads and interiors; vehicles; ray-traced film rendering; image-to-3D, automatic rigging of sculpted models,
 motion and music models from the lists (these need a graphics server); Poly Haven's free scanned textures and skies.
+
+## Eleventh round (2026-12-26): scanned surfaces and photographed skies
+`richWorld()` now puts Poly Haven textures (ground, rock, bark) and, with RGBELoader, an HDR sky on the world as they arrive.
+The files are CC0 and are fetched by fixed address from dl.polyhaven.org, not through their API; the game shows a credit line.
+Nothing is self-hosted: if Poly Haven is unreachable the drawn surfaces and sky stay.
