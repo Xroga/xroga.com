@@ -24,9 +24,13 @@ export async function formModel(ctx: ToolContext, args: FormModelArgs): Promise<
   const tab = ctx.tab();
   const frames = await attachment.topology.frames();
   const fields: FormField[] = [];
-  for (const frame of frames) {
-    const part = await tab.probe!.callGlobal<FormField[]>(frame, 'formModel', args.scope).catch(() => [] as FormField[]);
-    fields.push(...(part ?? []));
+  // A form an app draws a moment after the page has loaded is looked for again before "no fields" is answered.
+  for (let look = 0; look < 3 && !fields.length && !ctx.signal?.aborted; look++) {
+    if (look) await new Promise(r => setTimeout(r, 450));
+    for (const frame of frames) {
+      const part = await tab.probe!.callGlobal<FormField[]>(frame, 'formModel', args.scope).catch(() => [] as FormField[]);
+      fields.push(...(part ?? []));
+    }
   }
   const empty = fields.filter(f => f.value === '' && f.checked === undefined).length;
   const missing = fields.filter(f => f.required && !f.disabled && (f.checked === false || f.value === '')).length;

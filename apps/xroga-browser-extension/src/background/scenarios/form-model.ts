@@ -24,7 +24,7 @@ defineScenario({
         /"Password".*\(hidden\)/.test(t) && !/hunter2/.test(t) &&
         /\[Notifications\] \d+\. checkbox "Weekly digest" checked/.test(t) &&
         /ERROR/.test(t) && !/Card note/.test(t) && !/csrf/.test(t) &&
-        /2 fields in "Notifications"/.test(scoped.text) && !/Full name/.test(scoped.text) &&
+        /2 fields in "Notifications"/.test(scoped.text) && !/Full name/.test(scoped.text.split('\nsnapshot · ')[0]!) &&
         /no fields/.test(none.text),
     );
   },

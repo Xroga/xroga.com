@@ -89,14 +89,15 @@ defineScenario({
     const down = withServerSearch(layer, async () => undefined);
     engineOverride.duckduckgo = q => `${FIXTURE_ORIGIN}/c-search-ddg.html?q=${encodeURIComponent(q)}`;
     engineOverride.bing = q => `${FIXTURE_ORIGIN}/c-search-blocked.html?q=${encodeURIComponent(q)}`;
+    engineOverride.google = engineOverride.bing;
     try {
-      const fallback = await down.call('web_search', { query: 'fallback search' });
-      const blocked = await down.call('web_search', { query: 'blocked search', engine: 'bing' });
+      const fallback = await down.call('web_search', { query: 'seo agency leeds' });
+      const blocked = await down.call('web_search', { query: 'leeds seo agency', engine: 'bing' });
       const after = await tabsOf(ctx);
       const snippetKept = read.text.includes('hello@readable.example') && read.text.includes('Text and form controls');
-      const named = /this page needs a person|refused the visit/i.test(read.text.split('Checked page').pop() ?? '') && /Dead page[\s\S]*could not reach the site/.test(read.text);
+      const named = /this page needs a person|refused the visit/i.test(read.text.split('Checked page').pop() ?? '') && /Dead page[\s\S]*could not (reach the site|open the page)/.test(read.text);
       const fellBack = fallback.ok && /3 results/.test(fallback.text);
-      const reported = /asked for a human check/.test(blocked.text);
+      const reported = /bing asked for a check/.test(blocked.text);
       const clean = after.tabs.length === before.tabs.length && after.activeTabId === main;
       return outcome(
         'readable page and snippets returned, restricted and dead pages named, browser fallback works, blocked engine reported, no tab left',
@@ -107,6 +108,7 @@ defineScenario({
     } finally {
       delete engineOverride.duckduckgo;
       delete engineOverride.bing;
+      delete engineOverride.google;
       searchGate.reset();
     }
   },

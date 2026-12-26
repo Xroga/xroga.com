@@ -861,7 +861,7 @@ ${ledger}` : ''),
     // Sending 20k tokens of page with every first turn cost seconds on a request that often needs one line of it.
     const budget = Math.max(2_000, Math.min(OPENING_OUTLINE_CHARS, this.options.model.profile.contextWindow * 4 * 0.2));
     // Said once, in words the model acts on: this outline is the page as it is now, so a snapshot before the first action only costs a turn.
-    const outline = `[Current outline of the page, already captured for you. Act on it directly; do not take a snapshot first. The active tab is ${active.url}${active.title ? ` (${active.title})` : ''}: if it already is what the request asks for, say so and finish without navigating; do not name the signed-in account unless asked.]\n${held}` +
+    const outline = `[Current outline of the page, already captured for you. Act on it directly; do not take a snapshot first. The active tab is ${active.url}: if it already is what the request asks for, say so and finish without navigating; do not name the signed-in account unless asked.]\n${held}` +
       cutText(result.text, budget, '… the outline was cut; take a snapshot to see more.');
     const user = [...(await activeBranch(this.options.conversationId))]
       .reverse()
@@ -1243,7 +1243,8 @@ ${ledger}` : ''),
             if (after) this.#lastPlain = after;
             // The picture alone does not decide: an action whose result shows the page's own text changing did react, even if the picture compare saw nothing
             // (a canvas editor that answers in a line of text was told "do not click here again" after succeeding, and looped for 29 turns).
-            const pageMoved = (outcome.result?.page?.changed ?? 'none') !== 'none';
+            const page = outcome.result?.page;
+            const pageMoved = outcome.result?.receipt?.effect?.verdict === 'changed' || page?.changed === 'full' || !!page?.diff?.ops.some(op => typeof op !== 'number');
             const same = !pageMoved && (change ? change.box === null : this.#lastCanvasPicture !== undefined && this.#lastCanvasPicture === capture.data);
             this.#lastCanvasPicture = capture.data;
             this.#canvasNoChange = same ? this.#canvasNoChange + 1 : 0;

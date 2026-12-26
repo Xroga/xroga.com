@@ -809,7 +809,8 @@ export class Session {
       };
       const run = async () => {
         checkCancelled(ctx);
-        if (!readOnly && tabId !== null && this.controller.writeFence.blocked(tabId))
+        // Answering a dialog repeats nothing, and nothing else can be read until it is answered.
+        if (!readOnly && tool !== 'handle_dialog' && tabId !== null && this.controller.writeFence.blocked(tabId))
           throw new LayerError('STALE_VIEW', 'The last change to this tab timed out and may or may not have happened. Take a snapshot and check the page first: repeating it could do it twice. Nothing was sent.', { delivered: false });
         // A person using the tab holds back a tool that changes it; the tool's own input is marked as the agent's so it is not mistaken for theirs.
         if (!readOnly && tabId !== null) await waitForHumanQuiet(ctx);

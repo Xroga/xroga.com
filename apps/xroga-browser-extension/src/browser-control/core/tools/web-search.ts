@@ -183,6 +183,7 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
     if (hits.length) break;
     skipped.push(`${engine} ${unreadable ? `could not be read (${unreadable})` : blocked ? 'asked for a check' : found ? 'returned only unrelated pages' : 'returned nothing'}`);
   }
-  const moved = engine !== asked ? [`(${skipped.join('; ') || `${asked} is resting after a check`}, so ${engine} was used)`] : [];
+  const why = [...(chosen !== asked ? [`${asked} is resting after a check`] : []), ...skipped];
+  const moved = engine !== asked ? [`(${why.join('; ')}, so ${engine} was used)`] : [];
   return { data: { engine, query, hits, ...(blocked ? { blocked } : {}) }, lines: [...moved, ...describeHits(engine, query, hits, blocked)] };
 }
