@@ -128516,6 +128516,7 @@
       ],
       "callers": [
         "frontend/src/components/workspace/BrowserBuilder.tsx:17",
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts:3",
         "frontend/src/lib/browserBuilder/pageFaults.test.ts:3",
         "frontend/src/lib/browserBuilder/parts.test.ts:3",
         "frontend/src/lib/browserBuilder/patience.test.ts:3",
@@ -128534,6 +128535,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts",
         "frontend/src/lib/browserBuilder/pageFaults.test.ts",
         "frontend/src/lib/browserBuilder/parts.test.ts",
         "frontend/src/lib/browserBuilder/patience.test.ts",
@@ -140071,6 +140073,7 @@
         "frontend/src/components/workspace/BrowserBuilder.tsx:16",
         "frontend/src/lib/browserBuilder/browserCheck.ts:11",
         "frontend/src/lib/browserBuilder/browserCheck.ts:8",
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts:4",
         "frontend/src/lib/browserBuilder/programs.ts:7",
         "frontend/src/lib/builtPreviewIsolation.test.ts:5",
         "frontend/src/lib/engineFrame.test.ts:3",
@@ -140089,6 +140092,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts",
         "frontend/src/lib/builtPreviewIsolation.test.ts",
         "frontend/src/lib/engineFrame.test.ts",
         "frontend/src/lib/isolatedPreview.hidden.test.ts",
@@ -192265,86 +192269,86 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:7a3e88dfab9e525c764c",
+      "id": "frontend-call:62ea9e7fa19fc83a5791",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1062,
+      "line": 1050,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:e7d9ee8c118ee9f2170a",
+      "id": "frontend-call:d86ae568e57f862181b9",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1065,
+      "line": 1053,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:534a4bad52f68f4a8c52",
+      "id": "frontend-call:a292a05c1e1daebf49c1",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1834,
+      "line": 1824,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:136e37378510951dec23",
+      "id": "frontend-call:5e11465eefb97f260429",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1835,
+      "line": 1825,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:8c469c9be57659316478",
+      "id": "frontend-call:f90eb5a8121420b9ad42",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1840,
+      "line": 1830,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:96a14ec3d127425c6e5b",
+      "id": "frontend-call:63ecbaec66395d75324f",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1841,
+      "line": 1831,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:570007b210d5dfd42d77",
+      "id": "frontend-call:e7902bd159f00c608015",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1847,
+      "line": 1837,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:49b28d779649beb530db",
+      "id": "frontend-call:28f49078388fbbf4726f",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1852,
+      "line": 1842,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:4dd8da0a9afe4700e4e0",
+      "id": "frontend-call:17aa6929016552cf8f04",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1909,
+      "line": 1899,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:1ed1639212226bb5eeda",
+      "id": "frontend-call:ac796467426e80f766ea",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1910,
+      "line": 1900,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:ca7635dfe6441aa23e55",
+      "id": "frontend-call:c881435dd95c719f4538",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1917,
+      "line": 1907,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:8d4849940b10f3de46b7",
+      "id": "frontend-call:c89a4fb35d663b27340f",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1931,
+      "line": 1921,
       "callee": "fetch",
       "reachable": false
     },
@@ -206543,6 +206547,13 @@
       "id": "test-suite:2dbe3441dc43fe66a82b",
       "sourcePath": "frontend/src/lib/browserBuilder/mediaHelper.test.ts",
       "declaredTests": 10,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:a3883e7a17e808f6c29f",
+      "sourcePath": "frontend/src/lib/browserBuilder/moduleProject.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
