@@ -54,6 +54,7 @@ const lastWritten=new Map<string,number>();
 export async function saveSidebarChat(userId:string,entry:TerminalHistoryEntry):Promise<void>{
  if(entry.githubRepoName?.includes('/')||!entry.messages?.length) return;
  let outgoing=entry.messages;
+ const written=Date.parse(entry.updatedAt)||0;
  // The server may have finished a reply while this browser was away. This browser's copy of it is an empty placeholder, and
  // an empty placeholder is dropped from storage below, so it has to be swapped for the stored finished reply (matched by
  // message id) BEFORE that happens, or the save would erase the very reply the server wrote.

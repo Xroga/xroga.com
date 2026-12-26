@@ -38,7 +38,8 @@ import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderCha
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
 import {attachModelResult,markModelUnavailable,pendingModelConfirmation,type ModelHandoff} from '@/lib/modelHandoff';
 import { capacityUnavailableLine } from '@/lib/capacityMessage';
-import { buildCompletedChatHistory } from '@/lib/chatHistory';
+import { buildCompletedChatHistory, buildsInWords, withoutBuildMarks } from '@/lib/chatHistory';
+import { showsChat } from '@/lib/tabChat';
 import { CALCULATE_MARK, keptTables, rememberFiles, rememberTables, withoutKeptMark, withRememberedFiles } from '@/lib/fileMemory';
 import { isMathQueryPrompt } from '@/lib/mathDetect';
 import type { SwarmProgressEvent } from '@/lib/swarm';
@@ -48,7 +49,7 @@ import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useLiveBuildStore } from '@/store/useLiveBuildStore';
 import { PENDING_PROMPT_KEY } from '@/lib/constants';
 import { draftForConversationRestore } from '@/lib/composerDraft';
-import {
+import { loadWorkspaceSession,
   clearWorkspaceSession,
   loadWorkspaceSessionHydrated,
   saveWorkspaceSession,
@@ -970,6 +971,13 @@ const stopRequestedRunIdRef =
     typeof crypto !== 'undefined' ? crypto.randomUUID() : `session-${Date.now()}`
   );
   const [liveSessionId, setLiveSessionId] = useState(sessionIdRef.current);
+
+  // The chat this tab shows is this tab's: a reload brings it back, and another new tab starts with its own.
+  useEffect(() => {
+    if (incognito || !messages.length) return;
+    noteHeld(liveSessionId, messages);
+    showsChat(liveSessionId);
+  }, [incognito, liveSessionId, messages]);
 
   // The hand-over notes belong to one chat. A new chat starts with none, so it never answers "already done" for work from another chat.
   useEffect(() => { setCheckpointOwner(workspaceIdentity.userId ? `${workspaceIdentity.userId}:${liveSessionId}` : ''); setFilesOwner(workspaceIdentity.userId ?? ''); }, [workspaceIdentity.userId, liveSessionId]);
@@ -2784,7 +2792,7 @@ const stopRequestedRunIdRef =
         { id: assistantId, role: 'assistant', content: '', createdAt: Date.now(), agent: 'Xroga AI Brain' },
       ]);
 
-      const history = buildCompletedChatHistory(
+      const history = buildsInWords(buildCompletedChatHistory(
         withKeptPapers(withRememberedFiles(messages)).map((m) => ({
           role: m.role,
           content: m.content,
@@ -2793,7 +2801,7 @@ const stopRequestedRunIdRef =
         })),
         200,
         displayPrompt,
-      );
+      ), describeBuild);
 
       try {
         const activeContext = useProjectWorkspaceStore.getState().activeProjectContext;
@@ -3181,7 +3189,7 @@ const stopRequestedRunIdRef =
         }
 
         // Every message is sent with the conversation: "yes" or "ok" means nothing without it.
-        const history = buildCompletedChatHistory(
+        const history = buildsInWords(buildCompletedChatHistory(
               withKeptPapers(withRememberedFiles(thread)).map((m) => {
                 let content = m.content?.trim() ?? '';
                 if (!content && m.featureOutput && typeof m.featureOutput === 'object') {
@@ -3199,8 +3207,7 @@ const stopRequestedRunIdRef =
               }),
               200,
               displayPrompt,
-              describeBuild,
-            );
+            ), describeBuild);
         const repoContext = freshProductIntent ? null : repoContextEarly;
         const stickyTargetRepo = repoContext?.repo;
         const stickyTargetBranch = repoContext?.branch ?? 'main';
@@ -3290,6 +3297,8 @@ const stopRequestedRunIdRef =
             const done: ChatMessage = { id: assistantId, role: 'assistant', content: words, agent: 'Xroga AI', createdAt: work.startedAt, replyState: undefined, ...(stopped ? { stopped: true } : {}), executionActivity: coalesceActivity(rows) };
             const messagesNow = withReply(saved, done);
             saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: messagesNow, flushSidebar: true });
+            // With another section open the chat comes back from what is saved here, not from the list.
+            if (!here && loadWorkspaceSession()?.sessionId === originatingSessionId) saveWorkspaceSession({ prompt: '', messages: messagesNow, sessionId: originatingSessionId });
             if (here) work.settled(done, messagesNow);
             else if (!stopped) toast.success(`Finished: ${displayPrompt.replace(/\s+/g, ' ').slice(0, 80)}`);
             refreshTokenUsage();
@@ -3732,7 +3741,7 @@ if (
             if (!earlierTables.length) { rememberTables(userMessageId, [...(attachments ?? []), ...linked]); rememberFiles(userMessageId, readNow); }
             else rememberTables(userMessageId, attachments);
             finishThinking(result.webSources);
-            const rawReply = (result.response || '').split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
+            const rawReply = withoutBuildMarks(result.response || '').split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
             fullReply = rawReply;
             if (devicesNow && rawReply.includes('[[use-device]]')) {
               handedBack = true;
@@ -5451,7 +5460,12 @@ if (!replaced) setTimeout(processNextInQueue, 50);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const look = () => {
-      if (timer || (!computer.state().connected && !browserOperatorReady())) return;
+      if (timer) return;
+      if (!computer.state().connected && !browserOperatorReady()) {
+        // A task waits for the computer: it is looked for here, also in a tab or section where nothing else asks.
+        if (interruptedTask() && computer.paired()) void computer.check();
+        return;
+      }
       // A moment for the chat to be back on screen first.
       timer = setTimeout(() => {
         timer = undefined;

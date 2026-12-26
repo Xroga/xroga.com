@@ -13,6 +13,7 @@ import { getSelectedRepoContext } from '@/lib/repoContext';
 import { projectContextKey } from '@/lib/projectContext';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { persistGuestWorkspaceSnapshotIfGuest } from '@/lib/guestWorkspace';
+import { forgetOwnChat, openInAnotherTab, ownChat } from '@/lib/tabChat';
 
 const KEY = 'xroga_workspace_session';
 /** The chat this tab is on. The other two copies are shared by every tab, so after a refresh they would show whichever tab wrote last. */
@@ -37,6 +38,17 @@ function keepForTab(json: string, payload: WorkspaceSession) {
 }
 
 const cacheOwner = () => localStorage.getItem('xroga-cache-owner') ?? '';
+
+/** The session this tab should open: its own chat after a reload, never one that another tab is showing. */
+async function forThisTab(last: WorkspaceSession | null): Promise<WorkspaceSession | null> {
+  const own = ownChat();
+  if (own && last?.sessionId !== own) {
+    const { loadTerminalHistory } = await import('@/lib/terminalHistory');
+    const kept = loadTerminalHistory().find((entry) => entry.id === own);
+    if (kept?.messages?.length) return { prompt: '', messages: kept.messages, sessionId: own, githubRepoName: kept.githubRepoName, githubBranch: kept.githubBranch, projectRoot: kept.projectRoot, projectContextKey: kept.projectContextKey, updatedAt: kept.updatedAt };
+  }
+  return last?.sessionId && await openInAnotherTab(last.sessionId) ? null : last;
+}
 
 function slimLandingForStorage(messages: ChatMessage[]): ChatMessage[] {
   return messages.map((m) => {
@@ -177,7 +189,8 @@ export async function loadWorkspaceSessionHydrated(): Promise<WorkspaceSession |
     const tab = readTabSession();
     // Another tab's chat is never taken in place of this one's: the shared copies count only when they hold the same chat.
     const shared = !tab?.sessionId || fromIndexed?.sessionId === tab.sessionId ? fromIndexed : null;
-    const merged = pickNewerSession(fromLocal, shared);
+    // A tab with no chat of its own yet never takes one that another tab is showing.
+    const merged = await forThisTab(pickNewerSession(fromLocal, shared));
     if (tab?.sessionId && !merged?.messages?.length) return wholeChat(tab);
     if (!merged?.messages?.length) return merged;
     if (merged === fromLocal) merged.messages = madeWhole(merged.messages, shared?.messages);
@@ -263,6 +276,7 @@ export function clearWorkspaceSession() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(KEY);
   sessionStorage.removeItem(KEY);
+  forgetOwnChat();
   sessionStorage.removeItem(TAB_KEY);
   void clearWorkspaceFromIndexedDB();
 }

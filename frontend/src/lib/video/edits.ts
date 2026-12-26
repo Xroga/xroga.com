@@ -19,7 +19,7 @@ export const isPicture = (id: string) => id.startsWith('P');
 export const CARD = 'CARD';
 export interface Card { text: string; sub?: string; background: string; color: string }
 export type Move = 'in' | 'out' | 'left' | 'right' | 'up' | 'down';
-export interface EditPart { video: string; start?: number; end?: number; speed: number; region?: Region; card?: Card; reverse?: boolean; hold?: number; move?: Move }
+export interface EditPart { video: string; start?: number; end?: number; speed: number; region?: Region; card?: Card; reverse?: boolean; hold?: number; move?: Move; /** Words that stand over this part for as long as it is seen. */ say?: EditText }
 export type Place = 'top' | 'middle' | 'bottom';
 export interface EditText { text: string; start?: number; end?: number; place: Place; color?: string; box?: string; size: number }
 export interface EditHide { video: string; at: number; region: Region; start?: number; end?: number; follow: boolean; style: 'blur' | 'box' }
@@ -81,12 +81,15 @@ const list = (value: unknown): Record<string, unknown>[] => (Array.isArray(value
 export interface Reading { region(value: unknown): Region | undefined; video(value: unknown): string | undefined }
 
 /** The edit, or the reason it cannot be read. */
+/** Words over the picture, with how they look. */
+const wordsOf = (one: Record<string, unknown>): EditText | undefined => (typeof one.text === 'string' && one.text.trim() ? { text: one.text.trim().slice(0, 400), place: one.place === 'top' || one.place === 'middle' ? one.place : 'bottom', size: number(one.size, 0.4, 4) ?? 1, ...(colourOf(one.color) ? { color: colourOf(one.color)! } : {}), ...(colourOf(one.box) ? { box: colourOf(one.box)! } : {}) } : undefined);
+
 export function readEdit(item: Record<string, unknown>, read: Reading): EditRequest | string {
   const parts: EditPart[] = [];
   const raw = item.parts === undefined && item.video !== undefined ? [item] : list(item.parts);
   for (const part of raw) {
     if (typeof part.card === 'string') {
-      if (!part.card.trim()) return 'a card has no words';
+      if (!part.card.trim()) { if (raw.length > 1) continue; return 'a card has no words'; }
       parts.push({ video: CARD, speed: 1, start: 0, end: Math.max(0.3, Math.min(600, parseTime(part.seconds) ?? 3)), card: { text: part.card.trim().slice(0, 300), background: colourOf(part.background) ?? '#101828', color: colourOf(part.color) ?? '#ffffff', ...(typeof part.sub === 'string' && part.sub.trim() ? { sub: part.sub.trim().slice(0, 300) } : {}) } });
       continue;
     }
@@ -102,8 +105,9 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
     if (!speed) return 'speed must be between 0.25 and 8';
     const region = part.region === undefined ? undefined : read.region(part.region);
     if (part.region !== undefined && !region) return 'region must be [x, y, width, height] as fractions of the frame';
+    const say = part.text && typeof part.text === 'object' ? wordsOf(part.text as Record<string, unknown>) : wordsOf(part);
     parts.push({ video, speed, ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }), ...(region ? { region } : {}), ...(part.reverse === true && !isPicture(video) ? { reverse: true } : {}), ...(hold ? { hold } : {}),
-      ...(oneOf(part.move, ['in', 'out', 'left', 'right', 'up', 'down'] as const) ? { move: part.move as Move } : {}) });
+      ...(oneOf(part.move, ['in', 'out', 'left', 'right', 'up', 'down'] as const) ? { move: part.move as Move } : part.move === 'zoom' ? { move: 'in' as const } : {}), ...(say ? { say } : {}) });
   }
   if (!parts.length) return 'it names no part of a video or picture';
   // A name such as loop.gif says what is wanted as clearly as format does.
@@ -129,7 +133,7 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
   const texts: EditText[] = [];
   for (const one of list(item.text ?? item.texts)) {
     if (typeof one.text !== 'string' || !one.text.trim()) return 'a text on the picture is empty';
-    texts.push({ text: one.text.trim().slice(0, 400), place: one.place === 'top' || one.place === 'middle' ? one.place : 'bottom', size: number(one.size, 0.4, 4) ?? 1, ...(colourOf(one.color) ? { color: colourOf(one.color)! } : {}), ...(colourOf(one.box) ? { box: colourOf(one.box)! } : {}), ...range(one) });
+    texts.push({ ...wordsOf(one)!, ...range(one) });
   }
   const hide: EditHide[] = [];
   for (const one of list(item.hide)) {
@@ -220,7 +224,7 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
 export interface SourceFacts { duration: number; width: number; height: number; fps: number; hasSound: boolean }
 /** Stretches of a recording with nothing to hear. */
 export interface Span { start: number; end: number }
-export interface PlannedPart extends Placed { region: Region; frames: number; first: boolean; card?: Card; reverse?: boolean; hold?: number; move?: Move }
+export interface PlannedPart extends Placed { region: Region; frames: number; first: boolean; card?: Card; reverse?: boolean; hold?: number; move?: Move; say?: EditText }
 export interface EditPlan { parts: PlannedPart[]; width: number; height: number; fps: number; frames: number; duration: number; removed: number }
 
 /** The parts of a range that remain once its quiet stretches are taken out. */
@@ -253,7 +257,7 @@ export function planEdit(edit: EditRequest, factsOf: (video: string) => SourceFa
   const sources: SourceFacts[] = [], cut: Array<Omit<PlannedPart, 'at' | 'frames'>> = [];
   let removed = 0;
   for (const part of edit.parts) {
-    const more = { ...(part.card ? { card: part.card } : {}), ...(part.reverse ? { reverse: true } : {}), ...(part.hold ? { hold: part.hold } : {}), ...(part.move ? { move: part.move } : {}) };
+    const more = { ...(part.card ? { card: part.card } : {}), ...(part.reverse ? { reverse: true } : {}), ...(part.hold ? { hold: part.hold } : {}), ...(part.move ? { move: part.move } : {}), ...(part.say ? { say: part.say } : {}) };
     if (part.card) { cut.push({ start: 0, end: part.end!, video: CARD, speed: 1, region: [0, 0, 1, 1], first: true, ...more }); continue; }
     const facts = factsOf(part.video);
     if (!facts) throw new Error(`${part.video} is not available in this conversation.`);

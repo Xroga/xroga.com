@@ -14,6 +14,8 @@ export type VideoRequest =
   | { tool: 'zoom'; video: string; at: number; region: Region }
   | { tool: 'compare'; a: { video: string; at: number }; b: { video: string; at: number } }
   | { tool: 'transcript'; video: string; query?: string; lines?: boolean }
+  /** Real filmed clips from an open library, one for each search. */
+  | { tool: 'footage'; find: string[]; tall?: true }
   /** Counts and follows what moves in front of a camera that stands still. */
   | { tool: 'watch'; video: string; start?: number; end?: number; line?: [number, number, number, number]; region?: Region };
 
@@ -31,6 +33,10 @@ function region(value: unknown): Region | undefined {
 function one(value: unknown): VideoRequest | undefined {
   if (!value || typeof value !== 'object') return;
   const item = value as Record<string, unknown>, video = videoId(item.video);
+  if (item.tool === 'footage') {
+    const find = (Array.isArray(item.find) ? item.find : [item.find]).flatMap(words => typeof words === 'string' && words.trim() ? [words.trim().slice(0, 120)] : []);
+    return find.length ? { tool: 'footage', find: [...new Set(find)].slice(0, videoLimits.clipsPerRequest), ...(item.tall === true ? { tall: true as const } : {}) } : undefined;
+  }
   if (item.tool === 'compare') {
     const side = (raw: unknown) => {
       const part = (raw ?? {}) as Record<string, unknown>, id = videoId(part.video), at = parseTime(part.at);
@@ -66,12 +72,18 @@ function one(value: unknown): VideoRequest | undefined {
   }
 }
 
+/** The block as data. A stray invisible character or a comma too many does not cost the person their film. */
+function blockData(body: string): unknown {
+  const clean = body.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '');
+  try { return JSON.parse(clean); } catch { return JSON.parse(clean.replace(/,(\s*[\]}])/g, '$1')); }
+}
+
 /** The valid requests in an answer, the files it wants made, why any of those cannot be read, and the answer without its request blocks. */
 export function readVideoRequests(answer: string): { requests: VideoRequest[]; edits: EditRequest[]; refused: string[]; text: string } {
   const requests: VideoRequest[] = [], edits: EditRequest[] = [], refused: string[] = [];
   const text = answer.replace(BLOCK, (_whole, _fence: string, body: string) => {
     try {
-      const parsed = JSON.parse(body) as { requests?: unknown };
+      const parsed = blockData(body) as { requests?: unknown };
       const list = Array.isArray(parsed) ? parsed : parsed.requests;
       if (Array.isArray(list)) for (const item of list) {
         if (item && typeof item === 'object' && (item as { tool?: unknown }).tool === 'edit') {
@@ -84,7 +96,10 @@ export function readVideoRequests(answer: string): { requests: VideoRequest[]; e
         const request = one(item);
         if (request && requests.length < videoLimits.requestsPerRound) requests.push(request);
       }
-    } catch { /* An unfinished or malformed block is removed and asks for nothing. */ }
+    } catch (error) {
+      // Said, so it can be written again: a block that was dropped in silence left an answer that announced a file nobody made.
+      refused.push(`the block was not readable as JSON (${error instanceof Error ? error.message.slice(0, 160) : 'broken'}); write the whole block again`);
+    }
     return '';
   });
   return { requests, edits, refused, text: text.replace(/\n{3,}/g, '\n\n').trim() };
