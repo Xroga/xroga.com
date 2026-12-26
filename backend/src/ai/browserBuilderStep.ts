@@ -132,7 +132,7 @@ function asked(step: BuilderStep): ChatMessage[] {
 }
 
 /** The page-first write leaves the files its page links to their own writers, so it is not told to write them. */
-const FILES_SHELL = FILES.replace('Write every file a page points to; use no local images or other files you have not written.', 'Use no local images or other files that nobody writes.');
+const FILES_SHELL = FILES.replace('Write every file a page points to; use no local images or other files you have not written', 'Use no local images or other files that nobody writes');
 
 /**
  * The first write of a new build: the page the person opens, then the files it links are written at the same time by
