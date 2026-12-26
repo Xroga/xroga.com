@@ -332,3 +332,24 @@ Their file lists were taken again at the fixed commits, and every feature in the
 - **Third round (2026-12-26).** Marking queues, topic groups, hiding and restoring personal details, talks led by a second model, blacking out read pictures, CocoaPods and Conda checks (tried against the real lists: invented names caught),
   flat picture coordinates for 3D surfaces, lattice, wave and cast, reading VOX and USD text files (what the engine writes as USDZ is read back with the same triangles), endless and looping lists, keys in UTF-16 text, Terraform plans as JSON.
   The production build passed; checked by tests, except the package lookups. Attaching in the built site needs a signed-in account and was not tried there; the attach step itself is tested with a USDZ. No live model used the new helpers, no VOX or USD file from another program was opened, and no real text reader fed `privateBoxes`.
+
+# Fifth round, 2026-12-26: games and films
+
+Asked: AAA-style games, premium 3D sites and animated films from a plain prompt. Built this round, as Xroga's own code in
+`./xroga-game.js` and named to the model: weapons (rate, magazine, reload, spread, pellets, rockets, blasts), health and
+armour, head hits, opponents who patrol, notice, aim, take cover, reload and search, waves, an on-screen display, films made of
+shots (camera moves, lenses, spoken lines, titles, fades, subtitle file, saved as video in the browser) and a film look
+(glow, colour, dark corners, grain, cinema bars). A builder skill `animated-film` was added.
+
+**What was run and looked at.** An arena shooter and a two-shot scene, both written by hand with these parts (no model wrote
+them), in Chrome with three.js 0.170 on Intel Iris Xe: 63 shots, opponents downed over four waves, one taking cover, about
+2.6 ms a frame at 960×540 in a small scene; a 7 s film saved as MP4. The picture is plainly built from simple shapes:
+blocks, cone trees, capsule people.
+
+**So how far does one prompt get.** A small, complete, playable game or a short staged animation in a simple style. It does
+not get an AAA game or a studio film: those need modelled and rigged characters, motion capture, textures, voices and many
+people's work. No prompt was run end to end: no live model was available here.
+
+**Not built this round:** Godot or Unity projects, loading and blending rigged glTF characters, weapon models in the hands,
+voices for film lines, frame-exact offline video (recording runs in real time), and a fresh reading of the 20 repositories
+with one row per capability (the tables above are still the record; the five very large ones are by area).

@@ -96,6 +96,11 @@
     "frontend/src/lib/chatUploads.ts",
     "frontend/src/lib/codeNotes.ts",
     "frontend/src/lib/experiment.ts",
+    "frontend/src/lib/game/cinema.d.ts",
+    "frontend/src/lib/game/cinema.js",
+    "frontend/src/lib/game/combat.d.ts",
+    "frontend/src/lib/game/combat.js",
+    "frontend/src/lib/game/combat.test.ts",
     "frontend/src/lib/game/physics.js",
     "frontend/src/lib/game/scenery.d.ts",
     "frontend/src/lib/game/scenery.js",
@@ -309,6 +314,12 @@
       "scope": "Pods and Conda packages are read and found in their lists; local pods and other channels are never called missing.",
       "negative": true,
       "reference": "backend/src/ai/packageCocoa.test.ts"
+    },
+    {
+      "command": "tsx --test src/lib/game/combat.test.ts",
+      "scope": "Weapons, hits, walls, team rule, opponents taking cover and searching, waves, and a film that is the same at the same second.",
+      "negative": true,
+      "reference": "frontend/src/lib/game/combat.test.ts"
     }
   ],
   "rollout": "The API and the website in either order. Owner approval is required before any push, merge or deploy.",
