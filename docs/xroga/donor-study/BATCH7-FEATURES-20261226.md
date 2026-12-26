@@ -1,6 +1,6 @@
 # Workspace Batch 7 — every feature of the 20 repositories
 
-Date: 2026-12-26. One row per feature. **258 rows: 175 built (87 of them this round), 47 not built, 36 cannot.**
+Date: 2026-12-26. One row per feature. **258 rows: 203 built (115 of them this round), 19 not built, 36 cannot.**
 
 **How the list was made.** Each repository was fetched again (file lists, at the commit beside its name) and its modules,
 object types and screens were listed from them, then checked against this Batch's earlier reading. A feature is a module or
@@ -14,25 +14,25 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Repository | Built | Not built | Cannot |
 |---|---|---|---|
 | 122 dsh-verify | 7 | 3 | 3 |
-| 123 Lighthouse | 8 | 2 | 3 |
-| 124 Great Expectations | 10 | 2 | 2 |
-| 125 Twenty | 12 | 2 | 3 |
+| 123 Lighthouse | 9 | 1 | 3 |
+| 124 Great Expectations | 12 | 0 | 2 |
+| 125 Twenty | 14 | 0 | 3 |
 | 126 Frappe CRM | 9 | 2 | 2 |
-| 127 EspoCRM | 9 | 3 | 1 |
-| 128 Chatwoot | 8 | 2 | 2 |
-| 129 Plane | 8 | 3 | 1 |
-| 130 OpenProject | 7 | 2 | 1 |
-| 131 Taiga | 4 | 2 | 1 |
-| 132 ERPNext | 19 | 4 | 2 |
-| 133 Odoo | 17 | 3 | 3 |
+| 127 EspoCRM | 11 | 1 | 1 |
+| 128 Chatwoot | 9 | 1 | 2 |
+| 129 Plane | 10 | 1 | 1 |
+| 130 OpenProject | 9 | 0 | 1 |
+| 131 Taiga | 6 | 0 | 1 |
+| 132 ERPNext | 23 | 0 | 2 |
+| 133 Odoo | 19 | 1 | 3 |
 | 134 Akaunting | 7 | 2 | 1 |
-| 135 Bigcapital | 7 | 2 | 1 |
+| 135 Bigcapital | 8 | 1 | 1 |
 | 136 Cal.diy | 9 | 2 | 2 |
-| 137 Medusa | 7 | 2 | 2 |
-| 138 Saleor | 6 | 2 | 1 |
-| 139 Vendure | 5 | 2 | 1 |
-| 140 Kolibri | 7 | 2 | 3 |
-| 141 Penpot | 9 | 3 | 1 |
+| 137 Medusa | 8 | 1 | 2 |
+| 138 Saleor | 8 | 0 | 1 |
+| 139 Vendure | 6 | 1 | 1 |
+| 140 Kolibri | 8 | 1 | 3 |
+| 141 Penpot | 11 | 1 | 1 |
 
 ## 122 dsh-verify (bb5c06a8, MIT)
 
@@ -64,7 +64,7 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | llms.txt, AI crawler rules, forms that declare tools (WebMCP) | Built | siteAudit.ts |
 | HTTPS, security headers, paste prevention | Built | siteAudit.ts, pageAudit.ts |
 | Not-measured is reported as not measured | Built | notChecked |
-| Unused CSS and JavaScript, duplicated libraries | Not built | needs coverage from a driven browser |
+| Unused CSS and JavaScript, duplicated libraries | Built (this round) | site audit: unused inline style rules on pages without scripts, and a library loaded twice; unused JavaScript needs coverage from a driven browser and is not measured |
 | Agent resource catalogue (ARD) schema | Not built | a new draft format that is hardly used |
 | LCP, CLS, INP, TBT, speed index, traces, throttled runs | Cannot | need a browser controlled from outside the page; a page cannot measure them on itself before it runs |
 | Field data from real visitors | Cannot | belongs to Google's collection, not to the tool |
@@ -83,8 +83,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Distribution drift (chi-square, KS) | Built | compareTables |
 | Suggested rules from data, sample of failing rows | Built | suggestChecks, checkTable |
 | Known kinds of values (about 50) | Built | kinds.ts |
-| Match a JSON schema per cell, strftime formats | Not built | only JSON parse and patterns are checked |
-| KL divergence, Cramér's phi | Not built | compareTables uses KS and chi-square |
+| Match a JSON schema per cell, strftime formats | Built (this round) | check_table: schema (common words; others are refused) and date format |
+| KL divergence, Cramér's phi | Built (this round) | compare_tables reports both |
 | Stored rule sets run on each import | Built | the app keeps its rules as data and runs them |
 | Spark, Snowflake, BigQuery, SQL engines | Cannot | need the person's warehouse and credentials |
 | Data docs site, checkpoints, actions, cloud service | Cannot | parts of its own platform; reports are shown in the app or answer |
@@ -105,8 +105,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Global search, record merge, duplicates | Built (this round) | app library |
 | Bulk actions | Built (this round) | app library |
 | API over the records | Built | xroga-rest |
-| Field-level rights per role beyond hiding | Not built | a field can be hidden from a role, not made read-only per role |
-| Keyboard command menu, favourites | Not built | not in the app library |
+| Field-level rights per role beyond hiding | Built (this round) | app library: lock (see, not change) as well as hide; both hold on the screens, the shared database guards whole rows by role |
+| Keyboard command menu, favourites | Built (this round) | app library: Ctrl+K menu, favourites, opened lately |
 | Email and calendar sync, call recording | Cannot | need the person's connected account |
 | AI agents inside the CRM | Cannot | Builder apps use the person's own model key (ai-features skill) |
 | Its app marketplace, billing, multi-workspace hosting | Cannot | parts of its hosted service |
@@ -142,9 +142,9 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Custom entities and fields | Built (this round) | definition, add a field |
 | Formulas, working-time calendar, numbering | Built | formula.ts, workCalendar, nextNumber |
 | Lead capture form | Built | portal or public role |
-| Target lists and mass email | Not built | sending needs the person's mail provider and approval; no queue is built |
-| Email inbox, filters, templates, PDF templates editor | Not built | fillText fills templates; no mail client in the app library |
-| Portal where a customer signs in and sees own records | Not built | a role with "see own" works; a separate portal layout is not built |
+| Target lists and mass email | Built (this round) | app library: chosen rows opened in the person’s own mail; no queue, the app sends nothing |
+| Email inbox, filters, templates, PDF templates editor | Not built | letter templates and a printed letterhead are built; an inbox, filters and a template designer are not |
+| Portal where a customer signs in and sees own records | Built (this round) | app library: a role with signup and see own (device accounts; with Supabase an admin approves each new account) |
 | LDAP, OIDC, OAuth server, two-step codes by mail or phone | Cannot | need the person's identity or mail provider |
 
 ## 128 Chatwoot (611e861c, MIT)
@@ -160,7 +160,7 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Answer-time measures, working hours | Built | answerTimes |
 | Automation rules and macros | Built | matches, firedRules |
 | Live chat widget on a website with typing and presence | Not built | live-updates-and-chat guides it; no ready widget library |
-| Campaign messages to visitors, mentions with notifications | Not built | not in the app library |
+| Campaign messages to visitors, mentions with notifications | Built (this round) | app library: @name notices and watching; messages go out through the person’s own mail |
 | WhatsApp, Facebook, Instagram, Telegram, email, SMS channels | Cannot | each needs the person's account with that service |
 | Agent bots and voice | Cannot | need the person's bot or telephony service |
 
@@ -176,8 +176,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Burndown and forecast, ordering by drag | Built | burndown, forecastFinish, rankBetween |
 | Dependencies and schedule | Built | schedule |
 | Shared text editing | Built | createSharedText |
-| Free labels with colours, sub-items, stickies, favourites, recent | Not built | choices and links cover part; no tree view |
-| Modules and estimates as their own screens | Not built | a link or number field stands for them |
+| Free labels with colours, sub-items, stickies, favourites, recent | Built (this round) | app library: tags, tree view, favourites, recent (no stickies) |
+| Modules and estimates as their own screens | Built (this round) | projects definition: modules, estimated hours |
 | GitHub and Slack integration, webhooks | Not built | connected apps; a built app needs its own server for webhooks |
 | Public publish of a board by their server, importers from Jira and others | Cannot | need their hosted service or the other account |
 
@@ -192,8 +192,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Links between tasks, lags, working days, critical path, baselines | Built | schedule, comparePlans |
 | Resource load and team planner | Built | workload |
 | Earned value, reports | Built | earnedValue, report view |
-| Drag bars on the Gantt to move dates | Not built | the timeline shows and opens records; dates change in the record |
-| Product backlog with sprints drag, documents module with versions | Not built | backlog is a state; no version store |
+| Drag bars on the Gantt to move dates | Built (this round) | app library: timeline bars and calendar entries drag; arrow keys too |
+| Product backlog with sprints drag, documents module with versions | Built (this round) | app library: backlog column on the board, versioned long fields with restore |
 | BIM models, repositories, external storages, LDAP, OIDC | Cannot | need their formats or the person's server |
 
 ## 131 Taiga (53733d6f, MPL-2.0)
@@ -204,8 +204,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Kanban and sprint board with points | Built (this round) | app library: board, cycles |
 | Wiki, custom attributes, attachments, history, comments | Built (this round) | app library |
 | Order between cards, own steps and roles, refused moves say why | Built | rankBetween, mayMove |
-| Swimlanes, WIP limits on columns | Not built | not in the board |
-| Project templates, voting, watching | Not built | not in the app library |
+| Swimlanes, WIP limits on columns | Built (this round) | app library: lanes and stage limits |
+| Project templates, voting, watching | Built (this round) | app library: duplicate with its children, vote, watch |
 | Video conference link, importers, webhooks | Cannot | need outside services |
 
 ## 132 ERPNext (d5f4810f, GPL-3.0)
@@ -231,10 +231,10 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Price lists, offers, loyalty, point of sale, till closing | Built | orders.ts, till.ts |
 | Payslips by entered rules, rotas, leave | Built | team.ts |
 | Supplier quotes and scorecards, forecast, ratios, consolidation, tax by rate, commission | Built | buying.ts, figures.ts |
-| Request for quotation to several suppliers as linked papers | Not built | quotes compare in compareOffers; no such screen |
-| Delivery trips, shipment booking, putaway screens | Not built | putAway counts; no screen |
-| Share register and transfers, cheque printing, bank guarantees | Not built | not built; a definition can hold the records |
-| Subcontracting orders | Not built | parts and purchases cover records; no dedicated flow |
+| Request for quotation to several suppliers as linked papers | Built (this round) | inventory definition: requests for quotation and supplier quotes |
+| Delivery trips, shipment booking, putaway screens | Built (this round) | inventory definition: trips and warehouse transfers; booking a carrier needs the carrier’s service |
+| Share register and transfers, cheque printing, bank guarantees | Built (this round) | accounting definition: share register, cheques (printed page), guarantees |
+| Subcontracting orders | Built (this round) | inventory definition: materials sent leave stock |
 | Country tax and e-invoice filing, regional reports | Cannot | law of each country; rates are entered by the person |
 | Telephony, EDI code lists, bank clearance | Cannot | need the person's providers |
 
@@ -259,9 +259,9 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Gamification, lead scoring, utm counting | Built | rewards.ts, learnChances, campaigns |
 | Restaurant tables and bill split, lunch costs | Built | events.ts |
 | Payment QR codes (SEPA, UPI and others) | Built | paymentCode |
-| Discuss (internal chat), forum, blog, slides, website builder blocks | Not built | Builder writes these pages itself; no ready library |
-| Point-of-sale screen | Not built | till logic exists; no touch counter screen |
-| Rental, sign, planning-by-drag screens | Not built | definitions cover records; no special screen |
+| Discuss (internal chat), forum, blog, slides, website builder blocks | Not built | a community definition covers forum and ideas; Builder writes blog, slides and pages itself; team chat is not built |
+| Point-of-sale screen | Built (this round) | app library: touch counter with receipt, change and group prices |
+| Rental, sign, planning-by-drag screens | Built (this round) | app library: rental definition, signature field, draggable timeline |
 | Mail marketing and SMS sending, online payment providers | Cannot | need the person's providers |
 | IoT boxes, receipt printers, scales | Cannot | hardware |
 | About 270 country packages | Cannot | law and charts of accounts that change |
@@ -277,8 +277,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Categories, reports, dashboard widgets | Built (this round) | report view, home |
 | Multi currency, taxes, reconciliation | Built | books.ts, invoiceTotals, matchBank |
 | Users, roles, several companies | Built | roles; teams-and-api-access |
-| Client portal with online payment | Not built | a public role can show records; payment needs a provider |
-| Email templates sent from the app | Not built | sending needs the person's mail provider |
+| Client portal with online payment | Not built | the portal is built (sign-up, own records); taking payment needs a provider |
+| Email templates sent from the app | Not built | templates open in the person’s own mail; sending from the app needs their provider |
 | Its app store modules | Cannot | sold by its makers |
 
 ## 135 Bigcapital (3d001746, AGPL-3.0)
@@ -292,8 +292,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Transaction locking, undo entries, cost methods, landed cost | Built | close, undo, stock.ts |
 | Bank rules, matching, exclusion | Built | matchBank, matches |
 | Audit log | Built | record history |
-| Warehouse transfers and branches as screens | Not built | marks and places count them; no screen |
-| PDF template designer | Not built | Print gives a clean page; no designer |
+| Warehouse transfers and branches as screens | Built (this round) | inventory definition: warehouses and transfers |
+| PDF template designer | Not built | name, address, footer and logo can be set; no drag designer |
 | Plaid bank feeds, Stripe links, S3, their AI assistant | Cannot | need the person's accounts |
 
 ## 136 Cal.diy (f54cedca, MIT)
@@ -325,8 +325,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Fulfilment places, shipping options | Built | sendFrom, deliveryWays |
 | Order states, part payments and refunds, exchanges | Built | createOrder, refundFor |
 | Workflows with undo | Built | xroga-flow |
-| Variants with option matrix in the ready shop | Not built | xroga-shop has variants; the ready definition has one price per product |
-| Sales channels, API keys, admin translations | Not built | not in the ready shop |
+| Variants with option matrix in the ready shop | Built (this round) | shop definition: sizes and colours with own price and stock (no option matrix) |
+| Sales channels, API keys, admin translations | Not built | product translations are built; channels and API keys need a server |
 | Payment, tax, fulfilment, file and notification providers | Cannot | need the person's accounts |
 | Its module framework, event buses, cache, CLI | Cannot | its own server infrastructure |
 
@@ -340,8 +340,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Warehouses and allocation, payment states | Built | sendFrom, createOrder |
 | Checkout price and stock recheck | Built | checkBasket |
 | GraphQL API | Built | xroga-graphql |
-| Pages and navigation menus edited by staff, attributes, translations of catalogue | Not built | not in the ready shop |
-| Invoices generated from orders in the ready shop | Not built | Print gives the order page; no invoice numbering there |
+| Pages and navigation menus edited by staff, attributes, translations of catalogue | Built (this round) | shop definition: staff pages linked on the front, product translations, variants |
+| Invoices generated from orders in the ready shop | Built (this round) | shop definition: Make the invoice |
 | Payment and tax apps, plugins, webhooks from their server | Cannot | need outside services or a server |
 
 ## 139 Vendure (d6871b65, GPL-3.0 or commercial)
@@ -353,8 +353,8 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Promotions, shipping methods, tax zones, stock movements | Built | priceCart, deliveryWays, stock.ts |
 | Guest and saved basket joined, seller split | Built | joinBaskets, splitBySeller |
 | Order states with refusals | Built | mayMove, createOrder |
-| Customer groups and channels as screens | Not built | priceFor takes a group; no screen |
-| Asset server with image sizes | Not built | files are kept in the record |
+| Customer groups and channels as screens | Built (this round) | shop definition: customer groups with a percent off at the counter; sales channels are not built |
+| Asset server with image sizes | Not built | large pictures are made smaller when added; no server of sizes |
 | Its plug-in, job queue, email, admin UI and server options | Cannot | its own server; a built app is changed by Builder |
 
 ## 140 Kolibri (193de5bb, MIT)
@@ -368,7 +368,7 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | Offline work, resumable transfers, storage limits | Built | offline.ts |
 | Badges and streaks | Built | rewards.ts |
 | Viewers for video, audio, PDF, slides | Built | xroga-media, xroga-documents |
-| EPUB reader, bookmarks, learner groups with assigned lessons | Not built | not in the ready app |
+| EPUB reader, bookmarks, learner groups with assigned lessons | Built (this round) | app library: EPUB reader that keeps the chapter, groups and assignments, favourites |
 | Perseus exercises | Not built | a large engine of its own; lines of questions cover simple quizzes |
 | H5P and HTML5 app players | Cannot | run foreign programs; Builder's sealed frame does not |
 | Finding and syncing nearby devices, server install | Cannot | a web page may not |
@@ -385,9 +385,9 @@ packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-desi
 | SVG, CSS and project files out and in | Built (this round) | studio |
 | Auto layout (flex, grid), pins, components, tokens, themes | Built | design.ts |
 | Gradients, shadows, blur, masks, corners | Built | design.ts |
-| Vector path editing | Built | shapes.ts (no pen tool in the studio) |
+| Vector path editing | Built | shapes.ts, and the studio pen and point dragging |
 | Version history by undo and saved files | Built | createDesign |
-| Pen drawing, point editing on canvas, colour and text panels for gradients, shadows and tokens | Not built | engine does it; the ready editor has no controls for it |
-| Comments pinned on the canvas, guides, rulers | Not built | not built |
+| Pen drawing, point editing on canvas, colour and text panels for gradients, shadows and tokens | Built (this round) | studio: pen, draggable points, gradient, shadow and shared colour controls |
+| Comments pinned on the canvas, guides, rulers | Built (this round) | studio |
 | Live pointers of other people | Not built | createSharedText shares text only |
 | Their team libraries, plug-in system, exporter and render services | Cannot | their own servers |

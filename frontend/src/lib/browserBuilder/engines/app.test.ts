@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { appSql, createAppData, readApp, readField, type Person } from './appData';
+import { appSql, createAppData, readApp, readField } from './appData';
 import { blueprint, blueprintKinds } from './blueprints';
 
 const at = () => '2026-12-26T10:00:00.000Z';

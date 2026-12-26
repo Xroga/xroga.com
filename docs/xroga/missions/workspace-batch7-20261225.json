@@ -224,7 +224,7 @@
     "The app library has not been tried with a live model or on a real phone.",
     "The Supabase script the app library writes has never run against a database.",
     "Without Supabase, a built app's data, accounts and roles are kept on one device; its sign-in is not a protection against the device's owner.",
-    "47 rows of the feature list are not built and 36 cannot be, each with its reason."
+    "19 rows of the feature list are not built and 36 cannot be, each with its reason."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [

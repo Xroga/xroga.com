@@ -462,3 +462,16 @@ Tried: `engines/app.test.ts` and `scripts/xroga/check-app-browser.mjs` (real Chr
 **Not tried:** a live model (whether it uses the library well is unknown), a real phone, and the Supabase SQL, which has never
 run against a database. Without Supabase a built app keeps its data and accounts on one device. It takes no payments and sends
 no mail or messages.
+
+## Sixth round (2026-12-26): the rows marked "not built"
+
+28 of the 47 open rows were built (commits beb108aeb, e13078112, 70ece7743 on the batch branch). The list is now 258 rows:
+203 built, 19 not built, 36 cannot.
+
+Limits that stand after this round:
+- Field `hide` and `lock`, board limits and the hire-overlap rule (`noOverlap` with `from` and `to`) are enforced by the
+  app's screens and data engine. The Supabase script guards rows by role only, so two people writing at the same moment to
+  a shared database could both take the same hire dates.
+- The new screens were run in a headless browser on fixtures. Not tried: a live model, a real phone or touch screen, a
+  receipt printer, a barcode scanner, a real EPUB from a publisher, Supabase with a database.
+
