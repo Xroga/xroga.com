@@ -159103,7 +159103,8 @@
         "frontend/src/components/workspace/BuildDelivery.tsx:14",
         "frontend/src/lib/browserBuilder/runner.ts:6",
         "frontend/src/lib/computer/store.ts:5",
-        "frontend/src/lib/work/leases.test.ts:3"
+        "frontend/src/lib/work/leases.test.ts:3",
+        "frontend/src/lib/work/leasesReload.test.ts:9"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -159114,7 +159115,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "frontend/src/lib/work/leases.test.ts"
+        "frontend/src/lib/work/leases.test.ts",
+        "frontend/src/lib/work/leasesReload.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -209092,7 +209094,14 @@
     {
       "id": "test-suite:458cd02ac74685710491",
       "sourcePath": "frontend/src/lib/work/leases.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:cee808c1b51c48e6c09a",
+      "sourcePath": "frontend/src/lib/work/leasesReload.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
