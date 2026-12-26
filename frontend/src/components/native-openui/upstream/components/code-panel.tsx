@@ -51,7 +51,11 @@ function WrittenCode(written: { code: string; language?: string; file?: string; 
   const [copied, setCopied] = useState(false);
   const key = language?.toLowerCase() ?? "";
   // A whole web page opens as the page itself; its code is one click away.
-  const [running, setRunning] = useState(() => key === "html" && /^\s*(?:<!doctype html|<html)/i.test(code));
+  // It opens once it is whole; until then a half-written page is not drawn again and again.
+  const [running, setRunning] = useState<boolean>();
+  const whole = key === "html" && /^\s*(?:<!doctype html|<html)/i.test(code) && /<\/html>\s*$/i.test(code);
+  // A long file is a card with its name and size; its lines are one click away.
+  const [shown, setShown] = useState(false);
   // Several lines of plain writing, such as a message to send, read as writing rather than code.
   const sendable = key === "writing" || key === "prompt";
   // Ordinary words in a text fence, even one short line such as a title, are writing the reader will paste, never code.
@@ -134,14 +138,16 @@ function WrittenCode(written: { code: string; language?: string; file?: string; 
   if (DRAWN_BLOCKS.has(key)) return <ul className="xv-plain-block">{readableBlockLines(code).map((line, i) => <li key={i} dir="auto">{line}</li>)}</ul>;
   // One file of several cannot run alone; the answer runs them together.
   const runs = writing || IN_EXTENSION || written.inProject ? null : runnableKind(code, language);
-  const open = Boolean(runs) && running;
+  const open = Boolean(runs) && (running ?? whole);
+  const lineCount = code.split("\n").length;
+  const folded = !writing && !formatted && lineCount > 30 && !shown;
   const runLabel = runs && showsPage(runs) ? "Preview" : "Run";
   return (
     <div ref={box} className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
       <div className="iui-codeblock-head">
         <span className="iui-codeblock-language">{writing ? <PenLine size={15} aria-hidden="true" /> : <Code2 size={15} aria-hidden="true" />}{written.file ?? label}</span>
         <span className="iui-codeblock-actions">
-          {runs ? <button type="button" onClick={() => setRunning(value => !value)} aria-label={open ? "Show code" : "Run code"} aria-pressed={open}>
+          {runs ? <button type="button" onClick={() => { setRunning(!open); if (open) setShown(true); }} aria-label={open ? "Show code" : "Run code"} aria-pressed={open}>
             {open ? <Code2 size={14} /> : <Play size={14} />}
             {open ? "Code" : runLabel}
           </button> : null}
@@ -155,7 +161,7 @@ function WrittenCode(written: { code: string; language?: string; file?: string; 
           </button>
         </span>
       </div>
-      {open ? null : formatted ? <div className="xv-writing-body" dir="auto"><MarkdownBlocks text={code} /></div> : <pre tabIndex={0} role="group" aria-label="Code block">
+      {open ? null : folded ? <button type="button" className="xv-code-folded" onClick={() => setShown(true)}>Show code · {lineCount} lines</button> : formatted ? <div className="xv-writing-body" dir="auto"><MarkdownBlocks text={code} /></div> : <pre tabIndex={0} role="group" aria-label="Code block">
         <code className={language && /^[\w+#.-]+$/.test(language) ? "language-" + language : undefined}>{colored ? colored.map((line, i) => (
           <span key={i}>{line.map((token, j) => <span key={j} className="iui-code-token" style={{
             "--iui-code-light": token.light, "--iui-code-dark": token.dark,

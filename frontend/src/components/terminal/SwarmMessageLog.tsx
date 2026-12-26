@@ -28,7 +28,6 @@ import { ResponseSources } from './ResponseSources';
 import { ResponseSourceScope } from './ResponseSourceScope';
 import { webSourcesToRichResults } from '@/lib/xrogaWebResultAdapter';
 const XrogaRichResultsView = lazy(() => import('./XrogaRichResultsView').then((module) => ({ default: module.XrogaRichResultsView })));
-import { isCodeBuildProcessing } from '@/lib/codeBuildProcessing';
 import { promptWantsLiveResearch } from '@/lib/researchWait';
 import { shareableDocumentText } from '@/lib/xrogaShareableOutput';
 import { publicAnswerText } from '@/lib/publicAnswerText';
@@ -310,11 +309,12 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
     return '';
   }, [messages]);
 
+  // Only work that is really running counts; words such as “create” in a message start nothing.
+
   const codeBuildActive =
     heavyBuildActive ||
     swarmTodos.length > 0 ||
-    swarmNegotiationPhase != null ||
-    isCodeBuildProcessing(lastUserText, messages);
+    swarmNegotiationPhase != null;
 
   const buildPanelMessageId = heavyAssistantId ?? animatingId;
 
