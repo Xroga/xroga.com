@@ -31424,15 +31424,15 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "557edcfdb8e4b5966ce586c0bdfd46be72e4892b4f07dcecbc179dedc1446ccc",
+      "sourceSha256": "b728d3f782e245f120d0de54a1889b4ba584d3a0a66a6bdbf37bfd80475d119f",
       "callIds": [
-        "51dbe776613bcb36ef02",
-        "d9e36a6ac6369ec54a7f",
-        "e1dc3bde48f38dc62690",
-        "fe82cbbd9234fdc7cc6a",
-        "c128882f1348fce13995",
-        "b863dcbc9a8c0ed182fc",
-        "cae4e4ce0fea7fea04b1"
+        "d0dbe1fbc5dc598feec7",
+        "3900e95345026550ec55",
+        "fd3e5dce85fd18a532f9",
+        "2198c1144441913ec679",
+        "d3a3af6b1c1cc6a70419",
+        "baa7aba29f414ca8f818",
+        "8f27fec3b5628eb540dc"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31471,7 +31471,11 @@
         "reviewedFrom": "dcbeb5b7e",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
         "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a structured security certificate, no acceptance state changed.",
-        "review": "Secret files and content stay excluded from look-ups and moves use safePath. All reviewed matches are text conversions."
+        "review": "Secret files and content stay excluded from look-ups and moves use safePath. All reviewed matches are text conversions.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
@@ -31722,10 +31726,10 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "effe7abb9c04829423e28a9ea93c6d0e2a229ba17c24a4743299ae1ef5882da1",
+      "sourceSha256": "d9dbf176fb4ad705e54f76b0dc371a15f34d6b6bd569314cf60946e67f4ec392",
       "callIds": [
-        "ea7b3dd32b277fbdec20",
-        "2689494be76455088499"
+        "f32d5fff85015846c19e",
+        "f635332a35dae3709c01"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
@@ -31760,14 +31764,18 @@
         "reviewedFrom": "592d294fd",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
         "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a structured security certificate, no acceptance state changed.",
-        "review": "History routes and the GitHub hand-over use the verified tenant and filter on user_id. Observation: a client that disconnects before the first step is received gets its charge given back, so repeating that makes the platform pay provider cost."
+        "review": "History routes and the GitHub hand-over use the verified tenant and filter on user_id. Observation: a client that disconnects before the first step is received gets its charge given back, so repeating that makes the platform pay provider cost.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "effe7abb9c04829423e28a9ea93c6d0e2a229ba17c24a4743299ae1ef5882da1",
+      "sourceSha256": "d9dbf176fb4ad705e54f76b0dc371a15f34d6b6bd569314cf60946e67f4ec392",
       "callIds": [
-        "1fdc3c0d1133028b59f9"
+        "6dd3849b092177ad9088"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
@@ -31802,7 +31810,11 @@
         "reviewedFrom": "592d294fd",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
         "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a structured security certificate, no acceptance state changed.",
-        "review": "History routes and the GitHub hand-over use the verified tenant and filter on user_id. Observation: a client that disconnects before the first step is received gets its charge given back, so repeating that makes the platform pay provider cost."
+        "review": "History routes and the GitHub hand-over use the verified tenant and filter on user_id. Observation: a client that disconnects before the first step is received gets its charge given back, so repeating that makes the platform pay provider cost.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
@@ -32677,26 +32689,26 @@
     },
     {
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "callIds": [
         "0f2210f8e4818dd502c9",
         "6b385862d89064377deb",
         "cc46df9fd217dd1d902a",
         "9bc71791f32a59399cb6",
         "f01523881e0e0665de1a",
-        "b1eea1a930198e12f185",
-        "13cc58695122e91c59a9",
-        "6a28c4a68a87a3e596fa",
-        "dc3cde0424648f615ebf",
-        "8326e093dd5b8f0c3300",
-        "c856ee8cb4f738b342a0",
-        "681ee9e7e80c98ae9e1c",
-        "59573dba715b92af5f90",
-        "be08328554d791a386de",
-        "a1bca77a98800b454d5f",
-        "3b9506dc285708d7114d",
-        "b0f2274a16759883257e",
-        "f14f032b4d0a428ed2ff"
+        "a06bd1ef1f295590520e",
+        "bd2badfd942cd2a184b1",
+        "cff5985e1b80bd9c33ec",
+        "b3af2fea0500caa08700",
+        "5e47e8df44e3d1f096d7",
+        "5e5bf9e1b4b7b464217a",
+        "995f9287f84dd59fbe90",
+        "51ffbc22552449010a87",
+        "dff741cf18860ed59b6f",
+        "d1101b7d5eadeb74c6d7",
+        "ba9c2ac86200713e27cd",
+        "343400b21f526e92207e",
+        "15f437047289072282a9"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
@@ -32746,7 +32758,11 @@
         "reviewedFrom": "42b323fb2",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
         "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a structured security certificate, no acceptance state changed.",
-        "review": "The new read filters on user_id and id before saving, so a finished reply is kept."
+        "review": "The new read filters on user_id and id before saving, so a finished reply is kept.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
@@ -33877,7 +33893,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sourceSha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d",
+      "sourceSha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3",
       "callIds": [
         "04836be2b35a9c5ffe22"
       ],
@@ -33903,7 +33919,11 @@
         "reviewedFrom": "42b323fb2",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
         "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a structured security certificate, no acceptance state changed.",
-        "review": "Client state only; the default permission is ask."
+        "review": "Client state only; the default permission is ask.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
@@ -33983,11 +34003,11 @@
     },
     {
       "path": "frontend/src/lib/video/engine.ts",
-      "sourceSha256": "784ac71bfabbd0f6fb5a7377bbe1f7c554ad52b2489b06a646d868e34783bfc6",
+      "sourceSha256": "e27ac560a91a91b9c4fb419d4bb7b70057e7cdae253ee24067f5f0fa3b25e0bb",
       "callIds": [
         "9ef32d74b264ba399e70",
         "eb19d175c19bddfda6e4",
-        "6f4a078e92d606cbd78f"
+        "2a5b999699a56a2a2216"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
@@ -34023,7 +34043,11 @@
         "reviewedFrom": "42b323fb2",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
         "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a structured security certificate, no acceptance state changed.",
-        "review": "Client video code; no authority change."
+        "review": "Client video code; no authority change.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
@@ -34066,7 +34090,7 @@
     },
     {
       "path": "frontend/src/lib/video/session.ts",
-      "sourceSha256": "1103ceadc80ad619bf0811398753e80cc0075fe755f3072290a1b4b9e5f3c326",
+      "sourceSha256": "c319aed8a7fe6454ca5df622a0c61e526dde91e28b8424de2680422ad6a12a0f",
       "callIds": [
         "157ba5763fac10eaa27d"
       ],
@@ -34092,7 +34116,11 @@
         "reviewedFrom": "42b323fb2",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
         "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a structured security certificate, no acceptance state changed.",
-        "review": "Client video code; no authority change."
+        "review": "Client video code; no authority change.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
@@ -34182,10 +34210,10 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "effe7abb9c04829423e28a9ea93c6d0e2a229ba17c24a4743299ae1ef5882da1",
+      "sourceSha256": "d9dbf176fb4ad705e54f76b0dc371a15f34d6b6bd569314cf60946e67f4ec392",
       "callIds": [
-        "0593b7999acbe8f95825",
-        "01f72f3fd9f4e9300bd4"
+        "8e8142eea8548adc36f5",
+        "f3693b84b31b729ef065"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "getTenantSupabaseAdmin(owner) with owner from the authenticated request; the select and insert both set user_id to owner.userId.",
@@ -34199,7 +34227,11 @@
       "securityRereview20261226": {
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
         "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a structured security certificate.",
-        "review": "History routes and the GitHub hand-over use the verified tenant and filter on user_id. Observation: a client that disconnects before the first step is received gets its charge given back, so repeating that makes the platform pay provider cost."
+        "review": "History routes and the GitHub hand-over use the verified tenant and filter on user_id. Observation: a client that disconnects before the first step is received gets its charge given back, so repeating that makes the platform pay provider cost.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     }
   ],

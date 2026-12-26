@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "65e611f8988ffa566f98eaac162253ef4d9d5fdabe7cd47db424f9809cccc4af",
+  "reviewRegistrySha256": "7299f139208c893fc2c53548e64e6370a8e107530f56cc2f00f552779b0dc13e",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 274,
-    "persistenceCandidates": 1344,
+    "persistenceCandidates": 1345,
     "ownerPredicateCandidates": 329,
-    "reviewRequired": 219,
+    "reviewRequired": 220,
     "reviewedCandidates": 1125,
-    "unresolvedSafetyCandidates": 268,
+    "unresolvedSafetyCandidates": 269,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 219,
+    "REVIEW_REQUIRED": 220,
     "SCOPED_BOUNDARY": 666,
     "NARROW_EXCEPTION": 76,
     "NOT_PERSISTENCE": 334,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1268,
+    "unresolvedCandidateBoundaries": 1269,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -4100,31 +4100,31 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "51dbe776613bcb36ef02"
+        "id": "d0dbe1fbc5dc598feec7"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "fe82cbbd9234fdc7cc6a"
+        "id": "2198c1144441913ec679"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c128882f1348fce13995"
+        "id": "d3a3af6b1c1cc6a70419"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d9e36a6ac6369ec54a7f"
+        "id": "3900e95345026550ec55"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "e1dc3bde48f38dc62690"
+        "id": "fd3e5dce85fd18a532f9"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "b863dcbc9a8c0ed182fc"
+        "id": "baa7aba29f414ca8f818"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "cae4e4ce0fea7fea04b1"
+        "id": "8f27fec3b5628eb540dc"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -4792,6 +4792,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "4da6f4d70ec3a70b2995"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "44d9e76d3a44c57382d3"
       },
       {
@@ -5408,10 +5412,6 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "26f54f9c891ebef5fe93"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
         "id": "c5afc3e57e785ef3ef3b"
       },
       {
@@ -5476,23 +5476,23 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "0593b7999acbe8f95825"
+        "id": "8e8142eea8548adc36f5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "01f72f3fd9f4e9300bd4"
+        "id": "f3693b84b31b729ef065"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "ea7b3dd32b277fbdec20"
+        "id": "f32d5fff85015846c19e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2689494be76455088499"
+        "id": "f635332a35dae3709c01"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1fdc3c0d1133028b59f9"
+        "id": "6dd3849b092177ad9088"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8064,55 +8064,55 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f14f032b4d0a428ed2ff"
+        "id": "15f437047289072282a9"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "b1eea1a930198e12f185"
+        "id": "a06bd1ef1f295590520e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "13cc58695122e91c59a9"
+        "id": "bd2badfd942cd2a184b1"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6a28c4a68a87a3e596fa"
+        "id": "cff5985e1b80bd9c33ec"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "dc3cde0424648f615ebf"
+        "id": "b3af2fea0500caa08700"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "8326e093dd5b8f0c3300"
+        "id": "5e47e8df44e3d1f096d7"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c856ee8cb4f738b342a0"
+        "id": "5e5bf9e1b4b7b464217a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "681ee9e7e80c98ae9e1c"
+        "id": "995f9287f84dd59fbe90"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "59573dba715b92af5f90"
+        "id": "51ffbc22552449010a87"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "be08328554d791a386de"
+        "id": "dff741cf18860ed59b6f"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a1bca77a98800b454d5f"
+        "id": "d1101b7d5eadeb74c6d7"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "3b9506dc285708d7114d"
+        "id": "ba9c2ac86200713e27cd"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "b0f2274a16759883257e"
+        "id": "343400b21f526e92207e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8176,7 +8176,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6f4a078e92d606cbd78f"
+        "id": "2a5b999699a56a2a2216"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8185,6 +8185,10 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "e85c4b4858691e607f30"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "f48e176d29fbe9973350"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8236,35 +8240,35 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "8640a4ce51aa51f963c9"
+        "id": "1088fed9bd6068a967c3"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4b156cb63845cceda0aa"
+        "id": "f74e5c751138385a4f2c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "974be7a140650dad19b1"
+        "id": "f38386a0eb5a44edbcaa"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "410bb8c2ff6b7f8fd994"
+        "id": "a61bbc05d7f819982743"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7f3e0b6cb46cfb71c4a2"
+        "id": "f6894ae710aea4d389ef"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5907a403be88fcd7b751"
+        "id": "e3f0b8aa40808d1384ed"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f1751b940b1957dea73b"
+        "id": "aabf4fa6da7dd9776c7e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4b78e200a7e7ffe36f8a"
+        "id": "8373156f65748bbb9cdc"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8604,15 +8608,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "4da6f4d70ec3a70b2995"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "44d9e76d3a44c57382d3"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "3e047ff89cffc0156437"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "26f54f9c891ebef5fe93"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -9312,6 +9316,10 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "f48e176d29fbe9973350"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "e2e69a9b995ba5a53e25"
       },
       {
@@ -9360,35 +9368,35 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "8640a4ce51aa51f963c9"
+        "id": "1088fed9bd6068a967c3"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "4b156cb63845cceda0aa"
+        "id": "f74e5c751138385a4f2c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "974be7a140650dad19b1"
+        "id": "f38386a0eb5a44edbcaa"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "410bb8c2ff6b7f8fd994"
+        "id": "a61bbc05d7f819982743"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "7f3e0b6cb46cfb71c4a2"
+        "id": "f6894ae710aea4d389ef"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5907a403be88fcd7b751"
+        "id": "e3f0b8aa40808d1384ed"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "f1751b940b1957dea73b"
+        "id": "aabf4fa6da7dd9776c7e"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "4b78e200a7e7ffe36f8a"
+        "id": "8373156f65748bbb9cdc"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -9440,31 +9448,31 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "51dbe776613bcb36ef02"
+        "id": "d0dbe1fbc5dc598feec7"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "fe82cbbd9234fdc7cc6a"
+        "id": "2198c1144441913ec679"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "c128882f1348fce13995"
+        "id": "d3a3af6b1c1cc6a70419"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "d9e36a6ac6369ec54a7f"
+        "id": "3900e95345026550ec55"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "e1dc3bde48f38dc62690"
+        "id": "fd3e5dce85fd18a532f9"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "b863dcbc9a8c0ed182fc"
+        "id": "baa7aba29f414ca8f818"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "cae4e4ce0fea7fea04b1"
+        "id": "8f27fec3b5628eb540dc"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -10888,23 +10896,23 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "0593b7999acbe8f95825"
+        "id": "8e8142eea8548adc36f5"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "01f72f3fd9f4e9300bd4"
+        "id": "f3693b84b31b729ef065"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "ea7b3dd32b277fbdec20"
+        "id": "f32d5fff85015846c19e"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "2689494be76455088499"
+        "id": "f635332a35dae3709c01"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1fdc3c0d1133028b59f9"
+        "id": "6dd3849b092177ad9088"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -13272,55 +13280,55 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "f14f032b4d0a428ed2ff"
+        "id": "15f437047289072282a9"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "b1eea1a930198e12f185"
+        "id": "a06bd1ef1f295590520e"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "13cc58695122e91c59a9"
+        "id": "bd2badfd942cd2a184b1"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6a28c4a68a87a3e596fa"
+        "id": "cff5985e1b80bd9c33ec"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "dc3cde0424648f615ebf"
+        "id": "b3af2fea0500caa08700"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "8326e093dd5b8f0c3300"
+        "id": "5e47e8df44e3d1f096d7"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "c856ee8cb4f738b342a0"
+        "id": "5e5bf9e1b4b7b464217a"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "681ee9e7e80c98ae9e1c"
+        "id": "995f9287f84dd59fbe90"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "59573dba715b92af5f90"
+        "id": "51ffbc22552449010a87"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "be08328554d791a386de"
+        "id": "dff741cf18860ed59b6f"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "a1bca77a98800b454d5f"
+        "id": "d1101b7d5eadeb74c6d7"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "3b9506dc285708d7114d"
+        "id": "ba9c2ac86200713e27cd"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "b0f2274a16759883257e"
+        "id": "343400b21f526e92207e"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -13344,7 +13352,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6f4a078e92d606cbd78f"
+        "id": "2a5b999699a56a2a2216"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -13409,10 +13417,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1344,
+    "currentCallers": 1345,
     "structuredVerified": 76,
-    "structuredUnproven": 1268,
-    "manualUnresolved": 268,
+    "structuredUnproven": 1269,
+    "manualUnresolved": 269,
     "manualUnsupported": 1000,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -13641,15 +13649,15 @@
       }
     },
     {
-      "id": "51dbe776613bcb36ef02",
+      "id": "d0dbe1fbc5dc598feec7",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 165,
+      "line": 171,
       "enclosing": "unnamedPage",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "557edcfdb8e4b5966ce586c0bdfd46be72e4892b4f07dcecbc179dedc1446ccc",
+      "sourceSha256": "b728d3f782e245f120d0de54a1889b4ba584d3a0a66a6bdbf37bfd80475d119f",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -13673,15 +13681,15 @@
       }
     },
     {
-      "id": "fe82cbbd9234fdc7cc6a",
+      "id": "2198c1144441913ec679",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 241,
+      "line": 247,
       "enclosing": "needed",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "557edcfdb8e4b5966ce586c0bdfd46be72e4892b4f07dcecbc179dedc1446ccc",
+      "sourceSha256": "b728d3f782e245f120d0de54a1889b4ba584d3a0a66a6bdbf37bfd80475d119f",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -13705,15 +13713,15 @@
       }
     },
     {
-      "id": "c128882f1348fce13995",
+      "id": "d3a3af6b1c1cc6a70419",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 270,
+      "line": 276,
       "enclosing": "readBuilderStep",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "557edcfdb8e4b5966ce586c0bdfd46be72e4892b4f07dcecbc179dedc1446ccc",
+      "sourceSha256": "b728d3f782e245f120d0de54a1889b4ba584d3a0a66a6bdbf37bfd80475d119f",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -13737,15 +13745,15 @@
       }
     },
     {
-      "id": "d9e36a6ac6369ec54a7f",
+      "id": "3900e95345026550ec55",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 282,
+      "line": 288,
       "enclosing": "readBuilderStep",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "557edcfdb8e4b5966ce586c0bdfd46be72e4892b4f07dcecbc179dedc1446ccc",
+      "sourceSha256": "b728d3f782e245f120d0de54a1889b4ba584d3a0a66a6bdbf37bfd80475d119f",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -13769,15 +13777,15 @@
       }
     },
     {
-      "id": "e1dc3bde48f38dc62690",
+      "id": "fd3e5dce85fd18a532f9",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 356,
+      "line": 362,
       "enclosing": "renames",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "557edcfdb8e4b5966ce586c0bdfd46be72e4892b4f07dcecbc179dedc1446ccc",
+      "sourceSha256": "b728d3f782e245f120d0de54a1889b4ba584d3a0a66a6bdbf37bfd80475d119f",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -13801,15 +13809,15 @@
       }
     },
     {
-      "id": "b863dcbc9a8c0ed182fc",
+      "id": "baa7aba29f414ca8f818",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 385,
+      "line": 391,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "557edcfdb8e4b5966ce586c0bdfd46be72e4892b4f07dcecbc179dedc1446ccc",
+      "sourceSha256": "b728d3f782e245f120d0de54a1889b4ba584d3a0a66a6bdbf37bfd80475d119f",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -13833,15 +13841,15 @@
       }
     },
     {
-      "id": "cae4e4ce0fea7fea04b1",
+      "id": "8f27fec3b5628eb540dc",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 474,
+      "line": 480,
       "enclosing": "wordSearch",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "557edcfdb8e4b5966ce586c0bdfd46be72e4892b4f07dcecbc179dedc1446ccc",
+      "sourceSha256": "b728d3f782e245f120d0de54a1889b4ba584d3a0a66a6bdbf37bfd80475d119f",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -18448,6 +18456,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "4da6f4d70ec3a70b2995",
+      "path": "backend/src/ai/webNotes.ts",
+      "line": 8,
+      "enclosing": "searchWebNotes",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "c60a0780f7fb86cdf44804e7c33953527f8b0ea6940b5706bd40ee284b5f511b"
     },
     {
       "id": "44d9e76d3a44c57382d3",
@@ -24135,17 +24154,6 @@
       }
     },
     {
-      "id": "26f54f9c891ebef5fe93",
-      "path": "backend/src/routes/browserBuilder.ts",
-      "line": 477,
-      "enclosing": "<module>",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "50a1f48f2bc51889612e01e1636b629be2b790fd327d94e6c04381646fd5eeb8"
-    },
-    {
       "id": "c5afc3e57e785ef3ef3b",
       "path": "backend/src/routes/browserDocuments.ts",
       "line": 51,
@@ -24387,15 +24395,15 @@
       "sourceSha256": "cd5d1e62a16819cb32bb849215d3375eadbcaa494d5af7333c629d68f5709925"
     },
     {
-      "id": "0593b7999acbe8f95825",
+      "id": "8e8142eea8548adc36f5",
       "path": "backend/src/routes/computer.ts",
-      "line": 174,
+      "line": 178,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "projects",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "effe7abb9c04829423e28a9ea93c6d0e2a229ba17c24a4743299ae1ef5882da1",
+      "sourceSha256": "d9dbf176fb4ad705e54f76b0dc371a15f34d6b6bd569314cf60946e67f4ec392",
       "semanticReview": {
         "authority": "getTenantSupabaseAdmin(owner) with owner from the authenticated request; the select and insert both set user_id to owner.userId.",
         "reason": "Finds or creates the person’s own project row for a GitHub push they asked for.",
@@ -24408,15 +24416,15 @@
       }
     },
     {
-      "id": "01f72f3fd9f4e9300bd4",
+      "id": "f3693b84b31b729ef065",
       "path": "backend/src/routes/computer.ts",
-      "line": 174,
+      "line": 178,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "effe7abb9c04829423e28a9ea93c6d0e2a229ba17c24a4743299ae1ef5882da1",
+      "sourceSha256": "d9dbf176fb4ad705e54f76b0dc371a15f34d6b6bd569314cf60946e67f4ec392",
       "semanticReview": {
         "authority": "getTenantSupabaseAdmin(owner) with owner from the authenticated request; the select and insert both set user_id to owner.userId.",
         "reason": "Finds or creates the person’s own project row for a GitHub push they asked for.",
@@ -24429,15 +24437,15 @@
       }
     },
     {
-      "id": "ea7b3dd32b277fbdec20",
+      "id": "f32d5fff85015846c19e",
       "path": "backend/src/routes/computer.ts",
-      "line": 192,
+      "line": 196,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "effe7abb9c04829423e28a9ea93c6d0e2a229ba17c24a4743299ae1ef5882da1",
+      "sourceSha256": "d9dbf176fb4ad705e54f76b0dc371a15f34d6b6bd569314cf60946e67f4ec392",
       "semanticReview": {
         "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
         "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question.",
@@ -24461,15 +24469,15 @@
       }
     },
     {
-      "id": "2689494be76455088499",
+      "id": "f635332a35dae3709c01",
       "path": "backend/src/routes/computer.ts",
-      "line": 193,
+      "line": 197,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "effe7abb9c04829423e28a9ea93c6d0e2a229ba17c24a4743299ae1ef5882da1",
+      "sourceSha256": "d9dbf176fb4ad705e54f76b0dc371a15f34d6b6bd569314cf60946e67f4ec392",
       "semanticReview": {
         "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
         "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question.",
@@ -24493,15 +24501,15 @@
       }
     },
     {
-      "id": "1fdc3c0d1133028b59f9",
+      "id": "6dd3849b092177ad9088",
       "path": "backend/src/routes/computer.ts",
-      "line": 194,
+      "line": 198,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getGlobalSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "NARROW_EXCEPTION",
-      "sourceSha256": "effe7abb9c04829423e28a9ea93c6d0e2a229ba17c24a4743299ae1ef5882da1",
+      "sourceSha256": "d9dbf176fb4ad705e54f76b0dc371a15f34d6b6bd569314cf60946e67f4ec392",
       "semanticReview": {
         "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
         "reason": "A connected computer has no user session, so a global client with a device-key boundary is the design. It cannot create or list devices, queue steps, or read another computer. No staged database test of the key path exists; the unit tests use an in-memory store.",
@@ -41958,7 +41966,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d",
+      "sourceSha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3",
       "semanticReview": {
         "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
         "reason": "Lines 52 (pairingKey): the static scanner matched the method name from.",
@@ -42881,7 +42889,7 @@
       "target": "xroga_sidebar_items",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -42913,7 +42921,7 @@
       "target": "xroga_sidebar_sections",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -42945,7 +42953,7 @@
       "target": "projects",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -42977,7 +42985,7 @@
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43009,7 +43017,7 @@
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43033,15 +43041,15 @@
       }
     },
     {
-      "id": "f14f032b4d0a428ed2ff",
+      "id": "15f437047289072282a9",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 62,
+      "line": 63,
       "enclosing": "saveSidebarChat",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43065,15 +43073,15 @@
       }
     },
     {
-      "id": "b1eea1a930198e12f185",
+      "id": "a06bd1ef1f295590520e",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 79,
+      "line": 80,
       "enclosing": "saveSidebarChat",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43097,15 +43105,15 @@
       }
     },
     {
-      "id": "13cc58695122e91c59a9",
+      "id": "bd2badfd942cd2a184b1",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 91,
+      "line": 92,
       "enclosing": "changeSidebarMeta",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "projects",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43129,15 +43137,15 @@
       }
     },
     {
-      "id": "6a28c4a68a87a3e596fa",
+      "id": "cff5985e1b80bd9c33ec",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 95,
+      "line": 96,
       "enclosing": "changeSidebarMeta",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_items",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43161,15 +43169,15 @@
       }
     },
     {
-      "id": "dc3cde0424648f615ebf",
+      "id": "b3af2fea0500caa08700",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 99,
+      "line": 100,
       "enclosing": "changeSidebarMeta",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_items",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43193,15 +43201,15 @@
       }
     },
     {
-      "id": "8326e093dd5b8f0c3300",
+      "id": "5e47e8df44e3d1f096d7",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 111,
+      "line": 112,
       "enclosing": "deleteSidebarMeta",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_items",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43225,15 +43233,15 @@
       }
     },
     {
-      "id": "c856ee8cb4f738b342a0",
+      "id": "5e5bf9e1b4b7b464217a",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 115,
+      "line": 116,
       "enclosing": "createSidebarSection",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_sections",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43257,15 +43265,15 @@
       }
     },
     {
-      "id": "681ee9e7e80c98ae9e1c",
+      "id": "995f9287f84dd59fbe90",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 119,
+      "line": 120,
       "enclosing": "removeSidebarSection",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_sections",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43289,15 +43297,15 @@
       }
     },
     {
-      "id": "59573dba715b92af5f90",
+      "id": "51ffbc22552449010a87",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 123,
+      "line": 124,
       "enclosing": "deleteSidebarChat",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43321,15 +43329,15 @@
       }
     },
     {
-      "id": "be08328554d791a386de",
+      "id": "dff741cf18860ed59b6f",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 157,
+      "line": 158,
       "enclosing": "swapSidebarPins",
       "kind": "RPC_CANDIDATE",
       "target": "xroga_swap_sidebar_pins",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43353,15 +43361,15 @@
       }
     },
     {
-      "id": "a1bca77a98800b454d5f",
+      "id": "d1101b7d5eadeb74c6d7",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 171,
+      "line": 172,
       "enclosing": "loadPinnedSidebarRecords",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "projects",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43385,15 +43393,15 @@
       }
     },
     {
-      "id": "3b9506dc285708d7114d",
+      "id": "ba9c2ac86200713e27cd",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 173,
+      "line": 174,
       "enclosing": "loadPinnedSidebarRecords",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "terminal_sessions",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43417,15 +43425,15 @@
       }
     },
     {
-      "id": "b0f2274a16759883257e",
+      "id": "343400b21f526e92207e",
       "path": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 175,
+      "line": 176,
       "enclosing": "loadPinnedSidebarRecords",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_sidebar_chats",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "3b60d96ceb86cad583942bb00fb17754145fd4a5e8c7467533978daf9039f286",
+      "sourceSha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
       "semanticReview": {
         "authority": "Browser createClient() with the publishable key and the person's session, never a service key. Row security on xroga_sidebar_items, xroga_sidebar_sections, xroga_sidebar_chats, projects and terminal_sessions limits rows to auth.uid() = user_id; xroga_swap_sidebar_pins is security invoker and filters user_id = auth.uid(). Each query also filters user_id by the signed-in id.",
         "reason": "Row security is the authority here; the client-side user id only narrows the query and cannot widen it.",
@@ -43699,7 +43707,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "784ac71bfabbd0f6fb5a7377bbe1f7c554ad52b2489b06a646d868e34783bfc6",
+      "sourceSha256": "e27ac560a91a91b9c4fb419d4bb7b70057e7cdae253ee24067f5f0fa3b25e0bb",
       "semanticReview": {
         "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
         "reason": "Lines 38 (indexVideo), 94 (sharedSheets), 150 (inspect): the static scanner matched the method name from.",
@@ -43731,7 +43739,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "784ac71bfabbd0f6fb5a7377bbe1f7c554ad52b2489b06a646d868e34783bfc6",
+      "sourceSha256": "e27ac560a91a91b9c4fb419d4bb7b70057e7cdae253ee24067f5f0fa3b25e0bb",
       "semanticReview": {
         "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
         "reason": "Lines 38 (indexVideo), 94 (sharedSheets), 150 (inspect): the static scanner matched the method name from.",
@@ -43755,7 +43763,7 @@
       }
     },
     {
-      "id": "6f4a078e92d606cbd78f",
+      "id": "2a5b999699a56a2a2216",
       "path": "frontend/src/lib/video/engine.ts",
       "line": 150,
       "enclosing": "inspect",
@@ -43763,7 +43771,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "784ac71bfabbd0f6fb5a7377bbe1f7c554ad52b2489b06a646d868e34783bfc6",
+      "sourceSha256": "e27ac560a91a91b9c4fb419d4bb7b70057e7cdae253ee24067f5f0fa3b25e0bb",
       "semanticReview": {
         "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
         "reason": "Lines 38 (indexVideo), 94 (sharedSheets), 150 (inspect): the static scanner matched the method name from.",
@@ -43839,6 +43847,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "f48e176d29fbe9973350",
+      "path": "frontend/src/lib/video/footage.ts",
+      "line": 29,
+      "enclosing": "fewAtOnce",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "84d4160e8e78a70103351f70b46b637aa515382679a9948290660004ced663f5"
     },
     {
       "id": "e2e69a9b995ba5a53e25",
@@ -43973,92 +43992,92 @@
       "sourceSha256": "f9137f0885387bd776be24334c1d8312e8b008650c89bb8b6a1fd24111eca133"
     },
     {
-      "id": "8640a4ce51aa51f963c9",
+      "id": "1088fed9bd6068a967c3",
       "path": "frontend/src/lib/video/render.ts",
-      "line": 96,
+      "line": 97,
       "enclosing": "soundOf",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d50c7be8a914733f86029dc6578f8faaa37a32331ab8c4a061cf5399bcd4ce4c"
+      "sourceSha256": "d1f98f06367ccf69c363776d487ef309c06c1a364666032042113b607a5f5f01"
     },
     {
-      "id": "4b156cb63845cceda0aa",
+      "id": "f74e5c751138385a4f2c",
       "path": "frontend/src/lib/video/render.ts",
-      "line": 170,
+      "line": 171,
       "enclosing": "loudness",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d50c7be8a914733f86029dc6578f8faaa37a32331ab8c4a061cf5399bcd4ce4c"
+      "sourceSha256": "d1f98f06367ccf69c363776d487ef309c06c1a364666032042113b607a5f5f01"
     },
     {
-      "id": "974be7a140650dad19b1",
+      "id": "f38386a0eb5a44edbcaa",
       "path": "frontend/src/lib/video/render.ts",
-      "line": 170,
+      "line": 171,
       "enclosing": "loudness",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d50c7be8a914733f86029dc6578f8faaa37a32331ab8c4a061cf5399bcd4ce4c"
+      "sourceSha256": "d1f98f06367ccf69c363776d487ef309c06c1a364666032042113b607a5f5f01"
     },
     {
-      "id": "410bb8c2ff6b7f8fd994",
+      "id": "a61bbc05d7f819982743",
       "path": "frontend/src/lib/video/render.ts",
-      "line": 196,
+      "line": 197,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d50c7be8a914733f86029dc6578f8faaa37a32331ab8c4a061cf5399bcd4ce4c"
+      "sourceSha256": "d1f98f06367ccf69c363776d487ef309c06c1a364666032042113b607a5f5f01"
     },
     {
-      "id": "7f3e0b6cb46cfb71c4a2",
+      "id": "f6894ae710aea4d389ef",
       "path": "frontend/src/lib/video/render.ts",
-      "line": 271,
+      "line": 272,
       "enclosing": "followed",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d50c7be8a914733f86029dc6578f8faaa37a32331ab8c4a061cf5399bcd4ce4c"
+      "sourceSha256": "d1f98f06367ccf69c363776d487ef309c06c1a364666032042113b607a5f5f01"
     },
     {
-      "id": "5907a403be88fcd7b751",
+      "id": "e3f0b8aa40808d1384ed",
       "path": "frontend/src/lib/video/render.ts",
-      "line": 280,
+      "line": 281,
       "enclosing": "followed",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d50c7be8a914733f86029dc6578f8faaa37a32331ab8c4a061cf5399bcd4ce4c"
+      "sourceSha256": "d1f98f06367ccf69c363776d487ef309c06c1a364666032042113b607a5f5f01"
     },
     {
-      "id": "f1751b940b1957dea73b",
+      "id": "aabf4fa6da7dd9776c7e",
       "path": "frontend/src/lib/video/render.ts",
-      "line": 459,
+      "line": 470,
       "enclosing": "makeFile",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d50c7be8a914733f86029dc6578f8faaa37a32331ab8c4a061cf5399bcd4ce4c"
+      "sourceSha256": "d1f98f06367ccf69c363776d487ef309c06c1a364666032042113b607a5f5f01"
     },
     {
-      "id": "4b78e200a7e7ffe36f8a",
+      "id": "8373156f65748bbb9cdc",
       "path": "frontend/src/lib/video/render.ts",
-      "line": 553,
+      "line": 564,
       "enclosing": "makeFile",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "d50c7be8a914733f86029dc6578f8faaa37a32331ab8c4a061cf5399bcd4ce4c"
+      "sourceSha256": "d1f98f06367ccf69c363776d487ef309c06c1a364666032042113b607a5f5f01"
     },
     {
       "id": "157ba5763fac10eaa27d",
@@ -44069,7 +44088,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "1103ceadc80ad619bf0811398753e80cc0075fe755f3072290a1b4b9e5f3c326",
+      "sourceSha256": "c319aed8a7fe6454ca5df622a0c61e526dde91e28b8424de2680422ad6a12a0f",
       "semanticReview": {
         "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
         "reason": "Lines 28 (videoKey): the static scanner matched the method name from.",

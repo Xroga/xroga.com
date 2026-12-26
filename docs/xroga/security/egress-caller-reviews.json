@@ -195,7 +195,7 @@
     {
       "id": "038ced12b0f74e8d5e0f",
       "callSha256": "bbbf26a58be8e30ace8fcfaac921075adab2a85ca44b5d5b7c9f48a7ec48c8f3",
-      "sourceFileSha256": "36bd9bca22c05f8933d04ee395666ff3cc8198bb2f71f1b4fba106e718dc5852",
+      "sourceFileSha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_PROVIDER_ENDPOINT_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "THREE_UPSTREAM_SDK_TENANT_ACCOUNT_AUTHORITY_AND_DATA_OBLIGATIONS_REMAIN_PENDING",
@@ -842,7 +842,7 @@
     {
       "id": "31380a8d5b9454a98a98",
       "callSha256": "a0d71e5343b7e075c2a6cc457c3529b7cd42c0e63f6f24c4ac73c42634730432",
-      "sourceFileSha256": "36bd9bca22c05f8933d04ee395666ff3cc8198bb2f71f1b4fba106e718dc5852",
+      "sourceFileSha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_JSON_SDK_DISPATCH_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_OR_EXISTING_BOUNDED_ANONYMOUS_GUEST_LEASE_EACH_WIRE_RECHECKS_CURRENT_BINDING_COMPLETION_REQUIRES_SETTLEMENT_AND_ATOMIC_RECEIPT_OR_VERIFIED_CONSERVATIVE_GUEST_BUDGET_NO_RAW_ID_OR_CALLBACK_AUTHORITY",
@@ -974,7 +974,7 @@
     {
       "id": "9c345e07b723c086440e",
       "callSha256": "b201cd55707629944c3cc9ed885d6c704732c4f68b09d41b110d1880ebaffb85",
-      "sourceFileSha256": "36bd9bca22c05f8933d04ee395666ff3cc8198bb2f71f1b4fba106e718dc5852",
+      "sourceFileSha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_SSE_SDK_DISPATCH_AND_DEFERRED_ACCOUNTED_PUBLICATION_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_EACH_WIRE_RECHECKS_CURRENT_OWNER_PROJECT_RUN_CREDENTIAL_AUTHORITY_BINDING_NO_PUBLIC_DELTAS_UNTIL_SETTLEMENT_AND_EXACT_ATOMIC_RECEIPT_CANCELLATION_REVOCATION_AND_PUBLICATION_FAILURE_CANNOT_RETRY_MODEL",
@@ -5553,7 +5553,7 @@
     {
       "id": "853fb080d31b94bc3e92",
       "callSha256": "a811b2bcf82f8307660b3f77986f20203195b73adab1a350d63b969513b5f2a7",
-      "sourceFileSha256": "2d1c730be2f522fdd3dc9c2b1e25d48f4332efe43908af802c0225324ab788e9",
+      "sourceFileSha256": "4778756e2833367bd8c85e70e91a3f22045969a812ea8bb7a79acccb98e6c634",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
       "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
@@ -5597,7 +5597,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d",
+      "sourceFileSha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -6169,7 +6169,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)",
-          "sha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d"
+          "sha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6196,7 +6196,11 @@
         ],
         "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
-        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
@@ -6210,7 +6214,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)",
-          "sha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d"
+          "sha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6237,7 +6241,11 @@
         ],
         "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
-        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
@@ -6983,7 +6991,7 @@
     {
       "id": "7fad55b9d07af713afcc",
       "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9",
+      "sourceFileSha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "LOCAL_CLOSURE_OVER_THE_INJECTED_TOOL_RETRY_ONLY_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "BROWSER_CODE_HELPER_AND_BACKEND_REMAIN_THE_AUTHORITY",
@@ -6991,19 +6999,23 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "return await approve(name, args) ? send(true)",
-          "sha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9"
+          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
         }
       ],
       "securityRereview20261226": {
         "review": "New call: read in its surrounding code.",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
-        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {
       "id": "af0abea41c40ff8c8a2f",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9",
+      "sourceFileSha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "LOCAL_CLOSURE_OVER_THE_INJECTED_TOOL_RETRY_ONLY_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "BROWSER_CODE_HELPER_AND_BACKEND_REMAIN_THE_AUTHORITY",
@@ -7011,13 +7023,17 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "return await approve(name, args) ? send(true)",
-          "sha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9"
+          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
         }
       ],
       "securityRereview20261226": {
         "review": "New call: read in its surrounding code.",
         "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
-        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed.",
+        "afterMainMerge": {
+          "review": "Source changed on main (merged 2026-12-26). The change was read: it does not touch this call; the record was moved to the current source.",
+          "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md"
+        }
       }
     },
     {

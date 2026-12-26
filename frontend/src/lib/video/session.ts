@@ -60,8 +60,8 @@ export function createVideoSession(indexer: Indexer, concurrency = videoLimits.c
     entries: () => entries,
     find,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    async add(files: readonly File[]): Promise<VideoEntry[]> {
-      batch = files.length > 5;
+    async add(files: readonly File[], many = files.length > 5): Promise<VideoEntry[]> {
+      batch = many;
       const added: VideoEntry[] = [];
       for (const file of files) {
         const key = await videoKey(file);

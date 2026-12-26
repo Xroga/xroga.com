@@ -1,3 +1,6 @@
+import { withoutHiddenText } from '../ai/hiddenText.js';
+import { withoutCredentialLines } from '../ai/safeContext.js';
+import { searchWebNotes } from '../ai/webNotes.js';
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from '../ai/responsePresentation.js';
 import { z } from 'zod';
 import { Router } from 'express';
@@ -104,7 +107,7 @@ router.post('/step', (_req, res, next) => {
       quiet.signal, effort === 'none' ? HEDGE_AFTER_MS : HEDGE_THINKING_MS, endsRace, STEP_COPIES.length).finally(() => quiet.done());
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
-    const read = await takeComputerStep(messages, async (turn, again) => { const result = await ask(turn, again); answers.push(result); return result; });
+    const read = await takeComputerStep(messages, async (turn, again) => { const result = await ask(turn, again); answers.push(result); return result; }, body.data.turns);
     // One line a step: which model answered, how hard it thought, and where the time of the whole task went. Nothing of the person's.
     const receipt = answers.at(-1);
     console.info('[computer-step]', JSON.stringify({ ms: Date.now() - began, checked, sent, firstWord, calls: answers.length, asked: modelId, model: receipt?.apiModel, requestId: receipt?.providerRequestId, effort, pictures: pictures.count,
@@ -148,8 +151,9 @@ router.post('/skill', authMiddleware, async (req: AuthRequest, res) => {
   const { find, open, ask } = (req.body ?? {}) as { find?: unknown; open?: unknown; ask?: unknown };
   if (ask !== undefined) {
     const lines = z.array(z.string().trim().min(1).max(400)).min(1).max(12).safeParse(typeof ask === 'string' ? ask.split('\n').filter(line => line.trim()) : ask);
-    if (!lines.success) return res.status(400).json({ error: 'ask is a list of up to 12 lines such as "docs: three GLTFLoader" or "open: service stripe".' });
-    const text = await lookUpForComputer(lines.data);
+    if (!lines.success) return res.status(400).json({ error: 'ask is a list of up to 12 lines such as "web: price of copper today", "docs: three GLTFLoader" or "open: service stripe".' });
+    // The owner comes from the verified server identity; the search is counted against their own plan like any other.
+    const text = withoutCredentialLines(withoutHiddenText(await lookUpForComputer(lines.data, fetch, list => searchWebNotes(requireTenantContext(req.tenantContext), list))));
     return text ? res.json({ text }) : res.status(404).json({ error: 'Nothing was found for this. Do the work without it, or use the browser.' });
   }
   const asked = typeof open === 'string' && open.trim() ? open : typeof find === 'string' ? find : '';

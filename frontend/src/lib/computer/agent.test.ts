@@ -23,7 +23,7 @@ test('a call is sent as approved only after the person allows it', async () => {
 });
 
 test('old results are shortened so a long task keeps fitting', () => {
-  const turns = Array.from({ length: 20 }, () => ({ tool: 'read', args: { path: 'a' }, result: 'x'.repeat(20_000) }));
+  const turns = Array.from({ length: 20 }, (_, at) => ({ tool: 'read', args: { path: 'a' }, result: String(at).padEnd(20_000, 'x') }));
   const kept = trimHistory(turns);
   assert.ok(kept.reduce((sum, turn) => sum + turn.result.length, 0) <= 161_000);
   assert.equal(kept.at(-1)!.result.length, 20_000);
@@ -571,4 +571,23 @@ test('a picture nothing was said about stays in front of the model until it says
   assert.deepEqual(sent, [undefined, a, a, a, undefined, undefined, b, b, shot('/g/c.png')]);
   assert.deepEqual(asked, [false, false, true, true, false, false, false, true, false], 'said only while it is shown again');
   assert.match(last.find(turn => turn.tool === 'see')!.result, /What you said on seeing it: The ship is too dark\./);
+});
+
+test('a long result found again is sent once, and a long history keeps its beginning unchanged from step to step', () => {
+  const found = `{"output":"${'line '.repeat(300)}"}`;
+  const search = (): Turn => ({ tool: 'run', args: { command: 'search' }, result: found });
+  const sent = trimHistory([search(), search(), search()]);
+  assert.equal(sent[0]!.result, found);
+  assert.match(sent[2]!.result, /same result as the last time/);
+  // When the first one had to be shortened, the newest one has the text.
+  const long = trimHistory([search(), ...Array.from({ length: 10 }, (_, at): Turn => ({ tool: 'run', args: { command: `other ${at}` }, result: `${at}${'y'.repeat(20_000)}` })), search()]);
+  assert.match(long[0]!.result, /middle left out/);
+  assert.equal(long.at(-1)!.result, found);
+  const turns: Turn[] = Array.from({ length: 60 }, (_, at) => ({ tool: 'run', args: { command: `step ${at}` }, result: `${at}${'z'.repeat(5_000)}` }));
+  let moved = 0;
+  for (let at = 40; at < 60; at++) {
+    const before = trimHistory(turns.slice(0, at)), after = trimHistory(turns.slice(0, at + 1));
+    if (before.some((turn, one) => turn.result !== after[one]!.result)) moved++;
+  }
+  assert.ok(moved <= 3, `the beginning changed ${moved} times in 20 steps`);
 });

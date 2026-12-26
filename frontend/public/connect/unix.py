@@ -2510,7 +2510,7 @@ class Handler(BaseHTTPRequestHandler):
         if not origin:
             return
         given = re.sub('^Bearer ', '', self.headers.get('authorization', ''))
-        if not hmac.compare_digest(given.encode(), KEY.encode()):
+        if not hmac.compare_digest(given.encode(), KEY.encode()) and not (len(given) >= 32 and os.path.exists(os.path.join(OTHERS, fingerprint(given)))):
             return self.reply(401, origin, {'error': 'This is not the paired Xroga session.'})
         length = int(self.headers.get('content-length') or 0)
         if length < 0 or length > 12 * 1024 * 1024:
@@ -2539,6 +2539,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, origin, {'ok': True, 'result': {'updating': updating}})
             if self.path == '/disconnect':
                 forget()   # first: once stop is set the program may end at any moment
+                shutil.rmtree(OTHERS, ignore_errors=True)
                 STATE['disconnected'] = True
                 STATE['stop'] = True
                 return self.reply(200, origin, {'ok': True, 'result': {}})
@@ -2602,6 +2603,16 @@ def forget():
             pass
 
 
+# Other browsers of this person, such as a second Chrome profile, connected by running their own Xroga line here. Only a
+# fingerprint of each key is kept, in this person's own folder, and only while this connection lasts.
+OTHERS = os.path.join(HOME, '.xroga', 'also-%d' % PORT)
+
+
+def fingerprint(text):
+    import hashlib
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def served():
     """The helper the website serves now."""
     import urllib.request
@@ -2629,8 +2640,13 @@ def main():
     try:
         server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
     except OSError:
-        print('Xroga is already connected in another window. Close that window first.')
+        # The connection that is open serves this browser too; its work is not interrupted.
+        os.makedirs(OTHERS, mode=0o700, exist_ok=True)
+        open(os.path.join(OTHERS, fingerprint(KEY)), 'w').close()
+        print('Xroga is already connected on this computer, and this browser can now use that connection too. Keep the other Xroga window open.')
         return
+    if not os.environ.get('XROGA_MODE'):
+        shutil.rmtree(OTHERS, ignore_errors=True)
     WORK = tempfile.mkdtemp(prefix='xroga-connect-')
     server.timeout = 0.5
     remembering = ''

@@ -81,7 +81,7 @@ test('an answer goes back to the video a limited number of times and then answer
   let asked = 0;
   const done = await continueInspection(wants, {
     look: async () => ({ attachments: ['picture'], notes: ['looked'] }),
-    ask: async ({ attachments, note }) => { asked += 1; assert.equal(attachments.length, asked); assert.match(note, /round \d of 3/); return asked < 2 ? wants : { response: 'At 0:01.0 the menu is open.' }; },
+    ask: async ({ attachments, note }) => { asked += 1; assert.equal(attachments.length, asked); assert.match(note, new RegExp(`round \\d of ${videoLimits.rounds}`)); return asked < 2 ? wants : { response: 'At 0:01.0 the menu is open.' }; },
   });
   assert.equal(done.response, 'At 0:01.0 the menu is open.');
   assert.equal(asked, 2);

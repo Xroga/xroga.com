@@ -96,3 +96,13 @@ Each record names its own evidence line, trust and tenant authority. Changes rea
 ## Credential use inventory
 
 Three files newly read a stored credential. `ai/databaseLook.ts` uses the signed-in person’s own Supabase token, looked up by their server identity, for project reads, and hides file content that looks like a secret. `routes/computer.ts` only asks whether GitHub is connected. `services/integrations/githubChecks.ts` uses the person’s own GitHub token through the repository-scoped reader.
+
+## After merging main (21 commits, 2026-12-26)
+
+An AI read the changes behind each record that went stale; this is not a human review or certification.
+
+- Computer skill route: a new `web:` look-up runs Xroga's existing public search under the signed-in person's own plan, and its text is stripped of hidden text and credential lines. The model chooses the query, so words from a task can reach the search provider.
+- Model stream: a guard ends a reply that only repeats itself. No destination or credential change.
+- Video footage (new, browser side): searches Wikipedia/Wikimedia Commons with the search words and downloads only from `upload.wikimedia.org`. The outgoing-call scanner does not list these injected fetches.
+- Builder steps, computer history trimming, sidebar save, video session: no change to database or outgoing calls.
+- No security problem was found in what was read. Only the changes behind stale records and the new look-up were read, not all 21 commits.

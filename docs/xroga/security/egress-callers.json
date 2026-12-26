@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "7ea20edca528f85db561786bf9a25928e38917c1f263d544dc01b78fb74c594b",
+  "sourceTreeDigest": "2cd0fdb367061376533a63cbb23ecd105370933427a22b8e71aa9969b3e4d0c5",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -197,7 +197,7 @@
     {
       "id": "038ced12b0f74e8d5e0f",
       "file": "backend/src/ai/openaiCompat.ts",
-      "line": 349,
+      "line": 350,
       "entryPoint": "createModelProviderClient",
       "transport": "fetch",
       "callee": "globalThis.fetch",
@@ -234,7 +234,7 @@
     {
       "id": "31380a8d5b9454a98a98",
       "file": "backend/src/ai/openaiCompat.ts",
-      "line": 462,
+      "line": 463,
       "entryPoint": "chatCompletion",
       "transport": "provider-sdk",
       "callee": "client.chat.completions.create",
@@ -276,7 +276,7 @@
     {
       "id": "9c345e07b723c086440e",
       "file": "backend/src/ai/openaiCompat.ts",
-      "line": 594,
+      "line": 595,
       "entryPoint": "chatCompletionStream",
       "transport": "provider-sdk",
       "callee": "client.chat.completions.create",
@@ -5773,7 +5773,7 @@
     {
       "id": "853fb080d31b94bc3e92",
       "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "line": 112,
+      "line": 113,
       "entryPoint": "ask",
       "transport": "send",
       "callee": "send",
@@ -5795,7 +5795,7 @@
     {
       "id": "7fad55b9d07af713afcc",
       "file": "frontend/src/lib/computer/agent.ts",
-      "line": 475,
+      "line": 504,
       "entryPoint": "perform",
       "transport": "send",
       "callee": "send",
@@ -5810,14 +5810,14 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "return await approve(name, args) ? send(true)",
-          "sha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9"
+          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
         }
       ]
     },
     {
       "id": "af0abea41c40ff8c8a2f",
       "file": "frontend/src/lib/computer/agent.ts",
-      "line": 477,
+      "line": 506,
       "entryPoint": "perform",
       "transport": "send",
       "callee": "send",
@@ -5832,7 +5832,7 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "return await approve(name, args) ? send(true)",
-          "sha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9"
+          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
         }
       ]
     },
@@ -5920,7 +5920,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)",
-          "sha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d"
+          "sha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -5952,7 +5952,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)",
-          "sha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d"
+          "sha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",

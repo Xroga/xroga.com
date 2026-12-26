@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
@@ -31,6 +31,14 @@ test('the real Windows helper switches to a newer version inside the same connec
   try {
     await info();
     await call('/mode', { mode: 'full' });
+    // A second Chrome profile has a key of its own: refused until the person opens its file here, then served by the same connection.
+    const second = 'b'.repeat(64), asSecond = () => fetch(`http://127.0.0.1:${port}/tool`, { method: 'POST', headers: { origin, authorization: `Bearer ${second}` }, body: JSON.stringify({ tool: 'info', args: {} }) });
+    assert.equal((await asSecond()).status, 401);
+    const joining = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', scriptFile],
+      { windowsHide: true, env: { ...process.env, XROGA_KEY: second, XROGA_PORT: String(port), XROGA_ORIGIN: origin, XROGA_REMEMBER: '' } });
+    await new Promise(resolve => joining.once('exit', resolve));
+    assert.equal((await (await asSecond()).json() as { result: { mode: string } }).result.mode, 'full');
+    assert.equal((await info()).result.mode, 'full', 'the first browser stays connected');
     assert.equal((await call('/update')).result.updating, false, 'the same version stays');
     served = source.replace("if ($env:XROGA_PORT)", "Write-Host 'NEWER VERSION'\nif ($env:XROGA_PORT)");
     assert.equal((await call('/update')).result.updating, true);
@@ -39,7 +47,10 @@ test('the real Windows helper switches to a newer version inside the same connec
     assert.match(printed, /NEWER VERSION/);
     served = 'this is ( not a script';
     assert.equal((await call('/update')).result.updating, false, 'a broken download is never started');
+    assert.equal((await asSecond()).status, 200, 'an updated helper still knows both browsers');
     await call('/disconnect');
+    await wait(500);
+    assert.equal(existsSync(join(process.env.LOCALAPPDATA!, 'Xroga', `also-${port}`)), false);
   } finally {
     helper.kill();
     site.close();

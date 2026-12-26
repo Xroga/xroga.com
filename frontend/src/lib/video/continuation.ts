@@ -8,6 +8,7 @@ import { videoLimits } from './limits';
 import { readVideoRequests, type VideoRequest } from './requests';
 
 export function describeRequest(request: VideoRequest): string {
+  if (request.tool === 'footage') return `finding real footage of ${request.find.join(', ')}`;
   if (request.tool === 'compare') return `comparing ${request.a.video} and ${request.b.video}`;
   if (request.tool === 'watch') return `counting what moves in ${request.video}`;
   if (request.tool === 'transcript') return `listening to ${request.video}`;

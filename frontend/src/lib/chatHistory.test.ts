@@ -53,5 +53,5 @@ test('a build in the chat is told in words, so its mark cannot be copied as the 
     { role: 'user', content: 'a film about a zoo' },
     { role: 'assistant', content: '```xroga-build\n' + id + '\n```' },
   ], 200, undefined, (asked) => (asked === id ? 'Xroga built a zoo film' : undefined));
-  assert.equal(reply!.content, '[Xroga note: Xroga built a zoo film]');
+  assert.equal(reply!.content, '(Xroga built a zoo film)');
 });
