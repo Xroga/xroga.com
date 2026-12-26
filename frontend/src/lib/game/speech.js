@@ -4,7 +4,6 @@
  * by the kokoro-js package, fetched only when asked; the timeline is OpenTimelineIO's published JSON form.
  */
 
-const KOKORO = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm';
 const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 /**
@@ -14,7 +13,7 @@ const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
  * English only. The first use fetches about 90 MB, then the browser keeps it, so show what is loading.
  */
 async function recordedVoices(movie, cast = {}, { voice = 'af_heart', onProgress, engine } = {}) {
-  const tts = engine || await import(/* @vite-ignore */ /* webpackIgnore: true */ KOKORO).then(({ KokoroTTS }) => KokoroTTS.from_pretrained(MODEL, { dtype: 'q8', progress_callback: (p) => { if (p.status === 'progress') onProgress?.((p.progress || 0) / 100, p.file); } }));
+  const tts = engine || await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm').then(({ KokoroTTS }) => KokoroTTS.from_pretrained(MODEL, { dtype: 'q8', progress_callback: (p) => { if (p.status === 'progress') onProgress?.((p.progress || 0) / 100, p.file); } }));
   const lines = {};
   for (let i = 0; i < movie.shots.length; i += 1) {
     const shot = movie.shots[i];
