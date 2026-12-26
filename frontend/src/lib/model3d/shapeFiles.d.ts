@@ -6,3 +6,4 @@ export function toStlFile(model: ShapeModel): Uint8Array;
 export function toObjFile(model: ShapeModel): Uint8Array;
 export function to3mfFile(model: ShapeModel): Uint8Array;
 export function toUsdzFile(model: ShapeModel): Uint8Array;
+export function unwrapped<T extends ShapeModel["parts"][number]>(part: T): T & { uv: Float32Array; patches: number };

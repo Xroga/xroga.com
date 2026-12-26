@@ -348,6 +348,29 @@ function changed(part, shape, note) {
     f = (x, y, z) => { const t = clamp((z - z0) / H, 0, 1), s = Math.max(0.002, 1 + (taper - 1) * t), a = twist * t, c = Math.cos(a), n = Math.sin(a); return g((x * c + y * n) / s, (y * c - x * n) / s, z) * Math.min(1, s) * ease; };
     const out = twist ? [R * wide, R * wide] : [Math.max(-lo[0], hi[0]) * wide, Math.max(-lo[1], hi[1]) * wide]; lo = [-out[0], -out[1], lo[2]]; hi = [out[0], out[1], hi[2]]; if (twist) fine = Math.min(fine, R / 6); grain = Math.min(grain, twist ? R / 20 : Infinity); same = false;
   } else shell();
+  // Widths and shifts along the height, as a lattice gives: [[at 0..1, width, depth, x, y], ...].
+  const lattice = Array.isArray(part.lattice) ? part.lattice.filter((row) => Array.isArray(row) && Number.isFinite(row[0])).slice(0, 24).map(([at, w = 1, d = w, x = 0, y = 0]) => [clamp(at, 0, 1), clamp(Number(w) || 1, 0.02, 20), clamp(Number(d) || 1, 0.02, 20), Number(x) || 0, Number(y) || 0]).sort((a, b) => a[0] - b[0]) : [];
+  if (lattice.length) {
+    const g = f, low = lo[2], tall = hi[2] - lo[2] || 1;
+    const row = (t) => { let i = 0; while (i < lattice.length - 1 && lattice[i + 1][0] <= t) i++; const a = lattice[i], b = lattice[Math.min(i + 1, lattice.length - 1)], k = t <= a[0] || b === a ? 0 : (t - a[0]) / (b[0] - a[0] || 1), s = k * k * (3 - 2 * k); return [1, 2, 3, 4].map((j) => a[j] + (b[j] - a[j]) * s); };
+    const steep = lattice.slice(1).reduce((most, b, i) => { const a = lattice[i], run = Math.max(0.02, b[0] - a[0]) * tall; return Math.max(most, 1.5 * (Math.max(Math.abs(b[1] - a[1]), Math.abs(b[2] - a[2])) * R + Math.hypot(b[3] - a[3], b[4] - a[4])) / run); }, 0), ease = 1 / Math.hypot(1, steep);
+    f = (x, y, z) => { const [w, d, ox, oy] = row(clamp((z - low) / tall, 0, 1)); return g((x - ox) / w, (y - oy) / d, z) * Math.min(1, w, d) * ease; };
+    const wx = Math.max(...lattice.map((a) => a[1])), wy = Math.max(...lattice.map((a) => a[2])), ox = lattice.map((a) => a[3]), oy = lattice.map((a) => a[4]);
+    lo = [lo[0] * wx + Math.min(0, ...ox), lo[1] * wy + Math.min(0, ...oy), lo[2]]; hi = [hi[0] * wx + Math.max(0, ...ox), hi[1] * wy + Math.max(0, ...oy), hi[2]]; same = false;
+  }
+  const wave = part.wave && typeof part.wave === 'object' ? { height: positive(part.wave.height, 0), length: positive(part.wave.length, R) } : undefined;
+  if (wave && wave.height && wave.length) {
+    const g = f, k = TAU / wave.length, along = part.wave.axis === 'y' ? 1 : 0, up = wave.height, ease = 1 / Math.hypot(1, up * k);
+    f = (x, y, z) => g(x, y, z - up * Math.sin(k * (along ? y : x))) * ease;
+    lo = [lo[0], lo[1], lo[2] - up]; hi = [hi[0], hi[1], hi[2] + up]; fine = Math.min(fine, wave.length / 8); grain = Math.min(grain, wave.length / 12); same = false;
+  }
+  // Toward a ball: 0 leaves it, 1 makes it the ball of its mean half size.
+  const cast = typeof part.cast === 'number' ? clamp(part.cast, 0, 1) : 0;
+  if (cast) {
+    const g = f, mid = lo.map((v, i) => (v + hi[i]) / 2), round = hi.reduce((n, v, i) => n + (v - lo[i]) / 6, 0);
+    f = (x, y, z) => g(x, y, z) * (1 - cast) + (Math.hypot(x - mid[0], y - mid[1], z - mid[2]) - round) * cast;
+    lo = lo.map((v, i) => Math.min(v, mid[i] - round)); hi = hi.map((v, i) => Math.max(v, mid[i] + round)); same = false;
+  }
   const bend = typeof part.bend === 'number' && Number.isFinite(part.bend) ? clamp(Math.abs(part.bend), 0, 340) * TAU / 360 : 0;
   if (bend > 0.01) {
     // The middle line keeps its length. The inside of the arc may not close up on itself, so a thick piece bends less than asked.
