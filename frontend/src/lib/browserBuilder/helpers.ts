@@ -23,6 +23,7 @@ import { MEDIA, MEDIA_NAMES } from './mediaHelper';
 import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
 import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
+import { XROGA_WORLD } from './helpersWorld';
 import { XROGA_AI } from './helpersAi';
 import { XROGA_PRODUCT } from './helpersProduct';
 
@@ -1019,6 +1020,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
   'xroga-3d': XROGA_3D,
   'xroga-motion': XROGA_MOTION,
+  'xroga-world': { ...XROGA_WORLD, global: 'xrogaWorld' },
   'xroga-product': XROGA_PRODUCT,
   'xroga-ai': XROGA_AI,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },

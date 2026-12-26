@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/workspace-batch4-20261215",
-    "sha": "00f004bcae6850273882e6f56f30e64314298607",
-    "sourceTimestampUtc": "2026-12-26T15:57:17+05:00",
-    "auditStartedUtc": "2026-12-26T11:49:10.945Z",
+    "sha": "88985a1b59bfd2fc57255e7009a5039f7016597a",
+    "sourceTimestampUtc": "2026-12-26T16:50:27+05:00",
+    "auditStartedUtc": "2026-12-26T12:02:41.290Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -4281,7 +4281,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "f87f021717ac23855fc110ae138656aa6729f28dcade0fa823f77d71b41c2ded",
+      "sha256": "f2af47f8bbebbf8fa716f48facc06992bbb571fc4052f8bb38a3a059254adb8a",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -128516,6 +128516,7 @@
       ],
       "callers": [
         "frontend/src/components/workspace/BrowserBuilder.tsx:17",
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts:3",
         "frontend/src/lib/browserBuilder/pageFaults.test.ts:3",
         "frontend/src/lib/browserBuilder/parts.test.ts:3",
         "frontend/src/lib/browserBuilder/patience.test.ts:3",
@@ -128534,6 +128535,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts",
         "frontend/src/lib/browserBuilder/pageFaults.test.ts",
         "frontend/src/lib/browserBuilder/parts.test.ts",
         "frontend/src/lib/browserBuilder/patience.test.ts",
@@ -129183,7 +129185,7 @@
       "id": "surface:d334657eb8f07c30118b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "c01c2d894f7e072dd627e70562a81203c5569a881a76490c116d0e312e3c3b13",
+      "sha256": "aeaf9718a49eba2bf70512e1833776593504f88377db0bf79f25b7f586e1a704",
       "symbols": [
         "APPROVALS",
         "CORE",
@@ -129226,6 +129228,7 @@
         "./helpers3d",
         "./helpersAi",
         "./helpersProduct",
+        "./helpersWorld",
         "./loop",
         "./mediaHelper",
         "./paperHelper",
@@ -129376,7 +129379,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:26",
+        "frontend/src/lib/browserBuilder/helpers.ts:27",
         "frontend/src/lib/browserBuilder/helpersAi.test.ts:4"
       ],
       "reachable": true,
@@ -129464,7 +129467,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:27",
+        "frontend/src/lib/browserBuilder/helpers.ts:28",
         "frontend/src/lib/browserBuilder/helpersProduct.test.ts:3"
       ],
       "reachable": true,
@@ -140071,6 +140074,7 @@
         "frontend/src/components/workspace/BrowserBuilder.tsx:16",
         "frontend/src/lib/browserBuilder/browserCheck.ts:11",
         "frontend/src/lib/browserBuilder/browserCheck.ts:8",
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts:4",
         "frontend/src/lib/browserBuilder/programs.ts:7",
         "frontend/src/lib/builtPreviewIsolation.test.ts:5",
         "frontend/src/lib/engineFrame.test.ts:3",
@@ -140089,6 +140093,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts",
         "frontend/src/lib/builtPreviewIsolation.test.ts",
         "frontend/src/lib/engineFrame.test.ts",
         "frontend/src/lib/isolatedPreview.hidden.test.ts",
@@ -187146,7 +187151,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b45743ae187871f75653",
+      "id": "finding:e7e39ee62e3f274e15ba",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 37,
       "kind": "PLACEHOLDER",
@@ -206547,6 +206552,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:a3883e7a17e808f6c29f",
+      "sourcePath": "frontend/src/lib/browserBuilder/moduleProject.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:03218979693cbbbb1206",
       "sourcePath": "frontend/src/lib/browserBuilder/onlyBuilder.test.ts",
       "declaredTests": 1,
@@ -209736,6 +209748,7 @@
     "Computed route paths, runtime registrations, Docker/worker commands and dynamic nonliteral imports require explicit manual reconciliation.",
     "No production credentials or customer data were read; live behavior remains unverified in this command.",
     "Static imports do not prove provider availability or authorization correctness.",
+    "Unresolved local import frontend/src/lib/browserBuilder/helpers.ts:26 -> ./helpersWorld",
     "Unresolved local import scripts/batch3/live-github-check.ts:22 -> ../../backend/src/existingSource/change/localProcessPort.testsupport.js",
     "Unresolved local import scripts/batch3/local-supabase-check.ts:17 -> ../../backend/src/existingSource/change/localProcessPort.testsupport.js",
     "Unresolved local import scripts/render-software-art.mjs:17 -> ../node_modules/playwright/index.mjs"

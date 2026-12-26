@@ -1,6 +1,6 @@
 # Xroga repository truth map
 
-Source SHA: `00f004bcae6850273882e6f56f30e64314298607`. Branch observed: `claude/workspace-batch4-20261215`. Audit started: 2026-12-26T11:49:10.945Z.
+Source SHA: `88985a1b59bfd2fc57255e7009a5039f7016597a`. Branch observed: `claude/workspace-batch4-20261215`. Audit started: 2026-12-26T12:02:41.290Z.
 
 This inventory records static source and call-path evidence. A mounted endpoint is reachable in source; that does not certify live success, tenant safety, approval enforcement, or completion. All implementation surfaces retain an unverified/partial/placeholder state until their own acceptance tests establish behavior. No architecture was replaced and no production operations were performed.
 
@@ -13,8 +13,8 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 - queues: 5
 - migrations: 182
 - workflows: 21
-- testSuites: 1984
-- declaredTests: 13302
+- testSuites: 1985
+- declaredTests: 13304
 - classifiedMarkers: 513
 - reachableMarkers: 447
 - absentRequiredPaths: 5
@@ -92,6 +92,7 @@ The JSON includes every discovered registration, source module, scheduler, migra
 - Computed route paths, runtime registrations, Docker/worker commands and dynamic nonliteral imports require explicit manual reconciliation.
 - No production credentials or customer data were read; live behavior remains unverified in this command.
 - Static imports do not prove provider availability or authorization correctness.
+- Unresolved local import frontend/src/lib/browserBuilder/helpers.ts:26 -> ./helpersWorld
 - Unresolved local import scripts/batch3/live-github-check.ts:22 -> ../../backend/src/existingSource/change/localProcessPort.testsupport.js
 - Unresolved local import scripts/batch3/local-supabase-check.ts:17 -> ../../backend/src/existingSource/change/localProcessPort.testsupport.js
 - Unresolved local import scripts/render-software-art.mjs:17 -> ../node_modules/playwright/index.mjs
