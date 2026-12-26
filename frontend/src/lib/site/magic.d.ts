@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- these describe plain script values of any shape */
 export function cloud(...args: any[]): any;
 export function globe(...args: any[]): any;
 export function lens(...args: any[]): any;
