@@ -3,6 +3,8 @@
  * it works out to. Pure functions: nothing is decoded or written here. An edit that cannot be read or does not fit its
  * source is refused with the reason, so the answer never claims a file that was not made.
  */
+import { readGrade } from './grade';
+import { ramped, readZooms, type ZoomKey } from './keys';
 import { isAss, keptText, parseCube, parseCues } from './texts';
 import { readPlaces, type WatchAsk } from './watch';
 import { STACKS, type Stack } from './stack';
@@ -31,7 +33,7 @@ export type MadeSound = { sound: SoundKind; seconds: number } | { tune: Score; s
 export const isMade = (id: string) => /^S\d+$/.test(id);
 export interface Card { text: string; sub?: string; background: string; color: string }
 export type Move = 'in' | 'out' | 'left' | 'right' | 'up' | 'down' | 'orbit';
-export interface EditPart { video: string; start?: number; end?: number; speed: number; region?: Region; card?: Card; reverse?: boolean; hold?: number; move?: Move; /** A picture with real distance: near things move more than far ones. */ deep?: boolean; /** The moment that makes the best still is looked for. */ best?: boolean; /** Words that stand over this part for as long as it is seen. */ say?: EditText }
+export interface EditPart { video: string; start?: number; end?: number; speed: number; /** The speed slides to this one by the end of the part. */ speedTo?: number; region?: Region; card?: Card; reverse?: boolean; hold?: number; move?: Move; /** A picture with real distance: near things move more than far ones. */ deep?: boolean; /** The moment that makes the best still is looked for. */ best?: boolean; /** Words that stand over this part for as long as it is seen. */ say?: EditText }
 export type Place = 'top' | 'middle' | 'bottom';
 export interface EditText { text: string; start?: number; end?: number; place: Place; color?: string; box?: string; size: number }
 export interface EditHide { video: string; at: number; region: Region; start?: number; end?: number; follow: boolean; style: 'blur' | 'box'; /** Found by a model on the device all through the video, instead of pointed at. */ what?: string }
@@ -68,6 +70,7 @@ export interface EditRequest {
   /** A quarter, half or three-quarter turn, and mirroring. */
   turn: 0 | 90 | 180 | 270; flip?: 'horizontal' | 'vertical';
   look?: Look;
+  /** Moments at which the picture is drawn closer. */ zooms?: ZoomKey[];
   /** A colour of the picture that becomes see-through. */
   key?: { colour: [number, number, number]; width: number };
   transition?: { style: Transition; seconds: number };
@@ -141,12 +144,13 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
     const end = lasts !== undefined ? Math.max(0.1, Math.min(600, lasts)) : part.end === undefined ? undefined : parseTime(part.end);
     if ((part.start !== undefined && start === undefined && !best) || (part.end !== undefined && end === undefined)) return `the times of a part of ${video} could not be read; use seconds or m:ss`;
     if (end !== undefined && end <= (start ?? 0)) return `a part of ${video} ends before it starts`;
-    const speed = part.speed === undefined ? 1 : number(part.speed, 0.1, 100);
-    if (!speed) return 'speed must be between 0.1 and 100';
+    const slide = Array.isArray(part.speed) && part.speed.length === 2 ? part.speed : undefined;
+    const speed = part.speed === undefined ? 1 : number(slide ? slide[0] : part.speed, 0.1, 100), speedTo = slide ? number(slide[1], 0.1, 100) : undefined;
+    if (!speed || (slide && !speedTo)) return 'speed must be between 0.1 and 100, or two such numbers, from and to';
     const region = part.region === undefined ? undefined : read.region(part.region);
     if (part.region !== undefined && !region) return 'region must be [x, y, width, height] as fractions of the frame';
     const say = part.text && typeof part.text === 'object' ? wordsOf(part.text as Record<string, unknown>) : wordsOf(part);
-    const piece: EditPart = { video, speed, ...(best ? { best } : {}), ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }), ...(region ? { region } : {}), ...(part.reverse === true && !isPicture(video) ? { reverse: true } : {}), ...(hold ? { hold } : {}), ...(say ? { say } : {}),
+    const piece: EditPart = { video, speed, ...(speedTo && speedTo !== speed ? { speedTo } : {}), ...(best ? { best } : {}), ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }), ...(region ? { region } : {}), ...(part.reverse === true && !isPicture(video) ? { reverse: true } : {}), ...(hold ? { hold } : {}), ...(say ? { say } : {}),
       ...(oneOf(part.move, ['in', 'out', 'left', 'right', 'up', 'down', 'orbit'] as const) ? { move: part.move as Move } : part.move === 'zoom' ? { move: 'in' as const } : {}), ...(isPicture(video) && (part.deep === true || part.move === 'orbit') ? { deep: true } : {}) };
     if (part.deep === true && !isPicture(video)) return 'deep gives distance to a still picture; for a video, save the moment as a png first and use that';
     // Forwards and back again, and the whole as often as asked.
@@ -287,9 +291,13 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
     try { parseCube(table.text); } catch (error) { return `the colour table ${String(looks.lut).slice(0, 80)} cannot be used: ${error instanceof Error ? error.message : 'it could not be read'}`; }
     lut = { name: String(looks.lut), amount: number(looks.lutAmount, 0, 1) ?? 1, print: table.print };
   }
+  const grade = readGrade(item.grade ?? looks?.grade, value => { const colour = colourOf(value); return colour ? channels(colour) : undefined; });
+  if (typeof grade === 'string') return grade;
+  const zooms = readZooms(item.zooms, parseTime);
+  if (typeof zooms === 'string') return zooms;
   const all = { ...looks, ...item } as Record<string, unknown>, only = colourOf(looks?.only), like = read.video(looks?.like);
   if (looks?.like !== undefined && !(like && isPicture(like))) return 'like needs the id of the picture whose colours are wanted, such as P1';
-  const more: Extras = { grain: number(all.grain, 0, 1) ?? 0, glitch: number(all.glitch, 0, 1) ?? 0, pixelate: number(all.pixelate, 0, 1) ?? 0, posterize: number(all.posterize, 0, 1) ?? 0, hue: number(all.hue, -360, 360) ?? 0, ...(lut ? { lut } : {}), ...(only ? { only: channels(only) } : {}), ...(like ? { like } : {}), ...(all.miniature === true ? { tilt: 0.55 } : number(all.miniature, 0, 1) === undefined ? {} : { tilt: number(all.miniature, 0, 1)! }) };
+  const more: Extras = { grain: number(all.grain, 0, 1) ?? 0, glitch: number(all.glitch, 0, 1) ?? 0, pixelate: number(all.pixelate, 0, 1) ?? 0, posterize: number(all.posterize, 0, 1) ?? 0, hue: number(all.hue, -360, 360) ?? 0, ...(grade ? { grade } : {}), ...(lut ? { lut } : {}), ...(only ? { only: channels(only) } : {}), ...(like ? { like } : {}), ...(all.miniature === true ? { tilt: 0.55 } : number(all.miniature, 0, 1) === undefined ? {} : { tilt: number(all.miniature, 0, 1)! }) };
   const heard = item.sound && typeof item.sound === 'object' ? item.sound as Record<string, unknown> : {}, yes = (key: string) => heard[key] === true;
   const voice: SoundLook = { compress: yes('compress'), gate: yes('gate'), ess: yes('ess'), clicks: yes('clicks'), mono: yes('mono'), around: yes('around'), chorus: yes('chorus'), flanger: yes('flanger'), tremolo: yes('tremolo'), vibrato: yes('vibrato'), pan: number(heard.pan, -1, 1) ?? 0, wide: number(heard.wide, 0, 1) ?? 0,
     ...(oneOf(heard.room, ROOMS) ? { room: heard.room as typeof ROOMS[number] } : {}), ...(oneOf(heard.side, ['left', 'right'] as const) ? { side: heard.side as 'left' } : {}), ...(number(heard.loudness, -40, -5) ? { loudness: heard.loudness as number } : {}), ...(number(heard.lowest, 10, 12_000) ? { lowest: heard.lowest as number } : {}), ...(number(heard.highest, 100, 20_000) ? { highest: heard.highest as number } : {}) };
@@ -304,7 +312,7 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
   const name = typeof item.name === 'string' ? item.name.normalize('NFKC').replace(/\.(awebp|[a-z0-9]{2,4})$/i, '').replace(/[^\p{L}\p{M}\p{N} _-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : '';
   return {
     tool: 'edit', name: `${name || (isStill(format) ? 'picture' : 'video')}.${format}`, format, parts, fit: item.fit === 'pad' ? 'pad' : 'crop',
-    ...(shape ? { shape } : {}), ...(size ? { size } : {}), mute: item.mute === true, fade: number(item.fade, 0, 5) ?? 0,
+    ...(shape ? { shape } : {}), ...(size ? { size } : {}), mute: item.mute === true, ...(zooms?.length ? { zooms } : {}), fade: number(item.fade, 0, 5) ?? 0,
     tighten: item.tighten === true, captions: item.captions === true || item.captions === 'words' || Boolean(lines) || isWords(format), words: item.captions === 'words', captionPlace: item.captionPlace === 'top' || item.captionPlace === 'middle' ? item.captionPlace : 'bottom', ...(lines ? { lines } : {}), ...(styled ? { styled } : {}),
     texts, hide, ...(song || tune ? { music: { ...(song ? { video: song } : { style: tune! }), volume: number(track!.volume, 0, 2) ?? (song ? 0.2 : 0.35), duck: track!.duck !== false } } : {}),
     focus, overlays, pitch: number(item.pitch, -12, 12) ?? 0, level: item.level === true, outline: item.outline === true,
@@ -366,7 +374,9 @@ export function planEdit(edit: EditRequest, factsOf: (video: string) => SourceFa
     const kept = edit.tighten ? without(start, end, quietOf(part.video)) : [{ start, end }];
     removed += end - start - kept.reduce((sum, span) => sum + span.end - span.start, 0);
     sources.push(facts);
-    kept.forEach((span, i) => cut.push({ ...span, video: part.video, speed: part.speed, region: part.region ?? [0, 0, 1, 1], first: !i, ...more }));
+    // A sliding speed becomes short pieces; only the very first of a part may take a change between shots.
+    const paced = kept.flatMap(span => part.speedTo ? ramped(span.start, span.end, part.speed * (part.speedTo / part.speed) ** ((span.start - start) / (end - start)), part.speed * (part.speedTo / part.speed) ** ((span.end - start) / (end - start))) : [{ ...span, speed: part.speed }]);
+    (part.reverse ? paced.reverse() : paced).forEach((span, i) => cut.push({ ...span, video: part.video, region: part.region ?? [0, 0, 1, 1], first: !i, ...more }));
   }
   if (!cut.length) throw new Error('Nothing is left after the quiet parts are taken out.');
   const fps = edit.fps ?? (isLoop(edit.format) ? 12 : rateOf(sources)), parts: PlannedPart[] = [];

@@ -4,17 +4,19 @@
  */
 import { canvasOf, drawing } from './decoder';
 import type { Rgba } from './pixels';
+import { tableOf, type Grade } from './grade';
 import { tabled, type ColourTable } from './texts';
 
 export interface Extras {
   /** An attached colour table, by its name; `print` tells two files of one name apart. */ lut?: { name: string; amount: number; print: string };
   /** Film grain, torn colours, large squares, few colours; each 0 to 1. */ grain: number; glitch: number; pixelate: number; posterize: number;
   /** Degrees around the colour circle. */ hue: number;
+  /** Curves, tones, tints and single colours. */ grade?: Grade;
   /** Only this colour stays, everything else turns grey. */ only?: [number, number, number];
   /** The colours of this picture are taken over. */ like?: string;
   /** Sharp only in a band, like a small model; the middle of the band from 0 to 1. */ tilt?: number;
 }
-export const plainPoints = (more: Extras) => !more.grain && !more.glitch && !more.posterize && !more.only && !more.like && !more.lut;
+export const plainPoints = (more: Extras) => !more.grain && !more.glitch && !more.posterize && !more.only && !more.like && !more.lut && !more.grade;
 
 const chroma = (r: number, g: number, b: number): [number, number] => [-0.169 * r - 0.331 * g + 0.5 * b, 0.5 * r - 0.419 * g - 0.081 * b];
 
@@ -36,6 +38,7 @@ export type Match = { from: { mean: number[]; spread: number[] }; to: { mean: nu
 /** Works on the points of one picture. `turn` numbers the picture, so grain and tears move. */
 export function touchedUp(image: Rgba, more: Extras, turn: number, match?: Match, table?: ColourTable): void {
   const { data, width, height } = image;
+  if (more.grade) tabled(data, tableOf(more.grade));
   if (table && more.lut) tabled(data, table, more.lut.amount);
   if (match) {
     const by = [0, 1, 2].map(c => Math.max(0.4, Math.min(2.2, match.to.spread[c]! / match.from.spread[c]!)));

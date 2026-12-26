@@ -11,6 +11,7 @@ import { outlineOf } from './cutout';
 import { CARD, channels, isClear, isFilm, isLoop, isMade, isPicture, isStill, isWords, landed, planEdit, type EditPlan, type EditRequest, type SourceFacts, type Span } from './edits';
 import { appeal, growFor, lookedUp, moodOf, plainPoints, redrawn, straightened, touchedUp, viewInto, withoutBars, type Match } from './extras';
 import { flashGuard } from './flashes';
+import { closer, zoomAt } from './keys';
 import { areasAt, coverable, find, type Found } from './found';
 import { createGif, paletteOf } from './gif';
 import type { Region } from './requests';
@@ -657,7 +658,12 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
           if (frame >= stop) break;
           const source = sources.get(part.video)!, [x, y, w, h] = part.region, { width: W, height: H } = source.facts, opened = frame, next = plan.parts[index + 1];
           const following = edit.focus.findIndex(one => one.video === part.video), path = kept.paths[following], shake = part.hold ? undefined : shakes.get(part.video), watch = marks.get(part.video), fit = path?.length ? 'crop' : edit.fit;
+          let near: ReturnType<typeof zoomAt> | undefined;
           const windowAt = (time: number): Region => {
+            const whole = windowFor(time);
+            return near && near.zoom > 1 ? closer(whole, near) : whole;
+          };
+          const windowFor = (time: number): Region => {
             if (!path?.length) return part.region;
             const wide = Math.min(W * w, H * h * stage.width / stage.height) / W, tall = wide * W * stage.height / stage.width / H, [cx, cy] = glide(path, time);
             return [Math.max(x, Math.min(x + w - wide, cx - wide / 2)), Math.max(y, Math.min(y + h - tall, cy - tall / 2)), wide, tall];
@@ -712,9 +718,10 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
             for (const other of others) if (other.next) { const got = await other.next.next(); if (!got.done && got.value) other.picture = got.value; }
             if (layered) beside(true);
             const nth = frame - opened;
+            near = edit.zooms ? zoomAt(edit.zooms, frame / plan.fps) : undefined;
             if (part.card) drawCard(context, plan, part.card, edit.transition && index ? 9 : nth / plan.fps, edit.transition && next ? 9 : (part.frames - nth) / plan.fps);
             else if (picture) {
-              const loose = Boolean(path?.length || source.picture || (edit.deinterlace && !edit.view));
+              const loose = Boolean(edit.zooms || path?.length || source.picture || (edit.deinterlace && !edit.view));
               if (edit.background === 'blur') {
                 // The same picture, large and soft, fills what the whole picture leaves free.
                 const aspect = w * W / (h * H), wide = Math.min(1, aspect * stage.height / stage.width), tall = Math.min(1, stage.width / aspect / stage.height);
@@ -769,8 +776,8 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
             continue;
           }
           const whole = w > 0.999 && h > 0.999;
-          const sink = new CanvasSink(source.video, path?.length || edit.deinterlace ? { width: W, height: H, fit: 'fill', poolSize: 2 } : edit.view ? { width: W, height: H, fit: 'fill', poolSize: 2 } : { width: stage.width, height: stage.height, fit: edit.fit === 'pad' ? 'contain' : 'cover', poolSize: 2, alpha: edit.fit === 'pad' && Boolean(edit.background),
-            ...(whole || path?.length || (edit.deinterlace && !edit.view) ? {} : { crop: { left: Math.round(x * W), top: Math.round(y * H), width: Math.max(1, Math.round(w * W)), height: Math.max(1, Math.round(h * H)) } }) });
+          const sink = new CanvasSink(source.video, path?.length || edit.zooms || edit.deinterlace ? { width: W, height: H, fit: 'fill', poolSize: 2 } : edit.view ? { width: W, height: H, fit: 'fill', poolSize: 2 } : { width: stage.width, height: stage.height, fit: edit.fit === 'pad' ? 'contain' : 'cover', poolSize: 2, alpha: edit.fit === 'pad' && Boolean(edit.background),
+            ...(whole || path?.length || edit.zooms || (edit.deinterlace && !edit.view) ? {} : { crop: { left: Math.round(x * W), top: Math.round(y * H), width: Math.max(1, Math.round(w * W)), height: Math.max(1, Math.round(h * H)) } }) });
           const lined = edit.deinterlace ? drawing(canvasOf(W, H), true) : undefined, untied = (picture: HTMLCanvasElement) => { if (!lined) return picture; lined.drawImage(picture, 0, 0); const image = lined.getImageData(0, 0, W, H); oneMoment(image); lined.putImageData(image, 0, 0); return lined.canvas; };
           const opening = await source.video.getFirstTimestamp();
           if (part.hold) {
@@ -1063,11 +1070,11 @@ async function copied(edit: EditRequest, source: Source, help: RenderHelp, tags?
 /** True when nothing but the container, the beginning and end, the sound track or the tags is to change. */
 export function onlyCopied(edit: EditRequest): boolean {
   const [part] = edit.parts, { voice, more } = edit;
-  if (edit.parts.length !== 1 || !part || part.card || isPicture(part.video) || isMade(part.video) || part.speed !== 1 || part.region || part.reverse || part.hold || part.move || part.best) return false;
+  if (edit.parts.length !== 1 || !part || part.card || isPicture(part.video) || isMade(part.video) || part.speed !== 1 || part.speedTo || part.region || part.reverse || part.hold || part.move || part.best) return false;
   if (!isFilm(edit.format) && edit.format !== 'm4a' && edit.format !== 'ogg') return false;
   if (!edit.copy && (part.start !== undefined || part.end !== undefined)) return false;
   return !(edit.shape || edit.size || edit.fade || edit.tighten || edit.captions || edit.texts.length || edit.hide.length || edit.music || edit.focus.length || edit.overlays.length || edit.pitch || edit.level || edit.turn || edit.flip || edit.look || edit.key || edit.steady || edit.withs.length || edit.place || edit.wave || edit.mark || edit.style || edit.clean || edit.keep || edit.effect || edit.bass || edit.treble || edit.bleeps.length || edit.sounds.length
-    || edit.straighten || edit.lens || edit.view || edit.borders || edit.trail || edit.calmFlashes || edit.smooth || edit.progress || edit.counter || edit.fps || edit.longest || edit.under || edit.split || edit.background || edit.deinterlace || edit.cutout || !plainPoints(more) || more.pixelate || more.hue || more.tilt !== undefined || Object.entries(voice).some(([, value]) => Boolean(value)));
+    || edit.straighten || edit.lens || edit.view || edit.borders || edit.trail || edit.calmFlashes || edit.zooms || edit.smooth || edit.progress || edit.counter || edit.fps || edit.longest || edit.under || edit.split || edit.background || edit.deinterlace || edit.cutout || !plainPoints(more) || more.pixelate || more.hue || more.tilt !== undefined || Object.entries(voice).some(([, value]) => Boolean(value)));
 }
 
 /** One edit for every so many seconds of the finished file, each a piece of its own. */
