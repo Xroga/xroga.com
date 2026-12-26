@@ -50902,8 +50902,8 @@
         "backend/src/services/integrations/customApi.test.ts:16",
         "backend/src/services/integrations/customApi.test.ts:272",
         "backend/src/services/integrations/customApi.test.ts:998",
-        "backend/src/services/integrations/customApi.ts:1717",
-        "backend/src/services/integrations/customApi.ts:1924",
+        "backend/src/services/integrations/customApi.ts:1722",
+        "backend/src/services/integrations/customApi.ts:1929",
         "backend/src/services/integrations/customApiFiles.test.ts:10",
         "backend/src/services/integrations/customMailbox.test.ts:12",
         "backend/src/services/integrations/githubApproval.ts:6",
@@ -53185,7 +53185,7 @@
       "id": "surface:8c09d220c0a2514c3b1c",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/customApi.ts",
-      "sha256": "e3c9dce4f5242cdd4daedb6d8eccbdbe009500cda6445873f9f07b5b7df43bf9",
+      "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955",
       "symbols": [
         "CALL_TIMEOUT_MS",
         "COMMON",
@@ -53642,7 +53642,7 @@
         "wanted",
         "wants",
         "warm",
-        "warmReader",
+        "warmReaders",
         "way",
         "ways",
         "where",
@@ -53772,12 +53772,12 @@
         "backend/src/services/integrations/customApi.ts#signOauth1"
       ],
       "tenantBoundary": [
-        "backend/src/services/integrations/customApi.ts:1210 (user_id)",
         "backend/src/services/integrations/customApi.ts:1215 (user_id)",
         "backend/src/services/integrations/customApi.ts:1220 (user_id)",
-        "backend/src/services/integrations/customApi.ts:1232 (user_id)",
-        "backend/src/services/integrations/customApi.ts:1238 (user_id)",
-        "backend/src/services/integrations/customApi.ts:1247 (user_id)"
+        "backend/src/services/integrations/customApi.ts:1225 (user_id)",
+        "backend/src/services/integrations/customApi.ts:1237 (user_id)",
+        "backend/src/services/integrations/customApi.ts:1243 (user_id)",
+        "backend/src/services/integrations/customApi.ts:1252 (user_id)"
       ],
       "approvalBoundary": [
         "backend/src/services/integrations/customApi.ts#authorizeUrl",
@@ -185203,13 +185203,13 @@
       "id": "queue:c12d8d268dbfcec8e934",
       "name": "<dynamic>",
       "definitions": [
-        "backend/src/services/integrations/customApi.ts:576",
+        "backend/src/services/integrations/customApi.ts:577",
         "frontend/src/lib/model3d/attached.ts:46"
       ],
       "factorySymbols": [],
       "producers": [],
       "consumers": [
-        "backend/src/services/integrations/customApi.ts:576",
+        "backend/src/services/integrations/customApi.ts:577",
         "frontend/src/lib/model3d/attached.ts:46"
       ],
       "callers": [],

@@ -573,9 +573,14 @@ const KEEP_AFTER_BYTES = 1024 * 1024;
 let running = 0;
 const waiting: Array<() => void> = [];
 const idle: Array<{ worker: Worker; timer: NodeJS.Timeout; drop: () => void }> = [];
-const newWorker = () => new Worker(DESCRIBE_WORKER, { eval: true, workerData: { module: import.meta.url, sources: import.meta.url.endsWith('.ts') ? pathToFileURL(requireHere.resolve('tsx/esm/api')).href : undefined }, resourceLimits: { maxOldGenerationSizeMb: 512, maxYoungGenerationSizeMb: 32 } });
+function newWorker(): Worker {
+  const worker = new Worker(DESCRIBE_WORKER, { eval: true, workerData: { module: import.meta.url, sources: import.meta.url.endsWith('.ts') ? pathToFileURL(requireHere.resolve('tsx/esm/api')).href : undefined }, resourceLimits: { maxOldGenerationSizeMb: 512, maxYoungGenerationSizeMb: 32 } });
+  // Always listened to: an error nobody hears, from a waiting or ending worker, would end the server.
+  worker.on('error', () => {});
+  return worker;
+}
 function keep(worker: Worker): void {
-  const kept = { worker, timer: setTimeout(() => void worker.terminate(), KEEP_WORKER_MS), drop: () => { clearTimeout(kept.timer); const at = idle.indexOf(kept); if (at >= 0) idle.splice(at, 1); } };
+  const kept = { worker, timer: setTimeout(() => { kept.drop(); void worker.terminate(); }, KEEP_WORKER_MS), drop: () => { clearTimeout(kept.timer); const at = idle.indexOf(kept); if (at >= 0) idle.splice(at, 1); } };
   kept.timer.unref(); worker.unref(); idle.push(kept);
   worker.once('exit', kept.drop);
 }
@@ -1541,8 +1546,8 @@ async function keyRefused(row: CustomApiRow, sealed: string, more: readonly More
 }
 
 const LOOKING_MS = 15_000;
-/** A reader that is already running, so that starting one (some seconds) is not taken from the time for looking. */
-const warmReader = () => idle.length ? undefined : describeSafely({ text: '{"openapi":"3.0.0","paths":{"/":{"get":{}}}}' }).catch(() => null);
+/** Readers that are already running, so that starting them (some seconds) is not taken from the time for looking. */
+const warmReaders = () => Promise.all(Array.from({ length: MAX_WORKERS - idle.length }, () => describeSafely({ text: '{"openapi":"3.0.0","paths":{"/":{"get":{}}}}' }).catch(() => null)));
 /** The description of an API of which only the address was given: its own first, then the public one. Without either it keeps the general operations. */
 async function findDescription(row: CustomApiRow, base: URL, signer: Signer | undefined): Promise<Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> & { spec: unknown } | undefined> {
   const ready = async (text: string, ownPlace: boolean) => {
@@ -1551,7 +1556,7 @@ async function findDescription(row: CustomApiRow, base: URL, signer: Signer | un
       return found?.operations.length ? { baseUrl: publicHttpsUrl(found.fittedBase!).href.replace(/\/+$/, ''), operations: found.operations, specDigest: found.specDigest, spec: found } : undefined;
     } catch { return undefined; }
   };
-  await warmReader();
+  await warmReaders();
   const late = new Promise<undefined>(resolve => { setTimeout(() => resolve(undefined), LOOKING_MS).unref(); });
   const own = Promise.all(placesOf(base).map(async place => {
     try {
