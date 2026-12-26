@@ -151,3 +151,20 @@ Everything that can run on the person's own device is built. What is left cannot
 2. Watching a camera, or joining a meeting, while no Xroga page is open: needs a server that stays on. The owner decides.
 3. Sending an alarm by email without the person pressing send: against the approval rule, so not built.
 4. Imitating somebody else's voice, and recognising who a face belongs to: left out on purpose. A person can use their own voice after reading fresh numbers aloud.
+
+## Added on 26 December 2026: original films and a studio for any object
+
+The owner asked that any film or design be made from a plain prompt, not only from footage or fixed sets. Code: `frontend/src/lib/film/`, written into builds as
+`xroga-film.js`; the model is told in the builder skill `original-films`.
+
+| From | Item | Outcome |
+|---|---|---|
+| 90, 91 | Film scenes from words, with characters who act | **Built** as original animation, drawn or 3D: any creature, person or object designed as parts, soft parts melted into one bending skin, walking, flying, swimming, dancing and more, custom movement by keys, mouths that follow voices. It is modelled animation, not photographic actors |
+| 90, 91 | Camera, shots, scenery, weather, music, effects, voices, captions, MP4 | **Built**: saved frame by frame at exact times, so a weak device only takes longer |
+| 90 | 3D asset from words, GLB | **Built**: `showObject` turns, recolours, takes apart, pictures and exports any designed object |
+| 92 | Garments modelled from flat pattern pieces | **Built** generally: shape `pillow` blows up any outline; the fourteen ready garments stay |
+
+This pass re-read the READMEs of all twenty repositories. It did not re-read their source line by line; the rows above and earlier in this file stand as they are.
+
+Tried: a three-shot 3D film and a flat film from hand-written descriptions in Chrome (11.8 s at 1280x720 saved in 3.2 s), and the object studio.
+**Not tried:** a film written by the live model, spoken lines from xroga-assets in a film, a film of several minutes, phones, Safari, Firefox, the computer agent (its code is another developer's and was not changed).
