@@ -29,7 +29,7 @@ test('a soundtrack is one stereo mix of the length asked for, saved as a wav', a
 test('a page is given the sound and asset kits it asks for', () => {
   const files = withHelpers({ 'game.js': "import { speaker } from './xroga-sound.js';\nimport { surface } from './xroga-assets.js';" });
   assert.match(files['xroga-sound.js'] ?? '', /export \{ effect, music, narrate/);
-  assert.match(files['xroga-assets.js'] ?? '', /export \{ surface, sky, character/);
+  assert.match(files['xroga-assets.js'] ?? '', /export \{ surface, sky, prop, character/);
   const assets = new Function(`${XROGA_ASSETS.body}\nreturn { characterAddress, textureAddress };`)() as Record<string, (name: string, map?: string) => string>;
   assert.match(assets.characterAddress!('skeletonmage'), /pack_skeletons\/Characters\/gltf\/Skeleton_Mage\.glb$/);
   assert.match(assets.textureAddress!('forest', 'diff'), /forrest_ground_01_diff_1k\.jpg$/);
