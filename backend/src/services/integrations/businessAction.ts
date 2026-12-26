@@ -56,8 +56,16 @@ import { wantsApp } from './appIntent.js';
 
 import {
   getUserPluginPermissionMode,
+  getUserToolPermission,
   type PluginPermissionMode,
 } from './pluginPermissionPolicy.js';
+
+/** A tool the person turned off on the app's Permissions tab never runs, whatever was approved before. */
+async function refuseBlockedTool(userId: string, toolkit: string, toolSlug: string): Promise<void> {
+  if (await getUserToolPermission(userId, toolkit, toolSlug) === 'block') {
+    throw new ComposioClientError('You turned this tool off for this app.', { status: 403, code: 'BUSINESS_TOOL_BLOCKED' });
+  }
+}
 
 const MAX_TOOL_CANDIDATES = 10;
 const MAX_SCHEMA_CHARS = 7_500;
@@ -1590,6 +1598,7 @@ export async function executePreparedBusinessAction(
   if(/^customapi_/.test(input.plan.toolkit)){
     const permissionMode=await getUserPluginPermissionMode(input.userId,input.plan.toolkit);
     if(permissionMode==='read_only'&&input.plan.risk!=='read')throw new ComposioClientError('This connected application is read-only.',{status:403,code:'BUSINESS_ACTION_READ_ONLY'});
+    await refuseBlockedTool(input.userId,input.plan.toolkit,input.plan.toolSlug);
     if(!input.authorityPermit){
       const confirmationPlan={...input.plan,requiresConfirmation:true};
       return{status:'confirmation_required',plan:{...confirmationPlan,planDigest:actionPlanDigest(confirmationPlan)},message:`Confirm this exact action before Xroga runs it: ${input.plan.summary}`};
@@ -1670,6 +1679,7 @@ export async function executePreparedBusinessAction(
   if (permissionMode === 'read_only' && details.risk!=='read') {
     throw new ComposioClientError('This connected application is read-only.', { status: 403, code: 'BUSINESS_ACTION_READ_ONLY' });
   }
+  await refuseBlockedTool(input.userId, input.plan.toolkit, input.plan.toolSlug);
 
   // Planner text, authorization booleans and plugin preferences cannot mint a
   // durable permit. Every consequential write uses the existing confirmation UI.

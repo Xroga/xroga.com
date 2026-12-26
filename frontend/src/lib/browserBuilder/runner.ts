@@ -72,6 +72,8 @@ export async function readNamed(names: string[], look: (names: string[]) => Prom
 export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given, ids?: StepIds) => Promise<Deps>, readRepository?: (repo: Repo, also?: string[]) => Promise<{ files: Record<string, string>; outline?: string }>, ready?: () => Promise<void>) {
   const views = new Map<string, BuildView>();
   const stops = new Map<string, AbortController>();
+  /** Builds the person pressed Stop on, told apart from ones ended for another reason. */
+  const byPerson = new Set<string>();
   const listeners = new Set<() => void>();
   let owner = '';
   let picked: string | undefined;
@@ -221,13 +223,19 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     } catch (error) {
       // A lost connection is not an ending: the build carries on once it is back.
       cut = !controller.signal.aborted && lineBroke(error);
-      show(latest, false, cut ? 'The connection was lost. The build goes on by itself as soon as it is back.' : error instanceof Error ? error.message : 'The build stopped.');
+      // The person’s own Stop is an ending, not a fault: it is kept as stopped, so the answer says so and can be taken up again.
+      if (byPerson.has(start.id) && controller.signal.aborted) {
+        latest = { ...latest, status: 'cancelled' };
+        saveSession(storage(), mine, latest);
+        show(latest, false);
+      } else show(latest, false, cut ? 'The connection was lost. The build goes on by itself as soon as it is back.' : error instanceof Error ? error.message : 'The build stopped.');
     } finally {
       time('finished');
       void awake.then((rest) => rest());
       if (!cut) mark(liveKey(mine, start.id), '');
       release();
       over();
+      byPerson.delete(start.id);
       stops.delete(start.id);
       if (cut && owner === mine) tryAgain(start.id, reached(latest) !== reached(begun)); else noRetry(start.id);
       listeners.forEach((tell) => tell());
@@ -235,12 +243,15 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
   };
   /** Stop also ends the wait for a lost connection. */
   const stopOne = (id: string) => {
+    if (stops.has(id)) byPerson.add(id);
     stops.get(id)?.abort();
     if (!retries.has(id) || stops.has(id)) return;
     noRetry(id);
     mark(liveKey(owner, id), '');
     const { session } = view(id);
-    put(id, { session, running: false });
+    const stopped = session && { ...session, status: 'cancelled' as const };
+    if (stopped) saveSession(storage(), owner, stopped);
+    put(id, { session: stopped, running: false });
   };
   /** Builds cut off by a reload, a restart or a lost connection start again from what was saved. */
   const carryOn = () => {

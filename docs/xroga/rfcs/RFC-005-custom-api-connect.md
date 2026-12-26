@@ -36,6 +36,23 @@ limit can be set; there is none by default.
 - Up to 1000 operations are kept; there is no limit on how many APIs a person connects. JSON, form and text request
   bodies and header parameters are supported (never an `Authorization` header from a spec). Without a spec, four generic operations are offered (read, create, change, delete
   a path under the base URL).
+- Each call is classed again from its own words (`effectiveCustomOperation`), when it is prepared and again before it runs.
+  Every string at any depth is read, percent-decoding is repeated, and text in braces (GraphQL) counts. Without a
+  description: a money word in the path or a money verb anywhere is refused; every other write is `unsure`; a GET reads
+  unless it deletes, sends or pays. With a description, the call's values (path, query and header values, body values)
+  can only raise the declared class; GraphQL, RPC and command operations always ask and all their text counts. A word with
+  a money word inside it (CREATECHARGE, REFUNDED) and a call too large to read whole are `unsure`.
+- A described operation's own name and path are read again on every call, so a withdrawal, deposit or joined money word
+  (CREATECHARGE) is caught even in an operation saved earlier. A body field named for money (refund, refund_amount,
+  charge_now) makes the call `unsure`; ordinary field names such as order or email do not.
+- Money also goes by other names: top-up (one word or two), funding, fund, donate, tip, disburse, remit, settle, cash-out
+  and redeem count as money. A write whose body, query or path field is named amount, currency, price, total, fee, cost,
+  balance or wallet is `unsure`. In an ordinary described operation free body text such as a note titled "Pay rent" is
+  `unsure` rather than refused; a money word in the path, query or header values is still refused.
+- One operation over its own size budget is left out and the rest of the description still reads.
+- `unsure` asks every time, even for a person who chose to be asked only about money (`no_ask`); `money` is not offered.
+- A description is read against one budget (20,000 nodes and 256 KiB per operation, 500,000 nodes for the file, 12 MiB
+  stored), so `$ref`s that repeat into each other cannot grow without bound; a description over it is refused.
 - The key is sealed with the CredentialVault (`provider: custom-api`, `credentialType: api-key`, record and revision
   bound) before it is stored. The plain key is never returned, logged, put in a plan, a card, a model prompt or an error.
 - Registering is the person's own explicit form action on their own account, like saving a provider key; it has no
@@ -83,8 +100,9 @@ nothing because every lookup is owner-scoped. RLS is on and only `service_role` 
 6. Only then is the key opened from the vault and attached by the adapter. DNS is resolved once and pinned
    (`admitPublicTarget`); private, loopback and link-local addresses are refused; redirects are followed only on the same
    scheme, host and port, at most 5 (the key must not reach another origin); 60 s deadline; 5 MiB response, 1 MiB body.
-   For OAuth 2 a token is fetched from the saved token address (client credentials) for each call; secret and token
-   are both scrubbed from the result.
+   For OAuth 2 a token is fetched from the saved token address (client credentials) for each call; that request has its
+   own egress receipt (purpose `custom-api-oauth-token`) recorded before the permit is used; secret and token are both
+   scrubbed from the result.
 7. Any occurrence of the key in the response is replaced before the result reaches the model or the card. Errors say
    only the status code, never the URL, headers, key or body.
 

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "0ab5d58c2e3736a1e9e7d1ad7067c2da3ed68e92f61170cb104e391eaf924b68",
+  "sourceTreeDigest": "61327742f23a5f889baa21d6f48cd03da6a3276adf55a76bbb281fefc01f4662",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -11,7 +11,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "file": "backend/src/ai/answerPictures.ts",
-      "line": 92,
+      "line": 94,
       "entryPoint": "fetchPage",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -26,48 +26,12 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "c5c8de1734622af2a51a5ce15a5c83345bd34200ffc2762ce2ac04745dbcd133",
-          "pagePhotoRebinding": {
-            "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "The picture tests now expect each page's own cover picture after its article pictures; the refusal tests named in this review are unchanged."
-          },
-          "namedPhotosRebinding": {
-            "previousSha256": "78723ebca799bec8325e54c025741a8787803302cd2c545a8ad0ec5eb61f59b7",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds the named photo test; the earlier refusal tests are unchanged."
-          },
-          "loosePicturesRebinding": {
-            "previousSha256": "1b15f5625c54b71ab5255cce65b5151f72903e16cf18557274df92b01d4cccd1",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to complete all remaining weak and missing things end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
-          },
-          "photoAnswerEvidence": {
-            "previousSha256": "ea8d9756629a870d4cb38f51f89ff42b441221c7aea1a9feca8d57c44424c4ed"
-          }
+          "sha256": "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8"
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "c5c8de1734622af2a51a5ce15a5c83345bd34200ffc2762ce2ac04745dbcd133",
-          "pagePhotoRebinding": {
-            "previousSha256": "ae56bb035be5a6c6fd36027e5c9ee4c174abe857680f8c83633d19695eeb3ded",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on the same day asked to finish product photos and maps end to end. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "The picture tests now expect each page's own cover picture after its article pictures; the refusal tests named in this review are unchanged."
-          },
-          "namedPhotosRebinding": {
-            "previousSha256": "78723ebca799bec8325e54c025741a8787803302cd2c545a8ad0ec5eb61f59b7",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds the named photo test; the earlier refusal tests are unchanged."
-          },
-          "loosePicturesRebinding": {
-            "previousSha256": "1b15f5625c54b71ab5255cce65b5151f72903e16cf18557274df92b01d4cccd1",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to complete all remaining weak and missing things end to end, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds the plain-text picture line test; the earlier refusal tests are unchanged."
-          },
-          "photoAnswerEvidence": {
-            "previousSha256": "ea8d9756629a870d4cb38f51f89ff42b441221c7aea1a9feca8d57c44424c4ed"
-          }
+          "sha256": "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8"
         }
       ]
     },
@@ -111,7 +75,7 @@
     {
       "id": "038ced12b0f74e8d5e0f",
       "file": "backend/src/ai/openaiCompat.ts",
-      "line": 244,
+      "line": 274,
       "entryPoint": "createModelProviderClient",
       "transport": "fetch",
       "callee": "globalThis.fetch",
@@ -126,19 +90,12 @@
         {
           "path": "backend/src/ai/providerPolicy.ts",
           "marker": "assertModelProviderDestination",
-          "sha256": "4438bad4524725c5afb48a9da2ea69d0b480465038551346ed4cf1433e9cae59",
-          "reboundOnBranch": {
-            "previousSha256": "c496870604060d04ede920af1a8b06e67ad0749c8330788568f96f4a0d6dea9f"
-          }
+          "sha256": "4438bad4524725c5afb48a9da2ea69d0b480465038551346ed4cf1433e9cae59"
         },
         {
           "path": "backend/src/ai/openaiCompat.egress.test.ts",
           "marker": "real SDK completion and streaming use only the approved endpoint and refuse redirects",
-          "sha256": "86c0209695109de2ea4679cb061371fd7bad9f3bedd7accabf7a044d68460e6e",
-          "reboundOnBranch": {
-            "previousSha256": "34bd84f5aacee796d3dfa2ff83cfd227a24c41d19fc50c4c51abf88fd6e80a46",
-            "note": "Re-bound 2026-11-27: added the early-display test; the reviewed redirect-refusal assertions are unchanged."
-          }
+          "sha256": "2d090cd030ae0e5345d8826568db1f801c119d4d8233c6fb97533cf46a29619e"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -148,17 +105,14 @@
         {
           "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
           "marker": "real SDK redirects cannot become retries or another provider fallback",
-          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-          "reboundOnBranch": {
-            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-          }
+          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
         }
       ]
     },
     {
       "id": "31380a8d5b9454a98a98",
       "file": "backend/src/ai/openaiCompat.ts",
-      "line": 346,
+      "line": 377,
       "entryPoint": "chatCompletion",
       "transport": "provider-sdk",
       "callee": "client.chat.completions.create",
@@ -173,28 +127,17 @@
         {
           "path": "backend/src/ai/genericSdkAdmission.test.ts",
           "marker": "31380a8d5b9454a98a98",
-          "sha256": "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852",
-          "reboundOnBranch": {
-            "previousSha256": "3a3096915aaee0b27d14c17afce3c9a90960d18e9941883a5773c07431d1a6b0"
-          }
+          "sha256": "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852"
         },
         {
           "path": "docs/xroga/evidence/command-010/integration-20261029/tenantModelDispatch.test.ts-AT-3266b788.txt",
           "marker": "Exactly one canonical atomic receipt per completion",
-          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
-          "reboundOnBranch": {
-            "previousSha256": "0e0c34ac9ba880a018e9a791d2b414e73170d493826609b934c25277d93d46f4",
-            "note": "Re-bound 2026-11-05: the fixture environment gained ZURELAY_STREAM_USAGE_VERIFIED=1 so the test still exercises the streaming transport after Zurelay answers moved to a single verified response by default; reviewed assertions are unchanged."
-          }
+          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d"
         },
         {
           "path": "backend/src/ai/operationsSdkAdmission.test.ts",
           "marker": "No unauthorized retry, fallback or unaccounted publication",
-          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512",
-          "reboundOnBranch": {
-            "previousSha256": "0bb5380368539941b9169d78c90cfcdab4d1b6636b4f19dd7b40e4704be6f049",
-            "note": "Re-bound 2026-11-05: the fixture environment gained ZURELAY_STREAM_USAGE_VERIFIED=1 so the test still exercises the streaming transport after Zurelay answers moved to a single verified response by default; reviewed assertions are unchanged."
-          }
+          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -204,17 +147,14 @@
         {
           "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
           "marker": "real SDK redirects cannot become retries or another provider fallback",
-          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-          "reboundOnBranch": {
-            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-          }
+          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
         }
       ]
     },
     {
       "id": "9c345e07b723c086440e",
       "file": "backend/src/ai/openaiCompat.ts",
-      "line": 441,
+      "line": 477,
       "entryPoint": "chatCompletionStream",
       "transport": "provider-sdk",
       "callee": "client.chat.completions.create",
@@ -229,28 +169,17 @@
         {
           "path": "backend/src/ai/genericSdkAdmission.test.ts",
           "marker": "9c345e07b723c086440e",
-          "sha256": "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852",
-          "reboundOnBranch": {
-            "previousSha256": "3a3096915aaee0b27d14c17afce3c9a90960d18e9941883a5773c07431d1a6b0"
-          }
+          "sha256": "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852"
         },
         {
           "path": "docs/xroga/evidence/command-010/integration-20261029/tenantModelDispatch.test.ts-AT-3266b788.txt",
           "marker": "No successful stream publication without settlement and a valid atomic receipt",
-          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
-          "reboundOnBranch": {
-            "previousSha256": "0e0c34ac9ba880a018e9a791d2b414e73170d493826609b934c25277d93d46f4",
-            "note": "Re-bound 2026-11-05: the fixture environment gained ZURELAY_STREAM_USAGE_VERIFIED=1 so the test still exercises the streaming transport after Zurelay answers moved to a single verified response by default; reviewed assertions are unchanged."
-          }
+          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d"
         },
         {
           "path": "backend/src/ai/operationsSdkAdmission.test.ts",
           "marker": "No unauthorized retry, fallback or unaccounted publication",
-          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512",
-          "reboundOnBranch": {
-            "previousSha256": "0bb5380368539941b9169d78c90cfcdab4d1b6636b4f19dd7b40e4704be6f049",
-            "note": "Re-bound 2026-11-05: the fixture environment gained ZURELAY_STREAM_USAGE_VERIFIED=1 so the test still exercises the streaming transport after Zurelay answers moved to a single verified response by default; reviewed assertions are unchanged."
-          }
+          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -260,10 +189,7 @@
         {
           "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
           "marker": "real SDK redirects cannot become retries or another provider fallback",
-          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-          "reboundOnBranch": {
-            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-          }
+          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
         }
       ]
     },
@@ -421,6 +347,33 @@
             "ownerApproval": "On 2026-11-28 the repository owner asked in chat for the answer, history and search limits to be removed. They were then told that the server history change edits a security-reviewed file, that the records would state their approval and that no separate human code review is claimed, and were asked \"May I change the protected file for the chat history limit?\". They replied \"Yes, change it\". Recorded by the assistant that made the change; no separate human code review is claimed.",
             "finding": "A pinned record (docs/xroga/evidence/command-010/WORKSPACE-AUTOMATIC-PUBLIC-SEARCH-20261119.json) was rebound for the owner-approved history and search limit change; its reviewed content is otherwise unchanged."
           }
+        }
+      ]
+    },
+    {
+      "id": "9f8a7dff2bffc98ea38b",
+      "file": "backend/src/ai/progressChannel.ts",
+      "line": 131,
+      "entryPoint": "partialReporter",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "IN_PROCESS_CALLBACK_TO_THE_REQUESTING_USERS_OWN_STREAM_NO_NETWORK_DESTINATION",
+      "tenantAuthority": "THE_SINK_IS_SET_BY_THE_AUTHENTICATED_STREAMING_REQUEST_FOR_ITS_OWN_RESPONSE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "backend/src/ai/progressChannel.ts",
+          "marker": "export function withPartialSink",
+          "sha256": "a2b8169b8fa557fbaf43e5081cf970fb8c9b786d11ec25c6404a32e4392da77e"
+        },
+        {
+          "path": "backend/src/ai/progressChannel.test.ts",
+          "marker": "partial answer text reaches only a listening request, paced, always as the whole text so far",
+          "sha256": "a46ef85e586ca4abf85406d2d28fa2b69a4f5c986143da167bbae13ef279c227"
         }
       ]
     },
@@ -1040,10 +993,10 @@
       ]
     },
     {
-      "id": "eae67182cbfc4c6f9091",
+      "id": "fdd267e2bdbe455ca637",
       "file": "backend/src/lib/deployVerify.ts",
-      "line": 18,
-      "entryPoint": "verifyLivePreviewUrl",
+      "line": 10,
+      "entryPoint": "<module-or-callback>",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
       "callSha256": "8dd30df44a4f89a7f1a994404d767095242ebbcc37d5db91115c26657a33b28c",
@@ -1057,22 +1010,22 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
-          "namedPhotosRebinding": {
-            "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
-          },
-          "builderRouteRebinding": {
-            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
-          }
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
           "marker": "DNS admits no mixed private answers",
           "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        },
+        {
+          "path": "backend/src/lib/deployVerify.ts",
+          "marker": "get: (url: string) => boundedPublicGet(url,{maxBytes:1024*1024,timeoutMs:12_000,maxRedirects:3,allowHttpErrors:true})",
+          "sha256": "456490c4b4fc968834f64d0d205a220182cda2ddc8386a29172bb9996e12a5ae"
+        },
+        {
+          "path": "backend/src/lib/deployVerify.test.ts",
+          "marker": "an unsafe address or wait is refused without any request",
+          "sha256": "c17e565a5c450ed07654f0905d8f506d6fc47c2eb5554ece6decc92b49c9dd0c"
         }
       ]
     },
@@ -2363,7 +2316,7 @@
     {
       "id": "27bc04b09f554f8a04b0",
       "file": "backend/src/routes/localBrowser.ts",
-      "line": 653,
+      "line": 690,
       "entryPoint": "createLocalBrowserRouter",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -2378,12 +2331,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96"
+          "sha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "ccb0813248619203eaad2c7b443af75f94c76ef4a4307463bcaa25d7d9e34f96"
+          "sha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
@@ -2885,7 +2838,7 @@
     {
       "id": "7b6e1f490ce974fc3971",
       "file": "backend/src/services/integrations/composioClient.ts",
-      "line": 1520,
+      "line": 1570,
       "entryPoint": "composioRequest",
       "transport": "fetch",
       "callee": "fetch",
@@ -2900,12 +2853,7 @@
         {
           "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
           "marker": "7b6e1f490ce974fc3971",
-          "sha256": "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471",
-          "builderRouteRebinding": {
-            "previousSha256": "13096ce3a82a273709b1b4dd4b677cc7da2d4beaa7ac0a4f2f3161592484a02e",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "A pinned record (docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
-          }
+          "sha256": "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471"
         },
         {
           "path": "backend/src/services/integrations/composioControl.security.test.ts",
@@ -2921,6 +2869,65 @@
           "path": "backend/src/services/integrations/composioAccountSelection.security.test.ts",
           "marker": "confirmed action fails closed if disabled multi-account session has two Gmail accounts",
           "sha256": "3795a88efd53915946650760b925509fb58e029df1bd3884204edd156e102b31"
+        }
+      ]
+    },
+    {
+      "id": "8573c2991b77b670dedc",
+      "file": "backend/src/services/integrations/customApi.ts",
+      "line": 495,
+      "entryPoint": "<module-or-callback>",
+      "transport": "transport:request",
+      "callee": "request",
+      "callSha256": "892c8fa934ca47bcaba5da476ea758982f09820f653944da9ce4c406a7957aae",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "USER_REGISTERED_PUBLIC_API_PINNED_PUBLIC_ADDRESS_SAME_ORIGIN_REDIRECTS_ONLY",
+      "tenantAuthority": "OWNER_SCOPED_CONNECTION_AND_THE_CANONICAL_APPROVAL_BOUNDARY_FOR_WRITES",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.test.ts",
+          "marker": "redirects are followed on the same address only, so the key never reaches another site",
+          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+        },
+        {
+          "path": "backend/src/services/integrations/customApi.test.ts",
+          "marker": "the key is attached only by the adapter, the chosen way, and echoes of it are hidden",
+          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+        },
+        {
+          "path": "docs/xroga/evidence/custom-api/security-review-20261224.md",
+          "marker": "**Public https only, DNS pinned.**",
+          "sha256": "6e5c20b1a774ffc3ea7e1693fd99b190639549e1482fdba6f541e4de32b03c95"
+        }
+      ]
+    },
+    {
+      "id": "876f159c0707d1500d34",
+      "file": "backend/src/services/integrations/customApi.ts",
+      "line": 681,
+      "entryPoint": "registerCustomApi",
+      "transport": "boundedPublicGet",
+      "callee": "boundedPublicGet",
+      "callSha256": "67fff4e301747200b131dd83d8377ba80ce227e0463809f76e377e354fcded0e",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
+      "tenantAuthority": "AUTHENTICATED_REGISTRATION_NO_CREDENTIAL_SENT_WITH_THE_SPEC_FETCH",
+      "currentProtection": "CENTRAL_PUBLIC_GET_CANDIDATE_NOT_SEMANTIC_CERTIFICATION",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/security/boundedPublicGet.ts",
+          "marker": "admitPublicTarget",
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
+        },
+        {
+          "path": "backend/src/security/boundedPublicGet.test.ts",
+          "marker": "DNS admits no mixed private answers",
+          "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
         }
       ]
     },
@@ -2942,12 +2949,7 @@
         {
           "path": "docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json",
           "marker": "90eeada0337da120131f",
-          "sha256": "df36f242ee8be8340a1247198e3b32d904294b06e3b0addc430bee180be729c6",
-          "builderRouteRebinding": {
-            "previousSha256": "bb42a73f26b489c08e09e6aa9bc60f219da22204be3fbc1d0755692a1c1e2712",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "A pinned record (docs/xroga/evidence/command-010/GITHUB-PUBLICATION-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
-          }
+          "sha256": "df36f242ee8be8340a1247198e3b32d904294b06e3b0addc430bee180be729c6"
         },
         {
           "path": "backend/src/services/integrations/githubPublication.security.test.ts",
@@ -4780,7 +4782,7 @@
     {
       "id": "5b19b5ab231e0280efc7",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 244,
+      "line": 277,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4795,19 +4797,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if (!isStart && !isResume && !isDocument && !isVoice",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ]
     },
     {
       "id": "6631f0cfac960ae10cff",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 268,
+      "line": 301,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4822,19 +4824,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const bytes = Uint8Array.from(atob(encoded)",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ]
     },
     {
       "id": "e0aa33d2494c480caeb3",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 278,
+      "line": 311,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4849,19 +4851,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "preparedPcm: true, expectedToken: pairedToken.current",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ]
     },
     {
       "id": "96c8086ac0938c5c9190",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 352,
+      "line": 385,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4876,19 +4878,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if ((isStart || isResume) && data.runId",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ]
     },
     {
       "id": "3736829b4cae598c6292",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 365,
+      "line": 398,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4903,19 +4905,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "}, () => send({ type: 'result', id, ok: false })",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ]
     },
     {
       "id": "d8500d7e40e05a539e15",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 366,
+      "line": 399,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4930,14 +4932,14 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": ".catch(() => send({ type: 'result', id, ok: false }))",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ]
     },
     {
       "id": "5ad5a74f852db7524d8a",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 379,
+      "line": 412,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4952,19 +4954,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "send({ type: 'result', id, ok: true, value: data });",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "}, pairedToken.current).then(data => {",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ]
     },
     {
       "id": "d875c1fb0614082bd141",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 380,
+      "line": 413,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4979,7 +4981,7 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "() => send({ type: 'result', id, ok: false })).finally(() => requests.delete(id));",
-          "sha256": "841cffbc1136083962b0c967a190a0957b3c9c1935b0052787c30335cf7ea2f5"
+          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
         }
       ]
     },
@@ -5193,6 +5195,33 @@
       ]
     },
     {
+      "id": "17eb7688177f87ad219b",
+      "file": "frontend/src/components/workspace/UpdateNotice.tsx",
+      "line": 5,
+      "entryPoint": "read",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "1c12a6d5b778c8d3dfef2501905c3f1eaa80253a94ef17fbbf927410d40b3555",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "SAME_ORIGIN_RELATIVE_PATH_PUBLIC_RELEASE_METADATA_ONLY",
+      "tenantAuthority": "NO_ACCOUNT_DATA_SENT_OR_RETURNED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/components/workspace/UpdateNotice.tsx",
+          "marker": "fetch('/api/release', { cache: 'no-store' })",
+          "sha256": "df7172a0f80970db893b9b4945ff623657c6dc3acfe72991fb4e74581a25008d"
+        },
+        {
+          "path": "frontend/src/app/api/release/route.ts",
+          "marker": "deployment: process.env.VERCEL_DEPLOYMENT_ID",
+          "sha256": "db86e76ad1ce3be5a1f06615d1d5870a8fefdaf8581d037a07a76780a891dbc4"
+        }
+      ]
+    },
+    {
       "id": "c09bb8607fa4d00f23b7",
       "file": "frontend/src/lib/api.ts",
       "line": 1448,
@@ -5284,7 +5313,7 @@
     {
       "id": "853fb080d31b94bc3e92",
       "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "line": 34,
+      "line": 36,
       "entryPoint": "ask",
       "transport": "send",
       "callee": "send",
@@ -5299,14 +5328,78 @@
         {
           "path": "frontend/src/lib/browserBuilder/transport.test.ts",
           "marker": "builder steps leave the browser only through the signed-in Xroga API call to one fixed path",
-          "sha256": "465b66b59483c5276052c401a1e27e92af2fbb69dd0a9fdf987d153311d101a6"
+          "sha256": "20bf685b9a8fbb55ad1ba093c4a71bce95e076b0f737b8eb70da032352a8755c"
+        }
+      ]
+    },
+    {
+      "id": "ef4a0d1d88abf3f8dabd",
+      "file": "frontend/src/lib/computer/saveBuild.ts",
+      "line": 29,
+      "entryPoint": "inParts",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "a3c7fd447b5f6a56ee1e5b42dd076adda37820f68a1bd2ec1cf4860e47e6a528",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "inParts(name, args, sent => helper('/tool'",
+          "sha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+        },
+        {
+          "path": "frontend/src/lib/computer/transport.test.ts",
+          "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
+          "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
+        },
+        {
+          "path": "frontend/src/lib/computer/saveBuild.test.ts",
+          "marker": "text added to a file goes to the helper encoded, so an older connect window adds it instead of overwriting",
+          "sha256": "f67d31034c09bc4f54dfc1ed09286f1d803896c4efacb5fd77eaf13837c5b0cc"
+        }
+      ]
+    },
+    {
+      "id": "dc6534ceb63bd4c0d75c",
+      "file": "frontend/src/lib/computer/saveBuild.ts",
+      "line": 32,
+      "entryPoint": "inParts",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "9c7ccee9cac42988668d9c5aa41b8cc27a4a1b860b3afec079d2bfb03ed13b17",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "inParts(name, args, sent => helper('/tool'",
+          "sha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+        },
+        {
+          "path": "frontend/src/lib/computer/transport.test.ts",
+          "marker": "the computer connection calls only the helper on this device and one signed-in Xroga path",
+          "sha256": "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
+        },
+        {
+          "path": "frontend/src/lib/computer/saveBuild.test.ts",
+          "marker": "text added to a file goes to the helper encoded, so an older connect window adds it instead of overwriting",
+          "sha256": "f67d31034c09bc4f54dfc1ed09286f1d803896c4efacb5fd77eaf13837c5b0cc"
         }
       ]
     },
     {
       "id": "63f1b9000b6b62805349",
       "file": "frontend/src/lib/computer/store.ts",
-      "line": 68,
+      "line": 80,
       "entryPoint": "helper",
       "transport": "fetch",
       "callee": "fetch",
@@ -5679,13 +5772,14 @@
         "5ed2120bbd7466d4c21f",
         "90c62dd04b83e45e1c68",
         "42b94382bd37c3f50c6c",
-        "eae67182cbfc4c6f9091",
+        "fdd267e2bdbe455ca637",
         "cd9013aa3fb869fdac91",
         "83834d34bdcfc0b016bb",
         "7415b9c13ced3db60b0a",
         "27bc04b09f554f8a04b0",
         "f7aa2007f50742984f8d",
         "cc40611e19d1a7f81e4b",
+        "876f159c0707d1500d34",
         "be1e785f2ee1037bb1c0",
         "651ba21f8a976701efbf",
         "4f66984cbd60464e857e"
@@ -5768,6 +5862,7 @@
         "fe9ce5d32d8c52cdd3c3",
         "52851686fc818e0e4c5f",
         "d836bcd400bd13ddac6c",
+        "17eb7688177f87ad219b",
         "c09bb8607fa4d00f23b7",
         "63f1b9000b6b62805349",
         "9bcbd89af61af9d9c2e7",
@@ -5796,23 +5891,12 @@
       ]
     },
     {
-      "id": "EGRESS-PACKET-598814d75020ca32",
-      "transport": "goto",
-      "consequenceCandidate": "BROWSER_NAVIGATION",
-      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
-      "callerIds": [
-        "1850a010eca54aa83087",
-        "2bef60263a5e26b959d0",
-        "54233be811bb959a4016",
-        "b43397505cfcf3799292"
-      ]
-    },
-    {
       "id": "EGRESS-PACKET-955ac478354641db",
       "transport": "send",
       "consequenceCandidate": "MESSAGE_OR_WEBSOCKET",
       "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
       "callerIds": [
+        "9f8a7dff2bffc98ea38b",
         "4c398e61442e0e188cef",
         "46ef206b2d43bf7d4d7a",
         "be024131e70fac48283e",
@@ -5851,8 +5935,22 @@
         "f9cea4897b39781b679b",
         "e8a0d676ee1d532a3be6",
         "853fb080d31b94bc3e92",
+        "ef4a0d1d88abf3f8dabd",
+        "dc6534ceb63bd4c0d75c",
         "13608654d27d029cbf04",
         "811d45a99740e2ecccba"
+      ]
+    },
+    {
+      "id": "EGRESS-PACKET-598814d75020ca32",
+      "transport": "goto",
+      "consequenceCandidate": "BROWSER_NAVIGATION",
+      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
+      "callerIds": [
+        "1850a010eca54aa83087",
+        "2bef60263a5e26b959d0",
+        "54233be811bb959a4016",
+        "b43397505cfcf3799292"
       ]
     },
     {
@@ -5863,7 +5961,8 @@
       "callerIds": [
         "7359a41f4a615f5b0a81",
         "d5061137673f9bba1398",
-        "73bf2c76c1358dacf6a0"
+        "73bf2c76c1358dacf6a0",
+        "8573c2991b77b670dedc"
       ]
     },
     {
@@ -5928,8 +6027,8 @@
     }
   ],
   "counts": {
-    "total": 170,
-    "reviewed": 170,
+    "total": 176,
+    "reviewed": 176,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }
