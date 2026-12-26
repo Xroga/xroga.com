@@ -170,8 +170,8 @@ test('baskets are joined, checked again and split by seller without losing a cen
 
 test('quiz files of other programs are read, and what cannot be read is named', () => {
   const gift = `// a note\n$CATEGORY: x\n\n::Capital:: What is the capital of پاکستان? {=Islamabad#Yes ~Lahore ~Karachi#No, that is the largest}\n\nThe sun is a star.{T}\n\nTwo primes \\{below ten\\}? {~%50%3 ~%50%7 ~%-100%8}\n\nPi? {#3.14:0.01}\n\nBetween{#1..5}\n\nWho wrote it? {=Shakespeare =William Shakespeare}\n\nSay why. {}\n\nMatch {=cat -> meow =dog -> woof}\n\n::Broken:: no answers here`, read = readQuiz(gift);
-  assert.deepEqual(read.questions.map((one) => one.kind), ['one', 'one', 'many', 'number', 'number', 'text', 'open', 'open']); assert.deepEqual([read.questions[0]!.id, read.questions[0]!.text, read.questions[2]!.text], ['Capital', 'What is the capital of پاکستان?', 'Two primes {below ten}?']);
-  assert.deepEqual(read.questions[7]!.pairs, [{ left: 'cat', right: 'meow' }, { left: 'dog', right: 'woof' }]); assert.match(read.problems.join(' '), /matches pairs.*“Broken” has no answers/);
+  assert.deepEqual(read.questions.map((one) => one.kind), ['one', 'one', 'many', 'number', 'number', 'text', 'open', 'pairs']); assert.deepEqual([read.questions[0]!.id, read.questions[0]!.text, read.questions[2]!.text], ['Capital', 'What is the capital of پاکستان?', 'Two primes {below ten}?']);
+  assert.deepEqual(read.questions[7]!.pairs, [{ left: 'cat', right: 'meow' }, { left: 'dog', right: 'woof' }]); assert.match(read.problems.join(' '), /“Broken” has no answers/);
   assert.equal(markQuiz(read.questions.slice(0, 6), { Capital: 'a', q2: 'true', q3: ['a', 'b'], q4: '3,14', q5: 4, q6: 'william shakespeare.' }).got, 6);
   const item = (body: string, value = '<correctResponse><value>B</value></correctResponse>', type = 'baseType="identifier"') => `<assessmentItem identifier="i1" title="T"><responseDeclaration identifier="R" cardinality="single" ${type}>${value}</responseDeclaration><itemBody>${body}</itemBody></assessmentItem>`;
   const two = readQuiz(item('<choiceInteraction responseIdentifier="R"><prompt>Pick &amp; go</prompt><simpleChoice identifier="A">One</simpleChoice><simpleChoice identifier="B">Two</simpleChoice></choiceInteraction>')).questions[0]!; assert.deepEqual([two.kind, two.text, two.choices, 'right' in two && two.right], ['one', 'Pick & go', [{ id: 'A', text: 'One' }, { id: 'B', text: 'Two' }], ['B']]);
@@ -199,4 +199,36 @@ test('in the chat, a further job is asked about, then done, and shown in words',
 });
 test('every further job says what it takes when it is asked wrongly', () => {
   for (const [name, tool] of Object.entries(WORK_TOOLS)) if (tool.about) { let said = ''; try { said = runWorkTool(name, {}); } catch (error) { said = (error as Error).message; assert.ok(said.includes('It takes '), name); assert.doesNotMatch(said, /undefined|\[object|Cannot read/, `${name}: ${said}`); } }
+});
+
+test('every packed piece has its own place inside the box', async () => {
+  const { packParcels } = await import('./warehouse.js');
+  // Three slabs of 6 × 10 × 10 pass a volume estimate for a 10 cube twice over, but only one lies in it.
+  assert.equal(packParcels([{ id: 's', quantity: 3, weight: 1, size: [6, 10, 10] }], [{ id: 'cube', size: [10, 10, 10], weight: 100 }]).parcels.length, 3);
+  let seed = 7; const next = (most: number) => 1 + (seed = (seed * 48271) % 2147483647) % most;
+  for (let round = 0; round < 40; round += 1) {
+    const goods = Array.from({ length: 6 }, (_, index) => ({ id: 'g' + index, quantity: next(5), weight: next(4), size: [next(9), next(9), next(9)] as const }));
+    const box = [{ id: 'big', size: [20, 15, 12] as const, weight: 40, own: 1 }, { id: 'small', size: [10, 10, 10] as const, weight: 15, own: 0.5 }];
+    const made = packParcels(goods, box);
+    assert.equal(made.parcels.reduce((sum, one) => sum + Object.values(one.items).reduce((a, b) => a + b, 0), 0), goods.reduce((sum, one) => sum + one.quantity, 0));
+    for (const parcel of made.parcels) {
+      const inside = box.find((one) => one.id === parcel.box)!, places = parcel.places!;
+      assert.ok(parcel.weight <= inside.weight);
+      places.forEach((one, index) => {
+        assert.ok(one.size.every((side, axis) => one.at[axis]! >= 0 && one.at[axis]! + side <= inside.size[axis]!), 'outside the box');
+        for (const other of places.slice(index + 1)) assert.ok(one.size.some((side, axis) => one.at[axis]! + side <= other.at[axis]! || other.at[axis]! + other.size[axis]! <= one.at[axis]!), 'two pieces in one place');
+      });
+    }
+  }
+});
+
+test('near-free delivery is pointed out and matching pairs are marked', async () => {
+  const { compareOffers } = await import('./buying.js'), { markQuiz, readQuiz } = await import('./learn.js');
+  const made = compareOffers([{ item: 'pen', quantity: 9 }], [{ supplier: 'A', item: 'pen', price: 5 }], { A: { delivery: 10, freeFrom: 50 } });
+  assert.deepEqual(made.nearlyFree, [{ supplier: 'A', buyMore: 5, saves: 5 }]);
+  assert.equal(compareOffers([{ item: 'pen', quantity: 2 }], [{ supplier: 'A', item: 'pen', price: 5 }], { A: { delivery: 10, freeFrom: 50 } }).nearlyFree, undefined);
+  const { questions } = readQuiz('Capitals {=France -> Paris =Japan -> Tokyo}');
+  const marked = markQuiz(questions, { [questions[0]!.id]: { France: 'paris', Japan: 'Kyoto' } });
+  assert.equal(marked.share, 0.5);
+  assert.equal(markQuiz(questions, { [questions[0]!.id]: 'nonsense' }).share, 0);
 });

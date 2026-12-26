@@ -39,6 +39,9 @@ try {
 
   const mail = await check({ 'index.html': page$('', '<main><h1>Join</h1><input type="email" aria-label="Mail"></main>') }); say(mail.unchecked.some((one) => /autocomplete/.test(one)), 'and so is a mail field the browser cannot fill in', mail.unchecked.some((one) => /autocomplete/.test(one)) ? '' : JSON.stringify(mail));
 
+  const shaded = await check({ 'index.html': page$('<style>.a{background:linear-gradient(#fff,#eee)}.a p{color:#f6f6f6}.b{background:linear-gradient(#000,#fff)}.b p{color:#777}</style>', '<main><h1>Shade</h1><div class="a"><p>Cannot be read here</p></div><div class="b"><p>Readable at one end</p></div></main>') });
+  { const all = [...shaded.failures, ...shaded.unchecked], hit = all.filter((one) => /same colour|paler than/.test(one)); say(hit.length === 1 && /same colour/.test(hit[0]) && /1 |<p>/.test(hit[0]), 'pale text on a gradient is found, and text that stands out on part of it is left alone', JSON.stringify(all)); }
+
   // A form with rules, a payment code and a bill, as an app would have them, used by finger.
   const formPage = await page.evaluate((given) => kit.withHelpers(given), { 'index.html': page$('<style>button,input,select{font-size:16px;padding:12px}label:not([hidden]){display:block}</style>', '<main><h1>درخواست</h1><form id="f"></form><p id="say" role="status"></p><div id="qr"></div></main><script type="module" src="./main.js"></script>'),
     'main.js': `import { formState } from './xroga-forms.js'; import { paymentCode } from './xroga-books.js'; import { splitBill } from './xroga-booking.js'; import { makeQr } from './xroga-code.js';

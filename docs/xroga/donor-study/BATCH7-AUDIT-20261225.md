@@ -42,7 +42,7 @@ an orchestrator, a scheduler, a queue, a database change or a second model.
 | Bank files and e-invoices | `read_statement` `e_invoice`, bank files by name in any job | `xroga-books` | Callable | Pending lines, repeated references, a missing line found, texts that could break the file | E-invoices were not sent through an official validator |
 | Price lists, gift cards, points, variants, preorders, returns, till, change, receipts | `price` `close_till` `change` | `xroga-orders` | Callable | Run-out points, double sending, a drawer without the right coins, Japanese and Urdu receipts | Card terminals, receipt printers and drawers are not driven |
 | Stock, batches, serials, costing, reordering, production | `stock` `reorder` `abc` `landed_cost` `parts_needed` `production_plan` | `xroga-stock` | Callable | `stockAndTime.test.ts`: expiry, promises, double sending, circles in recipes | — |
-| Units, barcodes, putting away, picking, packing, quality | `units` `barcode` `pick_list` `parcels` `inspect` `control_chart` | `xroga-stock` | Callable | Check digits, GS1 labels, expired goods left, goods that fit no box | How pieces lie in a box is not worked out |
+| Units, barcodes, putting away, picking, packing, quality | `units` `barcode` `pick_list` `parcels` `inspect` `control_chart` | `xroga-stock` | Callable | Check digits, GS1 labels, expired goods left, goods that fit no box | Each piece gets a place in its box (40 random loads: none outside, no two in one spot). Not proven the fewest boxes |
 | Leave, hours, overtime, time billing, rotas | `leave` `worked_hours` `bill_time` `rota` | `xroga-team` | Callable | Clock change, carried days lost, every step adds up, rest and skills in a week of shifts | Pay and tax; the law of a country is given by the person |
 | Formulas, imports, mail merge | `formula` | `xroga-formula` | Callable | No code is run, circles named, columns named in four languages | — |
 | Free times, bookings, calendar files | `free_times` `repeat_times` `calendar_file` | `xroga-booking` | Callable | Clock changes in London and New York, Kathmandu's 45 minutes, night shifts, double booking | Live reading of a calendar needs its connected app |
@@ -54,7 +54,7 @@ an orchestrator, a scheduler, a queue, a database change or a second model.
 | Quizzes, mastery, courses, flashcards, class report, attendance | `mark_quiz` `class_report` `attendance` | `xroga-learn` | Callable | Arabic and Hindi digits, open answers left to a teacher, excused days not counted | — |
 | Table checks and comparison of two versions | `check_table` `compare_tables` | `xroga-checks` | Callable | What cannot be checked is never a pass; at most 2 of 80 random tables without a change called changed; a known chi-square value | — |
 | Site audit | `audit_page` | Same rules in the page check | Callable | Broken pages, huge pages, robots rules | No field speed data, no script run |
-| Open-page audit | — | Runs in every page check | Ready to run in an open page | Real Chromium at 360 pixels | Text over pictures and gradients is not judged |
+| Open-page audit | — | Runs in every page check | Ready to run in an open page | Real Chromium at 360 pixels | Text over plain gradients is judged by its best shade; text over pictures is not |
 | Offline work, resumable files, one text by several people | — | `xroga-offline` | Callable | Lost answers, two devices, damaged pieces, real reload; 25 random sessions of three writers end alike in any order | Needs a server that counts each key once and passes the text changes on |
 | Design editor, columns and rows, paths, joined shapes, prototypes | — | `xroga-design` | Callable | Real Chromium: the grid lies where CSS puts it (0.00 px apart), a prototype by finger and keyboard; 60 random pairs of shapes checked by their areas | Joined curves become short lines; turned shapes must be set straight first. Layers join field by field, not live |
 | Known kinds of values (about 50: account numbers, tax ids, book and article codes, addresses, codes of countries and currencies) | `check_value`, and as a type in `check_table` | `xroga-checks` | Callable | `round3.test.ts`: a right one of each kind, wrong digits told from wrong forms, random and very long text | Says it is written right, never that it exists |
@@ -434,3 +434,11 @@ more in the browser check. The tests of the changed parts, both type checks and 
 run on the combined branch. Faults the tests found and that were corrected: a quote comparison where nobody sells an item
 answered with an empty purchase; number ranges in a GIFT file were lost; a QTI file that begins with its question was read as empty;
 font lists in a token file were dropped without a word; a sloping blend was shorter in the picture than in CSS.
+
+**Fourth round, 2026-12-26.** Built from gaps left above: every packed piece now has a place inside its box (a volume estimate
+had passed loads that do not fit); a quote comparison points out when buying a little more removes a delivery charge; matching
+pairs in a quiz are marked; pale text over a plain gradient is found. Questions about a connected repository now get the jobs too.
+
+**What switches the jobs on in chat.** Answers about attached files always have them. Other answers have them on the main written
+answer path only, which runs when `XROGA_NATIVE_OPENUI_WORKSPACE=1` on staging or production with the DeepSeek Workspace model,
+as pictures, page reading and skills do. Whether that is set in production was not checked from here. Guest chat does not have them.

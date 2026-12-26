@@ -1206,23 +1206,46 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  }\n" +
     "  return { stops: [...stops.values()].sort((a, b) => a.walk - b.walk || a.place.localeCompare(b.place, void 0, { numeric: !0 })), missing };\n" +
     "}\n" +
-    "function packParcels(goods, boxes) {\n" +
-    "  let volume = (size) => size ? size[0] * size[1] * size[2] : 0, sorted = (size) => [...size].sort((a, b) => b - a), pieces = goods.flatMap((good) => Array.from({ length: Math.min(good.quantity ?? 1, 5e3) }, () => good)).sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight), fits = (good, box) => good.weight + (box.own ?? 0) <= box.weight && (!good.size || !box.size || sorted(good.size).every((side, index) => side <= sorted(box.size)[index])), open = [], cannot = [], room = (one, box, good) => fits(good, box) && one.weight + good.weight + (box.own ?? 0) <= box.weight + 1e-9 && (!box.size || one.volume + volume(good.size) <= volume(box.size) * 0.85 + 1e-9 || !one.items.length), bySize = [...boxes].sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight);\n" +
-    "  for (let good of pieces) {\n" +
-    "    let into = open.find((one) => room(one, one.box, good));\n" +
-    "    if (into) {\n" +
-    "      into.weight += good.weight, into.volume += volume(good.size), into.items.push(good.id);\n" +
-    "      continue;\n" +
-    "    }\n" +
-    "    let box = bySize.find((one) => fits(good, one));\n" +
-    "    box ? open.push({ box, weight: good.weight, volume: volume(good.size), items: [good.id] }) : cannot.push(good.id);\n" +
+    "var TURNS = [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 0, 1], [1, 2, 0], [2, 1, 0]];\n" +
+    "function room(box, placed, corners, piece) {\n" +
+    "  for (let at of corners) for (let turn of TURNS) {\n" +
+    "    let size = turn.map((axis) => piece[axis]);\n" +
+    "    if (!size.some((side, axis) => at[axis] + side > box[axis] + 1e-9) && placed.every((other) => size.some((side, axis) => at[axis] + side <= other.at[axis] + 1e-9 || other.at[axis] + other.size[axis] <= at[axis] + 1e-9)))\n" +
+    "      return { at: [...at], size };\n" +
     "  }\n" +
-    "  let small = [...boxes].sort((a, b) => (a.price ?? volume(a.size)) - (b.price ?? volume(b.size)));\n" +
-    "  return { parcels: open.map((one) => {\n" +
-    "    let box = small.find((each) => (!each.size || one.volume <= volume(each.size) * 0.85 || one.items.length === 1) && one.weight + (each.own ?? 0) <= each.weight && one.items.every((id) => fits(goods.find((good) => good.id === id), each))) ?? one.box, count = /* @__PURE__ */ new Map();\n" +
-    "    for (let id of one.items) count.set(id, (count.get(id) ?? 0) + 1);\n" +
-    "    return { box: box.id, weight: near2(one.weight + (box.own ?? 0), 3), items: Object.fromEntries(count) };\n" +
-    "  }), cannot: [...new Set(cannot)], note: \"Boxes are filled to 85 percent of their volume; how the pieces lie inside is not worked out.\" };\n" +
+    "}\n" +
+    "function packParcels(goods, boxes) {\n" +
+    "  let volume = (size) => size ? size[0] * size[1] * size[2] : 0, pieces = goods.flatMap((good) => Array.from({ length: Math.min(good.quantity ?? 1, 5e3) }, () => good)).sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight);\n" +
+    "  if (pieces.length > 1500) throw new Error(\"At most 1,500 pieces can be packed at once. Pack a case of each first.\");\n" +
+    "  let empty = (box) => ({ box, weight: 0, pieces: [], placed: [], corners: [[0, 0, 0]] }), add = (load, good) => {\n" +
+    "    if (load.weight + good.weight + (load.box.own ?? 0) > load.box.weight + 1e-9) return !1;\n" +
+    "    if (good.size && load.box.size) {\n" +
+    "      let found = room(load.box.size, load.placed, load.corners, good.size);\n" +
+    "      if (!found) return !1;\n" +
+    "      load.placed.push({ id: good.id, ...found }), load.corners = [...load.corners.filter((at) => at !== void 0 && at.some((value, axis) => value !== found.at[axis])), ...[0, 1, 2].map((axis) => found.at.map((value, index) => index === axis ? value + found.size[index] : value))].sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);\n" +
+    "    }\n" +
+    "    return load.weight += good.weight, load.pieces.push(good), !0;\n" +
+    "  }, bySize = [...boxes].sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight), open = [], cannot = [];\n" +
+    "  for (let good of pieces) {\n" +
+    "    if (open.some((load) => add(load, good))) continue;\n" +
+    "    let fresh = bySize.map(empty).find((load) => add(load, good));\n" +
+    "    fresh ? open.push(fresh) : cannot.push(good.id);\n" +
+    "  }\n" +
+    "  let cheap = [...boxes].sort((a, b) => (a.price ?? volume(a.size)) - (b.price ?? volume(b.size)));\n" +
+    "  return { parcels: open.map((load) => {\n" +
+    "    let chosen = load;\n" +
+    "    for (let box of cheap) {\n" +
+    "      if (box === load.box) break;\n" +
+    "      let trial = empty(box);\n" +
+    "      if (load.pieces.every((good) => add(trial, good))) {\n" +
+    "        chosen = trial;\n" +
+    "        break;\n" +
+    "      }\n" +
+    "    }\n" +
+    "    let count = {};\n" +
+    "    for (let good of chosen.pieces) count[good.id] = (count[good.id] ?? 0) + 1;\n" +
+    "    return { box: chosen.box.id, weight: near2(chosen.weight + (chosen.box.own ?? 0), 3), items: count, ...chosen.placed.length && chosen.placed.length <= 60 ? { places: chosen.placed } : {} };\n" +
+    "  }), cannot: [...new Set(cannot)], note: \"places gives each piece its corner (at) and the way it is turned (size). A good arrangement, not proven the fewest boxes; padding is not counted.\" };\n" +
     "}\n" +
     "function inspect(readings, sample) {\n" +
     "  let out = readings.map((one) => {\n" +
@@ -1282,8 +1305,13 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    let one = buy(suppliers.filter((_, index) => mix & 1 << index));\n" +
     "    !one.without.length && !one.small.length && (!best || one.minor < best.minor || one.minor === best.minor && one.suppliers.length < best.suppliers.length) && (best = one);\n" +
     "  }\n" +
-    "  let show = ({ minor: _, small, without, ...one }) => ({ ...one, ...without.length ? { without } : {}, ...small.length ? { belowSmallestOrder: small } : {} }), whole = alone.find((one) => !one.without.length && !one.small.length);\n" +
-    "  return { best: best ? show(best) : null, alone: alone.map(show), ...best && whole ? { savedByMixing: fromMinor(whole.minor - best.minor, currency) } : {}, notOffered: missing, tooLate: late, note: \"Each item is bought where it is cheapest among the suppliers of a mix; buying more only to reach free delivery or a smallest order is not tried.\" };\n" +
+    "  let show = ({ minor: _, small, without, ...one }) => ({ ...one, ...without.length ? { without } : {}, ...small.length ? { belowSmallestOrder: small } : {} }), whole = alone.find((one) => !one.without.length && !one.small.length), nearlyFree = (best?.suppliers ?? []).flatMap((supplier) => {\n" +
+    "    let term = terms[supplier];\n" +
+    "    if (!term?.delivery || term.freeFrom === void 0) return [];\n" +
+    "    let short = toMinor(term.freeFrom, currency) - toMinor(best.lines.filter((line) => line.supplier === supplier).reduce((sum, line) => sum + line.cost, 0), currency), fee = toMinor(term.delivery, currency);\n" +
+    "    return short > 0 && short < fee ? [{ supplier, buyMore: fromMinor(short, currency), saves: fromMinor(fee - short, currency) }] : [];\n" +
+    "  });\n" +
+    "  return { ...nearlyFree.length ? { nearlyFree } : {}, best: best ? show(best) : null, alone: alone.map(show), ...best && whole ? { savedByMixing: fromMinor(whole.minor - best.minor, currency) } : {}, notOffered: missing, tooLate: late, note: \"Each item is bought where it is cheapest among the suppliers of a mix; buying more only to reach free delivery or a smallest order is not tried.\" };\n" +
     "}\n" +
     "function supplierScores(deliveries, today, weights = { onTime: 40, complete: 20, quality: 30, price: 10 }) {\n" +
     "  let sum = Object.values(weights).reduce((a, b) => a + (b ?? 0), 0);\n" +
@@ -3471,7 +3499,10 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    else if (question.kind === \"number\") share2 = Math.abs(readNumber(answer) - question.right) <= (question.within ?? 0) + 1e-9 ? 1 : 0;\n" +
     "    else if (question.kind === \"text\") share2 = question.right.some((right) => plain(right) === plain(answer)) ? 1 : 0;\n" +
     "    else if (question.kind === \"one\") share2 = question.right.includes(String(Array.isArray(answer) ? answer[0] : answer)) && !(Array.isArray(answer) && answer.length > 1) ? 1 : 0;\n" +
-    "    else {\n" +
+    "    else if (question.kind === \"pairs\") {\n" +
+    "      let all = Object.entries(question.right), given = answer && typeof answer == \"object\" ? answer : {};\n" +
+    "      share2 = all.length ? all.filter(([left, right]) => plain(given[left]) === plain(right)).length / all.length : 0;\n" +
+    "    } else {\n" +
     "      let given = [...new Set((Array.isArray(answer) ? answer : [answer]).map(String))];\n" +
     "      share2 = question.kind === \"order\" ? given.length === question.right.length ? given.filter((one, index) => one === question.right[index]).length / question.right.length : 0 : Math.max(0, (given.filter((one) => question.right.includes(one)).length - given.filter((one) => !question.right.includes(one)).length) / question.right.length);\n" +
     "    }\n" +
@@ -3620,10 +3651,11 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "      continue;\n" +
     "    }\n" +
     "    if (answers.every((one) => one.raw.includes(\"->\"))) {\n" +
-    "      questions.push({ ...base, ...note, kind: \"open\", pairs: answers.map((one) => {\n" +
+    "      let pairs = answers.map((one) => {\n" +
     "        let [left = \"\", right2 = \"\"] = one.raw.split(\"->\");\n" +
     "        return { left: show(left), right: show(right2) };\n" +
-    "      }) }), problems.push(`\\u201c${id}\\u201d matches pairs; they are kept in pairs, and a person or a rule of your own marks them.`);\n" +
+    "      });\n" +
+    "      questions.push({ ...base, ...note, kind: \"pairs\", right: Object.fromEntries(pairs.map((pair) => [pair.left, pair.right])), pairs });\n" +
     "      continue;\n" +
     "    }\n" +
     "    if (!body.replace(/=[^~]*/g, \"\").includes(\"~\") && answers.every((one) => one.right)) {\n" +

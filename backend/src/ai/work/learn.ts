@@ -45,7 +45,7 @@ export function courseProgress(lessons: readonly Lesson[], done: Readonly<Record
   return { lessons: rows, done: weight ? Number((tops.reduce((sum, one) => sum + one.done * one.weight, 0) / weight).toFixed(4)) : 0, next: (single.find((row) => row.state === 'started') ?? single.find((row) => row.state === 'open' && !byId.get(row.id)!.optional))?.id ?? null };
 }
 
-export type Question = { id: string; points?: number; topic?: string } & ({ kind: 'one' | 'many'; right: readonly string[] } | { kind: 'number'; right: number; within?: number } | { kind: 'text'; right: readonly string[] } | { kind: 'order'; right: readonly string[] } | { kind: 'open' });
+export type Question = { id: string; points?: number; topic?: string } & ({ kind: 'one' | 'many'; right: readonly string[] } | { kind: 'number'; right: number; within?: number } | { kind: 'text'; right: readonly string[] } | { kind: 'order'; right: readonly string[] } | { kind: 'pairs'; right: Readonly<Record<string, string>> } | { kind: 'open' });
 const plain = (value: unknown) => String(value ?? '').normalize('NFKC').toLowerCase().replace(/[.!?。؟،۔।,;:]+$/u, '').replace(/\s+/g, ' ').trim();
 /** Reads a number as people write it: 3.5, 3,5, ٣٫٥ or 1/2. */
 export function readNumber(value: unknown): number {
@@ -64,6 +64,7 @@ export function markQuiz(questions: readonly Question[], answers: Readonly<Recor
     else if (question.kind === 'number') share = Math.abs(readNumber(answer) - question.right) <= (question.within ?? 0) + 1e-9 ? 1 : 0;
     else if (question.kind === 'text') share = question.right.some((right) => plain(right) === plain(answer)) ? 1 : 0;
     else if (question.kind === 'one') share = question.right.includes(String(Array.isArray(answer) ? answer[0] : answer)) && !(Array.isArray(answer) && answer.length > 1) ? 1 : 0;
+    else if (question.kind === 'pairs') { const all = Object.entries(question.right), given = (answer && typeof answer === 'object' ? answer : {}) as Record<string, unknown>; share = all.length ? all.filter(([left, right]) => plain(given[left]) === plain(right)).length / all.length : 0; }
     else { const given = [...new Set((Array.isArray(answer) ? answer : [answer]).map(String))]; share = question.kind === 'order' ? (given.length === question.right.length ? given.filter((one, index) => one === question.right[index]).length / question.right.length : 0) : Math.max(0, (given.filter((one) => question.right.includes(one)).length - given.filter((one) => !question.right.includes(one)).length) / question.right.length); }
     return { id: question.id, topic: question.topic, points, got: share === null ? null : Number((share * points).toFixed(4)) };
   });
@@ -157,7 +158,7 @@ export function readQuiz(file: string): { questions: ReadQuestion[]; problems: s
     }
     const answers = Array.from(body.matchAll(/([=~])\s*(?:%(-?[\d.]+)%)?([^=~]*)/g), (one) => { const [text = '', hint] = one[3]!.split('#'); return { right: one[1] === '=' || Number(one[2] ?? 0) > 0, share: one[2] === undefined ? undefined : Number(one[2]), raw: text, text: show(text), hint: hint ? show(hint) : undefined }; }).filter((one) => one.text);
     if (!answers.length) { problems.push(`The answers of “${id}” cannot be read.`); continue; }
-    if (answers.every((one) => one.raw.includes('->'))) { questions.push({ ...base, ...note, kind: 'open', pairs: answers.map((one) => { const [left = '', right = ''] = one.raw.split('->'); return { left: show(left), right: show(right) }; }) }); problems.push(`“${id}” matches pairs; they are kept in pairs, and a person or a rule of your own marks them.`); continue; }
+    if (answers.every((one) => one.raw.includes('->'))) { const pairs = answers.map((one) => { const [left = '', right = ''] = one.raw.split('->'); return { left: show(left), right: show(right) }; }); questions.push({ ...base, ...note, kind: 'pairs', right: Object.fromEntries(pairs.map((pair) => [pair.left, pair.right])), pairs }); continue; }
     if (!body.replace(/=[^~]*/g, '').includes('~') && answers.every((one) => one.right)) { questions.push({ ...base, ...note, kind: 'text', right: answers.map((one) => one.text) }); continue; }
     const right = answers.flatMap((one, index) => (one.right ? [letter(index)] : [])); if (!right.length) { problems.push(`“${id}” has no right answer.`); continue; }
     if (answers.some((one) => one.share !== undefined && one.share > 0 && one.share < 100 && Math.abs(one.share * right.length - 100) > 1)) problems.push(`The answers of “${id}” are not worth the same in the file; here each right one counts alike.`);

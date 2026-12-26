@@ -45,12 +45,27 @@ export function auditOpenPage(page: Document = document): PageAudit {
     return under && over(paint, under);
   };
   const light = (at: Colour) => { const part = [0, 1, 2].map((index) => { const value = at[index]! / 255; return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4; }); return 0.2126 * part[0]! + 0.7152 * part[1]! + 0.0722 * part[2]!; };
+  /** The colours of the plain gradient behind an element, when nothing else is in between. */
+  const shades = (at: Element | null): Colour[] | undefined => {
+    for (; at; at = at.parentElement) {
+      const own = style(at), image = own.backgroundImage;
+      if (own.opacity !== '1' || own.filter !== 'none' || own.mixBlendMode !== 'normal') return undefined;
+      if (image !== 'none') {
+        const stops = /^(?:repeating-)?(?:linear|radial|conic)-gradient\(/.test(image) && !/url\(|gradient\(.*gradient\(/.test(image) ? (image.match(/rgba?\([^)]*\)/g) ?? []).map(colour) : [];
+        return stops.length > 1 && stops.every((stop) => stop && stop[3] === 1) ? stops as Colour[] : undefined;
+      }
+      if (colour(own.backgroundColor)?.[3] !== 0 || /^(?:absolute|fixed)$/.test(own.position)) return undefined;
+    }
+    return undefined;
+  };
   const pale: Element[] = [], weak: Element[] = [];
   for (const at of shown) {
     if (at.closest('svg,canvas,[disabled],[aria-disabled=true]') || !Array.from(at.childNodes).some((node) => node.nodeType === 3 && words(node.textContent).length > 1)) continue;
     const own = style(at), ink = colour(own.color), ground = behind(at);
-    if (!ink || !ground || own.getPropertyValue('-webkit-background-clip') === 'text') continue;
-    const a = light(over(ink, ground)), b = light(ground), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), size = parseFloat(own.fontSize), large = size >= 24 || (size >= 18.66 && Number(own.fontWeight) >= 700);
+    const grounded = ground ? [ground] : shades(at);
+    if (!ink || !grounded || own.getPropertyValue('-webkit-background-clip') === 'text') continue;
+    // Over a gradient the text is judged against the shade it stands out from best, so a complaint is never a guess.
+    const ratio = Math.max(...grounded.map((shade) => { const a = light(over(ink, shade)), b = light(shade); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); })), size = parseFloat(own.fontSize), large = size >= 24 || (size >= 18.66 && Number(own.fontWeight) >= 700);
     if (ratio < 1.8) pale.push(at); else if (ratio < (large ? 3 : 4.5)) weak.push(at);
   }
   if (pale.length) serious.push(`The text in ${some(pale)} has almost the same colour as what is behind it, so it cannot be read. Give it a clear contrast (4.5 to 1).`);

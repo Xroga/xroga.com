@@ -61,20 +61,52 @@ export function pickList(orders: ReadonlyArray<{ id: string; lines: ReadonlyArra
   }
   return { stops: [...stops.values()].sort((a, b) => a.walk - b.walk || a.place.localeCompare(b.place, undefined, { numeric: true })), missing };
 }
-/** Packs goods into as few boxes as it finds, by weight and volume, largest first. A box that is not needed is not opened; sizes that would not go in are refused. */
-export function packParcels(goods: ReadonlyArray<{ id: string; quantity?: number; weight: number; size?: readonly [number, number, number] }>, boxes: ReadonlyArray<{ id: string; size?: readonly [number, number, number]; weight: number; own?: number; price?: number }>) {
-  const volume = (size?: readonly [number, number, number]) => (size ? size[0] * size[1] * size[2] : 0), sorted = (size: readonly [number, number, number]) => [...size].sort((a, b) => b - a), pieces = goods.flatMap((good) => Array.from({ length: Math.min(good.quantity ?? 1, 5_000) }, () => good)).sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight);
-  const fits = (good: (typeof goods)[number], box: (typeof boxes)[number]) => good.weight + (box.own ?? 0) <= box.weight && (!good.size || !box.size || sorted(good.size).every((side, index) => side <= sorted(box.size!)[index]!));
-  const open: Array<{ box: (typeof boxes)[number]; weight: number; volume: number; items: string[] }> = [], cannot: string[] = [], room = (one: (typeof open)[number], box: (typeof boxes)[number], good: (typeof goods)[number]) => fits(good, box) && one.weight + good.weight + (box.own ?? 0) <= box.weight + 1e-9 && (!box.size || one.volume + volume(good.size) <= volume(box.size) * 0.85 + 1e-9 || !one.items.length);
-  const bySize = [...boxes].sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight);
-  for (const good of pieces) {
-    const into = open.find((one) => room(one, one.box, good));
-    if (into) { into.weight += good.weight; into.volume += volume(good.size); into.items.push(good.id); continue; }
-    const box = bySize.find((one) => fits(good, one));
-    if (box) open.push({ box, weight: good.weight, volume: volume(good.size), items: [good.id] }); else cannot.push(good.id);
+type Size = readonly [number, number, number];
+const TURNS = [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 0, 1], [1, 2, 0], [2, 1, 0]] as const;
+interface Placed { id: string; at: number[]; size: number[] }
+/** Where a piece can lie in a box beside those already in it: the lowest, furthest back corner that is free, in any of six turns. */
+function room(box: Size, placed: readonly Placed[], corners: readonly number[][], piece: Size): { at: number[]; size: number[] } | undefined {
+  for (const at of corners) for (const turn of TURNS) {
+    const size = turn.map((axis) => piece[axis]!);
+    if (size.some((side, axis) => at[axis]! + side > box[axis]! + 1e-9)) continue;
+    if (placed.every((other) => size.some((side, axis) => at[axis]! + side <= other.at[axis]! + 1e-9 || other.at[axis]! + other.size[axis]! <= at[axis]! + 1e-9))) return { at: [...at], size };
   }
-  const small = [...boxes].sort((a, b) => (a.price ?? volume(a.size)) - (b.price ?? volume(b.size)));
-  return { parcels: open.map((one) => { const box = small.find((each) => (!each.size || one.volume <= volume(each.size) * 0.85 || one.items.length === 1) && one.weight + (each.own ?? 0) <= each.weight && one.items.every((id) => fits(goods.find((good) => good.id === id)!, each))) ?? one.box, count = new Map<string, number>(); for (const id of one.items) count.set(id, (count.get(id) ?? 0) + 1); return { box: box.id, weight: near(one.weight + (box.own ?? 0), 3), items: Object.fromEntries(count) }; }), cannot: [...new Set(cannot)], note: 'Boxes are filled to 85 percent of their volume; how the pieces lie inside is not worked out.' };
+  return undefined;
+}
+/**
+ * Packs goods into as few boxes as it finds, largest first, within each box's weight. Where goods and box have sizes, every
+ * piece is given a place inside; a box that is not needed is not opened, and each load then takes the cheapest box it fits.
+ */
+export function packParcels(goods: ReadonlyArray<{ id: string; quantity?: number; weight: number; size?: Size }>, boxes: ReadonlyArray<{ id: string; size?: Size; weight: number; own?: number; price?: number }>) {
+  type Good = (typeof goods)[number]; type Box = (typeof boxes)[number];
+  const volume = (size?: Size) => (size ? size[0] * size[1] * size[2] : 0), pieces = goods.flatMap((good) => Array.from({ length: Math.min(good.quantity ?? 1, 5_000) }, () => good)).sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight);
+  if (pieces.length > 1_500) throw new Error('At most 1,500 pieces can be packed at once. Pack a case of each first.');
+  interface Load { box: Box; weight: number; pieces: Good[]; placed: Placed[]; corners: number[][] }
+  const empty = (box: Box): Load => ({ box, weight: 0, pieces: [], placed: [], corners: [[0, 0, 0]] });
+  const add = (load: Load, good: Good): boolean => {
+    if (load.weight + good.weight + (load.box.own ?? 0) > load.box.weight + 1e-9) return false;
+    if (good.size && load.box.size) {
+      const found = room(load.box.size, load.placed, load.corners, good.size);
+      if (!found) return false;
+      load.placed.push({ id: good.id, ...found });
+      load.corners = [...load.corners.filter((at) => at !== undefined && at.some((value, axis) => value !== found.at[axis])), ...[0, 1, 2].map((axis) => found.at.map((value, index) => (index === axis ? value + found.size[index]! : value)))].sort((a, b) => a[2]! - b[2]! || a[1]! - b[1]! || a[0]! - b[0]!);
+    }
+    load.weight += good.weight; load.pieces.push(good); return true;
+  };
+  const bySize = [...boxes].sort((a, b) => volume(b.size) - volume(a.size) || b.weight - a.weight), open: Load[] = [], cannot: string[] = [];
+  for (const good of pieces) {
+    if (open.some((load) => add(load, good))) continue;
+    const fresh = bySize.map(empty).find((load) => add(load, good));
+    if (fresh) open.push(fresh); else cannot.push(good.id);
+  }
+  const cheap = [...boxes].sort((a, b) => (a.price ?? volume(a.size)) - (b.price ?? volume(b.size)));
+  const parcels = open.map((load) => {
+    let chosen = load;
+    for (const box of cheap) { if (box === load.box) break; const trial = empty(box); if (load.pieces.every((good) => add(trial, good))) { chosen = trial; break; } }
+    const count: Record<string, number> = {}; for (const good of chosen.pieces) count[good.id] = (count[good.id] ?? 0) + 1;
+    return { box: chosen.box.id, weight: near(chosen.weight + (chosen.box.own ?? 0), 3), items: count, ...(chosen.placed.length && chosen.placed.length <= 60 ? { places: chosen.placed } : {}) };
+  });
+  return { parcels, cannot: [...new Set(cannot)], note: 'places gives each piece its corner (at) and the way it is turned (size). A good arrangement, not proven the fewest boxes; padding is not counted.' };
 }
 
 export interface Reading { name: string; values?: readonly number[]; least?: number; most?: number; ok?: boolean; must?: boolean }
