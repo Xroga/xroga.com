@@ -410,8 +410,8 @@ export function Composer({
   // current then.
   const latest = useRef({ transcribe, finish: finishRecording, start: startRecording });
   latest.current = { transcribe, finish: finishRecording, start: startRecording };
-  // Files go with a new message; a queued message carries text only.
-  const canAttach = !!onAttach && !active && !noModel;
+  // Files can be added at any time, a running task included: they go with the message into that task.
+  const canAttach = !!onAttach && !noModel;
   // A full message takes no more files until one is removed; a drop or paste then says so.
   const full = files.length >= MAX_FILES;
 
@@ -439,7 +439,7 @@ export function Composer({
       return;
     }
     const value = text.trim();
-    if ((!value && !((files.length || quotes.length) && !active)) || !model) return;
+    if ((!value && !(files.length || quotes.length)) || !model) return;
     onSend(value);
     setText('');
     setRecall(null);

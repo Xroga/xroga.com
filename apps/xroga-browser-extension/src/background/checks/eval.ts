@@ -47,7 +47,7 @@ import { AgentLoop } from '@src/agent/loop';
 import type { LoopEnd } from '@src/agent/loop';
 import { agentSystemPrompt } from '@src/agent/prompt';
 import { PLAN_TOOL } from '@src/agent/task-plan';
-import { BATCH_TOOL } from '@src/agent/batch-plan';
+import { BATCH_TOOL, SUBMIT_EACH_TOOL } from '@src/agent/batch-plan';
 import { RunTimings } from '@src/agent/timing';
 import { toolsForRun } from '@src/agent/tools';
 import { FakeHost } from '@src/agent/testing/fake-layer';
@@ -224,7 +224,7 @@ async function runOne(
   // `product`: the whole catalogue the product offers, so its size and the on-demand loading are measured as a person meets them.
   const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: productTools({ server: true, apps: true }) }) : undefined;
   const all = listed ? [...listed, ...ON_DEMAND_TOOLS.filter(t => !listed.some(have => have.name === t.name))].filter(t => t.name !== 'http_get') // needs the panel's server connection, which this harness has not
-    : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
+    : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, SUBMIT_EACH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
   const opportunitiesShown = new Set<string>();
   const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();

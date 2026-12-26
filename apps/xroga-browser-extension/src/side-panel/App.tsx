@@ -285,7 +285,10 @@ export function App() {
     }
   };
   useEffect(() => {
-    if (state.returned.length) setDraft(state.returned.map(q => q.text).join('\n'));
+    if (!state.returned.length) return;
+    setDraft(state.returned.map(q => q.text).join('\n'));
+    const back = state.returned.flatMap(q => q.attachments);
+    if (back.length) setFiles(current => [...current, ...back.filter(ref => !current.some(f => f.ref.id === ref.id)).map(ref => ({ ref }))]);
   }, [state.returned]);
   const queryHistory = useCallback((query: string) => client?.send({ type: 'history', query }), [client]);
 
@@ -439,18 +442,15 @@ export function App() {
     }
     if (text.trim() === '/new') return newChat();
     if (active && state.conversationId) {
-      if (XROGA_PRODUCT && files.length) {
-        setAttachError('Wait for this task to pause or finish before adding more files.');
-        return;
-      }
       client.send({
         type: 'queue',
         conversationId: state.conversationId,
         id: crypto.randomUUID(),
         text,
-        attachments: [],
+        attachments: files.map(f => f.ref),
         context: [],
       });
+      clearFiles();
       return;
     }
     if (held !== text && containsCardNumber(text)) {

@@ -177,7 +177,8 @@ export interface Conversation {
 export interface QueuedMessage {
   id: string;
   text: string;
-  attachments: string[];
+  /** Files sent while a task ran: they join that task with the message. */
+  attachments: Array<{ id: string; name: string; mimeType: string; size: number }>;
   at: string;
 }
 

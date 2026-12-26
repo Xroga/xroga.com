@@ -1,3 +1,4 @@
+import { putBlob } from '@src/store/conversations';
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
@@ -416,6 +417,23 @@ describe('the loop', () => {
     const second = scripted.calls[1].prompt.at(-1) as { role: string; content: Array<{ text?: string }> };
     expect(second.role).toBe('user');
     expect(JSON.stringify(second.content)).toContain('Use the second address instead');
+  });
+});
+
+describe('a file sent while the task runs', () => {
+  it('reaches the model in the same task with its message', async () => {
+    const queue = [{ text: 'Use this logo too', parts: [{ type: 'attachment' as const, id: 'f1', name: 'logo-notes.txt', mimeType: 'text/plain', size: 9 }] }];
+    const { c, loop, scripted } = await setup(
+      [{ toolCalls: [call('read', {}, 'a')] }, done()],
+      new FakeLayer({}),
+      { takeSteering: () => queue.splice(0) } as Partial<LoopOptions>,
+    );
+    await putBlob({ id: 'f1', name: 'logo-notes.txt', mimeType: 'text/plain', size: 9, conversationId: c.id, data: new Blob(['BLUE LOGO']), createdAt: new Date().toISOString() });
+    await loop.run();
+    const sent = JSON.stringify(scripted.calls.at(-1)!.prompt);
+    expect(sent).toContain('Use this logo too');
+    expect(sent).toContain('logo-notes.txt');
+    expect(sent).toContain('BLUE LOGO');
   });
 });
 

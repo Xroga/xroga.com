@@ -817,7 +817,7 @@ export class RunManager {
         return;
       case 'queue': {
         const queue = this.#queues.get(command.conversationId) ?? [];
-        queue.push({ id: command.id, text: command.text, attachments: [], at: new Date().toISOString() });
+        queue.push({ id: command.id, text: command.text, attachments: command.attachments, at: new Date().toISOString() });
         this.#queues.set(command.conversationId, queue);
         this.#emitQueue(command.conversationId);
         return;
@@ -1234,7 +1234,7 @@ export class RunManager {
         conversationId,
         id: newId(),
         text,
-        attachments: [],
+        attachments: command.attachments,
         context: [],
       });
     }
@@ -2558,10 +2558,10 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           lookFirst,
           protectUncertainWrites: !!canonical,
           approveMcp: (q, sig) => this.broker.open<string>(conversationId, 'mcp-approve', q as unknown as Record<string, unknown>, sig).then(a => a === 'approve'),
-          takeSteering: () => {
+          takeSteering: async () => {
             const queue = this.#queues.get(conversationId)?.splice(0) ?? [];
             if (queue.length) this.#emitQueue(conversationId);
-            return queue.map(q => q.text);
+            return Promise.all(queue.map(q => this.#withFiles(conversationId, q)));
           },
         });
         const active = this.#runs.get(conversationId);
@@ -2847,14 +2847,24 @@ The name ${asked} was not offered in this task. Do not search again: call one of
     }
   }
 
+  /** A queued message with its files checked and kept with the conversation, as a sent one's are. */
+  async #withFiles(conversationId: string, item: QueuedMessage) {
+    const conversation = item.attachments.length ? await getConversation(conversationId) : undefined;
+    if (!conversation) return { text: item.text, parts: [] };
+    const { files, warnings } = await this.#takeAttachments(conversationId, conversation, item.attachments);
+    for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
+    return { text: item.text, parts: files };
+  }
+
   async #sendQueued(conversationId: string): Promise<void> {
     const left = this.#queues.get(conversationId)?.splice(0) ?? [];
     if (!left.length || this.#runs.has(conversationId) || !(await getConversation(conversationId))) return;
     this.#emitQueue(conversationId);
     for (const item of left) {
+      const { parts } = await this.#withFiles(conversationId, item);
       const entry = await appendEntry(conversationId, {
         type: 'message',
-        message: { role: 'user', parts: [{ type: 'text', text: item.text }] },
+        message: { role: 'user', parts: [...(item.text ? [{ type: 'text' as const, text: item.text }] : []), ...parts] },
       });
       this.emit(conversationId, {
         type: 'message_end',

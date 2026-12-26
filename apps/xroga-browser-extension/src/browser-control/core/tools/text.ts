@@ -80,7 +80,9 @@ function readBack(wanted: string, got: string | null, masked: boolean): ActionRe
 async function focusForText(ctx: ToolContext, target: ResolvedTarget, timeoutMs?: number) {
   const actionable = await waitForActionable(ctx, target, { pointer: true, editable: true, budgetMs: timeoutMs });
   const state = await stateOf(ctx, target);
-  if (!state.focused) {
+  // Inside a frame, or on a frame's body (how most mail editors are built), "focused" is the frame's own view: the keyboard can still be on the
+  // page outside it, and the text then never arrives (a mail went out with no body, 2026-12-27). A click brings the keyboard in.
+  if (!state.focused || state.tag === 'body' || target.frame.parentFrameId) {
     const click = await dispatchClick(ctx, target, actionable.point, { feedback: 'type' });
     if (click.dialog) {
       recordDialog(ctx, click.dialog);

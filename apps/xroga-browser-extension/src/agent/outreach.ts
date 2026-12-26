@@ -20,7 +20,7 @@ export const OUTREACH_TOOL: AgentTool = {
   source: 'agent',
   group: 'working',
   description:
-    'Mail and follow-ups for the leads in the lead book. YOU send them from the person\'s mail tab, with no new search and no asking: each their own pitch (their need, why this person, next step), then log. ' +
+    'Mail and follow-ups for the leads in the lead book. YOU send them from the person\'s mail tab, with no new search and no asking: each their own full pitch (their need, why this person, next step), many with submit_each, then log. ' +
     'due: who to write to now, with the step they are on, what was sent last, how to reach them and what is known about them (set first: true for leads not yet written to). ' +
     'check: before sending, tests a draft for placeholders left in and for being too close to a message already sent to someone else. ' +
     'log: record messages sent; it schedules the next follow-up (gaps in days, default 3, 7, 14) and ends the sequence after the last. ' +

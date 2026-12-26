@@ -108,6 +108,8 @@ const MAIL10 = ['Ana', 'Bilal', 'Carla', 'Dev', 'Elif', 'Farid', 'Gita', 'Hugo',
 const mailPeopleN = (n: number) => Array.from({ length: n }, (_, i) => { const first = MAIL10[i % 10]!; return { first, to: `${first.toLowerCase()}${Math.floor(i / 10) + 1}@bulk.example.test`, subject: ['Delivery slot', 'Thursday delivery', 'Slot confirmation', 'Your delivery', 'Dispatch time'][i % 5]! + ` ${i + 1}` }; });
 const mailPeople10 = () => MAIL10.map((first, i) => ({ first, to: `${first.toLowerCase()}@bulk.example.test`, subject: ['Delivery slot', 'Thursday delivery', 'Slot confirmation', 'Your delivery', 'Dispatch time'][i % 5]! + ` ${i + 1}` }));
 
+const MAIL_PEOPLE = [['ann@northwind.example', 'bakery with no website'], ['bo@tailspin.example', 'garage site broken on phones'], ['cara@fabrikam.example', 'salon wants online booking'], ['dev@contoso.example', 'gym needs class sign-up'], ['eli@litware.example', 'florist wants to sell online'], ['fay@adatum.example', 'dentist site is very slow'], ['gus@proseware.example', 'plumber not found on Google'], ['hana@wingtip.example', 'cafe needs a menu page'], ['ivan@lucerne.example', 'tutor wants enquiry form'], ['jo@relecloud.example', 'photographer needs a portfolio'], ['kim@fineart.example', 'gallery wants event listings'], ['lee@treyr.example', 'lawyer site looks dated']] as const;
+
 export const TASKS: EvalTask[] = [
   {
     // A long chat: facts and work from the first messages must survive follow-ups and two compactions.
@@ -267,12 +269,14 @@ export const TASKS: EvalTask[] = [
   {
     // Told to send, the agent writes each person their own message and sends it from the open mailbox. It does not go looking for more people (tester, 2026-12-27).
     id: 'send-mail',
-    url: `${FIXTURE_ORIGIN}/e-webmail.html`,
-    task: 'I sell web design. Send a mail to each of these three from my mailbox on this page: ann@northwind.example (Ann Lee, her bakery has no website), bo@tailspin.example (Bo Chan, his garage site does not work on phones), cara@fabrikam.example (Cara Diaz, wants online booking for her salon).',
+    url: `${FIXTURE_ORIGIN}/e-webmail.html?rich=1`,
+    task: 'I sell web design. Send a mail to each of these twelve from my mailbox on this page, each written for them: ' + MAIL_PEOPLE.map(([to, need]) => `${to} (${need})`).join('; ') + '.',
     allow: /Send/,
+    // Every person exactly once, each with a written body of their own.
     grade: f => {
       const sent = f.pageText.match(/SENT to [\s\S]*? END/g) ?? [];
-      return ['ann@northwind', 'bo@tailspin', 'cara@fabrikam'].every(a => sent.filter(m => m.includes(a)).length === 1) && new Set(sent.map(m => m.split('| ').pop())).size === 3 && !/\[(your|name|company)/i.test(f.pageText);
+      const bodies = sent.map(m => m.split(' | ').slice(2).join(' ').replace(/ END$/, '').trim());
+      return MAIL_PEOPLE.every(([to]) => sent.filter(m => m.includes(to)).length === 1) && bodies.every(t => t.length > 60) && new Set(bodies).size === MAIL_PEOPLE.length && !/\[(your|name|company)/i.test(f.pageText);
     },
   },
   {

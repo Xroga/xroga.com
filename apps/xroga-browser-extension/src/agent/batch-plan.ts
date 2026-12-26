@@ -492,3 +492,47 @@ export const BATCH_TOOL = {
     additionalProperties: false,
   },
 };
+
+/** One form, sent once per item: mail, a direct message, a site's contact form, a record. The model names the controls once; the batch does the rest. */
+export const SUBMIT_EACH_TOOL = {
+  name: 'submit_each',
+  source: 'agent' as const,
+  group: 'acting' as const,
+  description:
+    'Fill and submit one form once per item, in ONE call with no model turn between: mail or messages to many people, a contact form on many records, many entries. ' +
+    'Take open, fields and submit (role and name) from a snapshot of the form; each item carries its own full text. Upload any attachment first only if every item takes the same file.',
+  parameters: {
+    type: 'object',
+    properties: {
+      open: { type: 'object', description: '{role,name} of what opens an empty form, e.g. the Compose button. Leave out when the form stays open.' },
+      fields: { type: 'array', items: { type: 'object', properties: { role: { type: 'string' }, name: { type: 'string' }, from: { type: 'string', description: 'the item key this field takes' } }, required: ['role', 'name', 'from'] } },
+      submit: { type: 'object', description: '{role,name} of the Send or Submit button' },
+      sent: { type: 'string', description: 'text the page shows after a submit that worked' },
+      items: { type: 'array', items: { type: 'object' } },
+    },
+    required: ['fields', 'submit', 'items'],
+  },
+};
+
+interface Control { role?: string; name?: string }
+
+/** The batch steps for a submit_each call, or why it cannot run. Nothing is sent when any item lacks text for a field. */
+export function submitEachSteps(args: Record<string, unknown>): { steps: Step[] } | { error: string } {
+  const { open, submit, sent } = args as { open?: Control; submit?: Control; sent?: string };
+  const fields = (Array.isArray(args.fields) ? args.fields : []) as Array<Control & { from?: string }>;
+  const items = (Array.isArray(args.items) ? args.items : []) as Array<Record<string, string | number>>;
+  if (!fields.length || !items.length || !submit?.role) return { error: 'submit_each needs fields [{role,name,from}], submit {role,name} and items [{...}].' };
+  const blank = items.flatMap((item, i) => fields.filter(f => !String(item?.[f.from ?? ''] ?? '').trim()).map(f => `item ${i + 1} has no text for "${f.name}" (key "${f.from}")`));
+  if (blank.length) return { error: `Nothing was sent. Give every item its full text first: ${blank.slice(0, 5).join('; ')}${blank.length > 5 ? ` and ${blank.length - 5} more` : ''}.` };
+  // A mail signed "[Your name]" cannot be taken back, so such text is not sent.
+  const unfinished = items.flatMap((item, i) => fields.flatMap(f => String(item[f.from ?? '']).match(/\[(?:your\b[^\]\n]{0,40}|name|first name|company|phone|email)\]/gi)?.map(m => `item ${i + 1} still has ${m}`) ?? []));
+  if (unfinished.length) return { error: `Nothing was sent. Write the finished text, leaving out what you do not know: ${unfinished.slice(0, 5).join('; ')}.` };
+  const control = (c: Control) => ({ role: c.role, ...(c.name ? { name: c.name } : {}) });
+  const steps: Step[] = [
+    ...(open?.role ? [{ tool: 'click', args: { target: control(open) } }] : []),
+    { tool: 'fill_form', args: { fields: fields.map(f => ({ target: control(f), value: `\${item.${f.from}}` })) } },
+    { tool: 'click', args: { target: control(submit) }, ...(sent ? { expect: { for: 'text' as const, value: sent } } : {}) },
+  ];
+  // The first item alone, stopping on a problem: a wrong control is found on one, not repeated on all of them. The rest go on past a failed one.
+  return { steps: [{ foreach: items.slice(0, 1), steps }, ...(items.length > 1 ? [{ foreach: items.slice(1), continueOnError: true, steps }] : [])] };
+}

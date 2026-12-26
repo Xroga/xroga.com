@@ -1,4 +1,5 @@
 import './registry';
+import './send-many';
 import './set-a';
 import './set-b';
 import './set-c';

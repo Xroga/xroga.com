@@ -2,7 +2,7 @@
 // had no Python, site scan, repositories or connected apps (found 2026-12-25).
 // run_script_console is left out on purpose: painted editors are drawn on with the mouse, never by script (founder's rule, commit 4bc9a8971).
 import type { AgentTool } from '@src/agent/tools';
-import { BATCH_TOOL } from '@src/agent/batch-plan';
+import { BATCH_TOOL, SUBMIT_EACH_TOOL } from '@src/agent/batch-plan';
 import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
 import { CALCULATE_TOOL } from '@src/agent/calculate';
 import { COMPOSE_TOOL } from '@src/agent/compose-spec';
@@ -58,7 +58,7 @@ import { PARALLEL_TOOLS, PIPELINE_TOOLS } from './parallel-workers';
 /** Work done by the extension itself. */
 export const OWN_TOOLS: readonly AgentTool[] = [
   DELEGATE_TOOL, HUNT_TOOL, RUN_CODE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, DOMAIN_CHECK_TOOL,
-  BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL,
+  BATCH_TOOL, SUBMIT_EACH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL,
   EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, SITE_LOCATION_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL,
   SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL,
   READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL,

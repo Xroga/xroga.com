@@ -57,7 +57,8 @@ import { addUsage, ZERO_USAGE } from '@src/store/types';
 import type { AgentEvent, ToolRow } from '@src/ui/protocol';
 import { contextChars, elideStaleObservations, toModelMessages } from './context';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
-import { BATCH_TOOLS, readableStep, runPlan, withTarget, type Condition, type Step } from './batch-plan';
+import { RepeatedForm } from './repeat-form';
+import { BATCH_TOOLS, readableStep, submitEachSteps, runPlan, withTarget, type Condition, type Step } from './batch-plan';
 
 /** Keys that zoom, fit or pan the view of an editor (Shift+1/2/3, Ctrl or Meta with 0, plus, minus or equals). */
 const VIEW_KEYS = /^(?:Shift\+[123]|(?:Control|Meta|Ctrl|Cmd)\+(?:0|\+|-|=|Shift\+=))$/i;
@@ -166,7 +167,7 @@ export const MESSAGE_SOFT_LIMIT = 1_800;
 const SETTLE_AFTER_ACT_MS = 500;
 /** When the action's own receipt already saw the page change and settle (its structure moved, then went quiet), a short repaint wait is enough. A page that draws on a canvas reports no change of its own, so it keeps the full wait. */
 const SETTLE_AFTER_SEEN_CHANGE_MS = 120;
-const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_form', 'upload', 'batch', 'write_grid', 'site_action', 'make_document', 'edit_xlsx', 'compose_video', 'convert_image', 'convert_media', 'save_file', 'run_script_console', 'menu_path', 'plugin_act'];
+const WORK_TOOLS = ['click', 'type', 'press', 'canvas', 'set', 'drag', 'fill_form', 'upload', 'batch', 'submit_each', 'write_grid', 'site_action', 'make_document', 'edit_xlsx', 'compose_video', 'convert_image', 'convert_media', 'save_file', 'run_script_console', 'menu_path', 'plugin_act'];
 
 /** An answer that says something was made or done, from a run that took no action: the result may have been there already, or the claim may be false. The second opinion reads it. */
 /** Whether two answers are the same words apart from spacing and case. */
@@ -280,7 +281,7 @@ export interface LoopOptions {
   /** Asks the person before an MCP server is added or a tool that is not read-only is called. Without it, the loop refuses both: nothing leaves this computer unasked. */
   approveMcp?: (q: import('./mcp-client').McpApproval, signal: AbortSignal) => Promise<boolean>;
   /** Messages the user sent while the run worked, taken once each. */
-  takeSteering?: () => string[];
+  takeSteering?: () => Array<string | Steered> | Promise<Array<string | Steered>>;
   /** Makes a small thumbnail of a screenshot for the activity block; none when absent. */
   thumbnail?: (base64: string, mimeType: string) => Promise<string | undefined>;
   localScreenshots?: boolean;
@@ -467,6 +468,12 @@ const PROGRAM_IDLE_MS = 45_000;
 function planIn(e: Entry): PlanSnapshot | undefined {
   if (e.type !== 'message' || e.message.role !== 'tool' || !e.message.parts.some(p => p.type === 'tool-result' && p.toolName === 'plan')) return undefined;
   return (e.result as { data?: { plan?: PlanSnapshot } } | undefined)?.data?.plan;
+}
+
+/** A message sent while the task runs, with the files that came with it. */
+export interface Steered {
+  text: string;
+  parts?: MessagePart[];
 }
 
 export class AgentLoop {
@@ -892,14 +899,18 @@ ${ledger}` : ''),
   }
 
   /**
-   * The files attached to the newest user message: their text inside the boundary with this run's nonce, or their image
-   * after its fixed line, added to the message once.
+   * The files attached to the person's messages that have not been read in yet: their text inside the boundary with this
+   * run's nonce, or their image after its fixed line, added to the message once. Several can be waiting: messages sent
+   * while a task ran.
    */
   async #inlineAttachments(): Promise<void> {
-    const user = [...(await activeBranch(this.options.conversationId))]
-      .reverse()
-      .find((e): e is EntryOf<'message'> => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
-    if (!user?.message.parts.some(p => (p.type === 'attachment' || p.type === 'selection') && !p.inlined)) return;
+    const waiting = (await activeBranch(this.options.conversationId)).filter(
+      (e): e is EntryOf<'message'> => e.type === 'message' && e.message.role === 'user' && !e.appOwned && e.message.parts.some(p => (p.type === 'attachment' || p.type === 'selection') && !p.inlined),
+    );
+    for (const user of waiting) await this.#inlineInto(user);
+  }
+
+  async #inlineInto(user: EntryOf<'message'>): Promise<void> {
     const { profile } = this.options.model;
     const added = await attachmentParts(user.message.parts, {
       conversationId: this.options.conversationId,
@@ -1062,6 +1073,11 @@ ${ledger}` : ''),
 
   /** After a call: hand-overs, guards, verification debt and the result cap. */
   async afterToolCall(given: CallOutcome): Promise<CallOutcome> {
+    // Only direct calls (a step inside a batch has # in its id), and only when the one-call way is on offer.
+    if (!given.isError && ['fill_form', 'set'].includes(given.call.toolName) && !given.call.toolCallId.includes('#') && this.#toolNames.has('submit_each')) {
+      const note = this.#forms.seen(given.call.toolName, given.text);
+      if (note) given = { ...given, text: given.text + note };
+    }
     if (PAGE_VIEWS.has(given.call.toolName) || (PAGE_TOOLS as readonly string[]).includes(given.call.toolName)) this.#pageSeen = true;
     let outcome = given;
     // Register only real, successful Chrome dispatch. A documentation gate or failed
@@ -2044,11 +2060,16 @@ ${ledger}` : ''),
   }
 
   async #deliverSteering(): Promise<void> {
-    const texts = this.options.takeSteering?.() ?? [];
-    for (const text of texts) {
-      const entry = await this.writer.userMessage(text);
-      this.options.emit({ type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at } });
+    const sent = ((await this.options.takeSteering?.()) ?? []).map(m => (typeof m === 'string' ? { text: m, parts: [] } : m));
+    for (const { text, parts = [] } of sent) {
+      const entry = await this.writer.userMessage(text, parts);
+      const attachments = parts.flatMap(p => (p.type === 'attachment' ? [{ id: p.id, name: p.name, mimeType: p.mimeType, size: p.size }] : []));
+      this.options.emit({ type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at, ...(attachments.length ? { attachments } : {}) } });
+      // A file that arrives mid-task needs the tools that read it, which were not loaded for a request without files.
+      if (attachments.length) await this.#inlineAttachments();
+      if (attachments.length) this.#load(['read_attachment', 'read_file', 'read_pdf', 'convert_image', 'ocr']);
     }
+    const texts = sent.map(m => m.text).filter(Boolean);
     if (!texts.length) return;
     // The newest message is what the person wants now: what was read from the old request (how many, which playbooks) is read again,
     // and the plan on screen is from before it, so the model is told to redo it if the task changed.
@@ -2287,7 +2308,7 @@ ${ledger}` : ''),
     }
     if (!outcome.isError && !outcome.skipped) {
       const tool = outcome.call.toolName;
-      if (['click', 'set', 'type', 'press', 'fill_form', 'drag', 'canvas', 'upload', 'handle_dialog', 'batch', 'write_grid', 'macro', 'site_action', 'menu_path', 'run_script_console'].includes(tool)) {
+      if (['click', 'set', 'type', 'press', 'fill_form', 'drag', 'canvas', 'upload', 'handle_dialog', 'batch', 'submit_each', 'write_grid', 'macro', 'site_action', 'menu_path', 'run_script_console'].includes(tool)) {
         // The run's first change is where a wrong direction costs most (a new sheet instead of the person's, the wrong page): the coach checks it against the request next.
         if (!this.#changedPages && this.options.selfCheck) this.#coach.check('The run just made its first change. Check that the place and the kind of change are what the newest request asks for (the same sheet, file or page it names or used before; not a new one), and that nothing else is being changed.');
         this.#changedPages = true;
@@ -3090,6 +3111,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     return [...names].every(n => system.includes(`${n}(`));
   }
 
+  readonly #forms = new RepeatedForm();
   readonly #pagePlaybooks = new Set<string>();
 
   #guidesNoted = new Set<string>();
@@ -4111,6 +4133,9 @@ If the file was not found, tell the person you could not find it: they did not a
       }
     } else if (call.toolName === RUN_CODE) {
       outcome = await this.#runCode(call, kind, args);
+    } else if (call.toolName === 'submit_each') {
+      const plan = submitEachSteps(args);
+      outcome = 'error' in plan ? { call, kind, text: plan.error, isError: true } : await this.#runBatchTool(call, kind, { steps: plan.steps });
     } else if (call.toolName === 'batch') {
       outcome = await this.#runBatchTool(call, kind, args);
     } else if (call.toolName === 'find_skill' || call.toolName === 'read_skill') {
