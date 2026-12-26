@@ -241,6 +241,7 @@ export function blueprint(name: string, changes: Changes = {}): AppSpec {
   }
   // What pointed at something taken away goes with it.
   for (const kind of Object.values(spec.kinds)) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fields = kind.fields as Record<string, any>;
     for (const [id, field] of Object.entries(fields)) {
       const text = typeof field === 'string' ? field : String(field.type ?? field.formula ?? '');

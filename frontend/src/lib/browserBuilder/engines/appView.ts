@@ -44,6 +44,7 @@ const CSS = `
 
 export type AppOptions = {
   /** A Supabase client, for an app several people share. Without it everything is kept on this device. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase?: any;
   storage?: Pick<Storage, 'getItem' | 'setItem'>;
 };

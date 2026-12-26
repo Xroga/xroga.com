@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- these describe plain script values of any shape */
 export function borderBeam(...args: any[]): any;
 export function confetti(...args: any[]): any;
 export function connect(...args: any[]): any;
