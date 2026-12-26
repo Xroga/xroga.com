@@ -101,6 +101,26 @@ export function auditPage(input: SiteInput) {
   if (noSize) say('speed', 'better', `${noSize} pictures have no width and height, so the page can jump while it loads.`, 'Write both on each <img>.');
   if (pictures.length > 6 && !pictures.some((tag) => tag.has.loading === 'lazy')) say('speed', 'better', `All ${pictures.length} pictures load at once.`, 'Add loading="lazy" to those further down, but not to the first large one.');
   if (pictures[0]?.has.loading === 'lazy') say('speed', 'better', 'The first picture waits to load, though it is probably the largest thing seen.', 'Remove loading="lazy" from it and add fetchpriority="high".');
+  // The same library twice, from two addresses or in two versions.
+  const loaded = new Map<string, Set<string>>();
+  for (const tag of all('script')) if (tag.has.src) {
+    const file = tag.has.src.split(/[?#]/)[0]!.split('/').pop()!.toLowerCase(), name = file.replace(/\.m?js$/, '').replace(/[.-](?:min|slim|umd|esm|production|development|bundle)(?=$|[.-])/g, '').replace(/[.@-]v?\d+(?:\.\d+)*$/, '');
+    if (name.length > 2 && !/^(?:index|main|app|bundle|script|chunk|vendor|client|runtime|loader|sdk|api|analytics|widget)$/.test(name)) (loaded.get(name) ?? loaded.set(name, new Set()).get(name)!).add(tag.has.src);
+  }
+  const twice = [...loaded].filter(([, sources]) => sources.size > 1).map(([name]) => name);
+  if (twice.length) say('speed', 'better', `The same library seems to be loaded more than once: ${twice.slice(0, 5).join(', ')}.`, 'Keep one version and load it once.');
+  // Style rules for classes and ids the page does not have. Only judged when no script could add them later.
+  if (!all('script').some((tag) => !/ld\+json/i.test(tag.has.type ?? ''))) {
+    const styles = all('style').map((tag) => { const close = small.indexOf('</style', tag.end); return close < 0 ? '' : html.slice(tag.end, close); }).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    const used = new Set(tags.flatMap((tag) => [...(tag.has.class ?? '').split(/\s+/).map((one) => `.${one}`), `#${tag.has.id ?? ''}`]));
+    let unused = 0, rules = 0;
+    for (const found of styles.matchAll(/([^{}]+)\{[^{}]*\}/g)) {
+      const names = found[1]!.split(',').map((one) => one.replace(/\[[^\]]*\]|::?[\w-]+\([^)]*\)|::?[\w-]+/g, '').match(/[.#][A-Za-z_][\w-]*/g) ?? []);
+      rules += 1;
+      if (names.every((list) => list.some((name) => !used.has(name)))) unused += 1;
+    }
+    if (unused >= 10 && unused > rules / 3) say('speed', 'better', `${unused} of ${rules} style rules match nothing on this page.`, 'Remove them, or keep shared styles in a file that is cached.');
+  }
   const size = input.bytes ?? Buffer.byteLength(html);
   if (size > 500_000) say('speed', 'better', `The page itself is ${Math.round(size / 1024).toLocaleString('en-US')} KB before pictures and scripts.`, 'Move data and inline pictures out of the HTML.');
   // Shared and safe.

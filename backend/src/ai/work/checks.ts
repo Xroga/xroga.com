@@ -8,6 +8,8 @@ export interface Check {
   /** filled, unique, type, between, one of, not one of, matches, not matches, length, growing, falling, equal, above, same, sum, together unique, rows, columns, mean, median, middle, spread, total, distinct, in table, no outliers */
   is: string; column?: string; columns?: readonly string[]; value?: unknown; least?: number | string; most?: number | string; list?: readonly unknown[]; pattern?: string; type?: string; other?: string; where?: { column: string; is: unknown };
   /** The share of rows that must hold, 1 for all. */ share?: number; note?: string; strict?: boolean; within?: number; table?: string;
+  /** For "schema": a JSON Schema every cell must fit. For "date format", `pattern` is a strftime format such as %d/%m/%Y. */
+  schema?: unknown;
 }
 export interface CheckResult { check: string; ok: boolean | null; tested: number; wrong: number; share?: number; found?: unknown; examples: Array<{ row: number; value: unknown }>; why?: string }
 const isEmpty = (value: unknown) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
@@ -32,6 +34,63 @@ export function quantile(sorted: readonly number[], share: number): number { con
 function pattern(source: string): RegExp {
   if (source.length > 300 || /\([^)]*[+*][^)]*\)\s*[+*{]/.test(source)) throw new Error('This pattern could take for ever. Write it without a repeat inside a repeat.');
   return new RegExp(source, 'u');
+}
+/** The first way a value breaks a JSON Schema, or '' when it fits. Words of a schema it does not know are refused, not skipped. */
+const KNOWN = new Set(['$schema', '$id', 'title', 'description', 'default', 'examples', 'type', 'properties', 'required', 'items', 'enum', 'const', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'uniqueItems', 'additionalProperties', 'anyOf', 'allOf', 'oneOf', 'not']);
+function misfit(value: unknown, schema: unknown, at = 'it', depth = 0): string {
+  if (schema === true) return '';
+  if (schema === false || depth > 30 || typeof schema !== 'object' || !schema) return `${at} is not allowed`;
+  const s = schema as Record<string, any>, unknown = Object.keys(s).find((word) => !KNOWN.has(word));
+  if (unknown) throw new Error(`This schema uses “${unknown}”, which is not checked here.`);
+  const kind = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value, inner = (part: unknown, of: unknown, name: string) => misfit(part, of, name, depth + 1);
+  const types: string[] = s.type === undefined ? [] : [s.type].flat();
+  if (types.length && !types.some((type) => (type === 'integer' ? Number.isInteger(value) : type === kind))) return `${at} is not ${types.join(' or ')}`;
+  if (s.const !== undefined && JSON.stringify(value) !== JSON.stringify(s.const)) return `${at} is not ${JSON.stringify(s.const)}`;
+  if (s.enum && !s.enum.some((one: unknown) => JSON.stringify(one) === JSON.stringify(value))) return `${at} is not one of the listed values`;
+  if (typeof value === 'number' && ((s.minimum !== undefined && value < s.minimum) || (s.maximum !== undefined && value > s.maximum) || (typeof s.exclusiveMinimum === 'number' && value <= s.exclusiveMinimum) || (typeof s.exclusiveMaximum === 'number' && value >= s.exclusiveMaximum))) return `${at} is out of its limits`;
+  if (typeof value === 'string' && (([...value].length < (s.minLength ?? 0)) || ([...value].length > (s.maxLength ?? Infinity)) || (s.pattern && !pattern(s.pattern).test(value.slice(0, 5000))))) return `${at} has the wrong length or form`;
+  if (Array.isArray(value)) {
+    if (value.length < (s.minItems ?? 0) || value.length > (s.maxItems ?? Infinity)) return `${at} has the wrong number of items`;
+    if (s.uniqueItems && new Set(value.map((one) => JSON.stringify(one))).size < value.length) return `${at} repeats an item`;
+    if (s.items !== undefined) for (let n = 0; n < value.length; n += 1) { const why = inner(value[n], s.items, `${at}[${n}]`); if (why) return why; }
+  }
+  if (kind === 'object') {
+    const object = value as Record<string, unknown>, left = (s.required ?? []).find((name: string) => !(name in object));
+    if (left) return `${at} has no ${left}`;
+    for (const [name, part] of Object.entries(object)) {
+      const own = s.properties && Object.prototype.hasOwnProperty.call(s.properties, name) ? s.properties[name] : s.additionalProperties;
+      if (own !== undefined) { const why = inner(part, own, `${at}.${name}`); if (why) return why; }
+    }
+  }
+  if (s.allOf) for (const one of s.allOf) { const why = inner(value, one, at); if (why) return why; }
+  if (s.anyOf && !s.anyOf.some((one: unknown) => !inner(value, one, at))) return `${at} fits none of the choices`;
+  if (s.oneOf && s.oneOf.filter((one: unknown) => !inner(value, one, at)).length !== 1) return `${at} does not fit exactly one choice`;
+  if (s.not !== undefined && !inner(value, s.not, at)) return `${at} is what it must not be`;
+  return '';
+}
+/** Whether a text is a real date and time written in a strftime format. */
+function written(text: string, format: string): boolean {
+  const parts: Record<string, [string, number?, number?]> = { Y: ['\\d{4}'], y: ['\\d{2}'], m: ['\\d{2}', 1, 12], d: ['\\d{2}', 1, 31], e: ['[ \\d]?\\d', 1, 31], H: ['\\d{2}', 0, 23], I: ['\\d{2}', 1, 12], M: ['\\d{2}', 0, 59], S: ['\\d{2}', 0, 60], f: ['\\d{1,9}'], j: ['\\d{3}', 1, 366], p: ['[AaPp][Mm]'], B: ['[A-Za-z]{3,9}'], b: ['[A-Za-z]{3}'], A: ['[A-Za-z]{6,9}'], a: ['[A-Za-z]{3}'], z: ['(?:Z|[+-]\\d{2}:?\\d{2})'], '%': ['%'] };
+  const order: string[] = [];
+  const source = format.replace(/%(.)|[.*+?^${}()|[\]\\]/g, (all, code: string | undefined) => {
+    if (code === undefined) return `\\${all}`;
+    const part = parts[code];
+    if (!part) throw new Error(`The format letter %${code} is not known.`);
+    if (code === '%') return '%';
+    order.push(code);
+    return `(${part[0]})`;
+  });
+  const found = new RegExp(`^${source}$`).exec(text);
+  if (!found) return false;
+  const read: Record<string, string> = {};
+  for (let n = 0; n < order.length; n += 1) {
+    const [, low, high] = parts[order[n]!]!, value = found[n + 1]!;
+    if (low !== undefined && (Number(value) < low || Number(value) > high!)) return false;
+    read[order[n]!] = value;
+  }
+  // 30 February is well written and is still no date.
+  if (read.m && read.d) { const year = read.Y ? Number(read.Y) : 2000, date = new Date(Date.UTC(year, Number(read.m) - 1, Number(read.d))); date.setUTCFullYear(year); return date.getUTCMonth() === Number(read.m) - 1; }
+  return true;
 }
 /** checkTable(rows, checks, { tables }): each check with how many rows were tested, how many broke it, and the first of them (row 1 is the first row of data). */
 export function checkTable(rows: readonly TableRow[], checks: readonly Check[], options: { tables?: Readonly<Record<string, readonly TableRow[]>>; examples?: number } = {}): { ok: boolean; passed: number; failed: number; notDone: number; results: CheckResult[] } {
@@ -65,6 +124,8 @@ export function checkTable(rows: readonly TableRow[], checks: readonly Check[], 
     };
     try {
       switch (check.is) {
+        case 'schema': return check.schema === undefined ? none('it has no schema') : each((value) => { let read = value; if (typeof value === 'string' && /^\s*[[{]/.test(value)) { try { read = JSON.parse(value); } catch { return false; } } return !misfit(read, check.schema); });
+        case 'date format': return check.pattern ? each((value) => written(String(value), check.pattern!)) : none('it has no format');
         case 'filled': return each((value) => !isEmpty(value), true);
         case 'unique': case 'together unique': { const fields = check.columns?.length ? check.columns : [column], sign = (row: TableRow) => fields.map((name) => key(row[name])).join('\u0001'), count = new Map<string, number>(); for (const { row } of picked) if (!fields.some((name) => isEmpty(row[name]))) count.set(sign(row), (count.get(sign(row)) ?? 0) + 1); return each((_, row) => (count.get(sign(row)) ?? 1) === 1, false, fields.length > 1 ? (row) => fields.map((name) => row[name]) : undefined); }
         case 'type': { const test = TYPES[check.type ?? '']; return test ? each(test) : kindNames.includes(check.type ?? '') ? each((value) => checkKind(value, check.type!).ok) : none(`“${check.type}” is not a type; use ${[...Object.keys(TYPES), ...kindNames].join(', ')}`); }
@@ -135,16 +196,22 @@ export function compareTables(before: readonly TableRow[], after: readonly Table
       while (i < x.length && j < y.length) { const at = Math.min(x[i]!, y[j]!); while (i < x.length && x[i] === at) i += 1; while (j < y.length && y[j] === at) j += 1; gap = Math.max(gap, Math.abs(i / x.length - j / y.length)); }
       const size = Math.sqrt(x.length * y.length / (x.length + y.length)), t = (size + 0.12 + 0.11 / size) * gap; let luck = 0; for (let k = 1; k <= 100; k += 1) luck += 2 * (-1) ** (k - 1) * Math.exp(-2 * k * k * t * t); luck = t < 0.2 ? 1 : Math.min(Math.max(luck, 0), 1);
       // With very many rows the smallest shift is “significant”, so it must also be large enough to matter.
-      const moved = luck < 0.01 && gap >= 0.1; return { ...base, test: 'Kolmogorov–Smirnov', gap: round(gap), byLuck: round(luck), middleBefore: round(quantile(x, 0.5)), middleNow: round(quantile(y, 0.5)), moved: moved || more.length > 0, why: [...more, ...(moved ? ['the numbers are spread differently'] : [])] };
+      const moved = luck < 0.01 && gap >= 0.1;
+      // KL divergence over ten equal parts of the old values.
+      const edges = Array.from({ length: 9 }, (_, n) => quantile(x, (n + 1) / 10)), parts = (values: number[]) => { const out = new Array<number>(10).fill(0.5); for (const value of values) out[edges.filter((edge) => value > edge).length]! += 1; return out.map((one) => one / (values.length + 5)); }, p = parts(y), q = parts(x), kl = p.reduce((sum, one, n) => sum + one * Math.log(one / q[n]!), 0);
+      return { ...base, test: 'Kolmogorov–Smirnov', klDivergence: round(kl), gap: round(gap), byLuck: round(luck), middleBefore: round(quantile(x, 0.5)), middleNow: round(quantile(y, 0.5)), moved: moved || more.length > 0, why: [...more, ...(moved ? ['the numbers are spread differently'] : [])] };
     }
     const count = (list: unknown[]) => { const out = new Map<string, number>(); for (const one of list) out.set(String(one), (out.get(String(one)) ?? 0) + 1); return out; }, x = count(a), y = count(b), kinds = new Set([...x.keys(), ...y.keys()]);
     if (kinds.size > Math.min(a.length, b.length) / 5 || kinds.size < 2) { const fresh = [...y.keys()].filter((one) => !x.has(one)); return { ...base, moved: more.length ? true : kinds.size < 2 ? false : null, why: [...more, ...(kinds.size < 2 ? [] : ['almost every value differs, so only gaps were compared'])], ...(kinds.size < 2 && fresh.length ? { newValues: fresh.slice(0, 5) } : {}) }; }
+    // KL divergence of the new shares from the old, with half a row added to every value so an unseen one does not make it endless.
+    let kl = 0;
+    for (const kind of kinds) { const p = ((y.get(kind) ?? 0) + 0.5) / (b.length + kinds.size / 2), q = ((x.get(kind) ?? 0) + 0.5) / (a.length + kinds.size / 2); kl += p * Math.log(p / q); }
     let chi = 0, other: [number, number] = [0, 0], cells = 0; const total = a.length + b.length, add = (p: number, q: number) => { for (const [seen, size] of [[p, a.length], [q, b.length]] as const) { const expected = (p + q) * size / total; chi += (seen - expected) ** 2 / expected; } cells += 1; };
     // Values that are too rare for the test are counted together.
     for (const kind of kinds) { const p = x.get(kind) ?? 0, q = y.get(kind) ?? 0; if ((p + q) * Math.min(a.length, b.length) / total < 5) other = [other[0] + p, other[1] + q]; else add(p, q); }
     if (other[0] + other[1]) add(...other);
     const luck = cells > 1 ? chiTail(chi, cells - 1) : 1, strength = Math.sqrt(chi / total), fresh = [...y.keys()].filter((one) => !x.has(one)), moved = luck < 0.01 && strength >= 0.1;
-    return { ...base, test: 'chi-square', gap: round(strength), byLuck: round(luck), moved: moved || more.length > 0, why: [...more, ...(moved ? ['the values come in other shares'] : [])], ...(fresh.length ? { newValues: fresh.slice(0, 5) } : {}) };
+    return { ...base, test: 'chi-square', cramersPhi: round(strength), klDivergence: round(kl), gap: round(strength), byLuck: round(luck), moved: moved || more.length > 0, why: [...more, ...(moved ? ['the values come in other shares'] : [])], ...(fresh.length ? { newValues: fresh.slice(0, 5) } : {}) };
   });
   return { rowsBefore: before.length, rowsNow: after.length, added: now.filter((name) => !was.includes(name)), removed: was.filter((name) => !now.includes(name)), columns: both, moved: both.filter((one) => one.moved).map((one) => one.column) };
 }

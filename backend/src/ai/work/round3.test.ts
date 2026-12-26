@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { answerFromData } from '../dataFiles.js';
 import { awayOn, freeTimes } from './booking.js';
 import { compareOffers, predictNext, supplierScores } from './buying.js';
-import { checkTable, suggestChecks } from './checks.js';
+import { checkTable, compareTables, suggestChecks } from './checks.js';
 import { makeAgenda, seatGuests, splitBill } from './events.js';
 import { accountStatement, amountInWords, commission, consolidate, paymentCode, ratios, taxSummary } from './figures.js';
 import { checkForm, formState, type Form } from './forms.js';
@@ -231,4 +231,22 @@ test('near-free delivery is pointed out and matching pairs are marked', async ()
   const marked = markQuiz(questions, { [questions[0]!.id]: { France: 'paris', Japan: 'Kyoto' } });
   assert.equal(marked.share, 0.5);
   assert.equal(markQuiz(questions, { [questions[0]!.id]: 'nonsense' }).share, 0);
+});
+
+test('cells are held to a JSON schema and a written date format, and drift is measured', () => {
+  const rows = [{ extra: '{"qty":2,"tags":["a"]}', day: '28/02/2026' }, { extra: '{"qty":0,"tags":["a","a"]}', day: '30/02/2026' }, { extra: { qty: 1 }, day: '2026-02-01' }];
+  const result = checkTable(rows, [{ is: 'schema', column: 'extra', schema: { type: 'object', required: ['qty'], properties: { qty: { type: 'integer', minimum: 1 }, tags: { type: 'array', uniqueItems: true } }, additionalProperties: false } }, { is: 'date format', column: 'day', pattern: '%d/%m/%Y' }, { is: 'schema', column: 'extra', schema: { format: 'x' } }]);
+  assert.deepEqual(result.results.map((one) => one.wrong), [1, 2, 0]);
+  assert.equal(result.results[2]!.ok, null);
+  const before = Array.from({ length: 200 }, (_, n) => ({ kind: n % 2 ? 'a' : 'b', size: n % 50 })), after = Array.from({ length: 200 }, (_, n) => ({ kind: n % 10 ? 'a' : 'b', size: (n % 50) + 30 }));
+  const [kind, size] = compareTables(before, after).columns as Array<{ klDivergence: number; cramersPhi?: number }>;
+  assert.ok(kind!.klDivergence > 0.1 && kind!.cramersPhi! > 0.3 && size!.klDivergence > 0.2);
+});
+
+test('the audit finds a library loaded twice and styles nothing uses', () => {
+  const style = Array.from({ length: 12 }, (_, n) => `.gone${n} a:hover{color:red}`).join('') + '.here{color:blue} h1{margin:0}';
+  const found = (html: string) => auditPage({ html, url: 'https://example.com/' }).findings.map((one) => one.what).join('\n');
+  assert.match(found(`<style>${style}</style><h1 class="here">x</h1>`), /12 of 14 style rules match nothing/);
+  assert.doesNotMatch(found(`<style>${style}</style><script src="/a.js"></script><h1>x</h1>`), /style rules/);
+  assert.match(found('<script src="https://a.example/jquery-3.6.0.min.js"></script><script src="/js/jquery.js"></script><script src="/one/index.js"></script><script src="/two/index.js"></script>'), /more than once: jquery\./);
 });
