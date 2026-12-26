@@ -64,7 +64,8 @@ export function registerFrontendScopeTests(admin:SupabaseClient):void{
   for(const path of ['/admin','/admin/community']){const response=await page(`${path}?userId=${member.id}&role=member`);assert.equal(response.status,200);assert.ok(!(await response.text()).includes('Community staff only'));}
   assert.equal((await client.auth.signOut()).error,null);assert.equal((await client.auth.signInWithPassword({email:member.email,password})).error,null);assert.equal((await client.auth.getUser()).data.user?.id,member.id);await role('member');
   await setup(member,pending);const publicProfile=await client.from('profiles').select('id,display_name').eq('id',owner.id).single();assert.equal(publicProfile.error,null);assert.deepEqual(publicProfile.data,{id:owner.id,display_name:owner.label});assert.equal((await client.from('profiles').select('onboarding').eq('id',owner.id)).error?.code,'42501');
-  const onboarding=await page(`/onboarding?userId=${owner.id}&role=owner`);assert.equal(onboarding.status,200);assert.ok((await onboarding.text()).includes('Set up Xroga'));
+  // Setup was removed: the old link lands in the Workspace, whatever the query claims.
+  const onboarding=await page(`/onboarding?userId=${owner.id}&role=owner`);await uiRedirect(onboarding,'/workspace');
   assert.equal((await admin.from('profiles').update({onboarding:complete}).eq('id',member.id)).error,null);
   const denied=await page(`/admin?userId=${owner.id}&role=owner`);await uiRedirect(denied,'/dashboard');
   const community=await page(`/admin/community?userId=${owner.id}&role=owner`);assert.equal(community.status,200);assert.ok((await community.text()).includes('Community staff only'));
@@ -91,13 +92,13 @@ export function registerFrontendScopeTests(admin:SupabaseClient):void{
   assert.equal((await client.from('profiles').select('contact_phone_prompt_skipped_at').eq('id',owner.id)).error?.code,'42501');
   const skipped=await client.rpc('skip_current_contact_phone_prompt');assert.equal(skipped.error,null);assert.equal(skipped.data,true);
   assert.equal((await client.rpc('needs_current_contact_phone_prompt')).data,false);
-  await uiRedirect(await page('/workspace'),'/onboarding');
+  assert.equal((await page('/workspace')).status,200);
   assert.ok((await client.rpc('save_current_contact_phone',{p_contact_phone:'555-0123'})).error);
   const saved=await client.rpc('save_current_contact_phone',{p_contact_phone:'+14125550124'});assert.equal(saved.error,null);assert.equal(saved.data,true);
   assert.equal((await client.rpc('has_current_contact_phone')).data,true);
   assert.equal((await client.rpc('needs_current_contact_phone_prompt')).data,false);
   assert.equal((await admin.from('profiles').select('contact_phone').eq('id',owner.id).single()).data?.contact_phone,'+14125550123');
-  await uiRedirect(await page('/workspace'),'/onboarding');
+  assert.equal((await page('/workspace')).status,200);
   const retained=await admin.from('profiles').select('display_name,onboarding,role').eq('id',owner.id).single();assert.equal(retained.error,null);assert.equal(retained.data?.display_name,owner.label);assert.deepEqual(retained.data?.onboarding,complete);assert.equal(retained.data?.role,'owner');
  });
 }
