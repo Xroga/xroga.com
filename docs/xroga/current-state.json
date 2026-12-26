@@ -186912,7 +186912,7 @@
     {
       "id": "workflow:ca8597762ef09a8667e8",
       "sourcePath": ".github/workflows/agent-v2-dependency-lock.yml",
-      "sha256": "1941e6f8d6779364be3a240b436c94e4ecd10decc14e009cd8e96e92619c275d",
+      "sha256": "08081e531de235e4d2264bc3e96dc691b1f7d14202abedc3e6381da3e2dc398a",
       "sourceEntrypoints": [
         "backend/scripts/cline-git-compat.mjs",
         "backend/scripts/security-dependency-patches.mjs",
