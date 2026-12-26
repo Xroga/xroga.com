@@ -371,3 +371,14 @@ or the special rules of the web game. No prompt was run with a live model.
 script errors; by script the player walked, jumped, shot all three opponents and saw the win and lose screens; a window run was
 looked at. It showed that opponents without line of sight never moved; they now find their way round walls. No person played it
 by hand, mouse look was not exercised, and the Unity script has never been run.
+
+## Seventh round (2026-12-26): every screen, not one look, less blocky games
+| Added | Where | Checked |
+| --- | --- | --- |
+| `polish()`: finished feel for business apps too | site/effects.js | invoice page in Chrome |
+| A starting design direction per build (layout, type, colour, motion, surface), no model call | ai/designDirection.ts | test; no live-model build |
+| Liquid shapes, ripple, spotlight, edge light, shine, working tabs, dock, connecting lines, confetti, scroll story | site/parts.js | Chrome: tabs, back, scroll story, phone width, no errors; dock, ripple, spotlight not exercised by hand |
+| Surfaces with grain and relief, scenery objects, equipment, sky reflections | game/look.js | one still scene in Chrome; not inside a played game |
+
+The effects are Xroga's own code; no Magic UI or other library code or package was used, and those repositories were not read.
+Games are still not AAA: people are jointed shapes and there are no scanned textures or authored models.

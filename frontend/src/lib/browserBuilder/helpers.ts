@@ -13,6 +13,7 @@
  *  xroga-game  bodies that fall and collide, controls, sound, saving, levels, characters and playing together (lib/game)
  *  xroga-engines  the same level as a Godot or Unity project (lib/game/engines.js)
  *  xroga-site  moving backgrounds and the other effects of an expensive website (lib/site)
+ *  xroga-parts  working tabs, liquid shapes, lit cards and a scroll that tells a story (lib/site)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-film  original 2D and 3D animated films from a description, and one object to turn around (lib/film)
  *  xroga-charts  animated charts and counting figures for ordinary pages (lib/film)
@@ -53,6 +54,7 @@ import { TOOLS, TOOLS_NAMES } from './toolsHelper';
 import { XROGA_GAME } from './helpersGame';
 import { XROGA_ENGINES } from './helpersEngines';
 import { XROGA_SITE } from './helpersSite';
+import { XROGA_PARTS } from './helpersParts';
 import { WORK_LIBRARIES } from './workLibraries';
 
 const DATA = `
@@ -1056,6 +1058,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-engines': XROGA_ENGINES,
   'xroga-site': XROGA_SITE,
   'xroga-charts': XROGA_CHARTS,
+  'xroga-parts': XROGA_PARTS,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-store': { body: STORE, names: ['createStore'], global: 'xrogaStore' },
   'xroga-safe': { body: SAFE, names: ['safeFetch', 'checkAddress', 'privateAddress', 'redact', 'stripSecrets', 'needsReconnect'], global: 'xrogaSafe' },
