@@ -147050,7 +147050,7 @@
       "id": "surface:a741178549139c6d7626",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/security/schema-catalog.mjs",
-      "sha256": "4baa8dff9aa2838adc25db114b189f01699ed53ba8d60dc18078235dfa089c48",
+      "sha256": "cab489ccd95f22fb879481ae3f7eea0ea0f58729db5b090639981b176522f963",
       "symbols": [
         "assertDisposableSource",
         "collectSchemaCatalog",
@@ -148375,7 +148375,7 @@
       "id": "surface:c54ca7bd5629fb92c4ae",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/verify-native-diagram-lifecycle.mjs",
-      "sha256": "fdbfdfbc1acb87a4fd76b4cc1b7b936ab1b97f903590b2dc594179bf967097e7",
+      "sha256": "5e1c86de10591f24edcc93c2e8422f721a7750da118a6b5f04aa9bfa1e4b0d93",
       "symbols": [
         "Observer",
         "assets",
