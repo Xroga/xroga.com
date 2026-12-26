@@ -6938,7 +6938,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "loadSessionHistory(opts.userId",
-          "sourceSha256": "b33cd40b55ee7721529155850a9d742d4cfcf5aa55e773b56bdac0d7a772bc05",
+          "sourceSha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -7065,7 +7065,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "const saved = await setProjectMemoryDurable({",
-          "sourceSha256": "b33cd40b55ee7721529155850a9d742d4cfcf5aa55e773b56bdac0d7a772bc05",
+          "sourceSha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -8640,7 +8640,7 @@
         "relatedSourceBindings": [
           {
             "path": "backend/src/ai/pipeline.ts",
-            "sha256": "b33cd40b55ee7721529155850a9d742d4cfcf5aa55e773b56bdac0d7a772bc05",
+            "sha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
             "plainReasoningSourceBinding": {
               "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
               "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -9050,6 +9050,12 @@
           "reviewer": "author-side session review; not an independent security review",
           "path": "backend/src/routes/swarm.ts",
           "note": "New sub-agent routes require sign-in and tenant context; every read and write is filtered by tenant and user; model calls are reserved against the caller."
+        },
+        "securityRereview20261226b": {
+          "date": "2026-12-26",
+          "reviewer": "author-side session review; not an independent security review",
+          "path": "backend/src/ai/pipeline.ts",
+          "note": "Only the wording of one routing instruction changed (who makes films). No caller, tenant, cost, secret or egress change."
         }
       },
       "actor": {
