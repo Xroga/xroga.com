@@ -11,6 +11,8 @@ import { lens } from './world.js';
 import { crashDamage } from './damage.js';
 import { wetGround } from './mirror.js';
 import { soundscape } from './sonic.js';
+import { contactShadow, landShape, shoreScenery } from './terrain.js';
+import { keepContext, tyreMarks, warmUp } from './trail.js';
 import { realCar, CAR_CREDIT } from './real.js';
 
 const roll = (seed) => { let s = (Math.abs(Math.floor(seed)) * 6151 + 29) % 2147483647 || 1; return () => (s = (s * 48271) % 2147483647) / 2147483647; };
@@ -28,14 +30,15 @@ function roadLoop(seed, length = 1800) {
 }
 
 /* A flat band following the route between two distances from its middle (left is positive). */
-function band(THREE, points, left, right, y, along) {
+function band(THREE, points, left, right, y, along, lift) {
   const position = [], uv = [], index = [], n = points.length;
   let gone = 0;
   for (let i = 0; i <= n; i += 1) {
     const [x, z] = points[i % n], [bx, bz] = points[(i + n - 1) % n], [fx, fz] = points[(i + 1) % n];
     const dx = fx - bx, dz = fz - bz, m = Math.hypot(dx, dz) || 1, lx = dz / m, lz = -dx / m;
     if (i) gone += Math.hypot(x - points[i - 1][0], z - points[i - 1][1]);
-    position.push(x + lx * left, y, z + lz * left, x + lx * right, y, z + lz * right);
+    const up = y + (lift ? lift[i % n] : 0);
+    position.push(x + lx * left, up, z + lz * left, x + lx * right, up, z + lz * right);
     uv.push(0, gone / along, 1, gone / along);
     if (i < n) { const a = i * 2; index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
@@ -91,31 +94,20 @@ function noisy(THREE, seed, base, flecks, size = 256) {
  * const car = world.car({ colour }); each frame car.drive(input, dt); world.follow(car, dt); world.move(dt); world.render().
  * points is the route as [x, z] pairs, width the carriageway; on(x, z) says how far from its middle a place is.
  */
-function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, width = 7.6, mood = 'evening', rain = false, physics = true, models, density = 1, quality = 'auto', sound = true, film = {} } = {}) {
+function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, width = 7.6, mood = 'evening', rain = false, physics = true, models, density = 1, quality = 'auto', sound = true, climb = 0, lake = false, bridge = false, cliffs = false, film = {} } = {}) {
   const random = roll(seed + 5), points = roadLoop(seed, length), n = points.length, owned = new THREE.Group(), things = [], missing = [], credits = [];
   scene.add(owned);
   const light = outdoorLight(THREE, { renderer, scene, mood });
   const keep = (...list) => { things.push(...list); return list[0]; };
   const add = (geometry, material, shadows = false) => { keep(geometry, material); const mesh = new THREE.Mesh(geometry, material); mesh.receiveShadow = true; mesh.castShadow = shadows; owned.add(mesh); return mesh; };
 
-  /* How far a place is from the middle of the road, found through a grid of the route's points. */
-  const cells = new Map(), cell = 24;
-  points.forEach((p, i) => { const key = `${Math.floor(p[0] / cell)}:${Math.floor(p[1] / cell)}`; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(i); });
-  const nearest = (x, z) => {
-    let best = Infinity, index = -1;
-    const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
-    for (let i = cx - 2; i <= cx + 2; i += 1) for (let j = cz - 2; j <= cz + 2; j += 1) for (const k of cells.get(`${i}:${j}`) || []) { const d = (points[k][0] - x) ** 2 + (points[k][1] - z) ** 2; if (d < best) { best = d; index = k; } }
-    return { index, distance: Math.sqrt(best) };
-  };
-  const edge = width / 2;
-  const height = (x, z) => {
-    const d = Math.min(60, nearest(x, z).distance);
-    const rise = Math.sin(x * 0.021 + seed) * Math.cos(z * 0.017) * 5 + Math.sin((x + z) * 0.052) * 2.2 + Math.sin(x * 0.11) * Math.sin(z * 0.13) * 0.8 + 7;
-    return eased(edge + 5, 42, d) * rise - 0.04;
-  };
+  // The lie of the land: where the road climbs, the hills, the water and what crosses it.
+  const lie = landShape(points, { seed, width, climb, lake, bridge, cliffs });
+  const nearest = lie.nearest, edge = width / 2, height = lie.ground, lift = lie.lift;
 
   // Ground and hills.
   const span = Math.max(...points.map(([x, z]) => Math.max(Math.abs(x), Math.abs(z)))) * 2 + 360, steps = Math.min(320, Math.round(span / 4));
+  const reach = Math.max(...points.map(([x, z]) => Math.max(Math.abs(x), Math.abs(z))));
   const land = new THREE.PlaneGeometry(span, span, steps, steps).rotateX(-Math.PI / 2), at = land.attributes.position, tints = new Float32Array(at.count * 3);
   for (let i = 0; i < at.count; i += 1) {
     const x = at.getX(i), z = at.getZ(i);
@@ -129,10 +121,10 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
   add(land, new THREE.MeshStandardMaterial({ map: earth, vertexColors: true, roughness: 1 }));
 
   const tar = asphalt(THREE, seed, rain); keep(tar.map, tar.rough);
-  add(band(THREE, points, edge, -edge, 0.03, 12), new THREE.MeshStandardMaterial({ map: tar.map, roughnessMap: tar.rough, roughness: 1, metalness: rain ? 0.25 : 0 }));
+  add(band(THREE, points, edge, -edge, 0.03, 12, lift), new THREE.MeshStandardMaterial({ map: tar.map, roughnessMap: tar.rough, roughness: 1, metalness: rain ? 0.25 : 0 }));
   const grit = keep(noisy(THREE, seed + 8, '#57503f', ['#3a352a', '#7a705a', '#2c2a20', '#958b72']));
   const verge = new THREE.MeshStandardMaterial({ map: grit, roughness: rain ? 0.55 : 1 });
-  add(band(THREE, points, edge + 1.3, edge - 0.05, 0.015, 3), verge); add(band(THREE, points, -edge + 0.05, -edge - 1.3, 0.015, 3), verge);
+  add(band(THREE, points, edge + 1.3, edge - 0.05, 0.015, 3, lift), verge); add(band(THREE, points, -edge + 0.05, -edge - 1.3, 0.015, 3, lift), verge);
 
   /* Where each point of the route faces, and which way is left of it. */
   const frames = points.map(([x, z], i) => { const [bx, bz] = points[(i + n - 1) % n], [fx, fz] = points[(i + 1) % n], m = Math.hypot(fx - bx, fz - bz) || 1, tx = (fx - bx) / m, tz = (fz - bz) / m; return { x, z, tx, tz, lx: tz, lz: -tx, turn: Math.atan2(tx, tz) }; });
@@ -148,14 +140,14 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
   const profile = [[0, 0.46], [0.06, 0.52], [0, 0.58], [0.06, 0.66], [0, 0.72]];
   for (const hand of [1, -1]) {
     const position = [], index = [];
-    for (let i = 0; i <= n; i += 1) { const f = frames[i % n]; for (const [out, y] of profile) position.push(f.x + f.lx * hand * (railAt - out), y, f.z + f.lz * hand * (railAt - out)); }
+    for (let i = 0; i <= n; i += 1) { const f = frames[i % n]; for (const [out, y] of profile) position.push(f.x + f.lx * hand * (railAt - out), y + lift[i % n], f.z + f.lz * hand * (railAt - out)); }
     for (let i = 0; i < n; i += 1) for (let k = 0; k < profile.length - 1; k += 1) { const a = i * profile.length + k, b = a + profile.length; index.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setIndex(index); g.computeVertexNormals();
     add(g, steel, true);
   }
   const posts = [], studs = [];
-  frames.forEach((f, i) => { for (const hand of [1, -1]) { posts.push([f.x + f.lx * hand * (railAt + 0.08), 0.36, f.z + f.lz * hand * (railAt + 0.08), f.turn]); if (i % 6 === 0) studs.push([f.x + f.lx * hand * (railAt - 0.09), 0.62, f.z + f.lz * hand * (railAt - 0.09), f.turn]); } });
+  frames.forEach((f, i) => { for (const hand of [1, -1]) { posts.push([f.x + f.lx * hand * (railAt + 0.08), 0.36 + lift[i], f.z + f.lz * hand * (railAt + 0.08), f.turn]); if (i % 6 === 0) studs.push([f.x + f.lx * hand * (railAt - 0.09), 0.62 + lift[i], f.z + f.lz * hand * (railAt - 0.09), f.turn]); } });
   many(new THREE.BoxGeometry(0.09, 0.74, 0.13), steel, posts, true);
   many(new THREE.BoxGeometry(0.02, 0.07, 0.09), new THREE.MeshStandardMaterial({ color: '#5a0d08', emissive: '#ff3a1e', emissiveIntensity: 1.1 }), studs);
 
@@ -168,12 +160,12 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     if (Math.abs(bend) < 0.34 || i - last < 4) continue;
     last = i;
     const f = frames[(i + 4) % n], hand = bend > 0 ? -1 : 1;
-    signs[hand > 0 ? 0 : 1].push([f.x + f.lx * hand * (railAt + 0.6), 1.35, f.z + f.lz * hand * (railAt + 0.6), f.turn + Math.PI]);
+    signs[hand > 0 ? 0 : 1].push([f.x + f.lx * hand * (railAt + 0.6), 1.35 + lift[(i + 4) % n], f.z + f.lz * hand * (railAt + 0.6), f.turn + Math.PI]);
   }
   signs.forEach((list, k) => { if (list.length) { const face = new THREE.PlaneGeometry(0.85, 0.85); if (k === 0) face.rotateY(Math.PI).scale(-1, 1, 1).rotateY(Math.PI); many(face, new THREE.MeshStandardMaterial({ map: arrow, emissiveMap: arrow, emissive: '#ffffff', emissiveIntensity: 0.35, side: THREE.DoubleSide }), list); } });
 
   // Trees: pale birches close in, a mixed wood behind, and the ground layer under and between them.
-  const clear = (list, keepOff) => list.filter(([x, z]) => nearest(x, z).distance > keepOff);
+  const clear = (list, keepOff) => list.filter(([x, z, y]) => nearest(x, z).distance > keepOff && (lie.water === null || y > lie.water + 0.5));
   const birches = growTrees(THREE, clear(besidePath(points, { from: railAt + 1.2, to: railAt + 7, count: Math.round(length * 0.16 * density), seed: seed + 11, height }), railAt + 0.9), { kinds: ['birch'], seed: seed + 12, size: [0.85, 1.2], shadow: true, patch: 45 });
   const woods = growTrees(THREE, clear(besidePath(points, { from: railAt + 3.5, to: 46, count: Math.round(length * 1.05 * density), seed: seed + 13, height }), railAt + 3), { kinds: ['oak', 'pine', 'pine', 'maple', 'plane'], seed: seed + 14, size: [0.85, 1.45], shadow: true, patch: 45 });
   // Thick at the road's edge, where it is seen close, and looser behind.
@@ -181,6 +173,8 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
   const wilds = growWilds(THREE, clear(under, edge + 1.1), { seed: seed + 16, mix: { grass: 0.6, fern: 0.22, bush: 0.14, rock: 0.04 }, size: [0.8, 1.6], reach: 65 });
   const boulders = growWilds(THREE, clear(besidePath(points, { from: railAt + 2, to: 16, count: Math.round(length * 0.12), seed: seed + 17, height }), railAt + 1.5), { seed: seed + 18, mix: { rock: 1 }, size: [1.2, 3.6], patch: 60, reach: 120 });
   for (const grown of [birches, woods, wilds, boulders]) owned.add(grown.group);
+  const shore = shoreScenery(THREE, points, lie, { seed, span });
+  owned.add(shore.group);
 
   // Two lines of ridges far off, paler the farther they are.
   const haze = new THREE.Color(light.mood.haze);
@@ -195,11 +189,12 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
   if (physics) for (let i = 0; i < n; i += 1) for (const hand of [1, -1]) {
     // Short boxes just outside the rail: together they keep a car on the road.
     const f = frames[i], x = f.x + f.lx * hand * (railAt + 0.55), z = f.z + f.lz * hand * (railAt + 0.55), wx = Math.abs(f.tx) * 1.6 + Math.abs(f.lx) * 0.3, wz = Math.abs(f.tz) * 1.6 + Math.abs(f.lz) * 0.3;
-    walls.push({ x0: x - wx, x1: x + wx, z0: z - wz, z1: z + wz, high: 1.2 });
+    walls.push({ x0: x - wx, x1: x + wx, z0: z - wz, z1: z + wz, high: 1.2, y: lift[i] });
   }
   let garage = null, gone = false, seconds = 0, rush = 0;
   // In rain the road mirrors the trees, the sky and the tail lights where water stands.
-  const mirror = rain ? wetGround(THREE, { renderer, scene, camera, geometry: band(THREE, points, edge, -edge, 0.042, 12), height: 0.035, hide: [wilds.group, boulders.group], share: 3, far: 220, seed }) : null;
+  // A flat mirror only suits a flat road.
+  const mirror = rain && lie.flat ? wetGround(THREE, { renderer, scene, camera, geometry: band(THREE, points, edge, -edge, 0.042, 12), height: 0.035, hide: [wilds.group, boulders.group], share: 3, far: 220, seed }) : null;
   if (mirror) owned.add(mirror.mesh);
   const sonic = sound && typeof window !== 'undefined' ? soundscape({ engine: typeof sound === 'string' ? sound : 'car' }) : null;
   /* 0 everything; 1 shadows every third picture and no smoothing; 2 a smaller picture; 3 less far away; 4 smaller still. */
@@ -226,7 +221,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
   const driven = [], wrecks = [], simulations = [], joining = [];
   const dress = (object) => {
     const real = garage.make(object.userData.colour);
-    for (const child of object.children) child.visible = false;
+    for (const child of object.children) if (!child.userData.keep) child.visible = false;
     object.add(real); object.userData.real = real;
   };
   if (models) joining.push(realCar(THREE, models).then((found) => { if (gone) return; garage = found; credits.push(CAR_CREDIT); driven.forEach(dress); }, (error) => { missing.push(String(error?.message || error)); }));
@@ -235,10 +230,10 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
   const car = (options = {}) => {
     const object = makeVehicle(THREE, options), start = frames[0], lane = width / 4;
     object.userData.colour = options.colour || '#7d8b86';
-    object.position.set(start.x - start.lx * lane, 0.05, start.z - start.lz * lane); object.rotation.y = start.turn;
-    owned.add(object); driven.push(object);
+    object.position.set(start.x - start.lx * lane, lift[0] + 0.05, start.z - start.lz * lane); object.rotation.order = 'YXZ'; object.rotation.y = start.turn;
+    object.add(contactShadow(THREE)); owned.add(object); driven.push(object);
     if (garage) dress(object);
-    const damage = options.damage === false ? null : crashDamage(THREE, { scene, object, ground: height, seed: seed + driven.length });
+    const damage = options.damage === false ? null : crashDamage(THREE, { scene, object, ground: lie.deck, seed: seed + driven.length });
     if (damage) wrecks.push(damage);
     const state = { object, speed: 0, heading: start.turn, drift: 0, rpm: 0, gear: 0, hit: 0, steer: 0, real: null, damage,
       repair() { damage?.repair(); },
@@ -259,21 +254,24 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
           let x = object.position.x + Math.sin(state.heading) * state.speed * dt, z = object.position.z + Math.cos(state.heading) * state.speed * dt;
           const close = nearest(x, z);
           if (close.distance > railAt - 1) { const [px, pz] = points[close.index], k = (railAt - 1) / close.distance, into = Math.abs(state.speed) * 0.35; blow = [((px - x) / close.distance) * into, ((pz - z) / close.distance) * into]; x = px + (x - px) * k; z = pz + (z - pz) * k; state.speed *= 0.96; state.hit = into * 3; } else state.hit = 0;
-          object.position.set(x, 0.03, z); object.rotation.y = state.heading;
+          const y = lie.deck(x, z);
+          object.position.set(x, y + 0.03, z); object.rotation.set(Math.atan2(y - lie.deck(x + Math.sin(state.heading) * 2, z + Math.cos(state.heading) * 2), 2), state.heading, 0);
         }
         if (state.hit) { if (damage ? damage.hit(state.hit / 3, blow || state.real?.blow) : state.hit > 9) sonic?.impact(state.hit / 3); }
         sonic?.update({ rpm: state.rpm || 900 + Math.abs(state.speed) * 190, throttle: input.throttle || 0, speed: state.speed, slide: state.drift, rain: rain ? 1 : 0, fire: !!damage?.state.burning });
+        marks.follow(object, { slide: state.drift, braking: brake || handbrake, speed: state.speed, wet: !!rain, ground: lie.flat ? undefined : lie.deck });
         const turned = state.speed * dt;
         object.userData.roll(turned, state.steer, 0); object.userData.real?.userData.roll(turned, state.steer);
         object.userData.tail.emissiveIntensity = brake || throttle < 0 ? 4 : 1.6;
         return state;
       },
     };
-    if (physics) joining.push(carSimulation({ x: object.position.x, z: object.position.z, heading: start.turn, walls, grip: rain ? 0.72 : 1, drive: options.drive || 'rear', torque: options.torque })
+    if (physics) joining.push(carSimulation({ x: object.position.x, z: object.position.z, heading: start.turn, walls, ...(lie.flat ? {} : { ground: lie.deck, centre: [0, 0], size: reach * 2 + 60 }), grip: rain ? 0.72 : 1, drive: options.drive || 'rear', torque: options.torque })
       .then((real) => { if (gone) real.dispose(); else { state.real = real; simulations.push(real); } }, (error) => { missing.push(String(error?.message || error)); }));
     return state;
   };
 
+  const marks = tyreMarks(THREE, { scene: owned }), release = keepContext(renderer, { restored: () => mirror?.off(level >= 3) });
   const goal = new THREE.Vector3(), eye = new THREE.Vector3();
   let placed = false;
   /** A chase camera behind the car, pulling back and blurring the edges with speed. */
@@ -282,21 +280,24 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     const p = state.object.position, fast = Math.min(1, Math.abs(state.speed) / 45), hx = Math.sin(state.heading), hz = Math.cos(state.heading);
     goal.set(p.x - hx * (back + fast * 1.2), p.y + up, p.z - hz * (back + fast * 1.2));
     if (!placed) { camera.position.copy(goal); placed = true; } else camera.position.lerp(goal, 1 - Math.exp(-dt * 9));
+    if (!lie.flat) camera.position.y = Math.max(camera.position.y, lie.deck(camera.position.x, camera.position.z) + 0.8);
     camera.lookAt(eye.set(p.x + hx * look, p.y + 0.9, p.z + hz * look));
     rush = fast;
   };
 
   return {
     group: owned, points, width, start: { x: points[0][0], z: points[0][1], heading: frames[0].turn }, light, missing,
-    on: nearest, height, car, follow,
+    on: nearest, height, car, follow, land: lie,
     sound: sonic,
     get quality() { return level; }, set quality(to) { lower(to); },
     get credits() { return credits.join(' · '); },
-    get ready() { return Promise.all(joining).then(() => missing); },
+    get ready() { return Promise.all(joining).then(() => warmUp(renderer, scene, camera)).then(() => missing); },
+    marks,
     move(dt = 0.016) {
       seconds += dt;
       for (const one of wrecks) one.update(dt);
       light.follow(camera.position);
+      shore.move(seconds); marks.update(dt);
       birches.move(seconds); woods.move(seconds); // A nearer eye to the ground layer hides more of it when the machine is slow.
       eye.copy(camera.position);
       wilds.move(seconds, { position: eye }); boulders.move(seconds, { position: eye });
@@ -307,9 +308,9 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     render() { pace(); if (level < 3) mirror?.render(); view.set({ rush: rush * 0.9 }); view.render(scene, camera, seconds); },
     dispose() {
       gone = true; renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio);
-      mirror?.dispose(); sonic?.dispose(); simulations.forEach((one) => one.dispose()); wrecks.forEach((one) => one.dispose());
+      mirror?.dispose(); sonic?.dispose(); marks.dispose(); release(); simulations.forEach((one) => one.dispose()); wrecks.forEach((one) => one.dispose());
       for (const grown of [birches, woods, wilds, boulders]) grown.dispose();
-      for (const thing of things) thing.dispose();
+      shore.dispose(); for (const thing of things) thing.dispose();
       view.dispose(); light.dispose(); scene.remove(owned);
     },
   };
