@@ -431,3 +431,13 @@ motion and music models from the lists (these need a graphics server); Poly Have
 `richWorld()` now puts Poly Haven textures (ground, rock, bark) and, with RGBELoader, an HDR sky on the world as they arrive.
 The files are CC0 and are fetched by fixed address from dl.polyhaven.org, not through their API; the game shows a credit line.
 Nothing is self-hosted: if Poly Haven is unreachable the drawn surfaces and sky stay.
+
+## Twelfth round (2026-12-26): no fixed stack, and game guides in the model
+- The build instructions no longer default every project to a page, a stylesheet and a script: language, engine and
+  layout follow the request, and a project the preview cannot run is written for real with a README saying how to run it.
+  Not tried with a live model.
+- `gamedev-skills/awesome-gamedev-agent-skills` (Apache 2.0; licence and notice in `licenses/`): 24 genre and discipline
+  guides, shortened, in `backend/src/ai/gameGuides.ts`. A request for a game gets a roadmap, its genre guide and up to
+  three part guides at planning and first writing. Words choose them; a request that never says it is a game gets none.
+- The further repository lists were cloned for reading (see `repo-study` outside the repository). Cloned is not integrated.
+  DeepSeek Harness's tool-running and sub-agent design would be a second execution system (INV-01/02) and needs an RFC.
