@@ -161,7 +161,7 @@ function WrittenCode(written: { code: string; language?: string; file?: string; 
           </button>
         </span>
       </div>
-      {open ? null : folded ? <button type="button" className="xv-code-folded" onClick={() => setShown(true)}>Show code · {lineCount} lines</button> : formatted ? <div className="xv-writing-body" dir="auto"><MarkdownBlocks text={code} /></div> : <pre tabIndex={0} role="group" aria-label="Code block">
+      {open ? null : formatted ? <div className="xv-writing-body" dir="auto"><MarkdownBlocks text={code} /></div> : folded ? <button type="button" className="xv-code-folded" onClick={() => setShown(true)}>Show code · {lineCount} lines</button> : <pre tabIndex={0} role="group" aria-label="Code block">
         <code className={language && /^[\w+#.-]+$/.test(language) ? "language-" + language : undefined}>{colored ? colored.map((line, i) => (
           <span key={i}>{line.map((token, j) => <span key={j} className="iui-code-token" style={{
             "--iui-code-light": token.light, "--iui-code-dark": token.dark,

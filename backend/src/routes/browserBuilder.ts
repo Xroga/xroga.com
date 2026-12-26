@@ -61,6 +61,18 @@ import { isDatabaseLine, readDatabase } from '../ai/databaseLook.js';
 import { isChecksLine, readRepositoryChecks } from '../services/integrations/githubChecks.js';
 import { packageReport } from '../ai/packageAdvisories.js';
 
+/** A reply as files. Files it takes from a repository are copied in first, so edits in the same reply apply to them. */
+async function readWithTaken(step: BuilderStep, text: string, finishReason: string | null | undefined, current: Record<string, string> | undefined) {
+  const taken = step.step === 'write' || step.step === 'repair' ? await takeFromRepositories(text) : { files: {}, problems: [] as string[] };
+  const took = Object.keys(taken.files).length || taken.problems.length;
+  const read = readFinished(step.step, took ? text.replace(TAKE_BLOCK, '') : text, finishReason, took ? { ...current, ...taken.files } : current,
+    'outline' in step ? step.outline : undefined, 'repository' in step && step.repository === true);
+  if (!took) return read;
+  const got = read && 'files' in read ? read : { files: {}, ...(read && 'question' in read ? { report: read.question } : {}) };
+  const unapplied = [...('unapplied' in got ? got.unapplied ?? [] : []), ...taken.problems].slice(0, 20).map((item) => item.slice(0, 900));
+  return { ...got, files: { ...taken.files, ...got.files }, ...(unapplied.length ? { unapplied } : {}) };
+}
+
 const router = Router();
 
 /**
@@ -324,17 +336,7 @@ router.post('/step', (req, res, next) => {
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.
     console.log('[builder-step]', JSON.stringify({ step: body.data.step, skills: 'skills' in body.data ? body.data.skills : undefined, thinking: effort ?? limits.reasoningMode, ms: Date.now() - startedAt, firstMs: firstAt ? firstAt - startedAt : null, characters: result.text.length, finish: String(result.finishReason), usage: (result as { usage?: unknown }).usage ?? null }));
     usage = { inputTokens: result.inputTokens, outputTokens: result.outputTokens, reasoningTokens: result.reasoningTokens };
-    // Files the reply takes from a repository are copied in first, so edits in the same reply apply to them.
-    const taking = body.data.step === 'write' || body.data.step === 'repair';
-    const taken = taking ? await takeFromRepositories(result.text) : { files: {}, problems: [] };
-    const took = Object.keys(taken.files).length || taken.problems.length;
-    const said = took ? result.text.replace(TAKE_BLOCK, '') : result.text;
-    let read = readFinished(body.data.step, said, result.finishReason, 'files' in shown ? (took ? { ...shown.files, ...taken.files } : shown.files) : took ? taken.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
-    if (took) {
-      const got = read && 'files' in read ? read : { files: {}, ...(read && 'question' in read ? { report: read.question } : {}) };
-      const unapplied = [...('unapplied' in got ? got.unapplied ?? [] : []), ...taken.problems].slice(0, 20).map((item) => item.slice(0, 900));
-      read = { ...got, files: { ...taken.files, ...got.files }, ...(unapplied.length ? { unapplied } : {}) };
-    }
+    const read = await readWithTaken(body.data, result.text, result.finishReason, 'files' in shown ? shown.files : undefined);
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
@@ -353,7 +355,7 @@ router.post('/step', (req, res, next) => {
     outcome = quiet.stalled ? 'stalled' : 'failed';
     // A reply stopped by the time or quiet limit keeps the files it finished; only the rest is asked for again.
     if (received && (quiet.stalled || (error as { name?: unknown }).name === 'TimeoutError')) {
-      const kept = readFinished(body.data.step, received, 'length', 'files' in hidden.step ? hidden.step.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
+      const kept = await readWithTaken(body.data, received, 'length', 'files' in hidden.step ? hidden.step.files : undefined);
       if (kept) {
         console.warn('[builder-step-kept]', { step: body.data.step, characters: received.length, ms: Date.now() - startedAt });
         return answer(200, 'files' in kept ? { ...hidden.restoreReply(kept), files: hidden.restore(kept.files) } : kept);
@@ -586,7 +588,7 @@ async function readConnectedDatabase(context: ReturnType<typeof requireTenantCon
 
 const newRepository = z.object({
   name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{2,60}$/),
-  files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(400_000) })).min(1).max(400),
+  files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(2_000_000) })).min(1).max(2_000),
 }).strict();
 
 /** Prepares a new private repository for a build. Nothing is written until the account approves the exact action. */
