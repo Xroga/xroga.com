@@ -42292,7 +42292,7 @@
       "id": "surface:ebe50bb7a8e41b472951",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "sha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16",
+      "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
       "symbols": [
         "ActionMembers",
         "BrowserEffort",
@@ -42456,6 +42456,7 @@
         "parts",
         "passedAt",
         "patch",
+        "permission",
         "pinned",
         "pinnedWrites",
         "pitfalls",
@@ -42670,6 +42671,7 @@
       "authBoundary": [
         "backend/src/routes/localBrowser.ts#getUserPluginPermissionMode",
         "backend/src/routes/localBrowser.ts#getUserToolPermission",
+        "backend/src/routes/localBrowser.ts#permission",
         "backend/src/routes/localBrowser.ts#toolPermission"
       ],
       "tenantBoundary": [],
@@ -42682,6 +42684,7 @@
         "backend/src/routes/localBrowser.ts#digest",
         "backend/src/routes/localBrowser.ts#getUserPluginPermissionMode",
         "backend/src/routes/localBrowser.ts#getUserToolPermission",
+        "backend/src/routes/localBrowser.ts#permission",
         "backend/src/routes/localBrowser.ts#preparedActionDigest",
         "backend/src/routes/localBrowser.ts#toolPermission"
       ],
@@ -128516,6 +128519,7 @@
       ],
       "callers": [
         "frontend/src/components/workspace/BrowserBuilder.tsx:17",
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts:3",
         "frontend/src/lib/browserBuilder/pageFaults.test.ts:3",
         "frontend/src/lib/browserBuilder/parts.test.ts:3",
         "frontend/src/lib/browserBuilder/patience.test.ts:3",
@@ -128534,6 +128538,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts",
         "frontend/src/lib/browserBuilder/pageFaults.test.ts",
         "frontend/src/lib/browserBuilder/parts.test.ts",
         "frontend/src/lib/browserBuilder/patience.test.ts",
@@ -140071,6 +140076,7 @@
         "frontend/src/components/workspace/BrowserBuilder.tsx:16",
         "frontend/src/lib/browserBuilder/browserCheck.ts:11",
         "frontend/src/lib/browserBuilder/browserCheck.ts:8",
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts:4",
         "frontend/src/lib/browserBuilder/programs.ts:7",
         "frontend/src/lib/builtPreviewIsolation.test.ts:5",
         "frontend/src/lib/engineFrame.test.ts:3",
@@ -140089,6 +140095,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/moduleProject.test.ts",
         "frontend/src/lib/builtPreviewIsolation.test.ts",
         "frontend/src/lib/engineFrame.test.ts",
         "frontend/src/lib/isolatedPreview.hidden.test.ts",
@@ -159096,7 +159103,8 @@
         "frontend/src/components/workspace/BuildDelivery.tsx:14",
         "frontend/src/lib/browserBuilder/runner.ts:6",
         "frontend/src/lib/computer/store.ts:5",
-        "frontend/src/lib/work/leases.test.ts:3"
+        "frontend/src/lib/work/leases.test.ts:3",
+        "frontend/src/lib/work/leasesReload.test.ts:9"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -159107,7 +159115,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "frontend/src/lib/work/leases.test.ts"
+        "frontend/src/lib/work/leases.test.ts",
+        "frontend/src/lib/work/leasesReload.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -166533,7 +166542,7 @@
       "id": "surface:a741178549139c6d7626",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/security/schema-catalog.mjs",
-      "sha256": "4baa8dff9aa2838adc25db114b189f01699ed53ba8d60dc18078235dfa089c48",
+      "sha256": "325a83450974f751fe6aaab767add034e646a0c772f3595ddf54aaf4278f9c79",
       "symbols": [
         "assertDisposableSource",
         "collectSchemaCatalog",
@@ -167858,7 +167867,7 @@
       "id": "surface:c54ca7bd5629fb92c4ae",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/verify-native-diagram-lifecycle.mjs",
-      "sha256": "fdbfdfbc1acb87a4fd76b4cc1b7b936ab1b97f903590b2dc594179bf967097e7",
+      "sha256": "5e1c86de10591f24edcc93c2e8422f721a7750da118a6b5f04aa9bfa1e4b0d93",
       "symbols": [
         "Observer",
         "assets",
@@ -175756,9 +175765,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:baf25caba9dc3c16f627",
+      "id": "registration:08fca530a4d1cead58ac",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1080,
+      "line": 1082,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-read-async",
@@ -175770,9 +175779,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:ef94c113ae541ca49582",
+      "id": "registration:faa6299a7e4bbaaf4550",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1111,
+      "line": 1114,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/content",
@@ -175784,9 +175793,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:2c883367f027f9ac5a8c",
+      "id": "registration:8f592641809a1a1df236",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1115,
+      "line": 1118,
       "receiver": "router",
       "method": "put",
       "path": "/runs/:runId/content/:contentId/:index",
@@ -175798,9 +175807,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:c5a50c0a49ead99f6977",
+      "id": "registration:a3329fea61a63ae41931",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1121,
+      "line": 1124,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/content/:contentId/seal",
@@ -175812,9 +175821,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:a05d05d32f2180b9b184",
+      "id": "registration:2b4801d8e2ee25c415a3",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1127,
+      "line": 1130,
       "receiver": "router",
       "method": "get",
       "path": "/runs/:runId/operations/:operationId",
@@ -175826,9 +175835,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:a2f745694d074ea1ec79",
+      "id": "registration:e16194f92037624f4ff9",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1141,
+      "line": 1144,
       "receiver": "router",
       "method": "get",
       "path": "/runs/:runId/events",
@@ -175840,9 +175849,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:641e4cfa7ce3b8e2ab0b",
+      "id": "registration:94c39aa26b10d9723bb4",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1148,
+      "line": 1151,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-read",
@@ -175854,9 +175863,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:ad7a92ffdc385c5a37a9",
+      "id": "registration:8a2a78a23f4ee1d4bfb2",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1203,
+      "line": 1206,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/plugin-review",
@@ -175868,9 +175877,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:686edbb9cb0c15bd166c",
+      "id": "registration:e9b5327b8660c2e96a90",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1224,
+      "line": 1227,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/turn",
@@ -175882,9 +175891,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:8cf1023ea3146984253d",
+      "id": "registration:71411e7c28dbaae0cc28",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1400,
+      "line": 1403,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/extend",
@@ -175896,9 +175905,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:e13b6c1a1cf3faaef719",
+      "id": "registration:26e2443574476ad3b01e",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1405,
+      "line": 1408,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/resume",
@@ -175910,9 +175919,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:a349386eb157c59b5a55",
+      "id": "registration:85e84155ea4748376779",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1412,
+      "line": 1415,
       "receiver": "router",
       "method": "post",
       "path": "/runs/:runId/finish",
@@ -181723,10 +181732,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:ec1e4e8c9e935267e805",
-      "registrationId": "registration:baf25caba9dc3c16f627",
+      "id": "route:5f276d7853644f43087a",
+      "registrationId": "registration:08fca530a4d1cead58ac",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1080,
+      "line": 1082,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-read-async",
       "mountChain": [
@@ -181740,10 +181749,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:61eb5f353fca7cf6d499",
-      "registrationId": "registration:ef94c113ae541ca49582",
+      "id": "route:05452f8ceb286047e023",
+      "registrationId": "registration:faa6299a7e4bbaaf4550",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1111,
+      "line": 1114,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/content",
       "mountChain": [
@@ -181757,10 +181766,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:d182aacde4f6dcd8cfd0",
-      "registrationId": "registration:2c883367f027f9ac5a8c",
+      "id": "route:d47f46301ffcec85a6dc",
+      "registrationId": "registration:8f592641809a1a1df236",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1115,
+      "line": 1118,
       "method": "PUT",
       "path": "/api/browser/local/runs/:runId/content/:contentId/:index",
       "mountChain": [
@@ -181774,10 +181783,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:8e941a65d9faa3e4af31",
-      "registrationId": "registration:c5a50c0a49ead99f6977",
+      "id": "route:43db88fc8f6531f4d27b",
+      "registrationId": "registration:a3329fea61a63ae41931",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1121,
+      "line": 1124,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/content/:contentId/seal",
       "mountChain": [
@@ -181791,10 +181800,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:ece673a1eb76159007c5",
-      "registrationId": "registration:a05d05d32f2180b9b184",
+      "id": "route:333df2f3cbc038d08fd5",
+      "registrationId": "registration:2b4801d8e2ee25c415a3",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1127,
+      "line": 1130,
       "method": "GET",
       "path": "/api/browser/local/runs/:runId/operations/:operationId",
       "mountChain": [
@@ -181808,10 +181817,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:31bed2a343f047af2f30",
-      "registrationId": "registration:a2f745694d074ea1ec79",
+      "id": "route:7d0c3fd1e25cfd2c049d",
+      "registrationId": "registration:e16194f92037624f4ff9",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1141,
+      "line": 1144,
       "method": "GET",
       "path": "/api/browser/local/runs/:runId/events",
       "mountChain": [
@@ -181825,10 +181834,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:133177ced3744442deb7",
-      "registrationId": "registration:641e4cfa7ce3b8e2ab0b",
+      "id": "route:7149f983c315b511bf8f",
+      "registrationId": "registration:94c39aa26b10d9723bb4",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1148,
+      "line": 1151,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-read",
       "mountChain": [
@@ -181842,10 +181851,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:05bc329ad59cc58e10d6",
-      "registrationId": "registration:ad7a92ffdc385c5a37a9",
+      "id": "route:fc91b97e74a88cfff4ec",
+      "registrationId": "registration:8a2a78a23f4ee1d4bfb2",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1203,
+      "line": 1206,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/plugin-review",
       "mountChain": [
@@ -181859,10 +181868,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:7207ccf1c81fe0f68cbb",
-      "registrationId": "registration:686edbb9cb0c15bd166c",
+      "id": "route:df8ba69874e7ccb9cbe8",
+      "registrationId": "registration:e9b5327b8660c2e96a90",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1224,
+      "line": 1227,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/turn",
       "mountChain": [
@@ -181876,10 +181885,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:32580e97fa8c944a5b10",
-      "registrationId": "registration:8cf1023ea3146984253d",
+      "id": "route:be225b5663bf3fbb415a",
+      "registrationId": "registration:71411e7c28dbaae0cc28",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1400,
+      "line": 1403,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/extend",
       "mountChain": [
@@ -181893,10 +181902,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:05f3ad19ce2d22dd8c08",
-      "registrationId": "registration:e13b6c1a1cf3faaef719",
+      "id": "route:4fb0c4f62a57923a455e",
+      "registrationId": "registration:26e2443574476ad3b01e",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1405,
+      "line": 1408,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/resume",
       "mountChain": [
@@ -181910,10 +181919,10 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:babef3f9526724e5f067",
-      "registrationId": "registration:a349386eb157c59b5a55",
+      "id": "route:b03d9609b8f044d4598b",
+      "registrationId": "registration:85e84155ea4748376779",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1412,
+      "line": 1415,
       "method": "POST",
       "path": "/api/browser/local/runs/:runId/finish",
       "mountChain": [
@@ -185275,9 +185284,9 @@
       "state": "IMPLEMENTED_BUT_UNVERIFIED"
     },
     {
-      "id": "schedule:ffced9f8cc9d474d677c",
+      "id": "schedule:81fdff01fc810f55f301",
       "sourcePath": "backend/src/routes/localBrowser.ts",
-      "line": 1311,
+      "line": 1314,
       "kind": "setInterval",
       "symbol": "createLocalBrowserRouter",
       "reachable": true,
@@ -186924,7 +186933,7 @@
     {
       "id": "workflow:ca8597762ef09a8667e8",
       "sourcePath": ".github/workflows/agent-v2-dependency-lock.yml",
-      "sha256": "1941e6f8d6779364be3a240b436c94e4ecd10decc14e009cd8e96e92619c275d",
+      "sha256": "08081e531de235e4d2264bc3e96dc691b1f7d14202abedc3e6381da3e2dc398a",
       "sourceEntrypoints": [
         "backend/scripts/cline-git-compat.mjs",
         "backend/scripts/security-dependency-patches.mjs",
@@ -192349,212 +192358,212 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:b92d4ec6794e9998d034",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 100,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:6834c4ccfb3ed0ce309c",
+      "id": "frontend-call:6d819938cbf7fc9ce937",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
       "line": 102,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:55a5716375daf10cc394",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 107,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:db136be32db6ab94b15f",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 107,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:7dd40b51e69b03ca768e",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 119,
       "callee": "api.listen",
       "reachable": false
     },
     {
-      "id": "frontend-call:7ab63630e455c3634d82",
+      "id": "frontend-call:c0b27a320dc9efcde52a",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 121,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:2d815bd041b32045e99b",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 129,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:da9a139384876cb202fa",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 129,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:76668b842efea282d6da",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 138,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:107f866d9417ce49b6fb",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 140,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:5328e7d28d1e463e69ac",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 160,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:9e316975e9283ec18331",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 160,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:7b709d63b70d197ae48b",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 173,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:2bcb89266e33811ba282",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 175,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:b8c603b3b5c90f841990",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 205,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:e89012a220a3350f6bb7",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 205,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:690ce669fd05adf9be8f",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 41,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:09d7c7f230cfa3f528e9",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 43,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:f619e027335a4a6ca535",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 55,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:cac2b03f8716d2aa857f",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 55,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:ec10e9df97c74db845f9",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 68,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:508aa3f41fc2778a16a8",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 70,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:bc196cb4652069fa61f0",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 85,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:5fac3d0dd5f1a900fb56",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 85,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:a10700ac29128b7e7c98",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 87,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:f76cc30a5bd5208e5955",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 87,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:8f5eb5dae6a827802204",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 94,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:cec126455d25eaede2c4",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 98,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:201a20a97af0df564a29",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
       "line": 104,
       "callee": "api.address",
       "reachable": false
     },
     {
-      "id": "frontend-call:95f62d1d1ded57eb7379",
+      "id": "frontend-call:456461e5823f82b9e350",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 109,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:695466d03cb5f85c4b71",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 109,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:58f6b6b610f97682bb94",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 121,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:32e03f1c2be4ae47c558",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 123,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:a45c113250d97e549101",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 131,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:218ec227ab4d3ff8fe5d",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 131,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:a09add47c72c94a6171f",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 140,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:93403e6b7acd3691427a",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 142,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:3de55f64c58695b6b1c5",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 162,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:f19332e275e26f817583",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 162,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:615ee504732d0a747e0f",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 175,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:a69d30cf132979391f18",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 177,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:e995e250d12ad204939e",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 207,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:886176f3274c50f91361",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 207,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:bd737eafca6778784f32",
       "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 106,
+      "line": 42,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:043db3efaed1e68d176f",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 44,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:31d0441ca47c86813129",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 56,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:bd3208a72b625bda0668",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 56,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:ff0397071a6e85015005",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 69,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:659392ed6afb4eeccb3f",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 71,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:e04ec5274ce6b8cb9c15",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 86,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:2f1569ee72c9dc5c2283",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 86,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:7b0687d4d6605ad4ced7",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 88,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:73888736eb2fa62129f7",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 88,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:06dcbe27677edaba9305",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 95,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:fc84ce7b2153d722c948",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 99,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:d574ecc158eb09a899d3",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 105,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:0812fa8025babbd8f673",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 107,
       "callee": "api.closeAllConnections",
       "reachable": false
     },
@@ -202288,7 +202297,7 @@
     {
       "id": "test-suite:db7a7f68049dfe1b7283",
       "sourcePath": "backend/src/routes/localBrowserAsyncReads.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -206547,6 +206556,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:a3883e7a17e808f6c29f",
+      "sourcePath": "frontend/src/lib/browserBuilder/moduleProject.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:03218979693cbbbb1206",
       "sourcePath": "frontend/src/lib/browserBuilder/onlyBuilder.test.ts",
       "declaredTests": 1,
@@ -209078,7 +209094,14 @@
     {
       "id": "test-suite:458cd02ac74685710491",
       "sourcePath": "frontend/src/lib/work/leases.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:cee808c1b51c48e6c09a",
+      "sourcePath": "frontend/src/lib/work/leasesReload.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

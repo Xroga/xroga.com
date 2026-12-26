@@ -35,7 +35,21 @@ export function validateCurrentMigrationAdditions(additions,files,readMigration)
     team_link_redemptions:[teams,teams],team_audit:[teams,teams],
     notification_push_subscriptions:['20261110212913_smart_notification_push_subscriptions.sql','20261110212913_smart_notification_push_subscriptions.sql'],
     local_browser_device_sessions:['20261108181114_local_browser_device_sessions.sql','20261108181114_local_browser_device_sessions.sql'],
-    custom_mcp_tool_pins:['20261113130000_custom_mcp_tool_pins.sql','20261113130000_custom_mcp_tool_pins.sql']};
+    custom_mcp_tool_pins:['20261113130000_custom_mcp_tool_pins.sql','20261113130000_custom_mcp_tool_pins.sql'],
+    custom_api_connections:['20261223120000_custom_api_connections.sql','20261223120000_custom_api_connections.sql'],
+    user_memory_items:['20261212000000_user_memory.sql','20261212000000_user_memory.sql'],
+    user_memory_settings:['20261212000000_user_memory.sql','20261212000000_user_memory.sql'],
+    xroga_computer_devices:['20261214120000_computer_devices.sql','20261214120000_computer_devices.sql'],
+    xroga_computer_jobs:['20261214120000_computer_devices.sql','20261214120000_computer_devices.sql'],
+    xroga_work_leases:['20261213000000_work_leases.sql','20261213000000_work_leases.sql'],
+    run_content:['20261219120000_run_content.sql','20261219120000_run_content.sql'],
+    run_content_chunks:['20261219120000_run_content.sql','20261219120000_run_content.sql'],
+    run_operation_events:['20261218180000_run_operations.sql','20261218180000_run_operations.sql'],
+    run_operations:['20261218180000_run_operations.sql','20261218180000_run_operations.sql'],
+    sub_agent_runs:['20261219000000_sub_agent_runs.sql','20261219000000_sub_agent_runs.sql'],
+    xroga_build_runs:['20261219170000_build_runs.sql','20261219170000_build_runs.sql'],
+    xroga_chat_turns:['20261222120000_chat_turns.sql','20261222120000_chat_turns.sql'],
+    xroga_computer_operations:['20261224150000_computer_operations.sql','20261224150000_computer_operations.sql']};
   assert.deepEqual(additions.tables.map(t=>`${t.schema}.${t.table_name}`),Object.keys(reviewed).map(name=>'public.'+name));
   for(const entry of additions.tables){
     assert.deepEqual([entry.migration,entry.authorizationMigration],reviewed[entry.table_name],'Only the explicitly reviewed creation and ownership migrations apply');

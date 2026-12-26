@@ -16,134 +16,182 @@
     },
     {
       "previousCallerId": "c37a93be0605e64b3156",
-      "currentCallerId": "df7eec626e3acd881448",
+      "currentCallerId": "c2c153f8310ffcb3228d",
       "beforeResearchHandoffCallerId": "99ba24aefa7f2c2f6de9",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "5063984e8c997b66e324",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "df7eec626e3acd881448",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "94fb30ec710f32d062c2",
-      "currentCallerId": "287e2fe0dabebc523a36",
+      "currentCallerId": "7b4ac3088b7bd3b60f65",
       "beforeResearchHandoffCallerId": "3c64dc5d4a7058fb12f8",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "4f84558e55d72a558c00",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "287e2fe0dabebc523a36",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "36d0fbfc5ddf864ad6ea",
-      "currentCallerId": "3a763a5523dac73c10d4",
+      "currentCallerId": "a833423e554c7ba38d32",
       "beforeResearchHandoffCallerId": "fc3b3f4bab00e81fbc31",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "0d7ac55b299aff66161b",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "3a763a5523dac73c10d4",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "bda77ff34ad9e973cbde",
-      "currentCallerId": "46aca4c01b2d3d90acad",
+      "currentCallerId": "5d644b6ba7a33e39efdb",
       "beforeResearchHandoffCallerId": "94f936dfc30fe898eebe",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "2b682298901e2f9f943b",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "46aca4c01b2d3d90acad",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "a1e1f647efb6e7002993",
-      "currentCallerId": "85b1d7461e8691468225",
+      "currentCallerId": "9ac70d70f4ae2f83bb5a",
       "beforeResearchHandoffCallerId": "1f375890c653535bb84b",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "7b807643d71d470e0f51",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "85b1d7461e8691468225",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "7c2970e3ea0940d5d136",
-      "currentCallerId": "545cee9f47055ec5d761",
+      "currentCallerId": "19aa68d04fd93a0fc45a",
       "beforeResearchHandoffCallerId": "9614e2de1a77eacffe05",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "0248d18cc31a925c621c",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "545cee9f47055ec5d761",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "986c86eebabfae033939",
-      "currentCallerId": "7231d508555849d87d32",
+      "currentCallerId": "c98c662b8a75800fdca6",
       "beforeResearchHandoffCallerId": "b3a2b5af5ead58408dba",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "66c23eb1e38ac8cb4bfc",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "7231d508555849d87d32",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "884cad1975974abc0599",
-      "currentCallerId": "8609662e7417659e88ca",
+      "currentCallerId": "f2e4c7cd526e4871b607",
       "beforeResearchHandoffCallerId": "1f7c11b7359e0958073e",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "10f00d8450df264b93d4",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "8609662e7417659e88ca",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "1a3d2ad705ca358ebbe3",
-      "currentCallerId": "319518470d46e4577f12",
+      "currentCallerId": "aade95fa42d26b50dbdc",
       "beforeResearchHandoffCallerId": "8f3d42e8e45d7fb2252a",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "faf31e8057d6b9c3795f",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "319518470d46e4577f12",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "b6708d08741254f6da06",
-      "currentCallerId": "2714b6af44879d208f97",
+      "currentCallerId": "b509898435ebff3262a6",
       "beforeResearchHandoffCallerId": "a992f061331cff4e8d50",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "f842a5afc2b542487f43",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical. The enclosing function changed on the branch; the reviewed call chain is byte-identical and the function diff was read in the persistence-review pass (see REBIND-REPORT.json)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "2714b6af44879d208f97",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "85d5a147aa59e4f62e68",
-      "currentCallerId": "a1b9e751df5bc764909d",
+      "currentCallerId": "a86286244d2ff2741896",
       "beforeResearchHandoffCallerId": "7ddf1ddcae5c5661a52a",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "d2879953777f5ac8d2ba",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical. The enclosing function changed on the branch; the reviewed call chain is byte-identical and the function diff was read in the persistence-review pass (see REBIND-REPORT.json)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "a1b9e751df5bc764909d",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "bbf934631616a292169c",
-      "currentCallerId": "7435325dc6f8734b9505",
+      "currentCallerId": "ea9ee049d925a5cc9342",
       "beforeResearchHandoffCallerId": "b01c22a391468e45cbe8",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "6df5deb0f6f628c7d1b4",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical. The enclosing function changed on the branch; the reviewed call chain is byte-identical and the function diff was read in the persistence-review pass (see REBIND-REPORT.json)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "7435325dc6f8734b9505",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
@@ -178,127 +226,175 @@
     },
     {
       "previousCallerId": "046674e946dedc2dbd0a",
-      "currentCallerId": "255ea9744a9343d6feaf",
+      "currentCallerId": "9a504976a6cd4642525e",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "bebfcf0f4ba426a71be1",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "255ea9744a9343d6feaf",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "f7d8e33dac1c0de787f8",
-      "currentCallerId": "e4d8bf4fcb8f6422f53a",
+      "currentCallerId": "4eea80780a0f03f4a5c4",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "67b1241b9b70b5f136ae",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "e4d8bf4fcb8f6422f53a",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "2384f6f1c188f4f6ce83",
-      "currentCallerId": "b9d50643ad7fda897932",
+      "currentCallerId": "689edd3977eb088403f5",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "33169c5e9ad22ce0655f",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "b9d50643ad7fda897932",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "03557d58e528c5852636",
-      "currentCallerId": "67400600da71ba2124eb",
+      "currentCallerId": "244333a0adf8f5e4c677",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "7836681966b6d9215ec8",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "67400600da71ba2124eb",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "e2e547f8796cd0aad243",
-      "currentCallerId": "c985fa5fee1ee7d5c6f2",
+      "currentCallerId": "7bea7c318955570aaae3",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "86106178c4a136dd921d",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "c985fa5fee1ee7d5c6f2",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "f602ab2d6bfebc170a02",
-      "currentCallerId": "b57f79f0d091e2d52575",
+      "currentCallerId": "1e1145c61d582bd257ea",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "26e1c49e68e89b7b14bd",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "b57f79f0d091e2d52575",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "8a48ae3957449eee9587",
-      "currentCallerId": "4150f3451a1cef23bc00",
+      "currentCallerId": "2c89174fd23b2e0ff353",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "5c9be0f2e0f652c62e49",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "4150f3451a1cef23bc00",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "685bdab3b4b31bd28d43",
-      "currentCallerId": "be62ab94e9a3c042c183",
+      "currentCallerId": "9d66e398836a24dbff7e",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "597ad99cc551e28182ea",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical and so is the whole enclosing function."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "be62ab94e9a3c042c183",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "9a847ab5769bb707c1f2",
-      "currentCallerId": "ee7f1f1315d6867c3e17",
+      "currentCallerId": "bc8930ae2af46642acf3",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "5b2500bca0819c0cfbca",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical. The enclosing function changed on the branch; the reviewed call chain is byte-identical and the function diff was read in the persistence-review pass (see REBIND-REPORT.json)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "ee7f1f1315d6867c3e17",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "e489f9a48f400005cb2d",
-      "currentCallerId": "7b462edee6e0deb442d8",
+      "currentCallerId": "7b2f3251a5bfe7ed8d64",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "48608e9c8e68e6683453",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical. The enclosing function changed on the branch; the reviewed call chain is byte-identical and the function diff was read in the persistence-review pass (see REBIND-REPORT.json)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "7b462edee6e0deb442d8",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "d9435c22813b64a1f1f5",
-      "currentCallerId": "63cd9db82a553901aa87",
+      "currentCallerId": "b46762217f10074a5626",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "0aa6642b9d69de06f3b2",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical. The enclosing function changed on the branch; the reviewed call chain is byte-identical and the function diff was read in the persistence-review pass (see REBIND-REPORT.json)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "63cd9db82a553901aa87",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "1d3ef9e110d2f000f590",
-      "currentCallerId": "54b682f70bf2fc2118d6",
+      "currentCallerId": "3d1102414acee73afefc",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "64c63cbd2cbdc0d0e6f6",
         "verification": "Same enclosing function, kind, target and ordinal in the source that produced the previous id; the whole call chain is byte-identical. The enclosing function changed on the branch; the reviewed call chain is byte-identical and the function diff was read in the persistence-review pass (see REBIND-REPORT.json)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "54b682f70bf2fc2118d6",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "0b24ee0eecebdda0e6f3",
-      "currentCallerId": "c04ba640669b786ed979",
+      "currentCallerId": "0486fb4e53e4814a7434",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
@@ -308,11 +404,15 @@
       "securityRereview20261224": {
         "previousCurrentCallerId": "72838b3e50b0a2167d93",
         "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-24 re-review (docs/xroga/evidence/security-rereview-20261224/FINDINGS.md)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "c04ba640669b786ed979",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "ace18dec175b4875e7f7",
-      "currentCallerId": "421f8668e8e1080a685f",
+      "currentCallerId": "10c64de4905405417dea",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
@@ -322,11 +422,15 @@
       "securityRereview20261224": {
         "previousCurrentCallerId": "53502198a107866bdd54",
         "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-24 re-review (docs/xroga/evidence/security-rereview-20261224/FINDINGS.md)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "421f8668e8e1080a685f",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "c07b5b1f63ae0e361ae7",
-      "currentCallerId": "8dace2087c57c5f722a3",
+      "currentCallerId": "6ac5e25171bcccfc44f4",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
@@ -336,11 +440,15 @@
       "securityRereview20261224": {
         "previousCurrentCallerId": "cc73aacc720688126189",
         "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-24 re-review (docs/xroga/evidence/security-rereview-20261224/FINDINGS.md)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "8dace2087c57c5f722a3",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "fba07b765dafacccf133",
-      "currentCallerId": "a32619f035be6f4b53c5",
+      "currentCallerId": "46a29af74ace4812c5e1",
       "continuedOnBranch": {
         "prNumber": 922,
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
@@ -350,6 +458,10 @@
       "securityRereview20261224": {
         "previousCurrentCallerId": "39946f9c942d63422513",
         "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-24 re-review (docs/xroga/evidence/security-rereview-20261224/FINDINGS.md)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "a32619f035be6f4b53c5",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
@@ -706,74 +818,138 @@
     },
     {
       "previousCallerId": "b8d0ad5c152e8ec1c565",
-      "currentCallerId": "86ef2fd4e7978d4403fe"
+      "currentCallerId": "f94e054acb65d395cc89",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "86ef2fd4e7978d4403fe",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "5d90ff0ff5c303419423",
-      "currentCallerId": "0fef437b70958624f811"
+      "currentCallerId": "3b65b1eb9fc6cc0bb104",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "0fef437b70958624f811",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "71763251ce3650f64a42",
-      "currentCallerId": "35748705d2c5685f956f"
+      "currentCallerId": "ee1ccfb70e1d0ce2853a",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "35748705d2c5685f956f",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "efdb39bc229d1fb04151",
-      "currentCallerId": "af9fa89437812bdd73ca"
+      "currentCallerId": "6b25379a021430c684c4",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "af9fa89437812bdd73ca",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "e7db064acbe958d8fd76",
-      "currentCallerId": "d1428a2ff470c82a5576"
+      "currentCallerId": "f2fa047ffc767f04ce42",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "d1428a2ff470c82a5576",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "0a50f29a357989f22449",
-      "currentCallerId": "c4d272d36fd17081c885"
+      "currentCallerId": "8cac4a01804f6a47aeda",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "c4d272d36fd17081c885",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "b2603393f6e57aa8c372",
-      "currentCallerId": "44d085a0e5407f7503b8"
+      "currentCallerId": "60076852d2b0d25eccb5",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "44d085a0e5407f7503b8",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "b94338b6bb001b7e55ce",
-      "currentCallerId": "eef73c4316c6fbd4b6b8"
+      "currentCallerId": "c238ea86b3dda9276088",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "eef73c4316c6fbd4b6b8",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "4ed0f34665473f6b62ce",
-      "currentCallerId": "a51e78385237ffa31bbf"
+      "currentCallerId": "ff50535f51dd9b3fda38",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "a51e78385237ffa31bbf",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "288a27a7d2a5f5cd103e",
-      "currentCallerId": "4040b83a9304ebbe0fce"
+      "currentCallerId": "30449c830cddfc44b3ef",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "4040b83a9304ebbe0fce",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "180631f7a6bd706af8d0",
-      "currentCallerId": "811c4e429243ca30f4d2"
+      "currentCallerId": "16c2319338444fee09f3",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "811c4e429243ca30f4d2",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "14438be451fcb7f3bbe1",
-      "currentCallerId": "cb05d2fe4ac020b74188"
+      "currentCallerId": "7f3c8115153395b0091d",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "cb05d2fe4ac020b74188",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "c14b0badea7dd2cc312f",
-      "currentCallerId": "7cdff8124861bdbe99f0"
+      "currentCallerId": "4e92793488f134c7b533",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "7cdff8124861bdbe99f0",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "4325b87a6699a71f0325",
-      "currentCallerId": "c94404896342f403d42b"
+      "currentCallerId": "9bbf62a919944b962ab5",
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "c94404896342f403d42b",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
+      }
     },
     {
       "previousCallerId": "7595558fe3d8cbd76faa",
-      "currentCallerId": "b7d8fda5c797b7a22317",
+      "currentCallerId": "9d2cdf5c40b36c711c05",
       "securityRereview20261224": {
         "previousCurrentCallerId": "c610c3963210867915ca",
         "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-24 re-review (docs/xroga/evidence/security-rereview-20261224/FINDINGS.md)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "b7d8fda5c797b7a22317",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
       "previousCallerId": "3028f7fe3ff9804dd3e6",
-      "currentCallerId": "c0e5b0186a5f192e7ccc",
+      "currentCallerId": "d618e7222b1ad032c2d2",
       "securityRereview20261224": {
         "previousCurrentCallerId": "897e49fc47db6a06f513",
         "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-24 re-review (docs/xroga/evidence/security-rereview-20261224/FINDINGS.md)."
+      },
+      "securityRereview20261226": {
+        "previousCurrentCallerId": "c0e5b0186a5f192e7ccc",
+        "verification": "Same path, enclosing function, kind, target and ordinal; position moved. The change to the file was read in the 2026-12-26 re-review (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md)."
       }
     },
     {
@@ -1316,6 +1492,62 @@
         "baseSha": "135f3432f4f03da15b81f1d4354d3ef1d8262374",
         "previousCurrentCallerId": "0e4c41c7ca91a4914c3f",
         "verification": "origin/main already maps this previous caller to this current caller, and the caller exists in the current register."
+      }
+    },
+    {
+      "previousCallerId": "5f85e2c8fe1c1bcc806a",
+      "currentCallerId": "0577babef21dd25261ce",
+      "securityRereview20261226": {
+        "verification": "Matched by hand: one new owner-filtered read was added to this module; this is the same operation in its new position (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md). The new read is not mapped to an earlier obligation."
+      }
+    },
+    {
+      "previousCallerId": "fe2b40928ccad9e7722c",
+      "currentCallerId": "0b5d70ba1b6916669690",
+      "securityRereview20261226": {
+        "verification": "Matched by hand: one new owner-filtered read was added to this module; this is the same operation in its new position (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md). The new read is not mapped to an earlier obligation."
+      }
+    },
+    {
+      "previousCallerId": "9057963d67ac418166aa",
+      "currentCallerId": "141f6e202ca1154e2a50",
+      "securityRereview20261226": {
+        "verification": "Matched by hand: one new owner-filtered read was added to this module; this is the same operation in its new position (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md). The new read is not mapped to an earlier obligation."
+      }
+    },
+    {
+      "previousCallerId": "41c10cc00083a0678ee1",
+      "currentCallerId": "24b657fe76af3b184045",
+      "securityRereview20261226": {
+        "verification": "Matched by hand: one new owner-filtered read was added to this module; this is the same operation in its new position (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md). The new read is not mapped to an earlier obligation."
+      }
+    },
+    {
+      "previousCallerId": "32194de7f306b25c263e",
+      "currentCallerId": "9ceaff76cd12ecb045d4",
+      "securityRereview20261226": {
+        "verification": "Matched by hand: one new owner-filtered read was added to this module; this is the same operation in its new position (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md). The new read is not mapped to an earlier obligation."
+      }
+    },
+    {
+      "previousCallerId": "6a8fca079e604babba7e",
+      "currentCallerId": "51480402fd5e91dec9d8",
+      "securityRereview20261226": {
+        "verification": "Matched by hand: one new owner-filtered read was added to this module; this is the same operation in its new position (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md). The new read is not mapped to an earlier obligation."
+      }
+    },
+    {
+      "previousCallerId": "29ab82dab73ce027acf1",
+      "currentCallerId": "d7ebffcfe0d5c34a5d5e",
+      "securityRereview20261226": {
+        "verification": "Matched by hand: one new owner-filtered read was added to this module; this is the same operation in its new position (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md). The new read is not mapped to an earlier obligation."
+      }
+    },
+    {
+      "previousCallerId": "c9362c0020f645f8eada",
+      "currentCallerId": "186796a3b263d5e33ef0",
+      "securityRereview20261226": {
+        "verification": "Matched by hand: one new owner-filtered read was added to this module; this is the same operation in its new position (docs/xroga/evidence/security-rereview-20261226/FINDINGS.md). The new read is not mapped to an earlier obligation."
       }
     }
   ],

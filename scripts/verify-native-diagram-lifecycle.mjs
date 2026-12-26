@@ -14,11 +14,14 @@ const compiled = await build({
     const Component=Diagram.component, root=createRoot(document.getElementById('root'));
     window.renderDiagram=(label='Next.js')=>root.render(<Component props={{title:'Request path',
       nodes:[{id:'app',label,level:0},{id:'db',label:'PostgreSQL',level:1}],
-      links:[{from:'app',to:'db',label:'User access token'}],description:'Authorized request flow.'}}/>);
+      // The link goes back up a level, so this stays a drawn graph: a plain top-to-bottom chain is shown as a stacked list, with nothing to measure.
+      links:[{from:'db',to:'app',label:'Query result'}],description:'Authorized request flow.'}}/>);
     window.renderDiagram();` },
   outdir: 'diagram-assets', entryNames: 'diagram', write: false, bundle: true, metafile: true,
   format: 'esm', jsx: 'automatic', tsconfig: 'frontend/tsconfig.json',
-  define: { 'process.env.NODE_ENV': '"production"' },
+  // The stylesheets name KaTeX's font files; they are inlined so the harness serves only its script and stylesheet.
+  loader: { '.woff2': 'dataurl', '.woff': 'dataurl', '.ttf': 'dataurl' },
+  define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' },
 });
 const reactCopies = Object.keys(compiled.metafile.inputs).filter(path => /(?:^|\/)react\/index\.js$/.test(path));
 assert.equal(reactCopies.length, 1, `Diagram harness must use one React instance: ${reactCopies.join(', ')}`);
