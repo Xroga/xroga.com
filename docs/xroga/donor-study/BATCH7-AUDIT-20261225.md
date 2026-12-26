@@ -31,7 +31,9 @@ an orchestrator, a scheduler, a queue, a database change or a second model.
 - **Engines** (one source): `backend/src/ai/work/` books, money, dates, stock, booking, plan, crm, orders, learn, checks, siteAudit, from the second round budget, moneyFiles, till, warehouse, capacity, team, formula, insight; from the third kinds, forms, figures, buying, upkeep, events, rewards; `frontend/src/lib/browserBuilder/engines/` offline, design, shapes, pageAudit.
 - **Normal chat**: `work/tools.ts` (tools and the rule the model is given), `work/run.ts` (helper thread: 15 seconds, 192 MB, four at once), wired in `pipeline.ts` and `dataFiles.ts` for ordinary answers and for answers about attached tables, where rows can be passed with SQL.
 - **Builder**: `scripts/xroga/pack-libraries.mjs` writes `workLibraries.ts` and `pageAuditText.ts` (a test fails when that is forgotten); `helpers.ts` adds a library when an app imports it; sixteen new skills, and additions to older ones in `builderSkills.ts`.
-- **Computer agent**: ready to be called, not connected, because another developer owns it. `runWork` and `auditOpenPage` need nothing from chat or Builder.
+- **Computer agent**: connected on 2026-12-26 at the owner’s word, though another developer owns it. `computerWork.ts` gives it a
+  `calculate` tool that runs on the server, so the program on the person’s computer is unchanged. It reaches every job but the
+  site audit. `auditOpenPage` is still not called by it.
 
 ## Abilities
 
@@ -69,7 +71,8 @@ an orchestrator, a scheduler, a queue, a database change or a second model.
 | Travel and days off in a calendar | `free_times`, `who_covers` | `xroga-booking` | Callable | Hours by the clock at the place, a stand-in who is away too | — |
 | Shadows, blends, corners, blur, masks, cropped pictures, token files | — | `xroga-design` | Callable | Chromium: the picture and the CSS differ by at most 0.02 of 255 on average | Glass shows in CSS only, not in SVG |
 
-“Callable” means tested from code; nobody has yet called it from the computer agent.
+“Callable” means tested from code. Since 2026-12-26 the computer agent can ask for the jobs through `calculate`; the libraries
+for built apps are still only callable. No live model has used either.
 
 ## The repositories
 
@@ -411,7 +414,7 @@ wrongly; a rota could give an early and a night shift on one day; a library that
 contained it; messages of all libraries were unreadable in a page that names no encoding; CSS stretched rows that the
 editor did not; a prototype did not shrink to a phone.
 
-**Not tested:** a live model (no keys here), a signed-in account, a real phone, the computer agent calling the engines. How
+**Not tested:** a live model (no keys here), a signed-in account, a real phone, a live computer agent calling the jobs (its step is tested with a stand-in model). How
 often DeepSeek chooses the calculators by itself is therefore unknown.
 
 **Whole suites on the second round's code, 2026-12-25.** Backend, in three groups: 6,423 tests, 6,406 passed, 14 skipped, 3 did

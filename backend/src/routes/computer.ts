@@ -7,6 +7,7 @@ import { assertCanUseModel } from '../ai/quota.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
 import { stallGuard } from '../ai/stall.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
+import { askCalculating } from '../ai/computerWork.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, computerStepSchema, computerStepCorrection, readComputerStep } from '../ai/computerStep.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
@@ -62,14 +63,16 @@ router.post('/step', (_req, res, next) => {
         credentialOverride: dispatch.credentialOverride,
       }).finally(() => quiet.done()),
     });
-    let result = await ask(messages, body.data.attempt);
+    // A step may first ask for exact figures; only the person's own words name a web page a job may read.
+    const step = (turn: ChatMessage[], key: string) => askCalculating(turn, key, ask, { person: body.data.request, signal: controller.signal });
+    let { result, messages: told } = await step(messages, body.data.attempt);
     let read = result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
     const correction = read ? undefined : computerStepCorrection(result.finishReason, result.text);
     if (correction) {
-      const again: ChatMessage[] = [...messages, { role: 'assistant', content: result.text.slice(0, 4_000) || '(cut off)' }, { role: 'user', content: correction.content }];
-      result = await ask(again, `${body.data.attempt}:retry`);
+      const again: ChatMessage[] = [...told, { role: 'assistant', content: result.text.slice(0, 4_000) || '(cut off)' }, { role: 'user', content: correction.content }];
+      ({ result } = await step(again, `${body.data.attempt}:retry`));
       read = result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
     }
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
