@@ -30742,35 +30742,35 @@
     },
     {
       "path": "backend/src/services/integrations/customApi.ts",
-      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+      "sourceSha256": "e3c9dce4f5242cdd4daedb6d8eccbdbe009500cda6445873f9f07b5b7df43bf9",
       "callIds": [
-        "ca4278a341f8daeb344a",
-        "93e67e6cec0bad16386d",
-        "fa48ebefb85cde12a3c2",
-        "87a5fd74473e408ace6a",
-        "b491c62692c371ceb066",
-        "aa28cdecd566a9b23eda",
-        "5b3460745ee621ecf761",
-        "e9d4b57fbe5d789b8b59"
+        "80bce1ed001c75fecbe6",
+        "aa2e632f35f28ceec174",
+        "409870f9682ae2b869e9",
+        "4c9ad16ad84b173ae6be",
+        "467403ed58807c43dd65",
+        "65bb885298e465c45666",
+        "7559049e76c11056c95b",
+        "31ef7dbeb1486a4e94b0"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
-      "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and oauthClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
+      "reason": "Eight matches in buildCustomApiRequest, applyCustomApiAuth, scrubSecret, sendCustomApiRequest and fetchClientCredentialsToken are byte encodings only. Egress and credential handling of these paths are reviewed by the egress and credential audits, not by this tenant record. The static scanner matched the method name from.",
       "evidence": [
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "body = Buffer.from(form.toString());",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "e3c9dce4f5242cdd4daedb6d8eccbdbe009500cda6445873f9f07b5b7df43bf9"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "e3c9dce4f5242cdd4daedb6d8eccbdbe009500cda6445873f9f07b5b7df43bf9"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "e3c9dce4f5242cdd4daedb6d8eccbdbe009500cda6445873f9f07b5b7df43bf9"
         }
       ],
       "dbCallReview20261225": {
@@ -30783,33 +30783,39 @@
         "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
         "review": "The file changed only in how a call is classed and in limits on reading a description. The calls in this record are unchanged. Disposition and scope stay as they were.",
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
+      },
+      "securityRecheck20261226": {
+        "previousSourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261226-description-limits.md",
+        "review": "The same eight byte encodings, matched by what each encodes: form and JSON request bodies, Basic headers, secret-scrubbing forms and response chunks. Four moved only; two bodies now encode through formPairs and withExactNumbers; two are in the renamed token function. Other byte encodings in this file are not covered by this record.",
+        "ownerApproval": "2026-12-26, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
       "path": "backend/src/services/integrations/customApi.ts",
-      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+      "sourceSha256": "e3c9dce4f5242cdd4daedb6d8eccbdbe009500cda6445873f9f07b5b7df43bf9",
       "callIds": [
-        "3f170d85bb2df75baeec",
-        "bdda9a71f32fea7156bd"
+        "9cd94a647bc6832c1dfb",
+        "e7d53b2a875493f11c2c"
       ],
       "disposition": "SCOPED_BOUNDARY",
-      "authority": "supabaseCustomApiStore takes an issued TenantContext, re-checks it with requireTenantContext and builds the only custom_api_connections handle from getTenantSupabaseAdmin(actor). list, get, revoke and reserveCall all filter user_id = actor.userId; insert refuses a row whose userId differs and writes user_id from the actor, not from the row. Every caller in this file passes requireTenantContext(context), and the routes take that context from req.tenantContext set by authMiddleware.",
+      "authority": "supabaseCustomApiStore takes an issued TenantContext, re-checks it with requireTenantContext and builds the only custom_api_connections handle from getTenantSupabaseAdmin(actor). list, names, get, revoke, saveSignIn and reserveCall all filter user_id = actor.userId; insert refuses a row whose userId differs and writes user_id from the actor, not from the row. Every caller in this file passes requireTenantContext(context), and the routes take that context from req.tenantContext set by authMiddleware.",
       "reason": "Only the custom API store boundary is reviewed. The service key ignores row security, so the explicit owner predicate on every query is what scopes it; the existing test shows another person cannot see the API. This does not certify egress, credential vault use or the daily limit accounting.",
       "evidence": [
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "if (row.userId !== actor.userId) throw unavailable();",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "e3c9dce4f5242cdd4daedb6d8eccbdbe009500cda6445873f9f07b5b7df43bf9"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "db().select('*').eq('user_id', actor.userId).eq('id', id).maybeSingle()",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "e3c9dce4f5242cdd4daedb6d8eccbdbe009500cda6445873f9f07b5b7df43bf9"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "only the owner sees their API, and money operations are never offered",
-          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+          "sha256": "31daab755a3a9e752191509be6a52722c83c1e977ba5bf551b96b0e6294452ec"
         }
       ],
       "dbCallReview20261225": {
@@ -30822,6 +30828,12 @@
         "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
         "review": "The file changed only in how a call is classed and in limits on reading a description. The calls in this record are unchanged. Disposition and scope stay as they were.",
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
+      },
+      "securityRecheck20261226": {
+        "previousSourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261226-description-limits.md",
+        "review": "The store was read again: every query, including names and saveSignIn, filters by the owner; insert refuses another userId. Disposition and scope stay as they were.",
+        "ownerApproval": "2026-12-26, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
