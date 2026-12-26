@@ -30,6 +30,45 @@ export function localName(address: string, from: string): string | undefined {
 const attribute = (tag: string, name: string) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)?.slice(1).find((value) => value !== undefined) ?? '';
 const inline = (code: string, module: boolean, mark = '') => `<script${module ? ' type="module"' : ''}>\n${code.replace(/<\/script/gi, '<\\/script')}${mark}\n</script>`;
 
+/** A file written as a JavaScript module: run as a plain script, its first `import` or `export` ends the whole page. */
+const MODULE_CODE = /^[ \t]*(?:export\s+(?:default\b|const\b|let\b|var\b|function\b|class\b|async\b|\{|\*)|import\s*(?:[\w*{][^'"\n;]*?\bfrom\s*)?['"])/m;
+/** `from './x.js'`, `import './x.js'` and `import('./x.js')`, with the quoted address. */
+const IMPORTED = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{0,2}\/[^'"\n]+)\2/g;
+
+/** The project's own files a piece of code imports. */
+const importsOf = (code: string, from: string, files: BuildFiles) => [...code.matchAll(IMPORTED)].map((match) => localName(match[3]!, from)).filter((file): file is string => file !== undefined && files[file] !== undefined && /\.m?js$/i.test(file));
+const pointedAtModules = (code: string, from: string, modules: ReadonlySet<string>) => code.replace(IMPORTED, (all, lead: string, quote: string, address: string) => {
+  const file = localName(address, from);
+  return file && modules.has(file) ? `${lead}${quote}@xroga/${file}${quote}` : all;
+});
+
+/** Which of the project's scripts have to be loaded as modules: those written as one, and everything those import. */
+function moduleFiles(files: BuildFiles, page: string, name: string): Set<string> {
+  const scripts = Object.keys(files).filter((file) => /\.m?js$/i.test(file) && !/\.config\.|\.test\./i.test(file));
+  const linked = [...page.matchAll(/<script\b[^>]*>/gi)].filter(([tag]) => /\stype\s*=\s*["']?module/i.test(tag)).map(([tag]) => localName(attribute(tag, 'src'), name));
+  const inlineImports = [...page.matchAll(/<script\b[^>]*type\s*=\s*["']?module[^>]*>([\s\S]*?)<\/script>/gi)].flatMap((match) => importsOf(match[1]!, name, files));
+  const wanted = [...scripts.filter((file) => MODULE_CODE.test(files[file]!)), ...inlineImports, ...linked.filter((file): file is string => file !== undefined && files[file] !== undefined && importsOf(files[file]!, file, files).length > 0)];
+  const found = new Set<string>();
+  while (wanted.length) {
+    const file = wanted.pop()!;
+    if (found.has(file)) continue;
+    found.add(file);
+    wanted.push(...importsOf(files[file]!, file, files));
+  }
+  return found;
+}
+
+/**
+ * The frame has no server, so `./zoo.js` cannot be fetched. Each module is given an address made in the page itself and
+ * an import map says which is which, so a project of many module files runs as it was written.
+ */
+function moduleMap(files: BuildFiles, modules: ReadonlySet<string>, own: Record<string, string>, mark: (file: string) => string): string {
+  const code = JSON.stringify(Object.fromEntries([...modules].sort().map((file) => [`@xroga/${file}`, pointedAtModules(files[file]!, file, modules) + mark(file)]))).replace(/</g, '\\u003c');
+  return `<script data-xroga-modules>(function(){var code=${code},imports=${JSON.stringify(own).replace(/</g, '\\u003c')};`
+    + `for(var name in code)imports[name]=URL.createObjectURL(new Blob([code[name]],{type:'text/javascript'}));`
+    + `document.write('<script type="importmap">'+JSON.stringify({imports:imports})+'<\\/script>')})()</script>`;
+}
+
 /**
  * One page as it was written, so its head, its body's attributes and its direction stay, with the project's own
  * stylesheets and scripts put where the page links them. The sealed frame has no server to fetch them from.
@@ -41,6 +80,7 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
   const used = new Set<string>();
   const late: string[] = [];
   const mark = (file: string) => (traced ? sourceMark(file) : '');
+  const modules = moduleFiles(files, source, name);
   let page = (traced ? markInline(source, name) : source).replace(/<link\b[^>]*>/gi, (tag) => {
     const file = /\srel\s*=\s*["']?stylesheet/i.test(tag) ? localName(attribute(tag, 'href'), name) : undefined;
     if (!file || !/\.css$/i.test(file)) return tag;
@@ -51,6 +91,7 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
     if (!file) return tag;
     used.add(file);
     if (files[file] === undefined) return '';
+    if (modules.has(file)) return `<script type="module">import '@xroga/${file}';</script>`;
     const isModule = /\stype\s*=\s*["']?module/i.test(tag);
     const script = inline(files[file]!, isModule, mark(file));
     // A deferred script runs once the page is there; an inline one would not wait, so it is moved to the end.
@@ -62,11 +103,24 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
     : `<!DOCTYPE html>\n<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>${/<body[\s>]/i.test(page) ? page : `<body>\n${page}\n</body>`}</html>`;
   if (!/<body[\s>]/i.test(page)) page = page.replace(/<\/head>/i, () => '</head><body>') + '</body>';
   // A site with one page also gets the files that page forgot to link.
-  const forgotten = sitePages(files).length > 1 ? [] : Object.keys(files).sort().filter((file) => !used.has(file) && !/\.config\.|\.test\./i.test(file));
+  const forgotten = sitePages(files).length > 1 ? [] : Object.keys(files).sort().filter((file) => !used.has(file) && !modules.has(file) && !/\.config\.|\.test\./i.test(file));
   const styles = forgotten.filter((file) => /\.css$/i.test(file)).map((file) => `<style>\n${files[file]}\n</style>`).join('\n');
   late.push(...forgotten.filter((file) => /\.js$/i.test(file)).map((file) => inline(files[file]!, false, mark(file))));
   if (styles) page = page.replace(/<\/head>/i, () => `${styles}</head>`);
   if (traced) page = page.replace(/<head(?:\s[^>]*)?>/i, (tag) => tag + PLACES);
+  if (modules.size) {
+    // The page's own map is folded into ours, which has to come before the first module.
+    let own: Record<string, string> = {};
+    page = page.replace(/<script\b[^>]*type\s*=\s*["']?importmap["']?[^>]*>([\s\S]*?)<\/script>/gi, (tag, body: string) => {
+      try { own = { ...own, ...(JSON.parse(body) as { imports?: Record<string, string> }).imports }; return ''; } catch { return tag; }
+    }).replace(/(<script\b[^>]*type\s*=\s*["']?module[^>]*>)([\s\S]*?)(<\/script>)/gi, (_all, open: string, body: string, close: string) => open + pointedAtModules(body, name, modules) + close);
+    // Left out of `late` so a page with no script of its own still starts: a module nothing links is the way in.
+    const imported = new Set([...modules].flatMap((file) => importsOf(files[file]!, file, files)));
+    const unlinked = [...modules].filter((file) => !used.has(file) && !imported.has(file) && !page.includes(`@xroga/${file}`));
+    late.push(...unlinked.sort().map((file) => `<script type="module">import '@xroga/${file}';</script>`));
+    const map = moduleMap(files, modules, own, mark);
+    page = page.replace(/<head(?:\s[^>]*)?>/i, (tag) => tag + map);
+  }
   if (!late.length) return page;
   const end = page.toLowerCase().lastIndexOf('</body>');
   return end < 0 ? page + late.join('\n') : page.slice(0, end) + late.join('\n') + page.slice(end);
