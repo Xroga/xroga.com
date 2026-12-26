@@ -941,7 +941,17 @@ const EMPTY_REPLY = 'Your reply had no text in it, so nothing happened. A native
  * text at all arrives as an error, so it used to skip that correction: on 2026-12-21 the model answered eight steps with a
  * native tool call or with thinking only, and the browser repeated the same request each time. Other errors pass through.
  */
-export async function takeComputerStep(messages: ChatMessage[], ask: (messages: ChatMessage[], again: boolean) => Promise<StepResult>): Promise<ComputerReply | undefined> {
+/** Whether every change in a reply is one that was made already, letter for letter. Live 2026-12-26: six edits were sent four rounds in a row, and each insert added the code again. */
+function madeAlready(reply: ComputerReply, turns: ComputerStep['turns']): boolean {
+  if (!('tool' in reply)) return false;
+  const key = (tool: string, args: Record<string, unknown>) => tool === 'edit' || (tool === 'write' && !args.append) ? JSON.stringify([tool, args.path, args.old, args.new, args.text]) : undefined;
+  const asked = [reply, ...(reply.next ?? []), ...(reply.also ?? [])].flatMap(call => 'tool' in call ? [key(call.tool, call.args)] : []).filter(Boolean);
+  if (!asked.length) return false;
+  const done = new Set(turns.slice(-40).filter(turn => !/^Failed:/.test(turn.result)).map(turn => key(turn.tool, turn.args)));
+  return asked.every(one => done.has(one));
+}
+
+export async function takeComputerStep(messages: ChatMessage[], ask: (messages: ChatMessage[], again: boolean) => Promise<StepResult>, turns: ComputerStep['turns'] = []): Promise<ComputerReply | undefined> {
   const usable = (result: StepResult) => result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
   let first: StepResult | undefined;
   try { first = await ask(messages, false); } catch (error) {
@@ -949,6 +959,10 @@ export async function takeComputerStep(messages: ChatMessage[], ask: (messages: 
     if ((error as { code?: unknown } | null)?.code !== 'EMPTY_PROVIDER_RESPONSE') throw error;
   }
   const read = first && usable(first);
+  if (read && madeAlready(read, turns)) {
+    // Asked once more with that said; what comes back is taken, so nothing is ever blocked.
+    return usable(await ask([...messages, { role: 'assistant', content: first!.text.slice(0, 1_500) }, { role: 'user', content: 'Every change in that reply is one you have already made, letter for letter, and applying it again would only put the same lines in the file twice. It is done. Look at what it gave, then reply with a different next action, or with the answer if the work is finished.' }], true)) ?? read;
+  }
   if (read) return read;
   const correction = first ? computerStepCorrection(first.finishReason, first.text) : { content: EMPTY_REPLY };
   if (!correction) return undefined;

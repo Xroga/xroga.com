@@ -889,3 +889,16 @@ test('a step that was only done again is not shown again, is named once, and the
   const got = await takeComputerStep([], async turn => { asks++; if (asks === 1) throw Object.assign(new Error('x'), { code: 'MODEL_REPEATS_ITSELF' }); assert.match(String(turn.at(-1)!.content), /repeat the same words/); return { text: '{"tool":"run","args":{"command":"dir"}}', finishReason: 'stop' }; });
   assert.equal(got && 'tool' in got && got.tool, 'run');
 });
+
+test('a reply that only makes the changes already made is asked for again once, and the second reply is taken', async () => {
+  const edit = JSON.stringify({ tool: 'write', args: { path: 'a.py', edits: [{ old: '# wings', new: '# wings\nwing()' }], command: 'python a.py' } });
+  const turns = [{ tool: 'edit' as const, args: { path: 'a.py', old: '# wings', new: '# wings\nwing()' }, result: '{"ok":true}' }];
+  const replies = [edit, '{"done":"It is made.","status":"complete"}'];
+  const read = await takeComputerStep([], async () => ({ text: replies.shift()!, finishReason: 'stop' }) as never, turns);
+  assert.deepEqual(read && 'done' in read && read.done, 'It is made.');
+  assert.equal(replies.length, 0);
+  // The first time it is made, it is simply made.
+  const once = [edit];
+  const made = await takeComputerStep([], async () => ({ text: once.shift()!, finishReason: 'stop' }) as never, []);
+  assert.equal(made && 'tool' in made && made.tool, 'edit');
+});
