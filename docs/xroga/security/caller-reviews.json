@@ -31875,27 +31875,6 @@
       }
     },
     {
-      "path": "backend/src/ai/pageText.ts",
-      "sourceSha256": "e2b4289c54f86c5065298fc72d3308927c5aad816f2c262c6b74d1d8f5905a56",
-      "callIds": [
-        "a33b987b9cce7c0a27cd"
-      ],
-      "disposition": "NOT_PERSISTENCE",
-      "authority": "Built-in Uint8Array.from over values already in memory. These lines open no database, storage client or identity.",
-      "reason": "Lines 59 (pageWords): the static scanner matched the method name from.",
-      "evidence": [
-        {
-          "path": "backend/src/ai/pageText.ts",
-          "marker": "Uint8Array.from(page.bytes), { max: PDF_PAGES })).text.repla",
-          "sha256": "e2b4289c54f86c5065298fc72d3308927c5aad816f2c262c6b74d1d8f5905a56"
-        }
-      ],
-      "backlogReview20261225": {
-        "reviewedFrom": "74b409b37",
-        "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
-      }
-    },
-    {
       "path": "backend/src/ai/researchPublicationEvidence.ts",
       "sourceSha256": "ee9b32e4b5afa387366857c8099a57236a6b166e21628e4acd5758afcc1a269e",
       "callIds": [
