@@ -497,7 +497,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await turn.getByRole('button', { name: 'Share', exact: true }).click();
+  await turn.getByRole('button', { name: 'Share message', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Share this answer' });
   const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/message-shares' && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Create owner-only link' }).click();
@@ -625,7 +625,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await page.setViewportSize({ width: 1440, height: 900 });
   await fallbackTurn.getByRole('button', { name: 'Copy message', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(fallback);
-  await fallbackTurn.getByRole('button', { name: 'Share', exact: true }).click();
+  await fallbackTurn.getByRole('button', { name: 'Share message', exact: true }).click();
   const fallbackShare = page.waitForResponse(response => new URL(response.url()).pathname === '/api/message-shares' && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Create owner-only link' }).click();
   const fallbackLink = await fallbackShare;
@@ -735,7 +735,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await publicTurn.getByRole('button', { name: 'Copy message', exact: true }).click();
   await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n')))
     .toBe(`${publicLookupReply}\n\nSources\n[1] ${publicLookupSource.title} (${publicLookupSource.url})`);
-  await publicTurn.getByRole('button', { name: 'Share', exact: true }).click();
+  await publicTurn.getByRole('button', { name: 'Share message', exact: true }).click();
   const publicShareCreated = page.waitForResponse(response => new URL(response.url()).pathname === '/api/message-shares'
     && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Create owner-only link' }).click();
@@ -784,7 +784,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await expect.poll(async () => ((await readSaved(architectureSession))?.messages as Array<{ featureOutput?: { responseSource?: { text?: string } } }> | undefined)
     ?.some(message => message.featureOutput?.responseSource?.text === architectureProgram), { timeout: 20_000 }).toBe(true);
   const architectureTurn = page.locator('[data-turn-id]', { has: renderedArchitecture });
-  await architectureTurn.getByRole('button', { name: 'Share', exact: true }).click();
+  await architectureTurn.getByRole('button', { name: 'Share message', exact: true }).click();
   const architectureShareCreated = page.waitForResponse(response => new URL(response.url()).pathname === '/api/message-shares'
     && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Create owner-only link' }).click();

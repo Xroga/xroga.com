@@ -189178,7 +189178,7 @@
       "id": "surface:40d79d4afb30fa60cebe",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/check-runtime-config.mjs",
-      "sha256": "fcb00f76cfd4ea6f40dd515467f3c2e835ba0c1db67ca2502bf4d0793005019d",
+      "sha256": "1ef34e09a2d615f8fc606d00387cbda1ce5a133c133201a02ecaa56d09031985",
       "symbols": [
         "actualManifests",
         "api",
@@ -213871,84 +213871,84 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:62ea9e7fa19fc83a5791",
+      "id": "frontend-call:36905175c2a05555332a",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1050,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:d86ae568e57f862181b9",
+      "id": "frontend-call:e8eea95a2c79a82b6ec1",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1053,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:a292a05c1e1daebf49c1",
+      "id": "frontend-call:55b97fe8dbe80a5d9d33",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1824,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:5e11465eefb97f260429",
+      "id": "frontend-call:b8674eb60af3f5f82045",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1825,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:f90eb5a8121420b9ad42",
+      "id": "frontend-call:0e08a71ba7a4a36bfe66",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1830,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:63ecbaec66395d75324f",
+      "id": "frontend-call:f0033f957cc095150415",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1831,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:e7902bd159f00c608015",
+      "id": "frontend-call:b4f09c71ce063997411e",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1837,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:28f49078388fbbf4726f",
+      "id": "frontend-call:e0fb4ddffd283584b448",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1842,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:17aa6929016552cf8f04",
+      "id": "frontend-call:c1122da94bf219313012",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1899,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:ac796467426e80f766ea",
+      "id": "frontend-call:58e3ea7a544c8a57c83b",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1900,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:c881435dd95c719f4538",
+      "id": "frontend-call:3905feeefaf72c93223f",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1907,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:c89a4fb35d663b27340f",
+      "id": "frontend-call:08418965023dddd8431b",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1921,
       "callee": "fetch",

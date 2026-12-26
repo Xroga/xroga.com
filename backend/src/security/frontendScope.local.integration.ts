@@ -88,7 +88,8 @@ export function registerFrontendScopeTests(admin:SupabaseClient):void{
   assert.equal((await client.auth.signInWithPassword({email:noPhoneEmail,password})).error,null);
   assert.equal((await client.rpc('has_current_contact_phone')).data,false);
   assert.equal((await client.rpc('needs_current_contact_phone_prompt')).data,true);
-  await uiRedirect(await page('/workspace'),'/auth/contact');
+  // The phone step was removed too (adf7ca21b): the Workspace opens, and the prompt's own database rules below still hold.
+  assert.equal((await page('/workspace')).status,200);
   assert.equal((await client.from('profiles').select('contact_phone_prompt_skipped_at').eq('id',owner.id)).error?.code,'42501');
   const skipped=await client.rpc('skip_current_contact_phone_prompt');assert.equal(skipped.error,null);assert.equal(skipped.data,true);
   assert.equal((await client.rpc('needs_current_contact_phone_prompt')).data,false);
