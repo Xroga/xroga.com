@@ -25,7 +25,7 @@ test('an app that imports a library gets it, as a module, for Node and for a pla
 });
 
 test('the skills name only what the libraries have', () => {
-  const skills = readFileSync(new URL('../../../../backend/src/ai/builderSkills.ts', import.meta.url), 'utf8');
+  const skills = ['builderSkills.ts', 'completeApps.ts'].map((name) => readFileSync(new URL(`../../../../backend/src/ai/${name}`, import.meta.url), 'utf8')).join('\n');
   for (const [name, { names }] of Object.entries(WORK_LIBRARIES)) {
     assert.ok(skills.includes(`./${name}.js`), `${name} is in no skill`);
     const known = names.filter((one) => skills.includes(one));

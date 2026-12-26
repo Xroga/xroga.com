@@ -1,0 +1,188 @@
+/** Clicks through every ready business app in a real Chromium at phone size with a slowed processor. node scripts/xroga/check-app-browser.mjs [screenshot folder] */
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../../', import.meta.url)), req = createRequire(root + 'package.json'), { chromium } = req('playwright');
+const shots = process.argv[2];
+const built = await req('esbuild').build({ stdin: { contents: `export { withHelpers } from './frontend/src/lib/browserBuilder/helpers'; export { auditOpenPage } from './frontend/src/lib/browserBuilder/engines/pageAudit';`, resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'kit', tsconfig: root + 'frontend/tsconfig.json', logLevel: 'error' });
+let files = {};
+const server = createServer((request, response) => {
+  const name = request.url.slice(1) || 'index.html';
+  if (name === 'kit.js') return response.writeHead(200, { 'content-type': 'text/javascript' }).end(built.outputFiles[0].text);
+  if (name === 'kit') return response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><script src="/kit.js"></script>');
+  response.writeHead(files[name] === undefined ? 404 : 200, { 'content-type': name.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' }).end(files[name] ?? '');
+}).listen(0, '127.0.0.1');
+await new Promise((done) => { server.once('listening', done); });
+const address = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({ args: ['--js-flags=--max-old-space-size=256'] });
+let failed = 0;
+const say = (ok, name, more = '') => { if (!ok) failed += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more ? `: ${more}` : ''}`); };
+const app = (code) => ({ 'index.html': '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>App</title><style>body{margin:0}</style></head><body><main id="app"></main><script type="module" src="./main.js"></script></body></html>', 'main.js': `import { createApp, blueprint } from './xroga-app.js';\n${code}` });
+try {
+  const maker = await browser.newPage(); await maker.goto(`${address}/kit`);
+  const open = (code, width = 360) => openWith(app(code), width, '.xa header, .xa form');
+  async function openWith(given, width, ready) {
+    files = await maker.evaluate((made) => kit.withHelpers(made), given);
+    const context = await browser.newContext({ viewport: { width, height: 760 }, acceptDownloads: true }), page = await context.newPage(), errors = [];
+    page.on('pageerror', (error) => errors.push(error.message)); page.on('console', (message) => { if (message.type() === 'error' && !/favicon|404/.test(message.text())) errors.push(message.text()); });
+    await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await page.goto(address); await page.waitForSelector(ready);
+    await page.addScriptTag({ url: `${address}/kit.js` });
+    return { page, context, errors };
+  }
+  const audit = (page) => page.evaluate(() => { const found = kit.auditOpenPage(document); return [...(found.failures ?? []), ...(found.unchecked ?? [])]; });
+  const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const kinds = ['crm', 'helpdesk', 'projects', 'accounting', 'inventory', 'shop', 'booking', 'learning', 'hr', 'events', 'maintenance'];
+  for (const name of kinds) {
+    const start = Date.now(), { page, context, errors } = await open(`window.app = createApp('#app', blueprint('${name}'));`);
+    const ready = Date.now() - start, faults = new Set();
+    let seen = 0, overflow = 0;
+    const note = async () => { seen += 1; overflow = Math.max(overflow, await wide(page)); for (const one of await audit(page)) faults.add(one); };
+    const tabs = await page.locator('nav button').count();
+    for (let at = 0; at < tabs; at += 1) {
+      await page.locator('nav button').nth(at).click(); await note();
+      const views = await page.locator('main button[aria-pressed]').allInnerTexts();
+      for (const view of views.filter((one) => /^(Table|Board|Calendar|Timeline|Cards|Report)$/.test(one))) { await page.locator('main button[aria-pressed]', { hasText: view }).click(); await note(); }
+      const add = page.locator('main h1 + button.main-button');
+      if (await add.count() && !/^Basket/.test(await add.innerText())) {
+        await add.click(); await note();
+        await page.locator('dialog button.main-button').click();
+        if (!await page.locator('dialog [role=alert]').innerText() && await page.locator('dialog').isVisible()) faults.add(`empty form of tab ${at} saved nothing and said nothing`);
+        await page.locator('dialog button[aria-label=Close]').first().click({ timeout: 3000 }).catch(() => {});
+      }
+      const record = page.locator('main button.open').first();
+      if (await record.count()) { await record.click(); await note(); await page.locator('dialog button[aria-label=Close]').click(); }
+    }
+    if (shots) { await page.locator('nav button').first().click(); await page.screenshot({ path: `${shots}/${name}.png` }); }
+    say(!errors.length && !faults.size && overflow <= 0, `${name}: ${tabs} sections, ${seen} screens, ready in ${ready} ms`, [...errors, ...faults, overflow > 0 ? `${overflow}px too wide` : ''].filter(Boolean).slice(0, 6).join(' | '));
+    await context.close();
+  }
+
+  // Work through the flows a person would.
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('crm'));`, 1100);
+    await page.click('nav >> text=Contacts'); await page.click('text=+ New Contact');
+    await page.fill('dialog input[name=name]', 'زینب <img src=x onerror=alert(1)>'); await page.fill('dialog input[name=email]', 'z@example.com'); await page.click('dialog button.main-button');
+    await page.fill('input[type=search]', 'زینب');
+    say(await page.locator('tbody tr').count() === 1 && await page.locator('tbody img').count() === 0, 'a record is added, found by search, and its text stays text');
+    await page.click('nav >> text=Deals'); await page.click('main button[aria-pressed] >> text=Board');
+    await page.locator('.ticket select').first().selectOption('Won');
+    say(await page.locator('section[aria-label=Won] .ticket').count() === 1, 'a card is moved without dragging');
+    await page.locator('.ticket').first().dragTo(page.locator('section[aria-label=Open]'));
+    say(await page.locator('section[aria-label=Open] .ticket').count() === 1, 'and by dragging');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('text=Export CSV')]);
+    say(file.suggestedFilename() === 'deals.csv', 'the table is downloaded');
+    await page.reload(); await page.waitForSelector('.xa header'); await page.click('nav >> text=Contacts');
+    say(await page.getByText('زینب', { exact: false }).count() > 0, 'it is still there after a reload');
+    await page.click('nav >> text=People');
+    await page.fill('input[autocomplete=username]', 'Boss'); await page.fill('input[type=password]', 'long-enough-1'); await page.click('form button.main-button');
+    await page.waitForSelector('text=Add a person'); await page.fill('input[autocomplete=username]', 'Sara'); await page.fill('input[type=password]', 'long-enough-2'); await page.locator('form select').selectOption('viewer'); await page.click('form button.main-button');
+    await page.waitForSelector('text=Sara'); await page.click('text=Sign out');
+    await page.fill('input[autocomplete=username]', 'sara'); await page.fill('input[type=password]', 'wrong-password'); await page.click('form button.main-button');
+    await page.waitForSelector('text=Wrong name or password.');
+    await page.fill('input[type=password]', 'long-enough-2'); await page.click('form button.main-button'); await page.waitForSelector('nav');
+    const nav = await page.locator('nav').innerText();
+    await page.click('nav >> text=Contacts');
+    say(!/Leads|People|Data/.test(nav) && await page.locator('text=+ New Contact').count() === 0, 'a viewer signs in and sees and may do only what the role allows', nav.replace(/\s+/g, ' '));
+    const stored = await page.evaluate(() => localStorage.getItem('customers'));
+    say(!stored.includes('long-enough'), 'no password is kept as text');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('shop'));`);
+    await page.click('nav >> text=Shop front');
+    await page.locator('article button').first().click(); await page.locator('article button').first().click();
+    await page.click('text=Basket (2)');
+    await page.fill('dialog input[name=name]', 'Ali'); await page.fill('dialog input[name=email]', 'ali@example.com'); await page.fill('dialog textarea[name=address]', 'Street 1'); await page.click('text=Place the order');
+    await page.click('nav >> text=Orders');
+    say(await page.getByRole('button', { name: 'Ali' }).count() === 1, 'an order placed in the shop reaches the owner');
+    await page.getByRole('button', { name: 'Ali' }).click(); await page.click('dialog >> text=→ Paid'); await page.click('dialog >> text=Send the parcel'); await page.click('dialog button[aria-label=Close]');
+    await page.click('nav >> text=Products');
+    const cards = await page.locator('article').allInnerTexts();
+    say(cards.some((one) => one.includes('Beeswax') && one.includes('Stock: 10')), 'and sending it takes the goods from stock', cards.join(' / ').replace(/\s+/g, ' '));
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('shop'));`);
+    await page.click('nav >> text=Shop front'); await page.locator('article button').first().click(); await page.click('text=Basket (1)');
+    await page.fill('input[aria-label="Discount code"]', 'welcome10'); await page.locator('input[aria-label="Discount code"]').blur();
+    say(await page.locator('dialog >> text=$9.90').count() === 1, 'a discount code takes its share off');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('crm'));`, 1100);
+    await page.fill('input[aria-label="Search everything"]', 'example trad');
+    say(await page.getByRole('button', { name: 'Example Traders' }).count() >= 1, 'everything is searched from the first page');
+    await page.click('nav >> text=Contacts');
+    await page.click('text=Add a field'); await page.fill('dialog input', 'Birthday'); await page.selectOption('dialog select', 'date'); await page.click('dialog button.main-button');
+    await page.click('text=+ New Contact');
+    say(await page.locator('dialog input[name=Birthday]').count() === 1, 'an admin adds a field while using the app');
+    await page.fill('dialog input[name=name]', 'Sam Example'); await page.fill('dialog input[name=email]', 'sam@example.com'); await page.click('dialog button.main-button');
+    await page.click('text=Find duplicates'); await page.click('dialog >> text=Merge'); 
+    say(await page.locator('tbody tr').count() === 1, 'duplicates are found and merged');
+    await page.fill('input[type=search]', 'sam'); await page.click('text=Save this view'); await page.fill('dialog input', 'Sam'); await page.click('dialog button.main-button');
+    await page.fill('input[type=search]', ''); await page.selectOption('select[aria-label="Saved views"]', 'Sam');
+    say(await page.inputValue('input[type=search]') === 'sam', 'a view is saved and brought back');
+    await page.locator('tbody input[type=checkbox]').first().check(); await page.click('[aria-label="Chosen records"] >> text=Delete');
+    const gone = await page.locator('tbody tr').count(); await page.click('.toast >> text=Undo');
+    say(gone === 0 && await page.locator('tbody tr').count() === 1, 'chosen records are deleted together and brought back');
+    await page.click('nav >> text=Deals'); await page.click('main button[aria-pressed] >> text=Report');
+    say((await page.locator('main .card').last().innerText()).includes('Total: 1'), 'a report groups and counts');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('helpdesk'));`);
+    await page.click('nav >> text=Help centre'); await page.click('summary');
+    await page.fill('main input[name=email]', 'a@b.co'); await page.fill('main input[name=subject]', 'Help me'); await page.fill('main textarea[name=message]', 'Please'); await page.click('main button:text-is("Send")');
+    await page.click('nav >> text=Tickets');
+    say(await page.getByRole('button', { name: 'Help me' }).count() === 1, 'a request from the help centre reaches the desk');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('booking'));`);
+    await page.click('nav >> text=Booking page');
+    await page.selectOption('main select[name=service]', { index: 1 }); await page.selectOption('main select[name=with]', { index: 1 });
+    await page.fill('main input[name=date]', '2027-03-01');
+    await page.click('[aria-label="Free times"] >> text=10:00'); await page.fill('main input[name=name]', 'Ali'); await page.fill('main input[name=phone]', '0300 1234567'); await page.click('main button:text-is("Book")');
+    await page.waitForSelector('text=Booked: 2027-03-01 10:00');
+    await page.selectOption('main select[name=service]', { index: 1 }); await page.selectOption('main select[name=with]', { index: 1 }); await page.fill('main input[name=date]', '2027-03-01');
+    say(await page.locator('[aria-label="Free times"] >> text=10:00').count() === 0, 'a booked time is not offered again');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('learning'));`);
+    await page.locator('section', { hasText: 'Take a quiz' }).locator('button', { hasText: 'First check' }).click(); await page.click('dialog >> label:has-text("20 seconds")'); await page.click('text=Check my answers');
+    say((await page.locator('dialog [role=status]').innerText()).includes('1 / 1'), 'a quiz is taken and marked');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
+    // Words and direction of the person's own language, and a kind of app with no ready definition.
+    const { page, context, errors } = await open(`window.app = createApp('#app', { name: 'لائبریری', direction: 'rtl', language: 'ur', words: { Home: 'گھر', New: 'نیا' }, kinds: { books: { name: 'کتابیں', one: 'کتاب', fields: { title: { type: 'text', label: 'نام', required: true }, pages: 'number' } } }, seed: { books: [{ title: 'دیوان', pages: 200 }] } });`);
+    await page.click('nav >> text=کتابیں');
+    say(await page.locator('text=نیا کتاب').count() === 1 && await wide(page) <= 0, 'an app of its own kind, right to left, in Urdu');
+    if (shots) await page.screenshot({ path: `${shots}/urdu.png` });
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  for (const width of [360, 1200]) {
+    files = {}; const { page, context, errors } = await openWith({ 'index.html': '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Design</title><style>body{margin:0}</style></head><body><main id="app"></main><script type="module" src="./main.js"></script></body></html>', 'main.js': "import { createStudio } from './xroga-design.js'; createStudio('#app', { title: 'Studio' });" }, width, '.xs');
+    await page.click('text=+ Box'); await page.click('text=+ Text');
+    await page.fill('textarea', '<img src=x onerror=alert(1)> سلام'); await page.locator('textarea').blur();
+    const box = page.locator('.hit[aria-label=box]'); await box.scrollIntoViewIfNeeded(); const before = await box.boundingBox();
+    await page.mouse.move(before.x + 20, before.y + 5); await page.mouse.down(); await page.mouse.move(before.x + 70, before.y + 85, { steps: 4 }); await page.mouse.up();
+    const after = await box.boundingBox();
+    say(after.y - before.y > 40 && after.y - before.y < 120 && after.x - before.x > 20, `${width}px design editor: a shape is dragged`, `${Math.round(after.x - before.x)},${Math.round(after.y - before.y)}`);
+    await box.press('ArrowRight'); await page.click('button[aria-label=Undo]'); await page.click('button[aria-label=Undo]');
+    say(Math.abs((await box.boundingBox()).y - before.y) < 2, 'and undone');
+    await page.click('text=+ Board'); await page.locator('.panel >> text=↳ box').click(); await page.selectOption('text=On press, go to >> select', { index: 1 });
+    await page.click('button[aria-label=Play]'); await page.waitForSelector('dialog iframe'); await page.click('dialog >> text=Close');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('text=Export SVG')]);
+    await page.reload(); await page.waitForSelector('.xs'); await page.addScriptTag({ url: `${address}/kit.js` });
+    say(file.suggestedFilename() === 'design.svg' && await page.locator('.hit[aria-label=box]').count() === 1 && await page.locator('.page img').count() === 0, 'it plays, exports, keeps the work and shows typed tags as text');
+    const faults = await audit(page);
+    say(!errors.length && !faults.length && await wide(page) <= 0, 'no errors, no audit faults, no sideways scroll', [...errors, ...faults].join(' | '));
+    if (shots) await page.screenshot({ path: `${shots}/studio-${width}.png` });
+    await context.close();
+  }
+} finally { await browser.close(); server.close(); }
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exitCode = failed ? 1 : 0;

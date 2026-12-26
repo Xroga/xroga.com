@@ -445,3 +445,20 @@ pairs in a quiz are marked; pale text over a plain gradient is found. Questions 
 **What switches the jobs on in chat.** Answers about attached files always have them. Other answers have them on the main written
 answer path only, which runs when `XROGA_NATIVE_OPENUI_WORKSPACE=1` on staging or production with the DeepSeek Workspace model,
 as pictures, page reading and skills do. Whether that is set in production was not checked from here. Guest chat does not have them.
+
+**Fifth round, 2026-12-26: whole products, not only calculators.** The combined branch (`f550e27ae`) was merged in first.
+The repositories were fetched again and every module, object family and screen family became one row in
+`BATCH7-FEATURES-20261226.md` (258 rows: built, not built, or cannot, with the reason). Built from it:
+
+- `./xroga-app.js`: a whole record-keeping product from a definition (screens, sign-in roles, stages, actions, rules,
+  reports, search, duplicates, CSV, backup, printing, shop front, booking page, help centre, Supabase SQL), with eleven ready
+  definitions: CRM, help desk, projects, accounting, inventory, shop, booking, learning, HR, events, maintenance.
+- A design editor in `./xroga-design.js` (`createStudio`).
+- The skill `complete-business-apps`, chosen by product words as well as by the planner, for Builder, chat builds and the
+  computer agent's `build`.
+- Function names that no skill mentioned, so the model could not use them, are named again (29 older ones and the new ones).
+
+Tried: `engines/app.test.ts` and `scripts/xroga/check-app-browser.mjs` (real Chromium, 360 pixels, processor slowed four times).
+**Not tried:** a live model (whether it uses the library well is unknown), a real phone, and the Supabase SQL, which has never
+run against a database. Without Supabase a built app keeps its data and accounts on one device. It takes no payments and sends
+no mail or messages.

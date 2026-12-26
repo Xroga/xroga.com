@@ -1,0 +1,393 @@
+# Workspace Batch 7 — every feature of the 20 repositories
+
+Date: 2026-12-26. One row per feature. **258 rows: 175 built (87 of them this round), 47 not built, 36 cannot.**
+
+**How the list was made.** Each repository was fetched again (file lists, at the commit beside its name) and its modules,
+object types and screens were listed from them, then checked against this Batch's earlier reading. A feature is a module or
+object family, not every setting or file: Odoo alone has 394 addons beside its country packages. Not every file was read.
+No code was copied.
+
+**What "built" means.** The ability is in Xroga's own code and reachable by Builder (and so by chat builds and the computer
+agent's `build`), or by the chat's calculators. "app library" is `engines/appData.ts`, `appView.ts` and `blueprints.ts`,
+packed as `./xroga-app.js`; "studio" is `engines/studio.ts` in `./xroga-design.js`. None of it has been tried with a live model.
+
+| Repository | Built | Not built | Cannot |
+|---|---|---|---|
+| 122 dsh-verify | 7 | 3 | 3 |
+| 123 Lighthouse | 8 | 2 | 3 |
+| 124 Great Expectations | 10 | 2 | 2 |
+| 125 Twenty | 12 | 2 | 3 |
+| 126 Frappe CRM | 9 | 2 | 2 |
+| 127 EspoCRM | 9 | 3 | 1 |
+| 128 Chatwoot | 8 | 2 | 2 |
+| 129 Plane | 8 | 3 | 1 |
+| 130 OpenProject | 7 | 2 | 1 |
+| 131 Taiga | 4 | 2 | 1 |
+| 132 ERPNext | 19 | 4 | 2 |
+| 133 Odoo | 17 | 3 | 3 |
+| 134 Akaunting | 7 | 2 | 1 |
+| 135 Bigcapital | 7 | 2 | 1 |
+| 136 Cal.diy | 9 | 2 | 2 |
+| 137 Medusa | 7 | 2 | 2 |
+| 138 Saleor | 6 | 2 | 1 |
+| 139 Vendure | 5 | 2 | 1 |
+| 140 Kolibri | 7 | 2 | 3 |
+| 141 Penpot | 9 | 3 | 1 |
+
+## 122 dsh-verify (bb5c06a8, MIT)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Spec of steps and checks written from the request | Built | programs.ts harness, loop.ts |
+| Console, page and network errors | Built | browserCheck.ts |
+| A run that checks nothing is not a pass | Built | checks.ts, site audit |
+| Find controls by accessible name | Built | pageAudit.ts |
+| Screenshot as evidence | Built | browserCheck.ts |
+| Repair loop from the report | Built | loop.ts |
+| Desktop and phone viewports | Built | browserCheck.ts |
+| Visual baseline comparison | Not built | a first build has no baseline, and an exact comparison refuses wanted design changes |
+| Recording clicks into a spec | Not built | the person describes the app in words; no recorder over the preview |
+| Starter spec generation command (init, gen) | Not built | checks are written by the model for each build |
+| Firefox and WebKit engines | Cannot | the check runs in the person's own browser; others need a download |
+| CI action and MCP server | Cannot | tools around its own runner; Builder runs without a server |
+| Model leaderboard (arena) | Cannot | a benchmark of models, not a product ability |
+
+## 123 Lighthouse (f4d6ae06, Apache-2.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Names, labels, contrast, keyboard, tap size, headings | Built | pageAudit.ts |
+| ARIA roles, states, hidden focus, required parents | Built | pageAudit.ts |
+| Tables, lists, frames, duplicate ids, language, zoom | Built | pageAudit.ts, siteAudit.ts |
+| Title, description, canonical, hreflang, robots, crawlable links, structured data | Built | siteAudit.ts |
+| Unsized images, render-blocking scripts, page weight, unminified files | Built | siteAudit.ts |
+| llms.txt, AI crawler rules, forms that declare tools (WebMCP) | Built | siteAudit.ts |
+| HTTPS, security headers, paste prevention | Built | siteAudit.ts, pageAudit.ts |
+| Not-measured is reported as not measured | Built | notChecked |
+| Unused CSS and JavaScript, duplicated libraries | Not built | needs coverage from a driven browser |
+| Agent resource catalogue (ARD) schema | Not built | a new draft format that is hardly used |
+| LCP, CLS, INP, TBT, speed index, traces, throttled runs | Cannot | need a browser controlled from outside the page; a page cannot measure them on itself before it runs |
+| Field data from real visitors | Cannot | belongs to Google's collection, not to the tool |
+| Report viewer, tree map, plug-ins, command line | Cannot | tools around its own report |
+
+## 124 Great Expectations (8af0e83b, Apache-2.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Column presence, type, nulls, uniqueness | Built | checks.ts |
+| Ranges, sets, patterns, lengths, dates, JSON, order | Built | checks.ts |
+| Min, max, mean, median, stdev, sum, quantiles, z-scores, outliers | Built | checks.ts |
+| Row and column counts, column order | Built | checks.ts |
+| Comparisons between columns, compound uniqueness, sums across columns | Built | checks.ts |
+| References to another table | Built | checks.ts |
+| Distribution drift (chi-square, KS) | Built | compareTables |
+| Suggested rules from data, sample of failing rows | Built | suggestChecks, checkTable |
+| Known kinds of values (about 50) | Built | kinds.ts |
+| Match a JSON schema per cell, strftime formats | Not built | only JSON parse and patterns are checked |
+| KL divergence, Cramér's phi | Not built | compareTables uses KS and chi-square |
+| Stored rule sets run on each import | Built | the app keeps its rules as data and runs them |
+| Spark, Snowflake, BigQuery, SQL engines | Cannot | need the person's warehouse and credentials |
+| Data docs site, checkpoints, actions, cloud service | Cannot | parts of its own platform; reports are shown in the app or answer |
+
+## 125 Twenty (921a02c3, AGPL-3.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Companies, people, opportunities, tasks, notes | Built (this round) | app library: crm |
+| Own objects and fields defined by the person | Built (this round) | app library: definition; admin adds fields while using it |
+| Table, board, calendar views with filters and sort | Built (this round) | app library |
+| Saved views | Built (this round) | app library |
+| Record page with timeline, notes, files | Built (this round) | app library |
+| Roles with rights per object, own records only | Built (this round) | app library; appSql writes the database rules for them (never run against a real database) |
+| Workflows: trigger, filter, action, form step | Built (this round) | rules and actions in the app library, xroga-flow |
+| Dashboards with counts and charts | Built (this round) | app library: home and report |
+| Import and export CSV | Built (this round) | app library |
+| Global search, record merge, duplicates | Built (this round) | app library |
+| Bulk actions | Built (this round) | app library |
+| API over the records | Built | xroga-rest |
+| Field-level rights per role beyond hiding | Not built | a field can be hidden from a role, not made read-only per role |
+| Keyboard command menu, favourites | Not built | not in the app library |
+| Email and calendar sync, call recording | Cannot | need the person's connected account |
+| AI agents inside the CRM | Cannot | Builder apps use the person's own model key (ai-features skill) |
+| Its app marketplace, billing, multi-workspace hosting | Cannot | parts of its hosted service |
+
+## 126 Frappe CRM (033a9e2f, AGPL-3.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Leads with statuses and sources | Built (this round) | app library: crm |
+| Lead to contact and deal | Built (this round) | action Convert |
+| Organisations, contacts, deals, products, lost reason | Built (this round) | app library: crm |
+| Tasks, notes, call log | Built (this round) | app library: activities, calls |
+| Kanban, list, saved views, dashboard | Built (this round) | app library |
+| Service levels and promised answer times | Built | dueBy, answerTimes |
+| Assignment in turn, holiday lists, territory rules | Built | shareWork, workCalendar, rules |
+| Booking page with hosts | Built | booking.ts, app library: booking |
+| Forecast by month | Built | forecast |
+| Lead form sync from Facebook | Not built | needs the person's Facebook page and its webhook |
+| Enrichment runs over domains | Not built | reading a company page is one request at a time, on purpose |
+| Twilio and Exotel calling, WhatsApp | Cannot | need the person's own telephone accounts |
+| ERPNext product sync | Cannot | needs that system; data-pipelines covers syncing |
+
+## 127 EspoCRM (8b1a63d6, AGPL-3.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Accounts, contacts, leads, opportunities, cases | Built (this round) | app library: crm and helpdesk |
+| Meetings, calls, tasks, calendar | Built (this round) | app library |
+| Campaigns and lead counts | Built (this round) | app library: campaigns |
+| Knowledge base articles and categories | Built (this round) | app library: helpdesk articles |
+| Roles: own, team, all | Built (this round) | app library own/all; createAccess for teams in custom apps |
+| Duplicate check, merge, stream and history, kanban | Built (this round) | app library |
+| Custom entities and fields | Built (this round) | definition, add a field |
+| Formulas, working-time calendar, numbering | Built | formula.ts, workCalendar, nextNumber |
+| Lead capture form | Built | portal or public role |
+| Target lists and mass email | Not built | sending needs the person's mail provider and approval; no queue is built |
+| Email inbox, filters, templates, PDF templates editor | Not built | fillText fills templates; no mail client in the app library |
+| Portal where a customer signs in and sees own records | Not built | a role with "see own" works; a separate portal layout is not built |
+| LDAP, OIDC, OAuth server, two-step codes by mail or phone | Cannot | need the person's identity or mail provider |
+
+## 128 Chatwoot (611e861c, MIT)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Conversations as tickets with states, priority, team, assignee | Built (this round) | app library: helpdesk |
+| Canned responses | Built (this round) | saved answers |
+| Help centre with articles and categories | Built (this round) | app library: portal |
+| Contacts, custom attributes, notes | Built (this round) | app library |
+| Satisfaction rating and reports | Built (this round) | rating field, report view, surveyResult |
+| Automatic assignment by skill and load | Built | shareWork |
+| Answer-time measures, working hours | Built | answerTimes |
+| Automation rules and macros | Built | matches, firedRules |
+| Live chat widget on a website with typing and presence | Not built | live-updates-and-chat guides it; no ready widget library |
+| Campaign messages to visitors, mentions with notifications | Not built | not in the app library |
+| WhatsApp, Facebook, Instagram, Telegram, email, SMS channels | Cannot | each needs the person's account with that service |
+| Agent bots and voice | Cannot | need the person's bot or telephony service |
+
+## 129 Plane (6f140554, AGPL-3.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Work items with states, priority, assignee, labels | Built (this round) | app library: projects (type, priority) |
+| Cycles with points | Built (this round) | app library: cycles |
+| Intake of requests | Built (this round) | app library: intake, Make it a task |
+| Pages (wiki) | Built (this round) | app library: pages |
+| Board, list, calendar, timeline layouts; saved views | Built (this round) | app library |
+| Burndown and forecast, ordering by drag | Built | burndown, forecastFinish, rankBetween |
+| Dependencies and schedule | Built | schedule |
+| Shared text editing | Built | createSharedText |
+| Free labels with colours, sub-items, stickies, favourites, recent | Not built | choices and links cover part; no tree view |
+| Modules and estimates as their own screens | Not built | a link or number field stands for them |
+| GitHub and Slack integration, webhooks | Not built | connected apps; a built app needs its own server for webhooks |
+| Public publish of a board by their server, importers from Jira and others | Cannot | need their hosted service or the other account |
+
+## 130 OpenProject (4a21f04b, GPL-3.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Work packages, types, statuses | Built (this round) | app library: projects |
+| Boards, calendar, timeline (Gantt) | Built (this round) | app library views |
+| Time and cost entries, budgets | Built (this round) | time, expenses, xroga-books budget |
+| Meetings, wiki | Built (this round) | activities, pages |
+| Links between tasks, lags, working days, critical path, baselines | Built | schedule, comparePlans |
+| Resource load and team planner | Built | workload |
+| Earned value, reports | Built | earnedValue, report view |
+| Drag bars on the Gantt to move dates | Not built | the timeline shows and opens records; dates change in the record |
+| Product backlog with sprints drag, documents module with versions | Not built | backlog is a state; no version store |
+| BIM models, repositories, external storages, LDAP, OIDC | Cannot | need their formats or the person's server |
+
+## 131 Taiga (53733d6f, MPL-2.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Epics, stories, tasks, issues | Built (this round) | app library: type field and links |
+| Kanban and sprint board with points | Built (this round) | app library: board, cycles |
+| Wiki, custom attributes, attachments, history, comments | Built (this round) | app library |
+| Order between cards, own steps and roles, refused moves say why | Built | rankBetween, mayMove |
+| Swimlanes, WIP limits on columns | Not built | not in the board |
+| Project templates, voting, watching | Not built | not in the app library |
+| Video conference link, importers, webhooks | Cannot | need outside services |
+
+## 132 ERPNext (d5f4810f, GPL-3.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Sales invoices, quotations, payments, credit notes | Built (this round) | app library: accounting |
+| Purchase orders, supplier bills, expenses, vendors | Built (this round) | app library: inventory, accounting |
+| Sales orders, delivery from stock | Built (this round) | app library: inventory |
+| Stock items, batches, serial numbers, corrections | Built (this round) | app library: inventory |
+| Work orders using parts | Built (this round) | app library: production |
+| Quality checks | Built (this round) | app library: quality checks |
+| Assets, maintenance, repairs | Built (this round) | app library: maintenance |
+| Leads, opportunities, campaigns, contracts dates | Built (this round) | app library: crm; due date reminders |
+| Projects, tasks, timesheets | Built (this round) | app library: projects |
+| Support issues and warranty | Built (this round) | app library: helpdesk |
+| Chart of accounts, journal entries that balance | Built (this round) | app library: accounting |
+| Repeating invoices and bills | Built (this round) | app library: repeat |
+| General ledger, trial balance, statements, period closing | Built | createBooks |
+| Cost by first in, last in, average; landed cost; reorder; ageing | Built | stock.ts |
+| Parts explosion, capacity planning, job cards | Built | explodeParts, planMachines |
+| Bank statements and matching, dunning, budgets, revaluation, depreciation | Built | moneyFiles, matchBank, budget.ts |
+| Price lists, offers, loyalty, point of sale, till closing | Built | orders.ts, till.ts |
+| Payslips by entered rules, rotas, leave | Built | team.ts |
+| Supplier quotes and scorecards, forecast, ratios, consolidation, tax by rate, commission | Built | buying.ts, figures.ts |
+| Request for quotation to several suppliers as linked papers | Not built | quotes compare in compareOffers; no such screen |
+| Delivery trips, shipment booking, putaway screens | Not built | putAway counts; no screen |
+| Share register and transfers, cheque printing, bank guarantees | Not built | not built; a definition can hold the records |
+| Subcontracting orders | Not built | parts and purchases cover records; no dedicated flow |
+| Country tax and e-invoice filing, regional reports | Cannot | law of each country; rates are entered by the person |
+| Telephony, EDI code lists, bank clearance | Cannot | need the person's providers |
+
+## 133 Odoo (dbaa4adb, LGPL-3.0; 394 non-country addons)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| CRM, contacts, sales, quotations | Built (this round) | app library: crm |
+| Invoicing, accounting, expenses | Built (this round) | app library: accounting |
+| Inventory, purchase, manufacturing | Built (this round) | app library: inventory |
+| Website shop, coupons | Built (this round) | app library: shop |
+| Employees, time off, attendance, recruitment, expense claims | Built (this round) | app library: hr |
+| Project, timesheets, to-do | Built (this round) | app library: projects |
+| Events and registrations | Built (this round) | app library: events |
+| Maintenance, fleet, repairs | Built (this round) | app library: maintenance |
+| Appointments and calendar | Built (this round) | app library: booking |
+| Surveys | Built | xroga-forms; learning quizzes |
+| eLearning courses and quizzes | Built (this round) | app library: learning |
+| Product catalogue, barcodes, units | Built (this round) | app library, barcode, convertUnits |
+| Taxes, payment terms, reconciliation rules | Built | invoiceTotals, paymentPlan, matchBank |
+| Point of sale, loyalty, gift cards, price lists | Built | till.ts, orders.ts |
+| Gamification, lead scoring, utm counting | Built | rewards.ts, learnChances, campaigns |
+| Restaurant tables and bill split, lunch costs | Built | events.ts |
+| Payment QR codes (SEPA, UPI and others) | Built | paymentCode |
+| Discuss (internal chat), forum, blog, slides, website builder blocks | Not built | Builder writes these pages itself; no ready library |
+| Point-of-sale screen | Not built | till logic exists; no touch counter screen |
+| Rental, sign, planning-by-drag screens | Not built | definitions cover records; no special screen |
+| Mail marketing and SMS sending, online payment providers | Cannot | need the person's providers |
+| IoT boxes, receipt printers, scales | Cannot | hardware |
+| About 270 country packages | Cannot | law and charts of accounts that change |
+
+## 134 Akaunting (3ca1adde, BSL-1.1; no code used)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Customers, vendors, items | Built (this round) | app library: accounting |
+| Invoices, bills, payments, estimates, credit notes | Built (this round) | app library |
+| Recurring invoices and expenses | Built (this round) | app library: repeat |
+| Banking accounts, transactions, transfers | Built (this round) | accounts and journal; match_bank |
+| Categories, reports, dashboard widgets | Built (this round) | report view, home |
+| Multi currency, taxes, reconciliation | Built | books.ts, invoiceTotals, matchBank |
+| Users, roles, several companies | Built | roles; teams-and-api-access |
+| Client portal with online payment | Not built | a public role can show records; payment needs a provider |
+| Email templates sent from the app | Not built | sending needs the person's mail provider |
+| Its app store modules | Cannot | sold by its makers |
+
+## 135 Bigcapital (3d001746, AGPL-3.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Sales estimates, invoices, receipts, payments, credit notes | Built (this round) | app library: accounting |
+| Bills, vendor credits, expenses, vendors, items | Built (this round) | app library |
+| Manual journals, chart of accounts, inventory adjustments | Built (this round) | app library |
+| Trial balance, profit and loss, balance sheet, cash flow, ageing | Built | createBooks, agedDebts |
+| Transaction locking, undo entries, cost methods, landed cost | Built | close, undo, stock.ts |
+| Bank rules, matching, exclusion | Built | matchBank, matches |
+| Audit log | Built | record history |
+| Warehouse transfers and branches as screens | Not built | marks and places count them; no screen |
+| PDF template designer | Not built | Print gives a clean page; no designer |
+| Plaid bank feeds, Stripe links, S3, their AI assistant | Cannot | need the person's accounts |
+
+## 136 Cal.diy (f54cedca, MIT)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Booking page with services, team, free times | Built (this round) | app library: booking |
+| Time off | Built (this round) | app library: time off |
+| No double booking, cancel | Built (this round) | app library; unique slot in the database |
+| Schedules, exceptions, buffers, notice, limits, zones, DST | Built | freeTimes |
+| Round robin, collective, weights | Built | pickPerson, freeTimes |
+| Recurring series, calendar files in and out | Built | repeatTimes, calendarFile, readCalendar |
+| Routing forms | Built | forms.ts |
+| Seats, reschedule with history | Built | createBookings |
+| Days a person is away are not offered or taken | Built (this round) | app library: booking.away |
+| Embed widget, workflows with reminders | Not built | xroga-widget embeds; reminders need a sender |
+| Signed webhooks, API keys, teams with sub-pages | Not built | need a server of the app |
+| Google and Outlook calendars, video links, about 100 app connectors | Cannot | need the person's accounts |
+| Paid bookings | Cannot | needs the person's payment provider |
+
+## 137 Medusa (3cc37a33, MIT)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Products, orders, returns, customers | Built (this round) | app library: shop |
+| Cart, checkout, discount codes, stock | Built (this round) | app library: store |
+| Promotions with limits and stacking | Built | priceCart |
+| Price lists by region and group | Built | priceFor |
+| Fulfilment places, shipping options | Built | sendFrom, deliveryWays |
+| Order states, part payments and refunds, exchanges | Built | createOrder, refundFor |
+| Workflows with undo | Built | xroga-flow |
+| Variants with option matrix in the ready shop | Not built | xroga-shop has variants; the ready definition has one price per product |
+| Sales channels, API keys, admin translations | Not built | not in the ready shop |
+| Payment, tax, fulfilment, file and notification providers | Cannot | need the person's accounts |
+| Its module framework, event buses, cache, CLI | Cannot | its own server infrastructure |
+
+## 138 Saleor (30e96205, BSD-3-Clause)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Catalogue, categories, orders, customers, staff roles | Built (this round) | app library: shop |
+| Discount codes | Built (this round) | app library: coupons |
+| Gift cards, preorders, vouchers, taxes, channels prices | Built | createCard, preorders, priceCart, priceFor |
+| Warehouses and allocation, payment states | Built | sendFrom, createOrder |
+| Checkout price and stock recheck | Built | checkBasket |
+| GraphQL API | Built | xroga-graphql |
+| Pages and navigation menus edited by staff, attributes, translations of catalogue | Not built | not in the ready shop |
+| Invoices generated from orders in the ready shop | Not built | Print gives the order page; no invoice numbering there |
+| Payment and tax apps, plugins, webhooks from their server | Cannot | need outside services or a server |
+
+## 139 Vendure (d6871b65, GPL-3.0 or commercial)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Products, collections, customers, orders, roles | Built (this round) | app library: shop |
+| Variants and options, facets, search | Built | xroga-shop, xroga-search |
+| Promotions, shipping methods, tax zones, stock movements | Built | priceCart, deliveryWays, stock.ts |
+| Guest and saved basket joined, seller split | Built | joinBaskets, splitBySeller |
+| Order states with refusals | Built | mayMove, createOrder |
+| Customer groups and channels as screens | Not built | priceFor takes a group; no screen |
+| Asset server with image sizes | Not built | files are kept in the record |
+| Its plug-in, job queue, email, admin UI and server options | Cannot | its own server; a built app is changed by Builder |
+
+## 140 Kolibri (193de5bb, MIT)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Courses, lessons, quizzes, results | Built (this round) | app library: learning |
+| Teacher and learner roles | Built (this round) | app library |
+| Mastery, progress, class report, attendance | Built | learn.ts |
+| Question files (QTI, GIFT, Aiken) | Built | readQuiz |
+| Offline work, resumable transfers, storage limits | Built | offline.ts |
+| Badges and streaks | Built | rewards.ts |
+| Viewers for video, audio, PDF, slides | Built | xroga-media, xroga-documents |
+| EPUB reader, bookmarks, learner groups with assigned lessons | Not built | not in the ready app |
+| Perseus exercises | Not built | a large engine of its own; lines of questions cover simple quizzes |
+| H5P and HTML5 app players | Cannot | run foreign programs; Builder's sealed frame does not |
+| Finding and syncing nearby devices, server install | Cannot | a web page may not |
+| Its content library | Cannot | each item has its own licence |
+
+## 141 Penpot (7d269efb, MPL-2.0)
+
+| Feature | Outcome | Where, or why not |
+|---|---|---|
+| Canvas with boards, shapes, text, pictures; drag, resize, snap | Built (this round) | studio (xroga-design createStudio) |
+| Layers list, lock, hide, copy, group, undo and redo | Built (this round) | studio |
+| Boolean shapes | Built (this round) | studio |
+| Clickable prototype with links | Built (this round) | studio Play |
+| SVG, CSS and project files out and in | Built (this round) | studio |
+| Auto layout (flex, grid), pins, components, tokens, themes | Built | design.ts |
+| Gradients, shadows, blur, masks, corners | Built | design.ts |
+| Vector path editing | Built | shapes.ts (no pen tool in the studio) |
+| Version history by undo and saved files | Built | createDesign |
+| Pen drawing, point editing on canvas, colour and text panels for gradients, shadows and tokens | Not built | engine does it; the ready editor has no controls for it |
+| Comments pinned on the canvas, guides, rulers | Not built | not built |
+| Live pointers of other people | Not built | createSharedText shares text only |
+| Their team libraries, plug-in system, exporter and render services | Cannot | their own servers |

@@ -9,9 +9,10 @@
   ],
   "state": "IN_PROGRESS",
   "risk": "high",
-  "scope": "Workspace Batch 7 (sources 122-141): exact calculators the chat model can call for books, stock, bookings, plans, sales, orders, learning, table checks, site audits, budgets, bank files, tills, warehouses, machines, leave and hours, formulas, learned chances, known kinds of values, forms with rules, ratios and group accounts, suppliers, upkeep, events, shared bills and goals; the same engines plus offline and design libraries for generated apps; an accessibility audit in the Builder check; project modules in plain sites; eleven new builder skills.",
+  "scope": "Workspace Batch 7 (sources 122-141): exact calculators the chat model can call for books, stock, bookings, plans, sales, orders, learning, table checks, site audits, budgets, bank files, tills, warehouses, machines, leave and hours, formulas, learned chances, known kinds of values, forms with rules, ratios and group accounts, suppliers, upkeep, events, shared bills and goals; the same engines plus offline and design libraries for generated apps; an accessibility audit in the Builder check; project modules in plain sites; eleven new builder skills. Fifth round: a library that builds whole record-keeping products from a definition with eleven ready ones, a design editor, and the skill that brings them into Builder.",
   "changedFiles": [
     "backend/src/ai/attachments.ts",
+    "backend/src/ai/browserBuilderStep.ts",
     "backend/src/ai/builderSkills.ts",
     "backend/src/ai/computerStep.ts",
     "backend/src/ai/computerWork.test.ts",
@@ -57,15 +58,21 @@
     "backend/src/ai/work/worker.ts",
     "backend/src/routes/computer.ts",
     "docs/xroga/donor-study/BATCH7-AUDIT-20261225.md",
+    "docs/xroga/donor-study/BATCH7-FEATURES-20261226.md",
     "docs/xroga/donor-study/WORKSPACE-REPO-TRACKER.md",
     "docs/xroga/missions/workspace-batch7-20261225.json",
     "frontend/src/components/terminal/TerminalChatBar.tsx",
     "frontend/src/lib/browserBuilder/browserCheck.ts",
     "frontend/src/lib/browserBuilder/engines.test.ts",
+    "frontend/src/lib/browserBuilder/engines/app.test.ts",
+    "frontend/src/lib/browserBuilder/engines/appData.ts",
+    "frontend/src/lib/browserBuilder/engines/appView.ts",
+    "frontend/src/lib/browserBuilder/engines/blueprints.ts",
     "frontend/src/lib/browserBuilder/engines/design.ts",
     "frontend/src/lib/browserBuilder/engines/offline.ts",
     "frontend/src/lib/browserBuilder/engines/pageAudit.ts",
     "frontend/src/lib/browserBuilder/engines/shapes.ts",
+    "frontend/src/lib/browserBuilder/engines/studio.ts",
     "frontend/src/lib/browserBuilder/helpers.ts",
     "frontend/src/lib/browserBuilder/loop.ts",
     "frontend/src/lib/browserBuilder/pageAuditText.ts",
@@ -73,6 +80,7 @@
     "frontend/src/lib/browserBuilder/siteModules.test.ts",
     "frontend/src/lib/browserBuilder/siteModules.ts",
     "frontend/src/lib/browserBuilder/workLibraries.ts",
+    "scripts/xroga/check-app-browser.mjs",
     "scripts/xroga/check-work-browser.mjs",
     "scripts/xroga/pack-libraries.mjs"
   ],
@@ -189,6 +197,18 @@
       "scope": "The computer agent calculates and then acts; rounds are bounded; other actions are untouched; failed jobs are reported.",
       "negative": true,
       "reference": "backend/src/ai/computerWork.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/engines/app.test.ts",
+      "scope": "Roles and own records, refused stage moves, double booking, days off, stock, CSV formula injection, repeats, merging, database script.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/engines/app.test.ts"
+    },
+    {
+      "command": "node scripts/xroga/check-app-browser.mjs",
+      "scope": "Real Chromium at 360 pixels, processor slowed four times: all eleven ready products, their flows, roles, injected text, right-to-left, the design editor.",
+      "negative": true,
+      "reference": "scripts/xroga/check-app-browser.mjs"
     }
   ],
   "rollout": "The API and the website in either order. Owner approval is required before any push, merge or deploy.",
@@ -202,11 +222,16 @@
     "Donor repositories were read by area, not every file.",
     "E-invoices were not checked by an official Peppol validator.",
     "Payment codes were not scanned with a live bank app.",
-    "The whole test suites were not run on the third round; the combined branch runs them."
+    "The whole test suites were not run on the third round; the combined branch runs them.",
+    "The app library has not been tried with a live model or on a real phone.",
+    "The Supabase script the app library writes has never run against a database.",
+    "Without Supabase, a built app's data, accounts and roles are kept on one device; its sign-in is not a protection against the device's owner.",
+    "47 rows of the feature list are not built and 36 cannot be, each with its reason."
   ],
   "placeholderClaimsRemaining": [],
   "evidenceRefs": [
-    "docs/xroga/donor-study/BATCH7-AUDIT-20261225.md"
+    "docs/xroga/donor-study/BATCH7-AUDIT-20261225.md",
+    "docs/xroga/donor-study/BATCH7-FEATURES-20261226.md"
   ],
   "claimsFullProductCompletion": false,
   "claimsAllBatchCommandsComplete": false,
