@@ -27,7 +27,7 @@
 import { SEARCH, SEARCH_NAMES } from './searchHelper';
 import { WIDGET, WIDGET_NAMES } from './widgetHelper';
 import { CODE, CODE_NAMES } from './codeHelper';
-import { XROGA_CHARTS, XROGA_FILM } from './helpersFilm';
+import { XROGA_CHARTS, XROGA_CLOTHING, XROGA_FILM } from './helpersFilm';
 import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
@@ -1062,6 +1062,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-engines': XROGA_ENGINES,
   'xroga-site': XROGA_SITE,
   'xroga-charts': XROGA_CHARTS,
+  'xroga-clothing': XROGA_CLOTHING,
   'xroga-parts': XROGA_PARTS,
   'xroga-magic': XROGA_MAGIC,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },

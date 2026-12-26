@@ -9,6 +9,7 @@ export function filmText() {
   const engine = joined(['scene.js', 'acting.js', 'solid.js', 'flat.js', 'sound.js', 'graphics.js', 'finish.js', 'voices.js', 'joins.js', 'assets.js', 'hotspots.js', 'film.js']);
   // The graphics alone, for ordinary pages: no need to carry the whole film engine for a chart.
   const charts = joined(['graphics.js', 'page.js']);
-  return `/**\n * xroga-film, written into a build when it imports it (see helpers.ts). Made by scripts/xroga/write-film-helper.mjs from\n * frontend/src/lib/film: change those files, never this one.\n */\nexport const XROGA_FILM = { body: ${JSON.stringify(engine)}, names: ['makeFilm', 'showObject', 'checkFilm', 'makeSprites'], global: 'xrogaFilm' };\nexport const XROGA_CHARTS = { body: ${JSON.stringify(charts)}, names: ['showChart', 'countUp'], global: 'xrogaCharts' };\n`;
+  const clothing = joined(['cloth.js']);
+  return `/**\n * xroga-film, written into a build when it imports it (see helpers.ts). Made by scripts/xroga/write-film-helper.mjs from\n * frontend/src/lib/film: change those files, never this one.\n */\nexport const XROGA_FILM = { body: ${JSON.stringify(engine)}, names: ['makeFilm', 'showObject', 'checkFilm', 'makeSprites'], global: 'xrogaFilm' };\nexport const XROGA_CHARTS = { body: ${JSON.stringify(charts)}, names: ['showChart', 'countUp'], global: 'xrogaCharts' };\nexport const XROGA_CLOTHING = { body: ${JSON.stringify(clothing)}, names: ['makeClothing', 'fitOf', 'patternOf'], global: 'xrogaClothing' };\n`;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeFileSync(fileURLToPath(new URL('browserBuilder/helpersFilm.ts', root)), filmText());
