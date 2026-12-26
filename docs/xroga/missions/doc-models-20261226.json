@@ -1,0 +1,118 @@
+{
+  "version": "1.0",
+  "missionId": "DOC-MODELS-20261226",
+  "baseSha": "7332b087b1882c59180ca4063756badc30ca9641",
+  "requirementIds": [
+    "XR-ORIGINAL-F004",
+    "XR-ORIGINAL-F011",
+    "XR-ORIGINAL-F016",
+    "XR-ORIGINAL-F020",
+    "XR-FAMILY-github-coding",
+    "XR-FAMILY-file-uploads"
+  ],
+  "state": "IN_PROGRESS",
+  "risk": "medium",
+  "scope": "Trained models on the person's own device for tables (find, rows, columns, joined cells), formulas to LaTeX and dividing author lines, added to the existing PDF tools and chosen only when a request needs them.",
+  "changedFiles": [
+    "backend/src/ai/paperSkill.ts",
+    "docs/xroga/donor-study/PDF-READING-20261226.md",
+    "docs/xroga/missions/doc-models-20261226.json",
+    "frontend/public/local-ai/models.js",
+    "frontend/public/local-ai/worker.js",
+    "frontend/src/lib/local/ai.ts",
+    "frontend/src/lib/papers/kept.ts",
+    "frontend/src/lib/papers/make.ts",
+    "frontend/src/lib/papers/names.ts",
+    "frontend/src/lib/papers/requests.ts",
+    "frontend/src/lib/papers/trained.test.ts",
+    "frontend/src/lib/papers/trained.ts"
+  ],
+  "decisions": {
+    "keep": [
+      "Approval, tenant, budget and model paths"
+    ],
+    "extend": [
+      "Chat attachments",
+      "PDF tools",
+      "Server text extraction",
+      "Builder document library",
+      "Computer agent document skill"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Added to the existing PDF tools and attachment paths; no orchestrator, scheduler or queue.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "None.",
+    "rollback": "None."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "None."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "None."
+    },
+    "approval": {
+      "changed": false,
+      "description": "None."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "None."
+    },
+    "egress": {
+      "changed": true,
+      "description": "The browser downloads open model files the first time a request needs them: from huggingface.co through the existing on-device runner (large ones are asked about first), and GROBID's name model and name lists from cdn.jsdelivr.net, each checked by SHA-256. No document or text is sent."
+    },
+    "cost": {
+      "changed": false,
+      "description": "Everything runs on the person's device; no model call or paid service is added."
+    },
+    "billing": {
+      "changed": false,
+      "description": "None."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test frontend/src/lib/papers/*.test.ts",
+      "scope": "Words placed in the seen rows and columns, merged rows divided, prose and drawings refused, page choice, name decoding, formula boxes.",
+      "negative": true,
+      "reference": "frontend/src/lib/papers/trained.test.ts"
+    }
+  ],
+  "rollout": "Website and API in either order.",
+  "rollback": "Return both to the previous release. No data to restore.",
+  "knownGaps": [
+    "Not tried signed in, with the live model or on the deployed site.",
+    "Formula writing is slow on a processor: about half a minute for each formula.",
+    "A figure can still be taken for a table.",
+    "GROBID header and reference models are not run."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/PDF-READING-20261226.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Deployment of website and API.",
+      "Authenticated and live verification."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

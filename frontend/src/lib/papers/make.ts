@@ -3,10 +3,12 @@ import type { MadeCard } from '@/lib/video/made';
 import { csvCell } from '@/lib/xrogaCsv';
 import type { PageWords, PdfJob } from './engine';
 import { ocrItems, ocrLanguages, ocrNote, ocrPages, type OcrPage } from './ocr';
+import { splitNames } from './names';
+import { figures, tablePages, texOf, trainedFormulas, trainedTables, type Table } from './trained';
 import { bibtexOf, documentTypeOf, frontMatterOf, referenceParts, referencesOf, risOf } from './paperStructure';
 import type { PaperRequest } from './requests';
 
-const TYPES = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', json: 'application/json', bib: 'application/x-bibtex', ris: 'application/x-research-info-systems', md: 'text/markdown', txt: 'text/plain', png: 'image/png', jpg: 'image/jpeg', zip: 'application/zip' };
+const TYPES = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', json: 'application/json', bib: 'application/x-bibtex', ris: 'application/x-research-info-systems', tex: 'application/x-tex', md: 'text/markdown', txt: 'text/plain', png: 'image/png', jpg: 'image/jpeg', zip: 'application/zip' };
 /** More than this and they come as one ZIP. */
 const LOOSE = 6;
 
@@ -60,8 +62,28 @@ async function searchable(tools: Tools, bytes: Uint8Array, request: PaperRequest
   return { bytes: await doc.save(), note: ocrNote(read, blind.length) };
 }
 
+/** The most pages a table model is asked to look at for one request. */
+const LOOKED_AT = 30;
+/**
+ * The tables of the pages. The trained models read them where this device can run them, which also leaves out drawings and
+ * formulas that only look like tables; where it cannot, the positions of the words decide, as before.
+ */
+async function tablesFor(tools: Tools, source: Uint8Array, words: readonly PageWords[], onProgress?: (text: string) => void): Promise<{ tables: Table[]; note: string }> {
+  const plain = tools.engine.tablesOf(words);
+  if (typeof Worker === 'undefined') return { tables: plain, note: '' };
+  const hinted = new Set(plain.flatMap((table) => table.pages));
+  const pages = tablePages(words, hinted, LOOKED_AT);
+  if (!pages.length) return { tables: plain, note: '' };
+  try {
+    const found = await trainedTables(pages, (number, dpi) => tools.engine.paintPage(tools.pdfjs, source, number, { dpi, type: 'image/png' }), onProgress);
+    const covered = new Set(found.flatMap((table) => table.pages)), looked = new Set(pages.map((page) => page.number));
+    const kept = plain.filter((table) => !table.pages.some((page) => covered.has(page)) && (!table.pages.every((page) => looked.has(page)) || figures(table.rows)));
+    return { tables: [...found, ...kept].sort((a, b) => a.pages[0]! - b.pages[0]!), note: found.length ? 'Rows and columns were read with a table model on this device.' : '' };
+  } catch { return { tables: plain, note: 'The table model could not run here, so rows and columns come from where the words stand.' }; }
+}
+
 /** One request, from bytes to files. It knows nothing of the chat, so the computer agent can call it with files it has read. */
-export async function runPaperRequest(request: PaperRequest, files: Record<string, Uint8Array>, tools?: Awaited<ReturnType<typeof readers>>): Promise<PaperOutput[]> {
+export async function runPaperRequest(request: PaperRequest, files: Record<string, Uint8Array>, tools?: Awaited<ReturnType<typeof readers>>, onProgress?: (text: string) => void): Promise<PaperOutput[]> {
   const { engine, PDFLib, pdfjs } = tools ?? await readers(), { format, name, job } = request, stem = name.replace(/\.\w+$/, '');
   if (format === 'pdf') {
     const made = await engine.makePdf(job, { files, PDFLib, pdfjs });
@@ -96,13 +118,18 @@ export async function runPaperRequest(request: PaperRequest, files: Record<strin
   const scans = missing.length ? `Page${many ? 's' : ''} ${missing.join(', ')} ${many ? 'are pictures' : 'is a picture'} without readable words` : '';
   const recognised = read.length ? [ocrNote(read, blind.length)] : [];
   if (format === 'xlsx' || format === 'csv') {
-    const tables = engine.tablesOf(words);
+    const { tables, note } = await tablesFor({ engine, PDFLib, pdfjs }, source, words, onProgress);
     if (!tables.length) throw new Error(scans ? `${scans}, and no table was found elsewhere. Read the pages that are attached as pictures and write the table in the answer` : 'no table was found in the words of these pages');
     const where = `${tables.length === 1 ? 'One table' : `${tables.length} tables`} from page${new Set(tables.flatMap((table) => table.pages)).size > 1 ? 's' : ''} ${[...new Set(tables.flatMap((table) => table.pages))].join(', ')}. The cells come from where the words stand on the page, so check the totals.`, notes = [where, ...(scans ? [`${scans} and ${blind.length > 1 ? 'were' : 'was'} left out.`] : [])];
-    notes.push(...recognised);
+    notes.push(...recognised, ...(note ? [note] : []));
     if (format === 'xlsx') return [{ name, type: TYPES.xlsx, data: await sheetFile(tables), notes }];
     // The mark at the start tells Excel that the letters are UTF-8.
     return tables.map((table, i) => ({ name: tables.length === 1 ? name : `${stem} ${i + 1}.csv`, type: TYPES.csv, data: `\uFEFF${table.rows.map((row) => row.map((cell) => csvCell(cellOf(cell))).join(',')).join('\r\n')}\r\n`, notes: i ? [] : notes }));
+  }
+  if (format === 'tex') {
+    const formulas = await trainedFormulas(words, (number, dpi) => engine.paintPage(pdfjs, source, number, { dpi, type: 'image/png' }), onProgress);
+    if (!formulas.length) throw new Error('no formula set apart on its own line was found on these pages');
+    return [{ name, type: TYPES.tex, data: texOf(formulas), notes: [`${formulas.length} formula${formulas.length === 1 ? '' : 's'} written as LaTeX by a model on this device. Compare them with the pages: symbols can be misread.`] }];
   }
   if (missing.length === words.length) throw new Error('these pages are pictures without readable words. Read them as they are attached and write the text in the answer');
   const marked = await wrote(pdfjs, source, words.map((page) => page.number), byNumber);
@@ -115,11 +142,14 @@ export async function runPaperRequest(request: PaperRequest, files: Record<strin
   }
   if (format === 'json') {
     const front = frontMatterOf(whole_), references = referencesOf(whole_).map(referenceParts);
+    // Names set apart only by space are divided by the names model; without it the line stays whole.
+    if (front?.byline && typeof Worker !== 'undefined') try { front.authors = await splitNames(front.byline, 'header'); if (front.authors.length) delete front.byline; } catch { /* The line is given as it stands. */ }
+    const found = await tablesFor({ engine, PDFLib, pdfjs }, source, words, onProgress);
     const round = (value: number) => Math.round(value * 10) / 10;
     const data = { type: documentTypeOf(whole_, { pages: words.length, blank: blind.length, wide: words.length > 0 && words.every((page) => page.width > page.height) }), ...(front ? { paper: front } : {}),
       pages: words.map((page) => ({ number: page.number, width: round(page.width), height: round(page.height), ...(byNumber.has(page.number) ? { recognised: true } : {}), text: marked.find((one) => one.number === page.number)?.text ?? '',
         words: page.words.map((word) => ({ text: word.text, x: round(word.x), y: round(word.y), w: round(word.w), h: round(word.h), size: round(word.size) })) })),
-      tables: engine.tablesOf(words), ...(references.length ? { references } : {}) };
+      tables: found.tables, ...(references.length ? { references } : {}) };
     return [{ name, type: TYPES.json, data: JSON.stringify(data, null, 1), notes: [...notes, 'Places are in points from the top left of each page.'] }];
   }
   const text = marked.map((page) => markdown(page.text)).filter(Boolean).join('\n\n');
@@ -186,7 +216,7 @@ export async function makePapers(requests: readonly PaperRequest[], fileOf: (id:
     try {
       const names = new Set([...(request.job.parts ?? []).map((part) => part.file), ...(request.job.stamp ?? []).flatMap((stamp) => stamp.picture ?? [])]), given: Record<string, Uint8Array> = {};
       for (const id of names) { const file = fileOf(id); if (!file) throw new Error(`${id} is not here any more. Ask the person to attach it again`); given[id] = new Uint8Array(await file.arrayBuffer()); }
-      const made = await runPaperRequest(request, given, tools);
+      const made = await runPaperRequest(request, given, tools, onProgress);
       signal?.throwIfAborted();
       if (made.length > LOOSE) {
         const { default: JSZip } = await import('jszip'), zip = new JSZip();

@@ -5,7 +5,13 @@
 export interface Picture { width: number; height: number; data: Uint8ClampedArray }
 export type Area = [x: number, y: number, width: number, height: number];
 export interface SpokenLine { start: number; end: number; text: string }
+export interface Found { name: string; sure: number; region: Area }
 export interface LocalTasks {
+  /** The parts of a page of a document: its tables, the structure of one table, all kinds of part, and a formula as LaTeX. */
+  tables: { input: { image: Picture; sure?: number }; output: Found[] };
+  cells: { input: { image: Picture; sure?: number }; output: Found[] };
+  layout: { input: { image: Picture; sure?: number }; output: Found[] };
+  formula: { input: { image: Picture; most?: number }; output: { latex: string; sure: number; whole: boolean } };
   picture: { input: { prompt: string; width: number; height: number; seed?: number; steps?: number; image?: Picture; strength?: number; /** Drawn before a stop; only the last step is left. */ drawn?: Float32Array; /** Uses little memory at a time. */ light?: boolean }; output: Picture };
   enlarge: { input: { image: Picture }; output: Picture };
   fill: { input: { image: Picture; mask: Uint8Array }; output: Picture };
@@ -65,7 +71,7 @@ const watchers = new Set<() => void>();
 const say = (next?: DownloadAsk) => { asking = next; for (const one of watchers) one(); };
 export const downloadAsk = () => asking;
 export const watchDownloadAsk = (one: () => void) => { watchers.add(one); return () => { watchers.delete(one); }; };
-const USES: Partial<Record<LocalTask, string>> = { picture: 'make pictures from a description', speak: 'read text aloud', stems: 'separate a song', fill: 'remove things from a photo', matte: 'cut out a subject', hear: 'write down speech', glance: 'find photos by what they show', phrase: 'find photos by what they show', likeVoice: 'read aloud in your own voice' };
+const USES: Partial<Record<LocalTask, string>> = { layout: 'find the formulas on your pages', formula: 'write formulas as LaTeX', picture: 'make pictures from a description', speak: 'read text aloud', stems: 'separate a song', fill: 'remove things from a photo', matte: 'cut out a subject', hear: 'write down speech', glance: 'find photos by what they show', phrase: 'find photos by what they show', likeVoice: 'read aloud in your own voice' };
 /** Small files are simply fetched; a big one, or any on a connection the person pays for, is asked about. */
 function mustAsk(bytes: number) {
   const link = (navigator as Navigator & { connection?: { saveData?: boolean; type?: string } }).connection;

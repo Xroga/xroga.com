@@ -76,7 +76,7 @@ async function filesOf(id) {
   const { gpu, half } = await deviceOf(), files = MODELS[id].files, both = ['fp16', 'quantized'].every(kind => files.some(([path]) => path.includes(`_${kind}`)));
   return both ? files.filter(([path]) => !path.endsWith('.onnx') || path.includes(gpu && half ? '_fp16' : '_quantized')) : files;
 }
-const NEEDS = { picture: ['picture', 'words'], redraw: ['picture', 'words', 'redraw'], speak: ['speak'], hear: ['hear'], speakers: ['turns', 'voices'], stems: ['stems'], objects: ['objects'], pose: ['objects', 'pose'], matte: ['matte'], pick: ['pick'], fill: ['fill'], enlarge: ['enlarge'], depth: ['depth'], glance: ['glance'], phrase: ['phrase'], tone: ['tone'], likeVoice: ['tone'], codes: [], code: [] };
+const NEEDS = { tables: ['tablefind'], cells: ['tablecells'], layout: ['layout'], formula: ['formula'], picture: ['picture', 'words'], redraw: ['picture', 'words', 'redraw'], speak: ['speak'], hear: ['hear'], speakers: ['turns', 'voices'], stems: ['stems'], objects: ['objects'], pose: ['objects', 'pose'], matte: ['matte'], pick: ['pick'], fill: ['fill'], enlarge: ['enlarge'], depth: ['depth'], glance: ['glance'], phrase: ['phrase'], tone: ['tone'], likeVoice: ['tone'], codes: [], code: [] };
 async function missing(tasks) {
   const store = await caches.open(STORE), ids = [...new Set(tasks.flatMap(task => NEEDS[task] ?? []))];
   let bytes = 0;
@@ -534,7 +534,60 @@ async function alone(work) {
   tell({ step: 'work', part: 0, text: 'Waiting for another Xroga tab to finish' });
   return navigator.locks.request('xroga-local-ai', work);
 }
-const TASKS = { picture, enlarge, fill, matte, objects, pose, pick, depth, glance, phrase, tone, likeVoice, speak, hear, speakers, stems, codes, code };
+// ————— pages of documents —————
+/** Where the tables of a page stand (Table Transformer), and the rows, columns and joined cells inside one. */
+async function boxesBy(id, image, sure) {
+  const find = await kitModel(id, (repo, options) => kit.pipeline('object-detection', repo, options));
+  part(0, 1);
+  const found = await find(raw(image), { threshold: sure, percentage: true });
+  return found.map(one => ({ name: one.label, sure: +one.score.toFixed(3), region: [one.box.xmin, one.box.ymin, one.box.xmax - one.box.xmin, one.box.ymax - one.box.ymin].map(value => +Math.max(0, Math.min(1, value)).toFixed(5)) }));
+}
+const tables = ({ image, sure = 0.7 }) => boxesBy('tablefind', image, sure);
+const cells = ({ image, sure = 0.5 }) => boxesBy('tablecells', image, sure);
+const PARTS = ['caption', 'footnote', 'formula', 'list', 'page footer', 'page header', 'picture', 'section header', 'table', 'text', 'title', 'contents', 'code', 'checked box', 'empty box', 'form', 'key and value'];
+/** The parts of a page: text, formulas, tables, pictures and the rest (Docling's layout model). */
+async function layout({ image, sure = 0.4 }) {
+  const model = await session('layout', 'model.onnx', { plain: true }), S = 640;
+  // This export takes the picture as whole numbers and gives finished boxes: kinds, corners (as shares here) and scores.
+  const data = Uint8Array.from(planes(sized(image, [0, 0, image.width, image.height], S, S), S, S, [0, 0, 0], [1 / 255, 1 / 255, 1 / 255]), Math.round);
+  part(0, 1);
+  const out = await model.run({ images: tensor(model, 'images', data, [1, 3, S, S]), orig_target_sizes: tensor(model, 'orig_target_sizes', [1, 1], [1, 2]) });
+  const [kinds, boxes, scores] = await Promise.all(model.outputNames.map(name => out[name].getData())), found = [];
+  for (let n = 0; n < scores.length; n += 1) {
+    if (scores[n] < sure) continue;
+    const [x, y, right, bottom] = boxes.subarray(n * 4, n * 4 + 4).map(value => Math.max(0, Math.min(1, value)));
+    found.push({ name: PARTS[Number(kinds[n])], sure: +scores[n].toFixed(3), region: [x, y, right - x, bottom - y].map(value => +value.toFixed(5)) });
+  }
+  return found;
+}
+let symbols;
+/** One formula, cut out of its page, written as LaTeX (pix2text's formula model). */
+async function formula({ image, most = 320 }) {
+  const encoder = await session('formula', 'encoder_model', { plain: true }), decoder = await session('formula', 'decoder_model', { plain: true });
+  await engine(true);
+  if (!symbols) {
+    const read = async name => JSON.parse(await (await blobOf(address(MODELS.formula, name), MODELS.formula.files.find(([path]) => path === name)[1])).text());
+    symbols = new kit.PreTrainedTokenizer(await read('tokenizer.json'), await read('tokenizer_config.json'));
+  }
+  const S = 384, data = planes(sized(image, [0, 0, image.width, image.height], S, S), S, S, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]);
+  const seen = await encoder.run({ [encoder.inputNames[0]]: tensor(encoder, encoder.inputNames[0], data, [1, 3, S, S]) }), states = seen[encoder.outputNames[0]];
+  const ids = [2];
+  let sure = 1;
+  while (ids.length < most) {
+    const out = await decoder.run({ input_ids: tensor(decoder, 'input_ids', ids, [1, ids.length]), encoder_hidden_states: states }), scores = await numbers(out.logits);
+    const width = out.logits.dims[2], last = scores.subarray((ids.length - 1) * width, ids.length * width);
+    let best = 0, sum = 0;
+    for (let k = 1; k < width; k += 1) if (last[k] > last[best]) best = k;
+    for (let k = 0; k < width; k += 1) sum += Math.exp(last[k] - last[best]);
+    if (best === 2) break;
+    sure = Math.min(sure, 1 / sum);
+    ids.push(best);
+    part(ids.length, most);
+  }
+  return { latex: symbols.decode(ids.slice(1), { skip_special_tokens: true }).trim(), sure: +sure.toFixed(3), whole: ids.length < most };
+}
+
+const TASKS = { tables, cells, layout, formula, picture, enlarge, fill, matte, objects, pose, pick, depth, glance, phrase, tone, likeVoice, speak, hear, speakers, stems, codes, code };
 let line = Promise.resolve();
 self.onmessage = ({ data: { id, task, input } }) => {
   // One at a time: two models at once would fight for the same memory.

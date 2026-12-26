@@ -112,4 +112,27 @@ export const MODELS = {
     ['preprocessor_config.json', 461],
     ['quantize_config.json', 3154],
   ] },
+  tablefind: { repo: 'Xenova/table-transformer-detection', revision: '187ac355617c8fee3d69c00d461ecf8eb8a4a5b7', licence: 'MIT (microsoft/table-transformer)', use: 'finding tables', files: [
+    ['config.json', 1316],
+    ['preprocessor_config.json', 402],
+    ['onnx/model_quantized.onnx', 30044711, 'ffb22794497a7092ad949bca248f22ff860fb457e6402986e09f6023b6e91c88'],
+  ] },
+  tablecells: { repo: 'Xenova/table-transformer-structure-recognition-v1.1-all', revision: '76c3afa174a0f36bafa9438934f57dcdb6e486a5', licence: 'MIT (microsoft/table-transformer)', use: 'reading the structure of a table', files: [
+    ['config.json', 76814],
+    ['preprocessor_config.json', 376],
+    ['onnx/model_quantized.onnx', 30178496, '83841e84bedb3af591a07888cf518333c88055ae0ab7bbd936c9289c5d8da82b'],
+  ] },
+  layout: { repo: 'docling-project/docling-layout-heron-onnx', revision: '40bde044036bb181c130ddf6c51792187268748f', licence: 'Apache-2.0', use: 'telling apart the parts of a page', files: [
+    ['config.json', 878],
+    ['preprocessor_config.json', 445],
+    ['model.onnx', 171220471, '59c81a3a2923042d85034ffc487f8f47e4854117e879aef89b2b9f728fb4922a'],
+  ] },
+  formula: { repo: 'breezedeus/pix2text-mfr', revision: 'bea257edb2653f2ae413b084f2ac0e8299d08df0', licence: 'MIT', use: 'writing formulas as LaTeX', files: [
+    ['encoder_model.onnx', 87496990, 'bd8d5c322792e9ec45793af5569e9748f82a3d728a9e00213dbfc56c1486f37d'],
+    ['decoder_model.onnx', 30114937, 'fd0f92d7a012f3dae41e1ac79421aea0ea888b5a66cb3f9a004e424f82f3daed'],
+    ['tokenizer.json', 39161],
+    ['tokenizer_config.json', 1181],
+    ['preprocessor_config.json', 450],
+    ['config.json', 4556],
+  ] },
 };

@@ -26,15 +26,27 @@ Not every file of the three was read line by line: the parts that decide reading
 
 The OCR engine is served from the site (`/ocr/`, copied from the installed packages at build) under its own content rule. Only the data file of a language is downloaded, from the jsDelivr mirror, the first time it is needed.
 
+## Trained models added after the second study
+
+Asked to close the gaps below with PaddleOCR, Docling, docling-ibm-models, Docling.rs, RapidLaTeXOCR, LaTeX-OCR, Table Transformer, Camelot, img2table and GROBID. Rather than ten engines, one open model per job was added to the existing on-device runner, loaded only when a request needs it.
+
+| Gap | What runs now | Source | Download |
+|---|---|---|---|
+| Irregular, borderless and merged-cell tables | Table finding, then rows, columns and joined cells; cell text stays the page's own words | Table Transformer (MIT), ONNX | 30 MB + 30 MB |
+| Formulas | Layout model finds them, formula model writes LaTeX (`tex` format) | Docling layout heron (Apache-2.0), pix2text-mfr (MIT) | 171 MB + 118 MB |
+| Authors joined into one line | GROBID's header name model, decoded in the browser | GROBID (Apache-2.0) | about 7 MB |
+
+Not added: PaddleOCR (Tesseract already covers the scripts needed), Docling.rs, RapidLaTeXOCR, LaTeX-OCR, Camelot and img2table (each duplicates a job above, or needs Python). GROBID's header and reference models are not run; references are still split by rules. The large dictionary behind one of GROBID's name features is not loaded.
+
 ## Not matched
 
-- MinerU's and GROBID's trained models: formulas to LaTeX, very irregular tables, and references in unusual styles.
-- CERMINE's trained classifiers. When authors on one line are separated only by space, the line is kept whole and not divided.
+- MinerU, and GROBID's header, citation and affiliation models.
 - PDF/A output, background removal and image optimisation of OCRmyPDF.
-- Reading a scan needs a browser. A file read only by the server (no browser) is not recognised there.
+- Reading a scan or running a model needs a browser. A file read only by the server is not recognised there.
+- A formula written inside a line of text is not turned into LaTeX, only one set apart.
 
 ## Checked
 
 In Chromium with the site's content rules for the page and the reader: two arXiv papers (1706.03762, 1810.04805), the Federal Reserve's 2023 annual report, OCRmyPDF's own scan samples (straight, crooked, fax, French, mixed six pages), and Hindi and Urdu pages made into pictures for the test. Not checked: a signed-in conversation with the live model, or the deployed site.
 
-Known from those runs: the older table finder also reports some figures and equations as tables.
+Where the models cannot run, the older table finder is used, which can report a figure or an equation as a table.

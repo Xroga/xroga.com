@@ -5,7 +5,7 @@
  */
 import type { PdfJob, Region, Stamp } from './engine';
 
-export type PaperFormat = 'pdf' | 'xlsx' | 'csv' | 'docx' | 'md' | 'txt' | 'png' | 'jpg' | 'json' | 'bib' | 'ris';
+export type PaperFormat = 'pdf' | 'xlsx' | 'csv' | 'docx' | 'md' | 'txt' | 'png' | 'jpg' | 'json' | 'bib' | 'ris' | 'tex';
 export interface PaperRequest { name: string; format: PaperFormat; job: PdfJob; dpi?: number; searchable?: boolean; language?: string }
 export const PAPERS_PER_ANSWER = 10;
 
@@ -39,7 +39,7 @@ function stampOf(raw: Raw): Stamp {
 }
 
 function one(raw: Raw): PaperRequest {
-  const given = text(raw.name, 90)?.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim() || 'document.pdf', ending = /\.(pdf|xlsx|csv|docx|md|txt|png|jpe?g|json|bib|ris)$/i.exec(given)?.[1]?.toLowerCase();
+  const given = text(raw.name, 90)?.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim() || 'document.pdf', ending = /\.(pdf|xlsx|csv|docx|md|txt|png|jpe?g|json|bib|ris|tex)$/i.exec(given)?.[1]?.toLowerCase();
   const format = (ending === 'jpeg' ? 'jpg' : ending ?? 'pdf') as PaperFormat, name = `${given.replace(/\.\w{2,4}$/, '') || 'document'}.${format}`;
   const parts = rows(raw.parts ?? (raw.file ? { file: raw.file, pages: raw.pages } : undefined)).map((part) => maybe({ file: need(fileId(part.file), 'each part names a file by its id, such as F1'), pages: pages(part.pages) }) as { file: string; pages?: string });
   if (!parts.length) throw new Unreadable('it names no file; give parts such as [{"file":"F1"}]');
