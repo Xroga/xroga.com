@@ -544,7 +544,11 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   const last = step.turns.slice(-4);
   const sameLook = last.length === 4 && last.every(turn => !FAILED.test(turn.result) && !measuredOpen(turn.result).length) && last[0]!.tool !== 'write' && last[0]!.tool !== 'edit' && nearlySame(last) && last.every((turn, index) => !index || alike(words(last[index - 1]!.result), words(turn.result)) >= 0.7);
   const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || (rounds(step.turns)?.times ?? 0) >= 3 || sameLook || copiesNow(step.turns) >= 3 || piecesRead(step.turns).times >= 5 ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
-  return effortAfterFailures(resolveStartEffort(step.request), attempts.length + measured.length >= 2 ? [...attempts, ...measured] : lost.length ? lost : [...attempts, ...measured]);
+  const start = resolveStartEffort(step.request);
+  const effort = effortAfterFailures(start, attempts.length + measured.length >= 2 ? [...attempts, ...measured] : lost.length ? lost : [...attempts, ...measured]);
+  // Findings that stay in a file are often small and accepted by the one doing the work: they justify thinking harder once, never the
+  // highest level, which costs a minute or two on every step after it (live run 2026-12-26: four tiny open edges in a wing did that).
+  return effort === 'max' && measured.length && effortAfterFailures(start, attempts) !== 'max' ? 'high' : effort;
 };
 
 /** What stands before a name in tool-call markup. The model writes it with its own mark, or as plain tags. */

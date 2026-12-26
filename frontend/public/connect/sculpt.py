@@ -10,7 +10,7 @@
 #   skin = b.skin('Body', material)                              # one closed surface, whatever crosses
 #   scales(skin, size=.05, where=lambda s: s.up > -.3)           # real overlapping plates that follow the body from head to tail
 # Front is -Y, up is Z, sizes in metres.
-import bpy, math, random, sys, time
+import bpy, bmesh, math, random, sys, time
 import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.kdtree import KDTree
@@ -54,8 +54,8 @@ def noise(p, size=1.0, seed=0, octaves=4):
     return total / all_
 
 class Surface:
-    """What is known of every point of a skin: co (place), normal, up (how much it faces up, -1..1), limb (name), along (0 start .. 1 end of
-    its limb), dir (towards the end of its limb), radius (how thick the limb is there). All are numpy arrays, for where= and paint."""
+    """What is known of every point: co (place), normal, up (how much it faces up, -1..1), limb (name), along (0 start .. 1 end of
+    its limb, or along the longest side of another part), dir (towards the end), radius (how thick it is there). All are numpy arrays, for where= and paint."""
     pass
 
 class Body:
@@ -131,7 +131,7 @@ class Body:
         me.update()
         if np.sum([(f.normal.dot(f.center) * f.area) for f in list(me.polygons)[::max(1, len(me.polygons) // 4000)]]) < 0: me.flip_normals()
         if smooth: m = ob.modifiers.new('Soft', 'SMOOTH'); m.factor = .5; m.iterations = smooth; apply(ob)
-        self.object = ob; ob['xroga_lines'] = 1; _LINES[ob.name] = self.lines
+        self.object = ob; ob['xroga_lines'] = len(_LINES) + 1; _LINES[len(_LINES) + 1] = self.lines
         return ob
 
 _LINES = {}; _PAINTED = []
@@ -154,8 +154,13 @@ def surface(ob):
     s = Surface(); me = ob.data; n = len(me.vertices)
     s.co = np.empty(n * 3, dtype=np.float32); me.vertices.foreach_get('co', s.co); s.co = s.co.reshape(-1, 3)
     s.normal = np.empty(n * 3, dtype=np.float32); me.vertices.foreach_get('normal', s.normal); s.normal = s.normal.reshape(-1, 3)
+    lines = _LINES.get(ob.get('xroga_lines', 0))
+    if lines is None:                                             # a part that is not a skin of limbs: a horn, a membrane, anything made another way
+        size = np.ptp(s.co, axis=0); axis = int(np.argmax(size)); s.limb = np.full(n, ob.name); s.along = (s.co[:, axis] - s.co[:, axis].min()) / max(float(size[axis]), 1e-6)
+        s.dir = np.tile(np.eye(3, dtype=np.float32)[axis], (n, 1)); s.radius = np.full(n, float(np.sort(size)[1]) / 2, dtype=np.float32); s.up = s.normal[:, 2]
+        return s
     names, q, r, t, k = [], [], [], [], []
-    for name, (a, b, c) in _LINES[ob.name].items(): names += [name] * len(a); q.append(a); r.append(b); t.append(c); k.append(np.linspace(0, 1, len(a)))
+    for name, (a, b, c) in lines.items(): names += [name] * len(a); q.append(a); r.append(b); t.append(c); k.append(np.linspace(0, 1, len(a)))
     q, r, t, k = np.concatenate(q), np.concatenate(r).mean(1), np.concatenate(t), np.concatenate(k); near = np.empty(n, dtype=int); best = np.full(n, 1e9)
     for i in range(len(q)):
         d = np.sqrt(((s.co - q[i]) ** 2).sum(1)) - r[i]; closer = d < best; best[closer] = d[closer]; near[closer] = i
@@ -164,11 +169,12 @@ def surface(ob):
 
 def paint(ob, color, name='Color'):
     """Colours every point: color is one (r,g,b), or a function of the Surface that returns one row for each point."""
-    s = surface(ob) if ob.name in _LINES else None; n = len(ob.data.vertices)
+    if isinstance(ob, (list, tuple)): return [paint(o, color, name) for o in ob]
+    s = surface(ob); n = len(ob.data.vertices)
     c = np.asarray(color(s) if callable(color) else color, dtype=np.float32); c = np.broadcast_to(c, (n, 3))
     a = ob.data.color_attributes.get(name) or ob.data.color_attributes.new(name, 'FLOAT_COLOR', 'POINT')
     a.data.foreach_set('color', np.concatenate([np.clip(c, 0, 1), np.ones((n, 1), dtype=np.float32)], 1).ravel())
-    if s is not None:
+    if ob.get('xroga_lines'):
         tree = KDTree(n)
         for i, p in enumerate(s.co): tree.insert(p, i)
         tree.balance(); _PAINTED.append((tree, np.array(c)))
@@ -179,6 +185,7 @@ def mix(a, b, k):
 
 def displace(ob, height):
     """Moves every point along its normal by height(surface) metres: wrinkles, veins, pores, bark, folds, bumps."""
+    if isinstance(ob, (list, tuple)): return [displace(o, height) for o in ob]
     s = surface(ob); co = s.co + s.normal * np.asarray(height(s), dtype=np.float32)[:, None]
     ob.data.vertices.foreach_set('co', co.ravel()); ob.data.update(); return ob
 
@@ -239,7 +246,7 @@ def horn(base, direction, length, radius, curl=(0, 0, 0), rings=0, material=None
 def spikes(ob, line, count, length, radius, material=None, start=0.0, end=1.0, lean=0.6, side=(0, 0, 1), flat=1.0, rings=0, name='Spike'):
     """A row of spikes, fins or plates on a skin along one of its limbs. length and radius: numbers or functions of 0..1 along the row."""
     from mathutils.bvhtree import BVHTree
-    q, r, t = _LINES[ob.name][line]; bvh = BVHTree.FromPolygons([v.co for v in ob.data.vertices], [p.vertices for p in ob.data.polygons]); made = []
+    q, r, t = _LINES[ob['xroga_lines']][line]; bvh = BVHTree.FromPolygons([v.co for v in ob.data.vertices], [p.vertices for p in ob.data.polygons]); made = []
     for i in range(count):
         k = i / max(count - 1, 1); j = (start + (end - start) * k) * (len(q) - 1); a = int(j); f = j - a; b = min(a + 1, len(q) - 1)
         c = q[a] * (1 - f) + q[b] * f; d = t[a]; up = _V(side) - d * float(_V(side) @ d); up = up / max(np.linalg.norm(up), 1e-6)
@@ -253,13 +260,14 @@ def membrane(fingers, material=None, sag=0.08, scallop=0.22, thick=0.006, billow
     scallop: how deep the free edge curves in between two tips. sag: how far it hangs. billow: how far it is blown out (metres)."""
     made = []
     for m in ((0, 1) if mirror else (0,)):
-        lines = []
-        for f in fingers:
-            q, _, _ = smooth_line(_flip(f) if m else f, None, 12); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); k = np.linspace(0, L[-1], along)
-            lines.append(np.stack([np.interp(k, L, q[:, i]) for i in range(3)], 1))
-        v, fc = [], []; t = np.linspace(0, 1, along)
-        for a, b in zip(lines[:-1], lines[1:]):
-            start = len(v)
+        v, fc = [], []; t = np.linspace(.012, 1, along)     # each panel stays a piece of its own under its bones: welded seams fold at the joint
+        def line(points):
+            q, _, _ = smooth_line(_flip(points) if m else points, None, 12); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); k = np.linspace(0, L[-1], along)
+            return np.stack([np.interp(k, L, q[:, i]) for i in range(3)], 1)
+        for one, two in zip(fingers[:-1], fingers[1:]):
+            together = 0                                        # where two fingers run together there is bone and no skin
+            while together < min(len(one), len(two)) - 2 and np.allclose(one[together + 1], two[together + 1], atol=1e-4) and np.allclose(one[0], two[0], atol=1e-4): together += 1
+            a, b = line(one[together:]), line(two[together:]); start = len(v)
             for i, w in enumerate(np.linspace(0, 1, across)):
                 bow = 4 * w * (1 - w); back = 1 - scallop * bow; ka = t * back
                 pa = np.stack([np.interp(ka, t, a[:, j]) for j in range(3)], 1); pb = np.stack([np.interp(ka, t, b[:, j]) for j in range(3)], 1)
@@ -268,7 +276,7 @@ def membrane(fingers, material=None, sag=0.08, scallop=0.22, thick=0.006, billow
                 v += p.tolist()
             fc += [(start + i * along + j, start + (i + 1) * along + j, start + (i + 1) * along + j + 1, start + i * along + j + 1) for i in range(across - 1) for j in range(along - 1)]
         me = bpy.data.meshes.new(name); me.from_pydata(v, [], fc); ob = _object(name, me, material)
-        w = ob.modifiers.new('Weld', 'WELD'); w.merge_threshold = .002; k = ob.modifiers.new('Thick', 'SOLIDIFY'); k.thickness = thick; k.offset = 0; made.append(apply(ob))
+        k = ob.modifiers.new('Thick', 'SOLIDIFY'); k.thickness = thick; k.offset = 0; made.append(apply(ob))
     return made if mirror else made[0]
 
 def tube(points, radii, material=None, mirror=False, sides=14, name='Tube'):
@@ -308,7 +316,7 @@ def painted(name, rough=0.45, bump=0.25, grain=0.02, soft=0.0, soft_color=(0.6, 
     """A material that shows what paint() wrote, with fine grain. soft: light goes a little into it, as in skin or wax. coat: wet or varnished."""
     m = bpy.data.materials.new(name); m.use_nodes = True; N = m.node_tree; b = N.nodes['Principled BSDF']; ln = N.links.new
     c = N.nodes.new('ShaderNodeVertexColor'); c.layer_name = 'Color'; t = N.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = 1 / max(grain, 1e-4); t.inputs['Detail'].default_value = 8
-    p = N.nodes.new('ShaderNodeTexCoord'); ln(p.outputs['Object'], t.inputs['Vector']); x = N.nodes.new('ShaderNodeMixRGB'); x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = .45; ln(c.outputs[0], x.inputs[1]); ln(t.outputs['Color'], x.inputs[2])
+    p = N.nodes.new('ShaderNodeTexCoord'); ln(p.outputs['Object'], t.inputs['Vector']); x = N.nodes.new('ShaderNodeMixRGB'); x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = .45; ln(c.outputs[0], x.inputs[1]); ln(t.outputs['Fac'], x.inputs[2])
     g = N.nodes.new('ShaderNodeHueSaturation'); g.inputs['Saturation'].default_value = 1.05; g.inputs['Value'].default_value = 1.25; ln(x.outputs[0], g.inputs['Color']); ln(g.outputs[0], b.inputs['Base Color'])
     r = N.nodes.new('ShaderNodeMapRange'); r.inputs['To Min'].default_value = max(0, rough - .14); r.inputs['To Max'].default_value = min(1, rough + .14); ln(t.outputs[0], r.inputs[0]); ln(r.outputs[0], b.inputs['Roughness'])
     k = N.nodes.new('ShaderNodeBump'); k.inputs['Strength'].default_value = bump; k.inputs['Distance'].default_value = grain * .3; ln(t.outputs[0], k.inputs['Height']); ln(k.outputs[0], b.inputs['Normal'])
@@ -359,7 +367,7 @@ def skeleton(ob, others=None, name='Rig'):
     rig.pose.bones['neck.002'].rotation_euler (mode XYZ is set) and the skin, plates, horns and wings follow. Each limb hangs on the nearest bone of the first one."""
     bpy.context.view_layer.update()
     if others is None: others = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o is not ob and max(o.dimensions) < 1.5 * max(ob.dimensions)]
-    lines = _LINES[ob.name]; arm = bpy.data.armatures.new(name); rig = bpy.data.objects.new(name, arm); bpy.context.scene.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
+    lines = _LINES[ob['xroga_lines']]; arm = bpy.data.armatures.new(name); rig = bpy.data.objects.new(name, arm); bpy.context.scene.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
     first = next(iter(lines)); heads, bones = [], []
     for limb, (q, r, t) in lines.items():
         n = max(2, min(12, (len(q) - 1) // 6)); at = np.linspace(0, len(q) - 1, n + 1).round().astype(int); last = None

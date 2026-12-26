@@ -648,6 +648,8 @@ test('the effort goes back down as soon as what failed works', () => {
   assert.equal(computerStepEffort({ ...base, turns: [run(open(7)), run(open(7)), run(open(8)), run(open(2))] }), 'none');
   assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad)] }), 'high');
   assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good)] }), 'none');
+  // Findings that stay, however often, never take the highest level: four small ones once cost minutes on every step (2026-12-26).
+  assert.equal(computerStepEffort({ ...base, turns: Array.from({ length: 9 }, () => run(open(4))) }), 'high');
   // Something else that works does not settle it.
   assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good, 'dir')] }), 'high');
 });
