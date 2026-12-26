@@ -45,3 +45,16 @@ test('the workspace previews project files only when no repository is open', () 
   const panel = readFileSync(new URL('../components/terminal/DevWorkspacePanel.tsx', import.meta.url), 'utf8');
   assert.match(panel, /repo\s*\?\s*''\s*:\s*staticPreview\(projectFiles\)/);
 });
+
+test('a site whose script files import each other still has a preview', () => {
+  const page = staticPreview([
+    { path: 'index.html', content: '<!doctype html><html><head><link rel="stylesheet" href="styles.css"></head><body><canvas></canvas><script type="module" src="script.js"></script></body></html>' },
+    { path: 'styles.css', content: 'canvas{width:100%}' },
+    { path: 'script.js', content: "import { start } from './scene.js';\nstart();" },
+    { path: 'scene.js', content: "export async function start() { await import('https://cdn.example/three.js'); }" },
+  ]);
+  assert.match(page, /importmap/);
+  assert.match(page, /@xroga\/script\.js/);
+  assert.match(page, /@xroga\/scene\.js/);
+  assert.match(page, /canvas\{width:100%\}/);
+});

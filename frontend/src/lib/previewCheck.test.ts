@@ -30,3 +30,17 @@ test('the result says plainly what was found', () => {
   assert.equal(previewCheckHeadline({ pressed: 1, failed: [], quiet: [], loadErrors: [] }), 'Tried 1 control in your browser: no script errors');
   assert.equal(previewCheckHeadline({ pressed: 4, failed: [{ name: 'a', error: 'b' }], quiet: [], loadErrors: ['c'] }), 'Tried 4 controls in your browser: 2 script errors found');
 });
+
+test('an error a browser extension raises in the preview is not blamed on the page', () => {
+  const guard = /<script>([\s\S]*?)<\/script>/.exec(previewCheckDocument('', '', '', 'n3'))![1]!;
+  const heard: Record<string, ((event: unknown) => void)[]> = {};
+  const listen = (name: string, run: (event: unknown) => void) => { (heard[name] ??= []).push(run); };
+  const window: { __xrogaErrors?: string[] } = {};
+  new Script(guard).runInNewContext({ window, addEventListener: listen, document: { addEventListener: () => {} }, String });
+  const extension = { message: 'Failed to connect to MetaMask', stack: 'Error\n at chrome-extension://abc/inpage.js:1:1' };
+  for (const run of heard.unhandledrejection!) run({ reason: extension });
+  for (const run of heard.error!) run({ message: extension.message, filename: 'chrome-extension://abc/inpage.js', error: extension, target: null });
+  assert.deepEqual([...window.__xrogaErrors!], []);
+  for (const run of heard.unhandledrejection!) run({ reason: new Error('counter is not defined') });
+  assert.deepEqual([...window.__xrogaErrors!], ['counter is not defined']);
+});

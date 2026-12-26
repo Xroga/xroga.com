@@ -123,7 +123,7 @@ function reactDocument(files: BuildFiles, nonce: string): string {
   const body = (files['index.html'] ?? '<div id="root"></div>').replace(/<!doctype[^>]*>/gi, '').replace(/<\/?(?:html|head|body)(?:\s[^>]*)?>/gi, '')
     .replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<(?:meta|title|link)\b[^>]*>(?:[^<]*<\/title>)?/gi, '');
   const run = `${report(nonce)}
-window.onerror=function(m,s,l,c,e){note((window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)+__at(e,s))};window.onunhandledrejection=function(e){note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
+window.onerror=function(m,s,l,c,e){if(/-extension:/.test(s+" "+(e&&e.stack)))return true;note((window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)+__at(e,s))};window.onunhandledrejection=function(e){if(/-extension:/.test(e.reason&&e.reason.stack))return;note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
 var log=console.error;console.error=function(){var t=[].join.call(arguments," ");if(!/^Warning:/.test(t))note(t+__where([].filter.call(arguments,function(a){return a&&a.stack})[0]));log.apply(console,arguments)};
 var files=${data(sources)},versions=${data(versions)},entry=${data(reactEntry(files))},built={},cache={},outside={};window.__sources=files;window.__maps={};
 ${TRACED}
@@ -256,7 +256,7 @@ function servedDocument(files: BuildFiles, nonce: string, loader: string, run: s
 /** An Express app: its server runs in the frame, and the page it serves is opened with its requests answered by it. */
 function serverDocument(files: BuildFiles, nonce: string): string {
   const run = `if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${report(nonce)}
-window.onerror=function(m,s,l,c,e){note((window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)+__at(e,s))};window.onunhandledrejection=function(e){note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
+window.onerror=function(m,s,l,c,e){if(/-extension:/.test(s+" "+(e&&e.stack)))return true;note((window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)+__at(e,s))};window.onunhandledrejection=function(e){if(/-extension:/.test(e.reason&&e.reason.stack))return;note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
 var files=${data(files)},entry=${data(serverEntry(files))},services=${data(serviceEntries(files))};window.__sources=files;window.__maps={};
 ${TRACED}
 function compiled(name){var out=ts.transpileModule(disk[name],{fileName:name,reportDiagnostics:true,compilerOptions:{sourceMap:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true,allowJs:true}});
@@ -284,7 +284,7 @@ function pythonServerDocument(files: BuildFiles, nonce: string): string {
   const wanted = (files['requirements.txt'] ?? '').split('\n').map((line) => line.split(/[#;<>=~!\[ ]/)[0]!.trim()).filter((name) => name && !/^(uvicorn|gunicorn|flask|fastapi)$/i.test(name));
   const framework = /^\s*(?:from|import)\s+fastapi\b/m.test(files[entry]!) ? 'fastapi' : 'flask';
   const run = `if(!window.loadPyodide){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${report(nonce)}
-window.onerror=function(m,s,l,c,e){note(m+__at(e,s))};window.onunhandledrejection=function(e){note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
+window.onerror=function(m,s,l,c,e){if(/-extension:/.test(s+" "+(e&&e.stack)))return true;note(m+__at(e,s))};window.onunhandledrejection=function(e){if(/-extension:/.test(e.reason&&e.reason.stack))return;note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
 var files=${data(files)},engine,answer;window.__sources=files;
 async function serve(method,url,body,headers){var at=new URL(url,"http://app.local"),text=typeof body==="string"?body:body?String(body):"";
 var told=function(trace){var why=trace.trim().split("\\n").pop();note("The server failed on "+method+" "+at.pathname+": "+why+__where({stack:trace}));return why};
