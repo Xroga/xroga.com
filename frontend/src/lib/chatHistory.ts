@@ -12,6 +12,14 @@ export interface CompletedChatHistoryTurn {
   content: string;
 }
 
+/** The mark that puts a build into a chat. Only the page writes it. */
+const BUILD_MARK = /```xroga-build\s*([^\s`]*)\s*```/g;
+/** A reply the model wrote never carries that mark: copied from an earlier turn, it showed an old build as the answer to a new request. */
+export const withoutBuildMarks = (text: string): string => text.replace(BUILD_MARK, '').replace(/\n{3,}/g, '\n\n').trim();
+/** The same turns for the model, with each build said in words instead of its mark. */
+export const buildsInWords = <T extends { content: string }>(turns: readonly T[], built?: (id: string) => string | undefined): T[] =>
+  turns.map((turn) => (turn.content.includes('```xroga-build') ? { ...turn, content: turn.content.replace(BUILD_MARK, (_all, id: string) => `(${built?.(id) ?? 'Xroga built software here for that request; it is shown in the chat'})`).trim() } : turn));
+
 const UNANSWERED = '[Xroga note: this message was not answered yet; the person wrote the next one first.]';
 
 /** Where a stopped reply ended and what it had done, so that "continue" goes on from there and does nothing twice. */
@@ -21,14 +29,6 @@ function stoppedNote(message: ChatHistoryMessage): string {
   return `[Xroga note: this reply was stopped here, so it is not finished.${done.length
     ? ` Already done before the stop:\n${done.map((step) => `- ${step}`).join('\n')}\nA step that was running at the stop may or may not have happened: check it before doing it again.` : ''}]`;
 }
-
-const BUILD_MARK = /```xroga-build\s*([^\s`]*)\s*```/g;
-/**
- * A build stands in the chat as a mark with its number. The model is told in words what was built: shown the bare mark, it
- * copied it as its answer to the next request, and the person got the earlier build again (live, 2026-12-25).
- */
-const buildsInWords = (content: string, describe?: (id: string) => string | undefined) =>
-  content.replace(BUILD_MARK, (_all, id: string) => `[Xroga note: ${describe?.(id) ?? 'Xroga built something here with its builder'}]`);
 
 /**
  * The conversation as the model reads it, always a question followed by its reply. A message that never got a reply stays
@@ -49,7 +49,7 @@ export function buildCompletedChatHistory(
   };
 
   for (const message of messages) {
-    const content = buildsInWords(message.content?.trim() ?? '', describeBuild);
+    const content = buildsInWords([{ content: message.content?.trim() ?? '' }], describeBuild)[0]!.content;
     if (message.role === 'user') {
       if (!content) continue;
       unanswered();

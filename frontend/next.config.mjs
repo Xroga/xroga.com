@@ -42,6 +42,9 @@ const connectSources = (hostedWorkspace ? [
   // Published exchange rates for calculators in answers.
   'https://api.gold-api.com',
   'https://api.frankfurter.dev',
+  // Openly licensed film clips, fetched by the page that makes the video.
+  'https://en.wikipedia.org',
+  'https://upload.wikimedia.org',
   'https://cdn.jsdelivr.net',
   'https://latest.currency-api.pages.dev',
   // Public registers of scholarly works, asked when a person wants references checked.

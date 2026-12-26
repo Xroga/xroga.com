@@ -1,132 +1,100 @@
 /**
- * Real filmed clips and photos for a film: free to use, from Wikimedia Commons, found by plain words. The words are the only
- * thing sent. Only works that ask for nothing or for a credit are offered, so a finished film stays the person's own.
+ * Real filmed footage for a video: openly licensed clips of Wikimedia Commons, found by words and downloaded by this browser. No key,
+ * no cost, nothing passes through Xroga. Wikipedia's own search is asked because it covers the same files and is reachable on networks
+ * where the Commons address is not.
  */
-import type { VideoRequest } from './requests';
+export interface Clip { title: string; seconds: number; width: number; height: number; url: string; credit: string }
+type Get = (address: string, init?: RequestInit) => Promise<Response>;
 
-type Ask = Extract<VideoRequest, { tool: 'footage' }>;
-export interface Clip { name: string; title: string; address: string; seconds?: number; width: number; height: number; licence: string; by: string; page: string; thumbnail?: string }
+const plain = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&(?:quot|#0?39|nbsp|lt|gt);/g, ' ').replace(/\s+/g, ' ').trim();
+/** Licences that allow a changed and commercial use. */
+const OPEN = /^(?:public domain|pd\b|cc0|cc by(?:-sa)? \d)/i;
+/** A long clip is taken smaller, so it arrives in seconds; it still fills the frame of an ordinary video. */
+const heightFor = (seconds: number) => (seconds <= 20 ? 1080 : seconds <= 75 ? 720 : 480);
 
-/** The three hosts everything comes from; an address anywhere else is not used. */
-export const FOOTAGE_HOSTS = ['en.wikipedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org'];
-const LIMIT = 1080, HEAVY = 160 * 1024 * 1024;
-const plain = (value: unknown, most = 120) => typeof value === 'string' ? value.replace(/<[^>]*>/g, ' ').replace(/&(?:amp|#0?38);/g, '&').replace(/&[#\w]+;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, most) : '';
-const own = (value: unknown): string | undefined => {
-  if (typeof value !== 'string') return;
-  try { const url = new URL(value); if (url.protocol !== 'https:' || !FOOTAGE_HOSTS.includes(url.hostname)) return; url.search = ''; return url.href; } catch { return; }
-};
-/** Free of conditions, or only a credit. Share-alike, non-commercial and no-changes works would bind the person's film. */
-export const freeToUse = (licence: string) => /^(?:public domain|pd\b|cc0|cc[ -]by[ -]\d)/i.test(licence.trim()) && !/\b(?:sa|nc|nd)\b/i.test(licence);
+interface Page { index?: number; title?: string; videoinfo?: Array<{ width?: number; height?: number; duration?: number; size?: number; url?: string; mime?: string;
+  extmetadata?: Record<string, { value?: string }>; derivatives?: Array<{ src?: string; type?: string; height?: number; transcodekey?: string }> }> }
 
-interface Found { title?: unknown; index?: number; videoinfo?: Array<Record<string, unknown>>; imageinfo?: Array<Record<string, unknown>> }
-/** One search result as a clip, or nothing when it may not or cannot be used. */
-export function clipOf(page: Found, kind: Ask['kind']): Omit<Clip, 'name'> | undefined {
-  const info = page.videoinfo?.[0] ?? page.imageinfo?.[0], told = (info?.extmetadata ?? {}) as Record<string, { value?: unknown }>;
-  const licence = plain(told.LicenseShortName?.value, 40), width = Number(info?.width), height = Number(info?.height), seconds = Number(info?.duration) || 0;
-  if (!info || !freeToUse(licence) || !(Math.max(width, height) >= 640)) return;
-  const base = { title: plain(page.title, 160).replace(/^File:/, '').replace(/\.\w+$/, ''), licence, by: [told.Attribution?.value, told.Artist?.value].map(one => plain(one)).find(one => /\p{L}{2}/u.test(one)) ?? '', page: String(info.descriptionurl ?? '').startsWith('https://commons.wikimedia.org/') ? String(info.descriptionurl) : 'https://commons.wikimedia.org/' };
-  const thumbnail = own(info.thumburl);
-  if (kind === 'photo') {
-    const address = width > 2560 ? thumbnail : own(info.url);
-    return /^image\/(?:jpeg|png|webp)$/.test(String(info.mime)) && address ? { ...base, address, width, height, ...(thumbnail ? { thumbnail } : {}) } : undefined;
+/** The library allows only a few requests at a time; one it turns away for that is asked again after the pause it names. */
+async function patiently(get: Get, address: string, signal?: AbortSignal): Promise<Response> {
+  for (let turn = 1; ; turn += 1) {
+    const response = await get(address, { signal });
+    if (response.status !== 429 || turn === 4) return response;
+    await new Promise((done) => setTimeout(done, Math.min(8, Number(response.headers.get('retry-after')) || turn) * 1_000));
   }
-  if (seconds < 2) return;
-  // The largest written-out copy up to full HD that is not needlessly heavy; every one opens in every browser with WebM.
-  const copies = (Array.isArray(info.derivatives) ? info.derivatives as Array<Record<string, unknown>> : [])
-    .flatMap(one => { const address = own(one.src), high = Number(one.height), wide = Number(one.width); return address && /webm/.test(String(one.type)) && high > 0 && Math.min(high, wide || high) <= LIMIT ? [{ address, high, wide: wide || Math.round(high * width / height), size: Number(one.bandwidth) * seconds / 8 || 0 }] : []; })
-    .sort((a, b) => b.high - a.high);
-  const best = copies.find(one => one.size <= HEAVY) ?? copies.at(-1);
-  return best ? { ...base, address: best.address, seconds, width: best.wide, height: best.high, ...(thumbnail ? { thumbnail } : {}) } : undefined;
+}
+const AT_ONCE = 3;
+async function fewAtOnce<T, R>(list: readonly T[], work: (one: T, at: number) => Promise<R>): Promise<R[]> {
+  const results: R[] = []; let next = 0;
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, list.length) }, async () => { while (next < list.length) { const at = next++; results[at] = await work(list[at]!, at); } }));
+  return results;
 }
 
-const known = new Map<string, Clip>();
-export const footageClip = (name: string): Clip | undefined => known.get(name.toLowerCase());
-/** A clip of this page as a file name of its own; the same clip keeps its name. */
-function named(clip: Omit<Clip, 'name'>, words: string, kind: Ask['kind']): Clip {
-  for (const one of known.values()) if (one.address === clip.address) return one;
-  const stem = words.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40).replace(/^-+|-+$/g, '') || 'clip', ending = kind === 'photo' ? /\.(png|webp)(?:$|\.)/i.exec(clip.address)?.[1]?.toLowerCase() ?? 'jpg' : 'webm';
-  let count = 1; while (known.has(`${stem}-${count}.${ending}`.toLowerCase())) count += 1;
-  const made = { ...clip, name: `${stem}-${count}.${ending}` };
-  known.set(made.name.toLowerCase(), made);
-  return made;
-}
-
-/** Clear, short, wide clips first; close to the library's own order otherwise. Research recordings are rarely what a film wants. */
-export const rankOf = (clip: Omit<Clip, 'name'>, place: number, kind: Ask['kind']) => place + (Math.min(clip.width, clip.height) < 700 ? 8 : 0) + (kind === 'video' ? ((clip.seconds ?? 0) > 600 ? 10 : 0) + (clip.height > clip.width ? 4 : 0) + ((clip.seconds ?? 0) < 4 ? 4 : 0) : 0) + (/\bpone\b|\bsrep\d|\bS\d{3}\b/.test(clip.title) ? 20 : 0);
-
-const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((done, stop) => { const end = () => { clearTimeout(timer); stop(new DOMException('Stopped.', 'AbortError')); }, timer = setTimeout(() => { signal?.removeEventListener('abort', end); done(); }, ms); signal?.addEventListener('abort', end, { once: true }); if (signal?.aborted) end(); });
-/** The library answers a few searches at a time and says when it wants to be left alone for a moment. */
-async function asked(address: string, signal?: AbortSignal): Promise<Response> {
-  for (const wait of [2_000, 5_000, 10_000, 20_000, 0]) {
-    const reply = await fetch(address, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-    if ((reply.status !== 429 && reply.status < 500) || !wait) return reply;
-    await pause(wait, signal);
+interface Scored { score: number; clip: Clip }
+/** Clips for some words. The library wants every word to fit, so words that bring nothing are asked again with fewer of them. */
+export async function findClips(words: string, signal?: AbortSignal, get: Get = fetch, tall = false): Promise<Clip[]> {
+  const list = words.split(/\s+/).filter(Boolean), found: Scored[] = [];
+  for (let count = list.length; count > 0; count = count > 2 ? 2 : count - 1) {
+    for (const clip of await search(list.slice(0, count).join(' '), words, signal, get, tall)) if (!found.some((one) => one.clip.url === clip.clip.url)) found.push(clip);
+    if (found.filter((one) => one.score > 0).length >= 3) break;
   }
-  throw new Error('the free film library did not answer');
+  return found.sort((a, b) => b.score - a.score).map((one) => one.clip);
 }
 
-async function search(words: string, kind: Ask['kind'], most: number, signal?: AbortSignal): Promise<Clip[]> {
-  const photo = kind === 'photo', query = new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: `filetype:${photo ? 'bitmap' : 'video'} ${words}`, gsrnamespace: '6', gsrlimit: '50', format: 'json', formatversion: '2', origin: '*',
-    ...(photo ? { prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1920', iiextmetadatafilter: 'LicenseShortName|Artist|Attribution' } : { prop: 'videoinfo', viprop: 'url|size|mime|extmetadata|derivatives', viurlwidth: '320', viextmetadatafilter: 'LicenseShortName|Artist|Attribution' }) });
-  const pages = new Map<string, Found>();
-  // A long result comes in parts: the first names every find, the later ones bring what is still missing of them.
-  for (let part = 0; part < 4; part += 1) {
-    const reply = await asked(`https://en.wikipedia.org/w/api.php?${query}`, signal);
-    if (!reply.ok) throw new Error('the free film library did not answer');
-    const found = await reply.json() as { query?: { pages?: Found[] }; continue?: Record<string, string> };
-    for (const page of found.query?.pages ?? []) pages.set(String(page.title), { ...pages.get(String(page.title)), ...page });
-    const usable = [...pages.values()].filter(page => clipOf(page, kind)).length;
-    if (!found.continue || usable >= most * 3) break;
-    for (const [key, value] of Object.entries(found.continue)) query.set(key, value);
-    if (found.continue.gsroffset) break;
-  }
-  const seen = new Set<string>();
-  return [...pages.values()].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).flatMap(page => clipOf(page, kind) ?? []).map((clip, i) => ({ clip, rank: rankOf(clip, i, kind) })).sort((a, b) => a.rank - b.rank).map(one => one.clip).filter(clip => !seen.has(clip.address) && seen.add(clip.address)).slice(0, most).map(clip => named(clip, words, kind));
+/** Clips for one search, the best first. `tall` is for a film that stands upright, as on a phone. */
+async function search(words: string, wanted: string, signal: AbortSignal | undefined, get: Get, tall: boolean): Promise<Scored[]> {
+  const query = new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6', gsrlimit: '30', gsrsearch: `filetype:video ${words}`,
+    prop: 'videoinfo', viprop: 'url|size|mime|extmetadata|derivatives', viextmetadatafilter: 'LicenseShortName|Artist' });
+  const response = await patiently(get, `https://en.wikipedia.org/w/api.php?${query}`, signal);
+  if (!response.ok) throw new Error(`The footage library answered ${response.status}.`);
+  const pages = Object.values(((await response.json()) as { query?: { pages?: Record<string, Page> } }).query?.pages ?? {});
+  const asked = wanted.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2).map((word) => (word.length > 4 ? word.replace(/s$/, '') : word));
+  return pages.flatMap((page) => {
+    const info = page.videoinfo?.[0], licence = plain(info?.extmetadata?.LicenseShortName?.value ?? '');
+    const seconds = info?.duration ?? 0, width = info?.width ?? 0, height = info?.height ?? 0;
+    if (!info || !OPEN.test(licence) || seconds < 2 || !width || !height) return [];
+    const most = heightFor(seconds), copies = (info.derivatives ?? []).flatMap((one) => {
+      const tall = Number(/^(\d+)p\.vp9\.webm$/.exec(one.transcodekey ?? '')?.[1]);
+      return one.src && tall && tall <= most ? [{ src: one.src, tall }] : [];
+    }).sort((a, b) => b.tall - a.tall);
+    // The uploaded file itself, when it is small and of a kind every browser reads.
+    const url = copies[0]?.src ?? ((info.size ?? Infinity) < 40_000_000 && /webm|mp4/.test(info.mime ?? '') ? info.url : undefined);
+    if (!url?.startsWith('https://upload.wikimedia.org/')) return [];
+    const title = (page.title ?? '').replace(/^File:/, '').replace(/\.\w{2,4}$/, ''), named = title.toLowerCase();
+    // The search looks at long descriptions too: a clip whose own title names the thing shows it far more often.
+    const hits = asked.filter((word) => named.includes(word)).length;
+    // The first word is what the clip is of; the others are what it does and where.
+    const score = hits * 3 + (asked[0] && named.includes(asked[0]) ? 6 : 0) + (hits / Math.max(1, named.split(/[^\p{L}\p{N}]+/u).filter(Boolean).length)) * 4 + (Math.min(width, height) >= 720 ? 2 : Math.min(width, height) >= 480 ? 1 : 0) + (tall === height > width ? 2 : 0) + (seconds <= 120 ? 1 : seconds > 240 ? -12 : 0) - (page.index ?? 30) / 15;
+    // Found only by its description: such a clip is about something else far more often than not.
+    if (!hits) return [];
+    const by = plain(info.extmetadata?.Artist?.value ?? '').slice(0, 80);
+    return [{ score, clip: { title, seconds, width, height, url, credit: `“${title}”${by ? ` by ${by}` : ''}, ${licence}, Wikimedia Commons` } }];
+  });
 }
 
-/** What was found for each wish, as notes and one picture of all of it to choose from. */
-export async function findFootage(request: Ask, signal?: AbortSignal): Promise<{ notes: string[]; pictures: File[] }> {
-  const all: Array<{ words: string; clips: Clip[]; why: string }> = [], waiting = request.find.map((words, i) => ({ words, i }));
-  await Promise.all([0, 1, 2].map(async () => {
-    for (let next = waiting.shift(); next; next = waiting.shift()) {
-      const { words, i } = next;
-      all[i] = await search(words, request.kind, request.most, signal).then(clips => ({ words, clips, why: '' }), (error: unknown) => { if (signal?.aborted) throw error; return { words, clips: [], why: error instanceof Error ? error.message : 'the search failed' }; });
+/** What was already given for some words, so asking again brings the next clip. */
+export type Given = Set<string>;
+export interface Found { file: File; clip: Clip; words: string }
+
+/** One clip for each search, downloaded at the same time. A search that brings nothing is said, not waited for. */
+export async function fetchFootage(searches: readonly string[], given: Given, signal?: AbortSignal, get: Get = fetch, tall = false, onClip?: (one: Found) => void): Promise<{ clips: Found[]; missed: string[] }> {
+  const missed: string[] = [];
+  const found = await fewAtOnce(searches, async (words) => { try { return await findClips(words, signal, get, tall); } catch (error) { if (signal?.aborted) throw error; return []; } });
+  // Chosen one after another, so two searches never bring the same clip.
+  const chosen = found.map((list) => { const rest = list.filter((clip) => !given.has(clip.url)).slice(0, 3); if (rest[0]) given.add(rest[0].url); return rest; });
+  const clips = await fewAtOnce(chosen, async (list, at) => {
+    for (const clip of list) {
+      try {
+        const response = await patiently(get, clip.url, signal);
+        if (!response.ok) continue;
+        given.add(clip.url);
+        const one: Found = { words: searches[at]!, clip, file: new File([await response.blob()], `${clip.title.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80).trim() || 'clip'}.webm`, { type: 'video/webm' }) };
+        onClip?.(one);
+        return [one];
+      } catch (error) { if (signal?.aborted) throw error; }
     }
-  }));
-  const what = request.kind === 'photo' ? 'photos' : 'clips', clips = [...new Set(all.flatMap(one => one.clips))];
-  const notes = all.map(({ words, clips: list, why }) => list.length
-    ? `Free real ${what} for "${words}": ${list.map(clip => `@${clip.name} "${clip.title}"${clip.seconds ? `, ${clip.seconds.toFixed(0)} seconds` : ''}, ${clip.width}x${clip.height}, ${clip.licence}`).join('; ')}.`
-    : `No free real ${what} for "${words}"${why ? ` (${why})` : ''}: try a shorter or more common English word, or ${request.kind === 'photo' ? 'clips' : 'photos'}.`);
-  if (!clips.length) return { notes, pictures: [] };
-  const { canvasOf, drawing } = await import('./decoder'), WIDE = 320, HIGH = 180, LINE = 26, across = Math.min(4, clips.length);
-  const shots = await Promise.all(clips.slice(0, 48).map(async clip => { try { const reply = clip.thumbnail && await fetch(clip.thumbnail, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); return reply && reply.ok ? await createImageBitmap(await reply.blob()) : undefined; } catch { if (signal?.aborted) throw new DOMException('Stopped.', 'AbortError'); return undefined; } }));
-  const pictures: File[] = [];
-  for (let from = 0; from < shots.length; from += 24) {
-    const part = shots.slice(from, from + 24), sheet = canvasOf(across * WIDE, Math.ceil(part.length / across) * (HIGH + LINE)), pen = drawing(sheet);
-    pen.fillStyle = '#111'; pen.fillRect(0, 0, sheet.width, sheet.height); pen.font = '15px sans-serif'; pen.textBaseline = 'middle';
-    part.forEach((shot, i) => {
-      const x = (i % across) * WIDE, y = Math.floor(i / across) * (HIGH + LINE);
-      if (shot) { const scale = Math.min(WIDE / shot.width, HIGH / shot.height); pen.drawImage(shot, x + (WIDE - shot.width * scale) / 2, y + (HIGH - shot.height * scale) / 2, shot.width * scale, shot.height * scale); shot.close(); }
-      pen.fillStyle = '#fff'; pen.fillText(`@${clips[from + i]!.name}`, x + 6, y + HIGH + LINE / 2, WIDE - 12);
-    });
-    const blob = await new Promise<Blob | null>(done => { sheet.toBlob(done, 'image/jpeg', 0.82); });
-    if (blob) pictures.push(new File([blob], `real footage ${from / 24 + 1}.jpg`, { type: 'image/jpeg' }));
-  }
-  return { notes: [...notes, 'Each picture shows one moment of its clip. Use only those that truly show what is wanted, by their @name.'], pictures };
+    missed.push(searches[at]!);
+    return [];
+  });
+  return { clips: clips.flat(), missed };
 }
-
-/** Where a clip is read from piece by piece, so a few seconds of a long clip cost a few seconds of loading. */
-const remote = new WeakMap<File, string>();
-export const footageAddress = (file: File): string | undefined => remote.get(file);
-/** The clip as a file. `whole` is for work that needs all of it, such as listening. */
-export async function footageFile(clip: Clip, whole: boolean, signal?: AbortSignal): Promise<File> {
-  const photo = !clip.seconds;
-  if (!photo && !whole) { const file = new File([], clip.name, { type: 'video/webm', lastModified: 0 }); remote.set(file, clip.address); return file; }
-  const reply = await fetch(clip.address, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-  if (!reply.ok) throw new Error(`${clip.name} could not be loaded from the free library`);
-  return new File([await reply.blob()], clip.name, { type: photo ? reply.headers.get('content-type')?.split(';')[0] ?? 'image/jpeg' : 'video/webm', lastModified: 0 });
-}
-/** The credit some of the used works ask for. */
-export const creditOf = (clips: readonly Clip[]): string[] => clips.length ? [`Real footage from Wikimedia Commons. Keep this credit where the film is published: ${clips.map(clip => `"${clip.title}" ${clip.by ? `by ${clip.by}` : `from ${clip.page}`} (${clip.licence})`).join('; ')}.`] : [];
-/** The names of found clips an answer uses. */
-export const footageUsed = (edit: unknown): Clip[] => [...new Set([...JSON.stringify(edit).matchAll(/@([^"@]{1,90}?\.(?:webm|jpe?g|png|webp))/gi)].flatMap(found => footageClip(found[1]!) ?? []))];

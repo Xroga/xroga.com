@@ -162,4 +162,4 @@ function wavBytes(s) {
   return new Uint8Array(view.buffer);
 }
 function wavBlob(s) { return new Blob([wavBytes(s)], { type: 'audio/wav' }); }
-window.xrogaSound = { makeSound, soundSeconds, readSound, cutSound, fitSound, joinSounds, mixSounds, fade, loudness, trimSilence, changeSpeed, toneFilter, waveShape, noteHertz, music, wavBytes, wavBlob };
+window.xrogaSoundLab = { makeSound, soundSeconds, readSound, cutSound, fitSound, joinSounds, mixSounds, fade, loudness, trimSilence, changeSpeed, toneFilter, waveShape, noteHertz, music, wavBytes, wavBlob };

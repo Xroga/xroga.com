@@ -16,6 +16,14 @@ $starter = Join-Path $home_ 'connect.cmd'
 $protocol = 'HKCU:\Software\Classes\xroga-computer'
 $port = 47820
 if ($env:XROGA_PORT) { $port = [int]$env:XROGA_PORT }
+# Other browsers of this person, such as a second Chrome profile, that were connected by opening their own Xroga file here.
+# Only a fingerprint of each key is kept, in this person's own folder, and only while this connection lasts.
+$others = Join-Path $home_ "also-$port"
+$continues = [bool]$env:XROGA_MODE
+function Get-Fingerprint([string]$text) {
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try { return -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text)) | ForEach-Object { $_.ToString('x2') }) } finally { $sha.Dispose() }
+}
 $origins = @('https://xroga.com', 'https://www.xroga.com', 'https://xrogaai.com', 'https://www.xrogaai.com')
 # The address that installed this helper is trusted too, so a user who connects from any Xroga site is served, not refused.
 if ($env:XROGA_ORIGIN) { $origins = @($env:XROGA_ORIGIN) + ($origins | Where-Object { $_ -ne $env:XROGA_ORIGIN }) }
@@ -3187,6 +3195,7 @@ function Invoke-Work([string]$op, $a) {
 
 # --- Server ------------------------------------------------------------------------------------------------
 function Test-Key([string]$given) {
+  if ($given.Length -ge 32 -and $given -cne $key -and (Test-Path -LiteralPath $others) -and (Test-Path -LiteralPath (Join-Path $others (Get-Fingerprint $given)))) { return $true }
   if ($given.Length -ne $key.Length) { return $false }
   $difference = 0
   for ($i = 0; $i -lt $key.Length; $i++) { $difference = $difference -bor ([int][char]$given[$i] -bxor [int][char]$key[$i]) }
@@ -3248,6 +3257,7 @@ function Receive-Request($client) {
       Send-Response $stream 200 $origin @{ ok = $true; result = @{ updating = $updating } }
     } elseif ($path -eq '/disconnect') {
       $state.stop = $true
+      if (Test-Path -LiteralPath $others) { Remove-Item -LiteralPath $others -Recurse -Force -ErrorAction SilentlyContinue }
       if (Test-Path -LiteralPath $starter) { Remove-Item -LiteralPath $starter -Force; Remove-Item -LiteralPath $protocol -Recurse -Force -ErrorAction SilentlyContinue }
       Send-Response $stream 200 $origin @{ ok = $true; result = @{} }
     } elseif ($path -eq '/tool') {
@@ -3276,7 +3286,15 @@ function Receive-Request($client) {
 }
 
 try { $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $port); $listener.ExclusiveAddressUse = $true; $listener.Start() }
-catch { Write-Host 'Xroga is already connected in another window. Close that window first.' -ForegroundColor Yellow; return }
+catch {
+  # The connection that is open serves this browser too; its work is not interrupted.
+  $null = New-Item -ItemType Directory -Force -Path $others
+  Set-Content -LiteralPath (Join-Path $others (Get-Fingerprint $key)) -Value ''
+  Write-Host 'Xroga is already connected on this computer, and this browser can now use that connection too. Keep the other Xroga window open; this one closes.' -ForegroundColor Green
+  Start-Sleep -Seconds 3
+  return
+}
+if (-not $continues) { try { if (Test-Path -LiteralPath $others) { Remove-Item -LiteralPath $others -Recurse -Force -ErrorAction Stop } } catch {} }
 Write-Host ''
 $bannerColors = 'Blue','Blue','Blue','Blue','Blue','Blue'; $bannerShades = '47,107,255','56,118,255','69,130,255','83,144,255','100,158,255','125,178,255'; $bannerLines = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('4paI4paI4pWXICDilojilojilZfilojilojilojilojilojilojilZcgIOKWiOKWiOKWiOKWiOKWiOKWiOKVlyAg4paI4paI4paI4paI4paI4paI4pWXICDilojilojilojilojilojilZcgCuKVmuKWiOKWiOKVl+KWiOKWiOKVlOKVneKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVlOKVkOKVkOKVkOKVkOKVnSDilojilojilZTilZDilZDilojilojilZcKIOKVmuKWiOKWiOKWiOKVlOKVnSDilojilojilojilojilojilojilZTilZ3ilojilojilZEgICDilojilojilZHilojilojilZEgIOKWiOKWiOKWiOKVl+KWiOKWiOKWiOKWiOKWiOKWiOKWiOKVkQog4paI4paI4pWU4paI4paI4pWXIOKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVl+KWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVkSAgIOKWiOKWiOKVkeKWiOKWiOKVlOKVkOKVkOKWiOKWiOKVkQrilojilojilZTilZ0g4paI4paI4pWX4paI4paI4pWRICDilojilojilZHilZrilojilojilojilojilojilojilZTilZ3ilZrilojilojilojilojilojilojilZTilZ3ilojilojilZEgIOKWiOKWiOKVkQrilZrilZDilZ0gIOKVmuKVkOKVneKVmuKVkOKVnSAg4pWa4pWQ4pWdIOKVmuKVkOKVkOKVkOKVkOKVkOKVnSAg4pWa4pWQ4pWQ4pWQ4pWQ4pWQ4pWdIOKVmuKVkOKVnSAg4pWa4pWQ4pWd')) -split "`n"
 for ($i = 0; $i -lt $bannerLines.Count; $i++) {

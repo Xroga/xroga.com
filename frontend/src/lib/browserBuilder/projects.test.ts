@@ -175,3 +175,22 @@ test('a change that fails keeps the last working version one step away, and each
   const moments = performance.getEntriesByType('measure').filter((one) => one.name.startsWith('xroga:turn:build-good:')).map((one) => one.name.split(':').at(-1));
   assert.deepEqual(moments.sort(), ['checked', 'finished', 'first_file', 'planned', 'written']);
 });
+
+test('a second product in the same chat is a step the server accepts, and its first files stay in this browser', async () => {
+  const { modelSteps } = await import('./modelSteps');
+  const { builderStepSchema } = await import('../../../../backend/src/ai/browserBuilderStep');
+  const sent: Array<Record<string, unknown>> = [];
+  const steps = modelSteps(async (body) => { sent.push(JSON.parse(JSON.stringify(body))); return body.step === 'plan' ? { plan: ['Make the game'] } : { files: { 'index.html': '<p>x</p>' } }; },
+    undefined, false, undefined, { material: 'Earlier in this chat: …', others: [{ name: 'chat-build-1', files: { 'index.html': 'jet' } }] });
+  await steps.plan('Build a runner game', 'none');
+  await steps.write('Build a runner game', ['Make the game'], 'none', undefined, { 'index.html': 'jet', 'game.js': 'x'.repeat(900_000) }, { projects: [] });
+  await steps.repair('Build a runner game', { 'index.html': 'jet' }, ['It does not start'], 'none');
+  assert.equal(sent.length, 3);
+  for (const body of sent) {
+    assert.equal('others' in body, false);
+    const read = builderStepSchema.safeParse(body);
+    assert.ok(read.success, JSON.stringify(read.success ? '' : read.error.issues));
+  }
+  // A page newer than the server may send something it does not know yet: that is no reason to stop the build.
+  assert.ok(builderStepSchema.safeParse({ ...sent[1], somethingNew: 1 }).success);
+});

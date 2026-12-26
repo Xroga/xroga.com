@@ -127,6 +127,9 @@ export function combinedEvidence(note: string, newest: ChatAttachment[], origina
   return chosen;
 }
 
+/** Whose clips were brought into this tab, for the credit that goes with a finished film. */
+const credits = new Map<string, string>(), brought = new Set<string>();
+
 /** Carries out the closer looks an answer asked for. One that fails is reported; the others continue. */
 export async function lookCloser(requests: readonly VideoRequest[], signal?: AbortSignal, onProgress?: (text: string) => void): Promise<{ attachments: ChatAttachment[]; notes: string[]; files: MadeCard[] }> {
   const notes: string[] = [], pictures: File[] = [], heard: string[] = [], files: MadeCard[] = [];
@@ -139,8 +142,22 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
         notes.push(...result.notes); pictures.push(...result.pictures);
         for (const picture of result.pictures) files.push(keepMade({ file: picture, notes: [] }, undefined, keepPicture(picture)));
       } else if (request.tool === 'footage') {
-        const { findFootage } = await import('./footage'), result = await findFootage(request, signal);
-        notes.push(...result.notes); pictures.push(...result.pictures);
+        const { fetchFootage } = await import('./footage'), arriving: Array<Promise<VideoEntry>> = [];
+        // Each clip is looked through while the next ones still arrive.
+        const { missed } = await fetchFootage(request.find, brought, signal, undefined, request.tall, one => {
+          arriving.push(videoSession.add([one.file], request.find.length > 3).then(([entry]) => {
+            credits.set(entry!.id, one.clip.credit);
+            notes.push(`${entry!.id} is real footage found for "${one.words}": ${one.clip.credit}.`);
+            return entry!;
+          }));
+        });
+        const entries = await Promise.all(arriving);
+        if (missed.length) notes.push(`No open footage was found for: ${missed.join(', ')}. Try other or simpler words, in English.`);
+        for (const entry of await settled(entries.map(one => one.id), signal)) {
+          if (!entry.index) { notes.push(`${entry.id} could not be opened: ${entry.error ?? 'unknown reason'}. Do not use it.`); continue; }
+          notes.push(describeVideo(entry));
+          pictures.push(...await overviewSheets(entry.id, entry.index, 1));
+        }
       } else if (request.tool === 'find') {
         const { found } = await import('./finding'), result = await found(request, { fileOf: id => videoSession.find(id)?.file, keep: keepPicture, ...(signal ? { signal } : {}), ...(onProgress ? { onProgress } : {}) });
         notes.push(...result.notes); pictures.push(...result.pictures);
@@ -181,7 +198,6 @@ export async function lookCloser(requests: readonly VideoRequest[], signal?: Abo
 /** An edit meant for each of its parts, as one edit per part. */
 export const apart = (edit: EditRequest): EditRequest[] => !edit.each || edit.parts.length < 2 ? [edit] : edit.parts.slice(0, 60).map((part, i) => ({ ...edit, each: false, parts: [part], name: edit.name.replace(/(\.\w+)$/, ` ${i + 1}$1`) }));
 
-const usesFootage = (edit: MakeRequest) => edit.tool !== 'camera' && JSON.stringify(edit).includes('@');
 
 /** Makes the files an answer asked for, one after another. One that fails is reported; the others are still made. `room` is the most bytes a sound or video may take. */
 export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (text: string) => void, signal?: AbortSignal, room?: number): Promise<{ files: MadeCard[]; failed: string[] }> {
@@ -229,13 +245,10 @@ export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (tex
     const name = edit.name || 'the design';
     onProgress?.(`Making ${name}…`);
     try {
-      const clips = usesFootage(edit) ? await import('./footage') : undefined, used = clips?.footageUsed(edit) ?? [];
-      for (const clip of used) if (!earlier.has(clip.name.toLowerCase())) earlier.set(clip.name.toLowerCase(), await clips!.footageFile(clip, edit.tool !== 'edit' || Boolean(edit.captions || edit.tighten), signal));
-      const credited = (made: MadeFile): MadeFile => used.length ? { ...made, notes: [...made.notes, ...clips!.creditOf(used)] } : made;
       if (edit.tool === 'camera') { files.push(cardOfCamera(edit)); continue; }
       if (edit.tool === 'design') {
         const { makeDesign } = await import('@/lib/design/make'), { designId, ...made } = await makeDesign(edit, { fileOf, signal, onProgress });
-        keep(credited(made), designId);
+        keep(made, designId);
         continue;
       }
       if (edit.tool === 'speak' || edit.tool === 'split') {
@@ -246,7 +259,10 @@ export async function makeFiles(edits: readonly MakeRequest[], onProgress?: (tex
       }
       // The media code is large, so it is loaded only when something is made.
       const { makeFile } = await import('./render');
-      keep(credited(await makeFile(edit, help(name))));
+      const made = await makeFile(edit, help(name));
+      const used = [...new Set([...edit.parts.map(part => part.video), ...edit.withs.map(one => one.video)])].flatMap(id => credits.get(id) ?? []);
+      if (used.length) made.notes.push(`Real footage used: ${used.join('; ')}.`);
+      keep(made);
     } catch (error) {
       if (signal?.aborted) throw error;
       failed.push(`${name}: ${error instanceof Error ? error.message : 'it could not be made.'}`);

@@ -36,6 +36,9 @@ import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
 import { SHOP_DESK, SHOP_DESK_NAMES } from './shopDesk';
 import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
+import { XROGA_WORLD } from './helpersWorld';
+import { XROGA_SOUND } from './helpersSound';
+import { XROGA_ASSETS } from './helpersAssets';
 import { XROGA_AI } from './helpersAi';
 import { APP, APP_NAMES } from './appHelper';
 import { SPLAT, SPLAT_NAMES } from './splatHelper';
@@ -48,9 +51,6 @@ import { SOUND, SOUND_NAMES } from './soundHelper';
 import { TOOLS, TOOLS_NAMES } from './toolsHelper';
 import { XROGA_PRODUCT } from './helpersProduct';
 import { XROGA_SHAPE } from './helpersShape';
-import { IMAGE, IMAGE_NAMES } from './imageHelper';
-import { SOUND, SOUND_NAMES } from './soundHelper';
-import { TOOLS, TOOLS_NAMES } from './toolsHelper';
 import { XROGA_GAME } from './helpersGame';
 import { XROGA_ENGINES } from './helpersEngines';
 import { XROGA_SITE } from './helpersSite';
@@ -1050,6 +1050,9 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
   'xroga-3d': XROGA_3D,
   'xroga-motion': XROGA_MOTION,
+  'xroga-world': { ...XROGA_WORLD, global: 'xrogaWorld' },
+  'xroga-sound': { ...XROGA_SOUND, global: 'xrogaSound' },
+  'xroga-assets': { ...XROGA_ASSETS, global: 'xrogaAssets' },
   'xroga-product': XROGA_PRODUCT,
   'xroga-ai': XROGA_AI,
   'xroga-shape': XROGA_SHAPE,
@@ -1079,7 +1082,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-graph': { body: GRAPH, names: GRAPH_NAMES, global: 'xrogaGraph' },
   'xroga-mesh': { body: MESH, names: MESH_NAMES, global: 'xrogaMesh' },
   'xroga-image': { body: IMAGE, names: IMAGE_NAMES, global: 'xrogaImage' },
-  'xroga-sound': { body: SOUND, names: SOUND_NAMES, global: 'xrogaSound' },
+  'xroga-soundlab': { body: SOUND, names: SOUND_NAMES, global: 'xrogaSoundLab' },
   'xroga-tools': { body: TOOLS, names: TOOLS_NAMES, global: 'xrogaTools' },
 };
 

@@ -18,8 +18,8 @@ export type VideoRequest =
   | { tool: 'transcript'; video: string; query?: string; lines?: boolean; /** Who says what, by voice only. */ speakers?: boolean }
   /** Looks through photo collections, pictures and videos: by words, by likeness, for copies, or into named groups. */
   | { tool: 'find'; in: string[]; words?: string[]; like?: string; copies?: boolean; sort?: string[]; most: number; zip: boolean }
-  /** Looks for real, free clips or photos of things nobody here has filmed. */
-  | { tool: 'footage'; find: string[]; kind: 'video' | 'photo'; most: number }
+  /** Real filmed clips from an open library, one for each search. */
+  | { tool: 'footage'; find: string[]; tall?: true }
   /** Finds things, people, codes, distances or speakers with a model on the person's device. */
   | { tool: 'see'; video: string; at: number; /** How long a movement is watched for repetitions. */ end?: number; want: SeeKind[]; /** Markers: the black edge in any unit, and the lengths wanted between two points of the picture. */ side?: number; unit?: string; measure?: Array<[number, number, number, number]> }
   /** Counts and follows what moves in front of a camera that stands still. */
@@ -89,8 +89,8 @@ function one(value: unknown): VideoRequest | undefined {
     return where.length && (words.length || sort.length > 1 || like || copies) ? { tool: 'find', in: where, ...(copies ? { copies } : sort.length > 1 ? { sort } : like ? { like } : { words }), most: typeof item.most === 'number' ? Math.max(1, Math.min(40, Math.round(item.most))) : 12, zip: item.zip === true } : undefined;
   }
   if (item.tool === 'footage') {
-    const find = textsOf(item.find ?? item.words, 12);
-    return find.length ? { tool: 'footage', find, kind: item.kind === 'photo' ? 'photo' : 'video', most: typeof item.most === 'number' ? Math.max(1, Math.min(8, Math.round(item.most))) : 4 } : undefined;
+    const find = (Array.isArray(item.find) ? item.find : [item.find]).flatMap(words => typeof words === 'string' && words.trim() ? [words.trim().slice(0, 120)] : []);
+    return find.length ? { tool: 'footage', find: [...new Set(find)].slice(0, videoLimits.clipsPerRequest), ...(item.tall === true ? { tall: true as const } : {}) } : undefined;
   }
   if (item.tool === 'see') {
     const of = idOf(item.video ?? item.picture, /^[VP]\d{1,3}$/i), asked = Array.isArray(item.want) ? item.want : [item.want], want = SEE.filter(kind => asked.includes(kind));
@@ -134,12 +134,18 @@ function one(value: unknown): VideoRequest | undefined {
   }
 }
 
+/** The block as data. A stray invisible character or a comma too many does not cost the person their film. */
+function blockData(body: string): unknown {
+  const clean = body.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '');
+  try { return JSON.parse(clean); } catch { return JSON.parse(clean.replace(/,(\s*[\]}])/g, '$1')); }
+}
+
 /** The valid requests in an answer, the files it wants made, why any of those cannot be read, and the answer without its request blocks. */
 export function readVideoRequests(answer: string): { requests: VideoRequest[]; edits: MakeRequest[]; refused: string[]; text: string } {
   const requests: VideoRequest[] = [], edits: MakeRequest[] = [], refused: string[] = [];
   const text = answer.replace(BLOCK, (_whole, _fence: string, body: string) => {
     try {
-      const parsed = JSON.parse(body) as { requests?: unknown };
+      const parsed = blockData(body) as { requests?: unknown };
       const list = Array.isArray(parsed) ? parsed : parsed.requests;
       if (Array.isArray(list)) for (const item of list) {
         const tool = item && typeof item === 'object' ? (item as { tool?: unknown }).tool : undefined, asked = item as Record<string, unknown>;
@@ -153,7 +159,10 @@ export function readVideoRequests(answer: string): { requests: VideoRequest[]; e
         const request = one(item);
         if (request && requests.length < videoLimits.requestsPerRound) requests.push(request);
       }
-    } catch { /* An unfinished or malformed block is removed and asks for nothing. */ }
+    } catch (error) {
+      // Said, so it can be written again: a block that was dropped in silence left an answer that announced a file nobody made.
+      refused.push(`the block was not readable as JSON (${error instanceof Error ? error.message.slice(0, 160) : 'broken'}); write the whole block again`);
+    }
     return '';
   });
   return { requests, edits, refused, text: text.replace(/\n{3,}/g, '\n\n').trim() };

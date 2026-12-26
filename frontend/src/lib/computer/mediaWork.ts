@@ -64,8 +64,8 @@ export const mediaWork: MediaWork = {
       const { facts, picture, table } = await watchFile(request.video, files.get(request.video), request, signal);
       return { facts, image: picture.toDataURL('image/jpeg', 0.85), table: new File([table], `movement in ${files.get(request.video)!.name.replace(/\.\w+$/, '')}.csv`, { type: 'text/csv' }) };
     }
-    // Searching a folder of photos or for free footage is done in the chat, not on a file of this computer.
-    if (request.tool === 'find' || request.tool === 'footage') throw new Error('look is one of frames, window, zoom, compare, transcript or watch, with its video and times.');
+    // Searching a folder of photos is done in the chat, not on a file of this computer.
+    if (request.tool === 'find') throw new Error('look is one of frames, window, zoom, compare, transcript or watch, with its video and times.');
     const found = await inspect(request, id => files.get(id), signal);
     return { facts: found.notes, image: await together(found.files) };
   },

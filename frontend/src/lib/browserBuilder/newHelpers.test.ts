@@ -5,7 +5,7 @@ import { HELPERS, withHelpers } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const load = (name: string) => { const helper = HELPERS[name]!; return new Function(`${helper.body}return { ${helper.names.join(', ')} };`)() as any; };
-const image = load('xroga-image'), sound = load('xroga-sound'), tools = load('xroga-tools');
+const image = load('xroga-image'), sound = load('xroga-soundlab'), tools = load('xroga-tools');
 
 test('picture: size, turn, colour, masks, edges and layers', () => {
   const red = image.blankPicture(8, 8, [200, 20, 20, 255]);
@@ -91,7 +91,7 @@ test('tools: signatures, tokens and totals', async () => {
 });
 
 test('a build that imports them gets the files', () => {
-  const out = withHelpers({ 'src/main.ts': "import { zipFiles } from './xroga-tools.js';\nimport { music } from './xroga-sound.js';\nimport { adjust } from './xroga-image.js';" });
+  const out = withHelpers({ 'src/main.ts': "import { zipFiles } from './xroga-tools.js';\nimport { music } from './xroga-soundlab.js';\nimport { adjust } from './xroga-image.js';" });
   for (const name of ['tools', 'sound', 'image']) assert.match(out[`src/xroga-${name}.js`]!, /export \{ /);
 });
 

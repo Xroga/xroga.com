@@ -212,6 +212,25 @@ const LEDGER = 'Earlier steps, done and left out of this list to fit:';
 const isLedger = (turn: Turn) => turn.tool === 'info' && turn.result.startsWith(LEDGER);
 const LEDGER_LINES = 400;
 
+/** Stands for a long result that is in view above already (computerStep.ts reads it). */
+const SAME_AS_ABOVE = '[The same result as the last time this was done, above.]';
+/** A step done again with the same result and nothing changed between keeps its place, but the text is sent once. */
+function spareCopies(turns: Turn[]): Array<{ first: Turn; newest: Turn; result: string }> {
+  const known = new Map<string, { first: Turn; newest: Turn; result: string }>();
+  const found: Array<{ first: Turn; newest: Turn; result: string }> = [];
+  for (const turn of turns) {
+    if (FILE_CHANGES.includes(turn.tool)) { known.clear(); continue; }
+    if (turn.result.length < 400 || turn.tool === 'see' || turn.tool === 'info' || SPECIALISTS.includes(turn.tool) || /^Failed:|"exit(?:Code)?":\s*-?[1-9]/.test(turn.result)) continue;
+    const call = JSON.stringify([turn.tool, turn.args]), plain = turn.result.replace(/\n\[(?:This exact call|The same call|Many steps have|Xroga has pointed)[^\]]*\]/g, '');
+    const before = known.get(call);
+    if (!before || before.result !== plain) { const one = { first: turn, newest: turn, result: plain }; known.set(call, one); continue; }
+    if (before.newest === before.first) found.push(before);
+    before.newest = turn;
+    turn.result = SAME_AS_ABOVE + turn.result.slice(plain.length);
+  }
+  return found;
+}
+
 export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
   // A task of any length keeps its early work in view: what falls out of the window becomes one line in a ledger, never silence.
   const earlier = turns.find(isLedger)?.result.split('\n').slice(1) ?? [];
@@ -220,15 +239,25 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
   const noted = [...earlier, ...out.map(turn => `${turn.tool} ${JSON.stringify(handles(turn.args)).slice(0, 160)} ${/^Failed:/.test(turn.result) ? 'failed' : 'ok'}`)];
   const lines = noted.slice(-LEDGER_LINES);
   const kept = body.slice(-KEPT_TURNS).map(turn => ({ ...turn }));
-  let total = kept.reduce((sum, turn) => sum + turn.result.length + JSON.stringify(turn.args).length, 0);
-  for (let i = 0; i < kept.length - 2 && total > limit; i += 1) {
+  const whole = spareCopies(kept);
+  const size = (turn: Turn) => turn.result.length + JSON.stringify(turn.args).length;
+  const total = kept.reduce((sum, turn) => sum + size(turn), 0);
+  // Cut in large steps, so that the same steps stay shortened for a while: with a little more cut each time, all that follows the cut
+  // was new to the provider at every step and was read again, 35,000 of 130,000 tokens (live, 2026-12-25).
+  const spare = Math.max(1, Math.round(limit * 0.3));
+  let cut = total > limit ? Math.ceil((total - limit) / spare) * spare : 0;
+  const shortened = new Set<Turn>();
+  for (let i = 0; i < kept.length - 2 && cut > 0; i += 1) {
     const turn = kept[i]!;
-    const before = turn.result.length + JSON.stringify(turn.args).length;
+    const before = size(turn), told = turn.result;
     // Both ends are kept: a command says what it did at the start and why it failed at the end.
     turn.result = turn.result.length <= 900 ? turn.result : `${turn.result.slice(0, 400)}\n[middle left out; run the tool again if you need it]\n${turn.result.slice(-400)}`;
     if (JSON.stringify(turn.args).length > 600) turn.args = { ...handles(turn.args), note: 'arguments shortened' };
-    total -= before - turn.result.length - JSON.stringify(turn.args).length;
+    if (turn.result !== told) shortened.add(turn);
+    cut -= before - size(turn);
   }
+  // What was found is in full at its newest place when its first place had to be shortened.
+  for (const { first, newest, result } of whole) if (shortened.has(first)) newest.result = result;
   if (!lines.length) return kept;
   const more = noted.length - lines.length;
   return [{ tool: 'info', args: {}, result: `${LEDGER}\n${more > 0 ? `(${more} still earlier steps not listed)\n` : ''}${lines.join('\n')}` }, ...kept];

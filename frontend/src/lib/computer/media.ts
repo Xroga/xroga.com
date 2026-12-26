@@ -17,8 +17,11 @@ const typeOf = (path: string) => TYPES[/\.(\w+)$/.exec(path)?.[1]?.toLowerCase()
 
 export interface MediaWork {
   make(edit: EditRequest, files: ReadonlyMap<string, File>, signal?: AbortSignal): Promise<MadeFile[]>;
-  look(request: VideoRequest | undefined, files: ReadonlyMap<string, File>, signal?: AbortSignal): Promise<{ facts: string[]; image?: string; table?: File }>;
+  look(request: Exclude<VideoRequest, { tool: 'footage' }> | undefined, files: ReadonlyMap<string, File>, signal?: AbortSignal): Promise<{ facts: string[]; image?: string; table?: File }>;
 }
+
+/** Clips already brought by this page: the same words again bring the next one. */
+const broughtClips = new Set<string>();
 
 export async function mediaTool(args: Record<string, unknown>, call: Call, signal?: AbortSignal, work?: MediaWork): Promise<ToolAnswer> {
   const given = args.files && typeof args.files === 'object' && !Array.isArray(args.files) ? Object.entries(args.files as Record<string, unknown>) : [];
@@ -34,8 +37,8 @@ export async function mediaTool(args: Record<string, unknown>, call: Call, signa
   // Every job here is an edit, as set above; designs, speech and splitting are made in the chat and by the engine worker.
   const edits = read.flatMap(one => one.edits).filter((one): one is EditRequest => one.tool === 'edit'), looks = read.flatMap(one => one.requests);
   if (refused.length) return { ok: false, error: refused.join('; ') };
-  if (args.look && typeof args.look === 'object' && !looks.length) return { ok: false, error: 'look is one of frames, window, zoom, compare, transcript or watch, with its video and times.' };
-  if (!edits.length && !named.length) return { ok: false, error: 'media needs files, jobs, or both.' };
+  if (args.look && typeof args.look === 'object' && !looks.length) return { ok: false, error: 'look is one of frames, window, zoom, compare, transcript or watch, with its video and times, or footage with find.' };
+  if (!edits.length && !named.length && !looks.some(one => one.tool === 'footage')) return { ok: false, error: 'media needs files, jobs, or both.' };
   const sources = named.map(([, path]) => path), place = placeFor(sources, args.to);
   if (!sources.length && !(typeof args.to === 'string' && args.to.trim())) return { ok: false, error: 'With no files, say in "to" which folder the result goes into.' };
   const made: Record<string, unknown>[] = [];
@@ -49,6 +52,14 @@ export async function mediaTool(args: Record<string, unknown>, call: Call, signa
       const path = place(file.name), problem = await writeBlob(path, file, call);
       if (problem) failed.push(problem); else made.push({ path, bytes: file.size, ...more });
     };
+    // Real filmed clips from an open library are saved beside the work, with whose they are.
+    const search = looks.find(one => one.tool === 'footage');
+    if (search?.tool === 'footage') {
+      const { fetchFootage } = await import('@/lib/video/footage'), { clips, missed } = await fetchFootage(search.find, broughtClips, signal, undefined, search.tall);
+      for (const { file, clip, words } of clips) await keep(file, { for: words, seconds: Math.round(clip.seconds), size: `${clip.width}x${clip.height}`, credit: clip.credit });
+      if (missed.length) failed.push(`No open footage was found for: ${missed.join(', ')}. Try other or simpler words, in English.`);
+    }
+    const wanted = looks.filter(one => one.tool !== 'footage');
     for (const edit of edits) {
       try {
         for (const one of await tools.make(edit, files, signal)) await keep(one.file, { ...(one.seconds ? { seconds: one.seconds } : {}), ...(one.width ? { size: `${one.width}x${one.height}` } : {}), ...(one.notes.length ? { notes: one.notes } : {}) });
@@ -58,7 +69,7 @@ export async function mediaTool(args: Record<string, unknown>, call: Call, signa
       }
     }
     // Without a job the files are looked at, as a whole or as asked.
-    const seen = !edits.length || looks.length ? await tools.look(looks[0], files, signal) : undefined;
+    const seen = wanted.length || (!edits.length && !search) ? await tools.look(wanted[0], files, signal) : undefined;
     if (seen?.table) await keep(seen.table);
     const result = { ...(made.length ? { made } : {}), ...(seen ? { seen: seen.facts } : {}), ...(failed.length && made.length ? { failed } : {}), ...(seen?.image ? { image: seen.image } : {}) };
     return failed.length && (!made.length || edits.length) ? { ok: false, error: failed.join('; '), ...(made.length ? { result } : {}) } : { ok: true, result };

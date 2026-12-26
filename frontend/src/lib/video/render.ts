@@ -3,12 +3,11 @@
  * a stream, so length costs time and not memory, and nothing is uploaded. A finished file is opened again and read at
  * its start, middle and end before anyone is told it exists.
  */
-import { ALL_FORMATS, UrlSource, MovOutputFormat, OggOutputFormat, WebMOutputFormat, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, canEncodeAudio, Conversion, EncodedPacketSink, EncodedVideoPacketSource, StreamTarget, type MetadataTags, CanvasSink, CanvasSource, getFirstEncodableVideoCodec, Input, Mp4OutputFormat, Output, WavOutputFormat, type InputAudioTrack, type InputVideoTrack } from 'mediabunny';
+import { ALL_FORMATS, MovOutputFormat, OggOutputFormat, WebMOutputFormat, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, canEncodeAudio, Conversion, EncodedPacketSink, EncodedVideoPacketSource, StreamTarget, type MetadataTags, CanvasSink, CanvasSource, getFirstEncodableVideoCodec, Input, Mp4OutputFormat, Output, WavOutputFormat, type InputAudioTrack, type InputVideoTrack } from 'mediabunny';
 import { change, drawCard, drawSound, drawWave, filterOf, fitted, heatPicture, lit, moved, saidOf, writeText } from './compose';
 import { fewWords, projectCues, toCsv, toSrt, toText, toVtt, type Cue } from './cues';
 import { canvasOf, contactSheet, drawing, throwIfStopped } from './decoder';
 import { outlineOf } from './cutout';
-import { footageAddress } from './footage';
 import { CARD, channels, isClear, isFilm, isLoop, isMade, isPicture, isStill, isWords, landed, planEdit, type EditPlan, type EditRequest, type SourceFacts, type Span } from './edits';
 import { appeal, growFor, lookedUp, moodOf, plainPoints, redrawn, straightened, touchedUp, viewInto, withoutBars, type Match } from './extras';
 import { areasAt, coverable, find, type Found } from './found';
@@ -16,6 +15,7 @@ import { createGif, paletteOf } from './gif';
 import type { Region } from './requests';
 import { cleaner, composed, ducker, echo, filter, isStereo, middleOnly, noiseOf, robot } from './effects';
 import { oneMoment, detailed, keyed, levelsOf, styled, type Rgba } from './pixels';
+import { createSharpener, type Sharpener } from './sharpen';
 import { soften, Tempo } from './sound';
 import { loudnessMeter, madeSound, played, soundChanges, type Maker } from './sounds';
 import { calmAt, createShake, type Shake } from './steady';
@@ -62,13 +62,11 @@ async function openSource(id: string, file: File | undefined, made: EditRequest[
     bitmap.close();
     return { video: null, audio: null, picture, ...(scale < 0.999 ? { reduced: [width, height] as [number, number] } : {}), facts: { duration: 3600, width: picture.width, height: picture.height, fps: 0, hasSound: false } };
   }
-  // A found clip is read from where it lies, only the parts the film uses.
-  const address = footageAddress(file);
-  const input = new Input({ source: address ? new UrlSource(address, { requestInit: { credentials: 'omit', referrerPolicy: 'no-referrer' } }) : new BlobSource(file), formats: ALL_FORMATS });
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   try {
     const video = await input.getPrimaryVideoTrack(), audio = await input.getPrimaryAudioTrack();
     if (!video && !audio) throw new Error();
-    const [width, height, stats, duration] = await Promise.all([video?.getDisplayWidth() ?? 0, video?.getDisplayHeight() ?? 0, video?.computePacketStats(address ? 30 : 120), address ? input.getDurationFromMetadata().then(known => known ?? input.computeDuration()) : input.computeDuration()]);
+    const [width, height, stats, duration] = await Promise.all([video?.getDisplayWidth() ?? 0, video?.getDisplayHeight() ?? 0, video?.computePacketStats(120), input.computeDuration()]);
     return { input, video, audio, facts: { duration, width, height, fps: stats?.averagePacketRate ?? 0, hasSound: Boolean(audio) } };
   } catch {
     input.dispose();
@@ -431,11 +429,10 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
   const { signal, onProgress } = help, sources = new Map<string, Any>(), notes: string[] = [];
   const deepOpen: Deep[] = [];
   let disk: DiskFile | undefined;
+  let sharper: Sharpener | undefined;
   try {
-    const wanted = [...new Set([...edit.parts.filter(part => !part.card).map(part => part.video), ...(edit.music?.video ? [edit.music.video] : []), ...edit.withs.map(one => one.video), ...edit.erase.map(one => one.video), ...edit.overlays.map(one => one.picture), ...edit.sounds.map(one => one.video), ...(edit.more.like ? [edit.more.like] : []), ...(edit.tags?.cover ? [edit.tags.cover] : []), ...(edit.background && isPicture(edit.background) ? [edit.background] : [])])], far = wanted.filter(id => { const file = help.fileOf(id); return file && footageAddress(file); }).length;
-    let here = 0;
-    if (far) onProgress?.(0, 'Opening the real footage');
-    const opened = await Promise.allSettled(wanted.map(async id => { sources.set(id, await openSource(id, help.fileOf(id), edit.made)); here += 1; if (far) onProgress?.(here / wanted.length, 'Opening the real footage'); }));
+    const wanted = [...new Set([...edit.parts.filter(part => !part.card).map(part => part.video), ...(edit.music?.video ? [edit.music.video] : []), ...edit.withs.map(one => one.video), ...edit.erase.map(one => one.video), ...edit.overlays.map(one => one.picture), ...edit.sounds.map(one => one.video), ...(edit.more.like ? [edit.more.like] : []), ...(edit.tags?.cover ? [edit.tags.cover] : []), ...(edit.background && isPicture(edit.background) ? [edit.background] : [])])];
+    const opened = await Promise.allSettled(wanted.map(async id => { sources.set(id, await openSource(id, help.fileOf(id), edit.made)); }));
     throwIfStopped(signal);
     for (const one of opened) if (one.status === 'rejected') throw one.reason;
     // They opened in any order; a resumed film is known by theirs.
@@ -481,6 +478,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       if (bits <= 40_000) throw new Error(`${plan.duration.toFixed(0)} seconds of video do not fit into ${size(edit.under)}. A shorter piece, or only the sound, does`);
       if (bits < need) { const by = Math.sqrt(bits / need), before = [plan.width, plan.height]; plan.width = Math.max(64, 2 * Math.round(plan.width * by / 2)); plan.height = Math.max(64, 2 * Math.round(plan.height * by / 2)); notes.push(`Made ${plan.width} x ${plan.height} instead of ${before.join(' x ')}, so that it stays clear within ${size(edit.under)}.`); }
     }
+    const spoken = plan.parts.flatMap(part => (part.say ? [{ ...part.say, start: part.at, end: part.at + part.frames / plan.fps }] : []));
     if (edit.tighten) notes.push(plan.removed > 0.05 ? `${plan.removed.toFixed(1)} seconds of pauses were taken out.` : 'No long pauses were found, so none were taken out.');
     let lastCut = () => {};
     const finished = (file: File, more: Partial<MadeFile> = {}): MadeFile => { lastCut(); return { file, notes, ...more }; };
@@ -494,8 +492,11 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
         if ('note' in heard && heard.note) { notes.push(heard.note); unread ??= heard.note; }
       }
       cues.sort((a, b) => a.start - b.start);
-      if (!cues.length && plan.parts.every(part => part.card || part.hold || part.reverse)) throw new Error('Captions need a part that plays forwards.');
-      if (!cues.length && !edit.styled) throw new Error(unread ? `The speech could not be read for captions: ${unread}` : 'No speech was heard in this part, so there is nothing to write as captions.');
+      // A film of several parts is still the film without captions, and says so; captions alone cannot be made from silence.
+      const alone = isWords(edit.format) || edit.parts.length < 2;
+      if (!cues.length && !alone && !edit.styled) notes.push(unread ? 'It has no captions, because the speech could not be read.' : 'It has no captions, because nobody speaks in it.');
+      else if (!cues.length && plan.parts.every(part => part.card || part.hold || part.reverse)) throw new Error('Captions need a part that plays forwards.');
+      if (!cues.length && alone && !edit.styled) throw new Error(unread ? `The speech could not be read for captions: ${unread}` : 'No speech was heard in this part, so there is nothing to write as captions.');
     }
     if (isWords(edit.format)) {
       return finished(wordsFile(edit, cues), { seconds: plan.duration });
@@ -524,7 +525,10 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     const [px, py, pw, ph] = edit.place ?? [0, 0, 1, 1], room = { width: Math.max(2, Math.round(pw * plan.width)), height: Math.max(2, Math.round(ph * plan.height)) };
     const stage = edit.turn % 180 ? { width: room.height, height: room.width } : room, look = edit.look && { ...edit.look };
     const haze = drawing(edit.background === 'blur' ? canvasOf(128 * Math.min(1, plan.width / plan.height), 128 * Math.min(1, plan.height / plan.width)) : small);
-    const points = !plainPoints(edit.more), touched = Boolean(edit.key || edit.style || look?.sharpen || look?.calm || points || edit.lens || edit.view), layer = layered ? drawing(canvasOf(stage.width, stage.height), touched || filmCut) : context;
+    const points = !plainPoints(edit.more), touched = Boolean(edit.key || edit.style || look?.sharpen || look?.calm || points || edit.lens || edit.view);
+    // Only sharper: the graphics chip does it, and the picture never has to come back to the processor.
+    if (pictures && look?.sharpen && !look.calm && !edit.key && !edit.style && !points && !edit.lens && !edit.view) sharper = createSharpener(Math.round(stage.width), Math.round(stage.height), look.sharpen);
+    const layer = layered ? drawing(canvasOf(stage.width, stage.height), (touched && !sharper) || filmCut) : context;
     if (look && !('filter' in context)) throw new Error('This browser cannot change colours. Chrome, Edge or Firefox can.');
     const hidden = pictures ? await followed(edit.hide, plan, sources, signal) : { paths: [], notes: [] };
     // Following a subject only means something when part of the picture is cut away.
@@ -616,6 +620,8 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
         layer.clearRect(0, 0, stage.width, stage.height); layer.drawImage(one, 0, 0, stage.width, stage.height);
         return;
       }
+      const sharp = sharper?.draw(layer.canvas);
+      if (sharp) { layer.save(); layer.resetTransform(); layer.filter = 'none'; layer.globalAlpha = 1; layer.globalCompositeOperation = 'copy'; layer.drawImage(sharp, 0, 0); layer.restore(); return; }
       const image = layer.getImageData(0, 0, stage.width, stage.height);
       if (edit.key) keyed(image, edit.key.colour, edit.key.width);
       if (look?.sharpen || look?.calm) detailed(image, look.sharpen, look.calm);
@@ -687,7 +693,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
               fitted(context, logo, [0, 0, 1, 1], { width: one.region[2] * plan.width, height: one.region[3] * plan.height }, 'pad', one.region[0] * plan.width, one.region[1] * plan.height);
               context.globalAlpha = 1;
             }
-            for (const text of edit.texts) if (now >= (text.start ?? 0) && now < (text.end ?? Infinity)) writeText(context, plan, text.text, text.place, text);
+            for (const text of [...edit.texts, ...spoken]) if (now >= (text.start ?? 0) && now < (text.end ?? Infinity)) writeText(context, plan, text.text, text.place, text);
             if (edit.progress) { context.fillStyle = edit.progress; context.fillRect(0, plan.height - Math.max(4, plan.height / 110), plan.width * (now + 1 / plan.fps) / plan.duration, Math.max(4, plan.height / 110)); }
             if (edit.counter) { const seconds = edit.counter.way === 'up' ? Math.floor(now) : Math.ceil(plan.duration - now - 1e-6); writeText(context, plan, `${seconds >= 3600 ? `${Math.floor(seconds / 3600)}:` : ''}${String(Math.floor(seconds / 60) % 60).padStart(seconds >= 3600 ? 2 : 1, '0')}:${String(seconds % 60).padStart(2, '0')}`, edit.counter.place, { size: 1.6 }); }
             if (script && !part.card) drawScript!(context, plan.width, plan.height, script, time);
@@ -994,7 +1000,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
   } catch (error) {
     await disk?.drop();
     throw error;
-  } finally { for (const source of sources.values()) source.input?.dispose(); for (const one of deepOpen) one.close(); }
+  } finally { sharper?.close(); for (const source of sources.values()) source.input?.dispose(); for (const one of deepOpen) one.close(); }
 }
 const size = (bytes: number) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes >= 1e7 ? `${Math.round(bytes / 1e6)} MB` : bytes >= 1e6 ? `${Number((bytes / 1e6).toFixed(1))} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;
 const breath = () => new Promise<void>(resolve => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); resolve(); }; port2.postMessage(0); });

@@ -1,5 +1,5 @@
 /**
- * xroga-sound, written into a build that imports it: editing and making sound from plain samples. From what ComfyUI's
+ * xroga-soundlab, written into a build that imports it: editing and making sound from plain samples. From what ComfyUI's
  * audio steps do (trim, join, mix, level, tone). The code is Xroga's. A sound is { rate, channels: [Float32Array, ...] }.
  */
 export const SOUND = String.raw`

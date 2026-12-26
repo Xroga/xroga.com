@@ -1,3 +1,4 @@
+import { searchWebNotes } from '../ai/webNotes.js';
 import { PACKAGE_KINDS } from '../ai/packagesAdded.js';
 import { symbolNotes } from '../ai/symbolIndex.js';
 import { Router } from 'express';
@@ -402,8 +403,12 @@ router.get('/repository', (req, res, next) => {
     // The first look reads what the model is shown at once; every other file of the branch is named, and read when asked for.
     const snapshot = await readRepositorySnapshot(context.userId, name, branch, context, { files: 120, bytes: 1_500_000, rank: instructionRank });
     return res.json(repositoryForBuilder(snapshot.files, undefined, snapshot.unread));
-  } catch {
-    return res.status(502).json({ error: 'The repository could not be read. Check the GitHub connection and the branch.' });
+  } catch (error) {
+    // Our own messages name the step and GitHub’s status, never the token; without them a failed read cannot be traced.
+    const reason = error instanceof Error ? error.message.slice(0, 200) : 'unknown';
+    console.warn('[builder] repository read failed:', reason);
+    const why = /not connected|: 401/.test(reason) ? 'GitHub needs to be connected again in Settings.' : /: (403|429)/.test(reason) ? 'GitHub refused for now (access or its hourly limit). Try again in a little while.' : /branch lookup failed: 404/.test(reason) ? `The branch “${branch}” was not found in ${name}.` : 'Try again; if it repeats, reconnect GitHub in Settings.';
+    return res.status(502).json({ error: `The repository could not be read. ${why}` });
   }
 });
 
@@ -472,21 +477,7 @@ router.post('/look', open, authMiddleware, async (req: AuthRequest, res) => {
       const open = snapshot.filter((file) => !SECRET_FILE.test(file.path));
       return { files: found, symbols: [cut, readParts(snapshot, found, read, search), symbolNotes(open, search), dependentNotes(open, Object.keys(found)), search.some((one) => /^unused files$/i.test(one.trim())) ? unusedNotes(open) : '', lookupGaps(snapshot, unread, found, read, search, partial)].filter(Boolean).join('\n\n') };
     };
-    const searchWeb = async (list: readonly string[] = web) => {
-      if (!list.length) return '';
-      const [{ executeWorkspacePublicSearch }, { presentResearchResult }] = await Promise.all([import('../ai/parallelApproval.js'), import('../services/integrations/researchResult.js')]);
-      // Each search takes three questions at once, so more questions are more searches side by side.
-      const groups = Array.from({ length: Math.ceil(list.length / 3) }, (_, index) => list.slice(index * 3, index * 3 + 3));
-      const seen = new Set<string>();
-      const answers = await Promise.all(groups.map((group) => executeWorkspacePublicSearch({ context, userId: context.userId, connectedAccountId: 'platform' }, group[0]!, false, undefined, group[0], group.slice(1), false).catch(() => undefined)));
-      return answers.map((searched, index) => {
-        const asked = groups[index]!.map((item) => `“${item}”`).join(', ');
-        if (!searched) return `The web search for ${asked} did not work, so nothing is known from it.`;
-        // A page found by two searches is given once.
-        const sources = presentResearchResult({ ok: true, operation: 'search', result: searched.result }, undefined).sources.filter((source) => !seen.has(source.url) && seen.add(source.url)).slice(0, 6);
-        return sources.map((source) => `${source.title} (${source.url})\n${source.snippet.slice(0, 1_200)}`).join('\n\n').slice(0, 9_000);
-      }).filter(Boolean).join('\n\n');
-    };
+    const searchWeb = (list: readonly string[] = web) => searchWebNotes(context, list);
     // A web API with no published description is looked up on the web in the same lookup: the model cannot ask twice, and what it
     // remembers of an address may be out of date (a service that has moved answers its old address with a redirect).
     const apiLines = docs.filter(isApiLine);

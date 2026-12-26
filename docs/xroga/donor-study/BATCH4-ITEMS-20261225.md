@@ -143,7 +143,7 @@ every file, and the list below is not every single capability of these projects.
 | Library | From | What |
 |---|---|---|
 | `xroga-image` | ComfyUI, Diffusers | resize, crop and pad, turn, colour and curves, colour matching, blur, sharpen, edges, colour-key masks, grow and invert masks, layers with blend modes, palette |
-| `xroga-sound` | ComfyUI | cut, join with crossfade, mix, fade, level, trim silence, speed with pitch kept, tone filter, waveform, tunes from notes, WAV |
+| `xroga-soundlab` | ComfyUI | cut, join with crossfade, mix, fade, level, trim silence, speed with pitch kept, tone filter, waveform, tunes from notes, WAV |
 | `xroga-video` | ComfyUI (video) | scenes, transitions, camera keyframes, and a .webm with sound written frame by frame; played, sought and its sound decoded in Chromium |
 | `xroga-splat` | ComfyUI (Gaussian splats) | reads .splat and .ply and shows them; two splats drawn in Chromium, no large captured scene tried |
 | `xroga-app` | Windmill | a form and result screen made from a function's fields; tried in Chromium |
