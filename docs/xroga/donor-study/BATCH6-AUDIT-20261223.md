@@ -450,3 +450,8 @@ Nothing is self-hosted: if Poly Haven is unreachable the drawn surfaces and sky 
 - `Leonxlnx/cinetic` (MIT, licence in `licenses/`): its direction rules (what good motion holds to, never does, and what
   gives it away) are given to the model for video, film, animated and 3D website requests
   (`backend/src/ai/motionGuides.ts`). Its Remotion kit and sound library are not included.
+
+## Fourteenth round (2026-12-26): characters and creatures
+- `game/creatures.js`, our own code, no donor code or files: a drawn-style person (face, hair, clothes, weapon, horns,
+  wings) and dragon, wolf, beast, bird, spider, ant and ray, each with a skeleton and movements. Rendered and fought
+  headless in Chrome. Stylised, not photoreal (photoreal people remain the Rocketbox avatars). Not tried with a live model.
