@@ -7,7 +7,7 @@ import { touching, type Touching } from './touching';
 export interface ModelPart { name: string; loaded: string; triangles: number; materials: string[]; size?: [number, number, number] }
 export interface ModelInfo {
   file: string;
-  kind: 'glb' | 'gltf' | 'stl' | 'obj' | 'ply' | '3mf' | 'fbx' | 'dae';
+  kind: 'glb' | 'gltf' | 'stl' | 'obj' | 'ply' | '3mf' | 'fbx' | 'dae' | 'vox' | 'usdz';
   /** The compression its shapes came in, when they were unpacked to be measured. */
   unpacked?: string;
   parts: ModelPart[];
@@ -314,7 +314,7 @@ const some = (names: readonly string[], most = 12) => names.slice(0, most).map((
 
 /** What was found, as evidence for the answer: facts, and what each one means and does not mean. */
 export function describeModel(info: ModelInfo): string {
-  const metres = /^(?:glb|gltf|3mf|fbx|dae)$/.test(info.kind), long = (value: number) => (metres ? amount(value) : `${+value.toFixed(3)} units`);
+  const metres = /^(?:glb|gltf|3mf|fbx|dae|usdz)$/.test(info.kind), long = (value: number) => (metres ? amount(value) : `${+value.toFixed(3)} units`);
   const lines = [`3D model ${info.file}, read and measured on the person’s own computer.`,
     `${info.parts.length} ${info.parts.length === 1 ? 'part' : 'parts'}, ${info.triangles.toLocaleString('en')} triangles${info.size ? `, ${info.size.map(long).join(' × ')} (width × ${info.kind === 'stl' ? 'depth × height' : 'height × depth'})` : ''}.`];
   if (info.unpacked) lines.push(`Its shapes came compressed (${info.unpacked}) and were unpacked, so these are the real ones.`);

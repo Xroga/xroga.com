@@ -492,6 +492,41 @@ function smoothScroll(options) {
   addEventListener('wheel', wheel, { passive: false }); document.addEventListener('click', link);
   return { to, stop() { still = true; end(); }, start() { still = false; goal = scrollY; }, dispose() { end(); clearTimeout(rest); removeEventListener('wheel', wheel); document.removeEventListener('click', link); } };
 }
+
+/**
+ * A list that goes on: endless(list, async (page) => items, { pageSize }) adds the next items before the end is reached and stops when a page is empty or short. render: (item) => element.
+ * Gives { dispose, load }. A failed load can be tried again by scrolling, and the reason is told to onError.
+ */
+function endless(element, load, options) {
+  const o = options || {}, mark = document.createElement('div'); mark.setAttribute('aria-hidden', 'true'); mark.style.height = '1px'; element.appendChild(mark);
+  let page = 0, busy = false, done = false, gone = false;
+  const next = async () => {
+    if (busy || done || gone) return;
+    busy = true; element.setAttribute('aria-busy', 'true');
+    try {
+      const items = await load(page);
+      if (gone) return;
+      (items || []).forEach((item) => element.insertBefore(o.render ? o.render(item) : item, mark));
+      page += 1; done = !items || !items.length || (o.pageSize !== undefined && items.length < o.pageSize);
+    } catch (error) { if (o.onError) o.onError(error); busy = false; element.removeAttribute('aria-busy'); return; }
+    busy = false; element.removeAttribute('aria-busy');
+    if (done) { mark.remove(); watcher.disconnect(); } else { watcher.unobserve(mark); watcher.observe(mark); }
+  };
+  const watcher = new IntersectionObserver((seen) => { if (seen.some((one) => one.isIntersecting)) next(); }, { rootMargin: o.ahead || '600px' });
+  watcher.observe(mark);
+  return { load: next, dispose() { gone = true; watcher.disconnect(); mark.remove(); } };
+}
+/** A page or strip that goes round without an end: its content stands twice and the scroll jumps back by one length unseen. The copy is hidden from readers and keyboard. */
+function loopScroll(element, options) {
+  const across = options && options.across, size = () => (across ? element.scrollWidth : element.scrollHeight) / 2, copy = document.createElement('div');
+  copy.style.display = 'contents'; copy.setAttribute('aria-hidden', 'true'); copy.inert = true;
+  Array.from(element.children).forEach((child) => copy.appendChild(child.cloneNode(true)));
+  copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+  element.appendChild(copy);
+  const moved = () => { const at = across ? element.scrollLeft : element.scrollTop, long = size(); if (long > 0 && (at >= long || at < 0)) { if (across) element.scrollLeft = at - long; else element.scrollTop = at - long; } else if (at === 0) { if (across) element.scrollLeft = long; else element.scrollTop = long; } };
+  element.addEventListener('scroll', moved, { passive: true });
+  return { dispose() { element.removeEventListener('scroll', moved); copy.remove(); } };
+}
 `;
 
-export const XROGA_MOTION = { body: MOTION, names: ['timeline', 'onTick', 'splitText', 'drawn', 'along', 'morph', 'typed', 'flip', 'onView', 'pin', 'media', 'follower', 'drag', 'gestures', 'burst', 'smoothScroll', 'wiggle', 'chance', 'mapRange', 'clamp', 'wrap', 'snapTo', 'mix', 'easing'], global: 'xrogaMotion' } as const;
+export const XROGA_MOTION = { body: MOTION, names: ['timeline', 'onTick', 'splitText', 'drawn', 'along', 'morph', 'typed', 'flip', 'onView', 'pin', 'media', 'follower', 'drag', 'gestures', 'burst', 'smoothScroll', 'endless', 'loopScroll', 'wiggle', 'chance', 'mapRange', 'clamp', 'wrap', 'snapTo', 'mix', 'easing'], global: 'xrogaMotion' } as const;

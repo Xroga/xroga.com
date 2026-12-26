@@ -137,3 +137,12 @@ test('a job ends in whatever words the service has for it, and a word nobody kno
     assert.equal((await jobs.run('a', 1)).status, ends, word);
   }
 });
+
+test('what points at a person is found on a read picture by its words and places', () => {
+  const tools = new Function(HELPERS['xroga-media']!.body + 'return { privateBoxes };')() as any;
+  const word = (text: string, x0: number, y0: number) => ({ text, bbox: { x0, y0, x1: x0 + text.length * 10, y1: y0 + 20 } });
+  const words = [word('Invoice', 0, 0), word('2026-12-26', 100, 1), word('Card', 0, 40), word('4111', 60, 41), word('1111', 110, 39), word('1111', 160, 40), word('1111', 210, 40), word('sam@example.com', 0, 80), word('Sam', 0, 120), word('Lee', 40, 121)];
+  const boxes = tools.privateBoxes(words, { names: ['Sam Lee'], pad: 0 });
+  assert.deepEqual(boxes.map((b: any) => b.what).sort(), ['card number', 'mail address', 'name']);
+  const card = boxes.find((b: any) => b.what === 'card number'); assert.deepEqual([card.x, card.x + card.width], [60, 250]);
+});

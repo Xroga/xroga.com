@@ -6,6 +6,7 @@
  */
 import { languageOf, serverHelpers, serverWeakSpots, takesIn, type ServerHelper } from './weakSpotsServer.js';
 import { nativeFile, nativeWeakSpots } from './weakSpotsNative.js';
+import { cloudWeakSpots } from './weakSpotsCloud.js';
 import { argument, lineAt, literal, parts } from './weakSpotsText.js';
 
 export interface WeakSpot { line: number; key: string; text: string }
@@ -290,8 +291,9 @@ export function weakSpots(name: string, body: string, helpers: readonly Helper[]
   if (nativeFile(name)) return nativeWeakSpots(name, body);
   if (/(?:^|\/)(?:[\w.-]+\.)?Dockerfile(?:\.[\w-]+)?$/i.test(name)) return dockerfile(body);
   if (/(?:^|\/)\.github\/workflows\/[^/]+\.ya?ml$/i.test(name)) return workflow(body);
-  if (/\.ya?ml$/i.test(name)) return PLACES.flatMap(([re, key, text]) => { const at = body.search(re); return at < 0 ? [] : [{ line: lineAt(body, at + (/^\s*/.exec(body.slice(at))?.[0].length ?? 0)), key, text }]; });
-  if (/\.tf$/i.test(name)) return terraform(body);
+  if (/\.ya?ml$/i.test(name)) return [...cloudWeakSpots(name, body), ...PLACES.flatMap(([re, key, text]) => { const at = body.search(re); return at < 0 ? [] : [{ line: lineAt(body, at + (/^\s*/.exec(body.slice(at))?.[0].length ?? 0)), key, text }]; })];
+  if (/\.tf$/i.test(name)) return [...terraform(body), ...cloudWeakSpots(name, body)];
+  if (/\.(?:json|template|bicep)$/i.test(name)) return cloudWeakSpots(name, body);
   if (!CODE.test(name) || /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.|(?:^|\/)xroga-[\w-]+\.js$/i.test(name)) return [];
   const bare = without(body);
   return [...followedValues(body, helpers), ...slowPatterns(bare), ...TURNED_OFF.flatMap(([re, key, text]) => { const at = bare.search(re); return at < 0 ? [] : [{ line: lineAt(bare, at), key, text }]; })];

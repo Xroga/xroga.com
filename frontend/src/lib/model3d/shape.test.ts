@@ -4,7 +4,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { buildShape } from './shape.js';
-import { lengthOf, placeOf, to3mfFile, toGlbFile, toObjFile, toStlFile } from './shapeFiles.js';
+import { lengthOf, placeOf, to3mfFile, toGlbFile, toObjFile, toStlFile, toUsdzFile, unwrapped } from './shapeFiles.js';
 import { readModel } from './modelFile';
 import { read3mf } from './convert';
 import { filmOf, momentOf, mp4 } from './film';
@@ -65,6 +65,32 @@ test('every file it writes is read back with the same measures', async () => {
   const half = placeOf(model, 'blade', 1); near(half[0]!, -1, 0.01);
 });
 
+test('the file for iPhones starts at a round byte, counts in metres with y up, and moves its parts as the others do', () => {
+  const model = buildShape({ name: 'Lamp "A"', parts: [{ id: 'foot', shape: 'box', size: [60, 40, 10] }, { id: 'arm', shape: 'box', size: [30, 4, 10], at: [100, 0, 20], color: ['#ff0000', '#0000ff'] }, { id: 'glass', shape: 'sphere', r: 5, at: [0, 0, 60], material: 'glass' }], moves: [{ part: 'arm', turn: [0, 0, 90], seconds: 2, back: true }] }, {}, 0.5);
+  const file = toUsdzFile(model), head = new DataView(file.buffer, file.byteOffset); assert.equal(head.getUint32(0, true), 0x04034b50); assert.equal(head.getUint16(8, true), 0, 'not squeezed');
+  const from = 30 + head.getUint16(26, true) + head.getUint16(28, true), text = new TextDecoder().decode(file.subarray(from, from + head.getUint32(18, true)));
+  assert.equal(from % 64, 0); assert.ok(text.startsWith('#usda 1.0') && text.endsWith('}\n'));
+  assert.equal(text.split('{').length, text.split('}').length); assert.equal(text.split('def Mesh').length - 1, model.parts.length); assert.match(text, /string name = "Lamp \\"A\\""/); assert.doesNotMatch(text, /NaN|undefined|Infinity/);
+  const lists = [...text.matchAll(/faceVertexIndices = \[([^\]]*)\]\s+point3f\[\] points = \[([^\]]*)\]/g)]; assert.equal(lists.reduce((sum, one) => sum + one[1]!.split(',').length / 3, 0), model.triangles);
+  lists.forEach((one, i) => { const places = one[2]!.match(/[-\d.e]+/g)!.map(Number), part = model.parts[i]!; assert.ok(Math.max(...one[1]!.split(',').map(Number)) < places.length / 3); near(Math.max(...places.filter((_, k) => k % 3 === 1)), part.hi[2]! / 1000, 1e-4); near(Math.max(...places.filter((_, k) => k % 3 === 2)), -part.lo[1]! / 1000, 1e-4); });
+  // The place of the moving part, applied as this format applies it, puts a corner where the engine puts it.
+  const end = Number(/endTimeCode = (\d+)/.exec(text)![1]), rate = Number(/timeCodesPerSecond = ([\d.]+)/.exec(text)![1]); near(end / rate, lengthOf(model), 0.01);
+  for (const frame of [0, 17, Math.round(end / 2)]) {
+    const m = new RegExp(`\\n\\s+${frame}: \\(([^\\n]*)\\),\\n`).exec(text)![1]!.match(/[-\d.e]+/g)!.map(Number), at = placeOf(model, 'arm', frame / rate), v = [110, 7, 30], own = [v[0]! / 1000, v[2]! / 1000, -v[1]! / 1000, 1];
+    const made = [0, 1, 2].map((k) => own.reduce((sum, value, row) => sum + value * m[row * 4 + k]!, 0)), wanted = [0, 1, 2].map((k) => at[k * 3]! * v[0]! + at[k * 3 + 1]! * v[1]! + at[k * 3 + 2]! * v[2]! + at[9 + k]!);
+    near(made[0]!, wanted[0]! / 1000, 2e-4); near(made[1]!, wanted[2]! / 1000, 2e-4); near(made[2]!, -wanted[1]! / 1000, 2e-4);
+  }
+  assert.match(text, /primvars:displayColor/); assert.match(text, /inputs:opacity = 0\.\d/);
+});
+
+test('a bent shape keeps its length and volume, stays closed, and says when it is too thick', () => {
+  const bar = (bend: number, r = 4) => buildShape({ name: 'Tap', parts: [{ id: 'bar', shape: 'cylinder', r, h: 100, bend }] }, {}, 0.7), straight = bar(0), half = bar(180), back = bar(-180);
+  assert.equal(half.parts[0]!.open, 0); near(half.volume / straight.volume, 1, 0.03); near(back.volume / half.volume, 1, 0.01); assert.deepEqual(half.notes, []);
+  // Half a circle whose middle line is 100 long: two times 31.8 wide, and the bar's own thickness on both sides.
+  near(half.size[0]!, 2 * 100 / Math.PI + 8, 1); near(half.size[2]!, 100 / Math.PI + 4, 1); near(bar(90).size[0]!, 200 / Math.PI + 4, 1);
+  const thick = bar(340, 30); assert.equal(thick.parts[0]!.open, 0); assert.match(thick.notes.join(' '), /too thick to bend by 340 degrees; it is bent by \d+/);
+});
+
 test('a film turns softly from shot to shot, and without a plan goes once around', () => {
   const turn = filmOf({}); assert.equal(turn.shots.length, 1); near(momentOf(turn, turn.seconds).camera.turn - momentOf(turn, 0).camera.turn, 360, 0.001);
   const film = filmOf({ film: { shots: [{ seconds: 2, from: { turn: 0 }, to: { turn: 90 }, words: 'Hello' }, { seconds: 3, apart: [0, 1] }] } });
@@ -87,4 +113,29 @@ test('apps made by Builder carry the same engine as the chat', async () => {
   const root = path.resolve(process.cwd(), process.cwd().endsWith('frontend') ? '..' : '.');
   const { helperText } = await import(pathToFileURL(path.join(root, 'scripts/xroga/write-shape-helper.mjs')).href) as { helperText(): string };
   assert.equal(readFileSync(path.join(root, 'frontend/src/lib/browserBuilder/helpersShape.ts'), 'utf8').replace(/\r\n/g, '\n'), helperText(), 'Run: node scripts/xroga/write-shape-helper.mjs');
+});
+
+test('surfaces are laid flat side by side, at one scale, and a picture place is written into the files', () => {
+  const model = buildShape({ parts: [{ id: 'box', shape: 'box', size: [40, 30, 20], round: 1 }, { id: 'ball', shape: 'sphere', r: 10, at: [60, 0, 0] }] }, {}, 0.5);
+  for (const part of model.parts) {
+    const flat = unwrapped(part);
+    assert.equal(flat.index.length, part.index.length); assert.equal(flat.uv.length / 2, flat.positions.length / 3);
+    assert.ok(flat.uv.every((v: number) => v >= 0 && v <= 1)); assert.ok(flat.patches >= 6 && flat.patches < 40, part.id + ' ' + flat.patches);
+    // No two triangles of different patches cover each other: sample their middles against all others.
+    const at = (i: number) => [flat.uv[i * 2]!, flat.uv[i * 2 + 1]!] as const;
+    const tris = Array.from({ length: flat.index.length / 3 }, (_, t) => [at(flat.index[t * 3]!), at(flat.index[t * 3 + 1]!), at(flat.index[t * 3 + 2]!)]);
+    const inside = (q: readonly number[], [a, b, c]: (typeof tris)[number]) => { const side = (u: readonly number[], v: readonly number[]) => Math.sign((v[0]! - u[0]!) * (q[1]! - u[1]!) - (v[1]! - u[1]!) * (q[0]! - u[0]!)); return side(a!, b!) === side(b!, c!) && side(b!, c!) === side(c!, a!) && side(a!, b!) !== 0; };
+    for (let t = 0; t < tris.length; t += 97) { const q = [0, 1].map((k) => (tris[t]![0]![k]! + tris[t]![1]![k]! + tris[t]![2]![k]!) / 3); assert.equal(tris.filter((other) => inside(q, other)).length <= 1, true, 'overlap at ' + t); }
+  }
+  assert.match(new TextDecoder().decode(toObjFile(model)), /^vt 0\.\d+ 0\.\d+$/m);
+  assert.match(new TextDecoder().decode(toGlbFile(model)), /TEXCOORD_0/);
+  assert.match(new TextDecoder().decode(toUsdzFile(model)), /primvars:st/);
+});
+
+test('a lattice, a wave and a cast toward a ball stay closed', () => {
+  const one = (more: Record<string, unknown>) => { const model = buildShape({ parts: [{ id: 'a', shape: 'box', size: [40, 40, 60], round: 2, ...more }] }, {}, 0.6); assert.equal(model.parts[0]!.open, 0); return model; };
+  const plain = one({}), vase = one({ lattice: [[0, 0.6], [0.5, 1.5], [1, 0.5, 0.5, 8, 0]] });
+  near(vase.size[0]!, 60, 2); near(vase.size[2]!, 60, 0.6); assert.ok(vase.volume < plain.volume * 1.3 && vase.volume > plain.volume * 0.6);
+  const wave = one({ wave: { height: 5, length: 40 } }); near(wave.size[2]!, 70, 1); near(wave.volume / plain.volume, 1, 0.05);
+  const ball = one({ cast: 1 }); near(ball.size[0]!, 46.7, 1); near(ball.volume * 1000 / ((4 / 3) * Math.PI * (70 / 3) ** 3), 1, 0.05);
 });

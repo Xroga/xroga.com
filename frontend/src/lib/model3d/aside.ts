@@ -18,10 +18,11 @@ export async function work(ask: Ask, loadDraco: LoadDraco): Promise<Told> {
     // A PLY does not say what it counts in.
     return { plain, info: { ...info, file: ask.file, kind, problems: info.problems.filter((item) => kind !== 'ply' || !/^glTF counts/.test(item)) } };
   }
-  if (kind === 'fbx' || kind === 'dae') {
-    // Both readers come only when such a file does.
-    const { plain, left } = kind === 'fbx' ? await (await import('./fbx')).readFbx(ask.bytes) : (await import('./dae')).readDae(ask.bytes), info = measure(plain, 'model.glb');
-    return { plain, info: { ...info, file: ask.file, kind, problems: [...info.problems, ...left] } };
+  if (kind === 'fbx' || kind === 'dae' || kind === 'vox' || kind === 'usdz' || kind === 'usda' || kind === 'usd') {
+    // These readers come only when such a file does.
+    const { plain, left } = kind === 'fbx' ? await (await import('./fbx')).readFbx(ask.bytes) : kind === 'dae' ? (await import('./dae')).readDae(ask.bytes) : (await import('./voxUsd'))[kind === 'vox' ? 'readVox' : 'readUsd'](ask.bytes), info = measure(plain, 'model.glb');
+    // A voxel model does not say what it counts in.
+    return { plain, info: { ...info, file: ask.file, kind: kind === 'usd' || kind === 'usda' ? 'usdz' : kind, problems: [...info.problems.filter((item) => kind !== 'vox' || !/^glTF counts/.test(item)), ...left] } };
   }
   if (kind !== 'glb' && kind !== 'gltf') return { info: measure(ask.bytes, ask.file) };
   const open = (() => { try { return openModel(ask.bytes); } catch { return undefined; } })(), packed = open && compressed(open.json);

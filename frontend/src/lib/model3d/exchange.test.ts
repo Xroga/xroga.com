@@ -3,7 +3,10 @@ import { test } from 'node:test';
 import { deflateSync } from 'node:zlib';
 import { work } from './aside';
 import { OTHER_MODEL, MODEL_FILE } from './kinds';
-import { describeModel } from './modelFile';
+import { describeModel, readModel } from './modelFile';
+import { buildShape } from './shape.js';
+import { toUsdzFile } from './shapeFiles.js';
+import { readUsd, readVox } from './voxUsd';
 import { cutFace } from './table';
 
 const picture = async () => { throw new Error('no pictures here'); };
@@ -102,5 +105,35 @@ test('a face is cut without covering the bay it leaves open', () => {
 
 test('FBX and Collada count as models, and files that need another program still say how', () => {
   for (const name of ['a.fbx', 'B.DAE']) { assert.ok(MODEL_FILE.test(name)); assert.ok(!OTHER_MODEL.test(name)); }
-  for (const name of ['a.step', 'a.blend', 'a.usdz', 'a.3ds']) assert.ok(OTHER_MODEL.test(name));
+  for (const name of ['a.vox', 'a.usdz', 'a.usda']) assert.ok(MODEL_FILE.test(name) && !OTHER_MODEL.test(name));
+  for (const name of ['a.step', 'a.blend', 'a.usdc', 'a.3ds']) assert.ok(OTHER_MODEL.test(name));
+});
+
+test('a voxel model is read with only its outer faces and its colours', async () => {
+  const chunk = (id: string, content: number[], children: number[] = []) => [...Buffer.from(id), ...Buffer.from(new Uint32Array([content.length, children.length]).buffer), ...content, ...children];
+  const int = (...v: number[]) => [...Buffer.from(new Int32Array(v).buffer)];
+  const rgba = new Array(1024).fill(0); rgba.splice(0, 4, 255, 0, 0, 255);
+  const body = [...chunk('SIZE', int(2, 1, 1)), ...chunk('XYZI', [...int(2), 0, 0, 0, 1, 1, 0, 0, 1]), ...chunk('RGBA', rgba)];
+  const file = Uint8Array.from([...Buffer.from('VOX '), ...int(150), ...chunk('MAIN', [], body)]);
+  const { plain } = readVox(file), info = readModel(plain, 'model.glb');
+  assert.equal(info.triangles, 20, 'the two faces between the cubes are left out'); assert.deepEqual(info.size!.map((v) => Math.round(v)), [2, 1, 1]);
+  assert.throws(() => readVox(Uint8Array.from(Buffer.from('nothing at all, really nothing'))), /not a \.vox/);
+});
+
+test('what this program writes as USDZ is read back with the same size and triangles, and a binary USD says what to do', () => {
+  const model = buildShape({ name: 'Cart', parts: [{ id: 'bed', shape: 'box', size: [200, 100, 20], color: '#cc3300' }, { id: 'wheel', shape: 'cylinder', r: 20, h: 10, at: [60, 60, -15], turn: [90, 0, 0] }] }, {}, 0.5);
+  const { plain, left } = readUsd(toUsdzFile(model)), info = readModel(plain, 'model.glb');
+  assert.deepEqual(left, []); assert.equal(info.triangles, model.triangles);
+  const size = [...info.size!].sort((a, b) => a - b), wanted = model.size.map((v) => v / 1000).sort((a, b) => a - b); size.forEach((v, i) => assert.ok(Math.abs(v - wanted[i]!) < 0.002, `${size} ${wanted}`));
+  assert.ok(info.parts.some((part) => part.name === 'bed'));
+  assert.throws(() => readUsd(Uint8Array.from(Buffer.from('PXR-USDC........'))), /binary USD/);
+  const plainText = '#usda 1.0\n(\n  upAxis = "Z"\n  metersPerUnit = 1\n)\ndef Xform "a"\n{\n  double3 xformOp:translate = (5, 0, 0)\n  uniform token[] xformOpOrder = ["xformOp:translate"]\n  def Mesh "tri"\n  {\n    int[] faceVertexCounts = [4]\n    int[] faceVertexIndices = [0, 1, 2, 3]\n    point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]\n  }\n}\n';
+  const flat = readModel(readUsd(new TextEncoder().encode(plainText)).plain, 'model.glb'); assert.equal(flat.triangles, 2); assert.deepEqual(flat.size!.map((v) => Math.round(v * 1000) / 1000), [1, 0, 1]);
+});
+
+test('an attached voxel or USDZ model reaches the message with its measures', async () => {
+  const { readAttachedModel } = await import('./attached');
+  const usdz = toUsdzFile(buildShape({ name: 'Cart', parts: [{ id: 'bed', shape: 'box', size: [200, 100, 20] }] }, {}, 0.5));
+  const said = await readAttachedModel(new File([usdz as BlobPart], 'cart.usdz'));
+  assert.match(said, /cart\.usdz/); assert.match(said, /triangles/); assert.match(said, /bed/); assert.doesNotMatch(said, /was not read/);
 });

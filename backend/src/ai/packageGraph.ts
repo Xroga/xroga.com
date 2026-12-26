@@ -3,9 +3,10 @@
  * looked up in OSV's list in one request, and the licences the build takes on. Only package names and versions are sent.
  */
 import type { PackageKind } from './packagesAdded.js';
+import { HAS_TREE, packageTree, treeLicence } from './packageTree.js';
 
 /** What OSV calls each list. */
-export const ECOSYSTEM: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven', pub: 'Pub', hex: 'Hex' };
+export const ECOSYSTEM: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven', pub: 'Pub', hex: 'Hex', swift: 'SwiftURL', julia: 'Julia', cran: 'CRAN', conan: 'ConanCenter', cocoapods: 'CocoaPods', conda: 'conda-forge' };
 
 export interface FoundPackage { kind: PackageKind; name: string; version: string; /** Used only while building. */ dev?: boolean; /** Already to be changed, so what it brings will change too. */ skip?: boolean }
 export interface NestedProblem { name: string; version: string; by: string; kind: PackageKind; id: string; summary: string; fixed?: string; malicious: boolean }
@@ -14,7 +15,7 @@ interface Advisory { id: string; summary?: string; withdrawn?: string; aliases?:
 
 const KEEP_MS = 3_600_000, MOST_KEPT = 2_000, MOST_NODES = 1_000, MOST_READ = 40;
 const kept = new Map<string, { at: number; value: unknown }>();
-async function remembered<T>(key: string, read: () => Promise<T | undefined>): Promise<T | undefined> {
+export async function remembered<T>(key: string, read: () => Promise<T | undefined>): Promise<T | undefined> {
   const known = kept.get(key);
   if (known && Date.now() - known.at < KEEP_MS) return known.value as T;
   const value = await read().catch(() => undefined);
@@ -33,8 +34,8 @@ export async function each<T, R>(items: readonly T[], run: (item: T) => Promise<
 
 const address = (item: FoundPackage) => `https://api.deps.dev/v3/systems/${item.kind}/packages/${encodeURIComponent(item.name)}/versions/${encodeURIComponent((item.kind === 'go' ? 'v' : '') + item.version)}`;
 
-/** That service does not know the packages of Dart and Elixir, so what they bring along stays unread and is said to be so. */
-const UNKNOWN_THERE = new Set<PackageKind>(['pub', 'hex']);
+/** That service does not know these. Dart and Elixir are read from their own lists; for the others what they bring along stays unread and is said to be so. */
+const UNKNOWN_THERE = new Set<PackageKind>(['pub', 'hex', 'swift', 'julia', 'cran', 'conan', 'cocoapods', 'conda']);
 
 /** Everything a package brings, or undefined when that could not be read whole. */
 const graph = (item: FoundPackage, get: typeof fetch, signal: AbortSignal) => remembered(`graph ${item.kind} ${item.name} ${item.version}`, async () => {
@@ -51,9 +52,16 @@ export async function nestedProblems(found: readonly FoundPackage[], get: typeof
   const direct = new Set(found.map((item) => `${item.kind} ${item.name.toLowerCase()}`));
   const graphs = await each(wanted, async (item) => (UNKNOWN_THERE.has(item.kind) ? undefined : graph(item, get, signal)));
   wanted.forEach((item, i) => {
-    if (!graphs[i]) { unread.push(item.name); return; }
+    if (!graphs[i]) { if (!HAS_TREE.has(item.kind)) unread.push(item.name); return; }
     for (const node of graphs[i]!) { const key = `${item.kind} ${node.name} ${node.version}`; if (!direct.has(`${item.kind} ${node.name.toLowerCase()}`) && !nodes.has(key)) nodes.set(key, { ...node, kind: item.kind, by: item.name }); }
   });
+  await Promise.all([...HAS_TREE].map(async (kind) => {
+    const own = wanted.filter((item) => item.kind === kind);
+    if (!own.length) return;
+    const tree = await packageTree(kind, own, get, signal);
+    unread.push(...tree.unread);
+    for (const node of tree.nodes) nodes.set(`${kind} ${node.name} ${node.version}`, { ...node, kind });
+  }));
   const all = [...nodes.values()].slice(0, MOST_NODES);
   if (!all.length) return { problems: [], checked: 0, unread };
   const listed = await remembered(`batch ${all.map((node) => `${node.kind} ${node.name}@${node.version}`).sort().join(' ')}`, async () => {
@@ -93,7 +101,8 @@ export function licenceTerms(licence: string): string | undefined {
   return choices.every(Boolean) ? choices[0] : undefined;
 }
 export async function licenceNotes(found: readonly FoundPackage[], get: typeof fetch, signal: AbortSignal): Promise<string[]> {
-  const read = await each(found.filter((item) => !item.dev && item.kind !== 'packagist' && !UNKNOWN_THERE.has(item.kind)), async (item) => ({ item, licences: await remembered(`licence ${item.kind} ${item.name} ${item.version}`, async () => {
+  const read = await each(found.filter((item) => !item.dev && item.kind !== 'packagist' && (HAS_TREE.has(item.kind) || !UNKNOWN_THERE.has(item.kind))), async (item) => ({ item, licences: await remembered(`licence ${item.kind} ${item.name} ${item.version}`, async () => {
+    if (HAS_TREE.has(item.kind)) return treeLicence(item, get, signal);
     const response = await get(address(item), { signal, redirect: 'error' });
     return response.ok ? (((await response.json()) as { licenses?: string[] }).licenses ?? []) : undefined;
   }) }));
