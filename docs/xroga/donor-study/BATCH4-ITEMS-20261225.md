@@ -168,3 +168,5 @@ every file, and the list below is not every single capability of these projects.
 | openwop | Full protocol conformance | Not done |
 
 The computer agent has the same libraries: copies in `frontend/public/connect/` and a skill that says when to download them. That download works only after the website is deployed. Nothing here was tried with live DeepSeek.
+
+**2026-12-26, hand-over:** by the owner's rule, the unbuilt picture, video, sound, motion and 3D model items of ComfyUI and Diffusers were sent to Batches 5 and 6. The committed libraries stay.
