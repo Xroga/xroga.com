@@ -13,7 +13,7 @@ import { wetGround } from './mirror.js';
 import { soundscape } from './sonic.js';
 import { contactShadow, landShape, shoreScenery } from './terrain.js';
 import { keepContext, tyreMarks, warmUp } from './trail.js';
-import { realCar, CAR_CREDIT } from './real.js';
+import { realCar } from './real.js';
 
 const roll = (seed) => { let s = (Math.abs(Math.floor(seed)) * 6151 + 29) % 2147483647 || 1; return () => (s = (s * 48271) % 2147483647) / 2147483647; };
 const eased = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -94,7 +94,7 @@ function noisy(THREE, seed, base, flecks, size = 256) {
  * const car = world.car({ colour }); each frame car.drive(input, dt); world.follow(car, dt); world.move(dt); world.render().
  * points is the route as [x, z] pairs, width the carriageway; on(x, z) says how far from its middle a place is.
  */
-function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, width = 7.6, mood = 'evening', rain = false, physics = true, models, density = 1, quality = 'auto', sound = true, climb = 0, lake = false, bridge = false, cliffs = false, film = {} } = {}) {
+function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, width = 7.6, mood = 'evening', rain = false, physics = true, models, carModels, density = 1, quality = 'auto', sound = true, climb = 0, lake = false, bridge = false, cliffs = false, film = {} } = {}) {
   const random = roll(seed + 5), points = roadLoop(seed, length), n = points.length, owned = new THREE.Group(), things = [], missing = [], credits = [];
   scene.add(owned);
   const light = outdoorLight(THREE, { renderer, scene, mood });
@@ -224,7 +224,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     for (const child of object.children) if (!child.userData.keep) child.visible = false;
     object.add(real); object.userData.real = real;
   };
-  if (models) joining.push(realCar(THREE, models).then((found) => { if (gone) return; garage = found; credits.push(CAR_CREDIT); driven.forEach(dress); }, (error) => { missing.push(String(error?.message || error)); }));
+  if (models) joining.push(realCar(THREE, models, { cars: carModels }).then((found) => { if (gone) return; garage = found; credits.push(found.credit); driven.forEach(dress); }, (error) => { missing.push(String(error?.message || error)); }));
 
   /** The player's car, at the start of the route. drive({ throttle, steer, brake, handbrake }, dt). */
   const car = (options = {}) => {

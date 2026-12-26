@@ -11,7 +11,7 @@ import { soundscape } from './sonic.js';
 import { contactShadow } from './terrain.js';
 import { keepContext, tyreMarks } from './trail.js';
 import { lens } from './world.js';
-import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
+import { realCar, havenModel, scannedSurface } from './real.js';
 import { frontages, shopPictures } from './frontages.js';
 import { realCrowd } from './crowd3d.js';
 import { makeVehicle } from './cars.js';
@@ -165,7 +165,7 @@ function skyPicture(THREE, hour, seed) {
 /**
  * blocks: how many blocks each way. hour: 12 day, 18 dusk, 22 night. rain: true wets the road. traffic, people: how many.
  */
-function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models, actors, physics, quality = 'auto', sound = true } = {}) {
+function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models, carModels, actors, physics, quality = 'auto', sound = true } = {}) {
   const random = dice(seed).next, pick = (list) => list[Math.floor(random() * list.length)];
   const half = (blocks * CELL + ROAD) / 2, lane = (i) => -half + ROAD / 2 + i * CELL;
   const heaven = skyPicture(THREE, hour, seed), night = heaven.night, lit = night ? 1 : heaven.dusk ? 0.55 : 0, wet = rain ? 1 : night ? 0.45 : 0;
@@ -175,10 +175,10 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   const heard = (state, throttle) => sonic?.update({ rpm: state.rpm || 900 + Math.abs(state.speed) * 190, throttle, speed: state.speed, slide: state.drift || state.slide * 8, rain: rain ? 1 : 0, fire: !!state.damage?.state.burning });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const maker = new THREE.PMREMGenerator(renderer), around = maker.fromEquirectangular(heaven.picture); maker.dispose();
-  scene.background = heaven.picture; scene.environment = around.texture; scene.environmentIntensity = night ? 0.7 : 1;
+  scene.background = heaven.picture; scene.environment = around.texture; scene.environmentIntensity = night ? 1.15 : 1;
   scene.fog = new THREE.Fog(heaven.air, rain ? 45 : 90, rain ? 380 : 640);
   if (camera.far < 900) { camera.far = 900; camera.updateProjectionMatrix(); }
-  const ambient = new THREE.HemisphereLight(night ? '#5a6cb4' : '#cfe2ff', night ? '#4a3436' : '#8a7c6a', night ? 1.05 : 0.9);
+  const ambient = new THREE.HemisphereLight(night ? '#8fa4e8' : '#cfe2ff', night ? '#7a5c58' : '#8a7c6a', night ? 2.3 : 0.9);
   const sun = new THREE.DirectionalLight(night ? '#9fb4ff' : heaven.dusk ? '#ffb377' : '#fff2dd', night ? 1.1 : heaven.dusk ? 2.2 : 3);
   const sunFrom = new THREE.Vector3(0.45, heaven.dusk ? 0.35 : 0.85, 0.3).normalize();
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.4;
@@ -382,7 +382,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   const mirror = wet ? mirrorRoad(THREE, renderer, scene, camera, { half, wet, mask: texture(THREE, puddle, { colour: false }), air: scene.fog, hide: [road, drops3] }) : null;
   if (mirror) owned.add(mirror.mesh);
 
-  const picture = lens(THREE, renderer, { glow: night ? 0.42 : 0.28, over: night ? 1.05 : 1.15, exposure: night ? 1.1 : 1, colour: 1.15, contrast: 1.08, ...film });
+  const picture = lens(THREE, renderer, { glow: night ? 0.42 : 0.28, over: night ? 1.05 : 1.15, exposure: night ? 1.35 : 1, colour: 1.15, contrast: 1.08, ...film });
   const driven = [], joining = [], simulations = [], wrecks = [];
   let seconds = 0;
   /* True where a circle of this radius touches no building and stays inside the city. */
@@ -494,9 +494,9 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
         owned.add(one);
       }
     }));
-    const wheels = realCar(THREE, models).then((found) => {
+    const wheels = realCar(THREE, models, { cars: carModels }).then((found) => {
       if (gone) return;
-      garage = found; credits.unshift(CAR_CREDIT);
+      garage = found; credits.unshift(found.credit);
       for (const d of driven) if (!d.userData.real) d.userData.real = dress(d, d.userData.colour);
     });
     return Promise.all([ground, paved, turf, bricks, wheels, ...furniture].map(attempt)).then(() => { arrived = true; return missing; });
