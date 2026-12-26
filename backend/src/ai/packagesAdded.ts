@@ -1,6 +1,6 @@
 /** Which packages a change adds, read from the list each language keeps: package.json, requirements, pyproject.toml, go.mod, Cargo.toml,
- * Gemfile, composer.json, project files of .NET, pom.xml and Gradle. No network, so the website uses it as well. */
-export const PACKAGE_KINDS = ['npm', 'pypi', 'go', 'cargo', 'rubygems', 'packagist', 'nuget', 'maven'] as const;
+ * Gemfile, composer.json, project files of .NET, pom.xml, Gradle, pubspec.yaml and mix.exs. No network, so the website uses it as well. */
+export const PACKAGE_KINDS = ['npm', 'pypi', 'go', 'cargo', 'rubygems', 'packagist', 'nuget', 'maven', 'pub', 'hex'] as const;
 export type PackageKind = (typeof PACKAGE_KINDS)[number];
 export interface WantedPackage { kind: PackageKind; name: string; wants: string; dev?: boolean }
 type BuildFiles = Record<string, string>;
@@ -38,6 +38,12 @@ function others(path: string, body: string): WantedPackage[] {
   if (/\.(?:cs|fs|vb)proj$|^Directory\.Packages\.props$/i.test(file)) return Array.from(body.matchAll(/<Package(?:Reference|Version)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/Package(?:Reference|Version)>)/g)).flatMap((match) => { const name = /\bInclude\s*=\s*"([^"$]+)"/.exec(match[1]!)?.[1], wants = /\bVersion\s*=\s*"([^"$]+)"/.exec(match[1]!)?.[1] ?? tag(match[2] ?? '', 'Version'); return name && wants ? [one('nuget', name, wants, /PrivateAssets\s*=\s*"all"/i.test(match[1]!))] : []; });
   if (file === 'pom.xml') return Array.from(body.matchAll(/<dependency>([\s\S]*?)<\/dependency>/g)).flatMap((match) => { const own = match[1]!, group = tag(own, 'groupId'), name = tag(own, 'artifactId'), said = tag(own, 'version'), held = /^\$\{([\w.-]+)\}$/.exec(said ?? '')?.[1], wants = held ? tag(body, held.replace(/\./g, '\\.')) : said; return group && name && wants && !`${group}${wants}`.includes('$') ? [one('maven', `${group}:${name}`, wants, tag(own, 'scope') === 'test')] : []; });
   if (/\.gradle(?:\.kts)?$/.test(file)) return Array.from(body.matchAll(/^\s*(\w*(?:[iI]mplementation|[aA]pi|[cC]ompileOnly|[rR]untimeOnly))\s*\(?\s*["']([\w.-]+:[\w.-]+):([\w.+-]+)["']/gm)).map((match) => one('maven', match[2]!, match[3]!, /^(?:test|androidTest)/.test(match[1]!)));
+  if (/^pubspec\.ya?ml$/.test(file)) return Array.from(body.matchAll(/^(dependencies|dev_dependencies)\s*:[ \t]*(?:#.*)?\r?\n((?:[ \t]+.*(?:\r?\n|$)|[ \t]*(?:#.*)?\r?\n)*)/gm)).flatMap((group) => {
+    const deep = /^([ \t]+)[\w]/m.exec(group[2]!)?.[1] ?? '  ';
+    // A package given over several lines comes from the kit itself, a folder or a repository.
+    return group[2]!.split(/\r?\n/).flatMap((line) => { const found = /^([ \t]+)(\w+)\s*:\s*(?:"([^"]+)"|'([^']+)'|([^\s#{][^#]*?))\s*(?:#.*)?$/.exec(line), wants = found?.[3] ?? found?.[4] ?? found?.[5]; return found && wants && found[1] === deep ? [one('pub', found[2]!, wants === 'any' ? '' : wants, group[1] !== 'dependencies')] : []; });
+  });
+  if (file === 'mix.exs') return Array.from(body.replace(/^\s*#.*$/gm, '').matchAll(/\{\s*:(\w+)\s*,\s*"([^"]+)"([^{}]*)\}/g)).filter((match) => !/\b(?:path|git|github|organization|repo|hex|in_umbrella)\s*:/.test(match[3]!)).map((match) => one('hex', match[1]!, match[2]!.replace(/\s+and\s+/g, ', ').replace(/\s+or\s+/g, ' || '), /only\s*:\s*(?:\[[^\]]*\]|:\w+)/.test(match[3]!) && !/:prod/.test(match[3]!)));
   return [];
 }
 

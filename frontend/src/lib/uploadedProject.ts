@@ -224,7 +224,7 @@ export function lookupNotes(files: Files, found: Files, read: readonly string[],
 const SENT_BYTES = 8_500_000;
 const SENT_FILES = 590;
 /** Files a tool writes, and tables of data, are not code to rename in. */
-const WRITTEN = /\.min\.(js|css)$|\.map$|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|(^|\/)(dist|build|vendor|node_modules)\/|(^|\/)xroga-table-/i;
+const WRITTEN = /\.min\.(js|css)$|\.map$|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|(^|\/)(dist|build|vendor|node_modules)\/|(^|\/)xroga-(?:table|asset)-/i;
 /**
  * The project as it is now, for a change that has to reach all of it. Files that hold one of the words come first; those
  * that hold one and still do not fit are named, so nothing is called checked that was not.

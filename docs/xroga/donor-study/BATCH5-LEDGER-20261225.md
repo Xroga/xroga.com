@@ -1,0 +1,151 @@
+# Batch 5: every ability of the 20 repositories, and what became of it (25 December 2026)
+
+Each repository was read from its file list, manual pages, option lists and the code behind the abilities named here, not executed and
+not read line by line. **Built** means Xroga's own code; no donor code was copied and none of the projects is a dependency.
+**Here** means Xroga already had it. **Not used** gives the exact reason. **Open** is useful, possible and not done.
+
+File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D shop part" and "orders part" are the files
+`browserBuilder/shopHelper.ts` and `browserBuilder/shopDesk.ts`, written into a build that imports them. Skills are in `backend/src/ai/builderSkills.ts`.
+
+## Media
+
+### 81 ControlNet (Apache-2.0)
+| Item | Outcome |
+|---|---|
+| Canny, HED, M-LSD, anime line guides; scribble and fake scribble | **Built** as finished pictures: edges, sketch, cartoon (`pixels.ts`) |
+| Depth and normal pictures | **Built**: depth by a model on the device (`seeing.ts`), surface picture (`pixels.ts`) |
+| Human pose | **Built**: body positions and a drawn skeleton (`seeing.ts`), repetitions counted (`reps.ts`) |
+| Segmentation colours | **Built** differently: one subject or one marked thing is cut out. A full map with a colour for 150 kinds is **not used**: the UniFormer weights are for research data only |
+| Picture from words steered by such a guide; several guides at once; guess mode | **Not used**: 5.7 GB per guide for an older picture model. Redrawing an own photo with adjustable change takes its place |
+| Low-memory mode | **Built** as an idea: one model at a time, tiled decoding, carrying on after the graphics chip stops |
+| Training, dataset tool, moving control to other checkpoints | **Not used**: needs a training computer |
+
+### 82 Ultralytics (AGPL-3.0: no code or weights may enter Xroga)
+| Item | Outcome |
+|---|---|
+| Finding 80 everyday things | **Built** with another model, RF-DETR nano, Apache-2.0 (`seeing.ts`) |
+| Tracking, counting across a line or in an area, heat picture, table, marked video | **Built** (`watch.ts`, `track.ts`) for anything that moves in front of a still camera |
+| Object blurring, also of all faces, people or cars without pointing at them | **Built** (`found.ts`); photo and video tried in Chrome |
+| Workout monitoring | **Built**: squats, press-ups and the like (`reps.ts`); rules tested, no film of a real exercise tried |
+| Object cropping | **Built** as crop, subject cut-out and following crop |
+| Queue and parking counts | **Built**: up to 24 named areas and 24 lines in one run, with who came in, how long, the most at once and how much of the time it was in use. Only what moves is seen, so cars parked the whole time are not counted |
+| Speed and distance | **Not used**: metres cannot be known from an ordinary film without a measured reference. With a length the person gives (`scale`): **Built**, as an estimate for things as far away as that length |
+| Security alarm by email, live camera pages, similarity search in a photo collection | **Open**; sending also needs the person's approval each time |
+| Classification, oriented boxes, segment-all, training, export, benchmarks, edge devices | **Not used**: they serve people who train models |
+
+### 83 rembg (MIT)
+| Item | Outcome |
+|---|---|
+| Background removal; edge refinement; colour cleaned from the edge; mask only; new background; camera turn respected | **Built** (`cutout.ts`, `stills.ts`), with ISNet-type and SAM-type models on the device for hard pictures |
+| Removing what a point or box marks (`sam`) | **Built** (`pick`) |
+| Folder at a time | **Built**: one change to many pictures |
+| Video frames through a pipe | **Built** for a plain coloured background (key). Hair-fine cut-out in video: **Built** (`matting.ts`), about 3 seconds per picture on an ordinary laptop, and the time left is shown |
+| Clothes separated by kind; paid services (BRIA, withoutBG, Atlas) | **Not used**: unclear or paid commercial licences; paid services need keys and spending |
+| Server, Docker | **Not used**: Xroga works in the person's browser |
+
+### 84 OpenCV (Apache-2.0)
+| Module | Outcome |
+|---|---|
+| imgproc: filters, edges, warps, histograms, thresholds | **Built** as looks, sharpening, calming, levels, page straightening, equalised tones |
+| photo: inpainting, denoising, exposure fusion | **Built** (`pixels.ts`, new `stack.ts`: exposures, sharpness, noise, passers-by). Recovering a true HDR file: **Not used**, no output format here shows it |
+| stitching, video (flow, background, tracking), video stabilisation | **Built** (`pixels.ts`, `track.ts`, `watch.ts`, `steady.ts`) |
+| calib: lens bending | **Built** with one adjustable amount. Exact calibration with a chessboard, stereo, point clouds: **Not used**, needs special photos and has no result a person asked for here |
+| objdetect: QR and barcodes | **Built**; ArUco markers: **Open**, needed for robots and measuring rigs and by nothing in the Workspace yet. Recognising who a face belongs to: **Not used** on purpose, identity stays private |
+| dnn, highgui, videoio, flann, core | **Not used**: programming tools without a result of their own |
+
+### 85 FFmpeg (LGPL-2.1+; some filters GPL)
+593 filters were gone through by name; many are the same filter for another graphics chip, or measuring tools for engineers.
+| Group | Outcome |
+|---|---|
+| Cut, join, speed 0.1–100 with even pitch, reverse, loop, there and back, hold, still, turn, flip, straighten, crop, scale, pad with blur, stack, overlay, picture in picture | **Built** (`edits.ts`, `render.ts`) |
+| xfade | **Built**: 17 changes between shots |
+| Colour: eq, hue, curves-like looks, grey, sepia, negate, vignette, blur, sharpen, noise as film grain, colorhold, posterize, pixelate, rgb shift, tilt-shift, midway equalising, lagfun trail, minterpolate | **Built** (`extras.ts`, `render.ts`). In-between pictures are blended, not newly invented |
+| v360 to a flat view, lens correction, cropdetect, thumbnail choice, tile sheet, drawtext, delogo, chroma key, deshake | **Built** |
+| subtitles and ass | **Built**: srt, vtt, burned in with colours and word timing; attached srt, vtt and ass files are read whole; the drawing and moving effects of ASS scripts: **Open**, Xroga's own caption styles are used instead |
+| Sound: volume, fades, bass, treble, compressor, gate, de-esser, click repair, echo, rooms, chorus, flanger, tremolo, vibrato, pan, widen, mono, one side, low and high cut, loudness (EBU R128) with true limits, noise reduction, silence removal, crossfade, ducking | **Built** (`sounds.ts`, `effects.ts`, `sound.ts`) |
+| showwaves, showspectrum and circles | **Built** |
+| Made sources: tones, noise, silence | **Built** wider: 33 sounds and written music with 15 instruments and drums |
+| Outputs | **Built**: mp4, mov, webm, gif, animated png, mp3, m4a, flac, wav, ogg, jpg, png, webp, pictures as zip, sheets, tags with cover, file under a wished size, split by time, lossless cut |
+| ffprobe | **Built** (`info`: format, sizes, rates, tags, loudness) |
+| LUT files (.cube), deinterlacing, animated webp | **Built**: `look.lut`, `deinterlace`, format `awebp` |
+| Rare input formats (avi with old codecs, wmv, flv, dvd) | **Not used**: the browser has no decoder; loading FFmpeg itself would mean 30 MB, licence duties and slow work. The answer says so |
+| Live streaming out, capture cards, hardware variants, VMAF/PSNR tools, encryption, Dolby and DTS | **Not used**: no browser access, engineers' tools, or patented formats |
+
+### 86 Whisper (MIT)
+| Item | Outcome |
+|---|---|
+| Speech to text with times, 99 languages, language found by itself, word times, prompts against wrong names, repeated-loop and silence guards | **Built / Here** (`backend/src/ai/voiceLines.ts`, `cues.ts`), plus a model on the device |
+| txt, vtt, srt, tsv, json | **Built** (table as csv) |
+| Translation into English | **Built** wider: into any language through the answer, then as captions |
+| Speakers told apart (not in Whisper) | **Built** |
+| Language list and names | **Here** |
+
+### 87 RVC (MIT), 89 so-vits-svc-fork (MIT)
+| Item | Outcome |
+|---|---|
+| Vocals and instruments apart; pitch change; noise removal; loudness kept; chunking at quiet places | **Built** (`split`, `sound.ts`, `effects.ts`) |
+| A song or voice in another person's voice; live voice change; training; index; checkpoint mixing | **Not used**: needs a trained model of a person's voice, their recorded consent and hours on a strong graphics card. This is the one large ability of these two not offered |
+| Robot, phone and other changed voices | **Built** |
+
+### 88 Fish Speech (research licence: no commercial use without a contract)
+| Item | Outcome |
+|---|---|
+| Text to speech, long texts, several speakers in one file, speed | **Built** with Supertonic, 31 languages, 10 voices, on the device (`hearing.ts`); lines can start at given times, which also allows dubbing |
+| Emotion and tone tags, drama with many roles | **Not used**: the model and its licence. Several voices, pauses and speed take part of its place |
+| Copying a voice from a short sample | **Not used**: as above |
+| Server, SGLang, web page | **Not used**: needs a rented graphics computer |
+
+### 90 Omni-IO (no licence: ideas only)
+| Item | Outcome |
+|---|---|
+| Understanding and making pictures, sound, video, documents, slides, sheets, 3D and code in one request | **Here** through chat and Builder; media of one request can use each other by name |
+| Independent parts at the same time, dependent ones in order, only failed ones again | **Built / Here**: failed files are named and only those are made again |
+| Asset register and reuse | **Built**: ids V, P, D, with earlier versions of designs |
+| Expert notes for video and posters | **Built** as know-how: hook, one idea per shot, clear last card, exact words kept, few assets |
+| Scenarios (teaching, events, job application, social posts, office, game assets) | **Here / Built**: no fixed scenario list on purpose; the model decides from the request |
+| Film scenes from words | **Not used**: it rents paid services (Wan 2.7 and others). Needs the owner's decision on spending |
+
+### 91 VideoDB skills (MIT)
+| Item | Outcome |
+|---|---|
+| Clips, highlight reels, supercuts, vertical versions, thumbnails | **Built** |
+| Timeline with music, voice-over, text, logos, word-by-word captions, resolution | **Built** |
+| Search by what is said or shown, answers with times, counting | **Built** for attached files |
+| Subtitles, transcripts, translation, dubbing | **Built**; dubbing is a new voice at the old times, not lip-synchronous |
+| Screen recording | **Built** (`recordScreen.ts`) |
+| Links to YouTube and the like | **Not used**: a browser page may not read them, and most sites forbid copying |
+| Live cameras with alerts, a bot that joins meetings, a searchable library kept on a server | **Not used** as they are: their paid service. Own version needs a server that stays on and costs money: owner's decision |
+
+## Shops and 3D stores
+
+| # | Item | Outcome |
+|---|---|---|
+| 92 FERROVA (all rights reserved, ideas only) | Rail with inertia and swinging clothes, inspecting and turning, colours, scroll shots of the camera, keyboard | **Built** in the 3D shop part (`createRail`, `makeGarment`, `createCameraMoves`) |
+| | Nine kinds of garment and nine fabrics | **Built**: fourteen kinds, with coat, denim jacket, biker jacket with zips, shirt, polo, sweater and shorts; fabric textures from `design/textures.ts` by picture |
+| | Loading counter, cursor label, toast, list beside the 3D view, fallback without WebGL | **Here** as rules in skills `three-d`, `animated-sites` |
+| 93 NexusClothes (MIT in README) | Catalogue, filters, cart, languages, steps of checkout, animated hero | **Built** (shop part) and skills |
+| | Sign-in and payment that only pretend | **Not used**; such code is named to the person (`pretending.ts`) |
+| 94 ATELIER (MIT in README) | Cart, save for later, coupons, free delivery, tax after discount, wishlist, search with recent terms, related products, filters in the address | **Built** (shop part) |
+| | Countdown | **Built** honestly: to a real end; its daily restart is **not used** |
+| | Order steps, history, tracking needed before shipping, no way back after delivery | **Built** (orders part) |
+| | Stock kept aside and given back, purchase receipts, history of moves, warning when low | **Built** (orders part); several warehouses: **Built** (`place`, `moveStock`) |
+| | Returns, revenue, best sellers, new and returning buyers, unpaid, export | **Built** (orders part). Returned money is worked out, never sent by itself |
+| | Roles, drafts and archive, support tickets with deadlines, campaigns, page editor, audit log, webhooks | **Here** as skills `teams-and-api-access`, `support-desk`, `referrals-and-discounts`, `saas` rules; written per app |
+| | Data: 20 collection names, 14 business rules, test list, order of tables | Rules **built** into the parts and their tests; sample products **not used**, made-up goods never stand in a real shop |
+| | Kafka, ClickHouse, microservices | **Not used**: far too heavy for the shops people ask for |
+| 95 RoonityShop (MIT in README) | Same shop abilities, admin pages, app-like install, 3D shirt | **Built / Here**; its cart mistake is repaired in generated shops |
+| 96 SpinShop 360 (no licence) | 3D product, colours, view in the room, own model upload, wishlist, orders | **Built** (`arLink`, `createCart`) and skill `three-d`; reading .glb files belongs to Batch 6 |
+| 97 Loqta (no licence) | Arabic right to left, model matched by id, demo goods marked, reduced motion, clear errors | **Here** as rules; right-to-left text drawn right in designs and films |
+| 98 Vestro (learning only) | Live search, search by picture, similar products | **Built** (`mainColours`, `alikeByColour`, `related`); its order "confirmed" by a timer is **not used** and named |
+| 99 3d-virtual-store (MIT in README) | Walking, sprint, shelves, pointing and picking, thumb control on phones | **Built** (`createWalk`) |
+| | Bloom and shadows in corners | **Not used** by default: too heavy for weak devices |
+| 101 suburbia (Apache-2.0) | Board configurator with textures and metal colours, camera to the edited part, choice in the address | **Built** (`createCameraMoves`, `xroga-3d.js` choices) |
+| | Falling boards in the footer, hand-drawn lines, video loaded on tap | **Here** as rules; physics library only when asked |
+| | Its pictures, names, logo | **Not used**: brand material |
+
+## What stays open, by use
+1. Film scenes from words, live cameras, meeting bot: need paid services or a server. The owner decides.
+2. Voice copying: needs a consent process and a strong graphics card.
+3. Alarms by email and live camera pages: need a server that watches, and sending needs approval each time. The owner decides.
+4. Similarity search in a photo collection beyond colours: needs one more model on the device and a place to keep its results. Not started.
+5. ArUco markers and moving effects of ASS scripts: little use here so far.

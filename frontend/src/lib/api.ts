@@ -6346,6 +6346,10 @@ export interface SemanticRequestPlan {
     acceptance:
       string[];
 
+    /** The person wants a finished picture, sound or video. */
+    media?:
+      'make' | 'change' | 'build';
+
     historyContext:
       string[];
 

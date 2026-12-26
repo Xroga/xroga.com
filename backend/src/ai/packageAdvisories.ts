@@ -6,8 +6,8 @@
 import { ECOSYSTEM, each, forgetGraph, licenceNotes, nestedProblems } from './packageGraph.js';
 
 const PLAIN = /^[a-z0-9][a-z0-9._-]*$/i;
-const NAME: Record<PackageKind, RegExp> = { npm: /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i, pypi: PLAIN, cargo: PLAIN, rubygems: PLAIN, nuget: PLAIN, packagist: /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i, go: /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/[a-z0-9._~-]*[a-z0-9_~-])*$/i, maven: /^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/i };
-const LIST: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven Central' };
+const NAME: Record<PackageKind, RegExp> = { npm: /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i, pypi: PLAIN, cargo: PLAIN, rubygems: PLAIN, nuget: PLAIN, pub: /^\w+$/, hex: /^\w+$/, packagist: /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i, go: /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/[a-z0-9._~-]*[a-z0-9_~-])*$/i, maven: /^[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*$/i };
+const LIST: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven Central', pub: 'pub.dev', hex: 'Hex' };
 
 import type { PackageKind, WantedPackage } from './packagesAdded.js';
 import { resolveVersion } from './packageVersions.js';

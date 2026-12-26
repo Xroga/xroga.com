@@ -3,6 +3,7 @@
  * the same sealed run frame and on the same pinned open runtimes as "Run" on a code block, on the reader's device.
  * Each document reports what went wrong to the page that opened it.
  */
+import { PAGE_AUDIT } from './pageAuditText';
 import { PYTHON_RUNTIME, previewDocument, type RunnableKind } from '@/lib/runPreview';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import type { BuildFiles } from './loop';
@@ -71,7 +72,9 @@ const harness = (tests: string) => script(SEEN + 'window.__checks=[];window.chec
   + script('\n' + tests.replace(/<\/script/gi, '<\\/script') + sourceMark(CHECKS_FILE));
 
 /** What a reader on a phone would see wrong: a page wider than the screen, and pictures that do not load. */
-const LAYOUT = 'window.__layout=function(note){var w=document.documentElement.clientWidth;if(w&&w<600&&document.documentElement.scrollWidth>w+8){var wide=[].filter.call(document.body.querySelectorAll("*"),function(e){return e.getBoundingClientRect().right>w+8})[0];note("On a phone screen the page is wider than the screen"+(wide?" (see <"+wide.tagName.toLowerCase()+(wide.className&&typeof wide.className==="string"?" class=\\""+wide.className+"\\"":"")+">)":"")+". Make it fit.")}[].slice.call(document.images,0,40).forEach(function(i){var s=i.getAttribute("src")||"";if(/^https:/i.test(s)&&i.complete&&!i.naturalWidth)note("The picture "+s.slice(0,200)+" does not load. Use one that exists, or draw it with CSS or SVG.")})};';
+const LAYOUT = 'window.__layout=function(note){var w=document.documentElement.clientWidth;if(w&&w<600&&document.documentElement.scrollWidth>w+8){var wide=[].filter.call(document.body.querySelectorAll("*"),function(e){return e.getBoundingClientRect().right>w+8})[0];note("On a phone screen the page is wider than the screen"+(wide?" (see <"+wide.tagName.toLowerCase()+(wide.className&&typeof wide.className==="string"?" class=\\""+wide.className+"\\"":"")+">)":"")+". Make it fit.")}[].slice.call(document.images,0,40).forEach(function(i){var s=i.getAttribute("src")||"";if(/^https:/i.test(s)&&i.complete&&!i.naturalWidth)note("The picture "+s.slice(0,200)+" does not load. Use one that exists, or draw it with CSS or SVG.")})};'
+  // What keeps people from using the page is read before anything is pressed, and told with the other problems at the end.
+  + PAGE_AUDIT + 'var __fits=window.__layout;window.__layout=function(note){__fits(note);try{window.__looked=window.__audit()}catch(e){window.__looked={serious:[],notes:["Names, contrast and use by keyboard could not be checked on this page"]}}};';
 
 /** A control with something else on top of it cannot be tapped (the hit test Playwright makes before a click). Asked before anything is pressed, so an opened dialog is not taken for a fault. */
 const COVERED = 'window.__covered=function(note){var list=document.querySelectorAll("button,[role=button],a[href],input:not([type=hidden]),select,textarea"),told=0,x=scrollX,y=scrollY;for(var i=0;i<list.length&&i<60&&told<3;i++){var e=list[i];if(e.disabled||!e.getClientRects().length)continue;var s=getComputedStyle(e);if(s.visibility!=="visible"||s.opacity==="0"||s.pointerEvents==="none")continue;e.scrollIntoView({block:"center",inline:"center",behavior:"instant"});var r=e.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;if(r.width<2||r.height<2||cx<0||cy<0||cx>=innerWidth||cy>=innerHeight)continue;var hit=document.elementFromPoint(cx,cy);if(!hit||e===hit||e.contains(hit)||hit.contains(e)||(hit.closest("label")&&hit.closest("label").control===e))continue;told++;var n=(e.getAttribute("aria-label")||e.textContent||e.name||e.tagName).trim().slice(0,60),by=hit.tagName.toLowerCase()+(hit.id?"#"+hit.id:typeof hit.className==="string"&&hit.className?"."+hit.className.trim().split(/\\s+/)[0]:"");note("\\u201c"+n+"\\u201d is covered by <"+by+">, so a person cannot tap it. Move or resize what covers it.")}scrollTo({left:x,top:y,behavior:"instant"})};';
@@ -83,11 +86,11 @@ const PRESS = 'window.__press=async function(note){if(window.__covered)__covered
   + 'var __click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute("download"))window.__saved=1;return __click.apply(this,arguments)};';
 
 /** The page as it looks on this screen, drawn by the page itself: the document is copied into a picture and drawn on a canvas. */
-const SHOT = 'window.__shot=function(){return new Promise(function(resolve){try{var w=Math.min(document.documentElement.clientWidth||390,800),h=Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
+const SHOT = 'window.__shot=function(){return new Promise(function(resolve){try{var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
   + 'var css="";[].forEach.call(document.styleSheets,function(s){try{[].forEach.call(s.cssRules,function(r){css+=r.cssText+" "})}catch(e){}});'
   + 'var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll("script,iframe,link"),function(e){e.remove()});'
   + 'var svg=\'<svg xmlns="http://www.w3.org/2000/svg" width="\'+w+\'" height="\'+h+\'"><foreignObject width="100%" height="100%"><style>\'+css.replace(/</g,"&lt;")+\'</style>\'+new XMLSerializer().serializeToString(clone)+\'</foreignObject></svg>\';'
-  + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",0.7))}catch(e){resolve("")}};'
+  + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",window.__wide?0.9:0.7))}catch(e){resolve("")}};'
   + 'img.onerror=function(){clearTimeout(late);resolve("")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}catch(e){resolve("")}})};';
 
 /** A plain page with its checks, which reports what failed to the page that opened it. */
@@ -108,7 +111,7 @@ window.addEventListener("load",function(){setTimeout(go,300)});setTimeout(go,500
 const report = (nonce: string) => `var problems=[],sent=false,shot="";function finish(){if(!window.__shot)return done(true);window.__shot().then(function(s){if(s.indexOf("data:image/jpeg")===0)shot=s;done(true)},function(){done(true)})}window.__beat=function(){parent.postMessage({xrogaProgram:${data(nonce)},beat:1},"*")};function note(t){t=String(t);var cut=t.indexOf("\\nWhere: "),said=(cut<0?t:t.slice(0,cut)).slice(0,600);t=said+(cut<0?"":t.slice(cut,cut+708));
 // The same problem heard twice is told once, with its place if either knew it.
 var plain=function(a){return a.replace(/^(?:Uncaught )?(?:\\w*Error: )?/,"")};for(var i=0;i<problems.length;i++){if(plain(problems[i])===plain(t)||cut<0&&problems[i].indexOf(said+"\\nWhere: ")===0)return;if(problems[i]===said){problems[i]=t;return}}if(problems.length<12)problems.push(t)}
-function done(engine){problems=problems.filter(function(t){return!/Failed to fetch|NetworkError|__SUPABASE|Invalid supabaseUrl/i.test(t.split("\\nWhere: ")[0])});if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,engine:engine,shot:shot},"*")}`;
+function done(engine){var looked=window.__looked||{serious:[],notes:[]};looked.serious.forEach(note);problems=problems.filter(function(t){return!/Failed to fetch|NetworkError|__SUPABASE|Invalid supabaseUrl/i.test(t.split("\\nWhere: ")[0])});if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,notes:looked.notes.slice(0,5),engine:engine,shot:shot},"*")}`;
 
 /** What the compiler wrote, with its map kept so a line of it can be followed back. */
 const TRACED = 'function traced(name,out){try{__maps[name]=JSON.parse(out.sourceMapText).mappings}catch(e){}return out.outputText.replace(/\\n?\\/\\/# sourceMappingURL=.*\\s*$/,"")}';

@@ -157,3 +157,144 @@ The two backend failures and three of the frontend failures need Python, and `ta
 maintenance runner, as before. The stopped one, `browserReadOnlyTransport.security.test.ts`, passes when run alone (3 of 3).
 Two texts changed while the suites ran, the product facts and the guest check in `TerminalChatBar.tsx`: the tests that
 read the product facts were run again and pass; the guest check has no test of its own.
+
+## Third pass, 24 December 2026: designs, codes, speech and models on the device
+
+Asked for by the owner from four further lists of about 80 projects. What each part does, its code and the models with their
+licences are in `docs/xroga/LOCAL_AI_HANDOVER.md`. Where a project's licence or size did not allow use, the part was
+written in-house: the layered design engine, the 3D product studio, the QR maker for built apps and the PNG writer for very large pictures.
+
+Tried in Edge's engine on a laptop with Intel Iris Xe graphics, through the real chat code with answers written by hand:
+
+| Request | Result |
+|---|---|
+| Poster with title, texture and QR code, then "change the title" | 20 s with first downloads, then 1.3 s; nothing else moved |
+| The same poster in 8K (6144×7680), PDF, SVG, earlier version | 8 s, 2 s, 2 s, 2 s |
+| Wi-Fi QR code and EAN-13 barcode | 2.6 s, read back before being shown |
+| Reading codes from a picture and from a PDF | 0.3 s, 0.7 s |
+| Product poster with a 3D bottle | 26 to 37 s |
+| Things and body positions in a street photo | 17 s |
+| Reading a sentence aloud in English | 20 s with the model already downloaded |
+| Poster, spoken line and a 4 s video of both in one request | 19 s, length and sound checked |
+| Declining a large download | nothing is downloaded and the answer is told why |
+
+Four faults found and corrected: a PDF was not scanned while another tab was in front; a video asked for from one picture
+came out as a picture; a product filled the page and lay under the title; the first cut-out and body-position models did not work on this graphics chip.
+
+Not included: film generation and other models of many gigabytes, copying a person's voice, native phone apps, and scanning
+with the camera, which the page's rules block. Not tried: phones, other graphics chips, Safari, Firefox, a signed-in
+session and a live model. The app refuses a test sign-in outside its own test service, so the answers were written by hand on a test page.
+
+| Suite, 24 December 2026 | Result |
+|---|---|
+| Backend, 6,254 tests | 6,216 passed at first, 14 skipped, 23 failed, 1 cancelled. The run lacked `NODE_ENV=test`; every file with a failure was run again with it and all pass (61 of 61) |
+| Frontend, 2,420 tests | 2,419 passed; `tableResources.test.ts` needs the local maintenance runner (known) |
+
+Both type checks, lint of the changed folders, the capability check and the mission check pass. The dependency locks did not change.
+
+## Fourth pass, 24 December 2026: the same abilities in chat, Builder and the computer agent
+
+Before this pass, checked in the code: chat reached the whole media engine. Builder reached none of it: a person's own logo, photo
+or video could not get into the app being built, and Builder could make no picture, voice or film for it. The computer agent had no media tool.
+
+What changed:
+
+- **Builder.** The model lists the media it wants in `xroga-assets.json`, in the words chat uses. The browser makes each file
+  with the same engine and puts it into the app as a module (`browserBuilder/assets.ts`, `assetMaker.ts`). An unchanged entry is not made
+  again. What cannot be made goes to the repair step in plain words; no stand-in is put in its place. Only requests about media carry the guidance.
+- **Chat.** The planner, a model that reads every message anyway, says whether finished media is wanted and whether it is to be made, changed
+  or built into an app (`goalContract.media`). This replaced an earlier word list, so any language and wording can reach the tools, without
+  an extra model call. A film or poster about something built in this chat gets a picture of that page.
+- **Computer agent.** Not changed, by agreement. A worker is ready to be called: `docs/xroga/COMPUTER_AGENT_MEDIA_HANDOVER.md`.
+
+"Ready" below means written and tested as a function but **not connected**, so the agent cannot use it yet.
+
+| Ability (from) | Chat | Builder | Computer agent | Tested | Still missing |
+|---|---|---|---|---|---|
+| Cut, join, resize, speed, titles, transitions, music (85, 91) | Yes | Yes, up to about 1.1 MB a file | Ready | Chrome: film of a designed picture, card and music in a site, 8 s; a film in a React app; a 4.8 MB film made to fit, 1.0 MB | Long films inside an app: need file storage |
+| Watching and searching a video, counting, following (82, 84, 91) | Yes | Read as facts for the build | Ready | Unit tests, earlier browser trial | Live model |
+| Captions and transcripts (86) | Yes | Yes, drawn on the film | Ready | Unit tests, earlier browser trial | A separate subtitle file in an app; short Hindi clips are heard poorly |
+| Voice from a script (88) | Yes, 31 languages | Same request; not run in a build | Ready | Chat path in Edge | Urdu and Chinese voices |
+| Copying a voice (87, 89) | No | No | No | – | Needs a trained model and the speaker's consent |
+| Splitting a song, cleaning speech, pitch (87, 89) | Yes | Same request; not run in a build | Ready | Chat path in Edge | – |
+| Designs, posters, logos, 3D product pictures | Yes | Yes | Ready | Chrome: picture in a plain site and in a React app | – |
+| Person's own logo or photo put to use | Yes | Yes, new | Needs a byte reader in the helper | Chrome: logo in a site | Attached again after the page was closed |
+| Background removal (83) | Yes | Yes | Ready | Chrome: a logo without its white ground in a React app | – |
+| Enlarging, object removal (84) | Yes | Same request; not run in a build | Ready | Chat path in Edge | – |
+| Photographic picture from words (81) | Yes, 3.2 GB once | Same request; not run in a build | Ready | See below | Phones and small graphics chips |
+| Film scenes from words by a model | No | No | Through ComfyUI or Blender on a strong computer | – | Models of many gigabytes; not possible in a browser on ordinary computers |
+| QR and barcodes | Yes | Yes, also made by the app itself | Ready | Chat path in Edge; Chrome: a code in a React app | – |
+| Shop, cart, honest checkout (93–95, 97, 98) | Advice | Yes | Builds through `build` | Unit tests | Real payments need the person's account |
+| 3D viewers, clothes, rooms (92, 96, 99, 101) | Pictures of products | Yes | Builds through `build` | Unit tests, earlier browser trial | – |
+
+In all trials of this pass the model's text was written by hand; no live model and no signed-in session were used.
+
+### The photographic picture
+
+The first pictures were noise: the converted model takes no mask, and the empty rows that fill up a short description drowned it. Only the real
+words are sent now. "Make a photo of a bakery window" then gave a clear 1024×1024 photograph on the same Intel Iris Xe laptop, about three
+minutes after the download, with test suites running beside it. The 3.2 GB download took about half an hour on this connection.
+Runs in two tabs used to add up until the browser froze (19.7 GB). Each stage now frees its model, and one tab works at a time; two jobs
+started together both finished correctly, the second after waiting.
+
+## Fifth pass, 24 and 25 December 2026: the rest of the 20 repositories, and full quality on weak devices
+
+Every ability of every repository with its outcome is in `BATCH5-LEDGER-20261225.md`. This pass built what was still missing and possible.
+
+- **Sound:** 33 made sounds, written music with 15 instruments and drums, rooms, chorus, true loudness, mp3 and flac, tags with cover.
+- **Film:** 17 changes between shots, 20 more looks, slow motion with in-between pictures, black bars cut off, the clearest still, sheets, splitting by
+  time, cutting without loss, faces or cars covered without pointing at them, captions a few words at a time.
+- **Photos:** several photos of one scene joined for light, sharpness, noise or without passers-by. **Seeing:** exercise repetitions counted.
+- **Weak devices:** a film above the memory of the device is written to disk in stretches. A closed page carries on with the finished ones.
+  The size asked for is kept; the time left is said. The parts are in `frontend/src/lib/video/store.ts` and free for other batches.
+- **Shops:** order steps, stock, returns, figures and export for generated shops (`browserBuilder/shopDesk.ts`).
+
+### What each place can do now
+
+| Ability | Chat | Builder | Computer agent | Tested here |
+|---|---|---|---|---|
+| Films with cards, music, sounds, effects, captions | Yes | Yes, about 1.1 MB a file | Ready, not connected | Chrome, many films; also phone size with a simulated 2 GB |
+| 1080p, 4K, 8K in stretches, carrying on after a stop | Yes | Not needed: files of an app are small | Ready, not connected | Chrome, simulated 2 GB: 4K 10 s in 23 s, stopped at 63 % and carried on; 8K 2 s in 59 s |
+| mp3, flac, lossless cut, sheet, split, zip | Yes | Yes, but no zip: one entry per picture | Ready, not connected | Chrome |
+| Moving png | Yes | Yes, movement kept (was lost before this pass) | Ready, not connected | Chrome in chat's engine; Builder's rule not run in a build |
+| Joining photos | Yes | Yes | Ready, not connected | Chrome: a dark and a bright one; the other three by unit tests |
+| Covering all faces or cars | Yes | Yes | Ready, not connected | Chrome: one film, one photo |
+| Counting repetitions | Yes | Read as facts | Ready, not connected | Unit tests only, no film of an exercise |
+| Orders, stock and returns of a shop | Advice | Yes | Builds through `build` | Unit tests |
+
+### Found and put right while trying it
+
+A film with a title card beside a small photo came out 450 points wide; the short side is now at least 1080. Joined exposures had bright halos.
+Black bars were looked for in moments that are not used. `captionWords` was read and ignored. Builder would have stopped a moving png.
+
+### Not verified
+
+- A signed-in chat with the live model: all requests above were written by hand in the form the model is told to use.
+- Real phones and real 2 to 4 GB computers (memory was simulated), Safari, Firefox and other graphics chips.
+- Redrawing a photo on a weaker computer than the test laptop.
+- Several voices in one spoken file: unit tests only.
+
+### Tests on 25 December 2026
+
+- Type checks of website and API: no errors. Website tests: 2,484 of 2,485 pass; the one that fails, `tableResources.test.ts`, failed before this batch.
+- API tests, run in 11 groups one after another: 6,241 pass, none fails, 7 are skipped. The five first groups ran before the sixth pass; the tests of the
+  changed instructions were run again after it.
+- Redrawing a photo finishes; see the sixth pass.
+
+## Sixth pass, 25 December 2026: what was left open
+
+| Ability | What it does | Seen working |
+|---|---|---|
+| Cut-out in moving video | The main subject in every picture, down to single hairs; on a colour, a picture, blurred, or see-through (webm, apng, awebp) | Yes, on an invented woman with loose, backlit curls |
+| Colour tables | An attached `.cube` file, 1D or 3D, stronger or weaker | Yes |
+| Several places counted at once | Named areas and lines, live numbers on the picture, a table, speeds from a known length | Yes, on a drawn road with three cars: 3 of 3 counted, 24.0 km/h on average, which is the true value |
+| Garments | Seven more kinds with collars, buttons, zips, pockets, belts | Yes, looked at |
+| Subtitle files | srt, vtt and ass used by name, or turned into each other | Burned in: yes. Converted: unit tests |
+| Moving WebP, comb lines of old recordings, several warehouses | | WebP: yes. Comb lines: ran on an ordinary film, effect by unit tests. Warehouses: unit tests |
+
+Found and put right: the photo redraw kept its 300 MB reader in memory while the 1.2 GB model opened; it now lets go first and
+finishes (7 minutes on a laptop that was also running tests; a new picture took under 3). Counting looked only at brightness and missed a red car on grey road; it now
+sees colour. Builder would have stopped a moving WebP. A small model for portraits (MODNet, Apache-2.0) was tried for video and left patches of background,
+so it was taken out again; the subject model that was already here (ISNet, MIT) is used.
+
+Not verified: a real film of a moving person (the test film was a moving view of one picture), a real old television recording, real traffic.

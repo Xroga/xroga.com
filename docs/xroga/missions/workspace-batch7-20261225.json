@@ -1,0 +1,198 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-BATCH7-20261225",
+  "baseSha": "911be371561d27df52a02b3d9e1194e55a014235",
+  "requirementIds": [
+    "XR-FAMILY-billing",
+    "XR-ORIGINAL-F107",
+    "XR-ORIGINAL-F108"
+  ],
+  "state": "IN_PROGRESS",
+  "risk": "high",
+  "scope": "Workspace Batch 7 (sources 122-141): exact calculators the chat model can call for books, stock, bookings, plans, sales, orders, learning, table checks, site audits, budgets, bank files, tills, warehouses, machines, leave and hours, formulas and learned chances; the same engines plus offline and design libraries for generated apps; an accessibility audit in the Builder check; project modules in plain sites; eleven new builder skills.",
+  "changedFiles": [
+    "backend/src/ai/attachments.ts",
+    "backend/src/ai/builderSkills.ts",
+    "backend/src/ai/dataFiles.ts",
+    "backend/src/ai/pipeline.ts",
+    "backend/src/ai/progressChannel.ts",
+    "backend/src/ai/tenantModelDispatch.test.ts",
+    "backend/src/ai/work/booking.ts",
+    "backend/src/ai/work/books.ts",
+    "backend/src/ai/work/budget.ts",
+    "backend/src/ai/work/capacity.ts",
+    "backend/src/ai/work/chat.test.ts",
+    "backend/src/ai/work/checks.ts",
+    "backend/src/ai/work/crm.ts",
+    "backend/src/ai/work/dates.ts",
+    "backend/src/ai/work/formula.ts",
+    "backend/src/ai/work/insight.ts",
+    "backend/src/ai/work/learn.ts",
+    "backend/src/ai/work/money.test.ts",
+    "backend/src/ai/work/money.ts",
+    "backend/src/ai/work/moneyFiles.ts",
+    "backend/src/ai/work/orders.ts",
+    "backend/src/ai/work/people.test.ts",
+    "backend/src/ai/work/plan.ts",
+    "backend/src/ai/work/run.ts",
+    "backend/src/ai/work/siteAudit.ts",
+    "backend/src/ai/work/stock.ts",
+    "backend/src/ai/work/stockAndTime.test.ts",
+    "backend/src/ai/work/team.ts",
+    "backend/src/ai/work/till.ts",
+    "backend/src/ai/work/tools.ts",
+    "backend/src/ai/work/warehouse.ts",
+    "backend/src/ai/work/wider.test.ts",
+    "backend/src/ai/work/worker.ts",
+    "docs/xroga/donor-study/BATCH7-AUDIT-20261225.md",
+    "docs/xroga/donor-study/WORKSPACE-REPO-TRACKER.md",
+    "docs/xroga/missions/workspace-batch7-20261225.json",
+    "frontend/src/components/terminal/TerminalChatBar.tsx",
+    "frontend/src/lib/browserBuilder/browserCheck.ts",
+    "frontend/src/lib/browserBuilder/engines.test.ts",
+    "frontend/src/lib/browserBuilder/engines/design.ts",
+    "frontend/src/lib/browserBuilder/engines/offline.ts",
+    "frontend/src/lib/browserBuilder/engines/pageAudit.ts",
+    "frontend/src/lib/browserBuilder/engines/shapes.ts",
+    "frontend/src/lib/browserBuilder/helpers.ts",
+    "frontend/src/lib/browserBuilder/loop.ts",
+    "frontend/src/lib/browserBuilder/pageAuditText.ts",
+    "frontend/src/lib/browserBuilder/programs.ts",
+    "frontend/src/lib/browserBuilder/siteModules.test.ts",
+    "frontend/src/lib/browserBuilder/siteModules.ts",
+    "frontend/src/lib/browserBuilder/workLibraries.ts",
+    "scripts/xroga/check-work-browser.mjs",
+    "scripts/xroga/pack-libraries.mjs"
+  ],
+  "decisions": {
+    "keep": [
+      "Model admission, budget reservation, settlement, approval and tenant checks",
+      "DeepSeek decides when to calculate and writes the answer"
+    ],
+    "extend": [
+      "Chat data loop",
+      "Browser Builder helpers, checks and skills"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "The calculators join the existing query loop of a chat answer, and the libraries join the existing Builder helpers. No second orchestrator, scheduler or queue was added.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "None.",
+    "rollback": "None."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "No sign-in changes."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "No tenant data is stored. A calculation sees only what this answer already holds. A bank file is read from the files attached to this message only."
+    },
+    "approval": {
+      "changed": false,
+      "description": "No approval changes. The calculators change nothing outside the answer."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "The helper thread starts with no environment except the folder for temporary files. Lines with credentials are still removed from what the model is given."
+    },
+    "egress": {
+      "changed": true,
+      "description": "A site audit fetches a page, robots.txt, llms.txt and sitemap.xml through the existing bounded public reader, only for a host the person wrote in the conversation. Private addresses stay refused."
+    },
+    "cost": {
+      "changed": true,
+      "description": "An answer that calculates takes at least one more model round, each admitted, reserved and settled like the first, at most eight rounds. Every ordinary answer carries a fixed rule of 7,500 characters (about 1,900 tokens; 63 jobs) at a place that can be cached."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No billing changes."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test src/ai/work/money.test.ts",
+      "scope": "Rounding, taxes, books that do not balance, closed periods, ambiguous bank lines, loans.",
+      "negative": true,
+      "reference": "backend/src/ai/work/money.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/work/stockAndTime.test.ts",
+      "scope": "Too little stock, expiry, clock changes, double bookings, circles in plans and recipes.",
+      "negative": true,
+      "reference": "backend/src/ai/work/stockAndTime.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/work/people.test.ts",
+      "scope": "Duplicates, access refused by default, excess payments, other digits, unknown checks, broken and huge pages.",
+      "negative": true,
+      "reference": "backend/src/ai/work/people.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/work/chat.test.ts",
+      "scope": "The loop in an answer, time and memory limits, unknown tools, hosts the person did not name.",
+      "negative": true,
+      "reference": "backend/src/ai/work/chat.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/work/wider.test.ts",
+      "scope": "Second round: price lists, cards, tills, budgets, bank files, e-invoices, barcodes, machines, leave, hours, rotas, formulas, learned chances, compared tables; wrong input to every job.",
+      "negative": true,
+      "reference": "backend/src/ai/work/wider.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/tenantModelDispatch.test.ts",
+      "scope": "An ordinary chat answer calculates through the real pipeline; each round is settled once and the request is never shown.",
+      "negative": true,
+      "reference": "backend/src/ai/tenantModelDispatch.test.ts"
+    },
+    {
+      "command": "tsx --test frontend/src/lib/browserBuilder/engines.test.ts frontend/src/lib/browserBuilder/siteModules.test.ts",
+      "scope": "Packed libraries equal the engines; lost answers, clashes and damaged pieces; components, undo and unsafe pictures; module circles; joined shapes checked by area; shared text in any order.",
+      "negative": true,
+      "reference": "frontend/src/lib/browserBuilder/engines.test.ts"
+    },
+    {
+      "command": "node scripts/xroga/check-work-browser.mjs",
+      "scope": "Real Chromium at 360 pixels, processor slowed six times, 256 MB of script memory: the audit, all twelve libraries, the grid against real CSS, a prototype by finger and keyboard, shared typing, offline data after a reload.",
+      "negative": true,
+      "reference": "scripts/xroga/check-work-browser.mjs"
+    }
+  ],
+  "rollout": "The API and the website in either order. Owner approval is required before any push, merge or deploy.",
+  "rollback": "Return both to the previous release. No data to restore.",
+  "knownGaps": [
+    "Not tried in a signed-in browser or with a live model, so how often the model chooses the calculators is unknown.",
+    "No real phone was used; a slowed desktop Chromium stood in for one.",
+    "The computer agent does not call the engines yet; the hand-over is written.",
+    "Country tax and payroll rates (payslips follow rules the person enters), SEPA payment files, card terminals and live co-editing of a design were not built, each with its reason in the audit.",
+    "Speed of a site is judged from its source only; nothing is measured.",
+    "Donor repositories were read by area, not every file.",
+    "E-invoices were not checked by an official Peppol validator."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/BATCH7-AUDIT-20261225.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Owner release approval.",
+      "Authenticated and live verification."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

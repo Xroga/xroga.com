@@ -8,23 +8,33 @@
  *  xroga-flow  work in steps that survives a restart, asks a person and never pays twice (flowHelper.ts)
  *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
  *  xroga-documents  joins, changes, fills, signs, blacks out and reads PDFs (paperHelper.ts, from papers/engine.js)
+ *  xroga-code  QR codes drawn by the app itself, and reading them (codeHelper.ts)
+ *  xroga-shape solid 3D objects from measures, with cuts, joints, words and movement, saved as GLB, STL, OBJ or 3MF
+ *  xroga-game  bodies that fall and collide, controls, sound, saving, levels, characters and playing together (lib/game)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
  *  xroga-widget  the app's assistant on any listed website, by one script tag (widgetHelper.ts)
+ *  xroga-books, -stock, -booking, -plan, -crm, -team, -formula, -orders, -learn, -checks, -offline, -design  the work engines, packed by
+ *              scripts/xroga/pack-libraries.mjs from backend/src/ai/work and ./engines, so chat and built apps count alike
  *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */
 import { SEARCH, SEARCH_NAMES } from './searchHelper';
 import { WIDGET, WIDGET_NAMES } from './widgetHelper';
+import { CODE, CODE_NAMES } from './codeHelper';
 import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
 import { MEDIA, MEDIA_NAMES } from './mediaHelper';
 import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
+import { SHOP_DESK, SHOP_DESK_NAMES } from './shopDesk';
 import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_AI } from './helpersAi';
 import { XROGA_PRODUCT } from './helpersProduct';
+import { XROGA_SHAPE } from './helpersShape';
+import { XROGA_GAME } from './helpersGame';
+import { WORK_LIBRARIES } from './workLibraries';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -1021,6 +1031,8 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-motion': XROGA_MOTION,
   'xroga-product': XROGA_PRODUCT,
   'xroga-ai': XROGA_AI,
+  'xroga-shape': XROGA_SHAPE,
+  'xroga-game': XROGA_GAME,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-store': { body: STORE, names: ['createStore'], global: 'xrogaStore' },
   'xroga-safe': { body: SAFE, names: ['safeFetch', 'checkAddress', 'privateAddress', 'redact', 'stripSecrets', 'needsReconnect'], global: 'xrogaSafe' },
@@ -1031,7 +1043,10 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
   'xroga-widget': { body: WIDGET, names: WIDGET_NAMES, global: 'xrogaWidget' },
   'xroga-search': { body: SEARCH, names: SEARCH_NAMES, global: 'xrogaSearch' },
+  'xroga-shopdesk': { body: SHOP_DESK, names: SHOP_DESK_NAMES, global: 'xrogaShopDesk' },
+  'xroga-code': { body: CODE, names: CODE_NAMES, global: 'xrogaCode' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
+  ...WORK_LIBRARIES,
 };
 
 /** Every library by name, longest first, so a new one is found without being listed a second time. */

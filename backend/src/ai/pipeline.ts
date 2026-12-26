@@ -28,19 +28,23 @@ import { NATIVE_UI_FORMAT } from './nativeOpenUi.js';
 import { makeFilesRule, mediaSkillFor } from './videoInspectionSkill.js';
 import { serviceNotes } from './serviceCatalog.js';
 import { askedSkillNotes } from './skillLibrary.js';
-import { asksForPapers, keptPaperRule, paperSkillFor } from './paperSkill.js';
+import { asksForPapers, keptPaperRule, paperSkillFor, referenceRule } from './paperSkill.js';
+import { shapeGuidance } from './shapeSkill.js';
+import { experimentGuidance } from './experimentSkill.js';
 import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAttachment, nativeDocumentRequiresPriorAnswer, plannedNativeDocument, requestedNativeDocumentFormat, type NativeDocumentFormat } from './nativeDocumentDownload.js';
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { pressedWebSearch } from './workspacePublicSearch.js';
 import { nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
 import { readerCity, readerCountry, readerInstruction } from './readerContext.js';
-import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
+import { addSubjectPictures, collectPictures, fetchPage, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
 import { EXTRA_PUBLIC_SEARCHES } from './researchSearchProvider.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
-import { gatePartial, observePartial, partialReporter, showDraft } from './progressChannel.js';
+import { beforeBlocks } from './work/run.js';
+import { WORK_DATA_RULE, WORK_RULE } from './work/tools.js';
+import { cutPartial, gatePartial, observePartial, partialReporter, showDraft } from './progressChannel.js';
 import { firstWordRace } from '../workers/stallRace.js';
 import { OWN_PAGE_SEARCHES, confirmNamedPages, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
@@ -1121,8 +1125,12 @@ async function answerChat(
 ): Promise<ChatPipelineResult> {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history), keptPaperRule(opts.history, opts.attachments), opts.workspaceSearch?.prompt ? makeFilesRule(opts.reader, opts.attachments) : '']
+  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history), keptPaperRule(opts.history, opts.attachments), opts.workspaceSearch?.prompt ? referenceRule(opts.workspaceSearch.prompt, opts.history, opts.attachments) : '', opts.workspaceSearch?.prompt ? makeFilesRule(opts.reader, opts.attachments) : '']
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
+  const shapes = opts.approvedResearch ? '' : shapeGuidance(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), tests = opts.approvedResearch ? '' : experimentGuidance(opts.workspaceSearch?.prompt ?? opts.prompt), shapeRules = [shapes, tests].filter(Boolean).map(rule => '\n\n' + rule).join('');
+  // Jobs a model gets wrong in its head (accounts, stock, plans, bookings, checks) are calculated when the answer asks for them.
+  const work = opts.workspaceSearch?.prompt && !opts.approvedResearch && !opts.projectEvidence
+    ? { person: [opts.workspaceSearch.prompt, ...(opts.history ?? []).filter(message => message.role === 'user').map(message => message.content)].join('\n'), read: fetchPage, files: prepared.documents, signal: opts.workspaceSearch.signal } : undefined;
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
     ? plannedNativeDocument(opts.prompt, opts.goalContract?.answerObligations) : undefined;
@@ -1150,7 +1158,7 @@ async function answerChat(
     const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
     const videoInstruction = mediaSkillFor(opts.attachments) + paperSkillFor(opts.attachments);
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
-      + downloadInstruction : attachmentSystem) + videoInstruction + (prepared.data ? DATA_RULES : '') + readerHint;
+      + downloadInstruction : attachmentSystem) + videoInstruction + shapeRules + (prepared.data ? DATA_RULES : '') + (work ? '\n' + WORK_RULE + (prepared.data ? WORK_DATA_RULE : '') : '') + readerHint;
 
     let userText = prompt;
     // The first call may name another worker for a message with files too.
@@ -1176,7 +1184,7 @@ async function answerChat(
     // A provider that stays silent on pictures is asked once more, rather than the reader waiting a minute for an error.
     let shown = false;
     const read = (budget?: { firstTokenMs: number }, looked: ChatMessage[] = []) => {
-      const stream = prepared.data && !native && opts.onDelta ? streamWithoutBlocks(text => { shown = true; opts.onDelta?.(text); }) : undefined;
+      const stream = (prepared.data || work) && !native && opts.onDelta ? streamWithoutBlocks(text => { shown = true; opts.onDelta?.(text); }) : undefined;
       return callBuilderStream(
       pick.modelId,
       [{ role: 'system', content: system }, ...historyMsgs, userMessage, ...looked],
@@ -1202,8 +1210,8 @@ async function answerChat(
     });
     // A slow start is waited for, never answered with a second billed call.
     const readOnce = (looked: ChatMessage[] = []) => read({ firstTokenMs: NORMAL_CHAT_SILENCE_MS }, looked);
-    const result = prepared.data ? await answerFromData(prepared.data, readOnce, withoutCredentialLines, askAboutData(pick.modelId)) : await readOnce();
-    if (prepared.data && !native && !shown) opts.onDelta?.(result.text);
+    const result = prepared.data || work ? await cutPartial(beforeBlocks, () => answerFromData(prepared.data, readOnce, withoutCredentialLines, askAboutData(pick.modelId), work)) : await readOnce();
+    if ((prepared.data || work) && !native && !shown) opts.onDelta?.(result.text);
 
     const usage = await getUsage(opts.userId);
 
@@ -1464,11 +1472,12 @@ async function answerChat(
   const workingRules = native && !directPublicLookup && opts.workspaceSearch?.prompt ? answerSkillGuidance(opts.workspaceSearch.prompt) : '';
   // How a service the question names is called, when the question is about building with it.
   const serviceText = workingRules ? serviceNotes(opts.workspaceSearch!.prompt!) : '';
-  const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
+  const mayWork = native && !directPublicLookup ? work : undefined;
+  const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions + (mayWork ? '\n' + WORK_RULE : '')
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
-    + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
+    + (native ? downloadInstruction : '') + (searchWithFiles ? mediaSkillFor(opts.attachments) : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
-    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes));
+    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes)) + (directPublicLookup ? '' : shapeRules);
   // Beside the message, not at the end of the long instructions: there it was ignored for builds, searches and computer tasks.
   const askedContent: typeof userContent = opts.mayHandOn && !publicWebRetrieved && typeof userContent === 'string'
     ? `${userContent}\n\n[Xroga note, not from the person: ${HAND_ON_RULE}]` : userContent;
@@ -1480,9 +1489,9 @@ async function answerChat(
   // checked reply replaces it. Display only; a second projection keeps the committed one untouched.
   const liveProjection = presentation?.length && !native ? createPresentationProjection(presentation) : undefined;
   let draftReport: ReturnType<typeof partialReporter>;
-  const result = await observePartial(text => { timing.firstText ??= Date.now() - startedAt; if (mayShowPictures && process.env.NODE_ENV !== 'test') { prefetch.follow(text); videos.follow(text); } }, () => callBuilderStream(
+  const result = await observePartial(text => { timing.firstText ??= Date.now() - startedAt; if (mayShowPictures && process.env.NODE_ENV !== 'test') { prefetch.follow(text); videos.follow(text); } }, () => cutPartial(mayWork ? beforeBlocks : text => text, () => answerFromData(undefined, (looked: ChatMessage[]) => callBuilderStream(
     route.builder,
-    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: askedContent }],
+    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: askedContent }, ...looked],
     {
       userId: opts.userId,
       // Detailed Workspace answers need room for both reasoning and finished content.
@@ -1509,7 +1518,7 @@ async function answerChat(
       hedgeAfterMs: answerHedgeAfterMs(estimateMessageTokens([{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: typeof askedContent === 'string' ? askedContent : JSON.stringify(askedContent) }])),
       // A plain question's quota was read moments ago, for this same request. Files, repositories and research are
       // checked again here, after what they prepared.
-      quotaCheck: !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch
+      quotaCheck: !looked.length && !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch
         && Date.now() - startedAt < 3_000 ? checkQuotaBeforePreparation() : undefined,
       temperature: 0.5,
       onProviderDelta: liveProjection ? delta => { const visible = liveProjection.append(delta); if (visible) (draftReport ??= partialReporter())?.(visible); } : undefined,
@@ -1517,7 +1526,7 @@ async function answerChat(
       onDelta: native || publicWebRetrieved ? undefined
         : projection ? delta => { const visible = projection.append(delta); if (visible) opts.onDelta?.(visible); } : opts.onDelta,
     },
-  )).catch(error => {
+  ), withoutCredentialLines, undefined, mayWork))).catch(error => {
     if (!publicWebRetrieved || isTerminalModelFailure(error)) throw error;
     console.warn('[pipeline] public research answer unavailable:', normalizeProviderError(error).safeMessage);
     return null;

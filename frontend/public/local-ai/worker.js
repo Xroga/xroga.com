@@ -132,6 +132,18 @@ async function engine(withKit = false) {
   return ort;
 }
 
+/** A graphics chip that ran out of memory or was reset never answers again, so the page is told at once and starts afresh. */
+let working;
+function chipLost(why) { if (working !== undefined) self.postMessage({ id: working, lost: true, error: `The graphics chip of this device stopped during the work (${String(why || 'no reason given').slice(0, 160)}).` }); }
+if (typeof GPUAdapter !== 'undefined') {
+  const request = GPUAdapter.prototype.requestDevice;
+  GPUAdapter.prototype.requestDevice = async function (...how) {
+    const device = await request.apply(this, how);
+    device.lost.then(info => { if (info.reason !== 'destroyed') chipLost(info.message); });
+    device.addEventListener('uncapturederror', ({ error }) => { if (typeof GPUOutOfMemoryError !== 'undefined' && error instanceof GPUOutOfMemoryError) chipLost('out of memory'); });
+    return device;
+  };
+}
 /** Models stay ready between requests; the large picture model makes room for itself. */
 const ready = new Map();
 async function let_go(keep = []) { for (const [name, one] of ready) if (!keep.includes(name)) { ready.delete(name); try { await (await one).release?.(); await (await one).dispose?.(); } catch { /* Already gone. */ } } }
@@ -187,14 +199,17 @@ async function meaning(prompt) {
   states.set(hidden.subarray(0, WIDE)); mask[0] = 1;
   for (let i = 1; i < LONG; i += 1) { const at = from + i - 1; if (at < n) { states.set(hidden.subarray(at * WIDE, (at + 1) * WIDE), i * WIDE); mask[i] = 1; } }
   out.dispose?.();
-  await let_go((await deviceOf()).memory >= 16 ? [...ready.keys()] : [...ready.keys()].filter(name => !name.includes('text_encoder')));
+  // Over a gigabyte that is not needed again until another description is read.
+  await let_go([...ready.keys()].filter(name => !name.includes('text_encoder')));
   said = { prompt, states, mask };
   return said;
 }
 const SCALE = 0.41407, SIGMA = 0.5;
-async function picture({ prompt, width, height, seed = 1, steps = 2, image, strength = 0.6 }) {
+async function picture({ prompt, width, height, seed = 1, steps = 2, image, strength = 0.6, drawn, light = false }) {
   const { gpu, half } = await deviceOf();
   if (!gpu || !half) throw new Error('Making a picture from a description needs a graphics chip this browser can use (WebGPU with 16-bit numbers). This device or browser does not offer it.');
+  // Drawn before the chip stopped: only the last step is left.
+  if (drawn) return finished(drawn, Math.round(width / 32), Math.round(height / 32), true);
   await let_go([...ready.keys()].filter(name => name.startsWith('picture/')));
   part(0, 1, 'Reading the description');
   const { states, mask } = await meaning(prompt), w = Math.round(width / 32), h = Math.round(height / 32), dims = [1, 32, h, w], random = noise(seed), size = 32 * w * h;
@@ -204,21 +219,50 @@ async function picture({ prompt, width, height, seed = 1, steps = 2, image, stre
     const encoder = await session('redraw', 'vae_encoder'), name = encoder.inputNames[0], start = await numbers(Object.values(await encoder.run({ [name]: tensor(encoder, name, planes(sized(image, [0, 0, image.width, image.height], w * 32, h * 32), w * 32, h * 32, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]), [1, 3, h * 32, w * 32]) }))[0]);
     const t = Math.max(0.2, Math.min(1.5, strength * 1.5708)); times = [t, ...(steps > 1 ? [t * 0.6] : []), 0];
     for (let i = 0; i < size; i += 1) latent[i] = Math.cos(t) * start[i] * SCALE * SIGMA + Math.sin(t) * latent[i];
+    // Its share of the memory is needed by the next model.
+    await let_go([...ready.keys()].filter(one => !one.startsWith('redraw/')));
   }
   const model = await session('picture', 'transformer/');
+  // A model that cannot be told which rows are empty gets only the rows with words; empty ones would drown them.
+  const words = model.inputNames.some(name => /mask/.test(name)) ? states : states.subarray(0, mask.filter(Boolean).length * WIDE);
   let clean = latent;
   for (let i = 0; i < times.length - 1; i += 1) {
     part(i + 1, times.length + 1, 'Drawing');
     const s = times[i], t = times[i + 1], scm = Math.sin(s) / (Math.cos(s) + Math.sin(s)), root = Math.sqrt(scm * scm + (1 - scm) ** 2), input = latent.map(value => value / SIGMA * root), feeds = {};
-    for (const name of model.inputNames) feeds[name] = /mask/.test(name) ? tensor(model, name, mask, [1, LONG]) : /encoder|caption/.test(name) ? tensor(model, name, states, [1, LONG, WIDE]) : /guidance/.test(name) ? tensor(model, name, [4.5 * 0.1], [1]) : /time/.test(name) ? tensor(model, name, [scm], [1]) : tensor(model, name, input, dims);
+    for (const name of model.inputNames) feeds[name] = /mask/.test(name) ? tensor(model, name, mask, [1, LONG]) : /encoder|caption/.test(name) ? tensor(model, name, words, [1, words.length / WIDE, WIDE]) : /guidance/.test(name) ? tensor(model, name, [4.5 * 0.1], [1]) : /time/.test(name) ? tensor(model, name, [scm], [1]) : tensor(model, name, input, dims);
     const guess = await numbers(Object.values(await model.run(feeds))[0]);
     clean = new Float32Array(size);
     for (let k = 0; k < size; k += 1) clean[k] = Math.cos(s) * latent[k] - Math.sin(s) * (((1 - 2 * scm) * input[k] + (1 - 2 * scm + 2 * scm * scm) * guess[k]) / root * SIGMA);
     latent = t ? clean.map(value => Math.cos(t) * value + Math.sin(t) * random() * SIGMA) : clean;
   }
+  // On most computers the graphics chip shares the ordinary memory, so each part goes before the next one comes.
+  await let_go();
   part(times.length, times.length + 1, 'Finishing');
-  const decoder = await session('picture', 'vae_decoder'), name = decoder.inputNames[0], out = await numbers(Object.values(await decoder.run({ [name]: tensor(decoder, name, clean.map(value => value / SIGMA / SCALE), dims) }))[0]);
-  return asImage(out, w * 32, h * 32, value => (value + 1) * 127.5);
+  tell({ step: 'keep', drawn: clean });
+  return finished(clean, w, h, light);
+}
+/** From the drawn form to points. In pieces it needs a fraction of the memory; they overlap and are blended, so no edge shows. */
+async function finished(clean, w, h, light) {
+  const decoder = await session('picture', 'vae_decoder'), name = decoder.inputNames[0];
+  const run = async (part, tw, th) => numbers(Object.values(await decoder.run({ [name]: tensor(decoder, name, part.map(value => value / SIGMA / SCALE), [1, 32, th, tw]) }))[0]);
+  if (!light) return asImage(await run(clean, w, h), w * 32, h * 32, value => (value + 1) * 127.5);
+  const size = 16, over = 6, W = w * 32, H = h * 32, sum = new Float32Array(W * H * 3), weight = new Float32Array(W * H), starts = all => all <= size ? [0] : Array.from({ length: Math.ceil((all - over) / (size - over)) }, (_, i) => Math.min(i * (size - over), all - size));
+  const xs = starts(w), ys = starts(h), tw = Math.min(size, w), th = Math.min(size, h), edge = over * 32;
+  const ramp = (at, length, first, last) => Math.min(first ? 1 : (at + 0.5) / edge, last ? 1 : (length - at - 0.5) / edge, 1);
+  let count = 0;
+  for (const y of ys) for (const x of xs) {
+    part(count++, xs.length * ys.length, 'Finishing in pieces');
+    const piece = new Float32Array(32 * tw * th);
+    for (let c = 0; c < 32; c += 1) for (let row = 0; row < th; row += 1) for (let col = 0; col < tw; col += 1) piece[(c * th + row) * tw + col] = clean[(c * h + y + row) * w + x + col];
+    const out = await run(piece, tw, th), pw = tw * 32, ph = th * 32;
+    for (let row = 0; row < ph; row += 1) for (let col = 0; col < pw; col += 1) {
+      const share = ramp(row, ph, y === 0, y + th === h) * ramp(col, pw, x === 0, x + tw === w), to = (y * 32 + row) * W + x * 32 + col, from = row * pw + col;
+      weight[to] += share;
+      for (let c = 0; c < 3; c += 1) sum[c * W * H + to] += out[c * pw * ph + from] * share;
+    }
+  }
+  for (let i = 0; i < W * H; i += 1) for (let c = 0; c < 3; c += 1) sum[c * W * H + i] /= weight[i];
+  return asImage(sum, W, H, value => (value + 1) * 127.5);
 }
 function asImage(out, width, height, value) { const n = width * height, data = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i += 1) { data[i * 4] = value(out[i]); data[i * 4 + 1] = value(out[n + i]); data[i * 4 + 2] = value(out[2 * n + i]); data[i * 4 + 3] = 255; } return { width, height, data }; }
 
@@ -259,8 +303,9 @@ async function fill({ image, mask }) {
 async function matte({ image }) {
   const model = await session('matte', '.onnx'), S = 1024, name = model.inputNames[0];
   part(0, 1);
-  const results = await model.run({ [name]: tensor(model, name, planes(sized(image, [0, 0, image.width, image.height], S, S), S, S, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]), [1, 3, S, S]) }), out = await numbers(results[model.outputNames[model.outputNames.length - 1]]), low = out.reduce((a, b) => Math.min(a, b), 9), high = out.reduce((a, b) => Math.max(a, b), -9), sure = low >= 0 && high <= 1;
+  const results = await model.run({ [name]: tensor(model, name, planes(sized(image, [0, 0, image.width, image.height], S, S), S, S, [0.5, 0.5, 0.5]), [1, 3, S, S]) }), out = await numbers(results[model.outputNames[0]]), low = out.reduce((a, b) => Math.min(a, b), 9), high = out.reduce((a, b) => Math.max(a, b), -9), sure = low >= 0 && high <= 1;
   const map = Float32Array.from(out.subarray(0, S * S), value => (sure ? value : 1 / (1 + Math.exp(-value))) * 255);
+  if (image.width === S && image.height === S) return Uint8ClampedArray.from(map);
   return Uint8ClampedArray.from(sized({ width: S, height: S, data: map }, [0, 0, S, S], image.width, image.height, 1));
 }
 const raw = image => { const n = image.width * image.height, data = new Uint8ClampedArray(n * 3); for (let i = 0; i < n; i += 1) { data[i * 3] = image.data[i * 4]; data[i * 3 + 1] = image.data[i * 4 + 1]; data[i * 3 + 2] = image.data[i * 4 + 2]; } return new kit.RawImage(data, image.width, image.height, 3); };
@@ -269,19 +314,41 @@ async function kitModel(id, make) {
   if (!ready.has(name)) { await engine(true); const { gpu } = await deviceOf(), model = MODELS[id], fast = gpu && (await filesOf(id)).some(([path]) => path.includes('_fp16')), making = make(model.repo, { revision: model.revision, device: fast ? 'webgpu' : 'wasm', dtype: fast ? 'fp16' : 'q8' }, model); ready.set(name, making); making.catch(() => ready.delete(name)); }
   return ready.get(name);
 }
+let names;
 async function objects({ image, sure = 0.45 }) {
-  const find = await kitModel('objects', (repo, options) => kit.pipeline('object-detection', repo, options));
+  // On graphics chips this model gives a regular pattern instead of answers, so it runs on the processor.
+  const model = await session('objects', '.onnx', { plain: true }), S = 384, name = model.inputNames[0];
+  names ??= JSON.parse(await (await blobOf(address(MODELS.objects, 'config.json'), MODELS.objects.files.find(([path]) => path === 'config.json')[1])).text()).id2label;
   part(0, 1);
-  const found = await find(raw(image), { threshold: sure, percentage: true });
-  return found.map(one => ({ name: one.label, sure: +one.score.toFixed(2), region: [one.box.xmin, one.box.ymin, one.box.xmax - one.box.xmin, one.box.ymax - one.box.ymin].map(value => +Math.max(0, Math.min(1, value)).toFixed(4)) })).sort((a, b) => b.sure - a.sure);
+  const out = await model.run({ [name]: tensor(model, name, planes(sized(image, [0, 0, image.width, image.height], S, S), S, S), [1, 3, S, S]) }), logits = await numbers(out.logits), boxes = await numbers(out.pred_boxes), count = out.logits.dims[1], kinds = out.logits.dims[2], found = [];
+  for (let i = 0; i < count; i += 1) {
+    let best = 0;
+    for (let k = 1; k < kinds; k += 1) if (logits[i * kinds + k] > logits[i * kinds + best]) best = k;
+    const score = 1 / (1 + Math.exp(-logits[i * kinds + best])), [x, y, w, h] = boxes.subarray(i * 4, i * 4 + 4), left = Math.max(0, x - w / 2), top = Math.max(0, y - h / 2);
+    if (score >= sure && names[best]) found.push({ name: names[best], sure: +score.toFixed(2), region: [left, top, Math.min(1 - left, w), Math.min(1 - top, h)].map(value => +value.toFixed(4)) });
+  }
+  return found.sort((one, other) => other.sure - one.sure);
 }
 const JOINTS = ['nose', 'left eye', 'right eye', 'left ear', 'right ear', 'left shoulder', 'right shoulder', 'left elbow', 'right elbow', 'left wrist', 'right wrist', 'left hip', 'right hip', 'left knee', 'right knee', 'left ankle', 'right ankle'];
 async function pose({ image, boxes }) {
   const persons = (boxes ?? (await objects({ image, sure: 0.4 })).filter(one => one.name === 'person').map(one => one.region)).slice(0, 12);
   if (!persons.length) return [];
-  const model = await kitModel('pose', async (repo, options) => { const [run, read] = await Promise.all([kit.VitPoseForPoseEstimation.from_pretrained(repo, options), kit.AutoProcessor.from_pretrained(repo, options)]); return { run, read, dispose: () => run.dispose() }; });
-  const areas = persons.map(([x, y, w, h]) => [x * image.width, y * image.height, w * image.width, h * image.height]), input = await model.read(raw(image), areas), out = await model.run(input), [found] = model.read.post_process_pose_estimation(out.heatmaps, [areas]);
-  return found.map((one, i) => ({ region: persons[i], joints: one.keypoints.map(([x, y], k) => ({ name: JOINTS[one.labels?.[k] ?? k], x: +(x / image.width).toFixed(4), y: +(y / image.height).toFixed(4), sure: +one.scores[k].toFixed(2) })) }));
+  const model = await session('pose', '.onnx', { plain: true }), name = model.inputNames[0], W = 192, H = 256, out = [];
+  for (const [i, region] of persons.entries()) {
+    part(i, persons.length);
+    // The person with some room around, in the upright shape the model was taught with.
+    const [x, y, w, h] = [region[0] * image.width, region[1] * image.height, region[2] * image.width, region[3] * image.height], tall = Math.max(h, w * H / W) * 1.25, wide = tall * W / H, left = x + w / 2 - wide / 2, top = y + h / 2 - tall / 2;
+    const result = await model.run({ [name]: tensor(model, name, planes(sized(image, [left, top, wide, tall], W, H), W, H, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]), [1, 3, H, W]) }), maps = result[model.outputNames[0]], heat = await numbers(maps), [, , mh, mw] = maps.dims;
+    out.push({ region, joints: JOINTS.map((joint, k) => {
+      const map = heat.subarray(k * mw * mh, (k + 1) * mw * mh);
+      let best = 0;
+      for (let n = 1; n < map.length; n += 1) if (map[n] > map[best]) best = n;
+      const u = best % mw, v = (best / mw) | 0, lean = (one, other) => Math.max(-0.5, Math.min(0.5, (one - other) / Math.max(1e-6, map[best])));
+      const du = u > 0 && u < mw - 1 ? lean(map[best + 1], map[best - 1]) : 0, dv = v > 0 && v < mh - 1 ? lean(map[best + mw], map[best - mw]) : 0;
+      return { name: joint, x: +((left + (u + 0.5 + du) / mw * wide) / image.width).toFixed(4), y: +((top + (v + 0.5 + dv) / mh * tall) / image.height).toFixed(4), sure: +Math.max(0, Math.min(1, map[best])).toFixed(2) };
+    }) });
+  }
+  return out;
 }
 /** The exact outline of the thing inside a box. */
 async function pick({ image, box }) {
@@ -332,6 +399,11 @@ async function speak({ text, language = 'en', voice = 'F1', speed = 1, steps = 8
   for (const one of out) { samples.set(one, to); to += one.length; }
   return { samples, rate: RATE, lines };
 }
+/** The language spoken, so the words are written down in it and not turned into English. */
+async function tongueOf(listen, piece) {
+  const { input_features } = await listen.processor(piece), known = listen.model.generation_config.lang_to_id, { logits } = await listen.model({ input_features, decoder_input_ids: new kit.Tensor('int64', [BigInt(listen.model.generation_config.decoder_start_token_id)], [1, 1]) }), last = logits.data.subarray(logits.data.length - logits.dims.at(-1));
+  return Object.entries(known).reduce((best, one) => last[one[1]] > last[best[1]] ? one : best)[0].replace(/\W/g, '');
+}
 async function hear({ samples, language }) {
   const listen = await kitModel('hear', (repo, options) => kit.pipeline('automatic-speech-recognition', repo, { revision: options.revision, device: 'wasm', dtype: 'q8' }));
   const RATE = 16000, step = 28 * RATE, lines = [];
@@ -339,6 +411,7 @@ async function hear({ samples, language }) {
     part(from, samples.length);
     const piece = samples.subarray(from, Math.min(samples.length, from + step + 2 * RATE));
     if (piece.length < RATE / 5 || piece.reduce((sum, value) => sum + value * value, 0) / piece.length < 1e-7) continue;
+    language ??= await tongueOf(listen, piece);
     const { chunks = [] } = await listen(piece, { return_timestamps: 'word', task: 'transcribe', ...(language ? { language } : {}) });
     for (const { text, timestamp: [start, end] } of chunks) { const at = from / RATE + start; if (start * RATE < step && text.trim()) lines.push({ start: at, end: Math.max(at + 0.05, from / RATE + (end ?? start + 0.4)), text }); }
   }
@@ -411,6 +484,13 @@ async function code({ text, format = 'QRCode', strength }) {
   return { width: made.symbol.width, height: made.symbol.height, dots: Uint8Array.from(made.symbol.data, value => value < 128 ? 1 : 0) };
 }
 
+/** One tab at a time: models of two tabs together can fill the memory of the graphics chip and stop it. */
+async function alone(work) {
+  const now = await navigator.locks.request('xroga-local-ai', { ifAvailable: true }, async lock => lock && [await work()]);
+  if (now) return now[0];
+  tell({ step: 'work', part: 0, text: 'Waiting for another Xroga tab to finish' });
+  return navigator.locks.request('xroga-local-ai', work);
+}
 const TASKS = { picture, enlarge, fill, matte, objects, pose, pick, depth, speak, hear, speakers, stems, codes, code };
 let line = Promise.resolve();
 self.onmessage = ({ data: { id, task, input } }) => {
@@ -422,8 +502,12 @@ self.onmessage = ({ data: { id, task, input } }) => {
       if (task === 'missing') result = { bytes: await missing(input.tasks), device: await deviceOf() };
       else if (task === 'forget') { await let_go(); result = await caches.delete(STORE); }
       else {
-        await bring((NEEDS[task === 'picture' && input.image ? 'redraw' : task] ?? []));
-        result = await TASKS[task](input);
+        const work = async () => {
+          working = id;
+          await bring((NEEDS[task === 'picture' && input.image ? 'redraw' : task] ?? []));
+          try { return await TASKS[task](input); } finally { if (task === 'picture') await let_go([...ready.keys()].filter(name => !/^(?:picture|redraw)\//.test(name))); working = undefined; }
+        };
+        result = task === 'codes' || task === 'code' || !navigator.locks ? await work() : await alone(work);
       }
       self.postMessage({ id, result });
     } catch (error) { self.postMessage({ id, error: error instanceof Error ? error.message : String(error) }); }

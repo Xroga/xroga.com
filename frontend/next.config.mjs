@@ -44,6 +44,9 @@ const connectSources = (hostedWorkspace ? [
   'https://api.frankfurter.dev',
   'https://cdn.jsdelivr.net',
   'https://latest.currency-api.pages.dev',
+  // Public registers of scholarly works, asked when a person wants references checked.
+  'https://api.crossref.org',
+  'https://api.datacite.org',
   'https://*.google-analytics.com',
   'https://*.analytics.google.com',
   'https://www.googletagmanager.com',

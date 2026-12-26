@@ -30,7 +30,9 @@ export async function mediaTool(args: Record<string, unknown>, call: Call, signa
   const jobs = Array.isArray(args.jobs) ? args.jobs : args.job ? [args.job] : [];
   // Each job is read by itself, so there is no number of files that is too many.
   const read = [...jobs.map(job => ({ ...(job as object), tool: 'edit' })), ...(args.look && typeof args.look === 'object' ? [args.look] : [])].map(one => readVideoRequests(`\n\`\`\`xroga-video\n${JSON.stringify({ requests: [one] })}\n\`\`\`\n`));
-  const refused = read.flatMap(one => one.refused), edits = read.flatMap(one => one.edits), looks = read.flatMap(one => one.requests);
+  const refused = read.flatMap(one => one.refused);
+  // Every job here is an edit, as set above; designs, speech and splitting are made in the chat and by the engine worker.
+  const edits = read.flatMap(one => one.edits).filter((one): one is EditRequest => one.tool === 'edit'), looks = read.flatMap(one => one.requests);
   if (refused.length) return { ok: false, error: refused.join('; ') };
   if (args.look && typeof args.look === 'object' && !looks.length) return { ok: false, error: 'look is one of frames, window, zoom, compare, transcript or watch, with its video and times.' };
   if (!edits.length && !named.length) return { ok: false, error: 'media needs files, jobs, or both.' };

@@ -67,7 +67,6 @@ export const MODELS = {
   ] },
   objects: { repo: 'onnx-community/rfdetr_nano-ONNX', revision: 'eae21cee0687a91bcf9fa071605c48d7705d2d91', licence: 'Apache-2.0', use: 'naming things', files: [
     ['config.json', 3213],
-    ['onnx/model_fp16.onnx', 54356067, '6f1d349e72a484c86d419347ea1ebdc8d52da9bfa4edfe9df4d7e42bf97ad1aa'],
     ['onnx/model_quantized.onnx', 28826010, '2981aa0a57781c0f1a5be171c3fded504c38fe8611326bc5e3d0f8a2e9a57085'],
     ['preprocessor_config.json', 444],
   ] },
@@ -77,8 +76,8 @@ export const MODELS = {
     ['preprocessor_config.json', 363],
     ['quantize_config.json', 283],
   ] },
-  matte: { repo: 'onnx-community/BiRefNet_lite-ONNX', revision: 'de15b22ba131738a16dff04aab8bdf8dc32e3ac1', licence: 'MIT', use: 'cutting out', files: [
-    ['onnx/model_fp16.onnx', 114538221, 'd39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402'],
+  matte: { repo: 'imgly/isnet-general-onnx', revision: '440dea96dd4a3b06bbbf5abec3e26569dd7ec49f', licence: 'MIT', use: 'cutting out', files: [
+    ['onnx/model_fp16.onnx', 88152708, '2eb4b5dda7ec41c617e59706e5aafa1f978c9a5f983d2518d9f0ae4d6eb04f20'],
   ] },
   pick: { repo: 'Xenova/slimsam-77-uniform', revision: '5850ab45f587c112167512ffef949107115e26a0', licence: 'Apache-2.0', use: 'finding outlines', files: [
     ['config.json', 379],

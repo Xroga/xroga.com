@@ -3,12 +3,12 @@
  * the same chat request is sent again with the new pictures, at most a few times.
  * See docs/xroga/video-intelligence/RFC-BOUNDED-INSPECTION.md.
  */
-import type { EditRequest } from './edits';
 import { videoLimits } from './limits';
-import { readVideoRequests, type VideoRequest } from './requests';
+import { readVideoRequests, type MakeRequest, type VideoRequest } from './requests';
 
 export function describeRequest(request: VideoRequest): string {
   if (request.tool === 'compare') return `comparing ${request.a.video} and ${request.b.video}`;
+  if (request.tool === 'see') return `looking for ${request.want.join(' and ')} in ${request.video}`;
   if (request.tool === 'watch') return `counting what moves in ${request.video}`;
   if (request.tool === 'transcript') return `listening to ${request.video}`;
   if (request.tool === 'window') return `looking through ${request.video} from ${Math.floor(request.start)}s to ${Math.ceil(request.end)}s`;
@@ -19,7 +19,7 @@ export function describeRequest(request: VideoRequest): string {
 export async function continueInspection<Answer extends { response?: string }, Attachment, Made extends { name: string } = never>(first: Answer, deps: {
   look: (requests: VideoRequest[]) => Promise<{ attachments: Attachment[]; notes: string[]; files?: Made[] }>;
   /** Makes the files an answer asked for. */
-  make?: (edits: EditRequest[]) => Promise<{ files: Made[]; failed: string[] }>;
+  make?: (edits: MakeRequest[]) => Promise<{ files: Made[]; failed: string[] }>;
   ask: (followUp: { note: string; attachments: Attachment[] }) => Promise<Answer>;
   onLooking?: (text: string) => void;
   signal?: AbortSignal;

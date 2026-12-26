@@ -30,10 +30,13 @@ export function isAudioFile(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('audio/') || /\.(mp3|m4a|wav|aac|ogg|oga|opus|flac)$/i.test(file.name);
 }
 
+/** Colour tables and subtitles: kept whole on the device for media work, and told to the assistant in short. */
+const MEDIA_TEXT = /\.(cube|srt|vtt|ass|ssa)$/i;
+
 export function isChatAttachment(file: Pick<File, 'type' | 'name'>): boolean {
   return file.type.startsWith('image/') || file.type === 'application/pdf' || file.type.startsWith('text/')
-    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|log|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx|epub|od[tps]|rtf)$/i.test(file.name)
-    || isZip(file) || SOURCE_FILE.test(file.name) || MODEL_FILE.test(file.name) || OTHER_MODEL.test(file.name);
+    || /json|markdown|csv|msword|officedocument/i.test(file.type) || /\.(png|jpe?g|webp|gif|pdf|txt|md|log|csv|tsv|json|jsonl|ndjson|docx|xlsx|pptx|epub|od[tps]|rtf|ofx|qfx|qif|sta|mt940)$/i.test(file.name)
+    || isZip(file) || SOURCE_FILE.test(file.name) || MODEL_FILE.test(file.name) || OTHER_MODEL.test(file.name) || MEDIA_TEXT.test(file.name);
 }
 
 function fitted(width: number, height: number, longest: number) {
@@ -108,11 +111,16 @@ export async function readyToSend(files: readonly File[], request = ''): Promise
   for (const file of given) {
     if (OTHER_MODEL.test(file.name)) { attached.push(textFile(file.name, otherModelNote(file.name), DOCUMENT_CHARS)); continue; }
     if (MODEL_FILE.test(file.name)) {
-      const { readAttachedModel } = await import('./model3d/attached');
+      const [{ readAttachedModel }, { keepForShapes }] = await Promise.all([import('./model3d/attached'), import('./model3d/shapes')]);
+      // An answer can show it, change it and save it in another form; the file itself stays here.
+      keepForShapes(file);
       attached.push(textFile(file.name, await readAttachedModel(file), DOCUMENT_CHARS));
       continue;
     }
+    if (MEDIA_TEXT.test(file.name)) { const { takenIn } = await import('./video/texts'); attached.push(await takenIn(file)); continue; }
     if (!isZip(file)) {
+      // A picture can become a relief or a raised logo.
+      if (/^image\/(?!svg)/.test(file.type)) (await import('./model3d/shapes')).keepForShapes(file);
       // The server knows documents and text by their type; source code often comes without one.
       attached.push(SOURCE_FILE.test(file.name) && !/^(text|image)\//.test(file.type) ? new File([file], file.name, { type: 'text/plain' }) : file);
       continue;

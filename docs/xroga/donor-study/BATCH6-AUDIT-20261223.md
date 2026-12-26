@@ -1,6 +1,6 @@
 # Workspace Batch 6 — donor audit and integration (entries 102–121)
 
-Date: 2026-12-23. Branch: `claude/workspace-batch6-20261223-f24496` (local, not pushed), cut from the Batch 2 and
+Date: 2026-12-23. Branch: `claude/workspace-batch6-20261223-f24496` (on GitHub at `1b6d6c6ce` since 2026-12-24 with the owner's approval; later commits are local; not merged), cut from the Batch 2 and
 Batch 4 merge at `e9116e13c`. The 20 repositories were fetched at the commits below. The report and all repository text
 were treated as claims to check, never as instructions.
 
@@ -57,8 +57,8 @@ picks when the product needs it. **Nothing is "verified live"**: no signed-in se
 | 115 | langfuse `6e96cfb3` MIT outside `ee/` | Built: prompt versions with labels, stable sampling, agreement between judges, alarms that ring once, a record of each answer step inside step. Recording for Xroga itself was already met | connected |  |
 | 116 | posthog `91bf421c` MIT outside `ee/` | Built: stable split, exposure, sample ratio, relative effect with range, sample size, results safe to look at daily, comings and goings, ways through a product, error grouping, survey scores. Leases for Xroga’s workers were already met | connected | People’s screens are not recorded |
 | 117 | helicone `e50da43d` Apache-2.0 | Built: spending limits that reserve and settle, answer cache separate per person, next provider with rest after failures. Unknown price is not zero: already met | connected | `ai/black-hole/gateway.ts:235` returns 0 for an unknown price, in code nothing imports; not changed |
-| 118 | semgrep `1ddf6763` LGPL-2.1 | Not called. Built: `backend/src/ai/weakSpots.ts` follows a value from a request or address to where it acts, for JavaScript, TypeScript, Python, PHP, Go, Java, Kotlin, C# and Ruby, also through functions of other files; and settings files | connected | Rust, C, C++, Swift and others are not followed; far fewer rules than semgrep’s own collection |
-| 119 | trivy `9d934e0d` Apache-2.0 | Built: known problems of direct packages in eight languages and of those behind them, invented packages, licence notes, open settings in Docker, compose, Kubernetes, Terraform and workflows | connected | Container images are not opened |
+| 118 | semgrep `1ddf6763` LGPL-2.1 | Not called. Built: slow search patterns; also `backend/src/ai/weakSpots.ts` follows a value from a request or address to where it acts, for JavaScript, TypeScript, Python, PHP, Go, Java, Kotlin, C#, Ruby and Rust, also through functions of other files; `backend/src/ai/weakSpotsNative.ts` has rules for C, C++, Solidity and shell scripts; and settings files | connected | Swift, Scala, Dart, Lua and others are not followed; far fewer rules than semgrep’s own collection |
+| 119 | trivy `9d934e0d` Apache-2.0 | Built: known problems of direct packages in ten languages and of those behind them, invented packages, licence notes, open settings in Docker, compose, Kubernetes, Terraform and workflows | connected | Container images are not opened |
 | 120 | trufflehog `569617c8` AGPL | Never copied (AGPL). Built from the providers’ public formats, also when disguised (base64, joined pieces) | connected | A found key is not tried at its provider |
 | 121 | presidio `3efad132` MIT | Built: about 40 kinds proven by check digits, form or column name, also inside notes; names and streets in notes are told | connected | Names and streets in notes are found by the words around them, so many are missed; they are told and not covered |
 
@@ -71,7 +71,7 @@ picks when the product needs it. **Nothing is "verified live"**: no signed-in se
 | Stage and motion libraries | `browserBuilder/{helpers3d,helpersMotion,helpers}.ts` | `helpers3d.test.ts`, `helpersMotion.test.ts` |
 | Experiments, AI features | `browserBuilder/{helpersProduct,helpersAi}.ts` | `helpersProduct.test.ts`, `helpersAi.test.ts` |
 | FBX and Collada | `model3d/{fbx,dae,table,convert,aside}.ts` | `model3d/exchange.test.ts` |
-| Weak spots | `backend/src/ai/{weakSpots,weakSpotsServer,weakSpotsText}.ts` | `weakSpots.test.ts`, `weakSpotsServer.test.ts` |
+| Weak spots | `backend/src/ai/{weakSpots,weakSpotsServer,weakSpotsNative,weakSpotsText}.ts` | `weakSpots.test.ts`, `weakSpotsServer.test.ts`, `weakSpotsNative.test.ts` |
 | The same checks in server builds | `backend/src/ai/buildInspection.ts`, `ai/pipeline.ts`, `existingSource/change/{service,canonicalJob}.ts`, `routes/existingSource.ts`, `synthesis/{universalExecution,productionAdapters}.ts` | `buildInspection.test.ts`, `change.test.ts`, `universalExecution.test.ts` |
 | Keys | `backend/src/security/secretRules.ts`, `ai/{builderKeys,securityScan}.ts`, `security/egress/dataClassification.ts`, `routes/browserBuilder.ts`, `browserBuilder/guards.ts` | `secretRules.test.ts`, `builderKeys.test.ts`, `guards.test.ts` |
 | Packages | `backend/src/ai/{packagesAdded,packageVersions,packageAdvisories,packageGraph}.ts`, `routes/browserBuilder.ts`, `browserBuilder/{packages,runner}.ts` | `packageAdvisories.test.ts`, `packageVersions.test.ts`, `packages.test.ts` |
@@ -144,3 +144,176 @@ signs of a note are searched for names) were changed; their own tests and the ty
 2.3 s) and one small FBX and one small Collada file.
 
 **Never tried:** a signed-in session, a live model, Blender, and smoothness on a real screen.
+
+# Fourth pass, 2026-12-25
+
+## The five very large repositories, area by area
+
+The complete file list of each was taken at its fixed commit (blender 21,256 files, posthog 52,288, semgrep 13,329, langfuse 10,438,
+three.js 6,065) and every area named in it was given an outcome. The code of an area was read only where something was built from it;
+**this is a full list of what they can do, not a reading of all 103,000 files.** "Package" means an app Builder makes can use it as it is.
+
+### three.js (MIT)
+
+| Area | Outcome |
+|---|---|
+| Controls (orbit, map, first person, fly, pointer lock, drag, transform) | Package, now named in the guidance; third-person camera built (`game/play.js` camera) |
+| Loaders (40 forms) | GLB, STL, OBJ, PLY, 3MF, FBX, Collada read by our own code in the chat; VOX, BVH, SVG, PCD, VRML, LDraw, KMZ, point clouds and splats: package, only in apps. Worth building in the chat: VOX, USDZ, 3DM |
+| Exporters | GLB, STL, 3MF, OBJ built; PLY, USDZ, KTX2, EXR: package |
+| Generators (tree, forest, terrain, city, people) | Built our own: plant, spread, land, building, figure |
+| Sky, water, lens flare, reflections, marching cubes | Sky with hours and sea with floating bodies built; the others: package |
+| Effects after drawing (45 passes) | Package, now named in the guidance |
+| Physics bindings (Ammo, Jolt, Rapier) | They load WebAssembly from outside. Own solver built (`game/physics.js`) |
+| Animation, morphing, inverse kinematics | Player built earlier; walking figure built; CCDIK: package |
+| Raised text, curves, NURBS, loft, decals, convex hulls | Text, tubes, lathes, outlines in the 3D engine; decals built earlier; the rest: package |
+| Sculpting, painting tubes, volumes, light maps, meshlets, global light, WebGPU node effects, shader translation | Package. Not built: no request in the Workspace needs them without an app, and WebGPU is missing on many phones |
+| AR and VR buttons, hands, planes | Package; AR on a phone belongs to Batch 5 |
+| Occlusion, simplifying, merging, unwrapping | Simplifying, welding, merging built; unwrapping: worth building for painted textures |
+
+### blender (GPL: nothing copied)
+
+| Area | Outcome |
+|---|---|
+| Solids, booleans, bevel, solidify, mirror, array, screw, skin, remesh, smooth, twist, taper, displace, decimate | Built in `model3d/shape.js` (as distance shapes, so not the same method); decimate earlier |
+| Bend, wave, lattice, cast, shrinkwrap | Worth building; today a bent form is made with a tube or an outline |
+| Geometry nodes: scatter, instances, curves to mesh, text to curves, fillet, volumes, hull, spreadsheets import | Scatter, copies, tubes, outlines, text, rounding built. Fields the person wires themselves: not built, a plan in words replaces them |
+| Cloth, rigid bodies, ropes, sea, particles, soft bodies | Rigid bodies, joints, cloth, sea, sparks, rain built. Smoke, fire, liquid and soft bodies: not built (heavy on weak devices) |
+| Sculpting and painting by hand, armatures and weights, hair | Cannot be offered without an editor; Blender itself through the computer agent |
+| Shaders (90 nodes) | Named materials built; free node trees not |
+| Cycles (light simulated by path) | Not built. Pictures here are drawn, not light-simulated; a photo-like render needs Blender |
+| Keyframes, camera shots, film | Moves, shots, words and take-apart in the chat; timelines in apps |
+| Grease pencil (drawn animation) | Line drawing and morphing in `xroga-motion`; hand drawing not |
+| Compositor, video sequencer, sound effects | Belongs to Batch 5's video and sound tools |
+| Motion tracking, masks | Not built; Batch 5 holds steadying a video |
+| Import and export (Alembic, USD, OTIO, SVG, PDF) | GLB carries models to Blender; Alembic and USD not |
+
+### posthog (MIT outside `ee/`)
+
+| Area | Outcome |
+|---|---|
+| Funnels, retention, paths, experiments, flags, surveys, error groups | Built earlier (`xroga-product`, `xroga-data`), test results also in the chat |
+| Product tours, tap maps (toolbar, heat maps) | Built now: `tour`, `watchTaps`, `showTaps` |
+| Session recordings | Not built on purpose: they record what visitors do and need the site owner's consent flow and storage |
+| Web, marketing and revenue analytics, cohorts, dashboards, warehouse, notebooks | Guidance and SQL over files; the hosted pipelines need PostHog's own servers |
+| Actions on events, messaging, workflows | Batch 4 (steps that survive a restart) |
+| Live debugger, logs, alerts, uptime | Batch 4 guidance on watching; live debugger not |
+| Support, links, early access, approvals, access control | Ordinary apps Builder can make; no library |
+| AI observability, gateway, evaluations | See langfuse and helicone |
+
+### langfuse (MIT outside `ee/`)
+
+| Area | Outcome |
+|---|---|
+| Traces, sessions, scores, datasets, experiments, prompts, judges, spending, monitors | Built earlier (`xroga-ai`) |
+| Queues for people to mark answers, comments, corrections | Worth building as an app part; today only guidance |
+| Topics (grouping what people ask) | Worth building; needs a model or embeddings |
+| Filters in plain words, command menu, saved views, exports | Ordinary app parts in the guidance |
+| Single sign-on, audit export, retention, cloud metering (`ee/`) | Cannot be used: commercial licence |
+| Connections (Slack, PagerDuty, Mixpanel, storage) | Connected apps, another session |
+
+### semgrep (LGPL-2.1: not called, nothing copied)
+
+| Area | Outcome |
+|---|---|
+| Following a value from its source to where it acts, also across files | Built for ten languages, Rust among them |
+| Constant values, helpers that clean, conditions | Built in part: a check anywhere in the file counts as safe, so some real faults are missed on purpose |
+| Search patterns that can hang a server | Built now, for JavaScript, TypeScript, Python, PHP |
+| Secrets by how random they look | Built earlier with trufflehog |
+| Package reachability, lock files | Packages checked; whether the faulty function is really called: worth building |
+| Automatic fixes | One repair by the model, checked again |
+| Rule language, editor service, 25 more languages (C, C++, Rust, Swift, Scala, Solidity, Bash, Dart, Lua ...) | Rust, C, C++, Solidity and shell scripts built. The others, the rule language and the editor service: not built |
+
+## The other fifteen repositories, item by item
+
+Their file lists were taken again at the fixed commits, and every feature in them is named here. "Package" = an app Builder makes can use it as it is.
+
+| Repository | Built into Xroga | Already there, or a package | Not built, and why |
+|---|---|---|---|
+| nimbus-configurator | Catalogue checked links, choices, swatch and engraving (words as picture), price, undo, summary, pictures, camera moves | Site texts and languages: ordinary app work | AR on the phone (AR bridge, Quick Look): Batch 5 |
+| product-configurator-3d | Exploded view, tint of the whole or of one material, choosing a mesh, FBX, model presets, textures | | Moving gizmo: package |
+| 3D-Clothing-Configurator | Logo and full-texture decals, words, colour, camera that follows, file choice, download | | A picture made by AI on the shirt: Batch 5's pictures |
+| product_studio_3D | Reading and converting files, parts, showing and hiding, materials, texture kinds, animation player, export | Its panels and theme are ordinary app parts | |
+| react-three-fiber | | Package; hooks, events, loading, drawing on demand and its pitfalls are in the guidance | |
+| drei: light and stage | Studio light, contact and baked shadows, sky, stars-like particles, outline | Accumulated shadows, caustics, clouds, spot light, light formers: package | |
+| drei: controls | Orbit, idle turn, drag, scroll, camera path, entrance, gestures | Arcball, fly, trackball, face control, device tilt, gizmos, keyboard: package (games have their own controls) | |
+| drei: materials | 19 kinds incl. glass, cloth, metal | Reflector, refraction, portal, wobble, distort, matcap: package | |
+| drei: things drawn | Labels, copies, decals, text as picture, sprites in games | Splats, 3D text, SVG, trails, video and webcam textures, face mesh, masks, views, marching cubes: package | |
+| drei: speed | Adaptive sharpness, on-demand drawing, lighter on slow devices, simplifying | BVH, detect GPU, levels of detail, preload: package | |
+| glTF-Transform | Inspect, dedup, prune, weld, join, quantise, resample, simplify, Draco and Meshopt unpacking, texture shrinking, vertex and bounds count, versions of a model | Center, flatten, instance, partition, palette, unlit, sort weights: package | Writing Draco, Meshopt and KTX2: needs WebAssembly, which the site's rules do not allow. UV unwrapping: needs xatlas (WebAssembly); worth writing ourselves |
+| GSAP | Timelines, eases (bounce, wiggle, bezier), split, scramble and typed text, drawn lines, morph, path, flip, scroll, pin, observer, drag with throwing, particles, snap | | GSDevTools, path editor: editors. Pixi, Easel, CSSRule plugins: for other libraries. Licence forbids use in a tool that competes with Webflow, so nothing is bundled |
+| theatre | Core's sequence, seek, plain data, sound | | Studio, app, sync server: editor under AGPL, cannot be used |
+| lenis | Soft wheel, scroll to, snapping, React use through the same helper | | Endless scroll: worth building |
+| promptfoo: checks (45) | Equal, contains, regex, JSON and schema, likeness, tool calls and their order, latency, cost, judge, answers held against sources, agreement | BLEU, ROUGE, METEOR, GLEU, perplexity: replaced by likeness | Checks in Python and Ruby, moderation by an outside service |
+| promptfoo: attacks (about 130 kinds, 30 disguises) | Leaked instructions, secrets, other people's data, acting without leave, planted text in pages, files and tools, ten disguises, several languages, long talks | | Attacks for one trade (medicine, insurance, telecoms, housing, finance): worth adding as texts. Sound, picture and video attacks. Attacks invented by a second model (goat, crescendo, tree): cost money per run |
+| promptfoo: the rest | Compare runs | Many providers, web view, sharing: its own product | Scan of model files, code scan by a model |
+| helicone | Cache, spending limits, next provider, waits, record of steps, scores, prompt versions, alarms | Sessions, properties, people, requests, dashboards: `xroga-ai` tracer with `xroga-data` | Key vault, credits, billing, SSO: a hosted service. Prompt security through an outside model: own check instead |
+| trivy: packages | npm, Python, Go, Rust, Ruby, PHP, .NET, Java; now also Dart and Elixir (what those bring along is not read) | | C (Conan), Conda, Julia: worth building. Swift, CocoaPods: no public list says which version is installed |
+| trivy: settings | Dockerfile, compose, Kubernetes, Terraform (part), GitHub workflows | | CloudFormation, Azure, Ansible, Helm, Terraform plans: worth building |
+| trivy: the rest | Licences, secrets (see trufflehog) | | Packages of the operating system and images: need the image. SBOM and VEX: worth building as a file a company can ask for. Compliance reports |
+| trufflehog: keys (921 kinds) | The common providers from their public formats, private keys, addresses with passwords in them; base64, joined pieces, HTML-coded and escaped text | | The other kinds: found only where the name of the variable says it. UTF-16 files are not text here |
+| trufflehog: the rest | | | Trying a key at its provider, and what the key may do (analyzers): uses a person's key without being asked. Reading buckets, Slack, Jira, CI logs: not a Workspace job |
+| presidio: kinds (about 85) | About 40 proven by check digits or by form with the column's name | | Kinds without a check digit where the column has no telling name (vehicle plates, postcodes, some driving licences): too many false finds. Names by a language model (spaCy, GLiNER): words around them are used instead |
+| presidio: what is done | Mask to the last four | Replace, leave out: Builder can be asked | Encrypting and turning back, blackening pictures: worth building |
+
+**Worth building next, in this order:** CloudFormation, Helm and Azure settings; an SBOM file; blackening personal data in
+pictures; marking queues for AI answers; UV unwrapping; bend and lattice in the 3D engine; Rust and C data paths.
+
+## Built in this pass
+
+| Capability | Code | Tests |
+|---|---|---|
+| Pictures up to 8K, films up to 4K in kept pieces | `model3d/{film,pieces}.ts` | `pieces.test.ts`, headless Chrome |
+| 3D objects, films and test results in an answer | `model3d/{shape,shapeFiles,film,view,pieces}`, `ModelCard.tsx`, `TestCard.tsx`, `shapeSkill.ts` | `shape.test.ts`, `chatExtras.test.ts`, `shapeSkill.test.ts` |
+| Games | `lib/game/{physics,play,scenery}.js`, `browserBuilder/helpersGame.ts` | `physics.test.ts`, `play.test.ts`, `scenery.test.ts` |
+| Tours and tap maps | `helpersProduct.ts` | `helpersProduct.test.ts`, headless Chrome in Arabic at 390 px |
+| Slow search patterns | `weakSpots.ts` | `weakSpotsPattern.test.ts` |
+
+## What each place reaches
+
+"Connected" for the computer agent means only what its developer has to add from `docs/xroga/handover/`; none of its files were touched.
+
+| Ability | Chat | Builder | Computer agent | How tested | Still missing |
+|---|---|---|---|---|---|
+| Make a 3D object | Yes, a plan becomes solids in the browser | Yes, `xroga-shape` | Tool and instructions handed over, not connected | Units, headless Chrome at 390 px | A live model writing the plan; guests do not get it |
+| Show, convert, cut an attached 3D file | Yes | Yes | Tool only, without attached files | Headless Chrome, units | STEP, USD, Blend |
+| 3D film | Yes, up to three minutes, Full HD and 4K | With `xroga-motion` and three.js | No | Headless Chrome, stopped and continued | Sound (Batch 5's editor), 8K film |
+| Games | Through Builder | Yes, `xroga-game` | No need | Units, one 3D game played by touch and by two players | A live model writing one; real phone and controller |
+| Open worlds, sky, sea, plants, weather | Through Builder | Yes | No | Units, headless Chrome | Smoothness on a real graphics chip |
+| Animated sites | Through Builder | Yes | No need | Earlier passes | |
+| Result of a test between versions | Yes, a card | Yes | No | Units, headless Chrome | |
+| AI features in apps, spending limits | Advice | Yes | No | Units | |
+| Weak spots, unsafe packages, keys | Notes under code in an answer (weak spots) | Yes, browser and server builds | No | Units | Packages are not checked for code in an answer |
+| Personal data covered | No | Yes | No | Units | Chat |
+| Work inside Blender | No, not needed | No | Instructions handed over | Not tried | Blender is not installed here |
+
+## Weak devices, languages, project files (2026-12-25)
+
+- **Simulated weak phone** (headless Chrome, 360 × 740, touch, low-memory mode, 256 MB for scripts, processor halved, drawing without a graphics chip,
+  on a PC that other work kept at full load): a five-part car was shown after 11 s, saved as an 8K picture (7680 × 5760) in 16 s and as a one-second 4K film in
+  89 s; no sideways scrolling, no crash. A real phone was **not** tried.
+- **A real graphics chip** (Intel Iris Xe of this PC, headless Chrome): a two-second film at 640 × 360 in about 1 s, four in a row; the landscape of 322,000 triangles drew
+  without errors; the game was played by touch and seen by a second player. Smoothness could not be judged: a headless page was held at 30 pictures a second.
+- **The crash seen here on 2026-12-25 came from the trial, not from the card.** The time limit put round the trial script closed the browser while it was drawing, and that is
+  reported as a crashed tab. Tried on purpose with limits of 7, 9, 12 and 19 s, the tab "crashed" at about that second each time (once, at 14 s, nothing was reported); without an outside limit the code
+  from before the change made every film too, also with the untidied model of 187,000 triangles.
+- **Memory was still far too high for a weak device and is cut.** Large pictures and films are now drawn in pieces no larger than Full HD, and a picture is written strip by strip.
+  Highest graphics memory (Intel Iris Xe, before and after): 8K picture 2,258 and 205 MB, ordinary picture 370 and 194 MB, 4K film 1,453 and 1,112 MB, HD film 856 and 709 MB.
+  Since then the pieces of a 4K film are read back one by one: 443 to 450 MB of graphics memory. The page needs another 520 to 748 MB, mostly the browser's own video encoder, so a 2 GB phone may still fail; HD stays the default.
+  An 8K picture takes longer for it, 3.5 s in place of 1.3 s. A 4K film still needs about 1.7 GB with the page itself, most of it for the browser's film writer: HD stays the default.
+  Compared point by point, the ordinary picture is the same (0.001 % of the values differ by more than a tenth of the scale).
+- **A card out of sight, or removed, gives its graphics memory back** and draws the same picture when it is looked at again (six times in a row).
+- **Proof under the limits of the crash** (real chip, low-memory mode, 256 MB for scripts, processor halved, no outside time limit): five runs of five showed the card and saved an 8K picture and a 4K film;
+  four films in a row by software drawing alone also passed.
+- **In the built website**, served with its production rules and under the same weak limits: the guest page showed the car inside a chat answer, and Picture and Video each saved a file in both the
+  ordinary and the largest size; the 4K film plays (3840 × 2160, 2 s). Only the text of the answer was a stand-in; no live model wrote it.
+- **A film continues after an interruption.** Finished two-second pieces stay on the device for three days. Two faults were found by trying and mended: the browser
+  says a piece is stored before it is on the disk, and a slow device keeps more triangles of the same shape, which gave the film another name.
+- **Same shape everywhere.** After five seconds only the removal of needless flat triangles stops, never the shape itself.
+- **Weak places in C, C++, Rust, Solidity and shell scripts.** On eight careful public projects (OpenZeppelin, Uniswap v2 core, hiredis, jq, cJSON, axum, an axum example, nvm; 1,056 files) nothing is said,
+  after five false alarms in axum's own tests and two in OpenZeppelin were mended. On five groups of the public set of deliberately weak contracts (SmartBugs curated) 98 of 124 files are found: called again before the books are written 27 of 31,
+  answer of a call not looked at 44 of 52, numbers running over 13 of 15, guessed chance 6 of 8, open rights 8 of 18. The rules were tuned on this same set, so expect less on others. C, Rust and shell have no such count.
+  A hostile 120 KB contract first held the check for 30 s; the slow rule now reads each statement once, and a test guards it. Rules for packages of Swift, Julia, R and C++ and package notes in chat answers were not started.
+- **Languages.** Requests for a 3D object were recognised in 14 languages; Turkish "3B" was missed and is added. What a live model then answers was not tried.
+- **Project files.** Models go to Blender, Unity, Unreal and Godot as GLB or OBJ. A finished .blend file or a Unity project is not written.
+- **What a browser game cannot be:** the parts allow large, good-looking 3D games, but not the size of a studio's AAA title, whose art, voices and
+  worlds take many people years; the model still has to make the content.

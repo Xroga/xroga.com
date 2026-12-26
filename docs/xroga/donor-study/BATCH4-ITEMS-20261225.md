@@ -28,7 +28,7 @@ The items come from each repository's own lists of features, folders and skills.
 | | Formula and layout models, 109-language recognition | N: need a graphics card and model files. Scanned pages go to DeepSeek as pictures. Custom licence: nothing copied |
 | | Skill `mineru` | N: tells how to call its own paid service |
 | 67 GROBID | Title, authors, references with their marks, sections, captions, DOI | B `documentText.ts` |
-| | Matching references against Crossref | Not built in chat: sends titles of a person's papers to an outside service, so the owner decides. B as method for built apps |
+| | Matching references against Crossref | **B** `references.ts`: on request, from the person's device; also retractions and DOIs of other works. Only the entries are sent, not the document |
 | | Patents, dates, affiliations as separate models | N: trained models with their own server; DeepSeek reads these from the text |
 | 68 Temporal | Saved steps, retries, timers, signals, schedules, overlap, catching up, undo, inner flows, versions | B `flow` |
 | | Its server, history shards, workers in 7 languages | N: a second execution system (INV-01) and a cluster to run |
@@ -58,7 +58,7 @@ The items come from each repository's own lists of features, folders and skills.
 | | Text to speech | H: answers are read aloud by the device; its paid voices would be new charges |
 | | 6 text splitters | **B** `search`: `splitText` for prose, Markdown and code in any script |
 | | Retrievers: words, meaning, joined ranking, threshold, near copies | **B** `search`: `openIndex` |
-| | Retrievers that ask a model first (HyDE, multi-query, LLM filter) or a paid reranker | N as default: a model call before each answer. An app can add one in its own code |
+| | Retrievers that ask a model first (HyDE, multi-query, LLM filter and order) | **B** `search`: `wider` and `judge`, off unless an app turns them on, since each is one more model call. A paid reranker: N |
 | | Record manager (only changed text is embedded; what is gone is removed) | **B** `search` |
 | | 25 vector stores | B as one small `store` interface, with Postgres in the notes; the named services are in 71 |
 | | Memories: whole, window, summary | **B** `chatMemory` |
@@ -114,8 +114,7 @@ Spanish request without a known word gets a real animated picture (1.7 s; 5.7 s 
 answers, and a refused action still gets its written part. It found that a reply asking for the file tools was thrown away and asked again when the
 plan added a detail; that second call is gone.
 
-Still refused: a file together with a connected app ("Email the figures in this sheet to Maria"), `routes/phase1.ts:842`. That boundary belongs to
-the connected-apps work and is written down for it. Not possible from chat: "every morning tell me…" makes an app that does it while it is open;
+A file together with a connected app is no longer refused: its words and figures reach the app request. Not possible from chat: "every morning tell me…" makes an app that does it while it is open;
 a standing job belongs to `businessAutomations`.
 
 ## Weak devices
@@ -123,3 +122,7 @@ a standing job belongs to `businessAutomations`.
 `SMALL=1 node scripts/xroga/check-papers-browser.mjs` runs the PDF engine in real Chromium with a 390 × 844 screen, 256 MB of script memory and a
 processor four times slower: 23 of 23. A hundred pages joined and numbered took 4.6 s there and 0.3 s without the limits. It is a
 simulation; no real phone was used. Service lookup: 137 ms once, then about 3 ms; skill search 15 ms; neither calls a model.
+
+## Not built yet
+
+Methods for the computer agent to drive ComfyUI, MinerU and ast-grep (proposed in the handover, not in the code), and a project's own code rules with a severity (61).

@@ -21,6 +21,11 @@ test('a build that named no skills still gets the one that fits from a single st
   assert.equal(answerSkillGuidance('make a snake game', 3), '', 'a chat answer still needs two shared words');
 });
 
+test('everyday requests of every kind are left to the model alone', () => {
+  for (const question of ['Write a poem about the sea', 'Help me plan a surprise party for my mother', 'Write a message to my landlord about a broken heater', 'Plan a 5 day trip to Istanbul', 'My baby has a fever, what should I do?', 'Write a horror story with a twist', 'Draft a cover letter for a nurse', 'What should I wear to a wedding in winter?', 'मेरे भाई के लिए जन्मदिन का संदेश लिखो', 'میرے لیے ایک نظم لکھو', 'اكتب رسالة شكر لمعلمي', 'Escribe un cuento para niños'])
+    assert.deepEqual(picked(question), [], question);
+});
+
 test('workflow, media and research products get their own rules', () => {
   for (const [question, skill] of [
     ['Build a visual flow editor where people join triggers and actions into an automation with run history', 'workflow-builders'],

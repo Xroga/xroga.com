@@ -87,3 +87,12 @@ test('the ways between two steps are counted by visit, and a step twice running 
   assert.deepEqual([ways.visits, ways.reached, ways.links.length], [4, 3, 4]);
   assert.deepEqual(p.waysThrough(walk('a', 0, ['1', '2', '3', '4', '5', '6', '7', '8']), { to: '8', steps: 4 }).ways[0].steps, ['1', '2', '…', '8']);
 });
+test('a tour that was seen is not shown again, and taps are heard only outside private places', () => {
+  const g = globalThis as any, was = { document: g.document, localStorage: g.localStorage, add: g.addEventListener, remove: g.removeEventListener, location: g.location, innerWidth: g.innerWidth };
+  try {
+    g.document = { activeElement: null, body: {} }; g.localStorage = { getItem: (key: string) => (key === 'tour:first' ? 'done' : null) }; assert.equal(p.tour([{ at: '#a' }], { name: 'first' }).shown, false);
+    let hear: any; g.addEventListener = (_: string, f: any) => { hear = f; }; g.removeEventListener = () => { hear = undefined; }; Object.defineProperty(g, 'location', { value: { pathname: '/x' }, configurable: true }); g.innerWidth = 400;
+    const got: any[] = [], stop = p.watchTaps((tap: any) => got.push(tap)), el = (own: boolean) => { const e: any = { tagName: 'BUTTON', id: '', parentElement: null, closest: (s: string) => (s === '[data-private]' ? (own ? e : null) : e), getBoundingClientRect: () => ({ left: 100, top: 0, width: 50, height: 20 }) }; return e; };
+    hear({ target: el(false), clientX: 125, clientY: 5 }); hear({ target: el(true), clientX: 125, clientY: 5 }); assert.deepEqual(got, [{ page: '/x', path: 'button', x: 0.5, y: 0.25, wide: 400 }]); stop(); assert.equal(hear, undefined);
+  } finally { Object.assign(g, { document: was.document, localStorage: was.localStorage, addEventListener: was.add, removeEventListener: was.remove, innerWidth: was.innerWidth }); Object.defineProperty(g, 'location', { value: was.location, configurable: true, writable: true }); }
+});

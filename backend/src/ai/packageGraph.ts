@@ -5,7 +5,7 @@
 import type { PackageKind } from './packagesAdded.js';
 
 /** What OSV calls each list. */
-export const ECOSYSTEM: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven' };
+export const ECOSYSTEM: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven', pub: 'Pub', hex: 'Hex' };
 
 export interface FoundPackage { kind: PackageKind; name: string; version: string; /** Used only while building. */ dev?: boolean; /** Already to be changed, so what it brings will change too. */ skip?: boolean }
 export interface NestedProblem { name: string; version: string; by: string; kind: PackageKind; id: string; summary: string; fixed?: string; malicious: boolean }
@@ -33,6 +33,9 @@ export async function each<T, R>(items: readonly T[], run: (item: T) => Promise<
 
 const address = (item: FoundPackage) => `https://api.deps.dev/v3/systems/${item.kind}/packages/${encodeURIComponent(item.name)}/versions/${encodeURIComponent((item.kind === 'go' ? 'v' : '') + item.version)}`;
 
+/** That service does not know the packages of Dart and Elixir, so what they bring along stays unread and is said to be so. */
+const UNKNOWN_THERE = new Set<PackageKind>(['pub', 'hex']);
+
 /** Everything a package brings, or undefined when that could not be read whole. */
 const graph = (item: FoundPackage, get: typeof fetch, signal: AbortSignal) => remembered(`graph ${item.kind} ${item.name} ${item.version}`, async () => {
   const response = await get(`${address(item)}:dependencies`, { signal, redirect: 'error' });
@@ -46,7 +49,7 @@ const graph = (item: FoundPackage, get: typeof fetch, signal: AbortSignal) => re
 export async function nestedProblems(found: readonly FoundPackage[], get: typeof fetch, signal: AbortSignal, mendedIn: (advisory: never, name: string, version: string) => string | undefined): Promise<{ problems: NestedProblem[]; checked: number; unread: string[]; more?: number }> {
   const wanted = found.filter((item) => !item.dev && !item.skip && item.kind !== 'go'), unread: string[] = [], nodes = new Map<string, Node>();
   const direct = new Set(found.map((item) => `${item.kind} ${item.name.toLowerCase()}`));
-  const graphs = await each(wanted, (item) => graph(item, get, signal));
+  const graphs = await each(wanted, async (item) => (UNKNOWN_THERE.has(item.kind) ? undefined : graph(item, get, signal)));
   wanted.forEach((item, i) => {
     if (!graphs[i]) { unread.push(item.name); return; }
     for (const node of graphs[i]!) { const key = `${item.kind} ${node.name} ${node.version}`; if (!direct.has(`${item.kind} ${node.name.toLowerCase()}`) && !nodes.has(key)) nodes.set(key, { ...node, kind: item.kind, by: item.name }); }
@@ -90,7 +93,7 @@ export function licenceTerms(licence: string): string | undefined {
   return choices.every(Boolean) ? choices[0] : undefined;
 }
 export async function licenceNotes(found: readonly FoundPackage[], get: typeof fetch, signal: AbortSignal): Promise<string[]> {
-  const read = await each(found.filter((item) => !item.dev && item.kind !== 'packagist'), async (item) => ({ item, licences: await remembered(`licence ${item.kind} ${item.name} ${item.version}`, async () => {
+  const read = await each(found.filter((item) => !item.dev && item.kind !== 'packagist' && !UNKNOWN_THERE.has(item.kind)), async (item) => ({ item, licences: await remembered(`licence ${item.kind} ${item.name} ${item.version}`, async () => {
     const response = await get(address(item), { signal, redirect: 'error' });
     return response.ok ? (((await response.json()) as { licenses?: string[] }).licenses ?? []) : undefined;
   }) }));

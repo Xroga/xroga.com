@@ -50,6 +50,7 @@ export const USER_SCOPED_DATABASES = [
   'xroga-workspace-preview',
   'xroga-project-contexts',
   'xroga_landing_builds_v1',
+  'xroga-designs-v1',
 ] as const;
 
 /**

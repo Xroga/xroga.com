@@ -69,6 +69,22 @@ export function wrapped(text: string, room: number, width: (line: string) => num
   return lines;
 }
 
+/** Lines cut into groups of at most `most` words, in any language; each group is up for its share of the line's time. */
+export function fewWords(cues: readonly Cue[], most: number): Cue[] {
+  return cues.flatMap(cue => {
+    const groups: string[] = [];
+    let words = 0;
+    for (const piece of 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'word' }).segment(cue.text.trim()) : cue.text.trim().split(/(\s+)/).map(segment => ({ segment, isWordLike: Boolean(segment.trim()) }))) {
+      if (piece.isWordLike && words % most === 0) groups.push(words ? '' : groups.pop() ?? '');
+      if (piece.isWordLike) words += 1;
+      if (groups.length) groups[groups.length - 1] += piece.segment; else groups.push(piece.segment);
+    }
+    const parts = groups.map(group => group.trim()).filter(Boolean), total = parts.reduce((sum, part) => sum + part.length, 0);
+    let at = cue.start;
+    return parts.map(text => { const start = at; at += (cue.end - cue.start) * text.length / total; return { start, end: Math.min(cue.end, at), text }; });
+  });
+}
+
 /** Lines joined into passages of about `seconds`, so the assistant reads speech with times without a time for every breath. */
 export function passages(cues: readonly Cue[], seconds = 15): Cue[] {
   const joined: Cue[] = [];
