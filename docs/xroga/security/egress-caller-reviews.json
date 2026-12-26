@@ -195,7 +195,7 @@
     {
       "id": "038ced12b0f74e8d5e0f",
       "callSha256": "bbbf26a58be8e30ace8fcfaac921075adab2a85ca44b5d5b7c9f48a7ec48c8f3",
-      "sourceFileSha256": "a3e0062155e8f791dc1e6981f398b9eb37d92a628b55864dc09cf6ec0ee8b645",
+      "sourceFileSha256": "36bd9bca22c05f8933d04ee395666ff3cc8198bb2f71f1b4fba106e718dc5852",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_PROVIDER_ENDPOINT_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "THREE_UPSTREAM_SDK_TENANT_ACCOUNT_AUTHORITY_AND_DATA_OBLIGATIONS_REMAIN_PENDING",
@@ -203,12 +203,12 @@
         {
           "path": "backend/src/ai/providerPolicy.ts",
           "marker": "assertModelProviderDestination",
-          "sha256": "4438bad4524725c5afb48a9da2ea69d0b480465038551346ed4cf1433e9cae59"
+          "sha256": "043d2db24a748e09bd572669ffc1f5dc688a28bf7679ec49a8acb262f9e4390c"
         },
         {
           "path": "backend/src/ai/openaiCompat.egress.test.ts",
           "marker": "real SDK completion and streaming use only the approved endpoint and refuse redirects",
-          "sha256": "2d090cd030ae0e5345d8826568db1f801c119d4d8233c6fb97533cf46a29619e"
+          "sha256": "51ae9f97e560059dc9530655b3aa2d46086928d4f26b2dd5960a845b08e4fa86"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -331,12 +331,25 @@
         ],
         "review": "Read de59dd003..HEAD (82a6af2e3, 315dcd476, 07eda1f4d, 60ef13229; e56605bc5 and 1a185eff3 too). Destinations stay the fixed provider allowlist built by createModelProviderClient; the total request timeout becomes a silence watchdog that aborts a stream with no bytes for the limit, so a slow live answer is no longer cut, while spend stays bounded by the reservation made before the call. Streams cut before finishing settle an owner-keyed estimate capped at the reservation. Thinking is turned off for the fixed effort modes. No credential, header or destination change.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "a3e0062155e8f791dc1e6981f398b9eb37d92a628b55864dc09cf6ec0ee8b645",
+        "previousCallSha256": "bbbf26a58be8e30ace8fcfaac921075adab2a85ca44b5d5b7c9f48a7ec48c8f3",
+        "previousEvidenceSha256": [
+          "4438bad4524725c5afb48a9da2ea69d0b480465038551346ed4cf1433e9cae59",
+          "2d090cd030ae0e5345d8826568db1f801c119d4d8233c6fb97533cf46a29619e",
+          "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f",
+          "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "0e0e3527ad05d7405c68",
       "callSha256": "e3c3def0a39603c733ecb26163e672be02388db71ca7cd804feb8390d9b4afc1",
-      "sourceFileSha256": "5d9e6d44811457552137fff355cce98535a7159e999270b826541cb6d4ec1cf9",
+      "sourceFileSha256": "ca08a9ab1ca5c47a796c4ce76a8b75ed2636e88f3b72f36fb5d0f623d2b0dc95",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "EXISTING_CALLER_REQUIREMENTS_RETAINED_NOT_CERTIFIED_BY_URL_TEST",
@@ -344,17 +357,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "admitPublicTarget",
-          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
-          "namedPhotosRebinding": {
-            "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
-          },
-          "builderRouteRebinding": {
-            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
-          }
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
         },
         {
           "path": "backend/src/security/boundedPublicGet.test.ts",
@@ -389,6 +392,17 @@
         "previousSha256": "61ac5af903be5f09db958938363b603c3d74409761f02471535c1d6a2660a3b8",
         "ownerApproval": "On 2026-11-30 the repository owner sent a screen recording asking for the same long paste handling and send-ready document answers, within the full authority given that day to complete answer presentation and release it without asking. The owner has not separately reviewed these pinned records.",
         "finding": "Adds the route choice for documents that need a public search."
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "5d9e6d44811457552137fff355cce98535a7159e999270b826541cb6d4ec1cf9",
+        "previousCallSha256": "e3c3def0a39603c733ecb26163e672be02388db71ca7cd804feb8390d9b4afc1",
+        "previousEvidenceSha256": [
+          "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
+          "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
@@ -683,8 +697,8 @@
     },
     {
       "id": "4c899876b9e3850af11b",
-      "callSha256": "f73b1e665829b2603dc2a44fbd587d72f327040376762250d78269cb2ac25daa",
-      "sourceFileSha256": "5647a7cf8ffd58b0b39fcf8de82200b6dcd6c297ace07f82eb52256213f29cfa",
+      "callSha256": "8ea9f2034bbb52db487c9faa624880edc7fa42445ef70e13a576193b5c13a35a",
+      "sourceFileSha256": "b42166275c319b68e0141a116584e0255b9a4ab199ac94140cb6b113eeb4e9fe",
       "disposition": "VERIFIED_GUARD",
       "trust": "ACTUAL_SOFTWARE_AGENT_SDK_ISSUED_SCOPE_WIRE_AND_ATOMIC_RECEIPT_NOT_OTHER_SDK_OR_TOOL_EFFECT_CERTIFICATION",
       "tenantAuthority": "SOLE_TRACKED_PRODUCTION_IMPORTER_REQUIRES_ORIGINAL_ISSUED_OWNER_CONTEXT_CANONICAL_PROJECT_RUN_ACCOUNT_REVISION_AND_RESERVATION_RECHECK_BEFORE_EACH_WIRE_COMPLETION_EVENTS_REQUIRE_VERIFIED_ATOMIC_RECEIPT",
@@ -697,19 +711,12 @@
         {
           "path": "docs/xroga/evidence/command-010/integration-20261029/tenantModelDispatch.test.ts-AT-3266b788.txt",
           "marker": "A failed dispatch cannot retry after revocation or select another model",
-          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
-          "reboundOnBranch": {
-            "previousSha256": "0e0c34ac9ba880a018e9a791d2b414e73170d493826609b934c25277d93d46f4",
-            "note": "Re-bound 2026-11-05: the fixture environment gained ZURELAY_STREAM_USAGE_VERIFIED=1 so the test still exercises the streaming transport after Zurelay answers moved to a single verified response by default; reviewed assertions are unchanged."
-          }
+          "sha256": "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d"
         },
         {
           "path": "backend/src/ai/softwareAgent/xrogaAgentModelEgress.test.ts",
           "marker": "Each completed turn must have one verified atomic receipt",
-          "sha256": "4a856135d1d90d75eced165539cab8b8ab06d6ad8e29a6335df3e5c878341de3",
-          "reboundOnBranch": {
-            "previousSha256": "d14d602244ac9ceac7c31c2aa6c9f359eac10ff6a8aac0229d625aa8bc1cf348"
-          }
+          "sha256": "981d98789269efbab370033ec6dabfa588a3cca3ff0e9feb6a6739352dd6f845"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -719,10 +726,7 @@
         {
           "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
           "marker": "real SDK redirects cannot become retries or another provider fallback",
-          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-          "reboundOnBranch": {
-            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-          }
+          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
         }
       ],
       "previousGenericSdkReview": {
@@ -819,12 +823,26 @@
         "previousSha256": "8258c7246cfb4e33097f653502c384076adf534c5722a5c6cb5db9a823303b84",
         "ownerApproval": "On 2026-12-01 the repository owner decided that the builder must not stop halfway and asked to finish it end to end. The owner has not separately reviewed these pinned records.",
         "finding": "Waits out rate limits and records why a build stopped."
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "5647a7cf8ffd58b0b39fcf8de82200b6dcd6c297ace07f82eb52256213f29cfa",
+        "previousCallSha256": "f73b1e665829b2603dc2a44fbd587d72f327040376762250d78269cb2ac25daa",
+        "previousEvidenceSha256": [
+          "29f6423cf26a0c1e3672cc7cf8861f6c978efef1773c6d39e39fff17604858c7",
+          "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
+          "4a856135d1d90d75eced165539cab8b8ab06d6ad8e29a6335df3e5c878341de3",
+          "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f",
+          "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
+        ],
+        "review": "The call changed; the change was read and the recorded trust and tenant authority still hold.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "31380a8d5b9454a98a98",
-      "callSha256": "8e82b633686ef353d4c6db063a70a5772fcf9350245bec5da9d8d86dc9cc769a",
-      "sourceFileSha256": "a3e0062155e8f791dc1e6981f398b9eb37d92a628b55864dc09cf6ec0ee8b645",
+      "callSha256": "a0d71e5343b7e075c2a6cc457c3529b7cd42c0e63f6f24c4ac73c42634730432",
+      "sourceFileSha256": "36bd9bca22c05f8933d04ee395666ff3cc8198bb2f71f1b4fba106e718dc5852",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_JSON_SDK_DISPATCH_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_OR_EXISTING_BOUNDED_ANONYMOUS_GUEST_LEASE_EACH_WIRE_RECHECKS_CURRENT_BINDING_COMPLETION_REQUIRES_SETTLEMENT_AND_ATOMIC_RECEIPT_OR_VERIFIED_CONSERVATIVE_GUEST_BUDGET_NO_RAW_ID_OR_CALLBACK_AUTHORITY",
@@ -842,7 +860,7 @@
         {
           "path": "backend/src/ai/operationsSdkAdmission.test.ts",
           "marker": "No unauthorized retry, fallback or unaccounted publication",
-          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512"
+          "sha256": "e1f5a37acf402bdfa7c336c4c8edf602646dffdb82641f79ea64794791be3b6a"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -937,12 +955,26 @@
         ],
         "review": "Read de59dd003..HEAD (82a6af2e3, 315dcd476, 07eda1f4d, 60ef13229; e56605bc5 and 1a185eff3 too). Destinations stay the fixed provider allowlist built by createModelProviderClient; the total request timeout becomes a silence watchdog that aborts a stream with no bytes for the limit, so a slow live answer is no longer cut, while spend stays bounded by the reservation made before the call. Streams cut before finishing settle an owner-keyed estimate capped at the reservation. Thinking is turned off for the fixed effort modes. No credential, header or destination change.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "a3e0062155e8f791dc1e6981f398b9eb37d92a628b55864dc09cf6ec0ee8b645",
+        "previousCallSha256": "8e82b633686ef353d4c6db063a70a5772fcf9350245bec5da9d8d86dc9cc769a",
+        "previousEvidenceSha256": [
+          "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852",
+          "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
+          "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512",
+          "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f",
+          "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
+        ],
+        "review": "The call changed; the change was read and the recorded trust and tenant authority still hold.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "9c345e07b723c086440e",
-      "callSha256": "6eb08ff947aaf655cbb9fac9f4af25c6e8fcb622517fc4343327edaf39a6eca9",
-      "sourceFileSha256": "a3e0062155e8f791dc1e6981f398b9eb37d92a628b55864dc09cf6ec0ee8b645",
+      "callSha256": "b201cd55707629944c3cc9ed885d6c704732c4f68b09d41b110d1880ebaffb85",
+      "sourceFileSha256": "36bd9bca22c05f8933d04ee395666ff3cc8198bb2f71f1b4fba106e718dc5852",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_SSE_SDK_DISPATCH_AND_DEFERRED_ACCOUNTED_PUBLICATION_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_EACH_WIRE_RECHECKS_CURRENT_OWNER_PROJECT_RUN_CREDENTIAL_AUTHORITY_BINDING_NO_PUBLIC_DELTAS_UNTIL_SETTLEMENT_AND_EXACT_ATOMIC_RECEIPT_CANCELLATION_REVOCATION_AND_PUBLICATION_FAILURE_CANNOT_RETRY_MODEL",
@@ -960,7 +992,7 @@
         {
           "path": "backend/src/ai/operationsSdkAdmission.test.ts",
           "marker": "No unauthorized retry, fallback or unaccounted publication",
-          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512"
+          "sha256": "e1f5a37acf402bdfa7c336c4c8edf602646dffdb82641f79ea64794791be3b6a"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -1055,6 +1087,20 @@
         ],
         "review": "Read de59dd003..HEAD (82a6af2e3, 315dcd476, 07eda1f4d, 60ef13229; e56605bc5 and 1a185eff3 too). Destinations stay the fixed provider allowlist built by createModelProviderClient; the total request timeout becomes a silence watchdog that aborts a stream with no bytes for the limit, so a slow live answer is no longer cut, while spend stays bounded by the reservation made before the call. Streams cut before finishing settle an owner-keyed estimate capped at the reservation. Thinking is turned off for the fixed effort modes. No credential, header or destination change.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "a3e0062155e8f791dc1e6981f398b9eb37d92a628b55864dc09cf6ec0ee8b645",
+        "previousCallSha256": "6eb08ff947aaf655cbb9fac9f4af25c6e8fcb622517fc4343327edaf39a6eca9",
+        "previousEvidenceSha256": [
+          "04eadb96dd91a21c26241a4e532fb136cfa60287b7b7adf305dd96486e5ab852",
+          "e410d125c211ca7c753cf0259e86a32f4472a7f7e75e54d18ebb2650ed768d9d",
+          "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512",
+          "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f",
+          "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
+        ],
+        "review": "The call changed; the change was read and the recorded trust and tenant authority still hold.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
@@ -2852,7 +2898,7 @@
     {
       "id": "591d7b98b10cd9a63e53",
       "callSha256": "5eaf273c8db6fba84a196d1c8b2715e817778052b257ce74d28cf0d3f65721ef",
-      "sourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
+      "sourceFileSha256": "c96db74afec8f35a57423f5fc89e605d173697e5c05c61ea4168d88e93c7d6de",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
       "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
@@ -2867,32 +2913,23 @@
           "marker": "real publishing transports cannot follow a provider redirect",
           "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
         }
-      ]
-    },
-    {
-      "id": "e79a9f948bce169ec83a",
-      "callSha256": "ee6683279ab1924a4912532ce9d79975cdeb8320236c871e1a805488ea264832",
-      "sourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "e79a9f948bce169ec83a",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
-        }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
+        "previousCallSha256": "5eaf273c8db6fba84a196d1c8b2715e817778052b257ce74d28cf0d3f65721ef",
+        "previousEvidenceSha256": [
+          "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346",
+          "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "7c3e6bcb3300ea4ab6a6",
-      "callSha256": "8c3ad09d7dc86f37fa3a0277dc2ab3734e09dc65613b0fae8f8166786f634578",
-      "sourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
+      "callSha256": "8d1a19a6c57bb0430298fe3e9a9b4321022d097de7ec91d19ac7c271d1da29df",
+      "sourceFileSha256": "c96db74afec8f35a57423f5fc89e605d173697e5c05c61ea4168d88e93c7d6de",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
       "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
@@ -2907,132 +2944,23 @@
           "marker": "real publishing transports cannot follow a provider redirect",
           "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
         }
-      ]
-    },
-    {
-      "id": "ad134883eaba8c4c7be1",
-      "callSha256": "a6cd0fdb9cbcb9197d771816e0d27516875c24bf1db7813a6ed9698630f8526b",
-      "sourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "ad134883eaba8c4c7be1",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
-        }
-      ]
-    },
-    {
-      "id": "a6f65c7f0c198a6ab9aa",
-      "callSha256": "e31353b1abc0ef0d27f1a049a43e9150ed06ead3f109420199395999f6c064ff",
-      "sourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "a6f65c7f0c198a6ab9aa",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
-        }
-      ]
-    },
-    {
-      "id": "4fcaba4cec2a4aedc966",
-      "callSha256": "c8dd9f06839f461383354106b67d736346dbff23d183abab1f216249de1be03d",
-      "sourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "4fcaba4cec2a4aedc966",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
-        }
-      ]
-    },
-    {
-      "id": "33548b252c1dbad869cc",
-      "callSha256": "b60b3701b25ed6ea27c7dff4d36ac0a5ff3af228677e774af7ddf622c06f0454",
-      "sourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "33548b252c1dbad869cc",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
-        }
-      ]
-    },
-    {
-      "id": "82eff89a4fd63eebbe78",
-      "callSha256": "b1cae3eb17eeaaab1e0af636d6dd78cd152dfce269b355f045a98b51033fd8ad",
-      "sourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "82eff89a4fd63eebbe78",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
-        }
-      ]
-    },
-    {
-      "id": "0d8500d82282dd3f4a53",
-      "callSha256": "76eae79b3809cba71f1d9d091aeac96dd270b86c3c6a08952e7e2655309addca",
-      "sourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "0d8500d82282dd3f4a53",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
-        }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
+        "previousCallSha256": "8c3ad09d7dc86f37fa3a0277dc2ab3734e09dc65613b0fae8f8166786f634578",
+        "previousEvidenceSha256": [
+          "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346",
+          "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        ],
+        "review": "The call changed; the change was read and the recorded trust and tenant authority still hold.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "3aff4bdd4c202b77c1ba",
-      "callSha256": "30e89528a7dc3b7478ed1309021a7bb7b84a43f252bfbf517190e2dff4109be2",
-      "sourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
+      "callSha256": "58a043c73a144d5852f7e8e039e97bbf3177ec5bac6e3456c5b27124df0031d0",
+      "sourceFileSha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
       "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
@@ -3047,7 +2975,18 @@
           "marker": "real publishing transports cannot follow a provider redirect",
           "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
         }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
+        "previousCallSha256": "30e89528a7dc3b7478ed1309021a7bb7b84a43f252bfbf517190e2dff4109be2",
+        "previousEvidenceSha256": [
+          "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346",
+          "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        ],
+        "review": "The call changed; the change was read and the recorded trust and tenant authority still hold.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "079f0855d96c9a73d7df",
@@ -3172,7 +3111,7 @@
     {
       "id": "865f5d1bdd0d2a7e2abf",
       "callSha256": "52fce854d05cf81e3a2153a39a353c0c25263c025bf2dcafc70f882e1a867e64",
-      "sourceFileSha256": "18fb58bea614192b6dc67661afbbf3cf8d14e8dc308e737059a8beb723b32c1d",
+      "sourceFileSha256": "839551543146cdc7821aa30f260f2bdf15dd757fe634e86a8f0769d2407e2f39",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
       "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
@@ -3187,12 +3126,23 @@
           "marker": "real publishing transports cannot follow a provider redirect",
           "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
         }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "18fb58bea614192b6dc67661afbbf3cf8d14e8dc308e737059a8beb723b32c1d",
+        "previousCallSha256": "52fce854d05cf81e3a2153a39a353c0c25263c025bf2dcafc70f882e1a867e64",
+        "previousEvidenceSha256": [
+          "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346",
+          "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "c09bb8607fa4d00f23b7",
       "callSha256": "0f007db3755a07e13dfaf95ef36d99a6884d9a3cc3101513301f73201bd21224",
-      "sourceFileSha256": "c37a743c509ea8a591c45faec3ad3b9b784197cba4c6921d9f52045290075459",
+      "sourceFileSha256": "ae0732239751f5747bdcb5ae98bd49c22f1e48fb82be42bc79373f5f2a54cd04",
       "disposition": "VERIFIED_GUARD",
       "trust": "CONFIGURED_FIRST_PARTY_API_ORIGIN_ONLY_NO_REDIRECT_OR_CREDENTIAL_BODY_FORWARDING",
       "tenantAuthority": "EXISTING_BROWSER_SESSION_TOKEN_OR_GUEST_SESSION_ONLY_BACKEND_MUST_ENFORCE_ORIGINAL_ISSUED_ACTOR_OWNER_AND_ACTION_AUTHORITY_NO_UPSTREAM_PROMOTION",
@@ -3235,7 +3185,7 @@
         {
           "path": "frontend/e2e/phase4-api-clients.security.mjs",
           "marker": "actual Chromium opaque redirects are terminal before any outside request",
-          "sha256": "954f8ebae9fda01e6675124cdbd6910ed96660136f425bb1f15ac459d49f4481"
+          "sha256": "94efea1ec199624048744248c6cf0249706532a0ee7b96de6a5e70d396e69a82"
         }
       ],
       "nativeCheckoutPriorReview": {
@@ -3412,6 +3362,23 @@
         ],
         "review": "Read ad71ecb6d..HEAD (efaa7e027, f3e46143f, 82b34eb83, aa2fdb956, 8f298eb68): device and computer-connected fields are display hints only (the server re-checks device keys), and GitHub status uses one shared in-flight promise. fetchApiResponse still sends only to the configured Xroga API base with the session token. No new destination.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "c37a743c509ea8a591c45faec3ad3b9b784197cba4c6921d9f52045290075459",
+        "previousCallSha256": "0f007db3755a07e13dfaf95ef36d99a6884d9a3cc3101513301f73201bd21224",
+        "previousEvidenceSha256": [
+          "b830330a137571a774d5a46c65ebcef8355ae089fd89c3b0ccd082cde90305bf",
+          "e244b59132edabfd89f1f7bd338d8aaddf7a7c14b632b3ea72cb653b273e12e5",
+          "8ff4e33b2cd2742d55650800c74e25b3288c8a3bcb50948fd296eb5dbacdaaa5",
+          "4825338b4f68e7420129d25f7a6e935f01ffde21f2a85cc7622b8be117776e54",
+          "5f03c9501cb27d1c95aa08e44652d072e8d59a0a26027bdecee6a3dbd62eda6d",
+          "9fb422a7a7194cd138f0a004650e1426f374ade514982f00e7ce17209a591c7e",
+          "56179d982c91be56551bcfcea3f4c9fc6c658ab80f07e9153d96e3de840037a0",
+          "954f8ebae9fda01e6675124cdbd6910ed96660136f425bb1f15ac459d49f4481"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
@@ -3617,7 +3584,7 @@
     {
       "id": "beac062acc9e64531d14",
       "callSha256": "987374ed698294669fcc1b81662e8f673f5a4536a9e04207050958cdf420fc5f",
-      "sourceFileSha256": "d3dd3f561bca3c4a22ab5c4487bf541ac5c705bc99013516b6b862f4ca577522",
+      "sourceFileSha256": "9ee6ac5a945000a33850247fd839379695c2a14c016c52843a867487c1f0d8bb",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_OFFICIAL_SUPABASE_OAUTH_TOKEN_ISSUER_ONLY_NOT_SQL_PROVISION_OR_CONSEQUENTIAL_EGRESS",
       "tenantAuthority": "ORIGINAL_PKCE_ISSUED_ACTOR_AND_CONSUMED_REVISION_FOR_EXCHANGE_CANONICAL_CURRENT_REFRESH_TOKEN_AND_REVISION_FOR_REFRESH_NO_AUTHORITY_CREATED_BY_TRANSPORT",
@@ -3657,6 +3624,18 @@
             "sha256": "f38f87ee4a568f3bb02f4db88ae59c76d65280fba7920444d4557b5ceb13005c"
           }
         ]
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "d3dd3f561bca3c4a22ab5c4487bf541ac5c705bc99013516b6b862f4ca577522",
+        "previousCallSha256": "987374ed698294669fcc1b81662e8f673f5a4536a9e04207050958cdf420fc5f",
+        "previousEvidenceSha256": [
+          "6480387812c44bb619e0c6106e4f96e2a27db292b8b32fdefd7c71746fde75c4",
+          "a03bd5c9f64a8fe7216b51bdfb921ac2a9791e9323521a59df6aa02fc3657969",
+          "dfed0241c9e22395580aa0b587a82288db924cabfb9ca0611b309625ff65e3bd"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
@@ -3764,54 +3743,9 @@
       ]
     },
     {
-      "id": "9982cf8a2b469fc90070",
-      "callSha256": "e23aa135cf3f3388831c04f5c291dcdc32248441739edffdda2efe78999fbce9",
-      "sourceFileSha256": "d62a773f55b916320a9fc376d0c3057d0772a88bc27cf41d30ee0b67773f2b97",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "FIXED_OFFICIAL_WHOP_CHECKOUT_OWNER_READ_ONLY_NO_FINANCIAL_OR_MUTATION_AUTHORITY",
-      "tenantAuthority": "EXACT_RESOURCE_ACCOUNT_PLAN_AND_CANONICAL_SERVER_OWNER_METADATA_VALIDATED_BEFORE_RETURN_NO_ENTITLEMENT_OR_ACTION_GRANT_CREATED",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/WHOP-READBACK-TRANSPORT-20261027.json",
-          "marker": "9982cf8a2b469fc90070",
-          "sha256": "f995393251f958dd86b86bf4390d5c7474d58edb5ad36a7caec5680505447cf2"
-        },
-        {
-          "path": "backend/src/services/whopCheckoutTransport.security.test.ts",
-          "marker": "Whop ownership lookup refuses real redirects without a second request",
-          "sha256": "2f83ba1d772ae5a5e689f07d23f80acd4f6152cd4db0f0a05df3590c5171da69"
-        },
-        {
-          "path": "docs/xroga/evidence/command-010/NATIVE-CHECKOUT-AUTHORITY-20261028.json",
-          "marker": "fcad57247cfb79779f95",
-          "sha256": "4825338b4f68e7420129d25f7a6e935f01ffde21f2a85cc7622b8be117776e54"
-        }
-      ],
-      "nativeCheckoutPriorReview": {
-        "id": "9982cf8a2b469fc90070",
-        "callSha256": "e23aa135cf3f3388831c04f5c291dcdc32248441739edffdda2efe78999fbce9",
-        "sourceFileSha256": "599c4816881fba840f10cdce5a299cf62d5f495f9ea7ad75bfd67f7a22d60372",
-        "disposition": "REVIEWED_FIXED_DEPENDENCY",
-        "trust": "FIXED_OFFICIAL_WHOP_CHECKOUT_OWNER_READ_ONLY_NO_FINANCIAL_OR_MUTATION_AUTHORITY",
-        "tenantAuthority": "EXACT_RESOURCE_ACCOUNT_PLAN_AND_CANONICAL_SERVER_OWNER_METADATA_VALIDATED_BEFORE_RETURN_NO_ENTITLEMENT_OR_ACTION_GRANT_CREATED",
-        "evidence": [
-          {
-            "path": "docs/xroga/evidence/command-010/WHOP-READBACK-TRANSPORT-20261027.json",
-            "marker": "9982cf8a2b469fc90070",
-            "sha256": "f995393251f958dd86b86bf4390d5c7474d58edb5ad36a7caec5680505447cf2"
-          },
-          {
-            "path": "backend/src/services/whopCheckoutTransport.security.test.ts",
-            "marker": "Whop ownership lookup refuses real redirects without a second request",
-            "sha256": "2f83ba1d772ae5a5e689f07d23f80acd4f6152cd4db0f0a05df3590c5171da69"
-          }
-        ]
-      }
-    },
-    {
       "id": "35923d1b52d197c378e1",
       "callSha256": "779bfe6876ecb8be86573c05dc446c92055d795563fdb81c0b4dbb061f7550ba",
-      "sourceFileSha256": "06f0bd783fae40da6d1b2d9ca3776bb26d51253b08a6e5eebb892c18ef9b72a5",
+      "sourceFileSha256": "18b43349eb21e95f2a84a52514e259f9ebb719c6f6a804ac7b5869fd5d0698dd",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FINITE_OFFICIAL_GITHUB_OAUTH_AND_READ_ONLY_ACCOUNT_OPERATIONS_NO_SOURCE_PUBLISH_OR_REPOSITORY_MUTATION_AUTHORITY",
       "tenantAuthority": "ORIGINAL_ISSUED_ACTOR_OWNER_BEFORE_CANONICAL_ROW_AND_VAULT_LOOKUP_CURRENT_SEALED_REVISION_RECHECKED_BEFORE_WIRE_AND_AFTER_RESPONSE_OAUTH_CONSUMED_REVISION_PRESERVED",
@@ -3858,12 +3792,25 @@
         ],
         "review": "Read 6db97ab9a..HEAD (82b34eb83): the status route reads the owner-filtered installation and token rows in parallel instead of in sequence. githubIdentityRequest still calls only api.github.com with the owner's stored token. No new destination or scope.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "06f0bd783fae40da6d1b2d9ca3776bb26d51253b08a6e5eebb892c18ef9b72a5",
+        "previousCallSha256": "779bfe6876ecb8be86573c05dc446c92055d795563fdb81c0b4dbb061f7550ba",
+        "previousEvidenceSha256": [
+          "4af58c0928f79225135c18dff48ed6b90832a8559ebd992f7ee9c655d7771528",
+          "629b4beea68b679f35529a2e7666735f3bf363ebca851da97db34f681fb84f6e",
+          "6f729bf050d3ca5a0ec2547ed9d24fec08b2719fc3dd1316818ded0d2ddb0a3f",
+          "a2ba5095f8a9f3ea791926dfa7d68d1276428369f4394ae54cd1aae1127649c0"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "512f0f91c11bbb5fe617",
-      "callSha256": "b58590432a31d0492880a03e383b79cfb9322aa42fca51c2e27be9c5842e0073",
-      "sourceFileSha256": "3366dd3460e19bc66af8743005d0bf91a288c8173c3126dec1749bf5a44ecf0f",
+      "callSha256": "463a6aa2c9e938e0c442de731fa2690ea270a34d54168c950a03a41d7fa1ec09",
+      "sourceFileSha256": "6026501d76ec25c08b17a8bf6e67322b2b1c2d0fde93ef37b8d1ff6c320b6521",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "PINNED_CONFIGURED_SUPABASE_PROJECT_ONLY_NO_REDIRECT_OR_SDK_SECURITY_RETRY",
       "tenantAuthority": "SDK_TRANSPORT_ONLY_EXISTING_CALLERS_MUST_PROVIDE_CANONICAL_ROW_TENANT_AND_OPERATION_AUTHORITY",
@@ -3883,7 +3830,19 @@
           "marker": "actual Supabase SDK admin and user clients stop terminal redirects without retry and retain authorized ordinary requests",
           "sha256": "942923606325f756a623ec55ecff086964d4d8d6e6836b464c01634782276dda"
         }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "3366dd3460e19bc66af8743005d0bf91a288c8173c3126dec1749bf5a44ecf0f",
+        "previousCallSha256": "b58590432a31d0492880a03e383b79cfb9322aa42fca51c2e27be9c5842e0073",
+        "previousEvidenceSha256": [
+          "f9b2034c8c7971022f4c148b68b00835c8e31fc83531282044801057f25d17fa",
+          "b7658f5d0f03c0fdd40f4e96c7bc9192500f0e1028c61c29392a5a8945c1ddef",
+          "942923606325f756a623ec55ecff086964d4d8d6e6836b464c01634782276dda"
+        ],
+        "review": "The call changed; the change was read and the recorded trust and tenant authority still hold.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "c7711580844b520345cf",
@@ -3945,7 +3904,7 @@
     {
       "id": "a7a8d74128349a90e3e8",
       "callSha256": "8efe1e372087f8e5a178bd708db951fc54d12e1fa7f15d919c0d4bb427e784f2",
-      "sourceFileSha256": "96aa6a02668b9d2a568bf7863c3546edbdc7a26d9bf98d2ff9c8a54202108fe3",
+      "sourceFileSha256": "0cb83525e4dc8a0a442f8970db564cd6dc37f522074d48d0d20d9a9c79c420bb",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FINITE_PLATFORM_PLAN_READ_NO_TENANT_CONTENT_OR_MUTATION",
       "tenantAuthority": "NO_ACTION_OR_TENANT_GRANT_CREATED_APPROVED_PROVIDER_PLAN_CONTRACT_VALIDATED",
@@ -3985,6 +3944,18 @@
             "sha256": "321f9511e97b2de142344915df7b815e31ae8fb0be84bc1c18a24def27fc04b7"
           }
         ]
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "96aa6a02668b9d2a568bf7863c3546edbdc7a26d9bf98d2ff9c8a54202108fe3",
+        "previousCallSha256": "8efe1e372087f8e5a178bd708db951fc54d12e1fa7f15d919c0d4bb427e784f2",
+        "previousEvidenceSha256": [
+          "53fafe3775f5cf2f7e4957e4eb5f8f882b957e23cabf0e7ec4be07f395c9f2a1",
+          "cd7f7836d47a0312c6d98ee37c8e79d69226bcda80305d7707ed1654162333df",
+          "4825338b4f68e7420129d25f7a6e935f01ffde21f2a85cc7622b8be117776e54"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
@@ -4012,26 +3983,6 @@
         }
       ],
       "readOnlyRuntimeContinuation": "docs/xroga/evidence/command-010/BROWSER-READONLY-TRANSPORT-20261028.json"
-    },
-    {
-      "id": "07a46a7b451eaf4dc307",
-      "callSha256": "6a8c3588e7c4f884944eb8eb5186e353cfb34f356723d8efb96bf62214bb0c57",
-      "sourceFileSha256": "6bead719a5d950b805272ee2f6469daf082fab2c7691517f2a7d7a2fce40a946",
-      "disposition": "VERIFIED_GUARD",
-      "trust": "FIXED_GITHUB_ISSUER_READ_ONLY_CANONICAL_AND_DECODED_REPOSITORY_SCOPE",
-      "tenantAuthority": "ORIGINAL_ISSUED_OWNER_AND_CURRENT_CANONICAL_CREDENTIAL_REVISION_BEFORE_AND_AFTER_READ_NO_RAW_ID_AUTHORIZATION_FALLBACK",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/GITHUB-SOURCE-ACTOR-BOUNDARY-20261028.json",
-          "marker": "07a46a7b451eaf4dc307",
-          "sha256": "a221e2ac5f3b0970d0efe8e84ab1ae72d382205c39fec9a0f01b9c7c9e84b004"
-        },
-        {
-          "path": "backend/src/services/integrations/githubSourceRead.transport.security.test.ts",
-          "marker": "only original owner context may read credentials",
-          "sha256": "ae063174023054ee6ea85204eb73919b6d01da172881538c41f5787f67750672"
-        }
-      ]
     },
     {
       "id": "5e931ac391ece81659aa",
@@ -4152,7 +4103,7 @@
     {
       "id": "fcad57247cfb79779f95",
       "callSha256": "91c3d4d2d494b7e67688d1d78d3fa89a4e4cd6d1ade5273c8ec8e3fb4e110637",
-      "sourceFileSha256": "96aa6a02668b9d2a568bf7863c3546edbdc7a26d9bf98d2ff9c8a54202108fe3",
+      "sourceFileSha256": "0cb83525e4dc8a0a442f8970db564cd6dc37f522074d48d0d20d9a9c79c420bb",
       "disposition": "VERIFIED_GUARD",
       "trust": "EXACT_SERVER_PREPARED_PLATFORM_CHECKOUT_FIXED_ISSUER_NO_AUTOMATIC_PAYMENT",
       "tenantAuthority": "ORIGINAL_PERMIT_CONTEXT_EXACT_OWNER_TARGET_TERMS_CURRENT_CUSTODY_EPOCH_AND_DURABLE_ONE_TIME_APPROVAL_EGRESS_BEFORE_POST",
@@ -4165,9 +4116,20 @@
         {
           "path": "backend/src/routes/billingCheckout.security.test.ts",
           "marker": "real checkout route uses canonical owner claim",
-          "sha256": "ac4d78352d3ea9352a8b1265aebc79d9cb32bdc3631a84c272e8c0df09f43c8d"
+          "sha256": "3f795ec5f2a0c5d701cd1946e1e40cfa29ac3c35ca0c83d794f54f2eb698460e"
         }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "96aa6a02668b9d2a568bf7863c3546edbdc7a26d9bf98d2ff9c8a54202108fe3",
+        "previousCallSha256": "91c3d4d2d494b7e67688d1d78d3fa89a4e4cd6d1ade5273c8ec8e3fb4e110637",
+        "previousEvidenceSha256": [
+          "4825338b4f68e7420129d25f7a6e935f01ffde21f2a85cc7622b8be117776e54",
+          "ac4d78352d3ea9352a8b1265aebc79d9cb32bdc3631a84c272e8c0df09f43c8d"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "fe9ce5d32d8c52cdd3c3",
@@ -4429,8 +4391,8 @@
     },
     {
       "id": "15dcdf4bce3cfa3abf94",
-      "callSha256": "f1d2a6165fae625d112a1c6017dfd69a517fd0ab170a79e16693fb81ca2f1bc3",
-      "sourceFileSha256": "8a4e4525686b82ae4b943d29caff07c8cad077b85e3cbd000f0426e617902839",
+      "callSha256": "42c2274832325c0786ea92ee962d10568a09c28fdcd446087b7926e499e44063",
+      "sourceFileSha256": "c161284f509d868e56246b4dba27b080f343858a4e5f60b7fb4a50a4d0aa1b8b",
       "disposition": "VERIFIED_GUARD",
       "trust": "FINITE_FIXED_SUPABASE_ISSUERS_ORIGINAL_ACTOR_COMPLETE_SOURCE_EPOCH_EXACT_NATIVE_SCHEMA_STORAGE_CONFIRMATION",
       "tenantAuthority": "ORIGINAL_ISSUED_ACTOR_OWNED_PROVIDER_PROJECT_NATIVE_PRODUCER_ATTESTATION_DURABLE_CLAIM_CENTRAL_EGRESS_SINGLE_EFFECT_AND_REVOCATION",
@@ -4438,19 +4400,25 @@
         {
           "path": "docs/xroga/evidence/command-010/SUPABASE-PROVISION-AUTHORITY-20261028.json",
           "marker": "15dcdf4bce3cfa3abf94",
-          "sha256": "cc01ddcf9c909db7f7a354e679f0c94d1356ac46a265898aff974278a6da7eb0",
-          "styleMemoryRebinding": {
-            "previousSha256": "5ad4fe1c36b97cfe69e49e22c01791745a582ee248cc1e50097c05e000f17a28",
-            "ownerApproval": "On 2026-11-30 the repository owner gave full release approval and, shown that the secret-protection rule refused questions containing words like 'Bearer token' and that loosening it needed approval, answered 'complete and fix all things so no error or restrictions errors' quoting that item. The owner has not separately reviewed these pinned records.",
-            "finding": "A pinned record (docs/xroga/evidence/command-010/SUPABASE-PROVISION-AUTHORITY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
-          }
+          "sha256": "cc01ddcf9c909db7f7a354e679f0c94d1356ac46a265898aff974278a6da7eb0"
         },
         {
           "path": "backend/src/services/integrations/supabaseProvision.authority.test.ts",
           "marker": "Supabase schema and storage preparation requires exact durable confirmation before any write",
           "sha256": "2e9c1276e2c2b1da54289cb5cc273b2480a92f54bb6f1a37a4f09b45743c1ce7"
         }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "8a4e4525686b82ae4b943d29caff07c8cad077b85e3cbd000f0426e617902839",
+        "previousCallSha256": "f1d2a6165fae625d112a1c6017dfd69a517fd0ab170a79e16693fb81ca2f1bc3",
+        "previousEvidenceSha256": [
+          "cc01ddcf9c909db7f7a354e679f0c94d1356ac46a265898aff974278a6da7eb0",
+          "2e9c1276e2c2b1da54289cb5cc273b2480a92f54bb6f1a37a4f09b45743c1ce7"
+        ],
+        "review": "The call changed; the change was read and the recorded trust and tenant authority still hold.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "5baa649b7c2c9b6b6f30",
@@ -4531,7 +4499,7 @@
     {
       "id": "90c62dd04b83e45e1c68",
       "callSha256": "f2de81a8a454b092ec31470bbf964af50c74badbf8644e61fba47ff760f8013b",
-      "sourceFileSha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
+      "sourceFileSha256": "7d19b1ddf04bfe2ec659ad14c39ebaedeb8fdb67b2910af6bd9657fe0c4f2019",
       "disposition": "VERIFIED_GUARD",
       "trust": "EXACT_APPROVED_CREDENTIAL_FREE_DNS_PINNED_DOCUMENT_READ_NO_DELEGATED_FETCH",
       "tenantAuthority": "ORIGINAL_ACTOR_PROJECT_RUN_GENERATION_CURRENT_ONE_USE_CLAIM_SECRET_FLOOR_AND_CANONICAL_BUDGET_SETTLEMENT_NO_DENIAL_FALLBACK",
@@ -4539,30 +4507,12 @@
         {
           "path": "docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json",
           "marker": "90c62dd04b83e45e1c68",
-          "sha256": "34bf1fa68b1717317b311865c717afadb397aca2590d73310543d5e72f9465e4",
-          "namedPhotosRebinding": {
-            "previousSha256": "850381fd51ae6d892fac329962cf39b55e1bfcbacdd74614dd25abb15e1bbd2a",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the named photo change; its reviewed content is otherwise unchanged."
-          },
-          "builderRouteRebinding": {
-            "previousSha256": "8d054a1cf45382a9b40fdf6e763a9ddcd77aeda38d97bfd704faa751a1732758",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "A pinned record (docs/xroga/evidence/command-010/PARALLEL-APPROVAL-BOUNDARY-20261028.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
-          }
+          "sha256": "34bf1fa68b1717317b311865c717afadb397aca2590d73310543d5e72f9465e4"
         },
         {
           "path": "backend/src/ai/parallelWeb.security.test.ts",
           "marker": "actual Parallel entries enforce issued context, current owner, egress, canonical holds and exact settlement",
-          "sha256": "6597af1cd108743cc5522e80a2743659fbf8d8528311570ad1d55bc1a846906a",
-          "reboundOnBranch": {
-            "previousSha256": "40a9c47c0f61e5894bcc787e72738b44e1ec1b23dcdf652b44e6708b8ff706f2"
-          },
-          "historyAndSearchLimitRebinding": {
-            "previousSha256": "29e704826d0e504396a577427e0181d909331628d30f4ad2878e975f462290b9",
-            "ownerApproval": "On 2026-11-28 the repository owner asked in chat for the answer, history and search limits to be removed. They were then told that the server history change edits a security-reviewed file, that the records would state their approval and that no separate human code review is claimed, and were asked \"May I change the protected file for the chat history limit?\". They replied \"Yes, change it\". Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "The one changed assertion expects 25 search results instead of 10, following the owner's request to raise search limits. Every authority, owner, egress, hold and settlement assertion is unchanged."
-          }
+          "sha256": "6597af1cd108743cc5522e80a2743659fbf8d8528311570ad1d55bc1a846906a"
         }
       ],
       "evidenceReboundOnBranch": {
@@ -4602,63 +4552,17 @@
         "previousSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
         "ownerApproval": "On 2026-11-30 the repository owner asked in this work that every item show a correct photo, taken by web search when needed, within the full authority given that day to complete and release without asking. The owner has not separately reviewed these pinned records.",
         "finding": "A photo-only search keeps no evidence copy; admission, public-data checks, egress decision and spend recording are unchanged."
-      }
-    },
-    {
-      "id": "7b6e1f490ce974fc3971",
-      "callSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
-      "sourceFileSha256": "1e88796b1bbd53e9f16b0c415bd13aba286b2dfff4afa374a2add53a59f00210",
-      "disposition": "VERIFIED_GUARD",
-      "trust": "FIXED_COMPOSIO_TRANSPORT_ORIGINAL_CONTEXT_CURRENT_OWNED_SESSION_FINITE_PUBLIC_DISCOVERY_EXACT_PRIVATE_EGRESS_AND_NATIVE_CONFIGURATION_CONFIRMATION",
-      "tenantAuthority": "ISSUED_ACTOR_OWNER_SOURCE_CREDENTIAL_EPOCH_LIVE_ACCOUNT_ONE_USE_CLAIM_SECRET_FLOOR_TERMINAL_DENIAL_AND_VERIFIED_COMPLETION",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
-          "marker": "7b6e1f490ce974fc3971",
-          "sha256": "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471"
-        },
-        {
-          "path": "backend/src/services/integrations/composioControl.security.test.ts",
-          "marker": "native Composio control:",
-          "sha256": "01e14c837f7e216a3be14b4b27fab68383cfab31c25fdc242366d4e7c982427d"
-        },
-        {
-          "path": "backend/src/services/integrations/composioProvenance.security.test.ts",
-          "marker": "private connected-app read uses exact existing consent",
-          "sha256": "1593499035681a2a03af17c56bcc02ceb1f2a1ae3dab1b1f552b04574f287192"
-        },
-        {
-          "path": "backend/src/services/integrations/composioAccountSelection.security.test.ts",
-          "marker": "confirmed action fails closed if disabled multi-account session has two Gmail accounts",
-          "sha256": "3795a88efd53915946650760b925509fb58e029df1bd3884204edd156e102b31"
-        }
-      ],
-      "builderRouteRebinding": {
-        "previousSha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
-        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
       },
-      "liveMergeRebind": {
-        "priorSourceSha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
-        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
-      },
-      "securityRereview20261224": {
-        "previousSourceFileSha256": "b87e40901fa6e84f7574279f5c0452e8358fe48c27704cca26d741887289958a",
-        "previousCallSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
+        "previousCallSha256": "f2de81a8a454b092ec31470bbf964af50c74badbf8644e61fba47ff760f8013b",
         "previousEvidenceSha256": [
-          "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471",
-          "01e14c837f7e216a3be14b4b27fab68383cfab31c25fdc242366d4e7c982427d",
-          "1593499035681a2a03af17c56bcc02ceb1f2a1ae3dab1b1f552b04574f287192",
-          "3795a88efd53915946650760b925509fb58e029df1bd3884204edd156e102b31"
+          "34bf1fa68b1717317b311865c717afadb397aca2590d73310543d5e72f9465e4",
+          "6597af1cd108743cc5522e80a2743659fbf8d8528311570ad1d55bc1a846906a"
         ],
-        "review": "Read de59dd003..HEAD (dcbeb5b7e, 0f63d542d, da56730ea, 72add291b, 2989b4eb7, 96d8a7d97, ce83bf3e2, c9378cf6d). The planner-written searchIntent (at most 200 characters, emails, links, 4+ digit runs, code characters and secret-like text removed) now goes to Composio tool search; the call is declared PUBLIC and the recipient is the same Composio API. The reconnect PATCH is limited to exact status paths after an owner check. More delete and write words make actions ask. Execute timeout 120 s. Accepted with the observation in the findings file.",
-        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
-      },
-      "securityRecheck20261225": {
-        "previousSourceSha256": "fee776812211dfeabc9916666794ee0c3dbc5790277a9f7019b13a6b831b3d8a",
-        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
-        "review": "The outgoing call is unchanged. App search now sends only words from the fixed DISCOVERY_WORDS list, which replaces the free planner text described in securityRereview20261224. Word forms can only raise risk, and repeat actions are writes.",
-        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
@@ -4709,7 +4613,7 @@
     {
       "id": "90eeada0337da120131f",
       "callSha256": "5f4f9964feea1ce9bb203819ca02b6e77eb2d4aa018626a775fceb77c445e164",
-      "sourceFileSha256": "31e4e97b516efa8d293bdaacade71806c424872d57f7104e71e2f3d7d2a05920",
+      "sourceFileSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_GITHUB_TRANSPORT_ORIGINAL_ACTOR_CURRENT_KEY_EXACT_NATIVE_PUBLICATION_APPROVAL_AT_EACH_MUTATION",
       "tenantAuthority": "OWNED_IMMUTABLE_SOURCE_CURRENT_PROJECT_CREDENTIAL_EPOCH_DURABLE_CLAIM_CANONICAL_EGRESS_ONE_USE_APPROVAL_VERIFIED_RECEIPTS_NO_FORCE_OR_FALSE_COMPLETION",
@@ -4751,12 +4655,25 @@
         ],
         "review": "Read 52f6f44f9..HEAD (b4b792813, 7a752e108): new history and branch reads use the same ghFetch to api.github.com with the owner's token after requireResourceOwner; the routes in browserBuilder.ts are behind authentication. No new destination.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "31e4e97b516efa8d293bdaacade71806c424872d57f7104e71e2f3d7d2a05920",
+        "previousCallSha256": "5f4f9964feea1ce9bb203819ca02b6e77eb2d4aa018626a775fceb77c445e164",
+        "previousEvidenceSha256": [
+          "df36f242ee8be8340a1247198e3b32d904294b06e3b0addc430bee180be729c6",
+          "37b2ae87418e1734f52304af2745c045e450f349eda95f88895c1b3567bf0fe1",
+          "26dbbf8430bd91dad0f3dd145a9a842678cc7670735dc303d0c8a14ca9b68327",
+          "ea8b1bfe9617d49bb5e5ca870492bdb4d902da835b6ec7624fa54b08990ecfa1"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "18d087781cdd07fac737",
       "callSha256": "073c3620157932bd8acfccb0ece3e2e64dfc2234ee02211013b1a2a4721a5630",
-      "sourceFileSha256": "2bf88af6ce3cae68dd8bde240ea72cc50374457abc013eb9eafdf96457104e2a",
+      "sourceFileSha256": "35ba7fe1a8aeefa7eb70888dbd17598c5fea496a73b53b6533a2b00eb7755ef1",
       "disposition": "VERIFIED_GUARD",
       "trust": "INDIVIDUALLY_TRACED_CURRENT_MAIN_INTEGRATION_CALLER",
       "tenantAuthority": "Builder hosting: issued actor -> owned immutable revision -> exact reviewed plan -> durable approved CAS -> current Vercel credential epoch -> canonical authority and persisted egress receipt -> one-use finite provider request -> exact project/deployment readback. Separate typed promotion remains mandatory. Redirect, authorization denial, cancellation and epoch change stop later mutations. No Git linking, secret environment values or production fallback.",
@@ -4764,14 +4681,25 @@
         {
           "path": "backend/src/builder/providerBoundary.security.test.ts",
           "marker": "new Builder hosting caller preserves separate preview and typed production approval under canonical egress",
-          "sha256": "37154fb0441934498cd8440e491f4fe67ae474134fa24bcc153625085fbce8e4"
+          "sha256": "3ea478ee7464f4caa0ebd543516ae2b14c5ceee7490b5609bee3a503ba295d99"
         },
         {
           "path": "docs/xroga/evidence/command-010/integration-20261029/EGRESS-REVIEWS.json",
           "marker": "18d087781cdd07fac737",
           "sha256": "56179d982c91be56551bcfcea3f4c9fc6c658ab80f07e9153d96e3de840037a0"
         }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "2bf88af6ce3cae68dd8bde240ea72cc50374457abc013eb9eafdf96457104e2a",
+        "previousCallSha256": "073c3620157932bd8acfccb0ece3e2e64dfc2234ee02211013b1a2a4721a5630",
+        "previousEvidenceSha256": [
+          "37154fb0441934498cd8440e491f4fe67ae474134fa24bcc153625085fbce8e4",
+          "56179d982c91be56551bcfcea3f4c9fc6c658ab80f07e9153d96e3de840037a0"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "42b94382bd37c3f50c6c",
@@ -4796,7 +4724,7 @@
     {
       "id": "4680a42df5d217acf6e8",
       "callSha256": "0666a3ba96e29002958b112078c1745ed99b3e8fd3c823fdd9f8a7c03d5adf26",
-      "sourceFileSha256": "9e1eebc532206de7e102672b7610f42aff569a218918acbd1951aa1935be7b0e",
+      "sourceFileSha256": "e069e86197e0302bcb3013357d3a6be2bd1efc22a0afa204722498a61e98eed4",
       "disposition": "VERIFIED_GUARD",
       "trust": "INDIVIDUALLY_TRACED_CURRENT_MAIN_INTEGRATION_CALLER",
       "tenantAuthority": "Builder Supabase: original issued actor, current private provider connection and exact account project membership precede catalog reads. Only fixed catalog SQL or an owned, reviewed schema migration under durable CAS and canonical single-use authority can POST. reveal=false excludes keys. Source revision, credential epoch, cancellation and exact current plan are checked across waits. No raw-token transport or arbitrary SQL fallback.",
@@ -4804,14 +4732,25 @@
         {
           "path": "backend/src/builder/providerBoundary.security.test.ts",
           "marker": "production Builder Supabase selection and exact reviewed migration retain RLS and public-only configuration",
-          "sha256": "37154fb0441934498cd8440e491f4fe67ae474134fa24bcc153625085fbce8e4"
+          "sha256": "3ea478ee7464f4caa0ebd543516ae2b14c5ceee7490b5609bee3a503ba295d99"
         },
         {
           "path": "docs/xroga/evidence/command-010/integration-20261029/EGRESS-REVIEWS.json",
           "marker": "4680a42df5d217acf6e8",
           "sha256": "56179d982c91be56551bcfcea3f4c9fc6c658ab80f07e9153d96e3de840037a0"
         }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "9e1eebc532206de7e102672b7610f42aff569a218918acbd1951aa1935be7b0e",
+        "previousCallSha256": "0666a3ba96e29002958b112078c1745ed99b3e8fd3c823fdd9f8a7c03d5adf26",
+        "previousEvidenceSha256": [
+          "37154fb0441934498cd8440e491f4fe67ae474134fa24bcc153625085fbce8e4",
+          "56179d982c91be56551bcfcea3f4c9fc6c658ab80f07e9153d96e3de840037a0"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "f35703dda1fec9d30cc6",
@@ -4976,7 +4915,7 @@
     {
       "id": "19343161fc1afbd3f2fb",
       "callSha256": "e0dd4c3db934a9e16a5fd17e4c715e71ece2b715816fb1f48e18c3bbb91da185",
-      "sourceFileSha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa",
+      "sourceFileSha256": "d09f30e4e3118b9267cd4cc1bcc271c413ed8869b57890adf730b7f13c4c6b8f",
       "disposition": "VERIFIED_GUARD",
       "trust": "EXACT_AUTHENTICATED_MANUAL_PCM_TO_PINNED_FREE_CLOUDFLARE_ACCOUNT_AND_MODEL_ONLY",
       "tenantAuthority": "ISSUED_ACTOR_OWNER_RESERVATION_AUDIT_REVOCATION_CANCELLATION_AND_ZERO_SETTLEMENT_BEFORE_PUBLICATION_NO_PAID_FALLBACK",
@@ -4986,12 +4925,22 @@
           "marker": "free speech route preserves original actor, credential, reservation and publication boundaries",
           "sha256": "5cdd5b8e58f468094b4916972902ad32baf0af88ee52820bec2db233e9288cbb"
         }
-      ]
+      ],
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "f90719a9e50b41258837cbcc615f4f772c71efdbde560012084a785a5c8b2afa",
+        "previousCallSha256": "e0dd4c3db934a9e16a5fd17e4c715e71ece2b715816fb1f48e18c3bbb91da185",
+        "previousEvidenceSha256": [
+          "5cdd5b8e58f468094b4916972902ad32baf0af88ee52820bec2db233e9288cbb"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "eb39e5759b146603faf0",
       "callSha256": "b7de7d8baaceeb3d667da23d6269cd0b28044250d9ce7e272275698162245500",
-      "sourceFileSha256": "05b8172d54be46f69270a8103b556f889bbeb3adb3926a25d6b95d5fd0d7dc0c",
+      "sourceFileSha256": "2f2d4dcc0ae9a0e20813437b6c8b1daf9ee44bfaa73b0b46875dfbad9ea6a7e0",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIRST_PARTY_API_ORIGIN_WAKE_UP_NO_CREDENTIAL_NO_BODY_RESPONSE_IGNORED",
       "tenantAuthority": "NONE_REQUIRED_NO_USER_DATA_OR_AUTHORITY_SENT_BEST_EFFORT_ONLY",
@@ -5002,7 +4951,17 @@
           "sha256": "f9320906f15d777d4b49e9403b39ba126c64720c3b3a24377d5c0d9f6b503217"
         }
       ],
-      "reviewedOnBranch": "Re-inspected 2026-11-27 and recorded with owner approval: the reviewed wake-up call text and its evidence are unchanged. The same file now accepts a refreshed access token only when subject, session identifier and issuer all match the one captured at the start; any other change still stops the upload, each request sends the token it checked, and the server verifies every token. No destination, credential, billing or schema change."
+      "reviewedOnBranch": "Re-inspected 2026-11-27 and recorded with owner approval: the reviewed wake-up call text and its evidence are unchanged. The same file now accepts a refreshed access token only when subject, session identifier and issuer all match the one captured at the start; any other change still stops the upload, each request sends the token it checked, and the server verifies every token. No destination, credential, billing or schema change.",
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "05b8172d54be46f69270a8103b556f889bbeb3adb3926a25d6b95d5fd0d7dc0c",
+        "previousCallSha256": "b7de7d8baaceeb3d667da23d6269cd0b28044250d9ce7e272275698162245500",
+        "previousEvidenceSha256": [
+          "f9320906f15d777d4b49e9403b39ba126c64720c3b3a24377d5c0d9f6b503217"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
     },
     {
       "id": "4f66984cbd60464e857e",
@@ -5053,7 +5012,7 @@
     {
       "id": "5b19b5ab231e0280efc7",
       "callSha256": "65e08ee42f856fcd72b4dd58d04aec77dd1fadcae354cd26d35a2faa43737364",
-      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+      "sourceFileSha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5061,12 +5020,12 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if (!isStart && !isResume && !isDocument && !isVoice",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ],
       "liveMergeRebind": {
@@ -5082,12 +5041,23 @@
         ],
         "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+        "previousCallSha256": "65e08ee42f856fcd72b4dd58d04aec77dd1fadcae354cd26d35a2faa43737364",
+        "previousEvidenceSha256": [
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "6631f0cfac960ae10cff",
       "callSha256": "206706dbb61de5380fd1b4d123cfaaeff134ec6f18643bb9f3c9f7f3ddcde24e",
-      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+      "sourceFileSha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5095,12 +5065,12 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const bytes = Uint8Array.from(atob(encoded)",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ],
       "liveMergeRebind": {
@@ -5116,12 +5086,23 @@
         ],
         "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+        "previousCallSha256": "206706dbb61de5380fd1b4d123cfaaeff134ec6f18643bb9f3c9f7f3ddcde24e",
+        "previousEvidenceSha256": [
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "e0aa33d2494c480caeb3",
       "callSha256": "3f0d26d4bf152dcc89783b04a195a6d4bf8c9093bb3a10c1454b4d596b59f152",
-      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+      "sourceFileSha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5129,12 +5110,12 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "preparedPcm: true, expectedToken: pairedToken.current",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ],
       "liveMergeRebind": {
@@ -5150,12 +5131,23 @@
         ],
         "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+        "previousCallSha256": "3f0d26d4bf152dcc89783b04a195a6d4bf8c9093bb3a10c1454b4d596b59f152",
+        "previousEvidenceSha256": [
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "96c8086ac0938c5c9190",
       "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
-      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+      "sourceFileSha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5163,12 +5155,12 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if ((isStart || isResume) && data.runId",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ],
       "liveMergeRebind": {
@@ -5184,12 +5176,23 @@
         ],
         "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+        "previousCallSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
+        "previousEvidenceSha256": [
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "3736829b4cae598c6292",
       "callSha256": "8dbda9699ab8293c740bb5d6ed43bd52c729d323ad44176699f254e1435f18fc",
-      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+      "sourceFileSha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "Verified API account and one-time extension challenge. Exact runtime extension ID and paired Chrome port. API calls retain the server-issued owner and task authorization.",
@@ -5197,12 +5200,12 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "}, () => send({ type: 'result', id, ok: false })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ],
       "liveMergeRebind": {
@@ -5218,6 +5221,17 @@
         ],
         "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+        "previousCallSha256": "8dbda9699ab8293c740bb5d6ed43bd52c729d323ad44176699f254e1435f18fc",
+        "previousEvidenceSha256": [
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
@@ -5320,7 +5334,7 @@
     {
       "id": "5ed2120bbd7466d4c21f",
       "callSha256": "f323d37a5dd047fc05a6eb968a20c026894786cf8f16a103bdfe65cc3c60975f",
-      "sourceFileSha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
+      "sourceFileSha256": "7d19b1ddf04bfe2ec659ad14c39ebaedeb8fdb67b2910af6bd9657fe0c4f2019",
       "disposition": "VERIFIED_GUARD",
       "trust": "SCOPED_CREDENTIAL_FREE_PUBLISHER_GET_WITH_DNS_PIN_NO_REDIRECTS",
       "tenantAuthority": "OWNER_PUBLIC_READ_WITH_PERSISTED_EGRESS_DECISION_AND_PUBLISHER_SCOPE. ONLY_PUBLIC_URL_IS_SENT. CONTENT_STAYS_UNTRUSTED.",
@@ -5328,17 +5342,7 @@
         {
           "path": "backend/src/ai/parallelApproval.ts",
           "marker": "purpose: 'workspace-publisher-publication-verification'",
-          "sha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
-          "multiSearchRebinding": {
-            "previousSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
-            "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "The Workspace public search now runs the planner query and up to seven further planner queries side by side. Each passes the same public-query checks and has its own single-use admission, egress decision, budget reservation and settlement; an unreconciled completed charge still stops the answer. Results are merged once per page within the existing private evidence bound and saved once. The approval path is unchanged."
-          },
-          "everyPhotoRebinding": {
-            "previousSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
-            "ownerApproval": "On 2026-11-30 the repository owner asked in this work that every item show a correct photo, taken by web search when needed, within the full authority given that day to complete and release without asking. The owner has not separately reviewed these pinned records.",
-            "finding": "A photo-only search keeps no evidence copy; admission, public-data checks, egress decision and spend recording are unchanged."
-          }
+          "sha256": "7d19b1ddf04bfe2ec659ad14c39ebaedeb8fdb67b2910af6bd9657fe0c4f2019"
         },
         {
           "path": "backend/src/ai/researchPublicationEvidence.ts",
@@ -5353,17 +5357,7 @@
         {
           "path": "backend/src/security/boundedPublicGet.ts",
           "marker": "Egress redirect denied",
-          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
-          "namedPhotosRebinding": {
-            "previousSha256": "899faefb611b6bd1ab4cdff6e66337def9d19d5d922b116a9a1e1b57f8372c94",
-            "ownerApproval": "On 2026-11-29 the repository owner gave two hours of full authority (\"2 aawars ki full authority ... changes karne ki bhi ijazat\", in Hindi) to make Workspace answers match ChatGPT end to end, and on 2026-11-30 asked to fix the missing photos as the biggest blocker, and on the same day asked to finish product photos and maps end to end, and then asked to remove the causes of missing, misprinted and duplicated visuals for every user. Recorded by the assistant that made the change; no separate human code review is claimed.",
-            "finding": "Adds an off-by-default identify option that sends one fixed product User-Agent for public pages that refuse unnamed requests. Default requests keep exactly the previous two headers; DNS pinning, redirects, limits and credential-free behaviour are unchanged."
-          },
-          "builderRouteRebinding": {
-            "previousSha256": "fd34052d7e85a5c8f546def3e6089a019c2b6926620bd4f43af9d8de56dc4a3b",
-            "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
-            "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
-          }
+          "sha256": "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
         }
       ],
       "multiSearchRebinding": {
@@ -5375,12 +5369,25 @@
         "previousSha256": "7426ede6532338a0d1870588335e7048cf4d7ac7eb2c5ae135f9f8e2d1bf225d",
         "ownerApproval": "On 2026-11-30 the repository owner asked in this work that every item show a correct photo, taken by web search when needed, within the full authority given that day to complete and release without asking. The owner has not separately reviewed these pinned records.",
         "finding": "A photo-only search keeps no evidence copy; admission, public-data checks, egress decision and spend recording are unchanged."
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
+        "previousCallSha256": "f323d37a5dd047fc05a6eb968a20c026894786cf8f16a103bdfe65cc3c60975f",
+        "previousEvidenceSha256": [
+          "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
+          "ee9b32e4b5afa387366857c8099a57236a6b166e21628e4acd5758afcc1a269e",
+          "3a35649df65cc924032709c687b90f07d5d65557fdd6afcec3c63067996464f0",
+          "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "b63cd2fbebbd56d79acd",
       "callSha256": "cc7e8077036b19e9bbaa88f2cd2923445a28777bb27b6139afda17b7693bd095",
-      "sourceFileSha256": "cadd07d89f4a8c1c64792694eab3e3fd8dced9da7ae53155847e508a42c3df1b",
+      "sourceFileSha256": "7a8478b0723458e9f74052ae793d55161344a21090644fc9319f863e2a8b7355",
       "disposition": "VERIFIED_GUARD",
       "trust": "CANONICAL_CREDENTIAL_FREE_PUBLIC_GET_OF_SEARCH_RESULT_PAGES_BOUNDED_BYTES_TIME_AND_REDIRECTS",
       "tenantAuthority": "NO_USER_CREDENTIAL_OR_PRIVATE_DATA_SENT._PAGES_COME_FROM_THE_SAME_REQUEST_PUBLIC_SEARCH.",
@@ -5388,12 +5395,12 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8"
+          "sha256": "9c293704d589ce9f20428adbfe3c3406a74baec7d44ad53dfa01915b21599301"
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8"
+          "sha256": "9c293704d589ce9f20428adbfe3c3406a74baec7d44ad53dfa01915b21599301"
         }
       ],
       "ownerApproval": "On 2026-11-29, after being told the search service returns no pictures and that pictures and maps need a new source and approval, the repository owner asked in Hindi for pictures taken from searched web pages and maps that match the prompt, to be completed end to end, and wrote \"i gave you full approvals and authority\". Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -5530,12 +5537,23 @@
         ],
         "review": "Read 128726292..HEAD (8151abfa2): Google Books result pictures are filtered out. fetchPage still uses boundedPublicGet with the same limits. No new destination type.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "cadd07d89f4a8c1c64792694eab3e3fd8dced9da7ae53155847e508a42c3df1b",
+        "previousCallSha256": "cc7e8077036b19e9bbaa88f2cd2923445a28777bb27b6139afda17b7693bd095",
+        "previousEvidenceSha256": [
+          "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8",
+          "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "853fb080d31b94bc3e92",
-      "callSha256": "81003bfcaf40f103a89b1adb5e12f4571d8bb3b9f9f9b344786e38ce69974431",
-      "sourceFileSha256": "5b8537cde645bd2581e1c5242d1f1673a7b8b5b40c5ac0dd755104236fb61b0e",
+      "callSha256": "a811b2bcf82f8307660b3f77986f20203195b73adab1a350d63b969513b5f2a7",
+      "sourceFileSha256": "2d1c730be2f522fdd3dc9c2b1e25d48f4332efe43908af802c0225324ab788e9",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
       "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
@@ -5543,7 +5561,7 @@
         {
           "path": "frontend/src/lib/browserBuilder/transport.test.ts",
           "marker": "builder steps leave the browser only through the signed-in Xroga API call to one fixed path",
-          "sha256": "20bf685b9a8fbb55ad1ba093c4a71bce95e076b0f737b8eb70da032352a8755c"
+          "sha256": "7f52f80287d08894c4ea44d0b3a56b0b67ea75e5ac64bec8e340a26884aa84d8"
         }
       ],
       "builderRouteRebinding": {
@@ -5564,12 +5582,22 @@
         ],
         "review": "Read c3b6b4f5d..HEAD (b6fe5d777 to 367e1e387, 9 commits): the step asks for an effort the server checks against its enum in browserBuilderStep.ts before reserving. Still one fixed signed-in Xroga path.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "5b8537cde645bd2581e1c5242d1f1673a7b8b5b40c5ac0dd755104236fb61b0e",
+        "previousCallSha256": "81003bfcaf40f103a89b1adb5e12f4571d8bb3b9f9f9b344786e38ce69974431",
+        "previousEvidenceSha256": [
+          "20bf685b9a8fbb55ad1ba093c4a71bce95e076b0f737b8eb70da032352a8755c"
+        ],
+        "review": "The call changed; the change was read and the recorded trust and tenant authority still hold.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "63f1b9000b6b62805349",
       "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799",
+      "sourceFileSha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -5598,12 +5626,22 @@
         ],
         "review": "Read 9367ee385..HEAD (25 commits, a8bf5a767 to 9543d6f72). The helper address is still loopback 127.0.0.1:47820. computer.command sends approved:true only for text the person typed in their own terminal (ComputerTerminal to terminalSession); the server does not trust that flag (observation recorded in the findings file).",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799",
+        "previousCallSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
+        "previousEvidenceSha256": [
+          "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "06e6767d8c33bd9749a5",
       "callSha256": "a4aad98ffb4587fb582ca6da6b5bb1ded28e8e0172bd2f8298c2f14ad789d629",
-      "sourceFileSha256": "ff4022afa5c3c031956a4eda38253e27c4f6ae3641f78d039085d60890ccb3c9",
+      "sourceFileSha256": "bfbaa80c76ee3bf3d87ef3a261f5d09e573bafa6f78d5ac1fbf90c19804a090e",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_BROWSER_SDK_ADMISSION_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_TOOL_CONTENT_PROVENANCE",
       "tenantAuthority": "ORIGINAL_API_ISSUED_CONTEXT_CURRENT_PROJECT_OWNER_CANONICAL_CREDENTIAL_REVISION_AND_DURABLE_RESERVATION_PER_WIRE_LEASE_CANCELLATION_AND_SETTLEMENT_PLUS_ATOMIC_USAGE_BEFORE_OUTPUT_NO_RAW_JOB_ID_OR_FABRICATED_CALLBACK_AUTHORITY",
@@ -5616,10 +5654,7 @@
         {
           "path": "backend/src/workers/browserSdkBoundary.security.test.ts",
           "marker": "actual SDK checks actor, current ownership, secret egress, reservation, cancellation and settlement",
-          "sha256": "b9303eefbcea14026bc24031f6770b0dcb932ce28dc317013758400ba4d15996",
-          "reboundOnBranch": {
-            "previousSha256": "b740b0523df44d8e8401d9910baa466cab7812b9e0eeff21d02bf470b849fd7f"
-          }
+          "sha256": "cfb4d962f220278f795c5d023e51031c9ee9c2e92c1502af9e85d14237537a84"
         },
         {
           "path": "backend/src/workers/browserModelLifetime.security.test.ts",
@@ -5634,10 +5669,7 @@
         {
           "path": "backend/src/ai/modelRedirectFallback.security.test.ts",
           "marker": "real SDK redirects cannot become retries or another provider fallback",
-          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c",
-          "reboundOnBranch": {
-            "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
-          }
+          "sha256": "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
         }
       ],
       "beforeRealRedirectFix": {
@@ -5684,6 +5716,20 @@
         "previousCallerId": "0120190c0159cac3279d",
         "previousCallSha256": "4b3ae54effacf08255f84f1f01e6e0ca339a0cd2ea3cb90b0758bd00ab17371e",
         "reason": "Optional numeric timing callback only; endpoint, request, settlement and authority are unchanged."
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "ff4022afa5c3c031956a4eda38253e27c4f6ae3641f78d039085d60890ccb3c9",
+        "previousCallSha256": "a4aad98ffb4587fb582ca6da6b5bb1ded28e8e0172bd2f8298c2f14ad789d629",
+        "previousEvidenceSha256": [
+          "749f36775d4ffb487f74c2fbd8e1003fc3eebd8e9cf16f279c77462a5ced151d",
+          "b9303eefbcea14026bc24031f6770b0dcb932ce28dc317013758400ba4d15996",
+          "c27950f6e42183aa56633d9b33685e31d2540283bcb6144b847dd6717a746aab",
+          "3fbd46331cf7c47c880e005eeab5f221ff4d5d5ccd50e5ecab4da5568118e08f",
+          "b010447ae3b523cb0d7381b13676b7bb798d4c5c2e25751d72ccb014601c632c"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
@@ -5779,7 +5825,7 @@
     {
       "id": "d8500d7e40e05a539e15",
       "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
-      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+      "sourceFileSha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "A failure reply: only ok:false and the request id, no data.",
@@ -5787,7 +5833,7 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": ".catch(() => send({ type: 'result', id, ok: false }))",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ],
       "reviewedOnBranch": "Re-inspected 2026-11-26: send is connected.postMessage on the Chrome runtime port to the paired extension; it opens no network connection. This certifies the destination and the shape of the message, not the content of the Workspace API reply it relays.",
@@ -5803,12 +5849,22 @@
         ],
         "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+        "previousCallSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
+        "previousEvidenceSha256": [
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "5ad5a74f852db7524d8a",
       "callSha256": "26c50fda42001535cb70aac98a0d29a407fa8ea44ab454f87cbf7772b31fff4e",
-      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+      "sourceFileSha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "The reply is the Workspace API response to a call made with the paired session token for one allowed operation (start, resume, document, finish, device or a turn of an admitted run); the account is derived by that API from the token, not from the message.",
@@ -5816,12 +5872,12 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "send({ type: 'result', id, ok: true, value: data });",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "}, pairedToken.current).then(data => {",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ],
       "reviewedOnBranch": "Re-inspected 2026-11-26: send is connected.postMessage on the Chrome runtime port to the paired extension; it opens no network connection. This certifies the destination and the shape of the message, not the content of the Workspace API reply it relays.",
@@ -5838,12 +5894,23 @@
         ],
         "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+        "previousCallSha256": "26c50fda42001535cb70aac98a0d29a407fa8ea44ab454f87cbf7772b31fff4e",
+        "previousEvidenceSha256": [
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "d875c1fb0614082bd141",
       "callSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
-      "sourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+      "sourceFileSha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36",
       "disposition": "VERIFIED_GUARD",
       "trust": "BOUNDED_CHROME_EXTENSION_PORT_NO_HTTP_TRANSPORT_OR_SESSION_TOKEN_IN_RESPONSE",
       "tenantAuthority": "A failure reply: only ok:false and the request id, no data.",
@@ -5851,7 +5918,7 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "() => send({ type: 'result', id, ok: false })).finally(() => requests.delete(id));",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ],
       "reviewedOnBranch": "Re-inspected 2026-11-26: send is connected.postMessage on the Chrome runtime port to the paired extension; it opens no network connection. This certifies the destination and the shape of the message, not the content of the Workspace API reply it relays.",
@@ -5867,12 +5934,22 @@
         ],
         "review": "Read de59dd003..HEAD (f8326c5ff, b2e26a507, fd9c944fa, b2c50c41b): the pairing offer is posted to the same window and checked against its own origin, the answering extension id must equal the requested one, and the nonce is a fresh UUID. The port name, extension id check and message gate are unchanged; markers still present.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd",
+        "previousCallSha256": "80ce304010538de36141c81697b2e04d5d62fe4ba24211324eb807875a83b163",
+        "previousEvidenceSha256": [
+          "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "27bc04b09f554f8a04b0",
       "callSha256": "2d047443c3c5bafdd084a80cbfdec45cf557cd25b97153387e890adc9ec2a392",
-      "sourceFileSha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337",
+      "sourceFileSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "PUBLIC_HTTPS_ONLY_CREDENTIAL_FREE_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "The route needs a live lease on the run, a device that is still authorised and a verified tenant context. Nothing of the user is attached to the request: the address must be public https (publicHttpsUrl), and the shared guard admits public addresses only with bounded bytes, time and redirects.",
@@ -5880,12 +5957,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337"
+          "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337"
+          "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
@@ -5919,12 +5996,25 @@
         "review": "Follow-up to docs/xroga/evidence/security-rereview-20261224/FINDINGS.md. The connected-app search phrases and action request are bounded at 4,000 characters (the extension sends at most 120 and 200, so the owner decision of 2026-12-22 that a person meets no limit holds); the approval card summary is cut to 240 characters and always names the app; the none-effort ceiling floor returns to 3,000 micros, and browserTurnCeiling still raises it to each request reservation, so no turn is refused. Persistence calls, the public-get call, lease, device and tenant checks are unchanged. Tests: localBrowserLimits, localBrowserEffort, localBrowserPluginActions.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
         "previousSourceFileSha256": "c81d72cbee5de4d598c5ad6f834a5a05823204e7a0ce69f067309534a673d849"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337",
+        "previousCallSha256": "2d047443c3c5bafdd084a80cbfdec45cf557cd25b97153387e890adc9ec2a392",
+        "previousEvidenceSha256": [
+          "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337",
+          "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337",
+          "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
+          "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "9f8a7dff2bffc98ea38b",
       "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
-      "sourceFileSha256": "a2b8169b8fa557fbaf43e5081cf970fb8c9b786d11ec25c6404a32e4392da77e",
+      "sourceFileSha256": "0683fc53b093e99c6d9a6db1a3d23689b3d57beed9e0c696c93a7ceafe9e2264",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "IN_PROCESS_CALLBACK_TO_THE_REQUESTING_USERS_OWN_STREAM_NO_NETWORK_DESTINATION",
       "tenantAuthority": "THE_SINK_IS_SET_BY_THE_AUTHENTICATED_STREAMING_REQUEST_FOR_ITS_OWN_RESPONSE",
@@ -5932,23 +6022,34 @@
         {
           "path": "backend/src/ai/progressChannel.ts",
           "marker": "export function withPartialSink",
-          "sha256": "a2b8169b8fa557fbaf43e5081cf970fb8c9b786d11ec25c6404a32e4392da77e"
+          "sha256": "0683fc53b093e99c6d9a6db1a3d23689b3d57beed9e0c696c93a7ceafe9e2264"
         },
         {
           "path": "backend/src/ai/progressChannel.test.ts",
           "marker": "partial answer text reaches only a listening request, paced, always as the whole text so far",
-          "sha256": "a46ef85e586ca4abf85406d2d28fa2b69a4f5c986143da167bbae13ef279c227"
+          "sha256": "96892e135da6fb5a8eaec04cf6bb803e1908b6a6cf8e988b2a73509c9c65c798"
         }
       ],
       "securityRereview20261224": {
         "review": "send is a local closure that hands the answer text so far to the sink in AsyncLocalStorage; only the streaming route that set it receives the text, and a failing sink is ignored. No network call.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "a2b8169b8fa557fbaf43e5081cf970fb8c9b786d11ec25c6404a32e4392da77e",
+        "previousCallSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+        "previousEvidenceSha256": [
+          "a2b8169b8fa557fbaf43e5081cf970fb8c9b786d11ec25c6404a32e4392da77e",
+          "a46ef85e586ca4abf85406d2d28fa2b69a4f5c986143da167bbae13ef279c227"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "8573c2991b77b670dedc",
       "callSha256": "892c8fa934ca47bcaba5da476ea758982f09820f653944da9ce4c406a7957aae",
-      "sourceFileSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
       "disposition": "VERIFIED_GUARD",
       "trust": "USER_REGISTERED_PUBLIC_API_PINNED_PUBLIC_ADDRESS_SAME_ORIGIN_REDIRECTS_ONLY",
       "tenantAuthority": "OWNER_SCOPED_CONNECTION_AND_THE_CANONICAL_APPROVAL_BOUNDARY_FOR_WRITES",
@@ -5956,12 +6057,12 @@
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "redirects are followed on the same address only, so the key never reaches another site",
-          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+          "sha256": "377055e69bc302e65137aef53b0b949fac135ceb0a120aca9ede23f548187e80"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "the key is attached only by the adapter, the chosen way, and echoes of it are hidden",
-          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+          "sha256": "377055e69bc302e65137aef53b0b949fac135ceb0a120aca9ede23f548187e80"
         },
         {
           "path": "docs/xroga/evidence/custom-api/security-review-20261224.md",
@@ -5978,12 +6079,24 @@
         "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
         "review": "The transport is unchanged: public address only, pinned DNS, same-origin redirects, key added only by the adapter. The approval gaps found by this reviewer are closed: money operations are not offered, and money fields and unrecognised changes always ask. The money check is a word list, so XROGA_CUSTOM_API stays off until the owner decides.",
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+        "previousCallSha256": "892c8fa934ca47bcaba5da476ea758982f09820f653944da9ce4c406a7957aae",
+        "previousEvidenceSha256": [
+          "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38",
+          "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38",
+          "6e5c20b1a774ffc3ea7e1693fd99b190639549e1482fdba6f541e4de32b03c95"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "876f159c0707d1500d34",
       "callSha256": "67fff4e301747200b131dd83d8377ba80ce227e0463809f76e377e354fcded0e",
-      "sourceFileSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "AUTHENTICATED_REGISTRATION_NO_CREDENTIAL_SENT_WITH_THE_SPEC_FETCH",
@@ -6008,6 +6121,17 @@
         "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
         "review": "The fetch is unchanged and sends no key. Reading the fetched description now has a limit on work and stored size.",
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+        "previousCallSha256": "67fff4e301747200b131dd83d8377ba80ce227e0463809f76e377e354fcded0e",
+        "previousEvidenceSha256": [
+          "f440029cfdec78e29d3314141b9c8f08c98e8b83b08aa4dc1e963cfde14ec14c",
+          "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
@@ -6037,15 +6161,15 @@
     {
       "id": "ef4a0d1d88abf3f8dabd",
       "callSha256": "a3c7fd447b5f6a56ee1e5b42dd076adda37820f68a1bd2ec1cf4860e47e6a528",
-      "sourceFileSha256": "0e39a0c8971d556e81d3dd1ee1e9f1373e693012965b8e83c1d4c827c1090b89",
+      "sourceFileSha256": "3260833553f7cb068f854acdb1e2d125a2ac22367d2ccefcc229b70b1f211a48",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
       "evidence": [
         {
           "path": "frontend/src/lib/computer/store.ts",
-          "marker": "inParts(name, args, sent => helper('/tool'",
-          "sha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+          "marker": "sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)",
+          "sha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6061,20 +6185,32 @@
       "securityRereview20261224": {
         "review": "send is the callback store.ts passes in, which is the loopback helper call already reviewed for store.ts; inParts only re-encodes appended text as base64 and passes the same approved flag. No new destination.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "0e39a0c8971d556e81d3dd1ee1e9f1373e693012965b8e83c1d4c827c1090b89",
+        "previousCallSha256": "a3c7fd447b5f6a56ee1e5b42dd076adda37820f68a1bd2ec1cf4860e47e6a528",
+        "previousEvidenceSha256": [
+          "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799",
+          "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f",
+          "f67d31034c09bc4f54dfc1ed09286f1d803896c4efacb5fd77eaf13837c5b0cc"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     },
     {
       "id": "dc6534ceb63bd4c0d75c",
       "callSha256": "9c7ccee9cac42988668d9c5aa41b8cc27a4a1b860b3afec079d2bfb03ed13b17",
-      "sourceFileSha256": "0e39a0c8971d556e81d3dd1ee1e9f1373e693012965b8e83c1d4c827c1090b89",
+      "sourceFileSha256": "3260833553f7cb068f854acdb1e2d125a2ac22367d2ccefcc229b70b1f211a48",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
       "evidence": [
         {
           "path": "frontend/src/lib/computer/store.ts",
-          "marker": "inParts(name, args, sent => helper('/tool'",
-          "sha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+          "marker": "sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)",
+          "sha256": "498e20c74c6bae54186b1a21742f0aeedd44e1d568d6e7fd2f0363516f53c74d"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6090,6 +6226,1172 @@
       "securityRereview20261224": {
         "review": "send is the callback store.ts passes in, which is the loopback helper call already reviewed for store.ts; inParts only re-encodes appended text as base64 and passes the same approved flag. No new destination.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRereview20261226": {
+        "previousSourceFileSha256": "0e39a0c8971d556e81d3dd1ee1e9f1373e693012965b8e83c1d4c827c1090b89",
+        "previousCallSha256": "9c7ccee9cac42988668d9c5aa41b8cc27a4a1b860b3afec079d2bfb03ed13b17",
+        "previousEvidenceSha256": [
+          "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799",
+          "43fbdfb0f690b6211102c8e194c99c834f1aab2a2c06ab5f9a64fea2830e867f",
+          "f67d31034c09bc4f54dfc1ed09286f1d803896c4efacb5fd77eaf13837c5b0cc"
+        ],
+        "review": "The call is unchanged; the changes around it and in its evidence files were read and the recorded judgement still holds.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "829a3bc8d038da7fe69a",
+      "callSha256": "c943342af2b757f5bd79ca4a2fa9bff3ef71d1742d461e188b25dbc4cec2d6d8",
+      "sourceFileSha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "IN_PROCESS_STREAM_TO_THE_CALLERS_OWN_WATCHERS_NO_NETWORK_DESTINATION_OF_ITS_OWN",
+      "tenantAuthority": "TURN_IS_KEYED_BY_THE_AUTHENTICATED_OWNER_AND_STEP_ID",
+      "evidence": [
+        {
+          "path": "backend/src/ai/builderTurns.ts",
+          "marker": "turn.send({ event: 'progress', data: { activityId: ASKED, asked } });",
+          "sha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "d30ba481406e46fbe68f",
+      "callSha256": "cbe017d3927a59ae97fb1844de0283c3f598174a2ceac078fc8bc5e2ca91feb9",
+      "sourceFileSha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "IN_PROCESS_STREAM_TO_THE_CALLERS_OWN_WATCHERS_NO_NETWORK_DESTINATION_OF_ITS_OWN",
+      "tenantAuthority": "TURN_IS_KEYED_BY_THE_AUTHENTICATED_OWNER_AND_STEP_ID",
+      "evidence": [
+        {
+          "path": "backend/src/ai/builderTurns.ts",
+          "marker": "turn.send({ event: 'progress', data: { activityId: ASKED, asked } });",
+          "sha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "cc44c4a870c338bc90b5",
+      "callSha256": "06f47086e1cd66e281c75a2b2ad4ddaecec94131ae3bcba5c3d2b77230a34203",
+      "sourceFileSha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "IN_PROCESS_STREAM_TO_THE_CALLERS_OWN_WATCHERS_NO_NETWORK_DESTINATION_OF_ITS_OWN",
+      "tenantAuthority": "TURN_IS_KEYED_BY_THE_AUTHENTICATED_OWNER_AND_STEP_ID",
+      "evidence": [
+        {
+          "path": "backend/src/ai/builderTurns.ts",
+          "marker": "turn.send({ event: 'alive', data: null });",
+          "sha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "cd32b9179c814992d1ff",
+      "callSha256": "5708254de7e3e87309ecdaa6d878754792105f7b12a5304b312da33ef74bae64",
+      "sourceFileSha256": "84303ce2f392898a4c6b3b867908f4e9dbb46f18734513aded27f34f96ec401b",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_LOCAL_MODULE_CHILD_WITH_NO_SERVER_KEYS_IN_ITS_ENVIRONMENT",
+      "tenantAuthority": "CHILD_RECEIVES_ONLY_THE_CALLERS_OWN_ATTACHED_FILES",
+      "evidence": [
+        {
+          "path": "backend/src/ai/dataFiles.ts",
+          "marker": "env: process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {},",
+          "sha256": "84303ce2f392898a4c6b3b867908f4e9dbb46f18734513aded27f34f96ec401b"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "5c6d72c81b3ea1375224",
+      "callSha256": "568b36089af5212ccb7ff1888984fabba6840d69bafec653a9d7b16558a133ed",
+      "sourceFileSha256": "84303ce2f392898a4c6b3b867908f4e9dbb46f18734513aded27f34f96ec401b",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "LOCAL_PROCESS_CHANNEL_TO_THE_CHILD_STARTED_IN_THE_SAME_CALL",
+      "tenantAuthority": "SAME_CALLER_AS_THE_CHILD",
+      "evidence": [
+        {
+          "path": "backend/src/ai/dataFiles.ts",
+          "marker": "own.send({ id, ...message }",
+          "sha256": "84303ce2f392898a4c6b3b867908f4e9dbb46f18734513aded27f34f96ec401b"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "ed13ec3af485b9a1fd36",
+      "callSha256": "216174a0686216409f4f9dc82ebd73c7eb2dc3f62026d9f6476ca002f3127df8",
+      "sourceFileSha256": "84303ce2f392898a4c6b3b867908f4e9dbb46f18734513aded27f34f96ec401b",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "INJECTED_TEXT_CALLBACK_NO_NETWORK_DESTINATION_OF_ITS_OWN",
+      "tenantAuthority": "RECIPIENT_IS_CHOSEN_BY_THE_CALLER_FOR_ITS_OWN_ANSWER",
+      "evidence": [
+        {
+          "path": "backend/src/ai/dataFiles.ts",
+          "marker": "const show = (until: number) => { if (until > sent) { send(text.slice(sent, until)); sent = until; } };",
+          "sha256": "84303ce2f392898a4c6b3b867908f4e9dbb46f18734513aded27f34f96ec401b"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "7039d803bdd94f0b157c",
+      "callSha256": "25aebe896039d7e355e88543108ffdce93e85d63a2960a1ebd9022cbd7a39352",
+      "sourceFileSha256": "7d19b1ddf04bfe2ec659ad14c39ebaedeb8fdb67b2910af6bd9657fe0c4f2019",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CREDENTIAL_FREE_PUBLIC_READ_BOUNDED_AND_EGRESS_DECIDED_BEFORE_REQUEST",
+      "tenantAuthority": "BOUND_TO_THE_AUTHENTICATED_CONTEXT_AND_CHECKED_BEFORE_AND_AFTER_THE_DECISION",
+      "evidence": [
+        {
+          "path": "backend/src/ai/parallelApproval.ts",
+          "marker": "purpose:'workspace-open-data',",
+          "sha256": "7d19b1ddf04bfe2ec659ad14c39ebaedeb8fdb67b2910af6bd9657fe0c4f2019"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "613f1e451a55f9531dc1",
+      "callSha256": "1874dc16c7c6eae24763c055e946aa3f6aec6835911b394ffd6b409f99b4af04",
+      "sourceFileSha256": "9bf2a10e3820580ac99ac329bfa6adfa003c19dfa1caaaff55982dc8fec74b21",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "TIMING_WRAPPER_PASSES_THE_SAME_INPUT_AND_OPTIONS_AND_RECORDS_ONLY_THE_HOST",
+      "tenantAuthority": "ADDS_NO_AUTHORITY_THE_ORIGINAL_CALLERS_GUARDS_STILL_APPLY",
+      "evidence": [
+        {
+          "path": "backend/src/lib/hopTrace.ts",
+          "marker": "try { return await realFetch(input, init); }",
+          "sha256": "9bf2a10e3820580ac99ac329bfa6adfa003c19dfa1caaaff55982dc8fec74b21"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "6902ce5cd2f0ec13569e",
+      "callSha256": "1874dc16c7c6eae24763c055e946aa3f6aec6835911b394ffd6b409f99b4af04",
+      "sourceFileSha256": "9bf2a10e3820580ac99ac329bfa6adfa003c19dfa1caaaff55982dc8fec74b21",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "TIMING_WRAPPER_PASSES_THE_SAME_INPUT_AND_OPTIONS_AND_RECORDS_ONLY_THE_HOST",
+      "tenantAuthority": "ADDS_NO_AUTHORITY_THE_ORIGINAL_CALLERS_GUARDS_STILL_APPLY",
+      "evidence": [
+        {
+          "path": "backend/src/lib/hopTrace.ts",
+          "marker": "try { return await realFetch(input, init); }",
+          "sha256": "9bf2a10e3820580ac99ac329bfa6adfa003c19dfa1caaaff55982dc8fec74b21"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "fbd56f677d7ff732eb28",
+      "callSha256": "3d398cf0137dc9966a33a7c8e45fea7024af697617c8b2aa1806d1fff4b438e4",
+      "sourceFileSha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_PROVIDER_ORIGIN_METHOD_AND_PATH_ALLOWLIST_REDIRECTS_REFUSED",
+      "tenantAuthority": "PLATFORM_PUBLISHING_TOKEN_SERVER_SIDE_ONLY",
+      "evidence": [
+        {
+          "path": "backend/src/lib/publishingProviderRequest.ts",
+          "marker": "if(response.redirected||response.status>=300&&response.status<400)",
+          "sha256": "839551543146cdc7821aa30f260f2bdf15dd757fe634e86a8f0769d2407e2f39"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "1e2d935c92b0b0661b04",
+      "callSha256": "a8820b14ffa10df82a3cb2729160147e75171268893db42275d5450890367312",
+      "sourceFileSha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "GOES_ONLY_THROUGH_THE_GUARDED_PUBLISHING_REQUEST_RETRY_ON_SERVER_FAILURE_OF_CONTENT_NAMED_STEPS",
+      "tenantAuthority": "PLATFORM_PUBLISHING_TOKEN_SERVER_SIDE_ONLY",
+      "evidence": [
+        {
+          "path": "backend/src/lib/netlify.ts",
+          "marker": "Every step here is safe to repeat",
+          "sha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "6f7f97da1d00269f4277",
+      "callSha256": "8f396ab570c23b7cb344332b95f07b41ee750d0748a54f317157dd7c027ac4a7",
+      "sourceFileSha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "GOES_ONLY_THROUGH_THE_GUARDED_PUBLISHING_REQUEST_RETRY_ON_SERVER_FAILURE_OF_CONTENT_NAMED_STEPS",
+      "tenantAuthority": "PLATFORM_PUBLISHING_TOKEN_SERVER_SIDE_ONLY",
+      "evidence": [
+        {
+          "path": "backend/src/lib/netlify.ts",
+          "marker": "Every step here is safe to repeat",
+          "sha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "277c528b3f4efb1921f7",
+      "callSha256": "ac820e1063bf3f483a1b34298165b70530dd7015abd6df6822d2e0ccd63d58cb",
+      "sourceFileSha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "GOES_ONLY_THROUGH_THE_GUARDED_PUBLISHING_REQUEST_RETRY_ON_SERVER_FAILURE_OF_CONTENT_NAMED_STEPS",
+      "tenantAuthority": "PLATFORM_PUBLISHING_TOKEN_SERVER_SIDE_ONLY",
+      "evidence": [
+        {
+          "path": "backend/src/lib/netlify.ts",
+          "marker": "Every step here is safe to repeat",
+          "sha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "70d029557cd0e392a3f5",
+      "callSha256": "0990c2b8d074ca3a57a934fc197e47afb606fea20c5b681980e5b3bf47c3d918",
+      "sourceFileSha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "GOES_ONLY_THROUGH_THE_GUARDED_PUBLISHING_REQUEST_RETRY_ON_SERVER_FAILURE_OF_CONTENT_NAMED_STEPS",
+      "tenantAuthority": "PLATFORM_PUBLISHING_TOKEN_SERVER_SIDE_ONLY",
+      "evidence": [
+        {
+          "path": "backend/src/lib/netlify.ts",
+          "marker": "Every step here is safe to repeat",
+          "sha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "3a4e669ab6ffb0f9b00b",
+      "callSha256": "76421b80ac379b3aeb19ab4d5502906745235547f3b100890ef3ada64fe71b30",
+      "sourceFileSha256": "c96db74afec8f35a57423f5fc89e605d173697e5c05c61ea4168d88e93c7d6de",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_PROVIDER_ORIGIN_METHOD_AND_PATH_ALLOWLIST_RELEASE_SEARCH_LIMITED_TO_ITS_OWN_RANDOM_MARK",
+      "tenantAuthority": "CALLERS_OWN_TOKEN_OR_PLATFORM_TOKEN_AS_BEFORE_NO_FALLBACK_TEAM_FOR_USER_TOKENS",
+      "evidence": [
+        {
+          "path": "backend/src/lib/publishingProviderRequest.ts",
+          "marker": "if(findRelease&&!url.searchParams.has(markKey))throw new EgressDenied('UNSAFE_DESTINATION');",
+          "sha256": "839551543146cdc7821aa30f260f2bdf15dd757fe634e86a8f0769d2407e2f39"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "dacfb6e44131611788a5",
+      "callSha256": "514c426cd711542fb966181743185e128cbb7a38072cff4a9c5be708a9ae98d9",
+      "sourceFileSha256": "c96db74afec8f35a57423f5fc89e605d173697e5c05c61ea4168d88e93c7d6de",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_PROVIDER_ORIGIN_METHOD_AND_PATH_ALLOWLIST_RELEASE_SEARCH_LIMITED_TO_ITS_OWN_RANDOM_MARK",
+      "tenantAuthority": "CALLERS_OWN_TOKEN_OR_PLATFORM_TOKEN_AS_BEFORE_NO_FALLBACK_TEAM_FOR_USER_TOKENS",
+      "evidence": [
+        {
+          "path": "backend/src/lib/publishingProviderRequest.ts",
+          "marker": "if(findRelease&&!url.searchParams.has(markKey))throw new EgressDenied('UNSAFE_DESTINATION');",
+          "sha256": "839551543146cdc7821aa30f260f2bdf15dd757fe634e86a8f0769d2407e2f39"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "3b5107eb25ad794d96e7",
+      "callSha256": "ef27ef99918a326fa720094992b83d652e0f41899cace80355a8e73c48e52c32",
+      "sourceFileSha256": "feb1c2725d08ba61d288b0595f5e457edd96e4b1d28f83c7cf4fa5867be2cd5e",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CALLER_SUPPLIED_PUBLIC_ADDRESS_READ_WITHOUT_CREDENTIALS_THROUGH_THE_PINNED_BOUNDED_READER",
+      "tenantAuthority": "ROUTE_IS_BEHIND_AUTHENTICATION_AND_RETURNS_ONLY_ACCESS_REQUIREMENTS",
+      "evidence": [
+        {
+          "path": "backend/src/security/egress/urlPolicy.ts",
+          "marker": "boundedPublicGet",
+          "sha256": "029047096756212afb39fb30f5cdd4522e15ff825f819d7ea0f8efcab735f580"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "b23af965f35de5428854",
+      "callSha256": "792319b62db9f4afa863e2999c60b37c9be2837fcbba3ad7770ed7b758f1c028",
+      "sourceFileSha256": "9fffdf2e4a2bed243f6230b538514f3575eab8bae5144a8ef8ded248fe06a90f",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "IN_PROCESS_STREAM_TO_THE_CALLERS_OWN_WATCHERS_NO_NETWORK_DESTINATION_OF_ITS_OWN",
+      "tenantAuthority": "TURN_IS_KEYED_BY_THE_AUTHENTICATED_OWNER_AND_TURN_ID",
+      "evidence": [
+        {
+          "path": "backend/src/routes/phase1ChatProgress.ts",
+          "marker": "turn?.send({ event, data }, fromHandler);",
+          "sha256": "9fffdf2e4a2bed243f6230b538514f3575eab8bae5144a8ef8ded248fe06a90f"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "d66980567533e41c564e",
+      "callSha256": "c16c77e9c8dd67f53b093716f5624056c082d80dea3e6a13cc7c59e37bbb3e3b",
+      "sourceFileSha256": "ed29098095d57ca2e25e8f43939019186f40a0e11f2dae2f33cd10ae3ab5b054",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "PUBLIC_HTTPS_ONLY_BOUNDED_SIZE_TIME_AND_REDIRECTS_NO_CREDENTIAL",
+      "tenantAuthority": "READS_ONLY_THE_CALLERS_OWN_ATTACHMENT_ADDRESSES",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/appFiles.ts",
+          "marker": "boundedPublicGet(publicHttpsUrl(one.url).href, { maxBytes: MAX_FILE",
+          "sha256": "ed29098095d57ca2e25e8f43939019186f40a0e11f2dae2f33cd10ae3ab5b054"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "3874de2831458e5f545e",
+      "callSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
+      "sourceFileSha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_PROVIDER_API_BASE_REDIRECTS_NOT_FOLLOWED",
+      "tenantAuthority": "SESSION_OWNER_AND_ACCOUNT_CHECKS_PRECEDE_ACTIONS",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/composioClient.ts",
+          "marker": "redirect:'manual',",
+          "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "2ff3f578516e74ace1e5",
+      "callSha256": "5f51eaa8ebcee642eb61eeaeedbf1048cb8c58b4543ebe794e1d5470ea04df7a",
+      "sourceFileSha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "UPLOADS_ONLY_APPROVED_HASH_BOUND_FILES_AFTER_APPROVAL_TO_LISTED_STORAGE_HOSTS_REDIRECTS_REFUSED",
+      "tenantAuthority": "FILES_ARE_HELD_PER_USER_AND_SECRET_SCANNED_BEFORE_THE_APPROVAL_IS_USED",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/appFiles.ts",
+          "marker": "const STORAGE = /(^|\\.)(composio\\.dev|amazonaws\\.com|r2\\.cloudflarestorage\\.com|blob\\.core\\.windows\\.net|storage\\.googleapis\\.com)$/;",
+          "sha256": "ed29098095d57ca2e25e8f43939019186f40a0e11f2dae2f33cd10ae3ab5b054"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "e9ac8a87e89e7ab2a2b7",
+      "callSha256": "2c247740689d22b6efe387c2c1c7c4dfa99529b5570ba44725d89192933abd8b",
+      "sourceFileSha256": "c57ba84732ffbe23b41b8d059370de0d62121fd89e35dc38cd15bd49a8b8ec7f",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_PROVIDER_API_BASE_REDIRECTS_NOT_FOLLOWED_SECRET_NEVER_LOGGED",
+      "tenantAuthority": "PLATFORM_KEY_SERVER_SIDE_ONLY_NO_TENANT_DATA_SENT",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/composioWebhookSecret.ts",
+          "marker": "redirect: 'manual', signal: AbortSignal.timeout(8_000),",
+          "sha256": "c57ba84732ffbe23b41b8d059370de0d62121fd89e35dc38cd15bd49a8b8ec7f"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "98b457bfd39c9554cdde",
+      "callSha256": "fe6a22f9786247a91069c3132f8a502417efa1bbb3b950c834452ef102433ec5",
+      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "PUBLIC_DIRECTORY_READ_FIXED_PREFIX_REDIRECTS_REFUSED_NO_CREDENTIAL",
+      "tenantAuthority": "NO_TENANT_DATA_IS_SENT_PROVIDER_NAMES_ARE_MATCHED_LOCALLY",
+      "evidence": [
+        {
+          "path": "backend/src/ai/apiSpecs.ts",
+          "marker": "if (!address.startsWith(GURU)) return undefined;",
+          "sha256": "80c463b9445c78d6a65823aa6a7ee2fc14f340a51097eccac02b7da2d927b0a8"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "bb8296212f032b2bb987",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "GOES_THROUGH_THE_PINNED_CUSTOM_API_REQUEST_ONE_REAUTH_ON_401_WRITES_NOT_REPEATED",
+      "tenantAuthority": "PLAN_AND_CREDENTIAL_BELONG_TO_THE_AUTHENTICATED_OWNER",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "// Only a read is asked again when the API is busy: a change is never sent twice by itself.",
+          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "ff1780fb6a7ca8662236",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "GOES_THROUGH_THE_PINNED_CUSTOM_API_REQUEST_ONE_REAUTH_ON_401_WRITES_NOT_REPEATED",
+      "tenantAuthority": "PLAN_AND_CREDENTIAL_BELONG_TO_THE_AUTHENTICATED_OWNER",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "// Only a read is asked again when the API is busy: a change is never sent twice by itself.",
+          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "b23211084b2f30792043",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "GOES_THROUGH_THE_PINNED_CUSTOM_API_REQUEST_ONE_REAUTH_ON_401_WRITES_NOT_REPEATED",
+      "tenantAuthority": "PLAN_AND_CREDENTIAL_BELONG_TO_THE_AUTHENTICATED_OWNER",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "// Only a read is asked again when the API is busy: a change is never sent twice by itself.",
+          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "6f275be6e20d661a675c",
+      "callSha256": "b3e1af2250328f491d9579c16b8fc12bc8952c8310416b5e0d58fa91fefa61a3",
+      "sourceFileSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "PUBLIC_HTTPS_ADDRESSES_FROM_THE_APIS_OWN_PUBLISHED_SIGN_IN_SERVICE_VIA_INJECTED_TRANSPORT",
+      "tenantAuthority": "APP_CREDENTIAL_AND_CODE_ARE_THE_OWNERS_FOR_THAT_API",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+          "marker": "send(publicHttpsUrl(service.tokenUrl), 'POST'",
+          "sha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "56e99ea510535610e5d9",
+      "callSha256": "8c1301b5d54c64a54141d1f90d12da0e1b893268d71c2b78d5ee86a39dd22971",
+      "sourceFileSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "PUBLIC_HTTPS_ADDRESSES_FROM_THE_APIS_OWN_PUBLISHED_SIGN_IN_SERVICE_VIA_INJECTED_TRANSPORT",
+      "tenantAuthority": "APP_CREDENTIAL_AND_CODE_ARE_THE_OWNERS_FOR_THAT_API",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+          "marker": "send(publicHttpsUrl(service.tokenUrl), 'POST'",
+          "sha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "43e81911da12ed56a86f",
+      "callSha256": "068e61400a8fffff9c47289134192b344a6a748b50a95c18cf9fa6314a4b4221",
+      "sourceFileSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "PUBLIC_HTTPS_ADDRESSES_FROM_THE_APIS_OWN_PUBLISHED_SIGN_IN_SERVICE_VIA_INJECTED_TRANSPORT",
+      "tenantAuthority": "APP_CREDENTIAL_AND_CODE_ARE_THE_OWNERS_FOR_THAT_API",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+          "marker": "send(publicHttpsUrl(service.tokenUrl), 'POST'",
+          "sha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "c0b0ae032283a6299a2b",
+      "callSha256": "356c05c8bc00532ebed7071292d79a901a962475506d0f737258794732bd6c5c",
+      "sourceFileSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "PUBLIC_HTTPS_ADDRESSES_FROM_THE_APIS_OWN_PUBLISHED_SIGN_IN_SERVICE_VIA_INJECTED_TRANSPORT",
+      "tenantAuthority": "APP_CREDENTIAL_AND_CODE_ARE_THE_OWNERS_FOR_THAT_API",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+          "marker": "send(publicHttpsUrl(service.tokenUrl), 'POST'",
+          "sha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "e192039e5f5047de85c5",
+      "callSha256": "897227fad293cba9b85b8e3fbc0149a0125bebdacebc16ea460c4f8f69703aa4",
+      "sourceFileSha256": "715d101f63a7d23f7c391a7126f992f9688703cc339f22fed92da56ab056efb9",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "SIGNED_LOG_ADDRESS_HOST_CHECKED_READ_WITHOUT_TOKEN_NO_REDIRECTS",
+      "tenantAuthority": "ADDRESS_COMES_FROM_THE_OWNERS_REPOSITORY_SCOPED_READER",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/githubSourceRead.ts",
+          "marker": "|| address.includes(token)) throw denied();",
+          "sha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "9764144fc60c6ccb916c",
+      "callSha256": "6a8c3588e7c4f884944eb8eb5186e353cfb34f356723d8efb96bf62214bb0c57",
+      "sourceFileSha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_API_ORIGIN_AND_REPOSITORY_PATH_REDIRECTS_MANUAL",
+      "tenantAuthority": "OWNER_CONTEXT_IS_REASSERTED_BEFORE_THE_CREDENTIAL_IS_SENT",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/githubSourceRead.ts",
+          "marker": "url.origin !== 'https://api.github.com'",
+          "sha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "c36540ae75a54074d2ba",
+      "callSha256": "f3c621f592e0faed8903c016e2a83819b38cffc3d836adaef7067a3d88f4eedb",
+      "sourceFileSha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "SAME_GUARDED_SENDER_ORIGIN_PATH_AND_OWNER_CHECKED",
+      "tenantAuthority": "OWNER_CONTEXT_IS_REASSERTED_BEFORE_THE_CREDENTIAL_IS_SENT",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/githubSourceRead.ts",
+          "marker": "url.origin !== 'https://api.github.com'",
+          "sha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "e4b0fba6507454d45282",
+      "callSha256": "b0189e5b2d67ac275c5cc8938aae3fd7d2cf8e06542a41fc117d94bd67bcefca",
+      "sourceFileSha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "SAME_GUARDED_SENDER_ORIGIN_PATH_AND_OWNER_CHECKED",
+      "tenantAuthority": "OWNER_CONTEXT_IS_REASSERTED_BEFORE_THE_CREDENTIAL_IS_SENT",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/githubSourceRead.ts",
+          "marker": "url.origin !== 'https://api.github.com'",
+          "sha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "f7c7b055e4cc750b2341",
+      "callSha256": "3bf1b0421bfc49047d3ba7e0d69602b3c570119482dfdd97ede4c5597f8e6e27",
+      "sourceFileSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CREDENTIAL_FREE_PUBLIC_PAGE_READ_BOUNDED_THROUGH_THE_PINNED_READER",
+      "tenantAuthority": "ADDRESS_COMES_FROM_THE_OWNERS_OWN_SCHEDULED_REQUEST",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/scheduledPrompts.ts",
+          "marker": "boundedPublicGet(address, { maxBytes: 16 * 1024 * 1024",
+          "sha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "f9561fae45e8a423d1f5",
+      "callSha256": "01a773acdc2694af490580d61e04f2d49698bf7db2cdaed0080b61200387d79e",
+      "sourceFileSha256": "ac8196ed5a7156a7ba26c7d74222136b5176c7479aeb3814712868b3585d0351",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_PROVIDER_ORIGIN_VALIDATED_ID_NO_REDIRECT_BOUNDED_BODY",
+      "tenantAuthority": "RECORD_FOR_ANOTHER_ACCOUNT_OR_PLAN_IS_REFUSED",
+      "evidence": [
+        {
+          "path": "backend/src/services/whopCheckoutOwnership.ts",
+          "marker": "method:'GET',redirect:'error',signal:AbortSignal.timeout(timeoutMs)",
+          "sha256": "ac8196ed5a7156a7ba26c7d74222136b5176c7479aeb3814712868b3585d0351"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "1f632d604438bb92dd2c",
+      "callSha256": "fa7361fdbc38f84dff690635b512c88851e49092943cff6baef322e1dfa1ed83",
+      "sourceFileSha256": "4b99a4076047d758860c0842e172b5b8290ba3f83cce3218c41ced2755143019",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "INJECTED_SENDER_DESTINATION_IS_REVIEWED_AT_THE_CALLER",
+      "tenantAuthority": "BROWSER_CODE_BACKEND_REMAINS_THE_AUTHORITY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/buildRecorder.ts",
+          "marker": "void Promise.resolve().then(() => send(record))",
+          "sha256": "4b99a4076047d758860c0842e172b5b8290ba3f83cce3218c41ced2755143019"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "7fad55b9d07af713afcc",
+      "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
+      "sourceFileSha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "LOCAL_CLOSURE_OVER_THE_INJECTED_TOOL_RETRY_ONLY_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "BROWSER_CODE_HELPER_AND_BACKEND_REMAIN_THE_AUTHORITY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "return await approve(name, args) ? send(true)",
+          "sha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "af0abea41c40ff8c8a2f",
+      "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
+      "sourceFileSha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "LOCAL_CLOSURE_OVER_THE_INJECTED_TOOL_RETRY_ONLY_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "BROWSER_CODE_HELPER_AND_BACKEND_REMAIN_THE_AUTHORITY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "return await approve(name, args) ? send(true)",
+          "sha256": "635af62a1a20d35a5b29809353d8d9acb6f283949b881f62c8a2932dbb8fa8c9"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "5d8ee8acf018abe6f826",
+      "callSha256": "4dcabf7dfcc92a8792b62ecbb487b81f82e804895e012996130097549e2982ef",
+      "sourceFileSha256": "84a7d15d8232a1d6f5d9127cb099bdae834078ce7f5a04e4d7853ed4092aa68a",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "DATA_ADDRESSES_ARE_DECODED_LOCALLY_OTHERS_ARE_BOUND_BY_THE_SITES_SECURITY_POLICY",
+      "tenantAuthority": "READS_ONLY_THE_PERSONS_OWN_ATTACHMENTS_IN_THEIR_BROWSER",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/attached.ts",
+          "marker": "the page fetch neither data: nor blob: addresses",
+          "sha256": "84a7d15d8232a1d6f5d9127cb099bdae834078ce7f5a04e4d7853ed4092aa68a"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "fd37c706fd4652b0e49f",
+      "callSha256": "ac8547f3bd35ab6e57eda0e8400ab2c0ee30b0931532cbd076f661976a55dd6a",
+      "sourceFileSha256": "88a100d5e0bf72bf2009ebb5ec8fdd5240d5c27dabccbd9c9158d4ad0f809497",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "ONE_SIGNED_IN_XROGA_PATH_FILES_WITH_KEYS_ARE_LEFT_OUT_PUSH_NEEDS_REVIEW_LINK_WHEN_ASKED",
+      "tenantAuthority": "BACKEND_DERIVES_THE_ACCOUNT_AND_REPOSITORY_AUTHORITY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/github.ts",
+          "marker": "const leaked = new Set(filesWithSecrets(",
+          "sha256": "88a100d5e0bf72bf2009ebb5ec8fdd5240d5c27dabccbd9c9158d4ad0f809497"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "ca5f10bd9d1e847f7e11",
+      "callSha256": "d0af6ff3751fee3399c510c8c3a68f3a4b2d173cfe0b6d276712f64d87f73a4a",
+      "sourceFileSha256": "305400763183e130a269f6732ede899c71c616e742133d29cb392b4f3a5bbbbf",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "INJECTED_SENDER_TO_THE_SIGNED_IN_XROGA_HISTORY_PATH",
+      "tenantAuthority": "BACKEND_DERIVES_THE_OWNER",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/history.ts",
+          "marker": "try { await send({ run, operations: some }); } catch { return; }",
+          "sha256": "305400763183e130a269f6732ede899c71c616e742133d29cb392b4f3a5bbbbf"
+        }
+      ],
+      "securityRereview20261226": {
+        "review": "New call: read in its surrounding code.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    }
+  ],
+  "retiredReviews": [
+    {
+      "id": "e79a9f948bce169ec83a",
+      "callSha256": "ee6683279ab1924a4912532ce9d79975cdeb8320236c871e1a805488ea264832",
+      "sourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
+      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
+          "marker": "e79a9f948bce169ec83a",
+          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
+        },
+        {
+          "path": "backend/src/lib/publishingTransport.security.test.ts",
+          "marker": "real publishing transports cannot follow a provider redirect",
+          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        }
+      ],
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "ad134883eaba8c4c7be1",
+      "callSha256": "a6cd0fdb9cbcb9197d771816e0d27516875c24bf1db7813a6ed9698630f8526b",
+      "sourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
+      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
+          "marker": "ad134883eaba8c4c7be1",
+          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
+        },
+        {
+          "path": "backend/src/lib/publishingTransport.security.test.ts",
+          "marker": "real publishing transports cannot follow a provider redirect",
+          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        }
+      ],
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "a6f65c7f0c198a6ab9aa",
+      "callSha256": "e31353b1abc0ef0d27f1a049a43e9150ed06ead3f109420199395999f6c064ff",
+      "sourceFileSha256": "c6e6cf3b86e7f8910fcdc4210bc1eb360e947111f6e4452e54925873d03e5826",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
+      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
+          "marker": "a6f65c7f0c198a6ab9aa",
+          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
+        },
+        {
+          "path": "backend/src/lib/publishingTransport.security.test.ts",
+          "marker": "real publishing transports cannot follow a provider redirect",
+          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        }
+      ],
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "4fcaba4cec2a4aedc966",
+      "callSha256": "c8dd9f06839f461383354106b67d736346dbff23d183abab1f216249de1be03d",
+      "sourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
+      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
+          "marker": "4fcaba4cec2a4aedc966",
+          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
+        },
+        {
+          "path": "backend/src/lib/publishingTransport.security.test.ts",
+          "marker": "real publishing transports cannot follow a provider redirect",
+          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        }
+      ],
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "33548b252c1dbad869cc",
+      "callSha256": "b60b3701b25ed6ea27c7dff4d36ac0a5ff3af228677e774af7ddf622c06f0454",
+      "sourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
+      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
+          "marker": "33548b252c1dbad869cc",
+          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
+        },
+        {
+          "path": "backend/src/lib/publishingTransport.security.test.ts",
+          "marker": "real publishing transports cannot follow a provider redirect",
+          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        }
+      ],
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "82eff89a4fd63eebbe78",
+      "callSha256": "b1cae3eb17eeaaab1e0af636d6dd78cd152dfce269b355f045a98b51033fd8ad",
+      "sourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
+      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
+          "marker": "82eff89a4fd63eebbe78",
+          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
+        },
+        {
+          "path": "backend/src/lib/publishingTransport.security.test.ts",
+          "marker": "real publishing transports cannot follow a provider redirect",
+          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        }
+      ],
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "0d8500d82282dd3f4a53",
+      "callSha256": "76eae79b3809cba71f1d9d091aeac96dd270b86c3c6a08952e7e2655309addca",
+      "sourceFileSha256": "50b302166e3dae1a05802735ea0ebbb0055b70ea8d533d364ccb5c2bddb28557",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
+      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
+          "marker": "0d8500d82282dd3f4a53",
+          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
+        },
+        {
+          "path": "backend/src/lib/publishingTransport.security.test.ts",
+          "marker": "real publishing transports cannot follow a provider redirect",
+          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+        }
+      ],
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "9982cf8a2b469fc90070",
+      "callSha256": "e23aa135cf3f3388831c04f5c291dcdc32248441739edffdda2efe78999fbce9",
+      "sourceFileSha256": "d62a773f55b916320a9fc376d0c3057d0772a88bc27cf41d30ee0b67773f2b97",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_OFFICIAL_WHOP_CHECKOUT_OWNER_READ_ONLY_NO_FINANCIAL_OR_MUTATION_AUTHORITY",
+      "tenantAuthority": "EXACT_RESOURCE_ACCOUNT_PLAN_AND_CANONICAL_SERVER_OWNER_METADATA_VALIDATED_BEFORE_RETURN_NO_ENTITLEMENT_OR_ACTION_GRANT_CREATED",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/WHOP-READBACK-TRANSPORT-20261027.json",
+          "marker": "9982cf8a2b469fc90070",
+          "sha256": "f995393251f958dd86b86bf4390d5c7474d58edb5ad36a7caec5680505447cf2"
+        },
+        {
+          "path": "backend/src/services/whopCheckoutTransport.security.test.ts",
+          "marker": "Whop ownership lookup refuses real redirects without a second request",
+          "sha256": "2f83ba1d772ae5a5e689f07d23f80acd4f6152cd4db0f0a05df3590c5171da69"
+        },
+        {
+          "path": "docs/xroga/evidence/command-010/NATIVE-CHECKOUT-AUTHORITY-20261028.json",
+          "marker": "fcad57247cfb79779f95",
+          "sha256": "4825338b4f68e7420129d25f7a6e935f01ffde21f2a85cc7622b8be117776e54"
+        }
+      ],
+      "nativeCheckoutPriorReview": {
+        "id": "9982cf8a2b469fc90070",
+        "callSha256": "e23aa135cf3f3388831c04f5c291dcdc32248441739edffdda2efe78999fbce9",
+        "sourceFileSha256": "599c4816881fba840f10cdce5a299cf62d5f495f9ea7ad75bfd67f7a22d60372",
+        "disposition": "REVIEWED_FIXED_DEPENDENCY",
+        "trust": "FIXED_OFFICIAL_WHOP_CHECKOUT_OWNER_READ_ONLY_NO_FINANCIAL_OR_MUTATION_AUTHORITY",
+        "tenantAuthority": "EXACT_RESOURCE_ACCOUNT_PLAN_AND_CANONICAL_SERVER_OWNER_METADATA_VALIDATED_BEFORE_RETURN_NO_ENTITLEMENT_OR_ACTION_GRANT_CREATED",
+        "evidence": [
+          {
+            "path": "docs/xroga/evidence/command-010/WHOP-READBACK-TRANSPORT-20261027.json",
+            "marker": "9982cf8a2b469fc90070",
+            "sha256": "f995393251f958dd86b86bf4390d5c7474d58edb5ad36a7caec5680505447cf2"
+          },
+          {
+            "path": "backend/src/services/whopCheckoutTransport.security.test.ts",
+            "marker": "Whop ownership lookup refuses real redirects without a second request",
+            "sha256": "2f83ba1d772ae5a5e689f07d23f80acd4f6152cd4db0f0a05df3590c5171da69"
+          }
+        ]
+      },
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "07a46a7b451eaf4dc307",
+      "callSha256": "6a8c3588e7c4f884944eb8eb5186e353cfb34f356723d8efb96bf62214bb0c57",
+      "sourceFileSha256": "6bead719a5d950b805272ee2f6469daf082fab2c7691517f2a7d7a2fce40a946",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_GITHUB_ISSUER_READ_ONLY_CANONICAL_AND_DECODED_REPOSITORY_SCOPE",
+      "tenantAuthority": "ORIGINAL_ISSUED_OWNER_AND_CURRENT_CANONICAL_CREDENTIAL_REVISION_BEFORE_AND_AFTER_READ_NO_RAW_ID_AUTHORIZATION_FALLBACK",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/GITHUB-SOURCE-ACTOR-BOUNDARY-20261028.json",
+          "marker": "07a46a7b451eaf4dc307",
+          "sha256": "a221e2ac5f3b0970d0efe8e84ab1ae72d382205c39fec9a0f01b9c7c9e84b004"
+        },
+        {
+          "path": "backend/src/services/integrations/githubSourceRead.transport.security.test.ts",
+          "marker": "only original owner context may read credentials",
+          "sha256": "ae063174023054ee6ea85204eb73919b6d01da172881538c41f5787f67750672"
+        }
+      ],
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
+      }
+    },
+    {
+      "id": "7b6e1f490ce974fc3971",
+      "callSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
+      "sourceFileSha256": "1e88796b1bbd53e9f16b0c415bd13aba286b2dfff4afa374a2add53a59f00210",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_COMPOSIO_TRANSPORT_ORIGINAL_CONTEXT_CURRENT_OWNED_SESSION_FINITE_PUBLIC_DISCOVERY_EXACT_PRIVATE_EGRESS_AND_NATIVE_CONFIGURATION_CONFIRMATION",
+      "tenantAuthority": "ISSUED_ACTOR_OWNER_SOURCE_CREDENTIAL_EPOCH_LIVE_ACCOUNT_ONE_USE_CLAIM_SECRET_FLOOR_TERMINAL_DENIAL_AND_VERIFIED_COMPLETION",
+      "evidence": [
+        {
+          "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
+          "marker": "7b6e1f490ce974fc3971",
+          "sha256": "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471"
+        },
+        {
+          "path": "backend/src/services/integrations/composioControl.security.test.ts",
+          "marker": "native Composio control:",
+          "sha256": "01e14c837f7e216a3be14b4b27fab68383cfab31c25fdc242366d4e7c982427d"
+        },
+        {
+          "path": "backend/src/services/integrations/composioProvenance.security.test.ts",
+          "marker": "private connected-app read uses exact existing consent",
+          "sha256": "1593499035681a2a03af17c56bcc02ceb1f2a1ae3dab1b1f552b04574f287192"
+        },
+        {
+          "path": "backend/src/services/integrations/composioAccountSelection.security.test.ts",
+          "marker": "confirmed action fails closed if disabled multi-account session has two Gmail accounts",
+          "sha256": "3795a88efd53915946650760b925509fb58e029df1bd3884204edd156e102b31"
+        }
+      ],
+      "builderRouteRebinding": {
+        "previousSha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
+        "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
+        "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "liveMergeRebind": {
+        "priorSourceSha256": "e7834afe99bc602d9f21ff844ddce13b5b3b54594e24564631d667d025de039c",
+        "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
+      },
+      "securityRereview20261224": {
+        "previousSourceFileSha256": "b87e40901fa6e84f7574279f5c0452e8358fe48c27704cca26d741887289958a",
+        "previousCallSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
+        "previousEvidenceSha256": [
+          "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471",
+          "01e14c837f7e216a3be14b4b27fab68383cfab31c25fdc242366d4e7c982427d",
+          "1593499035681a2a03af17c56bcc02ceb1f2a1ae3dab1b1f552b04574f287192",
+          "3795a88efd53915946650760b925509fb58e029df1bd3884204edd156e102b31"
+        ],
+        "review": "Read de59dd003..HEAD (dcbeb5b7e, 0f63d542d, da56730ea, 72add291b, 2989b4eb7, 96d8a7d97, ce83bf3e2, c9378cf6d). The planner-written searchIntent (at most 200 characters, emails, links, 4+ digit runs, code characters and secret-like text removed) now goes to Composio tool search; the call is declared PUBLIC and the recipient is the same Composio API. The reconnect PATCH is limited to exact status paths after an owner check. More delete and write words make actions ask. Execute timeout 120 s. Accepted with the observation in the findings file.",
+        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "securityRecheck20261225": {
+        "previousSourceSha256": "fee776812211dfeabc9916666794ee0c3dbc5790277a9f7019b13a6b831b3d8a",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
+        "review": "The outgoing call is unchanged. App search now sends only words from the fixed DISCOVERY_WORDS list, which replaces the free planner text described in securityRereview20261224. Word forms can only raise risk, and repeat actions are writes.",
+        "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
+      },
+      "retired20261226": {
+        "review": "The call this record was bound to no longer exists: it moved into a shared wrapper in the same file. The calls that replaced it have their own records.",
+        "findings": "docs/xroga/evidence/security-rereview-20261226/FINDINGS.md",
+        "reviewer": "AI assistant (Claude) at the founder’s request. Code reading only: not a human review, not a staged or production acceptance, no execution or acceptance state changed."
       }
     }
   ]

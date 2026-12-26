@@ -1060,7 +1060,9 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       const approval = result.confirmation;
       if (!result.needsConfirmation || !approval || !id.safeParse(approval.id).success || !approval.approval) throw new OperationFailure('internal', 'BROWSER_PLUGIN_APPROVAL_UNAVAILABLE');
       const mode = await (rt.permissionMode ?? getUserPluginPermissionMode)(actor.userId, d.toolkit).catch((): PluginPermissionMode => 'always_ask');
-      if (!autoApprovesCall('read', d.slug, process.env, mode)) {
+      // The owner's setting for this one tool is read at dispatch time and comes first, as in the synchronous read.
+      const permission = await toolPermission(actor.userId, d.toolkit, d.slug);
+      if (!autoApprovesCall('read', d.slug, process.env, mode, { permission, toolkit: d.toolkit })) {
         await plugins.cancel(actor.userId, approval.id).catch(() => undefined);
         throw new OperationFailure('denied', 'BROWSER_PLUGIN_USE_SYNC_READ');
       }
@@ -1089,6 +1091,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const source = [...state.discoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
     const tool = source?.tools.find(tool => tool.slug === data.slug);
     if (!source?.sessionId || !tool) throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
+    if (await toolPermission(actor.userId, tool.toolkit, data.slug) === 'block') throw new BrowserRequestError(403, 'BROWSER_POLICY_DENIED', { reason: ['tool_blocked'] });
     assertToolArguments(data.arguments, tool.args);
     const digest = preparedActionDigest({ slug: data.slug, arguments: data.arguments });
     // A stable key: the same logical read (same tool call id, or the same tool and arguments) is the same operation on every retry.
