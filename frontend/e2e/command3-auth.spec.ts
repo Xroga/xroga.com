@@ -171,7 +171,8 @@ test('sidebar search finds saved projects and chat previews without crossing acc
   await expect(page.getByText(conversations.first.reply, { exact: true })).toBeVisible();
 });
 
-test('setup remains retryable after a failed save and exits only after a durable skip', async ({ page }) => {
+// Setup was removed: an account that never finished it works like any other, and old links still land in the Workspace.
+test('an account with unfinished setup goes straight to the Workspace, also from the old setup link', async ({ page }) => {
   const previous = { status: 'completed', current_step: 'complete', backfilled: true };
   const reset = await admin.from('profiles').update({ onboarding: { status: 'not_started' } }).eq('id', outsiderId);
   expect(reset.error).toBeNull();
@@ -181,24 +182,11 @@ test('setup remains retryable after a failed save and exits only after a durable
     await form.locator('#login-email').fill(outsiderEmail);
     await form.locator('#login-password').fill(password);
     await form.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/onboarding$/, { timeout: AUTH_TRANSITION_TIMEOUT_MS });
-
-    await page.route('**/api/profile', async route => {
-      if (route.request().method() === 'PATCH') await route.abort('failed');
-      else await route.continue();
-    });
-    await page.getByRole('button', { name: 'Skip setup', exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Setup could not be saved. Please try again.' })).toBeVisible();
-    await expect(page).toHaveURL(/\/onboarding$/);
-    await page.unroute('**/api/profile');
-
-    await page.getByRole('button', { name: 'Skip setup', exact: true }).click();
     await expect(page).toHaveURL(/\/workspace$/, { timeout: AUTH_TRANSITION_TIMEOUT_MS });
-    const saved = await admin.from('profiles').select('onboarding').eq('id', outsiderId).single();
-    expect(saved.error).toBeNull();
-    expect(saved.data?.onboarding).toMatchObject({ status: 'skipped', current_step: 'complete' });
-    await page.reload();
-    await expect(page).toHaveURL(/\/workspace$/);
+    await page.goto('/onboarding');
+    await expect(page).toHaveURL(/\/workspace$/, { timeout: AUTH_TRANSITION_TIMEOUT_MS });
+    await expect(page.locator('[data-terminal-composer]')).toHaveAttribute('data-draft-owner', outsiderId);
+    await expect(page.getByRole('button', { name: 'Skip setup', exact: true })).toHaveCount(0);
   } finally {
     expect((await admin.from('profiles').update({ onboarding: previous }).eq('id', outsiderId)).error).toBeNull();
   }
@@ -467,7 +455,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   const turn = page.locator('[data-turn-id]').filter({ has: answer });
   await expect(turn.getByRole('link', { name: /Workshop source fixture/ })).toHaveCount(1);
   await expect(turn.getByRole('region', { name: 'Sources', exact: true })).toHaveCount(0);
-  await turn.getByRole('button', { name: 'Copy', exact: true }).click();
+  await turn.getByRole('button', { name: 'Copy message', exact: true }).click();
   await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n')))
     .toBe(`${fullReply}\n\nSources\n[1] ${source.title} (${source.url})`);
   expect(chatCalls).toBe(1);
@@ -587,7 +575,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     await expect(followUpAnswer.getByText(/Accessibility needs:/)).toBeVisible();
   };
   await expectFormattedDraft();
-  await page.locator('[data-turn-id]').filter({ has: followUpAnswer }).getByRole('button', { name: 'Copy', exact: true }).click();
+  await page.locator('[data-turn-id]').filter({ has: followUpAnswer }).getByRole('button', { name: 'Copy message', exact: true }).click();
   const followUpClipboard = [
     followUpIntro,
     'Email draft',
@@ -635,7 +623,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await fallbackTurn.getByRole('button', { name: 'Copy', exact: true }).click();
+  await fallbackTurn.getByRole('button', { name: 'Copy message', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(fallback);
   await fallbackTurn.getByRole('button', { name: 'Share', exact: true }).click();
   const fallbackShare = page.waitForResponse(response => new URL(response.url()).pathname === '/api/message-shares' && response.request().method() === 'POST');
@@ -670,7 +658,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await expect(recoveredAnswer.getByText(recoveryGuidance, { exact: true })).toBeVisible();
   await expect(recoveredTable.getByRole('cell', { name: '25', exact: true })).toBeVisible();
   const recoveryTurn = page.locator('[data-turn-id]').filter({ has: recoveredAnswer });
-  await recoveryTurn.getByRole('button', { name: 'Copy', exact: true }).click();
+  await recoveryTurn.getByRole('button', { name: 'Copy message', exact: true }).click();
   const recoveryClipboard = [recoveryGuidance, recoveryProse, 'Item\tUSD\nPrinting\t25'].join('\n\n');
   await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n'))).toBe(recoveryClipboard);
   await expect.poll(async () => ((await readSaved())?.messages as Array<{ featureOutput?: { responseSource?: { text?: string } } }> | undefined)
@@ -744,7 +732,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   };
   await checkPublicAnswer();
   await expect(pendingLookup).toHaveCount(0);
-  await publicTurn.getByRole('button', { name: 'Copy', exact: true }).click();
+  await publicTurn.getByRole('button', { name: 'Copy message', exact: true }).click();
   await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n')))
     .toBe(`${publicLookupReply}\n\nSources\n[1] ${publicLookupSource.title} (${publicLookupSource.url})`);
   await publicTurn.getByRole('button', { name: 'Share', exact: true }).click();
@@ -1026,7 +1014,7 @@ test('saved native answers hide transport syntax during a lazy renderer failure 
     await expect(answer.getByText(conversations.second.reply, { exact: true })).toBeVisible();
     await expect(answer.getByRole('slider')).toHaveCount(0);
     await expect(answer).not.toContainText(/UnknownInternalWidget|root\s*=\s*Col/);
-    await saved.locator('[data-turn-id]').filter({ has: answer }).getByRole('button', { name: 'Copy', exact: true }).click();
+    await saved.locator('[data-turn-id]').filter({ has: answer }).getByRole('button', { name: 'Copy message', exact: true }).click();
     await expect.poll(() => saved.evaluate(() => navigator.clipboard.readText())).toBe(conversations.second.reply);
     await saved.unrouteAll({ behavior: 'wait' });
     await saved.goto(workspace.href);
@@ -1802,7 +1790,9 @@ test('real Supabase login persists, Operations works, cross-tenant access is den
   await modelUsage.click();
   const modelPanel = page.getByTestId('usage-panel');
   await expect(modelPanel).toBeVisible();
-  await expect(modelPanel.getByRole('link', { name: 'View plan and usage', exact: true })).toHaveAttribute('href', '/dashboard#plan-usage');
+  await expect(modelPanel.getByText('Available now', { exact: true })).toBeVisible();
+  await expect(modelPanel.getByText('Whole plan', { exact: true })).toBeVisible();
+  await expect(modelPanel.getByRole('link')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start voice input', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Open .*Xroga companion/ })).toHaveCount(0);
   await expect(page.getByRole('region', { name: /companion panel/ })).toHaveCount(0);
