@@ -217,4 +217,77 @@ function turnPage(change, { style = 'fade', time = 420 } = {}) {
   return document.startViewTransition(change).finished;
 }
 
-export { backdrop, count, magnetic, marquee, particleText, reveal, sideways, tilt, turnPage };
+/**
+ * A finished feel for any app with screens (invoices, dashboards, shops, tools), in one call at start:
+ * polish({ accent: '#2563eb', base: true }). Buttons answer the press, fields and rows light up, dialogs and cards come in
+ * softly, and a number marked data-tick="total" glides to its new value even after the screen is drawn again. Anything
+ * added later with data-enter comes in too. base also gives fields, buttons, tables and .card a clean look that the app's
+ * own styles override. Nothing moves in print or for a person who asked for less motion.
+ */
+function polish({ accent = '#2563eb', base = true, enter = '.card, [data-enter], [data-reveal]', tick = 600 } = {}) {
+  const sheet = document.createElement('style');
+  sheet.textContent = `@layer xroga {
+:where(button, [role=button], input, select, textarea, a) { transition: background-color .18s, border-color .18s, box-shadow .18s, color .18s, transform .12s; }
+:where(button, [role=button]):not(:disabled):active { transform: scale(.97); }
+:where(button, [role=button], input, select, textarea, a, [tabindex]):focus-visible { outline: 2px solid ${accent}; outline-offset: 2px; }
+:where(tbody tr, [data-row]) { transition: background-color .15s; }
+:where(tbody tr, [data-row]):hover { background: color-mix(in srgb, ${accent} 7%, transparent); }
+:where(dialog[open]) { animation: xroga-pop .24s cubic-bezier(.2,.8,.2,1); }
+:where([data-loading]) { color: transparent !important; border-radius: 6px; background: linear-gradient(90deg, rgba(128,128,128,.14) 30%, rgba(128,128,128,.28) 50%, rgba(128,128,128,.14) 70%) 0 0 / 300% 100%; animation: xroga-shine 1.3s linear infinite; }
+${base ? `:where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea) { padding: .55em .75em; border: 1px solid rgba(128,128,128,.35); border-radius: 8px; font: inherit; background: Field; color: FieldText; }
+:where(button) { padding: .55em 1.1em; border: 1px solid rgba(128,128,128,.35); border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+:where(button[type=submit], button.primary) { background: ${accent}; border-color: ${accent}; color: #fff; }
+:where(button:disabled) { opacity: .55; cursor: default; }
+:where(table) { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+:where(th) { text-align: left; font-size: .78em; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+:where(th, td) { padding: .6em .75em; border-bottom: 1px solid rgba(128,128,128,.22); }
+:where(.card) { padding: 1.25rem; border: 1px solid rgba(128,128,128,.18); border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06); }` : ''}
+@keyframes xroga-pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes xroga-shine { to { background-position: -300% 0; } }
+@media print { :where(*) { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :where(*) { animation: none !important; transition: none !important; } }
+}`;
+  document.head.prepend(sheet);
+  const still = calmSite(), last = new Map(), running = new Map(), shown = new WeakSet();
+  const number = (text) => /-?\d[\d,]*(\.\d+)?/.exec(text || '');
+  const glide = (el) => {
+    const key = el.dataset.tick || el.id, text = el.textContent, mine = running.get(el);
+    if (mine && mine.wrote === text) return;
+    const match = number(text); if (!key || !match) return;
+    const goal = Number(match[0].replace(/,/g, '')), from = last.get(key);
+    last.set(key, goal);
+    if (mine) cancelAnimationFrame(mine.id);
+    running.delete(el);
+    if (still || from === undefined || from === goal) return;
+    const places = (match[1] || '.').length - 1, grouped = match[0].includes(','), state = { id: 0, wrote: '' };
+    let start = 0;
+    const step = (now) => {
+      start = start || now; const t = Math.min(1, (now - start) / tick), value = from + (goal - from) * (1 - (1 - t) ** 3);
+      // The last picture is the app's own words, to the letter.
+      state.wrote = t < 1 ? text.replace(match[0], value.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: grouped })) : text;
+      el.textContent = state.wrote;
+      if (t < 1) state.id = requestAnimationFrame(step); else running.delete(el);
+    };
+    running.set(el, state); state.id = requestAnimationFrame(step);
+  };
+  const come = (list) => list.forEach((el, i) => {
+    if (shown.has(el) || still || !el.animate) return;
+    shown.add(el); el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.min(i, 8) * 55, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+  });
+  const within = (node, selector) => [...(node.matches?.(selector) ? [node] : []), ...(node.querySelectorAll?.(selector) || [])];
+  come(within(document.body, enter)); within(document.body, '[data-tick]').forEach(glide);
+  // A screen drawn again must not flash: only what is marked data-enter comes in a second time.
+  const watch = new MutationObserver((changes) => {
+    const fresh = [], ticks = new Set();
+    for (const change of changes) {
+      const host = change.target.nodeType === 1 ? change.target : change.target.parentElement, near = host?.closest('[data-tick]');
+      if (near) ticks.add(near);
+      for (const node of change.addedNodes) if (node.nodeType === 1) { fresh.push(...within(node, '[data-enter]')); within(node, '[data-tick]').forEach((el) => ticks.add(el)); }
+    }
+    come(fresh); ticks.forEach(glide);
+  });
+  watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+  return { dispose() { watch.disconnect(); running.forEach((state) => cancelAnimationFrame(state.id)); sheet.remove(); } };
+}
+
+export { polish, backdrop, count, magnetic, marquee, particleText, reveal, sideways, tilt, turnPage };

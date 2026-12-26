@@ -8,3 +8,4 @@ export function reveal(...args: any[]): any;
 export function sideways(...args: any[]): any;
 export function tilt(...args: any[]): any;
 export function turnPage(...args: any[]): any;
+export function polish(...args: any[]): any;
