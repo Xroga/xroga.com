@@ -1,20 +1,20 @@
 # Xroga repository truth map
 
-Source SHA: `01c0c535a97da125f4cd7686e1c41107c3cc2784`. Branch observed: `claude/workspace-batch4-20261215`. Audit started: 2026-12-26T12:33:29.361Z.
+Source SHA: `972c98cc1930b493dad3d0f6d5f56810e9900dde`. Branch observed: `claude/workspace-batch4-20261215`. Audit started: 2026-12-26T12:37:17.817Z.
 
 This inventory records static source and call-path evidence. A mounted endpoint is reachable in source; that does not certify live success, tenant safety, approval enforcement, or completion. All implementation surfaces retain an unverified/partial/placeholder state until their own acceptance tests establish behavior. No architecture was replaced and no production operations were performed.
 
 ## Counts
 
-- surfaces: 2396
+- surfaces: 2398
 - routeRegistrations: 522
 - routes: 437
 - reachableRoutes: 305
 - queues: 5
 - migrations: 182
 - workflows: 21
-- testSuites: 1986
-- declaredTests: 13305
+- testSuites: 1987
+- declaredTests: 13308
 - classifiedMarkers: 513
 - reachableMarkers: 447
 - absentRequiredPaths: 5
@@ -92,8 +92,6 @@ The JSON includes every discovered registration, source module, scheduler, migra
 - Computed route paths, runtime registrations, Docker/worker commands and dynamic nonliteral imports require explicit manual reconciliation.
 - No production credentials or customer data were read; live behavior remains unverified in this command.
 - Static imports do not prove provider availability or authorization correctness.
-- Unresolved local import frontend/src/lib/browserBuilder/helpers.ts:27 -> ./helpersSound
-- Unresolved local import frontend/src/lib/browserBuilder/helpers.ts:28 -> ./helpersAssets
 - Unresolved local import scripts/batch3/live-github-check.ts:22 -> ../../backend/src/existingSource/change/localProcessPort.testsupport.js
 - Unresolved local import scripts/batch3/local-supabase-check.ts:17 -> ../../backend/src/existingSource/change/localProcessPort.testsupport.js
 - Unresolved local import scripts/render-software-art.mjs:17 -> ../node_modules/playwright/index.mjs

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "01c0c535a97da125f4cd7686e1c41107c3cc2784",
+  "source_sha": "972c98cc1930b493dad3d0f6d5f56810e9900dde",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6468,9 +6468,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "0c7d3db77f6901384b8b06cf23ec2aa0ce0281686376c0ac5721d29a9f3e0ab9",
-      "byte_size": 7488711,
-      "modified_timestamp": "2026-12-26T12:33:29.931Z",
+      "sha256": "1da4575b64d9a98b92d62982ce9b891f1ce85ce3efc67fdeb0ada07e2a746703",
+      "byte_size": 7492976,
+      "modified_timestamp": "2026-12-26T12:37:18.650Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -13072,9 +13072,9 @@
       "source_id": "SRC-ea08b096180dea2a",
       "filename": "browserBuilder.ts",
       "path_or_url": "backend/src/routes/browserBuilder.ts",
-      "sha256": "50a1f48f2bc51889612e01e1636b629be2b790fd327d94e6c04381646fd5eeb8",
-      "byte_size": 46634,
-      "modified_timestamp": "2026-12-25T19:49:50.451Z",
+      "sha256": "09753689cba2ecf9f7b85165f41cf09818897c2c635c247d0c36c3e9721784fd",
+      "byte_size": 47255,
+      "modified_timestamp": "2026-12-26T12:34:54.163Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",
@@ -30021,6 +30021,19 @@
       "notes": "Git-canonical LF source bytes and AST/import metadata, not manual behavioral verification"
     },
     {
+      "source_id": "SRC-9d130350fddaf9f9",
+      "filename": "helpersAssets.ts",
+      "path_or_url": "frontend/src/lib/browserBuilder/helpersAssets.ts",
+      "sha256": "ca13081f7c070a837f4be71a4648a50308bc6d7e3e29c42194a3d7613d851e14",
+      "byte_size": 5897,
+      "modified_timestamp": "2026-12-26T12:25:41.307Z",
+      "parse_status": "AST_METADATA",
+      "category": "SOURCE_CODE",
+      "authority": "CURRENT_CODE",
+      "analyzed": true,
+      "notes": "Git-canonical LF source bytes and AST/import metadata, not manual behavioral verification"
+    },
+    {
       "source_id": "SRC-ab9df1c0d2f419de",
       "filename": "helpersMotion.ts",
       "path_or_url": "frontend/src/lib/browserBuilder/helpersMotion.ts",
@@ -30040,6 +30053,19 @@
       "sha256": "396bc9ee0e77b93f28555da80f7140c23dce28dcbb85b99222d8a7b3c9c1d459",
       "byte_size": 18773,
       "modified_timestamp": "2026-12-25T16:25:29.529Z",
+      "parse_status": "AST_METADATA",
+      "category": "SOURCE_CODE",
+      "authority": "CURRENT_CODE",
+      "analyzed": true,
+      "notes": "Git-canonical LF source bytes and AST/import metadata, not manual behavioral verification"
+    },
+    {
+      "source_id": "SRC-ca037d1dae50e1f5",
+      "filename": "helpersSound.ts",
+      "path_or_url": "frontend/src/lib/browserBuilder/helpersSound.ts",
+      "sha256": "397da5cee8c40a0cabc48394900a92590b4be6e7f3f97f0a5e500b2f6f5b3f54",
+      "byte_size": 15470,
+      "modified_timestamp": "2026-12-26T12:21:01.447Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",
