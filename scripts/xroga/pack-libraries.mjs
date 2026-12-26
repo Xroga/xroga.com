@@ -25,7 +25,7 @@ async function bundle(sources, names, small = false) {
 const written = (value) => JSON.stringify(value).replace(/[\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
 export async function packed() {
   const parts = [];
-  for (const [name, sources] of Object.entries(LIBRARIES)) { const names = [], body = await bundle(sources, names, name === 'records'); parts.push(`  'xroga-${name}': { global: 'xroga${name[0].toUpperCase()}${name.slice(1)}', names: ${written(names)}, body:\n    ${body.split(/(?<=\n)/).map(written).join(' +\n    ')} },`); }
+  for (const [name, sources] of Object.entries(LIBRARIES)) { const names = [], body = await bundle(sources, names, name === 'records'); parts.push(`  'xroga-${name}': { global: 'xroga${name[0].toUpperCase()}${name.slice(1)}', names: ${written(names)}, body:\n    [${body.split(/(?<=\n)/).map(written).join(',\n    ')}].join('') },`); }
   return `/** Written by scripts/xroga/pack-libraries.mjs from the engines. Do not edit it here. */\nexport const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: readonly string[]; global: string }>> = {\n${parts.join('\n')}\n};\n`;
 }
 /** Kept apart from the libraries, since the workspace loads the check frame's code sooner than Builder. */

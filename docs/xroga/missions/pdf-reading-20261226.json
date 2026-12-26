@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "missionId": "PDF-READING-20261226",
-  "baseSha": "ee52f4d2cf4f83a4caa93f6e051dbe0170af9fdd",
+  "baseSha": "ce38466e575947a1f3038acba52cc05762325d5d",
   "requirementIds": [
     "XR-ORIGINAL-F004",
     "XR-ORIGINAL-F011",
