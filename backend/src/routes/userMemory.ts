@@ -8,7 +8,7 @@ import { requireTenantContext, type TenantContext } from '../security/tenantCont
 
 const router = Router();
 const idSchema = z.string().uuid();
-const COLUMNS = 'id,text,kind,importance,scope,updated_at';
+const COLUMNS = 'id,text,kind,importance,scope,source,updated_at';
 
 /** The person comes from the verified server identity, never from the request. */
 router.use((req: AuthRequest, res, next) => {

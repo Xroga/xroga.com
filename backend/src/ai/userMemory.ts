@@ -17,7 +17,7 @@ export const memoryItemSchema = z.object({
 
 export const memoryPatchSchema = memoryItemSchema.partial().strict();
 
-export interface MemoryItem { id: string; text: string; kind: string; importance: number; scope: string; updated_at: string }
+export interface MemoryItem { id: string; text: string; kind: string; importance: number; scope: string; updated_at: string; source?: string }
 
 /** Shapes of things that must never be stored: keys, tokens, card numbers, passwords, private keys. */
 const SECRET_SHAPES: ReadonlyArray<[RegExp, string]> = [

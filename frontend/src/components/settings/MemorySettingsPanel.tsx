@@ -6,7 +6,7 @@ import { apiFetch } from '@/lib/api';
 import { Switch } from '@/components/ui/Switch';
 import { SettingsPanelHeader, SettingsRow, SettingsStack } from '@/components/settings/SettingsPrimitives';
 
-interface Note { id: string; text: string; kind: string; importance: number; scope: string }
+interface Note { id: string; text: string; kind: string; importance: number; scope: string; source?: string }
 
 /** The person's saved notes: what Xroga carries into every mode. Everything saved is listed here and can be changed. */
 export function MemorySettingsPanel() {
@@ -81,7 +81,7 @@ export function MemorySettingsPanel() {
       <ul className="divide-y divide-[var(--border)]">
         {notes.map((note) => (
           <li key={note.id} className="flex items-center justify-between gap-3 py-3">
-            <span className="min-w-0 flex-1 break-words text-sm text-[var(--text-primary)]">{note.text}</span>
+            <span className="min-w-0 flex-1 break-words text-sm text-[var(--text-primary)]">{note.text}{note.source === 'suggested' && <span className="block text-xs text-[var(--text-secondary)]">Learned from your work</span>}</span>
             <button type="button" onClick={() => void remove(note.id)} aria-label="Delete this note" className="rounded-md p-1.5 text-[var(--text-secondary)] hover:text-red-500"><Trash2 size={16} /></button>
           </li>
         ))}
