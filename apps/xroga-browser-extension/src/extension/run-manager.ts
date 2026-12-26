@@ -679,6 +679,9 @@ export class RunManager {
   async #watchdog(): Promise<void> {
     if (!globalThis.chrome?.alarms) return;
     const unfinished = this.#runs.size > 0 || (await listRuns()).some(r => UNFINISHED.has(r.status));
+    // While a run is in hand the computer stays awake (the screen may turn off); closing the lid or choosing Sleep still sleeps it.
+    if (this.#runs.size > 0) chrome.power?.requestKeepAwake('system');
+    else chrome.power?.releaseKeepAwake();
     if (unfinished) await chrome.alarms.create('nb-watchdog', { periodInMinutes: 0.5 });
     else await chrome.alarms.clear('nb-watchdog');
   }

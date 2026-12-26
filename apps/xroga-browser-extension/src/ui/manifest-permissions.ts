@@ -27,6 +27,8 @@ export const REQUIRED_PERMISSIONS = [
   'webNavigation',
   'unlimitedStorage',
   'alarms',
+  // Keeps the computer from dozing off while a task runs, so a long job is not frozen halfway. No install warning.
+  'power',
   'offscreen',
   'contextMenus',
   'scripting',
