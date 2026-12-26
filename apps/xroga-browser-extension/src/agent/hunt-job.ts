@@ -23,7 +23,7 @@ export const HUNT_TOOL: AgentTool = {
     'Find many leads in ONE call that works until the count is reached. With queries it finds people who asked: it searches the public sources, then keeps ' +
     'going in rounds with new phrasings and new communities it works out for this business, and reads each author\'s profile and own site for the e-mail they publish. ' +
     'It also opens the search and newest-post pages of many sites at once in the person\'s own Chrome, with the accounts they are signed in to, and names the sites that need an account. ' +
-    'With places and kinds it walks the map (a country or region is opened into its towns) and reads each business\'s own site. Every lead is saved as it is found. ' +
+    'With places and kinds it walks the map (a country or region is opened into its towns) and reads each business\'s own site; a business on the map has asked for nothing, so for people who need or posted for a service give queries (and communities) and no kinds. Every lead is saved as it is found. ' +
     'Only leads that meet the request count: with needEmail, a buyer without a published e-mail is saved apart as pending (with the way to reach them) and never fills the count. ' +
     'Use it for any hunt of more than a handful of leads, then write_grid fromLeads true for a sheet. Nothing is guessed: only addresses a site, profile or post publishes.',
   parameters: {
@@ -237,11 +237,11 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
     const crowded = maxReplies === undefined ? [] : found.filter(p => !spare.includes(p) && (p.replies ?? 0) > maxReplies);
     await setAside(crowded.map(p => lead(p, { route: routeFor(p) })), `already has more than ${maxReplies} replies or bids`);
     const posts = found.filter(p => !spare.includes(p) && !crowded.includes(p));
-    // A window the person named holds only posts whose date is shown and inside it.
+    // Someone asking for a service counts only with a date inside the window (the person's, or 30 days): an undated post can be a year old.
     if (deps.postedOn) await Promise.all(posts.filter(p => !p.cold && !p.posted).map(async p => { const day = await deps.postedOn!(p.url).catch(() => undefined); if (day) p.posted = day; }));
     older += posts.filter(p => !p.cold && p.posted && p.posted < firstDay).length;
     const inDays = posts.filter(p => p.cold || !p.posted || p.posted >= firstDay);
-    const dated = named ? inDays.filter(p => p.cold || p.posted) : inDays;
+    const dated = named || onlyAsking ? inDays.filter(p => p.cold || p.posted) : inDays;
     // A buyer whose post still shows no date does not count, but is looked up like the others: a missing date must not cost the address too.
     const undated = inDays.filter(p => !dated.includes(p));
     const mailed = new Set<Post>();
