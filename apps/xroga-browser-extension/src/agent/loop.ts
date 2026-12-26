@@ -86,7 +86,8 @@ import { checkUserSkill, describeUserSkill, listUserSkills, matchUserSkills, ren
 import { describeImageHits, FIND_IMAGE_TOOL, findTemplate } from './template-match';
 import { decodeImage, describeHits, diffPictures, FIND_COLOR_TOOL, scanColor, viewOfChange } from './pixels';
 import { learnFrom, turnEffort } from './run';
-import { askedCount, needsWork, judgeTask } from './task-judge';
+import { askedFor, needsWork, judgeTask, type Asked } from './task-judge';
+import { meetsRequest, pickDelivered } from './lead-file';
 import { ownMachine, servesInTurn, withinReason } from './side-turn';
 import { riskNote } from './site-risk';
 import { PaintedInputDeliveryGuard } from './painted-input-delivery';
@@ -297,6 +298,8 @@ export interface LoopOptions {
   /** Runs an agent tool (read_attachment, save_file); `done` is the loop's own. */
   /** The leads saved in this conversation, newest last: write_grid fromLeads puts them in a sheet without the model typing them. */
   leadBook?: () => Promise<Array<Record<string, unknown>>>;
+  /** Puts the finished lead list under the answer as a file card. */
+  leadFile?: (ids: string[]) => Promise<void>;
   /** Opening one site from another country, through the person's own servers (site_location). */
   location?: import('./site-location').LocationPort;
   agentTool?: (
@@ -1011,9 +1014,12 @@ ${ledger}` : ''),
     else if (call.toolName === 'batch' || this.#turnCanvas >= 2) this.#singleCanvas = 0;
     else if (call.toolName === 'canvas' && POINTER.includes(String(args.action))) {
       this.#singleCanvas++;
+      if (this.#singleCanvas === 1) this.#streakDrags = false;
+      if (String(args.action) === 'drag') this.#streakDrags = true;
       if (this.#singleCanvas >= 3 && this.#singleCanvas % 2 === 1) this.#nudgeBatch = true;
       // The fourth lone pointer step in a row, and every fourth after it, is sent back once with the plan to follow: a drawing is a few batches, not dozens of turns.
-      if (this.#singleCanvas >= 4 && this.#singleCanvas % 4 === 0) {
+      // Only for drawing (a run with drags in it): clicks that open menus and read what came up each need their own look.
+      if (this.#streakDrags && this.#singleCanvas >= 4 && this.#singleCanvas % 4 === 0) {
         return { call, kind, isError: true, text: `Refused, nothing was dispatched: ${this.#singleCanvas} single pointer steps in a row. Send the next 10 to 30 steps in ONE batch call (tool batch, each step a canvas call with px and toPx read from the last screenshot): for every shape in the task select its tool, drag it in its own free region, click its colour chip with color, then the next shape; for a move, select the select tool, click the object, drag it; then take one screenshot. Do not look between steps.` };
       }
     }
@@ -1228,7 +1234,10 @@ ${ledger}` : ''),
               }
             }
             if (after) this.#lastPlain = after;
-            const same = change ? change.box === null : this.#lastCanvasPicture !== undefined && this.#lastCanvasPicture === capture.data;
+            // The picture alone does not decide: an action whose result shows the page's own text changing did react, even if the picture compare saw nothing
+            // (a canvas editor that answers in a line of text was told "do not click here again" after succeeding, and looped for 29 turns).
+            const pageMoved = (outcome.result?.page?.changed ?? 'none') !== 'none';
+            const same = !pageMoved && (change ? change.box === null : this.#lastCanvasPicture !== undefined && this.#lastCanvasPicture === capture.data);
             this.#lastCanvasPicture = capture.data;
             this.#canvasNoChange = same ? this.#canvasNoChange + 1 : 0;
             // What a press did is remembered for this app: a control that changed the picture is a place to aim at next time.
@@ -1473,7 +1482,31 @@ ${ledger}` : ''),
   /** A partial finish with items delivered and 0 asked was already sent back once. */
   #zeroAskedRefused = false;
   /** The count the person's request asks for, read once by a separate call (0 when none or unreadable). */
-  #targetCount: number | undefined;
+  #asked: Asked | undefined;
+  /** This run has looked for leads: a short count then holds a plain answer too, not only a `done`. */
+  #leadWork = false;
+
+  /**
+   * The note that sends a lead hunt back to work when its plain answer would end it short of the number asked for, or undefined. The number saved decides, never the
+   * answer's wording: a run asked for 1,000 wrote after two turns that it could not be done, and that ended it (2026-12-26). The same rounds allowance as `done`.
+   */
+  async #shortAnswer(): Promise<string | undefined> {
+    const since = this.options.startedAt;
+    if (!this.#leadWork || !since || !this.#askedText || !this.options.leadBook) return undefined;
+    this.#asked ??= (await askedFor(this.options.model, this.#askedText, this.options.signal)) ?? { count: 0, atLeast: false, wanting: false };
+    const { count, wanting } = this.#asked;
+    if (!count) return undefined;
+    const book = (await this.options.leadBook().catch(() => [])) ?? [];
+    const delivered = book.filter(l => String((l as { createdAt?: string }).createdAt ?? '') >= since && (!wanting || meetsRequest(l))).length;
+    if (delivered >= count) return undefined;
+    const grew = this.#countRefusedAt === undefined || delivered > this.#countRefusedAt;
+    this.#countStalls = grew ? 0 : this.#countStalls + 1;
+    if (!grew && this.#countStalls >= 3) return undefined;
+    this.#countRefusedAt = Math.max(delivered, this.#countRefusedAt ?? 0);
+    return `${delivered} of the ${count} asked for are saved, so the task is not finished. Keep going now: sources and places not tried yet, the person's own signed-in sites, many at once (hunt_leads, delegate, workers). Do not answer that it cannot be done while sources are untried. If only the person can unblock it (a sign-in), ask with ask_user and keep working on everything else.`;
+  }
+  /** A finish with more than the number asked for was sent back once. */
+  #overRefused = false;
   /** An answer with no work done was sent back once. */
   #nothingDoneSent = false;
   async #judgeDone(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
@@ -1485,12 +1518,23 @@ ${ledger}` : ''),
     // count, for as long as each round adds to it. When a round adds nothing, the run ends there as partial with the real count. No ceiling and no word list: the
     // model states both numbers (a tester asked for 1,000 fresh clients and got about 20 in a "success", 2026-12-23).
     let asked = Number(args.asked);
-    const delivered = Number(args.delivered);
+    let delivered = Number(args.delivered);
+    let onlyFit = '';
     // The target is the person's, not the agent's: a finish that delivered items has the count read from the request by a separate call with no tools, once per run (live runs set
     // asked to 0, then 1, then claimed success with 44 of 200, 2026-12-23). A higher count read there replaces the stated one.
     if (Number.isFinite(delivered) && delivered > 0 && this.#askedText) {
-      this.#targetCount ??= (await askedCount(this.options.model, this.#askedText, this.options.signal)) ?? 0;
-      if (this.#targetCount > (Number.isFinite(asked) ? asked : 0)) asked = this.#targetCount;
+      this.#asked ??= (await askedFor(this.options.model, this.#askedText, this.options.signal)) ?? { count: 0, atLeast: false, wanting: false };
+      if (this.#asked.count > (Number.isFinite(asked) ? asked : 0)) asked = this.#asked.count;
+      // The person asked for people who want the service: a business that only fits (a shop on the map that asked for nothing) is not one of them, whatever the
+      // summary calls it. The lead book knows which is which (a run handed over 116 garages and salons as "clients looking for" web work, 2026-12-25).
+      if (this.#asked.wanting) {
+        const book = (await this.options.leadBook?.().catch(() => [])) ?? [];
+        const real = book.filter(meetsRequest).length;
+        if (book.length && real < delivered) {
+          onlyFit = ` Of the ${delivered} you count, only ${real} asked for it or show a real need now; the others merely fit, and this request is for people who want it. Businesses taken from a map, a directory or a list have asked for nothing. Look where people say what they need: posts, communities, project and job posts, reviews and questions, on many sites at once in the person's browser. In the answer, never call the ones that only fit clients who are looking; offer them apart, named as what they are.`;
+          delivered = real;
+        }
+      }
     }
     // Short of a target with no target stated is a contradiction: a partial or failed finish that delivered items but says 0 were asked is sent back once to
     // state the count the person asked for (a live hunt reported "51 clients, not 200" with asked 0, which skipped the count rule, 2026-12-23).
@@ -1508,11 +1552,16 @@ ${ledger}` : ''),
       if (grew || this.#countStalls < 3) {
         this.#countRefusedAt = Math.max(delivered, this.#countRefusedAt ?? 0);
         const stalled = grew ? '' : ` The last round added none (${this.#countStalls} of 3 such rounds before a short finish is accepted): change the approach, not just the wording. Retry a source that failed with a temporary error (504, timeout, busy), and try sources not used yet (other sites, communities, directories, other towns or kinds). run_code can loop over many queries or places in one turn and retry failures itself.`;
-        return { call, kind, isError: true, text: `Not finished: ${delivered} of the ${asked} asked for.${stalled} Keep going without stopping: new kinds of places and new searches each round, many in one reply (several finding tools, delegate for many pages, workers for long work in a site), save as you go, then call done with the new count. If no source can give more, say why in a partial result.` };
+        return { call, kind, isError: true, text: `Not finished: ${delivered} of the ${asked} asked for.${onlyFit}${stalled} Keep going without stopping: new kinds of places and new searches each round, many in one reply (several finding tools, delegate for many pages, workers for long work in a site), save as you go, then call done with the new count. If no source can give more, say why in a partial result.` };
       }
       // The last round added nothing: the run may end, as partial with the real count, after the same checks as any other finish.
       outcomeArg = 'partial';
       if (!summary.includes(String(delivered))) summary = `${summary}\n\nDelivered ${delivered} of the ${asked} asked for: the last round found no more.`;
+    }
+    // The number asked for is the number delivered (100 asked, 116 handed over, twice, 2026-12-25), unless the request welcomes more.
+    if (this.#asked && this.#asked.count > 0 && !this.#asked.atLeast && delivered > this.#asked.count && outcomeArg === 'success' && !this.#overRefused) {
+      this.#overRefused = true;
+      return { call, kind, isError: true, text: `Not accepted yet: the person asked for ${this.#asked.count}, and this gives ${delivered}. Give exactly ${this.#asked.count}, the strongest and most recent ones; the rest stay in the lead book. Call done again with delivered ${this.#asked.count}.` };
     }
     const open = this.#debt.filter(d => d.state === 'open');
     if (outcomeArg === 'success' && open.length) {
@@ -1598,6 +1647,12 @@ ${ledger}` : ''),
     const lost = unverifiedLines(this.#debt);
     if (lost.length) summary = `${summary}\n\n${lost.map(l => `- ${l}`).join('\n')}`;
     if (this.#blocked.size) summary = `${summary}\n\nSites that need you:\n${this.#blocked.lines().join('\n')}`;
+    // Leads found in this run always come with their file: a card under the answer that opens them in a Google Sheet, holding exactly the ones delivered.
+    if (outcomeArg !== 'failed' && this.options.leadFile && this.options.leadBook) {
+      const since = this.options.startedAt ?? '';
+      const rows = pickDelivered((await this.options.leadBook().catch(() => [])).filter(l => String(l.updatedAt ?? '') >= since), this.#asked);
+      if (rows.length > 1) await this.options.leadFile(rows.map(l => String(l.id))).catch(() => undefined);
+    }
     return { call, kind, text: 'done: the run ends.', isError: false, done: { outcome: outcomeArg, summary } };
   }
 
@@ -1689,7 +1744,13 @@ ${ledger}` : ''),
       return { status, outcome: done.outcome, summary: done.summary, usage: this.#usage, turns: this.#turns };
     }
     if (this.#guardStop) return this.salvage(this.#guardStop.reason, `guard_${this.#guardStop.guard}`);
+    if (reply.toolCalls.some(c => ['hunt_leads', 'find_opportunities', 'find_businesses', 'find_contacts', 'find_hiring', 'leads'].includes(c.toolName))) this.#leadWork = true;
     if (!reply.toolCalls.length) {
+      const short = reply.finish !== 'length' ? await this.#shortAnswer() : undefined;
+      if (short) {
+        await this.writer.appNote(short);
+        return null;
+      }
       // Planning without executing: a first reply that only announces what it will do ("I'll create the sheet...") and calls nothing
       // would end the run as a finished answer. One note sends it back to do the first step; progress already made is kept.
       // An answer cut off by the output limit is not a finished answer: it is asked to go on from where it stopped.
@@ -1972,7 +2033,9 @@ ${ledger}` : ''),
     // The newest message is what the person wants now: what was read from the old request (how many, which playbooks) is read again,
     // and the plan on screen is from before it, so the model is told to redo it if the task changed.
     this.#requestText = this.#askedText = texts.join('\n');
-    this.#targetCount = undefined;
+    this.#asked = undefined;
+    this.#leadWork = false;
+    this.#overRefused = false;
     this.#countRefusedAt = undefined;
     this.#countStalls = 0;
     this.#intent = undefined;
@@ -2147,7 +2210,7 @@ ${ledger}` : ''),
   /** One notice per run when the server refused the reasoning option. */
   async #noteDropped(): Promise<void> {
     // The Xroga model path sets reasoning on the server (effort control), so "dropped" there is not a refusal worth telling the person about.
-    if (!this.options.model.reasoningDropped || this.#droppedNoted || this.options.effort) return;
+    if (!this.options.model.reasoningDropped || this.#droppedNoted || this.options.model.ref.providerId === 'xroga-workspace') return;
     this.#droppedNoted = true;
     const entry = await this.writer.ui('notice', { text: REASONING_DROPPED, tone: 'info' });
     this.options.emit({
@@ -2416,6 +2479,7 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   #recipeSteps: TaskStep[] = [];
   #recipeOrigin = '';
   #singleCanvas = 0;
+  #streakDrags = false;
   /** Canvas pointer calls in the reply being run: more than one is already a batch. */
   #turnCanvas = 0;
   #nudgeBatch = false;
@@ -3423,15 +3487,24 @@ ${renderSkill(top)}`);
 
   async #runWriteGrid(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const { emit, signal, layer } = this.options;
+    if (args.newSheet === true) {
+      // A new Google Sheet in the person's own account, opened in front of them; its address is the link they keep.
+      const made = await this.#openNewSheet(call);
+      if ('text' in made) return { call, kind, isError: true, text: made.text };
+      args = { ...args, tabId: made.tabId, cell: 'A1', sheetUrl: made.url };
+    }
     if (args.fromLeads === true) {
       // The leads saved in this task go in from the lead book: the model does not type 200 rows of values again (minutes of output, and copies drift).
       // Only leads not yet written in this run go in, so the sheet can be filled round by round while the search goes on, never twice.
       const book = this.options.leadBook ? await this.options.leadBook().catch(() => []) : [];
-      const mine = book.filter(l => !this.#leadsWritten.has(String(l.id)) && (args.withEmail !== true || !!l.email));
+      // A new sheet holds the list this conversation delivered (its file card), in that order; without one, the leads that were not set aside.
+      const list = args.newSheet === true ? await this.#lastLeadFile() : undefined;
+      const chosen = list ? list.flatMap(id => book.filter(l => String(l.id) === id)) : args.newSheet === true ? pickDelivered(book) : book;
+      const mine = chosen.filter(l => (args.newSheet === true || !this.#leadsWritten.has(String(l.id))) && (args.withEmail !== true || !!l.email));
       if (!book.length) return { call, kind, isError: true, text: 'error: no lead was saved in this conversation yet. Save them with leads action save, then call write_grid with fromLeads again; or give rows.' };
       if (!mine.length) return { call, kind, isError: false, text: `write_grid · nothing new: all ${args.withEmail === true ? `${book.filter(l => l.email).length} leads with an e-mail` : `${book.length} leads`} saved so far are already in the sheet. Save more, then call again.` };
       const grid = leadGrid(mine as Array<Record<string, unknown>>, args.fields);
-      args = { ...args, rows: grid.rows, header: this.#leadsWritten.size ? undefined : grid.header, cell: typeof args.cell === 'string' ? args.cell : 'end', leadIds: mine.map(l => String(l.id)) };
+      args = { ...args, rows: grid.rows, header: this.#leadsWritten.size && args.newSheet !== true ? undefined : grid.header, cell: typeof args.cell === 'string' ? args.cell : 'end', leadIds: mine.map(l => String(l.id)) };
     }
     const bad = validateGrid(args as Partial<GridArgs>);
     if (bad) return { call, kind, text: `error: ${bad}`, isError: true };
@@ -3470,7 +3543,41 @@ ${renderSkill(top)}`);
     // Cells read back from the document are proof that something changed, which the page outline of a canvas grid cannot give.
     if (res.ok && Array.isArray(args.leadIds)) for (const id of args.leadIds as string[]) this.#leadsWritten.add(id);
     if (res.ok && /Verified by reading|Read back /.test(res.text)) this.#progress.record({ tool: 'write_grid', args, isError: false, effect: 'changed', tabId: typeof tabId === 'number' ? tabId : this.#activeTab });
-    return { call, kind, text: res.text, isError: !res.ok };
+    return { call, kind, text: typeof args.sheetUrl === 'string' ? `${res.text}\nThe new sheet: ${args.sheetUrl}\nGive the person this link.` : res.text, isError: !res.ok };
+  }
+
+  /** The leads of the newest file card in this conversation. */
+  async #lastLeadFile(): Promise<string[] | undefined> {
+    const card = (await activeBranch(this.options.conversationId)).findLast(e => e.type === 'ui' && e.kind === 'lead-file');
+    const ids = card?.type === 'ui' ? (card.data as { ids?: string[] }).ids : undefined;
+    return ids?.length ? ids : undefined;
+  }
+
+  /** Opens an empty Google Sheet in the person's browser and waits until it can be typed into. */
+  async #openNewSheet(call: ToolCallRequest): Promise<{ tabId: number; url: string } | { text: string }> {
+    const { layer, signal, emit } = this.options;
+    const open: ToolCallRequest = { toolCallId: `${call.toolCallId}#open`, toolName: 'tabs', input: { action: 'open', url: 'https://docs.google.com/spreadsheets/create', intent: 'Open a new Google Sheet' } };
+    emit({ type: 'tool_execution_start', messageId: this.#replyId, row: this.#row(open, 'running') });
+    let outcome: CallOutcome | null = await this.beforeToolCall(open);
+    if (!outcome) {
+      const result = await layer.call('tabs', open.input as Record<string, unknown>, signal);
+      outcome = { call: open, kind: kindOf('tabs', open.input as Record<string, unknown>), text: result.text, isError: !result.ok, result };
+    }
+    outcome = await this.afterToolCall(outcome);
+    emit({ type: 'tool_execution_end', messageId: this.#replyId, row: this.#row(open, outcome.isError ? 'failed' : 'done', outcome) });
+    const tabId = (outcome.result?.data as { opened?: number } | undefined)?.opened;
+    if (outcome.isError || tabId === undefined) return { text: `write_grid · nothing written: a new sheet could not be opened.\n${outcome.text.slice(0, 300)}` };
+    for (let i = 0; i < 40 && !signal.aborted; i++) {
+      const url = (await layer.tabs().catch(() => undefined))?.tabs.find(t => t.tabId === tabId)?.url ?? '';
+      const host = (() => { try { return new URL(url).hostname; } catch { return ''; } })();
+      if (host === 'accounts.google.com' || /\/ServiceLogin|\/signin/i.test(url)) return { text: 'write_grid · nothing written: Google asks the person to sign in. The sign-in page is open in their tab; ask them to sign in, then call write_grid again.' };
+      if (/\/spreadsheets\/d\/[^/]+/.test(url)) {
+        const box = await layer.call('find', { tabId, role: 'textbox', name: 'Name Box' }, signal).catch(() => undefined);
+        if (box?.ok && Array.isArray(box.data) && box.data.length) return { tabId, url: url.replace(/#.*$/, '') };
+      }
+      await new Promise(done => setTimeout(done, 500));
+    }
+    return { text: 'write_grid · nothing written: the new sheet did not finish loading. It is open in the tab; call write_grid with tabId and cell A1 once it shows.' };
   }
 
   /** What changed on the open page since it was last checked here. The page text and its address are the person's data on their own computer; nothing is sent anywhere. */

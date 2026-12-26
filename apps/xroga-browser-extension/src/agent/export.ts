@@ -55,6 +55,8 @@ export function conversationMarkdown(conversation: Conversation, branch: Entry[]
       lines.push(`> ${e.text}`, '');
     } else if (e.kind === 'download') {
       lines.push(`> Saved the file ${e.name}`, '');
+    } else if (e.kind === 'lead-file') {
+      lines.push(`> Lead list with ${e.ids.length} leads (${e.name})`, '');
     }
   }
   return lines.join('\n').replace(/\n{3,}/g, '\n\n');

@@ -451,6 +451,8 @@ export interface OpportunityDeps {
   progress?: (line: string) => void;
   /** Reads a data address in a real tab of the person's browser, with their session: used when a site refuses the plain request. */
   inTab?: (url: string) => Promise<unknown>;
+  /** Shows the page behind an address that is read directly. */
+  show?: (url: string) => void;
   /** Addresses already shown in this run. A later search leaves them out, so it only brings new ones. */
   shown?: Set<string>;
   /**
@@ -622,6 +624,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
           return seen;
         }
       }
+      deps.show?.(url);
       const once = () => get(url, {
         credentials: session ? 'include' : 'omit',
         signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]),

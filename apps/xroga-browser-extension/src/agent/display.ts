@@ -101,6 +101,9 @@ export function toDisplay(branch: Entry[]): DisplayEntry[] {
         bytes: data.bytes,
         at: e.at,
       });
+    } else if (e.type === 'ui' && e.kind === 'lead-file') {
+      const data = e.data as { name: string; ids: string[] };
+      out.push({ kind: 'lead-file', id: e.id, name: data.name, ids: data.ids, at: e.at });
     } else if (e.type === 'ui' && e.kind === 'notice') {
       const data = e.data as { text: string; tone?: 'info' | 'warn' | 'error' };
       out.push({ kind: 'notice', id: e.id, text: data.text, tone: data.tone ?? 'info', at: e.at });

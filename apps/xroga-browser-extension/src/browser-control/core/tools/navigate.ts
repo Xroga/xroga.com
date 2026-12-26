@@ -464,6 +464,15 @@ async function navigateFromRestricted(
 /** How long Chrome's own load of a page gets after the first way left the tab blank. */
 const BLANK_RETRY_MS = 15_000;
 
+/** How long one page that is read stays the one in front before the next may take its place. */
+const READER_TURN_MS = 2_500;
+let lastReader = 0;
+function readerTurn(): boolean {
+  if (Date.now() - lastReader < READER_TURN_MS) return false;
+  lastReader = Date.now();
+  return true;
+}
+
 /** `tabs open`: the tab starts blank and is attached before its first request, so layer 3 covers it from the start. */
 export async function openTab(ctx: ToolContext, args: TabsArgs): Promise<ToolOutcome<TabsData & { opened: number }>> {
   const url = args.url ? parseUrl(args.url) : SAFE_URL;
@@ -472,10 +481,11 @@ export async function openTab(ctx: ToolContext, args: TabsArgs): Promise<ToolOut
     throw new LayerError('URL_NOT_ALLOWED', `${quote(url)} is not allowed. No tab was opened.${NOT_ALLOWED_HINT}`);
   }
   // In the background unless the host shows it, next to the tab the session works in.
-  // A reader tab (one of many pages read at once) is seen in the tab strip beside the person's tab but never brought to the front: several opening together
-  // would flip the person's view from tab to tab (the visible-reads check saw it, 2026-12-24).
+  // Pages read many at a time take turns at the front, so the person sees the work go by in their own Chrome instead of hearing about it (founder, 2026-12-26);
+  // the others open beside it, since all of them in front would flip the view many times a second. Only while the person is on this conversation's tabs
+  // (shouldReveal): someone working in another tab, window or app is never pulled away.
   const tab = await ctx.controller.host.tabs.open(SAFE_URL, {
-    active: args.reader ? false : await ctx.session.shouldReveal(null),
+    active: args.reader && !readerTurn() ? false : await ctx.session.shouldReveal(null),
     openerTabId: ctx.session.activeTabId ?? undefined,
   });
   ctx.session.shareTab(tab.tabId, 'opened');

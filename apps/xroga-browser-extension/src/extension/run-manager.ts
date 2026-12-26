@@ -47,7 +47,7 @@ import { agentSystemPrompt, canvasRules, LAZY_CANVAS_RULES } from '@src/agent/pr
 import { toolsForRun } from '@src/agent/tools';
 import { skillFetch } from '@src/xroga/skill-fetch';
 import { withLocation } from '@src/agent/site-location';
-import { readAddress, readJsonInSite } from '@src/agent/site-read';
+import { createWorkView, readAddress, readJsonInSite } from '@src/agent/site-read';
 import { parseJobs, createGate, jsonOrTab, readTextInTab, runSubagents } from '@src/agent/subagents';
 import { collectPosts, findOpportunities, placeMemory, type OpportunityDeps } from '@src/agent/opportunities';
 import { sayWith, widen } from '@src/agent/hunt-widen';
@@ -2234,11 +2234,12 @@ export class RunManager {
         // Posts this run has already been shown, so a repeat search brings only new ones.
         const opportunitiesShown = new Set<string>();
         const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
+        const workView = createWorkView(tabLayer, controller.signal, url => allows({ allow: [], deny: [], publicHttps: true, blocked: this.permissions.blockedSites() }, url));
         const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => {
           const open = (url: string) => !isBlockedSite(url, this.permissions.blockedSites());
           const json = jsonOrTab(tabLayer, signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 }), url => readJsonInSite(tabLayer, url, signal));
           const tabs = createGate(tabsAtOnce());
-          return authorContacts(posts, async url => { if (!open(url)) throw new Error('blocked'); return json(url); }, 12, signal, authorsRead, async url => (open(url) ? ((await fetchHtml(url, signal))?.html ?? null) : null), async url => (open(url) ? tabs(() => readTextInTab(tabLayer, url, signal, 'markdown')) : null));
+          return authorContacts(posts, async url => { if (!open(url)) throw new Error('blocked'); return json(url); }, 12, signal, authorsRead, async url => { if (!open(url)) return null; workView.show(url); return (await fetchHtml(url, signal))?.html ?? null; }, async url => (open(url) ? tabs(() => readTextInTab(tabLayer, url, signal, 'markdown')) : null));
         };
         // What this run already fetched; a new run starts empty, so every client hunt brings fresh results.
         const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
@@ -2299,11 +2300,16 @@ export class RunManager {
           onlineSkills: true,
           // Skill lookups: GitHub is read directly (the policy names it), every other address through the Xroga backend's public read, since this extension's own pages may not reach other sites.
           siteFetch: canonical ? skillFetch(canonical.runId, controller.signal) : undefined,
+          leadFile: async ids => {
+            const name = `leads-${new Date().toISOString().slice(0, 10)}.csv`;
+            const entry = await appendEntry(conversationId, { type: 'ui', kind: 'lead-file', data: { name, ids } });
+            this.emit(conversationId, { type: 'message_end', entry: { kind: 'lead-file', id: entry.id, name, ids, at: entry.at } });
+          },
           leadBook: async () => {
             const since = Date.parse((await getConversation(conversationId))?.createdAt ?? '') || 0;
             return (await browserLeadStore.get()).filter(l => Date.parse(l.updatedAt) >= since) as unknown as Array<Record<string, unknown>>;
           },
-          agentTool: async (call, signal, progress) => {
+          agentTool: (call, signal, progress) => (async (): ReturnType<NonNullable<import('@src/agent/loop').LoopOptions['agentTool']>> => {
             if (call.toolName === 'start_parallel_tasks') return this.#workers.start(conversationId, call.input);
             if (call.toolName === 'hand_items' && isWorker) return this.#workers.handItems(conversationId, call.input);
             if (call.toolName === 'take_items' && isWorker) return this.#workers.takeItems(conversationId, (call.input as { waitSeconds?: unknown }).waitSeconds, signal);
@@ -2324,6 +2330,7 @@ export class RunManager {
                 } catch {
                   return Promise.resolve(null);
                 }
+                workView.show(url);
                 return fetchHtml(url, sig);
               };
               return runSubagents({ layer: tabLayer, signal, direct, progress }, jobs, problems);
@@ -2331,7 +2338,7 @@ export class RunManager {
             // Addresses that came from posts, pages or the model: the public web only, never this computer or its network, nor a site the person blocked. A page
             // that sends the reader on to such an address is dropped too.
             const reachable = (url: string): boolean => allows({ allow: [], deny: [], publicHttps: true, blocked: this.permissions.blockedSites() }, url);
-            const pageHtml: typeof fetchHtml = async (url, sig, get) => { const page = await fetchHtml(url, sig, get); return page && reachable(page.url) ? page : null; };
+            const pageHtml: typeof fetchHtml = async (url, sig, get) => { workView.show(url); const page = await fetchHtml(url, sig, get); return page && reachable(page.url) ? page : null; };
             if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: tabLayer, signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
@@ -2362,6 +2369,7 @@ export class RunManager {
             if (call.toolName === 'find_businesses' || call.toolName === 'find_hiring') {
               return (call.toolName === 'find_businesses' ? findBusinesses : findHiring)(call.input, {
                 signal,
+                show: workView.show,
                 kept: businessLists,
                 allowed: reachable,
                 wrap: text => session.wrap(text, { site: 'OpenStreetMap and public job boards' }),
@@ -2384,6 +2392,7 @@ export class RunManager {
                 kept: opportunityAnswers,
                 refused: sourcesRefused,
                 inTab: url => readJsonInSite(tabLayer, url, signal),
+                show: workView.show,
                 progress,
                 stats: sourceStats,
                 allowed: reachable,
@@ -2394,7 +2403,7 @@ export class RunManager {
             if (call.toolName === 'find_opportunities') return findOpportunities(call.input, await opportunityDeps(opportunitiesSeen));
             if (call.toolName === 'hunt_leads') {
               const deps = contactDeps();
-              const prospectDeps = { signal, kept: businessLists, allowed: reachable, wrap: (text: string) => text };
+              const prospectDeps = { signal, show: workView.show, kept: businessLists, allowed: reachable, wrap: (text: string) => text };
               const said = (await activeBranch(conversationId).catch(() => [])).findLast(e => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
               return huntLeads(call.input, {
                 signal,
@@ -2538,7 +2547,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               }
             }
             return this.#agentTool(conversationId, call, signal);
-          },
+          })().finally(() => workView.clear()),
           restore: restore ? { debt: restore.debt as DebtEntry[], guards: restore.guards } : undefined,
           checkpointBase: resumed ? { turns: resumed.turns, usage: resumed.usage } : undefined,
           lookFirst,

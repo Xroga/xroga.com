@@ -259,7 +259,7 @@ defineCheck({
         await p.status();
         const [first] = await requests();
         const input = (JSON.stringify(first.messages).length + JSON.stringify(first.tools ?? []).length) / 4;
-        const limit = Math.ceil((input + 600) / 0.6);
+        const limit = Math.ceil((input + 100) / 0.6);
         report.sizePrecondition = input + 16_384 > limit;
         await reset();
         const script = (text: string) =>

@@ -27,9 +27,9 @@ export const BUSINESSES_TOOL: AgentTool = {
   group: 'working',
   description:
     'List local businesses of some kinds in a city or area in one call, from OpenStreetMap: name, website, e-mail, phone and address. ' +
-    'Use it for local lead lists ("dentists in Leeds", "cafés without a website"); then find_contacts on the websites gets e-mails the map does not have. ' +
+    'Use it when the person asks for local businesses or places ("dentists in Leeds", "cafés without a website"); then find_contacts on the websites gets e-mails the map does not have. For people asking for a service use hunt_leads. ' +
     'Kinds are OpenStreetMap tags such as amenity=dentist, shop=bakery, office=estate_agent, craft=electrician, tourism=hotel; send every tag that fits, or a plain word to match business names. ' +
-    'The map is made by volunteers: it is rarely complete, and a missing website means only that the map has none.',
+    'A business listed here has asked for nothing: it is a place to pitch to, never a client who is looking for the service, so do not use it when the person wants people who need or asked for something. The map is made by volunteers: it is rarely complete, and a missing website means only that the map has none.',
   parameters: {
     type: 'object',
     properties: {
@@ -62,6 +62,8 @@ export const HIRING_TOOL: AgentTool = {
 };
 
 export interface ProspectDeps {
+  /** Shows the page behind an address that is read directly. */
+  show?: (url: string) => void;
   signal: AbortSignal;
   fetch?: typeof fetch;
   allowed?: (url: string) => boolean;
@@ -96,6 +98,7 @@ function spaced(signal: AbortSignal): Promise<void> {
 
 async function getJson(url: string, deps: ProspectDeps, init: RequestInit = {}): Promise<unknown> {
   if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
+  deps.show?.(url);
   const limited = url.includes(SPACED_HOST) && !deps.fetch;
   if (limited) await spaced(deps.signal);
   // Each server keeps its own health (source-health.ts): a 504 or a dropped connection is asked again after a pause, and a server that keeps failing

@@ -149,7 +149,9 @@ export type DisplayEntry =
     }
   | { kind: 'notice'; id: string; text: string; tone: 'info' | 'warn' | 'error'; at: string }
   /** A file the agent saved, with Open and Show in folder. */
-  | { kind: 'download'; id: string; name: string; downloadId: number; bytes: number; at: string };
+  | { kind: 'download'; id: string; name: string; downloadId: number; bytes: number; at: string }
+  /** The lead list a run delivered: one click puts it in a new Google Sheet, another downloads it. */
+  | { kind: 'lead-file'; id: string; name: string; ids: string[]; at: string };
 
 export interface OpenPrompt {
   id: string;

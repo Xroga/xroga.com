@@ -985,7 +985,7 @@ metadata:
   docs: ""
 ---
 - First leads profile: use the saved profile (what is sold, to whom, where, budget, what to avoid, tone). If it is empty, learn it from the request, the person's website or their files, save it with leads profile, and ask only for what is missing and would change who to look for. Then say in two lines what the person sells and who buys it. A client is anyone with the need: a solo founder, a creator, a small business, a company, or an individual asking for help; never assume firms or companies. If the request does not say which kind is wanted, work out the likeliest buyers from the service yourself and start at once; do not stop to ask. If the person says "not firms" or "solo clients", obey it for the whole run.
-- Follow the person's route. People hunt clients in very different ways: direct outreach to businesses that need the service (find them, find the decision maker and a published email), gigs and platforms (any marketplace or job board, not only the famous ones), communities (Reddit, LinkedIn, Slack, Discord, X, Facebook groups, forums), little-known niche boards and directories where few sellers look, or a bulk list to scrape. When the request says or shows the route ("no Upwork", "direct clients", "with emails", "from LinkedIn", a pasted site), that route is the job for the whole run. When it says nothing, mix several routes. A person who only wants clients with emails gets direct businesses with published emails, not marketplace posts.
+- Follow the person's route. People hunt clients in very different ways: direct outreach to businesses that need the service (find them, find the decision maker and a published email), gigs and platforms (any marketplace or job board, not only the famous ones), communities (Reddit, LinkedIn, Slack, Discord, X, Facebook groups, forums), little-known niche boards and directories where few sellers look, or a bulk list to scrape. When the request says or shows the route ("no Upwork", "direct clients", "with emails", "from LinkedIn", a pasted site), that route is the job for the whole run. When it says nothing, mix several routes. Wanting e-mails says how to reach the clients, not who they are: a person who asks for clients who are looking for, asked for or really need the service gets people who said so (posts, projects, questions, hiring), each with the e-mail they or their company publish. Businesses from a map or directory asked for nothing: use them only when the person wants businesses to pitch to, and never call them clients who are looking.
 - Look where others do not: think of the places this buyer actually spends time or announces a need (industry associations and member lists, new-business and planning registers, event and exhibitor lists, app and plugin stores, review sites, niche job boards, regional directories, funding and launch announcements) and search those too; famous platforms are crowded and every seller already answers them.
 - Choose the sources from the service, not from habit, and use several kinds at the same time: places where people ask for the service right now (Reddit and other communities, LinkedIn posts, X, Facebook groups, forums, Discord or Slack the person is in), search for people describing the problem, project announcements and launches, hiring posts that could be outsourced, directories and local listings (find_businesses) for local trades, and marketplaces only when the person wants them. Use the site's own search box and filters in the person's tab, and web_search with site: or plain words. Public tenders and government sites are for the person who asks for them; do not use them otherwise.
 - Do not take the whole list from one site. When leads(list) warns that most come from one host, search different kinds of places before saving more. Fresh posts matter more than old ones; open the post, do not rely on a search snippet.
@@ -1179,11 +1179,33 @@ metadata:
 ---
 - Use exactly ONE fact as the reason for writing, in the first sentence, as an observation: what they asked for, the role they are hiring, the launch, a gap on their site. Pick the freshest and most actionable (a direct request beats a hiring post beats a launch beats a site gap beats an industry problem). Keep the others for a follow-up.
 - Say only what the source showed, as it showed it: quote the title or words they used, give the date honestly ("posted last week"), say where you looked. Never invent a number, a budget, a reason, a name, a mutual contact or "I saw your post" that was not read. A post older than about two months is spoken of as the topic, not as new. If there is no real fact, say a true problem the role or industry has, plainly, and do not pretend to personalise.
-- Shape: short; one clear offer; one easy reply; a real sentence about how you would help with their case, not a list of services; no flattery, no "I hope this finds you well", no pile of links.
+- Shape: follow what the person asked for (short, a full pitch, or a detailed message); with no wish stated, short. Well spaced, one clear offer, one easy reply, a real sentence about how you would help with their case. Links to the person's own past work and site go in when they gave them or want them; never invented.
 - By channel: e-mail needs a plain subject that matches the body; Reddit helps first, no link and no pitch, and invites a message only if they want it; a LinkedIn connection note is under 300 characters with no pitch, and the first message after it asks a real question. Messages to anyone who said no, on any channel, are never written.
-- Check it with outreach check (the draft, the channel and the address it goes to) and fix every problem it names. The person sends it; nothing is posted or sent by Xroga.
+- Check it with outreach check (the draft, the channel and the address it goes to) and fix every problem it names. Once the person approves, send it from their own mailbox or account in their tab, then record it with outreach log.
 Verify: every claim in the draft is in a source you opened.
 Approvals: drafting is free; sending, posting and connecting need the person's approval for each message.`,
+  },
+  {
+    verified: 'curated',
+    md: `---
+name: business-email-domain
+description: Business mailbox for outreach: domain records (MX, SPF, DKIM, DMARC), mailbox or SMTP settings, sender name, signature with logo and links, and a test send, done in their own tabs.
+license: Xroga-internal
+metadata:
+  domain: general
+  hosts: ""
+  keywords: business email mailbox smtp imap dns mx spf dkim dmarc deliverability domain sender signature logo google workspace microsoft 365 zoho hostinger cpanel spacemail cloudflare godaddy namecheap spam bounce
+  requires: browser
+  risk: write
+  docs: ""
+---
+- Find out what exists first: the domain, where its DNS is edited, which mail host they use, and whether mail already works. Read the MX and TXT records (http_get on a DNS-over-HTTPS lookup such as https://dns.google/resolve?name=DOMAIN&type=MX) before changing anything.
+- Take each record value from the mail host's own admin page for this account, not from memory. SPF: one TXT record per domain, so merge into an existing one. DKIM: turn signing on at the host, add the selector record it shows, then confirm. DMARC: TXT at _dmarc, start with p=none and a reporting address they own.
+- Edit DNS and mail settings in their signed-in tabs, saying what each change does; a change that can stop existing mail (MX, replacing SPF) needs their yes first. Passwords, app passwords, codes and payments are theirs to type.
+- Sender and signature: real name, role, business, site, phone if they want it, their logo and links to real past work they gave. Ask for what is missing instead of inventing it.
+- Send a test to an address they own and read its headers: spf, dkim and dmarc should say pass. A new mailbox sends a few a day at first and grows; say so before a large send.
+Verify: the records answer in a DNS lookup and the test message shows pass.
+Approvals: each DNS or account change and each send needs the person's approval at their permission level.`,
   },
   {
     verified: 'curated',

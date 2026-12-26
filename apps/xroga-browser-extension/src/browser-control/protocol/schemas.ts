@@ -254,7 +254,7 @@ export const ExtractRowsArgsSchema = z.strictObject({
 export const WebSearchArgsSchema = z.strictObject({
   ...readCommon,
   query: z.string().trim().min(2).max(300),
-  engine: z.enum(['duckduckgo', 'bing', 'google']).optional().describe('Default duckduckgo; another if one asks for a check'),
+  engine: z.enum(['duckduckgo', 'bing', 'google']).optional().describe('Default google'),
   limit: z.number().int().min(1).max(30).optional(),
   more: z.array(z.string().trim().min(2).max(300)).optional(),
   days: z.number().int().min(1).max(3650).optional().describe('Only the last N days'),

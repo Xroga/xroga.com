@@ -152,7 +152,7 @@ export const LEADS_TOOL: AgentTool = {
             next_follow_up: { type: 'string', description: 'YYYY-MM-DD, or empty to clear' },
             note: { type: 'string' },
             evidence: { type: 'string', description: 'What the source showed, in its words, that makes this a lead' },
-            intent: { type: 'string', enum: ['explicit', 'strong_inferred', 'weak_inferred'], description: 'explicit: they asked for the service; strong_inferred: clear signs of need; weak_inferred: only fits the profile' },
+            intent: { type: 'string', enum: ['explicit', 'strong_inferred', 'weak_inferred'], description: 'explicit: they asked for the service themselves; strong_inferred: something they said or did shows the need now (a hiring post, a complaint, a launch, a project under way); weak_inferred: only fits (on a map or list, no website, a free mailbox, a trade that could use it)' },
             published_at: { type: 'string', description: 'YYYY-MM-DD the source was posted, if it shows it' },
             email_source: { type: 'string', description: 'The page where the e-mail was read. Without it the address is stored as unverified' },
             email_verification: { type: 'string', enum: ['published_on_official_site', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'] },

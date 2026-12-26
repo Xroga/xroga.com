@@ -23,9 +23,9 @@ const isoDay = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOStr
 
 export const ENGINES = {
   // `days` is each engine's own date filter: the same one a person picks under "past week" or a custom range.
+  google: (q: string, days?: number) => `https://www.google.com/search?q=${encodeURIComponent(q)}&hl=en${days ? `&tbs=qdr:d${days}` : ''}`,
   duckduckgo: (q: string, days?: number) => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}${days ? `&df=${isoDay(days)}..${isoDay(0)}` : ''}`,
   bing: (q: string, days?: number) => `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=en${days ? `&filters=${encodeURIComponent(`ex1:"ez5_${epochDay() - days}_${epochDay()}"`)}` : ''}`,
-  google: (q: string, days?: number) => `https://www.google.com/search?q=${encodeURIComponent(q)}&hl=en${days ? `&tbs=qdr:d${days}` : ''}`,
 } as const;
 export type Engine = keyof typeof ENGINES;
 const busy = new Set<number>();
@@ -90,7 +90,7 @@ export async function webSearch(ctx: ToolContext, args: WebSearchArgs): Promise<
   const extra = [...new Set((more ?? []).map(q => q.trim()).filter(q => q.length >= 2 && q.toLowerCase() !== args.query.trim().toLowerCase()))];
   if (!extra.length) return searchOnce(ctx, first as WebSearchArgs);
   const names = Object.keys(ENGINES) as Engine[];
-  const start = Math.max(0, names.indexOf(args.engine ?? 'duckduckgo'));
+  const start = Math.max(0, names.indexOf(args.engine ?? 'google'));
   const queries = [args.query, ...extra];
   const outcomes = await Promise.all(
     queries.map((query, i) => searchOnce(ctx, { ...first, query, engine: args.engine ?? names[(start + i) % names.length] } as WebSearchArgs).catch((error: unknown) => ({
@@ -102,7 +102,7 @@ export async function webSearch(ctx: ToolContext, args: WebSearchArgs): Promise<
 }
 
 async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOutcome> {
-  const asked: Engine = args.engine ?? 'duckduckgo';
+  const asked: Engine = args.engine ?? 'google';
   const query = args.query.trim();
   // The same question read lately is answered from that read; an engine that just asked for a human check is left alone and another is used.
   const asking = args.days ? `${query} (last ${args.days} days)` : query;

@@ -1,5 +1,5 @@
-// Pages that delegate reads are opened where the person can see them: real tabs in their window, in the conversation's Xroga group, behind
-// their own tab (never taking it over), and every one is closed when it has been read. Run with the fixture model through the real panel.
+// Pages that delegate reads are opened where the person can see them: real tabs in their window, in the conversation's Xroga group, taking
+// turns at the front while they are on the conversation's tabs (never pulling them away from another tab), and every one is closed when it has been read. Run with the fixture model through the real panel.
 import { FIXTURE_ORIGIN } from '../fixtures-config';
 import { defineCheck } from './registry';
 import { sleep, waitForLoad } from './helpers';
@@ -8,8 +8,16 @@ import { FIXTURE_PROVIDER, panel, scriptReplies, seedFixtureModel } from './pane
 defineCheck({
   name: 'visible-reads',
   title: 'Delegate reads open visible tabs that close',
-  description: 'A delegate call of six pages opens each in a tab of the person\'s window, grouped, in the background, and leaves none behind.',
+  description: 'A delegate call of six pages opens each in a tab of the person\'s window, grouped, some of them in front while the person watches, none when they are on another tab, and leaves none behind.',
   async run() {
+    const watched = await readSix(true);
+    const elsewhere = await readSix(false);
+    return { watched, elsewhere };
+  },
+});
+
+/** `watching`: the person stays on the conversation's tab; else they are on a tab of their own while the pages are read. */
+async function readSix(watching: boolean): Promise<Record<string, unknown>> {
     await seedFixtureModel();
     await chrome.storage.local.set({ 'nb.providers': [FIXTURE_PROVIDER] });
     const windowId = (await chrome.windows.getCurrent()).id!;
@@ -25,6 +33,7 @@ defineCheck({
     let open = 0;
     let most = 0;
     let tookFocus = false;
+    let own: chrome.tabs.Tab | undefined;
     const created = (tab: chrome.tabs.Tab) => {
       if (tab.id === undefined || tab.id === view.id) return;
       opened.set(tab.id, { url: tab.pendingUrl ?? tab.url ?? '', grouped: false, active: !!tab.active, windowId: tab.windowId });
@@ -37,6 +46,10 @@ defineCheck({
       if (tab.groupId !== undefined && tab.groupId !== -1) seen.grouped = true;
       if (tab.active) tookFocus = true;
     };
+    const activated = ({ tabId }: { tabId: number }) => {
+      if (opened.has(tabId) && tabId !== own?.id) tookFocus = true;
+    };
+    chrome.tabs.onActivated.addListener(activated);
     const removed = (id: number) => {
       if (opened.has(id)) open--;
     };
@@ -51,6 +64,12 @@ defineCheck({
       ]);
       const started = Date.now();
       await panel(page.id!, 'type-send', { text: 'Read these six pages for me' });
+      if (!watching) {
+        own = await chrome.tabs.create({ windowId, url: `${FIXTURE_ORIGIN}/c-date.html?own`, active: true });
+        opened.delete(own.id!);
+        tookFocus = false; // what opened before the person switched away was opened while they were watching
+        open--;
+      }
       let transcript = '';
       for (let i = 0; i < 600 && !transcript.includes('READ-DONE'); i++) {
         await sleep(100);
@@ -70,13 +89,14 @@ defineCheck({
       out.left = left.map(t => t.url);
       out.tookFocus = tookFocus;
     } finally {
+      chrome.tabs.onActivated.removeListener(activated);
+      if (own) await chrome.tabs.remove(own.id!).catch(() => undefined);
       chrome.tabs.onCreated.removeListener(created);
       chrome.tabs.onUpdated.removeListener(updated);
       chrome.tabs.onRemoved.removeListener(removed);
       for (const t of [view, page]) await chrome.tabs.remove(t.id!).catch(() => undefined);
     }
-    const ok = out.finished && out.pagesShown === pages.length && out.sameWindow && (out.left as string[]).length === 0 && out.blankAtEnd === 0 && !out.tookFocus;
-    if (!ok) throw new Error(`Delegate reads were not visible as expected: ${JSON.stringify(out)}`);
+    const ok = out.finished && out.pagesShown === pages.length && out.sameWindow && (out.left as string[]).length === 0 && out.blankAtEnd === 0 && out.tookFocus === watching;
+    if (!ok) throw new Error(`Delegate reads were not visible as expected (${watching ? 'watching' : 'on another tab'}): ${JSON.stringify(out)}`);
     return out;
-  },
-});
+}

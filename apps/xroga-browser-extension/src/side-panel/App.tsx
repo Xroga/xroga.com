@@ -637,6 +637,8 @@ export function App() {
                     startRun({ type: 'edit', conversationId: state.conversationId!, entryId, text }),
                   restart: entryId => startRun({ type: 'restart', conversationId: state.conversationId!, entryId }),
                   retry: () => startRun({ type: 'retry', conversationId: state.conversationId! }),
+                  say: text =>
+                    startRun({ type: 'send', tabId: client.tabId, conversationId: state.conversationId, text, attachments: [], context: [], mode, model, reasoning }),
                 }
               : undefined
           }

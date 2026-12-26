@@ -27,11 +27,11 @@ export const MEMORY_TOOL = {
   source: 'agent' as const,
   group: 'working' as const,
   description:
-    'The person’s saved facts for later tasks. remember: keep a fact the person asked you to keep. suggest: propose a fact you noticed (their company, role, usual city, report format) and ask them; it is kept only after they say yes (approve with its id). list, forget (id), forget_all. scope global (default) or conversation. Never store passwords, keys, tokens or card numbers.',
+    'The person’s saved facts for later tasks, and earlier chats (past_chats searches them, read_chat reads one by id). remember: keep a fact the person asked you to keep. suggest: propose a fact you noticed (their company, role, usual city, report format) and ask them; it is kept only after they say yes (approve with its id). list, forget (id), forget_all. scope global (default) or conversation. Never store passwords, keys, tokens or card numbers.',
   parameters: {
     type: 'object',
     properties: {
-      action: { type: 'string', enum: ['remember', 'suggest', 'approve', 'list', 'forget', 'forget_all'] },
+      action: { type: 'string', enum: ['remember', 'suggest', 'approve', 'list', 'forget', 'forget_all', 'past_chats', 'read_chat'] },
       text: { type: 'string', maxLength: MAX_FACT_CHARS },
       id: { type: 'string', maxLength: 40 },
       scope: { type: 'string', enum: ['global', 'conversation'] },

@@ -17,6 +17,7 @@ import { Activity, elapsed, phaseOf } from './Activity';
 import { PlanChecklist, latestPlan } from './PlanChecklist';
 import { messageTime, messageTimeFull } from './message-time';
 import { ArrowDownIcon, CheckIcon, CopyIcon, FileIcon, PencilIcon, RestartIcon } from '@src/ui/icons';
+import { browserLeadStore, leadsCsv } from '@src/agent/leads';
 import { useGrantedPermissions } from '@src/ui/optional-permissions';
 
 export interface MessageActions {
@@ -26,6 +27,8 @@ export interface MessageActions {
   /** Runs the conversation again from a user's message, as a new branch. */
   restart(entryId: string): void;
   retry(): void;
+  /** Sends a message as the person, for a button that stands for one. */
+  say?(text: string): void;
 }
 
 type AssistantEntry = Extract<DisplayEntry, { kind: 'assistant' }>;
@@ -324,6 +327,7 @@ function ItemView({
     );
   }
   if (item.kind === 'download') return <SavedFile name={item.name} downloadId={item.downloadId} bytes={item.bytes} />;
+  if (item.kind === 'lead-file') return <LeadFile name={item.name} ids={item.ids} actions={actions} />;
   return <RunView item={item} now={now} streaming={streaming} live={live} settled={settled} />;
 }
 
@@ -359,6 +363,41 @@ function SavedFile({ name, downloadId, bytes }: { name: string; downloadId: numb
           </button>
         </>
       ) : null}
+    </div>
+  );
+}
+
+/** The delivered lead list: open it as a new Google Sheet in the person's own account, or download it. Nothing is written or saved before they click. */
+function LeadFile({ name, ids, actions }: { name: string; ids: string[]; actions?: MessageActions }) {
+  const [asked, setAsked] = useState(false);
+  const download = async () => {
+    const book = await browserLeadStore.get();
+    const rows = ids.flatMap(id => book.filter(l => l.id === id));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\ufeff', leadsCsv(rows)], { type: 'text/csv' }));
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-nb-border bg-nb-bg px-2.5 py-1.5 text-xs shadow-sm">
+      <FileIcon size={14} className="text-nb-link" />
+      <span>{t('leadFile.title', { count: String(ids.length) })}</span>
+      {actions?.say ? (
+        <button
+          type="button"
+          className={action}
+          disabled={!actions.idle || asked}
+          onClick={() => {
+            setAsked(true);
+            actions.say!(t('leadFile.ask'));
+          }}>
+          {t('leadFile.sheet')}
+        </button>
+      ) : null}
+      <button type="button" className={action} onClick={() => void download()}>
+        {t('leadFile.download')}
+      </button>
     </div>
   );
 }

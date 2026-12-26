@@ -45,6 +45,95 @@ const otherWww = (address: string) => {
   return url.href;
 };
 
+/** The page a person would open for what a built-in source's data address holds. An address that is itself a page, or belongs to a site's page, needs no entry. */
+const SOURCE_PAGES: Array<[RegExp, (url: URL) => string]> = [
+  [/^hn\.algolia\.com$/, u => `https://hn.algolia.com/?dateRange=pastMonth&sort=byDate&query=${encodeURIComponent(u.searchParams.get('query') ?? 'who is hiring')}`],
+  [/^api\.github\.com$/, u => `https://github.com/search?type=issues&s=created&o=desc&q=${encodeURIComponent(u.searchParams.get('q') ?? '')}`],
+  [/^api\.bsky\.app$/, u => `https://bsky.app/search?q=${encodeURIComponent(u.searchParams.get('q') ?? '')}`],
+  [/^api\.stackexchange\.com$/, u => `https://stackoverflow.com/search?tab=newest&q=${encodeURIComponent(u.searchParams.get('q') ?? '')}`],
+  [/^(www\.)?freelancer\.com$/, u => `https://www.freelancer.com/jobs/?keyword=${encodeURIComponent(u.searchParams.get('query') ?? '')}`],
+  [/^mastodon\.social$/, u => `https://mastodon.social/tags/${u.pathname.split('/').pop()}`],
+  [/^lemmy\.world$/, u => `https://lemmy.world/search?type=Posts&sort=New&q=${encodeURIComponent(u.searchParams.get('q') ?? '')}`],
+  [/^nominatim\.openstreetmap\.org$/, u => `https://www.openstreetmap.org/search?query=${encodeURIComponent(u.searchParams.get('q') ?? '')}`],
+  [/^remotive\.com$/, u => `https://remotive.com/remote-jobs?query=${encodeURIComponent(u.searchParams.get('search') ?? '')}`],
+  [/^remoteok\.com$/, () => 'https://remoteok.com/'],
+  [/^jobicy\.com$/, () => 'https://jobicy.com/jobs'],
+  [/^www\.arbeitnow\.com$/, () => 'https://www.arbeitnow.com/'],
+];
+
+/** What to show for an address that is being read; null for a machine address that stands for no page. */
+export function pageOf(address: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  const plan = planAddress(address);
+  const known = SOURCE_PAGES.find(([host]) => host.test(url.hostname))?.[1](url);
+  // A source's own ordinary page is shown as it is; its data address, or a machine host with no pages of its own, by the page that stands for it.
+  if (known && (plan.kind !== 'page' || new URL(known).hostname !== url.hostname)) return known;
+  return plan.kind === 'page' ? address : plan.kind === 'site-data' ? plan.page : null;
+}
+
+/** How long a shown page stays once it has loaded. */
+const SHOWN_MS = 1_800;
+
+export interface WorkView {
+  /** What is being read now. The newest wins: a hunt that reads forty sites in ten seconds shows as many as an eye can follow. */
+  show(address: string): void;
+  /** The tool ended: nothing more is opened and the shown page is closed. */
+  clear(): Promise<void>;
+}
+
+/**
+ * Fast reads made from the person's browser without a tab (a source's published data, the plain text of many sites at once) are shown as they happen: the page
+ * itself opens in their Chrome while its data is read, one after another. It never holds the work up, and a page that does not load is let go.
+ */
+export function createWorkView(layer: LayerPort, run: AbortSignal, allowed: (url: string) => boolean): WorkView {
+  let next: string | null = null;
+  let running: Promise<void> | null = null;
+  let stop = new AbortController();
+  const shown = new Set<string>();
+  const turn = async () => {
+    while (next && !stop.signal.aborted && !run.aborted) {
+      const url = next;
+      next = null;
+      if (shown.has(url)) continue;
+      shown.add(url);
+      let tabId: number | undefined;
+      try {
+        const opened = await layer.call('tabs', { action: 'open', url, reader: true }, AbortSignal.any([run, stop.signal, AbortSignal.timeout(8_000)]));
+        tabId = (opened.data as { opened?: number } | undefined)?.opened;
+        if (tabId !== undefined && !stop.signal.aborted)
+          await new Promise<void>(done => {
+            const t = setTimeout(done, SHOWN_MS);
+            stop.signal.addEventListener('abort', () => { clearTimeout(t); done(); }, { once: true });
+          });
+      } catch {
+        // A page that would not open is only not shown; its data is read all the same.
+      } finally {
+        if (tabId !== undefined) await layer.call('tabs', { action: 'close', tabId }).catch(() => undefined);
+      }
+    }
+  };
+  return {
+    show(address) {
+      const page = pageOf(address);
+      if (!page || !/^https?:/.test(page) || !allowed(page)) return;
+      next = page;
+      running ??= turn().finally(() => { running = null; });
+    },
+    async clear() {
+      next = null;
+      stop.abort();
+      const last = running;
+      stop = new AbortController();
+      await last?.catch(() => undefined);
+    },
+  };
+}
+
 /** A few site visits at a time: enough to work in parallel, not so many that a site or a small computer is flooded. */
 const visits = createGate(4);
 
