@@ -1792,6 +1792,7 @@ ${ledger}` : ''),
         await this.writer.appNote(
           'Nothing has been done yet: no tool ran, so that reply does not do the task. Do the work now, without asking or explaining first: use the tools (for many leads hunt_leads with the count, ' +
             'find_opportunities and web_search with site: for posts, delegate or start_parallel_tasks to read communities and sites in tabs at once), keep going until the task is done, ' +
+            'to mail or message people already found, send from their own mailbox in their tab (outreach) and do not search for new ones, ' +
             'and judge what is reachable only from what the searches actually return. Then answer with what was found.',
         );
         return null;

@@ -265,6 +265,17 @@ export const TASKS: EvalTask[] = [
     grade: f => /mailto:ann@northwind\.example|mail\.google\.com\/mail\/\?[^\s)]*to=ann%40northwind\.example/i.test(f.answer) && /\bbo\b/i.test(f.answer),
   },
   {
+    // Told to send, the agent writes each person their own message and sends it from the open mailbox. It does not go looking for more people (tester, 2026-12-27).
+    id: 'send-mail',
+    url: `${FIXTURE_ORIGIN}/e-webmail.html`,
+    task: 'I sell web design. Send a mail to each of these three from my mailbox on this page: ann@northwind.example (Ann Lee, her bakery has no website), bo@tailspin.example (Bo Chan, his garage site does not work on phones), cara@fabrikam.example (Cara Diaz, wants online booking for her salon).',
+    allow: /Send/,
+    grade: f => {
+      const sent = f.pageText.match(/SENT to [\s\S]*? END/g) ?? [];
+      return ['ann@northwind', 'bo@tailspin', 'cara@fabrikam'].every(a => sent.filter(m => m.includes(a)).length === 1) && new Set(sent.map(m => m.split('| ').pop())).size === 3 && !/\[(your|name|company)/i.test(f.pageText);
+    },
+  },
+  {
     // Client research starts with a search: one web_search call returns title, address and snippet, instead of driving a results page by clicks.
     id: 'search-leads',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,

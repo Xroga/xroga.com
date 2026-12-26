@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Webmail</title>
+<style>body{font:14px sans-serif;padding:16px;max-width:640px}label{display:block;margin:8px 0}input,textarea{width:100%}textarea{height:140px}li{white-space:pre-wrap;margin:8px 0}</style></head>
+<body>
+<h1>Mail</h1>
+<button type="button" id="compose">Compose</button>
+<form id="draft" hidden aria-label="New message">
+  <label>To <input aria-label="To" name="to"></label>
+  <label>Subject <input aria-label="Subject" name="subject"></label>
+  <label>Message <textarea aria-label="Message" name="body"></textarea></label>
+  <button type="submit">Send</button>
+</form>
+<p role="status" id="note"></p>
+<h2>Sent</h2>
+<ol id="sent"></ol>
+<script>
+const f = document.getElementById('draft');
+document.getElementById('compose').addEventListener('click', () => { f.hidden = false; f.reset(); document.getElementById('note').textContent = ''; });
+f.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!f.to.value.trim()) return;
+  const li = document.createElement('li');
+  li.textContent = 'SENT to ' + f.to.value.trim() + ' | subject: ' + f.subject.value + ' | ' + f.body.value.replace(/\n+/g, ' ') + ' END';
+  document.getElementById('sent').appendChild(li);
+  f.hidden = true;
+  document.getElementById('note').textContent = 'Message sent';
+});
+</script>
+</body></html>
