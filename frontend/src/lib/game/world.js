@@ -1,0 +1,320 @@
+/**
+ * A whole rich outdoor world in one call, all made in code: shaped ground, a sea that is clear in the shallows and
+ * foams on the shore, thousands of moving grass blades, trees and rocks, a sky, and a film picture (glow, filmic
+ * colour, grading). Xroga's own code, so a game starts from a picture worth looking at, not from flat boxes.
+ */
+
+import { dice } from './play.js';
+import { plant, sky, spread } from './scenery.js';
+
+/* A spray of leaves drawn once and cut out by its shape. */
+function leafPicture(THREE, colour, seed, long = 2.4) {
+  const canvas = Object.assign(globalThis.document.createElement('canvas'), { width: 256, height: 256 }), g = canvas.getContext('2d'), r = dice(seed), base = new THREE.Color(colour), tone = new THREE.Color();
+  for (let i = 0; i < 170; i += 1) {
+    const a = r.between(0, Math.PI * 2), d = Math.sqrt(r.next()) * 104, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, size = r.between(9, 17);
+    tone.copy(base).offsetHSL(r.between(-0.03, 0.04), r.between(-0.08, 0.06), r.between(-0.12, 0.1) - (y - 128) / 1300);
+    g.fillStyle = `#${tone.getHexString()}`; g.beginPath(); g.ellipse(x, y, size, size / long, a + r.between(-0.7, 0.7), 0, Math.PI * 2); g.fill();
+  }
+  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return map;
+}
+
+/* A crown of leaf cards around a middle, lit as one soft round mass. */
+function crown(THREE, { cards = 60, wide = 3, high = 2.2, card = 1.8, up = 0, seed = 1 } = {}) {
+  const r = dice(seed), positions = [], normals = [], uvs = [], index = [], quad = new THREE.Vector3(), side = new THREE.Vector3(), tall = new THREE.Vector3(), out = new THREE.Vector3();
+  for (let i = 0; i < cards; i += 1) {
+    out.set(r.between(-1, 1), r.between(-0.7, 1), r.between(-1, 1)).normalize();
+    const reach = r.between(0.35, 1), at = [out.x * wide * reach, up + out.y * high * reach, out.z * wide * reach];
+    side.set(r.between(-1, 1), r.between(-0.5, 0.5), r.between(-1, 1)).normalize(); tall.crossVectors(side, out).normalize();
+    const n = positions.length / 3, size = card * r.between(0.7, 1.2) / 2;
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      quad.set(...at).addScaledVector(side, u * size).addScaledVector(tall, v * size);
+      positions.push(quad.x, quad.y, quad.z); uvs.push((u + 1) / 2, (v + 1) / 2);
+      const soft = out.clone().add(new THREE.Vector3(0, 0.6, 0)).normalize(); normals.push(soft.x, soft.y, soft.z);
+    }
+    index.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geometry.setIndex(index);
+  return geometry;
+}
+
+/* Thousands of leafy trees and undergrowth that sway, as two shapes drawn many times. */
+function jungle(THREE, height, { size, many, colour, seed = 6, tall = 1, pine = false }) {
+  const time = { value: 0 }, group = new THREE.Group(), owned = [];
+  const leaves = (map) => {
+    // Cards keep their soft normals on both faces, or half of every crown is black.
+    const material = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.82 });
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.wind = time;
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float wind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 base = instanceMatrix[3].xyz; transformed.x += sin(wind * 1.4 + base.x * .3 + position.y) * .07 * position.y; transformed.z += cos(wind * 1.1 + base.z * .27 + position.x) * .05 * position.y;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
+    };
+    owned.push(map, material);
+    return material;
+  };
+  const place = (geometry, material, count, grow, apart, salt, shade) => {
+    const r = dice(seed + salt), mesh = new THREE.InstancedMesh(geometry, material, count), m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Euler(), tint = new THREE.Color(), n = noise(seed + 3);
+    let made = 0;
+    for (let tries = 0; tries < count * 14 && made < count; tries += 1) {
+      const x = r.between(-size * 0.45, size * 0.45), z = r.between(-size * 0.45, size * 0.45), y = height(x, z);
+      // Woods grow in patches, above the beach, not on cliffs or peaks.
+      if (y < 2.4 || y > 30 || n.layers(x / 38, z / 38, 3) < apart || Math.hypot(height(x + 1.5, z) - y, height(x, z + 1.5) - y) > 1.7) continue;
+      const k = r.between(grow[0], grow[1]);
+      m.compose(new THREE.Vector3(x, y - 0.25, z), q.setFromEuler(turn.set(0, r.between(0, 6.28), 0)), new THREE.Vector3(k, k * r.between(0.85, 1.2), k));
+      mesh.setMatrixAt(made, m); mesh.setColorAt(made, tint.setHSL(r.between(0.22, 0.34), 0.25, r.between(0.6, 0.95) * shade)); made += 1;
+    }
+    mesh.count = made; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); owned.push(geometry, mesh);
+  };
+  const long = pine ? 6 : 2.4;
+  const canopy = crown(THREE, pine ? { cards: 70, wide: 1.7, high: 3.6, card: 1.7, up: 4.6, seed } : { cards: 64, wide: 3, high: 2.1, card: 2.1, up: 4.4 * tall, seed });
+  place(canopy, leaves(leafPicture(THREE, colour, seed, long)), many, [0.65, 1.35], 0.42, 1, 1);
+  place(new THREE.CylinderGeometry(0.16, 0.34, 4.6 * tall, 6).translate(0, 2.3 * tall, 0), (() => { const m = new THREE.MeshStandardMaterial({ color: '#5d4630', roughness: 1 }); owned.push(m); return m; })(), many, [0.65, 1.35], 0.42, 1, 1.3);
+  place(crown(THREE, { cards: 16, wide: 1.1, high: 0.7, card: 1.1, up: 0.55, seed: seed + 1 }), leaves(leafPicture(THREE, colour, seed + 1, 3.4)), many * 3, [0.6, 1.5], 0.36, 2, 0.95);
+  return { group, time, dispose() { owned.forEach((o) => o.dispose()); } };
+}
+
+/* Smooth noise that is the same for the same seed, and layers of it. */
+function noise(seed = 1) {
+  const at = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const one = (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return at(ix, iy) * (1 - u) * (1 - v) + at(ix + 1, iy) * u * (1 - v) + at(ix, iy + 1) * (1 - u) * v + at(ix + 1, iy + 1) * u * v;
+  };
+  return { one, layers: (x, y, many = 5) => { let sum = 0, size = 0.5; for (let i = 0; i < many; i += 1) { sum += one(x, y) * size; x = x * 2.03 + 11.7; y = y * 2.01 + 3.1; size *= 0.5; } return sum; },
+    ridges: (x, y, many = 5) => { let sum = 0, size = 0.5; for (let i = 0; i < many; i += 1) { sum += (1 - Math.abs(one(x, y) * 2 - 1)) ** 2 * size; x = x * 2.1 + 5.3; y = y * 2.1 + 9.9; size *= 0.5; } return sum; } };
+}
+
+/* What each kind of world is made of. colours: shore, ground, high ground, steep rock. */
+const WORLDS = {
+  island: { colours: ['#e8d3a2', '#4a6b2c', '#33501f', '#9a8468'], rise: 62, sea: true, trees: ['palm'], many: 140, woods: { colour: '#3f7a2c', many: 1500 }, grass: '#5f8a34', hour: 10.5, mist: 0.55, shallow: '#3fd0c0', deep: '#07395c' },
+  forest: { colours: ['#6b5a3c', '#3d5a26', '#2f451d', '#6d665a'], rise: 30, sea: true, trees: ['rock'], many: 90, woods: { colour: '#5d8c3c', many: 2600, pine: true }, grass: '#6a8f38', hour: 10.2, mist: 1.1, shallow: '#5d8f7a', deep: '#10332f' },
+  desert: { colours: ['#e0b070', '#d79a55', '#c4783c', '#9c5432'], rise: 34, sea: false, trees: ['cactus', 'rock'], many: 160, grass: null, hour: 16.8, mist: 0.9 },
+  snow: { colours: ['#b9c4cf', '#eef3f8', '#ffffff', '#6f747d'], rise: 70, sea: true, trees: ['rock'], many: 200, woods: { colour: '#7f9c94', many: 800, pine: true }, grass: null, strata: 0.4, hour: 14.5, mist: 1, shallow: '#6fa9bd', deep: '#0d2c44' },
+};
+
+/** The shape of the land: heightOf(kind, seed, size) gives height(x, z) in metres; the sea lies at 0. */
+function heightOf(kind = 'island', seed = 1, size = 420) {
+  const n = noise(seed), k = WORLDS[kind] || WORLDS.island;
+  return (x, z) => {
+    const edge = Math.hypot(x, z) / (size / 2), hills = n.layers(x / 90 + 3, z / 90 + 7), peaks = n.ridges(x / 130, z / 130);
+    if (kind === 'desert') return ((Math.abs(Math.sin(x / 23 + n.layers(x / 60, z / 60) * 6)) ** 1.5) * 4 + peaks ** 2 * k.rise * Math.min(1, edge * 1.4) + hills * 8) * Math.min(1, Math.max(0, (0.98 - Math.max(Math.abs(x), Math.abs(z)) / (size / 2)) / 0.2)) - 1;
+    const land = hills * 14 - 4 + peaks ** 2 * k.rise * Math.min(1, Math.max(0, (Math.hypot(x, z) - 40) / 90));
+    // Land sinks into the sea towards the rim, so the world has a coast and no visible end.
+    const fall = Math.min(1, Math.max(0, (edge - 0.62) / 0.36));
+    // High ground steps into ledges and cliffs.
+    const step = 7, at = Math.floor(land / step), part = land / step - at, ledged = (at + part * part * part * (part * (part * 6 - 15) + 10)) * step;
+    const stepped = land + (ledged - land) * Math.min(1, Math.max(0, (land - 5) / 6)) * Math.min(1, n.layers(x / 60, z / 60, 2) * 1.6);
+    return stepped * (1 - fall) - 9 * fall;
+  };
+}
+
+function ground(THREE, kind, height, size, seed, detail) {
+  const k = WORLDS[kind], squares = Math.round(300 * detail), geometry = new THREE.PlaneGeometry(size, size, squares, squares).rotateX(-Math.PI / 2), pos = geometry.attributes.position, n = noise(seed + 9);
+  for (let i = 0; i < pos.count; i += 1) pos.setY(i, height(pos.getX(i), pos.getZ(i)));
+  geometry.computeVertexNormals();
+  const normal = geometry.attributes.normal, colours = new Float32Array(pos.count * 3), c = new THREE.Color(), tones = k.colours.map((h) => new THREE.Color(h));
+  const ramp = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), patch = n.layers(x / 14, z / 14);
+    c.copy(tones[0]).lerp(tones[1], ramp(y + patch * 2, 1.6, 3.4)).lerp(tones[2], ramp(patch, 0.45, 0.65));
+    c.lerp(tones[3], ramp(1 - normal.getY(i), 0.14, 0.34));
+    if (kind === 'snow') c.lerp(tones[2], ramp(y, 14, 30) * ramp(normal.getY(i), 0.6, 0.85));
+    c.multiplyScalar(0.82 + n.one(x * 0.7, z * 0.7) * 0.3);
+    colours.set([c.r, c.g, c.b], i * 3);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 });
+  // Fine grain and small bumps in the shader, so the ground holds up close without any picture file.
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 spot;\nvarying float steep;').replace('#include <begin_vertex>', '#include <begin_vertex>\nspot = position; steep = 1. - normal.y;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 spot;
+varying float steep;
+float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}
+float grain(vec2 p){return gn(p)*.5+gn(p*3.1)*.3+gn(p*9.7)*.2;}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.72 + grain(spot.xz * 1.3) * 0.56;\nif (spot.y < 0.7) diffuseColor.rgb *= 0.72;\nfloat layer = sin(spot.y * 2.3 + gn(spot.xz * .12) * 6.) * .5 + gn(vec2(spot.y * 4., (spot.x + spot.z) * .06)) * .9;\ndiffuseColor.rgb *= mix(1., .62 + layer * .55, smoothstep(.12, .4, steep) * ' + (k.strata ?? 1).toFixed(2) + ');')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nfloat e = .12; vec2 q = spot.xz * 2.2; float g0 = grain(q);\nnormal = normalize(normal + (viewMatrix * vec4(g0 - grain(q + vec2(e, 0.)), 0., g0 - grain(q + vec2(0., e)), 0.)).xyz * 1.6);');
+  };
+  const mesh = new THREE.Mesh(geometry, material); mesh.receiveShadow = true;
+  return mesh;
+}
+
+/* A sea that knows how deep it is at every point, from a picture of the ground. */
+function sea(THREE, kind, height, size, sunAt) {
+  const k = WORLDS[kind], side = 256, data = new Float32Array(side * side);
+  for (let j = 0; j < side; j += 1) for (let i = 0; i < side; i += 1) data[j * side + i] = height((i / (side - 1) - 0.5) * size, (j / (side - 1) - 0.5) * size);
+  const depth = new THREE.DataTexture(data, side, side, THREE.RedFormat, THREE.FloatType);
+  depth.magFilter = depth.minFilter = THREE.LinearFilter; depth.needsUpdate = true;
+  const uniforms = { depth: { value: depth }, time: { value: 0 }, span: { value: size }, shallow: { value: new THREE.Color(k.shallow) }, deep: { value: new THREE.Color(k.deep) }, sunDir: { value: sunAt }, air: { value: new THREE.Color() }, haze: { value: 0 } };
+  const material = new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false,
+    vertexShader: `uniform float time; varying vec3 spot;
+void main(){ vec3 p=(modelMatrix*vec4(position,1.)).xyz; p.y+=sin(p.x*.18+time*1.1)*.09+sin(p.z*.27-time*1.4)*.06; spot=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    fragmentShader: `uniform sampler2D depth; uniform float time, span, haze; uniform vec3 shallow, deep, sunDir, air; varying vec3 spot;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float waves(vec2 p){return n(p*.35+time*vec2(.21,.13))*.6+n(p*.9-time*vec2(.17,.29))*.3+n(p*2.4+time*vec2(.4,-.2))*.1;}
+void main(){
+  vec2 p=spot.xz; float inside=step(abs(p.x),span*.5)*step(abs(p.y),span*.5);
+  float under=max(0.,-mix(-9.,texture2D(depth,p/span+.5).r,inside));
+  float e=.3, w=waves(p); vec3 up=normalize(vec3((w-waves(p+vec2(e,0.)))*1.5,1.,(w-waves(p+vec2(0.,e)))*1.5));
+  vec3 eye=normalize(cameraPosition-spot); float fres=pow(1.-max(dot(up,eye),0.),4.);
+  vec3 c=mix(shallow,deep,1.-exp(-under*.42));
+  vec3 skyc=mix(air,air*vec3(.45,.65,1.05),clamp(reflect(-eye,up).y,0.,1.));
+  c=mix(c,skyc,clamp(.04+fres*.9,0.,1.));
+  c+=vec3(1.,.86,.62)*pow(max(dot(reflect(-sunDir,up),eye),0.),220.)*5.;
+  float shore=1.-smoothstep(0.,1.5,under+n(p*1.7+time*.5)*.7-.35);
+  float lines=smoothstep(.55,1.,sin(under*5.-time*2.2+n(p*.6)*5.))*(1.-smoothstep(.3,2.2,under));
+  float foam=clamp(shore*.85+lines*.6,0.,1.)*(.55+.45*n(p*6.+time));
+  c=mix(c,vec3(.95,.97,.98),foam);
+  float far=length(cameraPosition-spot); c=mix(c,air,1.-exp(-far*haze));
+  gl_FragColor=vec4(c,mix(.62,.97,smoothstep(0.,3.,under))+foam);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size * 6, size * 6, 200, 200).rotateX(-Math.PI / 2), material);
+  return { mesh, uniforms, dispose() { depth.dispose(); material.dispose(); mesh.geometry.dispose(); } };
+}
+
+/* Blades of grass round a point, bending in the wind; moved along as the player walks. */
+function meadow(THREE, height, { colour, many, reach = 34, seed = 5 }) {
+  const blade = new THREE.PlaneGeometry(0.09, 0.6, 1, 3).translate(0, 0.3, 0), pos = blade.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) pos.setX(i, pos.getX(i) * (1 - (pos.getY(i) / 0.6) * 0.85));
+  blade.computeVertexNormals();
+  // Blades take their light as the ground does, so a meadow is not dark on one side.
+  const normals = blade.attributes.normal; for (let i = 0; i < normals.count; i += 1) normals.setXYZ(i, 0, 1, 0);
+  const time = { value: 0 }, material = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.85, side: THREE.DoubleSide });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.wind = time;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float wind;\nvarying float tall;').replace('#include <begin_vertex>', `#include <begin_vertex>
+tall = position.y / .6; vec3 base = instanceMatrix[3].xyz; float bend = tall * tall;
+transformed.x += (sin(wind * 1.7 + base.x * .35 + base.z * .21) * .16 + sin(wind * 4.1 + base.x * 2.3) * .03) * bend;
+transformed.z += cos(wind * 1.3 + base.z * .31) * .11 * bend;`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float tall;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(.45, .5, .35), vec3(1.35, 1.3, .8), tall);');
+  };
+  const mesh = new THREE.InstancedMesh(blade, material, many), r = dice(seed), m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Euler(), places = [];
+  for (let i = 0; i < many; i += 1) places.push([r.between(-reach, reach), r.between(-reach, reach), r.between(0, Math.PI), r.between(-0.25, 0.25), r.between(0.6, 1.35)]);
+  mesh.frustumCulled = false; mesh.receiveShadow = true;
+  let middle = null;
+  const settle = (cx, cz) => {
+    if (middle && Math.hypot(cx - middle[0], cz - middle[1]) < reach * 0.3) return;
+    middle = [cx, cz];
+    places.forEach(([px, pz, a, lean, grow], i) => {
+      // A blade keeps its own place in the world; only those left behind are carried to the front.
+      const x = px + Math.round((cx - px) / (reach * 2)) * reach * 2, z = pz + Math.round((cz - pz) / (reach * 2)) * reach * 2, y = height(x, z);
+      const fits = y > 1.7 && Math.abs(height(x + 1, z) - y) < 0.7 ? grow : 0;
+      m.compose(new THREE.Vector3(x, y - 0.03, z), q.setFromEuler(turn.set(lean, a, 0)), new THREE.Vector3(fits, fits, fits));
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return { mesh, settle, time, dispose() { blade.dispose(); material.dispose(); mesh.dispose(); } };
+}
+
+/**
+ * The film picture: what is bright glows softly over several sizes, colours are mapped as a film camera would, then
+ * warmed in the lights and cooled in the shadows, with a little vignette and grain.
+ * const picture = lens(THREE, renderer, { glow: 0.55 }); picture.render(scene, camera, seconds) instead of renderer.render.
+ */
+function lens(THREE, renderer, { glow = 0.55, over = 0.92, exposure = 1.05, colour = 1.12, contrast = 1.06, warm = 0.05, edge = 0.28, grain = 0.02 } = {}) {
+  const make = (samples = 0) => new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples });
+  const full = make(4), steps = [0, 1, 2, 3, 4].map(() => [make(), make()]), size = new THREE.Vector2();
+  const vertexShader = 'varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+  const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false });
+  const bright = pass('uniform sampler2D map; uniform float over; varying vec2 at; void main(){ vec3 c = texture2D(map, at).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(over, over + .6, l), 1.); }', { map: { value: null }, over: { value: over } });
+  const blur = pass('uniform sampler2D map; uniform vec2 by; varying vec2 at; void main(){ vec3 s = texture2D(map, at).rgb * .227; for (int i = 1; i < 5; i++) { float w = i == 1 ? .194 : i == 2 ? .122 : i == 3 ? .054 : .016; vec2 o = by * float(i); s += (texture2D(map, at + o).rgb + texture2D(map, at - o).rgb) * w; } gl_FragColor = vec4(s, 1.); }', { map: { value: null }, by: { value: new THREE.Vector2() } });
+  const last = pass(`uniform sampler2D map, g0, g1, g2, g3, g4; uniform float glow, exposure, colour, contrast, warm, edge, grain, time; varying vec2 at;
+vec3 film(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+void main(){
+  vec3 c = texture2D(map, at).rgb;
+  c += (texture2D(g0, at).rgb * .5 + texture2D(g1, at).rgb * .6 + texture2D(g2, at).rgb * .7 + texture2D(g3, at).rgb * .8 + texture2D(g4, at).rgb) * glow * .35;
+  c = film(c * exposure * .9);
+  float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, colour); c = clamp((c - .5) * contrast + .5, 0., 1.);
+  c *= mix(vec3(1. - warm, 1., 1. + warm * 1.4), vec3(1. + warm, 1., 1. - warm), smoothstep(.1, .8, l));
+  c *= 1. - edge * smoothstep(.35, .9, distance(at, vec2(.5)));
+  c += (fract(sin(dot(at + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - .5) * grain;
+  gl_FragColor = vec4(c, 1.);
+  #include <colorspace_fragment>
+}`, { map: { value: null }, g0: { value: null }, g1: { value: null }, g2: { value: null }, g3: { value: null }, g4: { value: null }, glow: { value: glow }, exposure: { value: exposure }, colour: { value: colour }, contrast: { value: contrast }, warm: { value: warm }, edge: { value: edge }, grain: { value: grain }, time: { value: 0 } });
+  const stage = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bright);
+  stage.add(sheet);
+  const draw = (material, to) => { sheet.material = material; renderer.setRenderTarget(to); renderer.render(stage, eye); };
+  return {
+    set(more) { for (const [k, v] of Object.entries(more)) { if (k === 'over') bright.uniforms.over.value = v; else if (last.uniforms[k]) last.uniforms[k].value = v; } },
+    render(scene, camera, seconds = 0) {
+      renderer.getDrawingBufferSize(size);
+      if (full.width !== size.x || full.height !== size.y) { full.setSize(size.x, size.y); steps.forEach(([a, b], i) => { const w = Math.max(1, size.x >> (i + 1)), h = Math.max(1, size.y >> (i + 1)); a.setSize(w, h); b.setSize(w, h); }); }
+      renderer.setRenderTarget(full); renderer.render(scene, camera);
+      bright.uniforms.map.value = full.texture; draw(bright, steps[0][0]);
+      let from = steps[0][0];
+      steps.forEach(([a, b], i) => {
+        blur.uniforms.map.value = from.texture; blur.uniforms.by.value.set(1.4 / b.width, 0); draw(blur, b);
+        blur.uniforms.map.value = b.texture; blur.uniforms.by.value.set(0, 1.4 / a.height); draw(blur, a);
+        from = a; last.uniforms[`g${i}`].value = a.texture;
+      });
+      last.uniforms.map.value = full.texture; last.uniforms.time.value = seconds; draw(last, null);
+    },
+    dispose() { full.dispose(); steps.flat().forEach((t) => t.dispose()); [bright, blur, last].forEach((m) => m.dispose()); sheet.geometry.dispose(); },
+  };
+}
+
+/**
+ * const world = richWorld(THREE, { renderer, scene, camera, kind: 'island', seed: 3 }); kind: 'island', 'forest',
+ * 'desert' or 'snow'. Each picture: world.move(dt); world.render(). world.height(x, z) is the ground (sea at 0) for
+ * walking, driving and placing things; world.sky.set(hour) changes the time of day; world.lens.set({...}) the look.
+ * detail 0.5 halves the work for weak machines.
+ */
+function richWorld(THREE, { renderer, scene, camera, kind = 'island', seed = 1, size = 420, hour, detail = 1, film = {} } = {}) {
+  const k = WORLDS[kind] || WORLDS.island, name = WORLDS[kind] ? kind : 'island', height = heightOf(name, seed, size), owned = [];
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if (camera.far < size * 3) { camera.far = size * 3; camera.updateProjectionMatrix(); }
+  const heaven = sky(THREE, scene, { hour: hour ?? k.hour, far: size * 1.4, clouds: name === 'desert' ? 0.15 : 0.5, mist: k.mist, shadow: 90 });
+  const land = ground(THREE, name, height, size, seed, detail); scene.add(land); owned.push(() => { land.geometry.dispose(); land.material.dispose(); });
+  if (!k.sea) {
+    // Flat sand runs on past the dunes, so the land has no edge to see.
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(size * 8, size * 8).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: k.colours[1], roughness: 1 }));
+    apron.position.y = -1.05; scene.add(apron); owned.push(() => { scene.remove(apron); apron.geometry.dispose(); apron.material.dispose(); });
+  }
+  const toSun = new THREE.Vector3(0, 1, 0);
+  const water = k.sea ? sea(THREE, name, height, size, toSun) : null;
+  if (water) { scene.add(water.mesh); owned.push(() => water.dispose()); }
+  const grass = k.grass ? meadow(THREE, height, { colour: k.grass, many: Math.round(45000 * detail), seed: seed + 2 }) : null;
+  if (grass) { scene.add(grass.mesh); owned.push(() => grass.dispose()); }
+  k.trees.forEach((tree, i) => {
+    for (let form = 0; form < 2; form += 1) {
+      const rock = tree === 'rock' || tree === 'cactus';
+      const set = spread(THREE, plant(tree, { seed: seed + i * 7 + form }), { many: Math.round((k.many * detail) / k.trees.length / 2), area: size * 0.82, apart: tree === 'bush' ? 2 : 3.5, seed: seed + i * 13 + form * 3, size: rock ? [0.6, 2.2] : [0.75, 1.4],
+        ground: (x, z) => { const y = height(x, z); return y > (tree === 'palm' ? 1.1 : 2) && y < 34 && Math.abs(height(x + 2, z) - y) < 1.8 ? y : undefined; } });
+      scene.add(set.group); owned.push(() => set.dispose());
+    }
+  });
+  const woods = k.woods ? jungle(THREE, height, { size, many: Math.round(k.woods.many * detail), colour: k.woods.colour, pine: k.woods.pine, seed: seed + 4 }) : null;
+  if (woods) { scene.add(woods.group); owned.push(() => { woods.dispose(); scene.remove(woods.group); }); }
+  const picture = lens(THREE, renderer, film); owned.push(() => picture.dispose());
+  let seconds = 0;
+  const air = () => {
+    toSun.copy(heaven.sun.position).sub(heaven.sun.target.position).normalize();
+    if (!water) return;
+    if (scene.fog) { water.uniforms.air.value.copy(scene.fog.color); water.uniforms.haze.value = 0.9 / (scene.fog.far || size * 4); }
+    else { water.uniforms.air.value.set('#a9c8e6'); }
+  };
+  return {
+    height, sky: heaven, lens: picture, size, kind: name,
+    move(dt = 0.016) {
+      // A first frame can report a time before the clock was read; time never runs backwards here.
+      dt = Math.max(0, Math.min(0.1, dt));
+      seconds += dt; heaven.move(seconds, camera);
+      if (water) water.uniforms.time.value = seconds;
+      if (woods) woods.time.value = seconds;
+      if (grass) { grass.time.value = seconds; grass.settle(camera.position.x, camera.position.z); }
+      air();
+    },
+    render() { picture.render(scene, camera, seconds); },
+    dispose() { owned.forEach((end) => end()); scene.remove(land); if (water) scene.remove(water.mesh); if (grass) scene.remove(grass.mesh); },
+  };
+}
+
+export { heightOf, lens, richWorld };

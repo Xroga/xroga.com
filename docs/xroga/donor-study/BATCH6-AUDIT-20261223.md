@@ -414,3 +414,15 @@ Licences read from each repository. "Own code" means nothing of theirs is copied
 | axe-core, reg-suit | `checkAccess()`, `comparePixels()` | two faults found on a test page |
 | Base UI, Ark UI, Zag, Puck | named to the model; packages come from the preview's package service | Base UI dialog opened, Zag loaded; Ark and Puck not tried |
 | Threlte, TresJS | not usable in the preview, which compiles no Svelte or Vue | not wired |
+
+## Tenth round (2026-12-26): the owner's videos of the wanted level
+Five recordings were watched as sampled frames; their sound was not heard. They show Three.js games with dense terrain, water,
+vegetation, glow and grading written in code; a 3D render compared with a live Three.js one; two posts listing repositories
+(14 for a game studio, 20 behind a rendered film); and an anime fight made with paid video models, which code alone does not do.
+| Done | Checked |
+| --- | --- |
+| `richWorld()` (island, forest, desert, snow): shaped land with ledges, leaf-card woods, moving grass, sea with shallows and surf, sky; `lens()` glow and film grading; `heightOf()` | all four rendered in Chrome on this computer's graphics card (11 to 22 ms a frame at 1280x720, not tried on a phone or weak machine) |
+| A small playable flying game using it | loads and flies; no one has played it through |
+
+Not yet: cities, roads and interiors; vehicles; ray-traced film rendering; image-to-3D, automatic rigging of sculpted models,
+motion and music models from the lists (these need a graphics server); Poly Haven's free scanned textures and skies.
