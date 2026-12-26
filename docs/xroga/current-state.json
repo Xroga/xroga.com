@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/workspace-batch4-20261215",
-    "sha": "0a129bba27b8e07a7121f00a6ca9216564f76a05",
-    "sourceTimestampUtc": "2026-12-26T14:12:25+05:00",
-    "auditStartedUtc": "2026-12-26T09:22:43.675Z",
+    "sha": "cc7cd435c78595be1ea97ed20c796642994359c0",
+    "sourceTimestampUtc": "2026-12-26T15:01:49+05:00",
+    "auditStartedUtc": "2026-12-26T10:02:27.945Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -23415,7 +23415,7 @@
       "id": "surface:07f2f42a4efb6e663dcb",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/videoInspectionSkill.ts",
-      "sha256": "cb593d668ec81804c9633d6e56009501f16a0e7784423c041ee771236490b3c4",
+      "sha256": "11153bced27ad6de4a7540b717ef3c67f20c38d98f8bf0eb56374cbd7b6ec94c",
       "symbols": [
         "MEDIA_EDIT_FIELDS",
         "MEDIA_PLANNING",

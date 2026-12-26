@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "0a129bba27b8e07a7121f00a6ca9216564f76a05",
+  "source_sha": "cc7cd435c78595be1ea97ed20c796642994359c0",
   "hash_policy": "Exact preserved attachment bytes; repository text uses Git-canonical LF bytes for portable hashes and byte counts",
   "sources": [
     {
@@ -6468,9 +6468,9 @@
       "source_id": "SRC-3d3190a1571aa705",
       "filename": "current-state.json",
       "path_or_url": "docs/xroga/current-state.json",
-      "sha256": "7b549db0a65756e7ae083b099ea1171440fc449b88a4251813d6bafcd5ac7113",
+      "sha256": "eaf1af3a39d59d725f3a1c5c8a9c4a1ccc763289de3302db29ec5a37c65d5e76",
       "byte_size": 7484115,
-      "modified_timestamp": "2026-12-26T09:22:45.165Z",
+      "modified_timestamp": "2026-12-26T10:02:28.974Z",
       "parse_status": "PARSED_JSON",
       "category": "REPOSITORY_DOCUMENT",
       "authority": "ADVISORY",
@@ -10004,9 +10004,9 @@
       "source_id": "SRC-07f2f42a4efb6e66",
       "filename": "videoInspectionSkill.ts",
       "path_or_url": "backend/src/ai/videoInspectionSkill.ts",
-      "sha256": "cb593d668ec81804c9633d6e56009501f16a0e7784423c041ee771236490b3c4",
-      "byte_size": 11283,
-      "modified_timestamp": "2026-12-25T20:46:11.255Z",
+      "sha256": "11153bced27ad6de4a7540b717ef3c67f20c38d98f8bf0eb56374cbd7b6ec94c",
+      "byte_size": 11473,
+      "modified_timestamp": "2026-12-26T09:58:44.139Z",
       "parse_status": "AST_METADATA",
       "category": "SOURCE_CODE",
       "authority": "CURRENT_CODE",
