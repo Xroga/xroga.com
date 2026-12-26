@@ -52,6 +52,7 @@ import { TOOLS, TOOLS_NAMES } from './toolsHelper';
 import { XROGA_PRODUCT } from './helpersProduct';
 import { XROGA_SHAPE } from './helpersShape';
 import { XROGA_GAME } from './helpersGame';
+import { withImportMap } from './libraries';
 import { XROGA_ENGINES } from './helpersEngines';
 import { XROGA_SITE } from './helpersSite';
 import { XROGA_PARTS } from './helpersParts';
@@ -1132,6 +1133,6 @@ export function withHelpers(files: BuildFiles): BuildFiles {
       if (helper.needs && out['package.json'] !== undefined) out = { ...out, 'package.json': withDependencies(out['package.json'], helper.needs) };
     }
   }
-  return out;
+  return withImportMap(out);
 }
 
