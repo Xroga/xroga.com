@@ -145,7 +145,9 @@ const DRAWN = {
     }
     const top2 = item.max ?? Math.max(...data.map((d) => d.value), 0), low = Math.min(0, item.min ?? 0, ...data.map((d) => d.value)), span = top2 - low || 1, base = top + h - size * 1.6, tall = h - size * 3.2;
     const yOf = (v) => base - ((v - low) / span) * tall;
-    c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = size * 0.08; c.beginPath(); c.moveTo(left, yOf(0)); c.lineTo(left + w, yOf(0)); c.stroke();
+    const solid = c.globalAlpha;
+    c.globalAlpha = solid * 0.35; c.strokeStyle = ink; c.lineWidth = size * 0.08; c.beginPath(); c.moveTo(left, yOf(0)); c.lineTo(left + w, yOf(0)); c.stroke();
+    c.globalAlpha = solid;
     c.textAlign = 'center';
     if (item.kind === 'line') {
       const xOf = (i) => left + (w * (i + 0.5)) / data.length, share = CURVES.smooth(gClamp(stage.age / (item.take ?? 1.8))) * (data.length - 1);
