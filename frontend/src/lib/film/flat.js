@@ -85,8 +85,9 @@ function drawFlat(c, body, pose, { x = 0, y = 0, scale = 1, facing = 1, look = {
       put(thing.body.root, 1.5);
     }
   };
-  let start = new DOMMatrix().translate(x, y + pose.lift * scale).scale(scale * facing, scale);
-  start = turnAbout(start, [0, body.bounds[1][0]], -pose.lean, 2 - pose.grow, pose.grow);
+  // A drawing counts downwards: up is minus, and the feet are the largest number.
+  let start = new DOMMatrix().translate(x, y - pose.lift * scale).scale(scale * facing, scale);
+  start = turnAbout(start, [0, body.bounds[1][1]], -pose.lean, 2 - pose.grow, pose.grow);
   walk(body.root, start);
   pieces.sort((a, b) => a.z - b.z || a.order - b.order);
   const line = look.outline === false ? 0 : (look.outline ?? body.height * 0.014);

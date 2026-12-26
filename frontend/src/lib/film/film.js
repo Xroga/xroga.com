@@ -10,6 +10,9 @@ import { mixSound, loudnessOf } from './sound.js';
 import { drawGraphics } from './graphics.js';
 import { finishFrame, blurred } from './finish.js';
 import { feelAt, gaze, handOf } from './acting.js';
+import { changeVoice } from './voices.js';
+import { JOINS, joinShots, subtitlesOf } from './joins.js';
+import { bakeClips, writeSTL, trianglesOf, makeSprites } from './assets.js';
 
 const LIGHT = {
   day: { sky: ['#4f9be8', '#d8eefc'], sun: '#fff3df', power: 2.6, angle: [4, 9, 6], fill: ['#cfe6ff', '#7a6a4a', 1.1] },
@@ -43,7 +46,7 @@ const readFor = (text) => String(text).trim().split(/\s+/).length / 2.5 + 0.7;
 function setOf(film, name) {
   const set = (typeof name === 'object' ? name : film.sets?.[name]) || {};
   const light = LIGHT[set.light] || LIGHT.day;
-  return { ...set, light, sky: set.sky || light.sky };
+  return { ...set, light, sky: typeof set.sky === 'string' ? [set.sky, set.sky] : set.sky || light.sky };
 }
 const castOf = (film, who) => (typeof who === 'object' ? who : film.cast?.[who]) || fail(`The film has no "${who}" in its cast.`);
 
@@ -306,7 +309,7 @@ function makeFilm(film) {
       let at = 0.4;
       const lines = [];
       for (const line of [].concat(shot.say || [])) {
-        const sample = line.audio && context ? await load(line.audio) : null, seconds = sample ? sample.samples.length / sample.rate : readFor(line.text || '');
+        const sample = changeVoice(line.audio && context ? await load(line.audio) : null, line.voice), seconds = sample ? sample.samples.length / sample.rate : readFor(line.text || '');
         const starts = line.at ?? at;
         lines.push({ ...line, at: starts, seconds, sample, loud: sample ? loudnessOf(sample.samples, sample.rate) : null });
         at = starts + seconds + 0.35;
@@ -413,16 +416,13 @@ function makeFilm(film) {
   function draw(time) {
     if (!plan) return canvas;
     const row = plan.at(time), cut = row.shot.cut || (row.index ? 'cut' : 'black'), long = Math.min(0.7, row.seconds / 3);
-    if ((cut === 'fade' || cut === 'wipe') && row.index && row.into < long) {
+    if (JOINS[cut] && row.index && row.into < long) {
       const before = plan.rows[row.index - 1];
       drawShot({ ...before, index: row.index - 1 }, before.seconds - 0.001, time);
       previous = previous || sheet(width, height);
       previous.getContext('2d').drawImage(canvas, 0, 0);
       drawShot(row, row.into, time);
-      const share = row.into / long;
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      if (cut === 'fade') { c.globalAlpha = 1 - share; c.drawImage(previous, 0, 0); c.globalAlpha = 1; }
-      else { const x = width * ease(share); c.drawImage(previous, x, 0, width - x, height, x, 0, width - x, height); }
+      joinShots(c, previous, cut, row.into / long, canvas.width, canvas.height);
       return canvas;
     }
     drawShot(row, row.into, time);
@@ -508,6 +508,7 @@ function makeFilm(film) {
     }
     const filename = blob.type.includes('mp4') ? name.replace(/\.\w+$/, '') + '.mp4' : name.replace(/\.\w+$/, '') + '.webm';
     if (download) { const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: filename }); document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 60_000); }
+    controls?.saving();
     seek(time);
     return { blob, name: filename, seconds: plan.seconds };
   }
@@ -535,7 +536,12 @@ function makeFilm(film) {
     return found;
   }
 
-  const api = { canvas, ready, seconds: 0, play, pause, seek, save, check, frame: (t) => draw(t), get time() { return time; }, get playing() { return playing; } };
+  /** The spoken lines as a subtitle file, 'srt' or 'vtt'. */
+  const captions = async (format = 'srt') => { await ready; return subtitlesOf(plan.rows, format); };
+  /** One moment as a picture, for a poster or a thumbnail. */
+  const picture = async (at = 0, type = 'image/png') => { await ready; pause(); draw(at); const made = await new Promise((done) => canvas.toBlob(done, type, 0.92)); draw(time); return made; };
+
+  const api = { canvas, ready, seconds: 0, play, pause, seek, save, check, captions, picture, frame: (t) => draw(t), get time() { return time; }, get playing() { return playing; } };
   if (film.stage) controls = playerIn(film.stage, api, film);
   ready.then(() => { controls?.show(); if (film.autoplay && !matchMedia('(prefers-reduced-motion: reduce)').matches) play(); }, (error) => controls?.failed(error));
   return api;
@@ -563,7 +569,7 @@ function playerIn(stage, api, film) {
   bar.append(button, line, clock, save); box.append(api.canvas, bar); stage.append(box);
   return {
     show: () => { button.textContent = api.playing ? 'Pause' : 'Play'; line.value = api.seconds ? Math.round((api.time / api.seconds) * 1000) : 0; clock.textContent = `${clockText(api.time)} / ${clockText(api.seconds)}`; },
-    saving: (share) => { save.textContent = `Saving ${Math.round(share * 100)}%`; },
+    saving: (share) => { save.textContent = share === undefined ? 'Save video' : `Saving ${Math.round(share * 100)}%`; },
     failed: (error) => { clock.textContent = error.message || 'The film could not be made.'; },
   };
 }
@@ -572,7 +578,7 @@ function playerIn(stage, api, film) {
 
 /**
  * showObject({ stage, THREE, model, background, light, turn, variants: { name: { partName: '#colour' } } })
- * Drag to turn, wheel or pinch to come closer. Returns { use(variant), explode(share), picture(), glb(GLTFExporter), pose(words) }.
+ * Drag to turn, wheel or pinch to come closer. Returns { use(variant), explode(share), picture(), glb(GLTFExporter, { motions }), stl({ height }), pose(words) }.
  */
 function showObject({ stage, THREE, model, light = 'studio', turn = true, variants, ground = true, width = 1200, height = 900 }) {
   const look = LIGHT[light] || LIGHT.studio, set = { light: look, sky: look.sky, fog: false, reach: 4, ground: false };
@@ -629,8 +635,12 @@ function showObject({ stage, THREE, model, light = 'studio', turn = true, varian
     explode(share) { apart = share; if (!share) rebuild(); },
     pose(words) { doing = words; },
     picture: () => new Promise((done) => { draw(performance.now()); element.toBlob(done, 'image/png'); }),
-    glb: (GLTFExporter) => new Promise((done, error) => new GLTFExporter().parse(solid.object, (data) => done(new Blob([data], { type: 'model/gltf-binary' })), error, { binary: true })),
+    glb: (GLTFExporter, { motions = [], seconds, fps } = {}) => new Promise((done, error) => {
+      const animations = motions.length ? bakeClips(THREE, solid, motions, { seconds, fps }) : [];
+      new GLTFExporter().parse(solid.object, (data) => done(new Blob([data], { type: 'model/gltf-binary' })), error, { binary: true, animations });
+    }),
+    stl({ height: tall = 100 } = {}) { solid.pose(poseOf(solid.body, 'idle', 0, {})); return writeSTL(trianglesOf(THREE, solid.object), tall); },
     stop() { running = false; renderer.dispose(); element.remove(); },
   };
 }
-export { makeFilm, showObject, checkFilm };
+export { makeFilm, showObject, checkFilm, makeSprites };

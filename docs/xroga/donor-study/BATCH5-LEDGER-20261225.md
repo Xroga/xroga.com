@@ -177,3 +177,14 @@ Added after that, the same day, in the same library:
 | Cinema finish: glow, colour grades, vignette, grain, wide bars, motion blur and finer pixels when saving | **Built** (`finish.js`); the blur and finer pixels make saving slower and can be turned off |
 | Acting: brows and mouth that show happy, sad, angry, surprised and scared, looking at another character, holding a thing | **Built** (`acting.js`); looking at another was tested by rule, not watched in a film |
 | Saving a file from inside the Workspace preview | **Fixed**: the sealed preview could not download, so "Save video" (and any built tool's download) did nothing there; the file is now handed to a Download button in the Workspace, and the sandbox is unchanged. A film was built, shown and saved through the real run frame and its policy on a local trial server, not on the live site |
+
+A further pass over the twenty, the same day, for what could still be built on the person's own device:
+
+| From | Item | Outcome |
+|---|---|---|
+| 90 | Game assets from words | **Built**: GLB with a skeleton and looping movements (read back with three's loader in Chrome, walk moved the bones), STL for 3D printing (not opened in a slicer), and a transparent sprite sheet with its frame list (`assets.js`) |
+| 87, 89 | Changed voices in films | **Built**: deep, high, child, giant, robot, telephone, radio, echo, hall on any spoken line (`voices.js`); tested by signal, not listened to. Still nobody else's voice |
+| 85 | Changes between shots | **Built**: ten in films (`joins.js`); fade and circle watched |
+| 91 | Subtitle file and poster from a film | **Built**: `film.captions('srt'|'vtt')`, `film.picture(seconds)` |
+
+Two faults in the film work were found and repaired: jumps in drawn films went downwards, and a sky written as one colour stopped the film.

@@ -255,7 +255,7 @@ function makeSolid(THREE, model, { detail } = {}) {
     inner.rotation.set(p.lean, p.spun || 0, p.roll);
     inner.scale.set(2 - p.grow, p.grow, 2 - p.grow);
   };
-  return { object, body, pose, hold, height: body.height };
+  return { object, body, pose, hold, bones, inner, height: body.height };
 }
 
 export { farFrom, skinOf, makeSolid, meshOf };

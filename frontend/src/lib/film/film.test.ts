@@ -13,6 +13,12 @@ import { stageOf, valueAt, sayNumber } from './graphics.js';
 // @ts-expect-error plain JavaScript
 import { feelAt, gaze, handOf, tipOf } from './acting.js';
 // @ts-expect-error plain JavaScript
+import { changeVoice, shiftPitch, VOICES } from './voices.js';
+// @ts-expect-error plain JavaScript
+import { subtitlesOf } from './joins.js';
+// @ts-expect-error plain JavaScript
+import { loopSamples, sheetLayout, writeSTL } from './assets.js';
+// @ts-expect-error plain JavaScript
 import { composeScore, mixSound, loudnessOf, EFFECTS } from './sound.js';
 
 const fox = { parts: [
@@ -29,9 +35,9 @@ test('the helper written into builds is the engine as it is now', () => {
 
 test('the written helper is one module that parses, with nothing named twice', () => {
   const made = new Function(`${XROGA_FILM.body}\nreturn { ${XROGA_FILM.names.join(', ')} };`)() as Record<string, unknown>;
-  assert.deepEqual(Object.values(made).map((one) => typeof one), ['function', 'function', 'function']);
+  assert.deepEqual(Object.values(made).map((one) => typeof one), ['function', 'function', 'function', 'function']);
   const out = withHelpers({ 'src/main.ts': "import { makeFilm } from './xroga-film.js';" });
-  assert.match(out['src/xroga-film.js']!, /export \{ makeFilm, showObject, checkFilm \};/);
+  assert.match(out['src/xroga-film.js']!, /export \{ makeFilm, showObject, checkFilm, makeSprites \};/);
 });
 
 test('a creature has mirrored limbs, hung where they meet the body', () => {
@@ -108,6 +114,34 @@ test('a feeling shows on the face, the eyes can follow, a hand holds', () => {
   const hand = handOf(body);
   assert.equal(hand.side, 1);
   assert.deepEqual(tipOf(hand), [0.9, 0.6, 0]);
+});
+
+test('a voice can be changed without changing its pace', () => {
+  const rate = 16000, tone = Float32Array.from({ length: rate }, (_, i) => Math.sin((2 * Math.PI * 220 * i) / rate));
+  const crossings = (s: Float32Array) => s.reduce((n, v, i) => n + (i && v > 0 && s[i - 1]! <= 0 ? 1 : 0), 0);
+  const high = shiftPitch(tone, rate, 1.5);
+  assert.equal(high.length, tone.length);
+  assert.ok(crossings(high) > crossings(tone) * 1.3 && crossings(shiftPitch(tone, rate, 0.7)) < crossings(tone) * 0.85);
+  for (const name of Object.keys(VOICES)) assert.ok(changeVoice({ samples: tone, rate }, name).samples.every(Number.isFinite), name);
+  assert.equal(changeVoice({ samples: tone, rate }, 'nobody').samples, tone);
+});
+
+test('subtitles carry every line at its place in the whole film', () => {
+  const text = subtitlesOf([{ start: 0, shot: { lines: [{ at: 0.4, seconds: 1, text: 'Hello' }] } }, { start: 3600, shot: { lines: [{ at: 1.0005, seconds: 2, text: 'Bye' }] } }]);
+  assert.match(text, /^1\n00:00:00,400 --> 00:00:01,400\nHello\n\n2\n01:00:01,001 --> 01:00:03,001\nBye\n$/);
+  assert.match(subtitlesOf([], 'vtt'), /^WEBVTT/);
+});
+
+test('a movement loops, a sheet lays out its frames, a solid is written for a printer', async () => {
+  const { values } = loopSamples(1, 10, (t: number) => [t]);
+  assert.equal(values.length, 11);
+  assert.ok(Math.abs(values[10]![0]! - values[0]![0]!) < 1e-9);
+  assert.deepEqual(sheetLayout(['idle', 'walk'], 4, 64).size, [256, 128]);
+  const stl = writeSTL([[[0, 0, 0], [1, 0, 0], [0, 2, 0]]], 50);
+  const view = new DataView(await stl.arrayBuffer());
+  assert.equal(stl.size, 134);
+  assert.equal(view.getUint32(80, true), 1);
+  assert.equal(view.getFloat32(84 + 12 + 24 + 8, true), 50);
 });
 
 test('music, effects and voices are computed here and stay inside the loud limit', () => {
