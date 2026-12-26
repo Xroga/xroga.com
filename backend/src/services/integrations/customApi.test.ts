@@ -783,3 +783,21 @@ test('fourth review: money under other names is refused, and a change carrying a
   const [, post] = parseCustomApiSpec(undefined).operations as [CustomApiOperation, CustomApiOperation];
   assert.equal(effectiveCustomOperation(post, { path: '/v1/wallet/topup' }).consent, 'money');
 });
+
+test('a GET saved as a read before spending GETs were known is offered as an action that asks', async () => {
+  process.env.XROGA_CUSTOM_API = 'on';
+  const ops = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/trade/buy': { get: { operationId: 'buyStock' } }, '/orders': { get: { operationId: 'listOrders' } } } })).operations
+    .map(item => ({ ...item, consent: 'read' as const, actionClass: 'READ' as const }));
+  const row: CustomApiRow = { id: '1234567890', userId: owner, name: 'Broker', baseUrl: 'https://api.example.com', authStyle: 'none', authName: null,
+    tokenUrl: null, operations: ops, specDigest: 'a'.repeat(64), keyCiphertext: null, credentialRevision: 1, dailyCallLimit: null, callsDay: null,
+    callsCount: 0, revokedAt: null };
+  setCustomApiStoreForTests(() => ({ list: async () => [row], get: async () => row, insert: async () => {}, revoke: async () => true, reserveCall: async () => true }) as unknown as CustomApiStore);
+  try {
+    const reads = (await customApiCandidates(ctx(owner), 'read', 'broker orders buy stock', 10)).map(tool => tool.slug);
+    const actions = (await customApiCandidates(ctx(owner), 'action', 'broker buy stock', 10)).map(tool => tool.slug);
+    assert.ok(reads.some(slug => slug.endsWith('_LIST_ORDERS')));
+    assert.ok(!reads.some(slug => slug.endsWith('_BUY_STOCK')), 'not offered as a read');
+    assert.ok(actions.some(slug => slug.endsWith('_BUY_STOCK')), 'offered as an action that asks');
+  } finally { setCustomApiStoreForTests(); }
+});

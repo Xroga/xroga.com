@@ -933,11 +933,13 @@ export async function customApiCandidates(context: TenantContext, mode: 'read' |
     const nameWords = wordsOf(row.name).map(singular);
     const named = nameWords.length > 0 && nameWords.every(word => wanted.has(word));
     for (const saved of row.operations) {
-      // Classed under today's rules, so a GET saved as a read before spending GETs were recognised is offered as an action
-      // that asks, not as a read.
-      const op = effectiveCustomOperation(saved, {});
+      const ownWords = wordsOf(saved.key, saved.path === '*' ? '' : saved.path, saved.summary);
+      // A GET saved as a read before spending GETs were recognised is offered as an action that asks, not as a read. Only
+      // that case moves between the lists; every call is still fully classed again when it is prepared and when it runs.
+      const op: CustomApiOperation = saved.consent === 'read' && saved.method === 'GET' && getSpends(ownWords)
+        ? { ...saved, consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' } : saved;
       if (op.consent === 'money' || (mode === 'read') !== (op.consent === 'read')) continue;
-      const words = new Set(wordsOf(op.key, op.path === '*' ? '' : op.path, op.summary).map(singular));
+      const words = new Set(ownWords.map(singular));
       const score = [...wanted].filter(word => words.has(word)).length + (named ? 3 : 0);
       scored.push({ score, tool: {
         slug: customApiSlug(row.id, op.key), toolkit: customApiToolkit(row.id), name: `${row.name}: ${op.summary}`,
