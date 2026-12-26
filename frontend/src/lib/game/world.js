@@ -232,17 +232,23 @@ transformed.z += cos(wind * 1.3 + base.z * .31) * .11 * bend;`);
  * warmed in the lights and cooled in the shadows, with a little vignette and grain.
  * const picture = lens(THREE, renderer, { glow: 0.55 }); picture.render(scene, camera, seconds) instead of renderer.render.
  */
-function lens(THREE, renderer, { glow = 0.55, over = 0.92, exposure = 1.05, colour = 1.12, contrast = 1.06, warm = 0.05, edge = 0.28, grain = 0.02 } = {}) {
+function lens(THREE, renderer, { glow = 0.55, over = 0.92, exposure = 1.05, colour = 1.12, contrast = 1.06, warm = 0.05, edge = 0.28, grain = 0.02, rush = 0, samples = 4 } = {}) {
   const make = (samples = 0) => new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples });
-  const full = make(4), steps = [0, 1, 2, 3, 4].map(() => [make(), make()]), size = new THREE.Vector2();
+  const full = make(samples), steps = [0, 1, 2, 3, 4].map(() => [make(), make()]), size = new THREE.Vector2();
   const vertexShader = 'varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false });
   const bright = pass('uniform sampler2D map; uniform float over; varying vec2 at; void main(){ vec3 c = texture2D(map, at).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(over, over + .6, l), 1.); }', { map: { value: null }, over: { value: over } });
   const blur = pass('uniform sampler2D map; uniform vec2 by; varying vec2 at; void main(){ vec3 s = texture2D(map, at).rgb * .227; for (int i = 1; i < 5; i++) { float w = i == 1 ? .194 : i == 2 ? .122 : i == 3 ? .054 : .016; vec2 o = by * float(i); s += (texture2D(map, at + o).rgb + texture2D(map, at - o).rgb) * w; } gl_FragColor = vec4(s, 1.); }', { map: { value: null }, by: { value: new THREE.Vector2() } });
-  const last = pass(`uniform sampler2D map, g0, g1, g2, g3, g4; uniform float glow, exposure, colour, contrast, warm, edge, grain, time; varying vec2 at;
+  const last = pass(`uniform sampler2D map, g0, g1, g2, g3, g4; uniform float glow, exposure, colour, contrast, warm, edge, grain, time, rush; varying vec2 at;
 vec3 film(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 void main(){
   vec3 c = texture2D(map, at).rgb;
+  if (rush > 0.) {
+    vec2 away = at - vec2(.5, .48);
+    vec2 step = away * rush * .035 * smoothstep(.16, .62, length(away));
+    for (int i = 1; i < 6; i++) c += texture2D(map, at - step * float(i) / 5.).rgb;
+    c /= 6.;
+  }
   c += (texture2D(g0, at).rgb * .5 + texture2D(g1, at).rgb * .6 + texture2D(g2, at).rgb * .7 + texture2D(g3, at).rgb * .8 + texture2D(g4, at).rgb) * glow * .35;
   c = film(c * exposure * .9);
   float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, colour); c = clamp((c - .5) * contrast + .5, 0., 1.);
@@ -252,12 +258,12 @@ void main(){
   #include <colorspace_fragment>
   // Grain goes on after the screen's colour curve: added before it, it turns dark areas into snow.
   gl_FragColor.rgb += (fract(sin(dot(at + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - .5) * grain;
-}`, { map: { value: null }, g0: { value: null }, g1: { value: null }, g2: { value: null }, g3: { value: null }, g4: { value: null }, glow: { value: glow }, exposure: { value: exposure }, colour: { value: colour }, contrast: { value: contrast }, warm: { value: warm }, edge: { value: edge }, grain: { value: grain }, time: { value: 0 } });
+}`, { map: { value: null }, g0: { value: null }, g1: { value: null }, g2: { value: null }, g3: { value: null }, g4: { value: null }, rush: { value: rush }, glow: { value: glow }, exposure: { value: exposure }, colour: { value: colour }, contrast: { value: contrast }, warm: { value: warm }, edge: { value: edge }, grain: { value: grain }, time: { value: 0 } });
   const stage = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bright);
   stage.add(sheet);
   const draw = (material, to) => { sheet.material = material; renderer.setRenderTarget(to); renderer.render(stage, eye); };
   return {
-    set(more) { for (const [k, v] of Object.entries(more)) { if (k === 'over') bright.uniforms.over.value = v; else if (last.uniforms[k]) last.uniforms[k].value = v; } },
+    set(more) { for (const [k, v] of Object.entries(more)) { if (k === 'samples') { full.samples = v; full.dispose(); } else if (k === 'over') bright.uniforms.over.value = v; else if (last.uniforms[k]) last.uniforms[k].value = v; } },
     render(scene, camera, seconds = 0) {
       renderer.getDrawingBufferSize(size);
       if (full.width !== size.x || full.height !== size.y) { full.setSize(size.x, size.y); steps.forEach(([a, b], i) => { const w = Math.max(1, size.x >> (i + 1)), h = Math.max(1, size.y >> (i + 1)); a.setSize(w, h); b.setSize(w, h); }); }
