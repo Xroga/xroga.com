@@ -341,4 +341,6 @@ function headingOf(THREE, object) {
   return Math.atan2(ahead.x, ahead.z);
 }
 
-export { crashDamage, struckAt, dented };
+export { crashDamage };
+// For tests only: not part of what an app imports.
+export { struckAt, dented };

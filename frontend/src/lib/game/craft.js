@@ -302,4 +302,6 @@ function craft(THREE, spec = {}, { seed = 1, shade = 0.55 } = {}) {
   return group;
 }
 
-export { craft, creased, ringOutline, placements, CRAFT_FINISHES };
+export { craft };
+// For tests only: not part of what an app imports.
+export { creased, ringOutline, placements, CRAFT_FINISHES };
