@@ -1075,6 +1075,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-shopdesk': { body: SHOP_DESK, names: SHOP_DESK_NAMES, global: 'xrogaShopDesk' },
   'xroga-code': { body: CODE, names: CODE_NAMES, global: 'xrogaCode' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
+  ...WORK_LIBRARIES,
   'xroga-splat': { body: SPLAT, names: SPLAT_NAMES, global: 'xrogaSplat' },
   'xroga-app': { body: APP, names: APP_NAMES, global: 'xrogaApp' },
   'xroga-video': { body: VIDEO, names: VIDEO_NAMES, global: 'xrogaVideo' },

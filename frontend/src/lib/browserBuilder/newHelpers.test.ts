@@ -92,7 +92,7 @@ test('tools: signatures, tokens and totals', async () => {
 
 test('a build that imports them gets the files', () => {
   const out = withHelpers({ 'src/main.ts': "import { zipFiles } from './xroga-tools.js';\nimport { music } from './xroga-soundlab.js';\nimport { adjust } from './xroga-image.js';" });
-  for (const name of ['tools', 'sound', 'image']) assert.match(out[`src/xroga-${name}.js`]!, /export \{ /);
+  for (const name of ['tools', 'soundlab', 'image']) assert.match(out[`src/xroga-${name}.js`]!, /export \{ /);
 });
 
 test('node editor: boxes run in order, unchanged ones are not run again, circles are refused', async () => {
@@ -160,7 +160,7 @@ test('video: scenes overlap by their change, keyframes ease, and the file starts
 });
 
 test('the copies the computer downloads are the ones builds get', () => {
-  for (const name of ['image', 'sound', 'video', 'effects', 'graph', 'mesh', 'tools', 'splat', 'app']) {
+  for (const name of ['image', 'soundlab', 'video', 'effects', 'graph', 'mesh', 'tools', 'splat', 'app']) {
     const file = `xroga-${name}.js`;
     const made = withHelpers({ 'index.html': `<script src="${file}"></script>` })[file]!;
     assert.equal(readFileSync(new URL(`../../../public/connect/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), made.replace(/\r\n/g, '\n'), file);
