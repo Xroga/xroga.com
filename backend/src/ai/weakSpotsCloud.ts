@@ -59,6 +59,8 @@ function* blocks(body: string): Generator<{ text: string; at: number; before: st
 function braces(body: string): CloudSpot[] {
   const out: CloudSpot[] = [], add = (at: number, key: string, text: string) => out.push({ line: lineOf(body, at), key, text });
   for (const { text, at, before } of blocks(body)) {
+    // A Terraform plan saved as JSON.
+    if (new RegExp(`"cidr_blocks"\\s*:\\s*\\[[^\\]]*"${EVERYONE}"`).test(text) && /"from_port"/.test(text) && coversPrivate(text.replace(/"from_port"/g, '"FromPort"').replace(/"to_port"/g, '"ToPort"')) && !/"egress"\s*:\s*\[\s*$/.test(before) && !/"type"\s*:\s*"egress"/.test(text)) add(at, 'port', OPEN);
     // CloudFormation written as JSON.
     if (new RegExp(`"CidrIp(?:v6)?"\\s*:\\s*"${EVERYONE}"`).test(text) && coversPrivate(text) && before.lastIndexOf('Egress') <= before.lastIndexOf('Ingress')) add(at, 'port', OPEN);
     if (/"Effect"\s*:\s*"Allow"/.test(text) && /"Action"\s*:\s*(?:\[\s*)?"\*"/.test(text) && /"Resource"\s*:\s*(?:\[\s*)?"\*"/.test(text)) add(at, 'rights', RIGHTS);
@@ -91,7 +93,7 @@ function terraform(body: string): CloudSpot[] {
 
 /** What is open in one settings file. JSON is read only when it says that it describes a cloud account. */
 export function cloudWeakSpots(name: string, body: string): CloudSpot[] {
-  const indented = /\.ya?ml$/i.test(name), described = /\.(?:json|template)$/i.test(name) && /"(?:AWSTemplateFormatVersion|\$schema"\s*:\s*"[^"]*deploymentTemplate|Statement|AWS::)/.test(body), bicep = /\.bicep$/i.test(name), tf = /\.tf$/i.test(name);
+  const indented = /\.ya?ml$/i.test(name), described = /\.(?:json|template)$/i.test(name) && /"(?:AWSTemplateFormatVersion|\$schema"\s*:\s*"[^"]*deploymentTemplate|Statement|AWS::|planned_values"|resource_changes")/.test(body), bicep = /\.bicep$/i.test(name), tf = /\.tf$/i.test(name);
   if (!indented && !described && !bicep && !tf) return [];
   // Remarks are blanked out, the lines stay where they are.
   const bare = described ? body : body.replace(bicep ? /\/\/[^\n]*/g : /(^|\s)#[^\n]*/g, (whole) => whole.replace(/[^\n]/g, " "));

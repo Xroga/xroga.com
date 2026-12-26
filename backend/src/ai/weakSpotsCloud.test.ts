@@ -34,3 +34,17 @@ test('Kubernetes, Helm and Ansible', () => {
   const old = 'B:\n  PubliclyAccessible: true\n'; assert.deepEqual(newWeakSpots({ 'a.yml': `${old}C: 1\n` }, { 'a.yml': old }), [], 'what was there before is not this change');
   const start = Date.now(); weakSpots('big.yaml', '- a: 1\n  CidrIp: 0.0.0.0/0\n'.repeat(9_000)); weakSpots('big.tf', '{ '.repeat(100_000)); assert.ok(Date.now() - start < 2_500, `${Date.now() - start} ms`);
 });
+
+test('a key in a file saved as UTF-16 and read as bytes is found at its place', async () => {
+  const { findSecrets } = await import('../security/secretRules.js');
+  const key = 'ghp_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8', text = `const t = "${key}";\n`, wide = Buffer.from(text, 'utf16le').toString('latin1');
+  const [found] = findSecrets(wide);
+  assert.ok(found, 'found'); assert.equal(wide.slice(found!.start, found!.end).replace(/\0/g, ''), key);
+});
+
+test('an open port in a Terraform plan saved as JSON is found, outgoing traffic is not', () => {
+  const plan = (key: string, port: number) => JSON.stringify({ terraform_version: '1.9.0', planned_values: { root_module: { resources: [{ type: 'aws_security_group', values: { [key]: [{ cidr_blocks: ['0.0.0.0/0'], from_port: port, to_port: port, protocol: 'tcp' }] } }] } } }, null, 1);
+  assert.deepEqual(weakSpots('plan.json', plan('ingress', 22)).map((s) => s.key), ['port']);
+  assert.deepEqual(weakSpots('plan.json', plan('ingress', 443)), []);
+  assert.deepEqual(weakSpots('plan.json', plan('egress', 22)), []);
+});

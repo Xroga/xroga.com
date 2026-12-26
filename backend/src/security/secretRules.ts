@@ -80,6 +80,15 @@ export function findSecrets(text: string): FoundSecret[] {
     const inside = openSecrets(says)[0];
     if (inside && !found.some((item) => item.start < end && start < item.end)) found.push({ label: `${inside.label}, disguised`, line: 0, start, end });
   }
+  // A file saved as UTF-16 and read as bytes has an empty byte between its letters.
+  if (text.includes('\u0000')) {
+    const places: number[] = [], kept: string[] = [];
+    for (let i = 0; i < text.length; i += 1) if (text.charCodeAt(i)) { kept.push(text[i]!); places.push(i); }
+    for (const item of openSecrets(kept.join(''))) {
+      const start = places[item.start]!, end = places[item.end - 1]! + 1;
+      if (!found.some((other) => other.start < end && start < other.end)) found.push({ ...item, start, end });
+    }
+  }
   found.sort((a, b) => a.start - b.start);
   let at = 0, line = 1;
   for (const item of found) { for (; at < item.start; at += 1) if (text.charCodeAt(at) === 10) line += 1; item.line = line; }

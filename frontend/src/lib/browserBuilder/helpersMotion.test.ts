@@ -103,3 +103,18 @@ test('fingers: a swipe, a pinch, holding and a double tap are told apart, and sc
   let stopped = 0; hear.click({ preventDefault: () => { stopped += 1; }, stopPropagation() {} }); assert.equal(stopped, 1);
   end(); assert.deepEqual(Object.keys(hear), []);
 });
+
+test('a list that goes on asks for the next page until one is short, and says when loading fails', async () => {
+  const seen: Array<(entries: unknown[]) => void> = [], holder = { children: [] as unknown[], appendChild(x: unknown) { this.children.push(x); }, insertBefore(x: unknown) { this.children.splice(this.children.length - 1, 0, x); }, setAttribute() {}, removeAttribute() {} };
+  const g = globalThis as any, before = [g.document, g.IntersectionObserver];
+  g.document = { createElement: () => ({ style: {}, setAttribute() {}, remove() {} }) };
+  g.IntersectionObserver = class { constructor(cb: (entries: unknown[]) => void) { seen.push(cb); } observe() {} unobserve() {} disconnect() {} };
+  try {
+    const motion = new Function(`${XROGA_MOTION.body};return { endless };`)() as any;
+    let failed = '', calls = 0;
+    const list = motion.endless(holder, async (page: number) => { calls += 1; if (page === 1 && calls === 2) throw new Error('offline'); return page === 0 ? ['a', 'b'] : ['c']; }, { pageSize: 2, onError: (e: Error) => { failed = e.message; } });
+    await list.load(); assert.deepEqual(holder.children.slice(0, 2), ['a', 'b']);
+    await list.load(); assert.equal(failed, 'offline'); await list.load(); await list.load();
+    assert.equal(calls, 3, 'a short page ends it'); assert.ok(holder.children.includes('c'));
+  } finally { [g.document, g.IntersectionObserver] = before; }
+});
