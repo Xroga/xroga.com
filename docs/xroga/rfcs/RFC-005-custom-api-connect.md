@@ -1,6 +1,6 @@
 # RFC-005: Connect a custom API
 
-Status: proposed, built behind `XROGA_CUSTOM_API=on` (off everywhere by default). Not released, not deployed.
+Status: built; on by default (owner decision 2026-12-25), switched off everywhere with `XROGA_CUSTOM_API=off` (the rollback).
 Required by INV-02 (new egress path), INV-08 (new secret type) and INV-06 (new consequential adapter).
 
 ## Problem
@@ -193,3 +193,11 @@ Requests and answers, same day: a form writes its lists and objects the way the 
 the size limit, and an answer in another alphabet is read by the name it gives. An API connected before this keeps the actions as they were saved; connecting it again brings the form styles.
 
 Not covered: Microsoft mailboxes (Microsoft takes no passwords; Outlook is a connected app). No real account of any service was used in the checks.
+
+## Approval and reading rules carried over from the independent review (2026-12-26)
+
+- A change runs unasked only when every word of its name, path and summary is a known harmless action or thing. Anything else
+  is 'unsure' and asks every time. So are text in another script, unknown path words and command calls.
+- A GET named for spending (buy, sell, swap, stake, upgrade, placing a bet, bid, order or trade) asks.
+- YAML is read in a worker with a time limit (20 s pasted, 5 s found) and a memory limit, two at a time.
+- One person connects at most 10 APIs in 10 minutes.

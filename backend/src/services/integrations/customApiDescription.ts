@@ -44,7 +44,7 @@ export function fitDescription(spec: unknown, text: string, base: URL, ownPlace:
 }
 
 /** The description of this address in the public directory. */
-export async function fromDirectory(base: URL, read: (text: string) => unknown, get: typeof fetch = fetch): Promise<FoundDescription | undefined> {
+export async function fromDirectory(base: URL, read: (text: string) => Promise<unknown>, get: typeof fetch = fetch): Promise<FoundDescription | undefined> {
   const json = async (address: string) => { const answer = await guru(get, address); return answer ? await answer.json().catch(() => undefined) as unknown : undefined; };
   const listed = await json(`${GURU}providers.json`);
   const names = new Set(isRecord(listed) && Array.isArray(listed.data) ? listed.data.filter((one): one is string => typeof one === 'string') : []);
@@ -62,7 +62,7 @@ export async function fromDirectory(base: URL, read: (text: string) => unknown, 
     const address = isRecord(entry) && typeof entry.swaggerUrl === 'string' && entry.swaggerUrl.startsWith(`${GURU}specs/`) ? entry.swaggerUrl : '';
     const answer = address ? await guru(get, address) : undefined;
     const text = answer ? await boundedText(answer, LARGEST_SPEC).catch(() => undefined) : undefined;
-    return text ? fitDescription(read(text), text, base, false) : undefined;
+    return text ? fitDescription(await read(text).catch(() => undefined), text, base, false) : undefined;
   }));
   return found.find(Boolean);
 }

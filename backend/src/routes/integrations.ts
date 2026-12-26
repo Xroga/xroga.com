@@ -2009,7 +2009,24 @@ router.get('/custom-api', async (req: AuthRequest, res) => {
   }
 });
 
+// Reading a description costs server time, so one person connects at most 10 APIs in 10 minutes.
+const CUSTOM_API_CONNECTS = new Map<string, { count: number; resetsAt: number }>();
+const CUSTOM_API_CONNECT_LIMIT = 10, CUSTOM_API_CONNECT_WINDOW_MS = 10 * 60_000;
+export function customApiConnectAllowed(userId: string, now = Date.now()): boolean {
+  for (const [key, bucket] of CUSTOM_API_CONNECTS) if (bucket.resetsAt <= now) CUSTOM_API_CONNECTS.delete(key);
+  const bucket = CUSTOM_API_CONNECTS.get(userId) ?? { count: 0, resetsAt: now + CUSTOM_API_CONNECT_WINDOW_MS };
+  bucket.count += 1;
+  CUSTOM_API_CONNECTS.set(userId, bucket);
+  return bucket.count <= CUSTOM_API_CONNECT_LIMIT;
+}
+
 router.post('/custom-api', async (req: AuthRequest, res) => {
+  let connector: string;
+  try { connector = requireTenantContext(req.tenantContext).userId; } catch (error) { sendComposioError(res, error); return; }
+  if (!customApiConnectAllowed(connector)) {
+    res.status(429).json({ ok: false, error: 'Too many connect attempts. Please wait a few minutes and try again.', code: 'CUSTOM_API_RATE_LIMITED' });
+    return;
+  }
   const parsed = z.object({
     name: z.string().trim().min(1).max(60),
     baseUrl: z.string().trim().max(500).default(''),

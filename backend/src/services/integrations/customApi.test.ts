@@ -14,7 +14,7 @@ import { businessActionAuthorityScope } from './businessAction.js';
 import {
   applyCustomApiAuth, baseWithSpecPath, buildCustomApiRequest, countCall, fittingCustomTools, operationForCall, effectiveCustomOperation, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
-  setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiOperation, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
+  setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, readSpecSafely, type CustomApiOperation, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
 import { removeCustomApi, customApiReturnUrl, customOperationSchema, finishCustomApiSignIn, forgetCustomApiTokensForTests, startCustomApiSignIn } from './customApi.js';
 import { setPauseForTests, waitBeforeAskingAgain } from './askAgain.js';
@@ -298,7 +298,7 @@ test('a removed API fails its earlier approvals closed', async () => {
   assert.equal(seen.length, 0);
 });
 
-test('YAML specs, header parameters and form bodies are read from the description', () => {
+test('YAML specs, header parameters and form bodies are read from the description', async () => {
   const yamlSpec = [
     'openapi: 3.0.3',
     'paths:',
@@ -318,7 +318,7 @@ test('YAML specs, header parameters and form bodies are read from the descriptio
     '          application/x-www-form-urlencoded:',
     '            schema: { type: object, properties: { title: { type: string } } }',
   ].join('\n');
-  const { operations } = parseCustomApiSpec(yamlSpec);
+  const { operations } = parseCustomApiSpec(yamlSpec, undefined, { spec: await readSpecSafely(yamlSpec) });
   const op = operations[0]!;
   assert.equal(op.key, 'CREATE_TICKET');
   assert.deepEqual(op.parameters.map(param => [param.name, param.in]), [['X-Workspace', 'header']], 'an Authorization parameter is never taken from a spec');
@@ -1196,4 +1196,14 @@ test('independent review: spending GETs and command words ask, ordinary lists st
     assert.equal(runsWithoutAsking(plan, 'no_ask'), false);
   }
   assert.equal(effectiveCustomOperation(task, { requestBody: { title: 'x' } }).consent, 'everyday');
+});
+
+test('a slow YAML description is stopped instead of holding the server', async () => {
+  const many = (count: number) => 'x: &a 1\nopenapi: 3.0.0\npaths:\n' + Array.from({ length: count }, (_v, i) => `  /p${i}:\n    get:\n      operationId: op${i}\n`).join('');
+  // The server keeps answering while the worker reads.
+  let ticks = 0;
+  const clock = setInterval(() => { ticks += 1; }, 20);
+  try { await assert.rejects(readSpecSafely(many(55_000), 1_500), /took too long/); } finally { clearInterval(clock); }
+  assert.ok(ticks > 20, `the main thread stayed free (${ticks} ticks)`);
+  assert.equal((parseCustomApiSpec(many(5), undefined, { spec: await readSpecSafely(many(5)) })).operations.length, 5);
 });

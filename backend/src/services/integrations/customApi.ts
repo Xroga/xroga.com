@@ -9,8 +9,8 @@
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import { rankIndex, wordsIn } from '../../ai/textRank.js';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
-import { CORE_SCHEMA, load as quickYaml } from 'js-yaml';
-import { parse as parseYaml } from 'yaml';
+import { createRequire } from 'node:module';
+import { Worker } from 'node:worker_threads';
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import type { IncomingMessage } from 'node:http';
@@ -478,10 +478,10 @@ function formStyles(encoding: unknown): Record<string, NonNullable<CustomApiPara
  * The start of every request. A person often gives only the host, while the description says that the API begins at /v1, and then
  * every request would miss. The path is taken from the description only for the same host; another host is never followed.
  */
-export function baseWithSpecPath(base: URL, specText: string | undefined): string {
+export function baseWithSpecPath(base: URL, specText: string | undefined, read?: ReadSpec): string {
   const typed = base.href.replace(/\/+$/, '');
   if (base.pathname !== '/' || !specText?.trim()) return typed;
-  const spec = readSpec(specText);
+  const spec = read ? read.spec : readJson(specText ?? '');
   if (!isRecord(spec)) return typed;
   const named = spec.swagger === '2.0'
     ? [typeof spec.host === 'string' && spec.host !== base.host ? undefined : spec.basePath]
@@ -500,14 +500,47 @@ export function baseWithSpecPath(base: URL, specText: string | undefined): strin
   return typed;
 }
 
-function readSpec(text: string): unknown {
-  try { return JSON.parse(text); } catch {
-    // js-yaml reads a large description in a tenth of the time, and nobody else is served meanwhile. It does not count aliases, so a file
-    // that could hold one goes through the yaml library, where a crafted file cannot expand without bound.
-    if (!/(?:^|[\s[{,:-])&[^\s,[\]{}]/.test(text)) try { return quickYaml(text, { schema: CORE_SCHEMA }); } catch { /* the other reader forgives more */ }
-    try { return parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { return undefined; }
+/** A description already read, so no caller reads YAML on the server's main thread. */
+export interface ReadSpec { spec: unknown }
+const MAX_YAML_MS = 20_000;
+const FOUND_YAML_MS = 5_000;
+const MAX_YAML_AT_ONCE = 2;
+const requireHere = createRequire(import.meta.url);
+const yamlPaths = { quick: requireHere.resolve('js-yaml'), full: requireHere.resolve('yaml') };
+// js-yaml reads a large description in a tenth of the time. It does not count aliases, so a file that could hold one goes
+// through the yaml library, where a crafted file cannot expand without bound.
+const YAML_WORKER = `const { parentPort, workerData: { text, quick, full } } = require('node:worker_threads');
+  let value, read = false;
+  if (!/(?:^|[\\s[{,:-])&[^\\s,[\\]{}]/.test(text)) try { const y = require(quick); value = y.load(text, { schema: y.CORE_SCHEMA }); read = true; } catch {}
+  if (!read) try { value = require(full).parse(text, { maxAliasCount: 100, prettyErrors: false }); } catch {}
+  parentPort.postMessage({ value });`;
+let yamlRunning = 0;
+const yamlWaiting: Array<() => void> = [];
+/** YAML is read in a worker that is ended when it takes too long, so no description can hold the server: a 3 MB file with
+ * one anchor, or a broken one, takes minutes to read. */
+async function parseYamlInWorker(text: string, timeoutMs: number): Promise<unknown> {
+  if (yamlRunning >= MAX_YAML_AT_ONCE) await new Promise<void>(resolve => yamlWaiting.push(resolve));
+  else yamlRunning += 1;
+  try {
+    return await new Promise((resolve, reject) => {
+      const worker = new Worker(YAML_WORKER, { eval: true, workerData: { text, ...yamlPaths }, resourceLimits: { maxOldGenerationSizeMb: 512, maxYoungGenerationSizeMb: 32 } });
+      const done = (fn: () => void) => { clearTimeout(timer); void worker.terminate(); fn(); };
+      const timer = setTimeout(() => done(() => reject(fail('The API description took too long to read. Paste it as JSON, or a smaller file.', 'CUSTOM_API_SPEC_TOO_COMPLEX'))), timeoutMs);
+      worker.once('message', (message: { value?: unknown }) => done(() => resolve(message.value)));
+      // Running out of its memory limit is the usual error here: the file is too large to read, not 'not a description'.
+      worker.once('error', () => done(() => reject(fail('The API description is too large to read. Paste it as JSON, or a smaller file.', 'CUSTOM_API_SPEC_TOO_COMPLEX'))));
+      worker.once('exit', () => done(() => resolve(undefined)));
+    });
+  } finally {
+    const next = yamlWaiting.shift();
+    if (next) next(); else yamlRunning -= 1;
   }
 }
+/** How the server reads a description (pasted, linked or found): JSON directly, YAML in the worker. */
+export async function readSpecSafely(text: string, timeoutMs = MAX_YAML_MS): Promise<unknown> {
+  try { return JSON.parse(text); } catch { return parseYamlInWorker(text, timeoutMs); }
+}
+const readJson = (text: string): unknown => { try { return JSON.parse(text); } catch { return undefined; } };
 const XML_TYPE = /^(?:application|text)\/(?:[\w.+-]*\+)?xml\b/i;
 /** The name of the outermost element: what the schema says, or the name the schema has in the description. */
 function xmlRootOf(raw: unknown, schema: unknown): string {
@@ -554,7 +587,8 @@ function fromGraphql(found: readonly GraphqlOperation[]): CustomApiOperation[] {
 }
 
 /** The operations of an OpenAPI 3 or Swagger 2 spec (JSON), or four generic ones without a spec. At most 60 are kept. */
-export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC_BYTES): { operations: CustomApiOperation[]; specDigest: string } {
+/** `read` is what readSpecSafely gave; without it only JSON is understood. */
+export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC_BYTES, read?: ReadSpec): { operations: CustomApiOperation[]; specDigest: string } {
   const text = specText?.trim() ?? '';
   const specDigest = createHash('sha256').update(text).digest('hex');
   if (!text) {
@@ -562,7 +596,7 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
     return { specDigest, operations: GENERIC.map(op => effectiveCustomOperation({ ...op, ...classifyCustomOperation(op.method, []) }, {})) };
   }
   if (Buffer.byteLength(text) > most) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
-  const spec = readSpec(text);
+  const spec = read ? read.spec : readJson(text);
   const graphql = graphqlOperations(spec);
   if (graphql?.length) return { specDigest, operations: fromGraphql(graphql) };
   if (!isRecord(spec) || (typeof spec.openapi !== 'string' && spec.swagger !== '2.0') || !isRecord(spec.paths)) {
@@ -1219,6 +1253,10 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
       specText = fetched.bytes.toString('utf8');
     } catch { throw fail('Xroga could not read the API description from that link.', 'CUSTOM_API_SPEC_UNREACHABLE'); }
   }
+  // Read once, and never as YAML on the main thread.
+  const given = specText?.trim() ?? '';
+  if (Buffer.byteLength(given) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
+  const read: ReadSpec | undefined = given ? { spec: await readSpecSafely(given) } : undefined;
   const store = storeFactory(actor);
   const row: CustomApiRow = {
     id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: base.href,
@@ -1227,13 +1265,13 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   };
   const asked = !specText?.trim() && looksLikeGraphql(base);
   const looked = asked || specText?.trim() ? undefined : await findDescription(row, base, SIMPLE.has(row.authStyle) ? await signerFor(row, apiKey, more) : undefined);
-  if (!asked) { const { spec: _spec, ...about } = looked ?? { ...parseCustomApiSpec(specText), spec: undefined }; Object.assign(row, about); }
+  if (!asked) { const { spec: _spec, ...about } = looked ?? { ...parseCustomApiSpec(specText, MAX_SPEC_BYTES, read), spec: undefined }; Object.assign(row, about); }
   // For OAuth 2 the sealed value holds the client id and secret together; the plain secret is never stored.
   const sealed = SIMPLE.has(input.authStyle) ? apiKey : input.authStyle === 'oauth2' ? JSON.stringify({ clientId: input.clientId!.trim(), clientSecret: apiKey, scope: input.scope?.trim() || undefined })
-    : JSON.stringify(await signInDetails(row, base, input, apiKey, looked?.spec ?? (specText?.trim() ? readSpec(specText) : undefined)));
+    : JSON.stringify(await signInDetails(row, base, input, apiKey, looked?.spec ?? read?.spec));
   if (asked) Object.assign(row, await askGraphqlApi(row, sealed, more));
   // A GraphQL API has one address, kept as it was typed.
-  if (!looked && !row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText);
+  if (!looked && !row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText, read);
   const [refused] = await Promise.all([keyRefused(row, sealed, more), (async () => {
     if (input.authStyle !== 'none' || more.length) row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), packKeys(sealed, more));
     await store.insert(row);
@@ -1407,9 +1445,13 @@ async function keyRefused(row: CustomApiRow, sealed: string, more: readonly More
 const LOOKING_MS = 15_000;
 /** The description of an API of which only the address was given: its own first, then the public one. Without either it keeps the general operations. */
 async function findDescription(row: CustomApiRow, base: URL, signer: Signer | undefined): Promise<Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> & { spec: unknown } | undefined> {
-  const ready = (found: FoundDescription | undefined) => {
+  const ready = async (found: FoundDescription | undefined) => {
     if (!found) return undefined;
-    try { const { operations, specDigest } = parseCustomApiSpec(found.specText, LARGEST_SPEC); return operations.length ? { baseUrl: publicHttpsUrl(found.baseUrl).href.replace(/\/+$/, ''), operations, specDigest, spec: readSpec(found.specText) } : undefined; } catch { return undefined; }
+    try {
+      const read = { spec: await readSpecSafely(found.specText, FOUND_YAML_MS) };
+      const { operations, specDigest } = parseCustomApiSpec(found.specText, LARGEST_SPEC, read);
+      return operations.length ? { baseUrl: publicHttpsUrl(found.baseUrl).href.replace(/\/+$/, ''), operations, specDigest, spec: read.spec } : undefined;
+    } catch { return undefined; }
   };
   const late = new Promise<undefined>(resolve => { setTimeout(() => resolve(undefined), LOOKING_MS).unref(); });
   const own = Promise.all(placesOf(base).map(async place => {
@@ -1418,10 +1460,10 @@ async function findDescription(row: CustomApiRow, base: URL, signer: Signer | un
       const asked = signer ? signer.sign({ url: place, method: 'GET', headers: {} }) : { url: place, headers: {} };
       const answer = await sendCustomApiRequest(asked.url, 'GET', asked.headers);
       if (answer.statusCode !== 200 || answer.text.trimStart().startsWith('<')) return undefined;
-      return ready(fitDescription(readSpec(answer.text), answer.text, base, true));
+      return await ready(fitDescription(await readSpecSafely(answer.text, FOUND_YAML_MS), answer.text, base, true));
     } catch { return undefined; }
   })).then(all => all.find(Boolean));
-  const listed = transport.directory ? fromDirectory(base, readSpec, transport.directory).then(ready).catch(() => undefined) : Promise.resolve(undefined);
+  const listed = transport.directory ? fromDirectory(base, text => readSpecSafely(text, FOUND_YAML_MS), transport.directory).then(ready).catch(() => undefined) : Promise.resolve(undefined);
   return await Promise.race([own, late]) ?? await Promise.race([listed, late]);
 }
 
@@ -1433,7 +1475,8 @@ async function askGraphqlApi(row: CustomApiRow, sealed: string, more: readonly M
     for (const query of DESCRIBE_YOURSELF) {
       const body = Buffer.from(JSON.stringify({ query })), signed = signer.sign({ url: new URL(row.baseUrl), method: 'POST', headers: {}, body, contentType: 'application/json' });
       const said = (await sendCustomApiRequest(signed.url, 'POST', signed.headers, body)).text;
-      if (graphqlOperations(readSpec(said))?.length) return parseCustomApiSpec(said);
+      const read = { spec: await readSpecSafely(said, FOUND_YAML_MS) };
+      if (graphqlOperations(read.spec)?.length) return parseCustomApiSpec(said, MAX_SPEC_BYTES, read);
     }
   } catch { /* told below what can be done without it */ }
   return { operations: fromGraphql(UNDESCRIBED), specDigest: createHash('sha256').update('graphql').digest('hex') };
