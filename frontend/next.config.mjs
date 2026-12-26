@@ -147,13 +147,21 @@ const localAiHeaders = [
   { key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co" },
 ];
 
+// The character reader for scanned pages (lib/papers/ocr.ts) is a worker of its own with WebAssembly, served from this
+// site. It may only run what this site serves and only download the files of a language.
+const OCR_SOURCE = '/ocr/:path*';
+const ocrHeaders = [
+  ...baseSecurityHeaders,
+  { key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net" },
+];
+
 // Exactly one rule must match any given path, so the catch-all excludes the
 // preview paths rather than relying on header-override ordering.
 const PREVIEW_SOURCE = '/showcase/:slug/preview';
 const CRYPTO_SHOWCASE_SOURCE = '/showcase/black-hole-vinfinity-crypto';
 const CLARITY_DEMO_SOURCE = '/demos/xroga-clarity-workflow.html';
 const BROWSER_EMPLOYEES_DEMO_SOURCE = '/demos/xroga-browser-employees-exact.html';
-const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$|local-ai/worker[.]js$)).*)';
+const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$|ocr/|local-ai/worker[.]js$)).*)';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -201,6 +209,7 @@ const nextConfig = {
       { source: BROWSER_EMPLOYEES_DEMO_SOURCE, headers: framableSecurityHeaders },
       { source: RUN_FRAME_SOURCE, headers: runFrameHeaders },
       { source: LOCAL_AI_SOURCE, headers: localAiHeaders },
+      { source: OCR_SOURCE, headers: ocrHeaders },
       { source: NON_PREVIEW_SOURCE, headers: securityHeaders },
     ];
   },

@@ -1,0 +1,129 @@
+{
+  "version": "1.0",
+  "missionId": "PDF-READING-20261226",
+  "baseSha": "ee52f4d2cf4f83a4caa93f6e051dbe0170af9fdd",
+  "requirementIds": [
+    "XR-ORIGINAL-F004",
+    "XR-ORIGINAL-F011",
+    "XR-ORIGINAL-F016",
+    "XR-ORIGINAL-F020",
+    "XR-FAMILY-github-coding",
+    "XR-FAMILY-file-uploads"
+  ],
+  "state": "IN_PROGRESS",
+  "risk": "medium",
+  "scope": "Reading documents on the person's own device: character recognition of scanned pages, searchable PDFs, several-column reading order, leaving out unreadable or off-page text, structured JSON, a paper's details and references as BibTeX or RIS, after a study of OpenDataLoader PDF, CERMINE and OCRmyPDF.",
+  "changedFiles": [
+    ".gitignore",
+    "backend/src/ai/builderSkills.ts",
+    "backend/src/ai/computerSkills.ts",
+    "backend/src/ai/documentText.ts",
+    "backend/src/ai/officeText.test.ts",
+    "backend/src/ai/paperSkill.ts",
+    "backend/src/ai/paperStructure.ts",
+    "backend/src/ai/pdfLayout.test.ts",
+    "backend/src/ai/pdfLayout.ts",
+    "backend/src/ai/scholar.test.ts",
+    "docs/xroga/donor-study/PDF-READING-20261226.md",
+    "docs/xroga/missions/pdf-reading-20261226.json",
+    "frontend/next.config.mjs",
+    "frontend/package.json",
+    "frontend/scripts/copy-ocr.mjs",
+    "frontend/src/lib/browserBuilder/paperHelper.ts",
+    "frontend/src/lib/documents.ts",
+    "frontend/src/lib/papers/kept.ts",
+    "frontend/src/lib/papers/make.ts",
+    "frontend/src/lib/papers/ocr.ts",
+    "frontend/src/lib/papers/paperStructure.ts",
+    "frontend/src/lib/papers/requests.ts",
+    "frontend/src/lib/pdfLayout.ts",
+    "package-lock.json"
+  ],
+  "decisions": {
+    "keep": [
+      "Approval, tenant, budget and model paths"
+    ],
+    "extend": [
+      "Chat attachments",
+      "PDF tools",
+      "Server text extraction",
+      "Builder document library",
+      "Computer agent document skill"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Added to the existing PDF tools and attachment paths; no orchestrator, scheduler or queue.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": false,
+    "migrations": [],
+    "rollout": "None.",
+    "rollback": "None."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "None."
+    },
+    "tenant": {
+      "changed": false,
+      "description": "None."
+    },
+    "approval": {
+      "changed": false,
+      "description": "None."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "None."
+    },
+    "egress": {
+      "changed": true,
+      "description": "The browser downloads the recognition data of a language from cdn.jsdelivr.net the first time it is needed. No document or text is sent. The reader runs from this site under its own content rule, which allows WebAssembly only there."
+    },
+    "cost": {
+      "changed": false,
+      "description": "Recognised text of scans now travels as text in place of page pictures; no model call is added."
+    },
+    "billing": {
+      "changed": false,
+      "description": "None."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test src/ai/scholar.test.ts src/ai/pdfLayout.test.ts src/ai/officeText.test.ts",
+      "scope": "Unreadable and off-page text left out, three columns, paper details and references, document type, browser copies identical.",
+      "negative": true,
+      "reference": "backend/src/ai/scholar.test.ts"
+    }
+  ],
+  "rollout": "Website and API in either order.",
+  "rollback": "Return both to the previous release. No data to restore.",
+  "knownGaps": [
+    "Not tried signed in, with the live model or on the deployed site.",
+    "Formulas and very irregular tables are not matched to trained models.",
+    "The older table finder also reports some figures and equations as tables."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "docs/xroga/donor-study/PDF-READING-20261226.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "Deployment of website and API.",
+      "Authenticated and live verification."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

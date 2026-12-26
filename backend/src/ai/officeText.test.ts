@@ -51,7 +51,7 @@ test('attached books, OpenDocument and RTF reach the answer; the browser reads t
     { name: 'c.epub', url: url(Buffer.from('not a book')) },
   ]);
   assert.match(read.documentBlock, /It rose\.[\s\S]*From an odt[\s\S]*Plain words[\s\S]*Could not read attachment: no words were found/);
-  for (const [server, browser] of [['./officeText.ts', 'officeText.ts'], ['./pdfLayout.ts', 'pdfLayout.ts']]) {
+  for (const [server, browser] of [['./officeText.ts', 'officeText.ts'], ['./pdfLayout.ts', 'pdfLayout.ts'], ['./paperStructure.ts', 'papers/paperStructure.ts']]) {
     assert.equal(readFileSync(new URL(server!, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), readFileSync(new URL('../../../frontend/src/lib/' + browser, import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
   }
 });

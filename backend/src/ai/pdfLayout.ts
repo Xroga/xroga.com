@@ -11,11 +11,13 @@ export interface Line { text: string; size: number; /** Where each cell begins. 
 const clean = (text: string) => text.replace(/[\uFB00-\uFB06]/g, (one) => one.normalize('NFKC')).replace(/\u00AD(?=\S)/g, '').replace(/[\u200B\u2060\uFEFF]/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[^\S\n]+/g, ' ').trim();
 
 /** The lines of a page in the order the file gives them. Words set far apart on one line are cells, and stay apart. */
-export function linesOf(items: readonly Item[]): Line[] {
+export function linesOf(items: readonly Item[], view?: readonly number[]): Line[] {
   const lines: Array<{ text: string; at: number[]; sizes: Map<number, number>; y: number; size: number }> = [];
   let end = 0;
   for (const item of items) {
     const size = Math.abs(item.transform[0] || item.transform[3] || 10), x = item.transform[4]!, y = item.transform[5]!, gap = x - end;
+    // Words nobody can see, too small to read or wholly off the page, are left out: they are a place to hide orders to an assistant.
+    if (size < 1 || (view && (x > view[2]! + 2 || y > view[3]! + 2 || y < view[1]! - 2 || x + (item.width ?? 0) < view[0]! - 2))) continue;
     let line = lines.at(-1), text = item.str;
     const off = line ? y - line.y : 0;
     // A small raised or lowered piece right after a word belongs to it: 10^6, a footnote mark, H2O.
@@ -57,22 +59,41 @@ function wholeCells(lines: readonly Line[]): Line[] {
   return out;
 }
 
-/** Two columns of prose the file gives row by row are read one after the other. A table with two columns stays a table. */
+/**
+ * Two, three or four columns of prose the file gives row by row are read one after the other. A table stays a table.
+ * Where one column has ended or has a gap, each piece of a row still goes to the column it starts in.
+ */
 export function columnsApart(lines: readonly Line[]): Line[] {
-  const split = lines.filter((line) => line.at.length === 2 && cells(line).length === 2);
-  if (split.length < 8) return [...lines];
-  const starts = new Map<number, number>();
-  for (const line of split) { const x = Math.round(line.at[1]! / 4); starts.set(x, (starts.get(x) ?? 0) + 1); }
-  const [where, times] = [...starts].sort((a, b) => b[1] - a[1])[0]!;
-  const both = split.filter((line) => Math.abs(line.at[1]! / 4 - where) <= 1.5);
-  const prose = (side: 0 | 1) => both.reduce((sum, line) => sum + cells(line)[side]!.split(' ').length, 0) / both.length >= 5;
-  if (times < 6 || both.length < lines.length * 0.5 || !prose(0) || !prose(1)) return [...lines];
-  const first = lines.indexOf(both[0]!), last = lines.lastIndexOf(both.at(-1)!);
-  const left: Line[] = [], right: Line[] = [];
-  for (const line of lines.slice(first, last + 1)) {
-    if (both.includes(line)) { left.push({ ...line, text: cells(line)[0]!, at: [line.at[0]!] }); right.push({ ...line, text: cells(line)[1]!, at: [line.at[1]!] }); } else (line.at[0]! / 4 >= where - 1.5 ? right : left).push(line);
+  for (const count of [4, 3, 2]) {
+    const split = lines.filter((line) => line.at.length === count && cells(line).length === count);
+    if (split.length < 8) continue;
+    // Where each column after the first starts, as most rows have it.
+    const starts = [0];
+    for (let column = 1; column < count; column++) {
+      const seen = new Map<number, number>();
+      for (const line of split) { const x = Math.round(line.at[column]! / 4); seen.set(x, (seen.get(x) ?? 0) + 1); }
+      starts.push([...seen].sort((a, b) => b[1] - a[1])[0]![0] * 4);
+    }
+    const near = (x: number, column: number) => Math.abs(x - starts[column]!) <= 6;
+    const full = split.filter((line) => starts.every((_, column) => !column || near(line.at[column]!, column)));
+    const prose = starts.every((_, column) => full.reduce((sum, line) => sum + cells(line)[column]!.split(' ').length, 0) / (full.length || 1) >= (count > 2 ? 4 : 5));
+    if (full.length < 6 || full.length < lines.length * 0.5 / (count - 1) || !prose) continue;
+    const first = lines.indexOf(full[0]!);
+    let last = lines.lastIndexOf(full.at(-1)!);
+    // One column often runs on below the others: what starts exactly where a column starts belongs to them still.
+    while (last + 1 < lines.length && lines[last + 1]!.at.every((x) => starts.some((_, column) => near(x, column) || (!column && Math.abs(x - full[0]!.at[0]!) <= 6)))) last++;
+    const columns: Line[][] = starts.map(() => []);
+    const columnOf = (x: number) => starts.reduce((found, start, column) => (column && x >= start - 6 ? column : found), 0);
+    for (const line of lines.slice(first, last + 1)) {
+      const parts = cells(line), places = line.at.map(columnOf);
+      // A row whose pieces each begin a column of their own is shared out; any other line stays whole where it starts.
+      if (parts.length > 1 && parts.length === line.at.length && places.every((place, i) => (i ? place > places[i - 1]! && near(line.at[i]!, place) : true))) {
+        parts.forEach((text, i) => columns[places[i]!]!.push({ ...line, text, at: [line.at[i]!] }));
+      } else columns[places[0]!]!.push(line);
+    }
+    return [...lines.slice(0, first), ...columns.flat(), ...lines.slice(last + 1)];
   }
-  return [...lines.slice(0, first), ...left, ...right, ...lines.slice(last + 1)];
+  return [...lines];
 }
 
 /** A manuscript with numbered lines: the numbers count on from line to line, and are not part of what the lines say. */
