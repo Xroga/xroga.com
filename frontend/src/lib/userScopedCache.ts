@@ -12,6 +12,7 @@ export const USER_CACHE_SCOPE_VERSION = 'v2';
 export const USER_SCOPED_STORAGE_KEYS = [
   USER_CACHE_OWNER_KEY,
   'xroga_workspace_session',
+  'xroga_workspace_tab',
   'xroga_pending_build_jobs',
   'xroga-repo-context',
   'xroga_chat_archive',
