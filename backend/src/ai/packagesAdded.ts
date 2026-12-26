@@ -1,6 +1,6 @@
 /** Which packages a change adds, read from the list each language keeps: package.json, requirements, pyproject.toml, go.mod, Cargo.toml,
- * Gemfile, composer.json, project files of .NET, pom.xml, Gradle, pubspec.yaml, mix.exs, Package.swift, Project.toml of Julia, DESCRIPTION, renv.lock and scripts of R, and conanfile. No network, so the website uses it as well. */
-export const PACKAGE_KINDS = ['npm', 'pypi', 'go', 'cargo', 'rubygems', 'packagist', 'nuget', 'maven', 'pub', 'hex', 'swift', 'julia', 'cran', 'conan'] as const;
+ * Gemfile, composer.json, project files of .NET, pom.xml, Gradle, pubspec.yaml, mix.exs, Package.swift, Project.toml of Julia, DESCRIPTION, renv.lock and scripts of R, conanfile, Podfile and its lock, and environment.yml of Conda. No network, so the website uses it as well. */
+export const PACKAGE_KINDS = ['npm', 'pypi', 'go', 'cargo', 'rubygems', 'packagist', 'nuget', 'maven', 'pub', 'hex', 'swift', 'julia', 'cran', 'conan', 'cocoapods', 'conda'] as const;
 export type PackageKind = (typeof PACKAGE_KINDS)[number];
 export interface WantedPackage { kind: PackageKind; name: string; wants: string; dev?: boolean }
 type BuildFiles = Record<string, string>;
@@ -45,6 +45,23 @@ function moreLists(file: string, body: string): WantedPackage[] {
   // Several programs call a file DESCRIPTION; R's names its package and version first.
   if (file === 'DESCRIPTION' && /^Package\s*:/m.test(body)) return Array.from(body.matchAll(/^(Imports|Depends|LinkingTo|Suggests)\s*:((?:.*(?:\r?\n[ \t]+.*)*))/gm)).flatMap((group) => group[2]!.split(',').flatMap((part) => { const found = /^\s*([A-Za-z][\w.]*)\s*(?:\(\s*([^)]+?)\s*\))?\s*$/.exec(part); return found && !R_OWN.has(found[1]!) ? [one('cran', found[1]!, (found[2] ?? '').replace(/\s+/g, ''), group[1] === 'Suggests')] : []; }));
   if (/\.(?:R|Rmd|qmd)$/i.test(file)) return Array.from(body.replace(/^\s*#.*$/gm, '').matchAll(/\binstall\.packages\s*\(\s*(c\s*\([^)]*\)|["'][^"']+["'])/g)).flatMap((match) => Array.from(match[1]!.matchAll(/["']([A-Za-z][\w.]*)["']/g), (name) => name[1]!)).filter((name) => !R_OWN.has(name)).map((name) => one('cran', name, ''));
+  // Pods taken from a folder or a repository are not on the public list.
+  if (file === 'Podfile.lock') {
+    const own = new Set(Array.from(body.split(/^DEPENDENCIES:/m)[1]?.split(/^\S/m)[0]?.matchAll(/^\s+- "?([^\s"(/]+)[^\n]*\(from /gm) ?? [], (match) => match[1]!));
+    return Array.from((/^PODS:\r?\n((?:[ \t]+.*\r?\n?)*)/m.exec(body)?.[1] ?? '').matchAll(/^  - "?([^\s"(/]+)(?:\/[^\s"(]+)? \((\d[\w.+-]*)\)/gm)).flatMap((match) => (own.has(match[1]!) ? [] : [one('cocoapods', match[1]!, match[2]!)]));
+  }
+  if (file === 'Podfile') return Array.from(body.replace(/^\s*#.*$/gm, '').matchAll(/^\s*pod\s+["']([^"'/]+)(?:\/[^"']+)?["']((?:\s*,[^\n]*)?)/gm)).flatMap((match) => (/:(?:path|git|podspec)\b|\b(?:path|git|podspec):/.test(match[2]!) ? [] : [one('cocoapods', match[1]!, (/,\s*["']([^"']+)["']/.exec(match[2]!)?.[1] ?? ''))]));
+  if (/^environment(?:[-_.][\w-]+)?\.ya?ml$/.test(file) && /^(?:channels|dependencies)\s*:/m.test(body)) {
+    let pip = false, depth = 0;
+    return Array.from((/^dependencies\s*:[ \t]*\r?\n((?:(?:[ \t]*(?:-.*|#.*)?|[ \t]+.*)(?:\r?\n|$))*)/m.exec(body)?.[1] ?? '').matchAll(/^([ \t]*)-[ \t]+([^#\n]+?)[ \t]*(?:#.*)?$/gm)).flatMap((match) => {
+      const text = match[2]!.replace(/^["']|["']$/g, '');
+      if (pip && match[1]!.length > depth) return python(text);
+      pip = /^pip\s*:$/.test(text); depth = match[1]!.length;
+      // A package of another channel is named channel::package; its own list is not asked.
+      const found = /^([a-z0-9_][a-z0-9_.-]*)\s*((?:[=<>!~].*)?)$/.exec(text);
+      return found && !['python', 'pip'].includes(found[1]!) ? [one('conda', found[1]!, found[2]!.replace(/^=(?!=)([^=<>,]+)(?:=.*)?$/, '$1').replace(/\s+/g, ''))] : [];
+    });
+  }
   if (file === 'conanfile.txt' || file === 'conanfile.py') {
     const lines = file.endsWith('.txt') ? sections(body).filter((part) => /^(?:tool_|build_|test_)?requires$/.test(part.name)).flatMap((part) => part.lines.map((line) => ({ line: line.replace(/#.*$/, '').trim(), dev: part.name !== 'requires' })))
       : Array.from(body.replace(/^\s*#.*$/gm, '').matchAll(/\b(?:self\.)?((?:tool_|build_|test_)?requires)\s*(?:=|\()\s*([^\n)]*)/g)).flatMap((match) => Array.from(match[2]!.matchAll(/["']([^"']+)["']/g), (name) => ({ line: name[1]!, dev: match[1] !== 'requires' })));

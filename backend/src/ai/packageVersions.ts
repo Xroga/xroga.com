@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 /**
  * Which published version a wish such as "^1.2" or "~> 7.0" gives, read from each language's own public list. Only the
  * name of the package is sent. Go's and Java's lists do not know private packages, so there a missing name proves nothing.
@@ -27,7 +28,7 @@ export function meets(version: string, wants: string, kind: PackageKind): boolea
   return known ? fits : undefined;
 }
 
-const LISTS: Partial<Record<PackageKind, { url: (name: string) => string; read: (text: string, name: string) => string[] }>> = {
+const LISTS: Partial<Record<PackageKind, { url: (name: string) => string; init?: (name: string) => RequestInit; read: (text: string, name: string) => string[] }>> = {
   cargo: { url: (name) => { const n = name.toLowerCase(); return `https://index.crates.io/${n.length < 3 ? n.length : n.length === 3 ? `3/${n[0]}` : `${n.slice(0, 2)}/${n.slice(2, 4)}`}/${n}`; }, read: (text) => text.trim().split('\n').flatMap((line) => { const one = JSON.parse(line) as { vers: string; yanked?: boolean }; return one.yanked ? [] : [one.vers]; }) },
   rubygems: { url: (name) => `https://rubygems.org/api/v1/versions/${encodeURIComponent(name)}.json`, read: (text) => (JSON.parse(text) as Array<{ number: string }>).map((one) => one.number) },
   packagist: { url: (name) => `https://repo.packagist.org/p2/${name.toLowerCase()}.json`, read: (text, name) => (Object.entries((JSON.parse(text) as { packages: Record<string, Array<{ version: string }>> }).packages).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1] ?? []).map((one) => one.version) },
@@ -42,10 +43,14 @@ Object.assign(LISTS, {
   swift: { url: (name) => `https://${name}.git/info/refs?service=git-upload-pack`, read: (text) => [...new Set(Array.from(text.matchAll(/refs\/tags\/v?(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)(?:\^\{\})?$/gm), (match) => match[1]!))] },
   julia: { url: (name) => `https://raw.githubusercontent.com/JuliaRegistries/General/master/${name.endsWith('_jll') ? 'jll/' : ''}${name[0]!.toUpperCase()}/${name}/Versions.toml`, read: VERSIONS_TOML },
   cran: { url: (name) => `https://crandb.r-pkg.org/${name}/all`, read: (text) => Object.keys((JSON.parse(text) as { versions?: Record<string, unknown> }).versions ?? {}) },
+  // The list of pods is cut into files by the first letters of the name's fingerprint, one pod a line: name and its versions.
+  cocoapods: { url: (name) => `https://cdn.cocoapods.org/all_pods_versions_${createHash('md5').update(name).digest('hex').slice(0, 3).split('').join('_')}.txt`, read: (text, name) => text.split('\n').find((line) => line.startsWith(`${name}/`))?.trim().split('/').slice(1) ?? [] },
+  // Anaconda's own answer for one package runs to megabytes, so conda-forge is asked through prefix.dev, which names the versions only.
+  conda: { url: () => 'https://prefix.dev/api/graphql', init: (name) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: 'query($n: String!) { package(channelName: "conda-forge", name: $n) { versions(limit: 1000) { page { version } } } }', variables: { n: name } }) }), read: (text) => (JSON.parse(text) as { data: { package: { versions: { page: Array<{ version: string }> } } | null } }).data.package?.versions.page.map((one) => one.version) ?? [] },
   conan: { url: (name) => `https://center2.conan.io/v2/conans/search?q=${encodeURIComponent(name)}/*`, read: (text) => (JSON.parse(text) as { results: string[] }).results.map((one) => one.split('/')[1]!.split('@')[0]!) },
 } satisfies typeof LISTS);
 /** Where a name missing from its list may still be a real package: the second home of R's packages. */
-const ELSEWHERE: Partial<Record<PackageKind, (name: string) => string>> = { cran: (name) => `https://bioconductor.org/packages/release/bioc/html/${name}.html` };
+const ELSEWHERE: Partial<Record<PackageKind, (name: string) => string>> = { cran: (name) => `https://bioconductor.org/packages/release/bioc/html/${name}.html`, conda: (name) => `https://api.anaconda.org/package/anaconda/${name}` };
 /** R writes 1.8-7 where others write 1.8.7; elsewhere a number after a line marks a trial version. */
 const even = (version: string, kind: PackageKind) => (kind === 'cran' ? version.replace(/-/g, '.') : version);
 /** Published versions that are no trials, newest first; trials only when there is nothing else. */
@@ -53,11 +58,11 @@ export function newestFirst(all: readonly string[]): string[] { const steady = a
 
 export type Resolved = { state: 'found'; version: string } | { state: 'missing' | 'no-version' | 'unknown' };
 /** The version a package of these lists would be installed in: the newest one that fits, or for .NET the lowest. */
-export async function resolveVersion(item: WantedPackage, read: (url: string) => Promise<Response>): Promise<Resolved> {
+export async function resolveVersion(item: WantedPackage, read: (url: string, init?: RequestInit) => Promise<Response>): Promise<Resolved> {
   const list = LISTS[item.kind];
   // Go and Java name one exact version.
   if (!list) { const version = plainVersion(item.wants); return /^\d[\w.+-]*$/.test(version) && !/\+$/.test(version) ? { state: 'found', version } : { state: 'unknown' }; }
-  const response = await read(list.url(item.name));
+  const response = await read(list.url(item.name), list.init?.(item.name));
   if (response.status === 404) {
     const other = ELSEWHERE[item.kind];
     return other && (await read(other(item.name))).status !== 404 ? { state: 'unknown' } : { state: 'missing' };
@@ -65,7 +70,11 @@ export async function resolveVersion(item: WantedPackage, read: (url: string) =>
   if (!response.ok) return { state: 'unknown' };
   const said = list.read(await response.text(), item.name), written = new Map(said.map((version) => [even(version, item.kind), version])), all = [...written.keys()], wants = item.kind === 'nuget' && /^\d/.test(item.wants) ? `>=${item.wants}` : item.wants || '*';
   // C++'s list answers a name it does not know with an empty page.
-  if (!all.length) return { state: item.kind === 'conan' ? 'missing' : 'unknown' };
+  if (!all.length) {
+    // conda-forge answers an unknown name with nothing; the name may still be on Anaconda's own channel.
+    if (item.kind === 'conda') return { state: (await read(ELSEWHERE.conda!(item.name), { method: 'HEAD' })).status === 404 ? 'missing' : 'unknown' };
+    return { state: item.kind === 'conan' || item.kind === 'cocoapods' ? 'missing' : 'unknown' };
+  }
   const exact = all.find((version) => plainVersion(version) === even(plainVersion(item.wants), item.kind));
   if (exact) return { state: 'found', version: plainVersion(written.get(exact)!) };
   const steady = all.filter((version) => !trial(version)), choice = (steady.length ? steady : all).map((version) => ({ version, fits: meets(version, even(wants, item.kind), item.kind) }));

@@ -55,3 +55,10 @@ test('packages an answer names are read from lists and install commands, and not
   assert.deepEqual(await packageNotes(wanted, ask), ['There is no package named “x-invented”.', 'y asks something of you.']); await packageNotes(wanted, ask);
   assert.equal(asks, 1, 'the same packages are asked about once'); assert.deepEqual(await packageNotes([], ask), []);
 });
+
+test('conda commands, Conda environments and Podfiles in an answer are read', () => {
+  const names = (code: string, language: string) => packagesInCode(code, language).map((one) => `${one.kind} ${one.name} ${one.wants}`.trim());
+  assert.deepEqual(names('conda install -n data -c conda-forge numpy=1.26 scipy', 'bash'), ['conda numpy 1.26', 'conda scipy']);
+  assert.deepEqual(names('channels: [conda-forge]\ndependencies:\n  - pandas>=2\n', 'yaml'), ['conda pandas >=2']);
+  assert.deepEqual(names("pod 'Alamofire', '~> 5.9'", 'ruby'), ['cocoapods Alamofire ~> 5.9']);
+});

@@ -5,17 +5,18 @@ import type { PackageReport } from './browserBuilder/packages';
 /** The files a block of each language may be. The readers tell them apart by what is inside. */
 const LISTS: Record<string, readonly string[]> = {
   json: ['package.json', 'composer.json', 'Package.resolved', 'renv.lock'], jsonc: ['package.json'], toml: ['Cargo.toml', 'pyproject.toml', 'Project.toml'], requirements: ['requirements.txt'],
-  yaml: ['pubspec.yaml'], yml: ['pubspec.yaml'], ruby: ['Gemfile'], rb: ['Gemfile'], gemfile: ['Gemfile'], xml: ['pom.xml', 'a.csproj'], csproj: ['a.csproj'], groovy: ['build.gradle'], gradle: ['build.gradle'], kotlin: ['build.gradle.kts'], kts: ['build.gradle.kts'],
-  elixir: ['mix.exs'], ex: ['mix.exs'], swift: ['Package.swift'], go: ['go.mod'], gomod: ['go.mod'], 'go.mod': ['go.mod'], mod: ['go.mod'], r: ['a.R'], ini: ['conanfile.txt'], conan: ['conanfile.txt'],
+  yaml: ['pubspec.yaml', 'environment.yml'], yml: ['pubspec.yaml', 'environment.yml'], ruby: ['Gemfile', 'Podfile'], rb: ['Gemfile', 'Podfile'], gemfile: ['Gemfile'], xml: ['pom.xml', 'a.csproj'], csproj: ['a.csproj'], groovy: ['build.gradle'], gradle: ['build.gradle'], kotlin: ['build.gradle.kts'], kts: ['build.gradle.kts'],
+  elixir: ['mix.exs'], ex: ['mix.exs'], swift: ['Package.swift'], go: ['go.mod'], gomod: ['go.mod'], 'go.mod': ['go.mod'], mod: ['go.mod'], r: ['a.R'], ini: ['conanfile.txt'], podfile: ['Podfile'], conan: ['conanfile.txt'],
 };
 const SHELLS = new Set(['sh', 'bash', 'shell', 'zsh', 'console', 'terminal', 'powershell', 'ps1', 'cmd', 'bat', 'fish']), PLAIN = new Set(['', 'text', 'txt', 'plaintext']);
 /** What follows the name of each program, and which list it installs from. */
 const INSTALLS: ReadonlyArray<[RegExp, PackageKind, string]> = [
   [/^(?:npm\s+(?:i|install|add)|(?:yarn|pnpm|bun)\s+add|pnpm\s+(?:i|install)|bun\s+(?:i|install))\s+(.+)$/, 'npm', '@'], [/^(?:python3?\s+-m\s+|py\s+-m\s+)?(?:pip3?|uv\s+pip)\s+install\s+(.+)$/, 'pypi', '='], [/^(?:uv|poetry)\s+add\s+(.+)$/, 'pypi', '='],
   [/^cargo\s+add\s+(.+)$/, 'cargo', '@'], [/^gem\s+install\s+(.+)$/, 'rubygems', ':'], [/^composer\s+require\s+(.+)$/, 'packagist', ':'], [/^dotnet\s+add\s+(?:\S+\s+)?package\s+(.+)$/, 'nuget', '@'], [/^(?:dart|flutter)\s+pub\s+add\s+(.+)$/, 'pub', ':'],
+  [/^(?:conda|mamba|micromamba)\s+install\s+(.+)$/, 'conda', '='],
 ];
 /** Options that are followed by a value of their own, which is no package. */
-const VALUED = /^(?:-r|--requirement|-c|--constraint|-i|--index-url|--extra-index-url|-t|--target|--prefix|--registry|-F|--features|-v|--version|-w|--workspace|--filter|-C|--cwd|-e|--editable|-f|--find-links|--group|-G)$/;
+const VALUED = /^(?:-r|--requirement|-c|--constraint|-i|--index-url|--extra-index-url|-t|--target|--prefix|--registry|-F|--features|-v|--version|-w|--workspace|--filter|-n|--name|--channel|-C|--cwd|-e|--editable|-f|--find-links|--group|-G)$/;
 
 function installed(code: string): WantedPackage[] {
   return code.replace(/\\\r?\n/g, ' ').split(/\r?\n|&&|;|\|\|/).flatMap((written) => {

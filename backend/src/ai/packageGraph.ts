@@ -6,7 +6,7 @@ import type { PackageKind } from './packagesAdded.js';
 import { HAS_TREE, packageTree, treeLicence } from './packageTree.js';
 
 /** What OSV calls each list. */
-export const ECOSYSTEM: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven', pub: 'Pub', hex: 'Hex', swift: 'SwiftURL', julia: 'Julia', cran: 'CRAN', conan: 'ConanCenter' };
+export const ECOSYSTEM: Record<PackageKind, string> = { npm: 'npm', pypi: 'PyPI', go: 'Go', cargo: 'crates.io', rubygems: 'RubyGems', packagist: 'Packagist', nuget: 'NuGet', maven: 'Maven', pub: 'Pub', hex: 'Hex', swift: 'SwiftURL', julia: 'Julia', cran: 'CRAN', conan: 'ConanCenter', cocoapods: 'CocoaPods', conda: 'conda-forge' };
 
 export interface FoundPackage { kind: PackageKind; name: string; version: string; /** Used only while building. */ dev?: boolean; /** Already to be changed, so what it brings will change too. */ skip?: boolean }
 export interface NestedProblem { name: string; version: string; by: string; kind: PackageKind; id: string; summary: string; fixed?: string; malicious: boolean }
@@ -35,7 +35,7 @@ export async function each<T, R>(items: readonly T[], run: (item: T) => Promise<
 const address = (item: FoundPackage) => `https://api.deps.dev/v3/systems/${item.kind}/packages/${encodeURIComponent(item.name)}/versions/${encodeURIComponent((item.kind === 'go' ? 'v' : '') + item.version)}`;
 
 /** That service does not know these. Dart and Elixir are read from their own lists; for the others what they bring along stays unread and is said to be so. */
-const UNKNOWN_THERE = new Set<PackageKind>(['pub', 'hex', 'swift', 'julia', 'cran', 'conan']);
+const UNKNOWN_THERE = new Set<PackageKind>(['pub', 'hex', 'swift', 'julia', 'cran', 'conan', 'cocoapods', 'conda']);
 
 /** Everything a package brings, or undefined when that could not be read whole. */
 const graph = (item: FoundPackage, get: typeof fetch, signal: AbortSignal) => remembered(`graph ${item.kind} ${item.name} ${item.version}`, async () => {
