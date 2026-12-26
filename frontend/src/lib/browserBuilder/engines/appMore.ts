@@ -8,6 +8,8 @@ export type Kit = {
   show: (...children: Child[]) => void; close: () => void; draw: () => void;
   toast: (text: string, undo?: () => void) => void;
   go: (kind: string) => void; open: (kind: Kind, id?: string) => void;
+  /** Sends through the app's own server function, when one is deployed. */
+  send?: (to: string, subject: string, text: string) => Promise<boolean>;
 };
 
 /** Every section, "new …", favourites and records, found by typing. Opened with Ctrl or Command and K. */
@@ -65,8 +67,8 @@ export function letters(kit: Kit, kind: Kind, id: string): Child {
     kit.show(h('h2', {}, t(letter.name)), h('p', { class: 'soft' }, to ? `${t('To')}: ${to}` : t('No address is on this record.')),
       h('label', { class: 'field' }, t('Subject'), h('input', { value: subject, oninput: (event: Event) => { subject = (event.target as HTMLInputElement).value; point(); } })),
       h('label', { class: 'field' }, t('Message'), h('textarea', { rows: 8, value: body, oninput: (event: Event) => { body = (event.target as HTMLTextAreaElement).value; point(); } })),
-      h('div', { class: 'row' }, mail, h('button', { type: 'button', onclick: () => { void navigator.clipboard?.writeText(`${subject}\n\n${body}`).then(() => kit.toast(t('Copied'))); } }, t('Copy')), h('button', { type: 'button', onclick: kit.close }, t('Close'))),
-      h('p', { class: 'soft' }, t('This app sends nothing itself.')));
+      h('div', { class: 'row' }, kit.send && to ? h('button', { type: 'button', class: 'main-button', onclick: () => void kit.send!(to, subject, body).then((sent) => { if (sent) { kit.close(); kit.toast(t('Sent')); } }) }, t('Send now')) : null, mail, h('button', { type: 'button', onclick: () => { void navigator.clipboard?.writeText(`${subject}\n\n${body}`).then(() => kit.toast(t('Copied'))); } }, t('Copy')), h('button', { type: 'button', onclick: kit.close }, t('Close'))),
+      h('p', { class: 'soft' }, t(kit.send ? 'Send now goes through your own server.' : 'This app sends nothing itself.')));
   } }, t(letter.name))));
 }
 
@@ -177,7 +179,7 @@ export function signature(kit: Kit, label: string, value: { url?: string } | '',
 }
 
 /** A large photo is made smaller before it is kept, so records stay light on any device. */
-export function readPicture(file: File, done: (value: { name: string; url: string }) => void) {
+export function readPicture(file: File, done: (value: { name: string; url: string; small?: string }) => void) {
   const keep = () => { const reader = new FileReader(); reader.onload = () => done({ name: file.name, url: String(reader.result) }); reader.readAsDataURL(file); };
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 400_000) return keep();
   const image = new Image(), url = URL.createObjectURL(file);
@@ -188,7 +190,10 @@ export function readPicture(file: File, done: (value: { name: string; url: strin
     canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
     canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
     const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-    done({ name: file.name, url: canvas.toDataURL(type, 0.85) });
+    const thumb = document.createElement('canvas'), less = Math.min(1, 320 / Math.max(canvas.width, canvas.height));
+    thumb.width = Math.round(canvas.width * less); thumb.height = Math.round(canvas.height * less);
+    thumb.getContext('2d')!.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+    done({ name: file.name, url: canvas.toDataURL(type, 0.85), small: thumb.toDataURL(type, 0.8) });
   };
   image.src = url;
 }

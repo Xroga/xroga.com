@@ -480,3 +480,11 @@ Limits that stand after this round:
 Six more rows built: 209 built, 13 not built, 36 cannot. Live chat, team chat and live pointers need the person's
 Supabase project; their script and calls were run only against a stand-in in the page, never a real database. A chat room
 for staff is read by every member of chat_staff. Pointer channels are open to anyone who knows the room name.
+
+## Eighth round (2026-12-26): server functions, testing tools, payments, sign-in
+
+231 built, 0 not built, 33 cannot. The server functions (engines/server.ts) are tested with a made-up database and
+providers, never deployed: no Stripe, Resend, Twilio, Meta, Telegram or Supabase account was used. Keys are read from the
+project's secrets. Amounts come from the records, not from the page. The pay function answers anyone who knows a record's
+id, which lets them open a checkout for it. Company lookup checks host names and resolved addresses before each request;
+a name whose address changes between the check and the request is not covered.

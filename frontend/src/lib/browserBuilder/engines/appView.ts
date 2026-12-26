@@ -5,6 +5,7 @@
  */
 import { priceCart } from '../../../../../backend/src/ai/work/orders';
 import { createAppData, appSql, type AppData, type AppSpec, type Tile, type Field, type Kind, type Person, type Row, type State } from './appData';
+import { serverConfig, serverFiles, serverSql, type ServerName } from './server';
 import { markQuiz, readQuiz, shuffleFor, type Question } from '../../../../../backend/src/ai/work/learn';
 import { h, type Child, type Props } from './dom';
 import { calendarFile, createTill, letters, palette, paperForm, printDesigner, readPicture, reader, signature, timeline, type Kit } from './appMore';
@@ -48,6 +49,10 @@ export type AppOptions = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase?: any;
   storage?: Pick<Storage, 'getItem' | 'setItem'>;
+  /** The server functions deployed to that Supabase project: 'pay', 'send', 'lookup' add their buttons here. */
+  server?: readonly ServerName[];
+  /** More ways to sign in, turned on in the Supabase project: an emailed link, or another account. */
+  signIn?: ReadonlyArray<'link' | 'google' | 'github' | 'azure' | 'apple' | 'facebook'>;
 };
 
 async function hashPassword(password: string, salt: string): Promise<string> {
@@ -62,6 +67,14 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
   const slug = spec.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'app';
   const t = (text: string) => spec.words?.[text] ?? text;
   const client = options.supabase;
+  const serves = (name: ServerName) => !!client && !!options.server?.includes(name);
+  /** Calls a server function once what was just changed has reached the database. */
+  const call = async (name: ServerName, body: unknown): Promise<Record<string, unknown> | undefined> => {
+    await queue;
+    const { data: answer, error } = await client.functions.invoke(name, { body });
+    if (error || answer?.error) { toast(answer?.error ? String(answer.error) : t('The server did not answer.')); return undefined; }
+    return answer;
+  };
   const memory = new Map<string, string>();
   let storage: Pick<Storage, 'getItem' | 'setItem'> = options.storage ?? { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => { memory.set(key, value); } };
   if (!options.storage) { try { localStorage.getItem(slug); storage = localStorage; } catch { /* a sandboxed frame keeps it in memory */ } }
@@ -120,7 +133,7 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
 
   function go(kind: string, view = '') { picked.clear(); report.by = ''; report.field = ''; route = { kind, view }; query = { ...query, search: '', where: {}, sort: '', down: false, page: 0 }; draw(); (body.querySelector('h1') as HTMLElement | null)?.focus(); }
 
-  const kit: Kit = { data, t, show: (...children) => show(...children), close: () => closeDialog(), draw: () => draw(), toast, go: (kind) => go(kind), open: (kind, id) => openRecord(kind, id) };
+  const kit: Kit = { send: serves('send') ? async (to, subject, text) => !!(await call('send', { channel: 'email', to, subject, text })) : undefined, data, t, show: (...children) => show(...children), close: () => closeDialog(), draw: () => draw(), toast, go: (kind) => go(kind), open: (kind, id) => openRecord(kind, id) };
   const till = createTill(kit);
   let sections: Array<[string, string]> = [];
   document.addEventListener('keydown', (event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && box.isConnected && sections.length) { event.preventDefault(); palette(kit, sections); } });
@@ -248,6 +261,15 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
         editable && h('button', { class: 'main-button' }, t('Save')),
         record && h('button', { type: 'button', onclick: () => window.print() }, t('Print')),
         record && app.roles[data.who.role]?.can === '*' ? h('button', { type: 'button', onclick: () => printDesigner(kit, kind, () => keep(data.state), () => openRecord(kind, record.id)) }, t('Print layout')) : null,
+        record && serves('pay') && serverConfig(spec).pay?.kind === kind.id ? h('button', { type: 'button', onclick: () => void call('pay', { id: record.id }).then((answer) => { if (answer?.url) void navigator.clipboard?.writeText(String(answer.url)).then(() => toast(t('Payment link copied'))); }) }, t('Payment link')) : null,
+        record && serves('lookup') && record.website && kind.fields.some((field) => field.type === 'long') ? h('button', { type: 'button', onclick: () => void call('lookup', { domains: [String(record.website)] }).then((answer) => {
+          const found = (answer as unknown as Array<{ about?: string; links?: string[]; error?: string }> | undefined)?.[0];
+          if (!found) return;
+          if (found.error) return toast(found.error);
+          data.note(kind.id, record.id, [found.about, ...(found.links ?? [])].filter(Boolean).join('\n') || t('Nothing found.'));
+          openRecord(kind, record.id);
+        }) }, t('Look up the website')) : null,
+        record && kind.date && (app.booking?.bookings === kind.id || kind.id === 'events') ? h('button', { type: 'button', onclick: () => { data.note(kind.id, record.id, `${t('Video link')}: https://meet.jit.si/${slug}-${crypto.randomUUID().slice(0, 12)}`); openRecord(kind, record.id); } }, t('Add video link')) : null,
         record && kind.date && record[kind.date] ? h('button', { type: 'button', onclick: () => download(`${kind.one}.ics`, calendarFile(`${kind.one}: ${data.title(kind.id, record.id)}`, String(record[kind.date]), String(record.time ?? '')), 'text/calendar') }, t('Add to calendar')) : null,
         record && data.can('delete', kind.id, record) && h('button', { type: 'button', onclick: () => { const result = data.remove(kind.id, record.id); if (result.problems.length) { errors.textContent = result.problems[0]!.text; return; } closeDialog(); toast(t('Deleted'), result.undo); } }, t('Delete')))),
       related,
@@ -314,7 +336,7 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
     } else if (view === 'cards') {
       holder.replaceChildren(found.length ? h('div', { class: 'grid' }, found.map((row) => {
         const picture = kind.fields.find((field) => field.type === 'file'), file = picture && (row[picture.id] as { url?: string });
-        return h('article', { class: 'card' }, file && /^data:image\//.test(file.url ?? '') ? h('img', { src: file.url, alt: '', style: 'width:100%;border-radius:8px' }) : null, titleButton(kind, row), shown.filter((field) => field.id !== kind.title).slice(0, 4).map((field) => h('div', { class: 'soft' }, `${field.label}: ${data.show(field, row[field.id])}`)));
+        return h('article', { class: 'card' }, file && /^data:image\//.test(file.url ?? '') ? h('img', { src: (file as { small?: string }).small ?? file.url, loading: 'lazy', alt: '', style: 'width:100%;border-radius:8px' }) : null, titleButton(kind, row), shown.filter((field) => field.id !== kind.title).slice(0, 4).map((field) => h('div', { class: 'soft' }, `${field.label}: ${data.show(field, row[field.id])}`)));
       })) : empty());
     } else {
       const pages = Math.max(1, Math.ceil(found.length / 50));
@@ -490,7 +512,7 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
       const cost = h('p', { class: 'big' }), buy = h('button', { type: 'button', class: 'main-button', onclick: () => { basket.set(key, (basket.get(key) ?? 0) + 1); toast(t('Added to the basket')); draw(); } }) as HTMLButtonElement;
       const paint = () => { const line = basketLine(key)!; cost.textContent = data.show(money, line.price); buy.textContent = line.left > 0 ? t('Add to basket') : t('Sold out'); buy.disabled = (basket.get(key) ?? 0) >= line.left; };
       paint();
-      return h('article', { class: 'card' }, file && /^data:image\//.test(file.url ?? '') ? h('img', { src: file.url, alt: '', style: 'width:100%;border-radius:8px' }) : null,
+      return h('article', { class: 'card' }, file && /^data:image\//.test(file.url ?? '') ? h('img', { src: (file as { small?: string }).small ?? file.url, loading: 'lazy', alt: '', style: 'width:100%;border-radius:8px' }) : null,
         h('h2', {}, said(row, 'name', data.title(shop.products, row.id))), shop.about && h('p', { class: 'soft' }, said(row, 'about', String(row[shop.about] ?? ''))), cost,
         choices.length ? h('select', { 'aria-label': `${t('Choose')}: ${data.title(shop.products, row.id)}`, style: 'width:100%;margin-bottom:.5rem', onchange: (event: Event) => { key = `${row.id}|${(event.target as HTMLSelectElement).value}`; paint(); } }, choices.map((one) => h('option', { value: one.id }, String(one[shop.variants!.name])))) : null,
         buy);
@@ -513,7 +535,7 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
     const priced = priceCart(lineList, { currency: app.currency, offers: coupon ? [{ id: String(coupon.code), kind: Number(coupon.percent) ? 'percent' as const : 'amount' as const, value: Number(coupon.percent) || Number(coupon.amount) || 0, per: 'all' as const }] : [] });
     const total = priced.total;
     const values: Record<string, unknown> = {}, errors = h('p', { class: 'bad', role: 'alert' });
-    const asked = orders.fields.filter((field) => !field.formula && !['lines', 'link', 'person', 'date'].includes(field.type) && field.id !== orders.stage?.field && !field.hide.includes(visitorRole ?? ''));
+    const asked = orders.fields.filter((field) => !field.formula && !['coupon', 'channel'].includes(field.id) && !['lines', 'link', 'person', 'date'].includes(field.type) && field.id !== orders.stage?.field && !field.hide.includes(visitorRole ?? ''));
     show(h('h2', {}, t('Basket')), chosen.length ? chosen.map((one) => h('div', { class: 'row' }, h('span', { class: 'grow' }, `${one.name} × ${one.count}`), data.show(price, one.count * one.price),
       h('button', { type: 'button', 'aria-label': `${t('Remove')} ${one.name}`, onclick: () => { basket.delete(one.key); checkout(); } }, '×'))) : h('p', {}, t('The basket is empty.')),
     chosen.length && shop.coupons ? h('div', { class: 'row' }, h('input', { class: 'grow', 'aria-label': t('Discount code'), placeholder: t('Discount code'), value: code, onchange: (event: Event) => { code = (event.target as HTMLInputElement).value.trim(); checkout(); } }), code ? h('span', { class: coupon ? 'soft' : 'bad' }, coupon ? t('Code applied') : t('That code is not valid')) : null) : null,
@@ -522,11 +544,13 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
       event.preventDefault();
       // The discount is carried into each line's price, so the order adds up to what was shown.
       const share = priced.subtotal ? total / priced.subtotal : 1;
-      const result = asVisitor(() => data.add(shop.orders, { ...values, [lines.id]: chosen.map((one) => ({ [product.id]: one.id, ...(variantColumn && one.variant ? { [variantColumn.id]: one.variant } : {}), [quantity.id]: one.count, [price.id]: Math.round(one.price * share * 100) / 100 })) }));
+      const result = asVisitor(() => data.add(shop.orders, { ...values, ...(coupon && orders.fields.some((field) => field.id === 'coupon') ? { coupon: String(coupon.code) } : {}), [lines.id]: chosen.map((one) => ({ [product.id]: one.id, ...(variantColumn && one.variant ? { [variantColumn.id]: one.variant } : {}), [quantity.id]: one.count, [price.id]: Math.round(one.price * share * 100) / 100 })) }));
       if (result.problems.length) { errors.textContent = result.problems.map((problem) => problem.text).join(' '); return; }
+      const placed = result.record!.id;
       basket.clear(); code = ''; closeDialog(); toast(t('Thank you. Your order is in.'));
+      if (serves('pay')) void call('pay', { id: placed }).then((answer) => { if (answer?.url) location.assign(String(answer.url)); });
     } }, asked.map((field) => h('label', { class: 'field' }, field.label, control(field, '', (value) => { values[field.id] = value; }))), errors,
-      h('p', { class: 'soft' }, t('No payment is taken here: you pay on delivery or as the shop arranges it.')), h('button', { class: 'main-button' }, t('Place the order'))) : null,
+      h('p', { class: 'soft' }, t(serves('pay') ? 'You pay on the next page.' : 'No payment is taken here: you pay on delivery or as the shop arranges it.')), h('button', { class: 'main-button' }, t('Place the order'))) : null,
     h('button', { type: 'button', onclick: closeDialog }, t('Close')));
   }
 
@@ -553,7 +577,11 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
       if (result.problems.length || !booked[rule.time]) { errors.textContent = result.problems.map((problem) => problem.text).join(' ') || t('Choose a time.'); return; }
       const day = booked[rule.day], time = booked[rule.time];
       booked = {}; draw(); toast(`${t('Booked')}: ${String(day)} ${String(time)}`);
+      if (serves('pay') && serverConfig(spec).pay?.kind === kind.id) void call('pay', { id: result.record!.id }).then((answer) => { if (answer?.url) location.assign(String(answer.url)); });
     } }, asked.map((field) => h('label', { class: 'field' }, field.label, asVisitor(() => control(field, booked[field.id], (value) => { booked[field.id] = value; if (field.id === rule.day || field.id === rule.who || field.type === 'link') { delete booked[rule.time]; paintTimes(); } })))), times, errors, h('button', { class: 'main-button' }, t('Book')));
+    // A link ending in #with=name opens the page of that team member.
+    const asks = rule.who ? new URLSearchParams(location.hash.slice(1)).get(rule.who) : null, member = asks && setup.people ? asVisitor(() => data.list(setup.people!)).find((row) => String(row.name).toLowerCase() === asks.toLowerCase()) : undefined;
+    if (member && !booked[rule.who!]) { booked[rule.who!] = member.id; const chosen = [...form.querySelectorAll('select')].find((select) => [...select.options].some((option) => option.value === member.id)); if (chosen) chosen.value = member.id; }
     paintTimes();
     return [h('h1', { tabindex: -1 }, app.name), app.about && h('p', { class: 'soft' }, app.about), form];
   }
@@ -628,7 +656,10 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
         }) }, t('Restore a backup')),
         !client && h('button', { type: 'button', onclick: () => { const before = JSON.stringify(data.state.records); data.state.records = {}; data.state.notices = []; keep(data.state); draw(); toast(t('All records removed'), () => { data.state.records = JSON.parse(before); keep(data.state); }); } }, t('Remove all records')))),
       h('div', { class: 'card' }, h('h2', {}, t('Share between people and devices')), h('p', {}, t('Run this once in a Supabase project, then start the app with createApp(…, { supabase }). The database itself then holds every role.')),
-        h('textarea', { rows: 10, readOnly: true, 'aria-label': 'SQL', style: 'width:100%;font-family:monospace', value: sql }), h('button', { type: 'button', onclick: () => { void navigator.clipboard?.writeText(sql).then(() => toast(t('Copied'))); } }, t('Copy')))];
+        h('textarea', { rows: 10, readOnly: true, 'aria-label': 'SQL', style: 'width:100%;font-family:monospace', value: sql }), h('button', { type: 'button', onclick: () => { void navigator.clipboard?.writeText(sql).then(() => toast(t('Copied'))); } }, t('Copy'))),
+      h('div', { class: 'card' }, h('h2', {}, t('Server functions')), h('p', {}, t('For payments, sending and incoming messages: save each as supabase/functions/name/index.ts, deploy it, set its secrets in Supabase, and pass server: [names] to createApp. Never put a key in the app itself.')),
+        serverFiles(spec).map((file) => h('div', {}, h('button', { type: 'button', onclick: () => download(`${file.name}.ts`, file.code, 'text/plain') }, `${t('Download')} ${file.name}`), h('small', { class: 'soft' }, ` ${file.how}${file.secrets.length ? ` ${t('Secrets')}: ${file.secrets.join(', ')}` : ''}`))),
+        h('button', { type: 'button', onclick: () => download('server.sql', serverSql(spec), 'text/plain') }, `${t('Download')} server.sql`))];
   }
 
   function signIn(): Child[] {
@@ -659,6 +690,11 @@ export function createApp(target: Element | string, spec: AppSpec, options: AppO
       h('label', { class: 'field' }, t('Password'), h('input', { type: 'password', autocomplete: 'current-password', oninput: (event: Event) => { password = (event.target as HTMLInputElement).value; } })),
       errors, h('div', { class: 'row' }, h('button', { class: 'main-button' }, t('Sign in')), client ? h('button', { type: 'button', onclick: (event: Event) => void enter(event, true) }, t('Create an account')) : null,
         own ? h('button', { type: 'button', onclick: () => void join() }, t('Create my account')) : null,
+        client ? (options.signIn ?? []).map((way) => h('button', { type: 'button', onclick: () => void (async () => {
+          if (way === 'link' && !name.trim()) { errors.textContent = t('Write your email first.'); return; }
+          const { error } = way === 'link' ? await client.auth.signInWithOtp({ email: name, options: { emailRedirectTo: location.origin + location.pathname } }) : await client.auth.signInWithOAuth({ provider: way, options: { redirectTo: location.origin + location.pathname } });
+          errors.textContent = error ? error.message : way === 'link' ? t('Check your email for the sign-in link.') : '';
+        })() }, way === 'link' ? t('Email me a link') : `${t('Continue with')} ${way[0]!.toUpperCase()}${way.slice(1)}`)) : null,
         hasPublic ? h('button', { type: 'button', onclick: () => go('@public') }, t('Back')) : null))];
   }
 

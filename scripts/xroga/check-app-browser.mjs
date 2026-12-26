@@ -299,6 +299,22 @@ try {
     if (shots) await page.screenshot({ path: `${shots}/studio-${width}.png` });
     await context.close();
   }
+  {
+    files = {}; const given = app(''); given['main.js'] = `import { createApp, blueprint } from './xroga-records.js';
+import { record, replay, starter, measureSpeed } from './xroga-testing.js';
+location.hash = 'with=noor'; window.tools = { record, replay, starter, measureSpeed }; createApp('#app', blueprint('booking')).go('@public');`;
+    const { page, context, errors } = await openWith(given, 900, '.xa header, .xa form');
+    say(await page.evaluate(() => [...document.querySelectorAll('.xa select')].some((select) => select.selectedOptions[0]?.textContent === 'Noor')), 'a booking link for one team member picks them');
+    const result = await page.evaluate(async () => {
+      const taken = window.tools.record(); const name = document.querySelector('.xa form input:not([type]), .xa form input[type=text]');
+      name.value = 'Ana'; name.dispatchEvent(new Event('change', { bubbles: true }));
+      const steps = taken.stop(); name.value = '';
+      const played = await window.tools.replay(steps), again = name.value, first = await window.tools.replay(window.tools.starter()), missing = await window.tools.replay([{ do: 'click', on: 'No such thing' }], document.body, 100), speed = await window.tools.measureSpeed();
+      return { steps: steps.length, played: played.ok, again, first: first.ok, missing: missing.ok, paint: speed.largestPaintMs };
+    });
+    say(result.steps === 1 && result.played && result.again === 'Ana' && result.first && !result.missing && result.paint > 0, 'steps are recorded and played again, and speed is measured', JSON.stringify(result));
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
 } finally { await browser.close(); server.close(); }
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exitCode = failed ? 1 : 0;
