@@ -399,5 +399,6 @@ Licences read from each repository. "Own code" means nothing of theirs is copied
 | FreeMoCap | AGPL | not copied. Camera motion capture is not built |
 | Penpot, axe-core | MPL 2.0 | not yet wired |
 | react-bits, animate-ui | MIT with Commons Clause (no reselling) | not copied; part of their effects exist as own code in site/parts.js |
-| Magic UI, Motion Primitives | MIT | effect lists read; see site/parts.js and effects.js for what overlaps |
+| Magic UI | MIT | source read and eight effects rewritten in site/magic.js (MIT notice kept); seen in Chrome |
+| Motion Primitives | MIT | effect list read; overlaps site/parts.js |
 | EnTT, OpenAL Soft, KTX, xatlas, PMP, OpenSubdiv, MikkTSpace, Assimp, UnityGLTF, glTF-Blender-IO, Zag, Ark, Base UI, Puck, Storybook, Threlte, TresJS, OpenUI, GdUnit4, GUT, reg-suit | various | read at file-list level only; not yet wired |
