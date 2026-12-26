@@ -10,9 +10,11 @@ import { makeFilesRule } from './videoInspectionSkill.js';
 
 const film = [{ role: 'user', content: 'generate a motion graphic 60 sec video of animal zoo' }, { role: 'assistant', content: '(Xroga built this earlier in this chat for the request “zoo film”, as the files index.html, script.js, styles.css)' }];
 const cases: Array<[string, RegExp, Array<{ role: string; content: string }>?]> = [
-  ['generate a motion graphic 60 sec video of animal zoo with real animals lookups and camera movement and detailing', /^\[\[make-files\]\]/],
+  ['generate a motion graphic 60 sec video of animal zoo with real animals lookups and camera movement and detailing', /^\[\[more:build new/],
+  ['create a realistic cinematic video of a dragon flying over mountains that I can post on youtube', /^\[\[more:build new/],
+  ['make a 20 second apple style ad for my perfume', /^\[\[more:build new/],
   ['mujhe ek 30 second ki video chahiye pahadon aur barf ki, asli footage, halki music ke saath', /^\[\[make-files\]\]/],
-  ['a short vertical reel about street food in Bangkok with captions, for instagram', /^\[\[make-files\]\]/],
+  ['find real stock clips of waves and cut them into a 15 second video', /^\[\[make-files\]\]/],
   ['make a 3D realistic dragon model', /^\[\[more:(build new|computer)/, film],
   ['use my computer and make a 3D realistic dragon in Blender', /^\[\[more:computer/, film],
   ['build an endless runner game with a skateboarder', /^\[\[more:build new/, film],
