@@ -30,10 +30,14 @@ const SECTION_LINKS = "<script>window.addEventListener('click',function(e){if(e.
   + "var id=a.getAttribute('href').slice(1);var mark=id&&(document.getElementById(id)||document.getElementsByName(id)[0]);"
   + "if(mark)mark.scrollIntoView({behavior:'smooth'});else if(!id)window.scrollTo({top:0,behavior:'smooth'})})</script>";
 
+/** A page's own "display" rule on an element beats the hidden attribute, so a message the page hid ("no WebGL", a loading screen)
+ * covers the working page. Hidden stays hidden. */
+const HIDDEN_STAYS = '<style>[hidden]:not([hidden="until-found"]){display:none!important}</style>';
+
 /** The stand-in is placed first, before any of the page's own code runs. */
 export function withMemoryStorage(page: string): string {
   const head = /<head[^>]*>/i.exec(page);
-  return head ? page.slice(0, head.index + head[0].length) + MEMORY_STORAGE + HISTORY_AND_COOKIE + CLIPBOARD_FALLBACK + SECTION_LINKS + page.slice(head.index + head[0].length) : MEMORY_STORAGE + HISTORY_AND_COOKIE + CLIPBOARD_FALLBACK + SECTION_LINKS + page;
+  return head ? page.slice(0, head.index + head[0].length) + MEMORY_STORAGE + HISTORY_AND_COOKIE + CLIPBOARD_FALLBACK + SECTION_LINKS + HIDDEN_STAYS + page.slice(head.index + head[0].length) : MEMORY_STORAGE + HISTORY_AND_COOKIE + CLIPBOARD_FALLBACK + SECTION_LINKS + HIDDEN_STAYS + page;
 }
 
 /**
