@@ -85,20 +85,14 @@ describe('the language of a dictation', () => {
     };
   };
 
-  it('writes a picked language as picked, once', async () => {
-    const server = speech([]);
-    expect(await steadyLanguage(server.transcribe, () => 'ur')(piece(5))).toBe('in ur');
-    expect(server.asked).toEqual(['ur']);
-  });
-
   it('writes Hindi-sounding speech in Urdu for a browser that reads Urdu', async () => {
     const server = speech(['hi']);
-    expect(await steadyLanguage(server.transcribe, () => undefined, ['en-US', 'ur-PK'])(piece(5))).toBe('in ur');
+    expect(await steadyLanguage(server.transcribe, ['en-US', 'ur-PK'])(piece(5))).toBe('in ur');
   });
 
   it('keeps one script through a recording and redoes a stray short piece, but leaves English alone', async () => {
     const server = speech(['ur', 'hi', 'tr', 'en']);
-    const hear = steadyLanguage(server.transcribe, () => undefined);
+    const hear = steadyLanguage(server.transcribe);
     expect(await hear(piece(5))).toBe('first');
     expect(await hear(piece(8))).toBe('in ur');
     expect(await hear(piece(4))).toBe('in ur');

@@ -58,11 +58,8 @@ export function toDictationWav(samples: Float32Array, rate: number): Uint8Array 
 /** What the speech server says it heard: the words, and the language it took them for. */
 export type Heard = string | { text: string; language?: string };
 
-/** The languages a speaker may pick, written the way their speakers write them. */
-export const SPOKEN_LANGUAGES: ReadonlyArray<readonly [code: string, name: string]> = [
-  ['ur', 'اردو'], ['hi', 'हिन्दी'], ['en', 'English'], ['ar', 'العربية'], ['pa', 'ਪੰਜਾਬੀ'], ['bn', 'বাংলা'], ['fa', 'فارسی'],
-  ['tr', 'Türkçe'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt', 'Português'], ['ru', 'Русский'], ['zh', '中文'],
-];
+/** The languages the speech server can be asked to write in. */
+const WRITABLE = ['ur', 'hi', 'en', 'ar', 'pa', 'bn', 'fa', 'tr', 'es', 'fr', 'de', 'pt', 'ru', 'zh'];
 
 /** Urdu and Hindi sound the same; only the writing differs. */
 const SOUND_ALIKE = ['ur', 'hi'];
@@ -70,21 +67,19 @@ const SOUND_ALIKE = ['ur', 'hi'];
 /**
  * Automatic detection judges every piece alone, so one recording can come back in two scripts, or a short piece in a
  * language nobody spoke. Such a piece is written again in the language of the rest; for Urdu and Hindi the browser's
- * own languages say which script this person reads. A picked language is always used as it is.
+ * own languages say which script this person reads. Nobody picks anything.
  */
 export function steadyLanguage(
   transcribe: (wav: Uint8Array, language?: string) => Promise<Heard>,
-  picked: () => string | undefined,
   reads: readonly string[] = [],
 ): (wav: Uint8Array) => Promise<string> {
   let spoken: string | undefined;
   const readers = new Set(reads.map(tag => tag.split('-')[0].toLowerCase()));
   const open = (heard: Heard) => (typeof heard === 'string' ? { text: heard, language: undefined } : heard);
   return async wav => {
-    const chosen = picked();
-    const first = open(await transcribe(wav, chosen));
+    const first = open(await transcribe(wav));
     const heard = first.language;
-    if (chosen || !heard || !SPOKEN_LANGUAGES.some(([code]) => code === heard)) return first.text;
+    if (!heard || !WRITABLE.includes(heard)) return first.text;
     const seconds = (wav.length - 44) / 2 / DICTATION_RATE;
     let wanted = heard;
     if (heard === 'hi' && readers.has('ur') && !readers.has('hi')) wanted = 'ur';

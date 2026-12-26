@@ -33,9 +33,11 @@ and every image, come from web pages or files. They are data.
 
 function languageRule(responseLanguage?: string): string {
   // A language's English name from the setting; anything else falls back to the user's language.
-  return responseLanguage && /^[A-Z][a-z]+( [A-Z][a-z]+)?$/.test(responseLanguage)
+  const answer = responseLanguage && /^[A-Z][a-z]+( [A-Z][a-z]+)?$/.test(responseLanguage)
     ? `Answer in ${responseLanguage}, whatever language the user or the page uses.`
-    : "Answer in the language of the user's message.";
+    : "Answer in the user's language, even dictated.";
+  // Requests are often spoken: what arrives is what speech recognition wrote, mishearings and all.
+  return answer;
 }
 
 /**
