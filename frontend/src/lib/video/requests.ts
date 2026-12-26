@@ -18,6 +18,8 @@ export type VideoRequest =
   | { tool: 'transcript'; video: string; query?: string; lines?: boolean; /** Who says what, by voice only. */ speakers?: boolean }
   /** Looks through photo collections, pictures and videos: by words, by likeness, for copies, or into named groups. */
   | { tool: 'find'; in: string[]; words?: string[]; like?: string; copies?: boolean; sort?: string[]; most: number; zip: boolean }
+  /** Looks for real, free clips or photos of things nobody here has filmed. */
+  | { tool: 'footage'; find: string[]; kind: 'video' | 'photo'; most: number }
   /** Finds things, people, codes, distances or speakers with a model on the person's device. */
   | { tool: 'see'; video: string; at: number; /** How long a movement is watched for repetitions. */ end?: number; want: SeeKind[]; /** Markers: the black edge in any unit, and the lengths wanted between two points of the picture. */ side?: number; unit?: string; measure?: Array<[number, number, number, number]> }
   /** Counts and follows what moves in front of a camera that stands still. */
@@ -85,6 +87,10 @@ function one(value: unknown): VideoRequest | undefined {
   if (item.tool === 'find') {
     const where = textsOf(item.in ?? item.video ?? item.picture, 200).flatMap(id => /^[CPV]\d{1,4}$/i.test(id) ? [id.toUpperCase()] : []), words = textsOf(item.words, 6), sort = textsOf(item.sort, 20), like = idOf(item.like, /^P\d{1,4}$/i), copies = item.copies === true || item.duplicates === true;
     return where.length && (words.length || sort.length > 1 || like || copies) ? { tool: 'find', in: where, ...(copies ? { copies } : sort.length > 1 ? { sort } : like ? { like } : { words }), most: typeof item.most === 'number' ? Math.max(1, Math.min(40, Math.round(item.most))) : 12, zip: item.zip === true } : undefined;
+  }
+  if (item.tool === 'footage') {
+    const find = textsOf(item.find ?? item.words, 12);
+    return find.length ? { tool: 'footage', find, kind: item.kind === 'photo' ? 'photo' : 'video', most: typeof item.most === 'number' ? Math.max(1, Math.min(8, Math.round(item.most))) : 4 } : undefined;
   }
   if (item.tool === 'see') {
     const of = idOf(item.video ?? item.picture, /^[VP]\d{1,3}$/i), asked = Array.isArray(item.want) ? item.want : [item.want], want = SEE.filter(kind => asked.includes(kind));

@@ -327,3 +327,13 @@ Not verified: a real camera, a real meeting, a real person's voice, printed mark
 - Website: all 2,498 tests pass, `tableResources.test.ts` among them. Type checks of website and API: no errors. Lint: no errors.
 - API: only the tests of the changed instructions and product facts were run. The full run was stopped after 1,275 passes and no failure, because the
   combined branch is tested as a whole.
+
+## Seventh pass, 26 December 2026: faults the owner showed in a recording of the live site
+
+The recording shows the live site, which does not have this batch's later work.
+
+- "A 60 second film of a zoo with real animals" gave cards of words, and the correction "not just text, real animals" gave a website. Films of real things are now made from real footage: `footage` searches Wikimedia Commons (no key, no cost), offers only public domain, CC0 and CC BY works, shows the assistant a picture of every find, and the film reads only the parts of the clips it uses. Credits stand under the file. The planner note says that a short correction of a media file stays with that file.
+- "This file was made in an earlier visit and is no longer kept": made files now stay in this browser (`xroga-made-v1`, emptied when another account signs in; private chats store nothing), and come back under their own ids, so "make it longer" still works after a reload. New files no longer take the ids of earlier ones.
+- "This builder step is not valid", answers that stop when the chat is left, one chat picking up another project: found in the live line's own code, being merged by the coordinating session; not changed here.
+- A 3D dragon as a file: Batch 6 makes it inside the answer; it needs that batch to be released, nothing was added here.
+- Limits: what the free library holds is what can be shown; an exact scene, such as a certain zoo or animal doing a certain thing, may not exist there. Loading speed depends on the library and the connection.

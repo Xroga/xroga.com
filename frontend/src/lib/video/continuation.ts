@@ -9,6 +9,7 @@ import { readVideoRequests, type MakeRequest, type VideoRequest } from './reques
 export function describeRequest(request: VideoRequest): string {
   if (request.tool === 'compare') return `comparing ${request.a.video} and ${request.b.video}`;
   if (request.tool === 'find') return `looking through ${request.in.join(', ')} for ${request.copies ? 'copies' : request.sort ? request.sort.join(', ') : request.like ? `pictures like ${request.like}` : request.words!.join(', ')}`;
+  if (request.tool === 'footage') return `finding real ${request.kind === 'photo' ? 'photos' : 'film'} of ${request.find.join(', ')}`;
   if (request.tool === 'see') return `looking for ${request.want.join(' and ')} in ${request.video}`;
   if (request.tool === 'watch') return `counting what moves in ${request.video}`;
   if (request.tool === 'transcript') return `listening to ${request.video}`;

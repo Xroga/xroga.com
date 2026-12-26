@@ -3451,6 +3451,8 @@ if (
               const enhanced = enhanceAiResponse(fullReply, assistantId, result.completion, result.responseSource);
               fullReply = enhanced.content;
               phase1AnswerSettled = true;
+              const madeNow = (result as { madeFiles?: MadeCard[] }).madeFiles;
+              if (madeNow?.length && !incognito) void import('@/lib/video/made').then(({ storeMade }) => storeMade(madeNow));
               setMessages((current) => current.map((message) =>
                 message.id === assistantId
                   ? {

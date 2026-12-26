@@ -203,7 +203,7 @@
     },
     "egress": {
       "changed": true,
-      "description": "Model files are downloaded from huggingface.co and their engine from cdn.jsdelivr.net by an isolated worker with its own policy; typefaces come from Google Fonts by name. No content of the person is sent."
+      "description": "Model files are downloaded from huggingface.co and their engine from cdn.jsdelivr.net by an isolated worker with its own policy; typefaces come from Google Fonts by name. For a film with real things, a few general search words written by the assistant go from the browser to en.wikipedia.org, without cookies or referrer, and the chosen free clips and photos are read from upload.wikimedia.org and thumb.wikimedia.org. No content of the person is sent."
     },
     "cost": {
       "changed": true,

@@ -37,3 +37,7 @@ The dot tables in `frontend/src/lib/video/markerCodes.ts` are data; the reader a
 
 - ArUco dictionaries: OpenCV, Apache License 2.0, https://github.com/opencv/opencv
 - AprilTag families 36h11 and 25h9: Copyright (C) 2013-2016, The Regents of The University of Michigan, BSD 2-Clause, https://github.com/AprilRobotics/apriltag
+
+## Real footage
+
+Clips and photos found through Wikimedia Commons stay the work of their makers. Only public domain, CC0 and CC BY works are offered, and the credit each CC BY work asks for is shown under the finished file.

@@ -3,11 +3,12 @@
  * a stream, so length costs time and not memory, and nothing is uploaded. A finished file is opened again and read at
  * its start, middle and end before anyone is told it exists.
  */
-import { ALL_FORMATS, MovOutputFormat, OggOutputFormat, WebMOutputFormat, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, canEncodeAudio, Conversion, EncodedPacketSink, EncodedVideoPacketSource, StreamTarget, type MetadataTags, CanvasSink, CanvasSource, getFirstEncodableVideoCodec, Input, Mp4OutputFormat, Output, WavOutputFormat, type InputAudioTrack, type InputVideoTrack } from 'mediabunny';
+import { ALL_FORMATS, UrlSource, MovOutputFormat, OggOutputFormat, WebMOutputFormat, AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, canEncodeAudio, Conversion, EncodedPacketSink, EncodedVideoPacketSource, StreamTarget, type MetadataTags, CanvasSink, CanvasSource, getFirstEncodableVideoCodec, Input, Mp4OutputFormat, Output, WavOutputFormat, type InputAudioTrack, type InputVideoTrack } from 'mediabunny';
 import { change, drawCard, drawSound, drawWave, filterOf, fitted, heatPicture, lit, moved, saidOf, writeText } from './compose';
 import { fewWords, projectCues, toCsv, toSrt, toText, toVtt, type Cue } from './cues';
 import { canvasOf, contactSheet, drawing, throwIfStopped } from './decoder';
 import { outlineOf } from './cutout';
+import { footageAddress } from './footage';
 import { CARD, channels, isClear, isFilm, isLoop, isMade, isPicture, isStill, isWords, landed, planEdit, type EditPlan, type EditRequest, type SourceFacts, type Span } from './edits';
 import { appeal, growFor, lookedUp, moodOf, plainPoints, redrawn, straightened, touchedUp, viewInto, withoutBars, type Match } from './extras';
 import { areasAt, coverable, find, type Found } from './found';
@@ -61,11 +62,13 @@ async function openSource(id: string, file: File | undefined, made: EditRequest[
     bitmap.close();
     return { video: null, audio: null, picture, ...(scale < 0.999 ? { reduced: [width, height] as [number, number] } : {}), facts: { duration: 3600, width: picture.width, height: picture.height, fps: 0, hasSound: false } };
   }
-  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  // A found clip is read from where it lies, only the parts the film uses.
+  const address = footageAddress(file);
+  const input = new Input({ source: address ? new UrlSource(address, { requestInit: { credentials: 'omit', referrerPolicy: 'no-referrer' } }) : new BlobSource(file), formats: ALL_FORMATS });
   try {
     const video = await input.getPrimaryVideoTrack(), audio = await input.getPrimaryAudioTrack();
     if (!video && !audio) throw new Error();
-    const [width, height, stats, duration] = await Promise.all([video?.getDisplayWidth() ?? 0, video?.getDisplayHeight() ?? 0, video?.computePacketStats(120), input.computeDuration()]);
+    const [width, height, stats, duration] = await Promise.all([video?.getDisplayWidth() ?? 0, video?.getDisplayHeight() ?? 0, video?.computePacketStats(address ? 30 : 120), address ? input.getDurationFromMetadata().then(known => known ?? input.computeDuration()) : input.computeDuration()]);
     return { input, video, audio, facts: { duration, width, height, fps: stats?.averagePacketRate ?? 0, hasSound: Boolean(audio) } };
   } catch {
     input.dispose();
@@ -429,7 +432,14 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
   const deepOpen: Deep[] = [];
   let disk: DiskFile | undefined;
   try {
-    for (const id of new Set([...edit.parts.filter(part => !part.card).map(part => part.video), ...(edit.music?.video ? [edit.music.video] : []), ...edit.withs.map(one => one.video), ...edit.erase.map(one => one.video), ...edit.overlays.map(one => one.picture), ...edit.sounds.map(one => one.video), ...(edit.more.like ? [edit.more.like] : []), ...(edit.tags?.cover ? [edit.tags.cover] : []), ...(edit.background && isPicture(edit.background) ? [edit.background] : [])])) { throwIfStopped(signal); sources.set(id, await openSource(id, help.fileOf(id), edit.made)); }
+    const wanted = [...new Set([...edit.parts.filter(part => !part.card).map(part => part.video), ...(edit.music?.video ? [edit.music.video] : []), ...edit.withs.map(one => one.video), ...edit.erase.map(one => one.video), ...edit.overlays.map(one => one.picture), ...edit.sounds.map(one => one.video), ...(edit.more.like ? [edit.more.like] : []), ...(edit.tags?.cover ? [edit.tags.cover] : []), ...(edit.background && isPicture(edit.background) ? [edit.background] : [])])], far = wanted.filter(id => { const file = help.fileOf(id); return file && footageAddress(file); }).length;
+    let here = 0;
+    if (far) onProgress?.(0, 'Opening the real footage');
+    const opened = await Promise.allSettled(wanted.map(async id => { sources.set(id, await openSource(id, help.fileOf(id), edit.made)); here += 1; if (far) onProgress?.(here / wanted.length, 'Opening the real footage'); }));
+    throwIfStopped(signal);
+    for (const one of opened) if (one.status === 'rejected') throw one.reason;
+    // They opened in any order; a resumed film is known by theirs.
+    for (const id of wanted) { const source = sources.get(id)!; sources.delete(id); sources.set(id, source); }
     for (const [id, source] of sources) if (source.picture && 'reduced' in source && source.reduced) notes.push(`${id} is ${source.reduced.join(' x ')} points, more than this browser can work on; it was used at ${source.picture.width} x ${source.picture.height}.`);
     if (edit.parts.some(part => part.card)) sources.set(CARD, { video: null, audio: null, picture: canvasOf(2, 2), facts: { duration: 3600, width: 0, height: 0, fps: 0, hasSound: false } });
     if (onlyCopied(edit)) {

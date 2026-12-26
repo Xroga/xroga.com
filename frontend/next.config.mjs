@@ -50,6 +50,10 @@ const connectSources = (hostedWorkspace ? [
   'https://*.clarity.ms',
   'https://c.bing.com',
   'https://analytics.ahrefs.com',
+  // Free real clips and photos for films made here.
+  'https://en.wikipedia.org',
+  'https://upload.wikimedia.org',
+  'https://thumb.wikimedia.org',
   configuredApiOrigin,
   driveStorageOrigin,
   ...(authBuildConfiguration.projectRef === 'local-disposable' ? ['http://127.0.0.1:54321', 'ws://127.0.0.1:54321'] : []),

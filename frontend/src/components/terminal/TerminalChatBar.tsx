@@ -5,6 +5,7 @@ import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, ready
 import { pastedTextFile } from '@/lib/pastedText';
 import { canRecordMeeting, canRecordScreen, recordMeeting, recordScreen, type MeetingRecording, type Recording } from '@/lib/video/recordScreen';
 import { isPhoto, keepCollection } from '@/lib/video/collections';
+import { reservePicture } from '@/lib/video/pictures';
 import { codeAttachments, followUpVideoAttachments, pictureAttachments, videoAttachments, videoSession } from '@/lib/video/workspace';
 import ComputerCard from './ComputerCard';
 import ModeMenu, { ComputerButton } from './ModeMenu';
@@ -117,6 +118,13 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const [voiceEpoch, setVoiceEpoch] = useState(0);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [shortcutIndex, setShortcutIndex] = useState(0);
+  // After a reload, new files do not take the ids this conversation already uses for earlier ones.
+  useEffect(() => {
+    for (const message of messages) for (const file of [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]) {
+      if (file.videoId) videoSession.reserve(file.videoId);
+      if (file.pictureId) reservePicture(file.pictureId);
+    }
+  }, [messages]);
   useEffect(() => {
     if (COMPOSER_PLACEHOLDERS.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setPlaceholderIndex(index => (index + 1) % COMPOSER_PLACEHOLDERS.length); }, 4500);
