@@ -180,6 +180,26 @@ try {
     say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
   }
   {
+    files = {}; const { page, context, errors } = await openWith({ 'index.html': '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Design</title><style>body{margin:0}</style></head><body><main id="app"></main><script type="module" src="./main.js"></script></body></html>', 'main.js': "import { createStudio } from './xroga-design.js'; window.studio = createStudio('#app', { key: 'more' });" }, 1200, '.xs');
+    await page.click('button:text-is("Pen")'); const box = await page.locator('.xs .page').boundingBox();
+    for (const [x, y] of [[40, 60], [200, 60], [120, 180]]) await page.mouse.click(box.x + x, box.y + y);
+    await page.click('button[aria-label="Close shape"]');
+    const shape = () => page.evaluate(() => window.studio.design.layers[0].children.find((layer) => layer.kind === 'path'));
+    say(/Z$/.test((await shape()).d), 'the pen draws a closed shape');
+    const before = (await shape()).d, dot = await page.locator('.xs .dot[data-point="0-2"]').boundingBox();
+    await page.mouse.move(dot.x + 9, dot.y + 9); await page.mouse.down(); await page.mouse.move(dot.x + 60, dot.y + 40, { steps: 4 }); await page.mouse.up();
+    say((await shape()).d !== before, 'a point of the shape is dragged');
+    await page.locator('.xs label:has-text("Gradient") input').check(); await page.locator('.xs label:has-text("Shadow") input').first().check();
+    say(!!(await shape()).blend && (await shape()).shadows.length === 1, 'gradient and shadow controls');
+    await page.fill('input[aria-label="Name of the shared colour"]', 'brand'); await page.click('text=Share this colour');
+    say((await shape()).fill === '{brand}', 'a colour is shared by name');
+    await page.click('text=+ Comment'); await page.mouse.click(box.x + 250, box.y + 100); await page.fill('dialog textarea', 'Make this bigger'); await page.click('text=Keep');
+    say(await page.locator('.xs .pin').count() === 1, 'a comment is pinned');
+    await page.click('button[aria-label="Add a vertical guide"]');
+    say(await page.locator('.xs .guide.x').count() === 1 && await page.locator('.xs .rule').count() > 2, 'guides and rulers');
+    say(!errors.length, 'no errors on the way', errors.join(' | ')); await context.close();
+  }
+  {
     const { page, context, errors } = await open(`window.app = createApp('#app', blueprint('rental'));`, 900);
     await page.click('nav >> text=Hires'); await page.click('main >> text=+ New hire');
     const pad = page.locator('dialog canvas'); await pad.scrollIntoViewIfNeeded(); const box = await pad.boundingBox();

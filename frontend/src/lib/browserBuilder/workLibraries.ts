@@ -3905,6 +3905,63 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "  if (source.length > 300 || /\\([^)]*[+*][^)]*\\)\\s*[+*{]/.test(source)) throw new Error(\"This pattern could take for ever. Write it without a repeat inside a repeat.\");\n" +
     "  return new RegExp(source, \"u\");\n" +
     "}\n" +
+    "var KNOWN = /* @__PURE__ */ new Set([\"$schema\", \"$id\", \"title\", \"description\", \"default\", \"examples\", \"type\", \"properties\", \"required\", \"items\", \"enum\", \"const\", \"minimum\", \"maximum\", \"exclusiveMinimum\", \"exclusiveMaximum\", \"minLength\", \"maxLength\", \"pattern\", \"minItems\", \"maxItems\", \"uniqueItems\", \"additionalProperties\", \"anyOf\", \"allOf\", \"oneOf\", \"not\"]);\n" +
+    "function misfit(value, schema, at = \"it\", depth = 0) {\n" +
+    "  if (schema === !0) return \"\";\n" +
+    "  if (schema === !1 || depth > 30 || typeof schema != \"object\" || !schema) return `${at} is not allowed`;\n" +
+    "  let s = schema, unknown = Object.keys(s).find((word) => !KNOWN.has(word));\n" +
+    "  if (unknown) throw new Error(`This schema uses \\u201c${unknown}\\u201d, which is not checked here.`);\n" +
+    "  let kind = value === null ? \"null\" : Array.isArray(value) ? \"array\" : typeof value, inner = (part, of, name) => misfit(part, of, name, depth + 1), types = s.type === void 0 ? [] : [s.type].flat();\n" +
+    "  if (types.length && !types.some((type) => type === \"integer\" ? Number.isInteger(value) : type === kind)) return `${at} is not ${types.join(\" or \")}`;\n" +
+    "  if (s.const !== void 0 && JSON.stringify(value) !== JSON.stringify(s.const)) return `${at} is not ${JSON.stringify(s.const)}`;\n" +
+    "  if (s.enum && !s.enum.some((one) => JSON.stringify(one) === JSON.stringify(value))) return `${at} is not one of the listed values`;\n" +
+    "  if (typeof value == \"number\" && (s.minimum !== void 0 && value < s.minimum || s.maximum !== void 0 && value > s.maximum || typeof s.exclusiveMinimum == \"number\" && value <= s.exclusiveMinimum || typeof s.exclusiveMaximum == \"number\" && value >= s.exclusiveMaximum)) return `${at} is out of its limits`;\n" +
+    "  if (typeof value == \"string\" && ([...value].length < (s.minLength ?? 0) || [...value].length > (s.maxLength ?? 1 / 0) || s.pattern && !pattern(s.pattern).test(value.slice(0, 5e3)))) return `${at} has the wrong length or form`;\n" +
+    "  if (Array.isArray(value)) {\n" +
+    "    if (value.length < (s.minItems ?? 0) || value.length > (s.maxItems ?? 1 / 0)) return `${at} has the wrong number of items`;\n" +
+    "    if (s.uniqueItems && new Set(value.map((one) => JSON.stringify(one))).size < value.length) return `${at} repeats an item`;\n" +
+    "    if (s.items !== void 0) for (let n = 0; n < value.length; n += 1) {\n" +
+    "      let why = inner(value[n], s.items, `${at}[${n}]`);\n" +
+    "      if (why) return why;\n" +
+    "    }\n" +
+    "  }\n" +
+    "  if (kind === \"object\") {\n" +
+    "    let object = value, left = (s.required ?? []).find((name) => !(name in object));\n" +
+    "    if (left) return `${at} has no ${left}`;\n" +
+    "    for (let [name, part] of Object.entries(object)) {\n" +
+    "      let own = s.properties && Object.prototype.hasOwnProperty.call(s.properties, name) ? s.properties[name] : s.additionalProperties;\n" +
+    "      if (own !== void 0) {\n" +
+    "        let why = inner(part, own, `${at}.${name}`);\n" +
+    "        if (why) return why;\n" +
+    "      }\n" +
+    "    }\n" +
+    "  }\n" +
+    "  if (s.allOf) for (let one of s.allOf) {\n" +
+    "    let why = inner(value, one, at);\n" +
+    "    if (why) return why;\n" +
+    "  }\n" +
+    "  return s.anyOf && !s.anyOf.some((one) => !inner(value, one, at)) ? `${at} fits none of the choices` : s.oneOf && s.oneOf.filter((one) => !inner(value, one, at)).length !== 1 ? `${at} does not fit exactly one choice` : s.not !== void 0 && !inner(value, s.not, at) ? `${at} is what it must not be` : \"\";\n" +
+    "}\n" +
+    "function written(text, format) {\n" +
+    "  let parts = { Y: [\"\\\\d{4}\"], y: [\"\\\\d{2}\"], m: [\"\\\\d{2}\", 1, 12], d: [\"\\\\d{2}\", 1, 31], e: [\"[ \\\\d]?\\\\d\", 1, 31], H: [\"\\\\d{2}\", 0, 23], I: [\"\\\\d{2}\", 1, 12], M: [\"\\\\d{2}\", 0, 59], S: [\"\\\\d{2}\", 0, 60], f: [\"\\\\d{1,9}\"], j: [\"\\\\d{3}\", 1, 366], p: [\"[AaPp][Mm]\"], B: [\"[A-Za-z]{3,9}\"], b: [\"[A-Za-z]{3}\"], A: [\"[A-Za-z]{6,9}\"], a: [\"[A-Za-z]{3}\"], z: [\"(?:Z|[+-]\\\\d{2}:?\\\\d{2})\"], \"%\": [\"%\"] }, order = [], source = format.replace(/%(.)|[.*+?^${}()|[\\]\\\\]/g, (all, code) => {\n" +
+    "    if (code === void 0) return `\\\\${all}`;\n" +
+    "    let part = parts[code];\n" +
+    "    if (!part) throw new Error(`The format letter %${code} is not known.`);\n" +
+    "    return code === \"%\" ? \"%\" : (order.push(code), `(${part[0]})`);\n" +
+    "  }), found = new RegExp(`^${source}$`).exec(text);\n" +
+    "  if (!found) return !1;\n" +
+    "  let read = {};\n" +
+    "  for (let n = 0; n < order.length; n += 1) {\n" +
+    "    let [, low, high] = parts[order[n]], value = found[n + 1];\n" +
+    "    if (low !== void 0 && (Number(value) < low || Number(value) > high)) return !1;\n" +
+    "    read[order[n]] = value;\n" +
+    "  }\n" +
+    "  if (read.m && read.d) {\n" +
+    "    let year = read.Y ? Number(read.Y) : 2e3, date = new Date(Date.UTC(year, Number(read.m) - 1, Number(read.d)));\n" +
+    "    return date.setUTCFullYear(year), date.getUTCMonth() === Number(read.m) - 1;\n" +
+    "  }\n" +
+    "  return !0;\n" +
+    "}\n" +
     "function checkTable(rows, checks, options = {}) {\n" +
     "  let names = new Set(rows.flatMap((row, index) => index < 1e3 ? Object.keys(row) : [])), most = options.examples ?? 5, results = checks.map((check) => {\n" +
     "    let label = check.note ?? [check.column ?? check.columns?.join(\" + \"), check.is, check.type ?? check.pattern ?? check.list?.slice(0, 6).join(\", \") ?? check.other ?? check.table, check.least !== void 0 || check.most !== void 0 ? `${check.least ?? \"\\u2026\"} to ${check.most ?? \"\\u2026\"}` : check.value].filter((part) => part !== void 0 && part !== \"\").join(\" \"), none = (why) => ({ check: label, ok: null, tested: 0, wrong: 0, examples: [], why }), missing = [check.column, check.other, check.where?.column, ...check.is === \"columns\" ? [] : check.columns ?? []].filter((name) => name !== void 0 && !names.has(name) && !(check.is === \"in table\" && name === check.other));\n" +
@@ -3936,6 +3993,19 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    };\n" +
     "    try {\n" +
     "      switch (check.is) {\n" +
+    "        case \"schema\":\n" +
+    "          return check.schema === void 0 ? none(\"it has no schema\") : each((value) => {\n" +
+    "            let read = value;\n" +
+    "            if (typeof value == \"string\" && /^\\s*[[{]/.test(value))\n" +
+    "              try {\n" +
+    "                read = JSON.parse(value);\n" +
+    "              } catch {\n" +
+    "                return !1;\n" +
+    "              }\n" +
+    "            return !misfit(read, check.schema);\n" +
+    "          });\n" +
+    "        case \"date format\":\n" +
+    "          return check.pattern ? each((value) => written(String(value), check.pattern)) : none(\"it has no format\");\n" +
     "        case \"filled\":\n" +
     "          return each((value) => !isEmpty(value), !0);\n" +
     "        case \"unique\":\n" +
@@ -4103,7 +4173,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    let read = (rows) => rows.map((row) => row[column]).filter((value) => !empty(value)), a = read(before), b = read(after), gaps = (rows, full) => rows.length ? (rows.length - full.length) / rows.length * 100 : 0, base = { column, gapsBefore: round(gaps(before, a)), gapsNow: round(gaps(after, b)) }, isNumber = (value) => typeof value == \"number\" || typeof value == \"string\" && /^-?\\d+(?:\\.\\d+)?$/.test(value.trim()), more = base.gapsNow - base.gapsBefore > 5 ? [`more gaps: ${base.gapsBefore} to ${base.gapsNow} percent`] : [];\n" +
     "    if (a.length < 20 || b.length < 20) return { ...base, moved: more.length ? !0 : null, why: [...more, \"too few values to compare how they are spread\"] };\n" +
     "    if (a.every(isNumber) && b.every(isNumber)) {\n" +
-    "      let x2 = a.map(Number).sort((p, q) => p - q), y2 = b.map(Number).sort((p, q) => p - q), i = 0, j = 0, gap = 0;\n" +
+    "      let x2 = a.map(Number).sort((p2, q2) => p2 - q2), y2 = b.map(Number).sort((p2, q2) => p2 - q2), i = 0, j = 0, gap = 0;\n" +
     "      for (; i < x2.length && j < y2.length; ) {\n" +
     "        let at = Math.min(x2[i], y2[j]);\n" +
     "        for (; i < x2.length && x2[i] === at; ) i += 1;\n" +
@@ -4113,8 +4183,12 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "      let size = Math.sqrt(x2.length * y2.length / (x2.length + y2.length)), t = (size + 0.12 + 0.11 / size) * gap, luck2 = 0;\n" +
     "      for (let k = 1; k <= 100; k += 1) luck2 += 2 * (-1) ** (k - 1) * Math.exp(-2 * k * k * t * t);\n" +
     "      luck2 = t < 0.2 ? 1 : Math.min(Math.max(luck2, 0), 1);\n" +
-    "      let moved2 = luck2 < 0.01 && gap >= 0.1;\n" +
-    "      return { ...base, test: \"Kolmogorov\\u2013Smirnov\", gap: round(gap), byLuck: round(luck2), middleBefore: round(quantile(x2, 0.5)), middleNow: round(quantile(y2, 0.5)), moved: moved2 || more.length > 0, why: [...more, ...moved2 ? [\"the numbers are spread differently\"] : []] };\n" +
+    "      let moved2 = luck2 < 0.01 && gap >= 0.1, edges = Array.from({ length: 9 }, (_, n) => quantile(x2, (n + 1) / 10)), parts = (values) => {\n" +
+    "        let out = new Array(10).fill(0.5);\n" +
+    "        for (let value of values) out[edges.filter((edge) => value > edge).length] += 1;\n" +
+    "        return out.map((one) => one / (values.length + 5));\n" +
+    "      }, p = parts(y2), q = parts(x2), kl2 = p.reduce((sum, one, n) => sum + one * Math.log(one / q[n]), 0);\n" +
+    "      return { ...base, test: \"Kolmogorov\\u2013Smirnov\", klDivergence: round(kl2), gap: round(gap), byLuck: round(luck2), middleBefore: round(quantile(x2, 0.5)), middleNow: round(quantile(y2, 0.5)), moved: moved2 || more.length > 0, why: [...more, ...moved2 ? [\"the numbers are spread differently\"] : []] };\n" +
     "    }\n" +
     "    let count = (list) => {\n" +
     "      let out = /* @__PURE__ */ new Map();\n" +
@@ -4124,6 +4198,11 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    if (kinds.size > Math.min(a.length, b.length) / 5 || kinds.size < 2) {\n" +
     "      let fresh2 = [...y.keys()].filter((one) => !x.has(one));\n" +
     "      return { ...base, moved: more.length ? !0 : kinds.size < 2 ? !1 : null, why: [...more, ...kinds.size < 2 ? [] : [\"almost every value differs, so only gaps were compared\"]], ...kinds.size < 2 && fresh2.length ? { newValues: fresh2.slice(0, 5) } : {} };\n" +
+    "    }\n" +
+    "    let kl = 0;\n" +
+    "    for (let kind of kinds) {\n" +
+    "      let p = ((y.get(kind) ?? 0) + 0.5) / (b.length + kinds.size / 2), q = ((x.get(kind) ?? 0) + 0.5) / (a.length + kinds.size / 2);\n" +
+    "      kl += p * Math.log(p / q);\n" +
     "    }\n" +
     "    let chi = 0, other = [0, 0], cells = 0, total = a.length + b.length, add = (p, q) => {\n" +
     "      for (let [seen, size] of [[p, a.length], [q, b.length]]) {\n" +
@@ -4138,7 +4217,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    }\n" +
     "    other[0] + other[1] && add(...other);\n" +
     "    let luck = cells > 1 ? chiTail(chi, cells - 1) : 1, strength = Math.sqrt(chi / total), fresh = [...y.keys()].filter((one) => !x.has(one)), moved = luck < 0.01 && strength >= 0.1;\n" +
-    "    return { ...base, test: \"chi-square\", gap: round(strength), byLuck: round(luck), moved: moved || more.length > 0, why: [...more, ...moved ? [\"the values come in other shares\"] : []], ...fresh.length ? { newValues: fresh.slice(0, 5) } : {} };\n" +
+    "    return { ...base, test: \"chi-square\", cramersPhi: round(strength), klDivergence: round(kl), gap: round(strength), byLuck: round(luck), moved: moved || more.length > 0, why: [...more, ...moved ? [\"the values come in other shares\"] : []], ...fresh.length ? { newValues: fresh.slice(0, 5) } : {} };\n" +
     "  });\n" +
     "  return { rowsBefore: before.length, rowsNow: after.length, added: now.filter((name) => !was.includes(name)), removed: was.filter((name) => !now.includes(name)), columns: both, moved: both.filter((one) => one.moved).map((one) => one.column) };\n" +
     "}\n" },
@@ -5368,6 +5447,10 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     ".xs :focus-visible{outline:3px solid #2457d6}.xs .bar{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}.xs .stage{position:relative;overflow:auto;background:#d9dde5;border-radius:10px;height:60vh;touch-action:none}\n" +
     ".xs .page{position:relative;background:#fff;transform-origin:0 0}.xs .page>svg{display:block}.xs .hit{position:absolute;border:1px dashed transparent;touch-action:none;cursor:move}.xs .hit[aria-pressed=true]{border:2px solid #2457d6}\n" +
     ".xs .grip{position:absolute;right:-12px;bottom:-12px;width:24px;height:24px;border-radius:50%;background:#2457d6;cursor:nwse-resize;touch-action:none}\n" +
+    ".xs .dot{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:#fff;border:3px solid #2457d6;cursor:move;touch-action:none}\n" +
+    ".xs .pin{position:absolute;min-width:28px!important;min-height:28px!important;margin:-14px;border-radius:50%!important;background:#f2a93b!important;padding:0!important}\n" +
+    ".xs .guide{position:absolute;background:#e0447c;touch-action:none}.xs .guide.x{top:0;bottom:0;width:3px;cursor:ew-resize}.xs .guide.y{left:0;right:0;height:3px;cursor:ns-resize}\n" +
+    ".xs .rule{position:absolute;font:11px system-ui;color:#5a6475;pointer-events:none}.xs .page.drawing{cursor:crosshair}.xs .page.drawing .hit{pointer-events:none!important}\n" +
     ".xs .panel{background:#fff;border-radius:10px;padding:.6rem;display:grid;gap:.5rem}.xs label{display:flex;gap:.4rem;align-items:center;justify-content:space-between}.xs label input,.xs label textarea{flex:1;min-width:0;max-width:16rem}\n" +
     "@media (max-width:59.99rem){.xs>.bar{order:-2}.xs>.stage{order:-1}}\n" +
     "@media (min-width:60rem){.xs{grid-template-columns:14rem 1fr 18rem}.xs>.bar{grid-column:1/-1}.xs .stage{height:80vh}}`;\n" +
@@ -5377,20 +5460,20 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    for (let [name, value] of Object.entries(props))\n" +
     "      value !== void 0 && (name.startsWith(\"on\") ? element.addEventListener(name.slice(2), value) : name in element ? element[name] = value : element.setAttribute(name, String(value)));\n" +
     "    return element.append(...children.filter((child) => !!child || child === \"\")), element;\n" +
-    "  }, links = [], saved;\n" +
+    "  }, links = [], comments = [], guides = [], saved;\n" +
     "  try {\n" +
     "    saved = JSON.parse(localStorage.getItem(key) ?? \"null\") ?? void 0;\n" +
     "  } catch {\n" +
     "    saved = void 0;\n" +
     "  }\n" +
-    "  links = saved?.links ?? [];\n" +
-    "  let first = saved ?? options.start ?? { layers: [{ id: \"l1\", kind: \"board\", name: \"Screen 1\", x: 0, y: 0, w: 360, h: 640, fill: \"#ffffff\", children: [] }] }, keep = () => {\n" +
+    "  links = saved?.links ?? [], comments = saved?.comments ?? [], guides = saved?.guides ?? [];\n" +
+    "  let project = () => JSON.stringify({ ...design.get(), links, comments, guides }), first = saved ?? options.start ?? { layers: [{ id: \"l1\", kind: \"board\", name: \"Screen 1\", x: 0, y: 0, w: 360, h: 640, fill: \"#ffffff\", children: [] }] }, keep = () => {\n" +
     "    try {\n" +
-    "      localStorage.setItem(key, JSON.stringify({ ...design.get(), links }));\n" +
+    "      localStorage.setItem(key, project());\n" +
     "    } catch {\n" +
     "      status.textContent = \"This device is full: the last change is not saved. Save the project to a file.\";\n" +
     "    }\n" +
-    "  }, design = createDesign(first, { onChange: () => keep() }), chosen = [], zoom = 1;\n" +
+    "  }, design = createDesign(first, { onChange: () => keep() }), chosen = [], zoom = 1, origin = { left: 0, top: 0 }, pen, pinning = !1;\n" +
     "  document.getElementById(\"xroga-studio-style\") || document.head.append(make(\"style\", { id: \"xroga-studio-style\", textContent: STYLE }));\n" +
     "  let page = make(\"div\", { className: \"page\" }), stage = make(\"div\", { className: \"stage\" }, page), layers = make(\"div\", { className: \"panel\" }), properties = make(\"div\", { className: \"panel\" }), status = make(\"p\", { role: \"status\" }), press = (label, run, title) => make(\"button\", { type: \"button\", textContent: label, \"aria-label\": title ?? label, onclick: () => {\n" +
     "    try {\n" +
@@ -5428,7 +5511,7 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "        try {\n" +
     "          let read = JSON.parse(text);\n" +
     "          if (!Array.isArray(read.layers)) throw new Error();\n" +
-    "          links = read.links ?? [], design = createDesign(read, { onChange: () => keep() }), chosen = [], keep();\n" +
+    "          links = read.links ?? [], comments = read.comments ?? [], guides = read.guides ?? [], design = createDesign(read, { onChange: () => keep() }), chosen = [], keep();\n" +
     "        } catch {\n" +
     "          status.textContent = \"That is not a project file of this editor.\";\n" +
     "        }\n" +
@@ -5459,9 +5542,25 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    press(\"+\", () => {\n" +
     "      zoom = Math.min(4, zoom * 1.25);\n" +
     "    }, \"Zoom in\"),\n" +
+    "    press(\"Pen\", () => {\n" +
+    "      if (pen) return finishPen(!1);\n" +
+    "      pen = [], pinning = !1, status.textContent = \"Press to place points, then Finish or Close shape.\";\n" +
+    "    }),\n" +
+    "    press(\"Finish\", () => finishPen(!1), \"Finish the line\"),\n" +
+    "    press(\"Close shape\", () => finishPen(!0)),\n" +
+    "    press(\"+ Comment\", () => {\n" +
+    "      pinning = !pinning, pen = void 0, pinning && (status.textContent = \"Press where the comment belongs.\");\n" +
+    "    }),\n" +
+    "    press(\"+ Guide \\u2195\", () => {\n" +
+    "      guides.push({ axis: \"x\", at: origin.left + 80 }), keep();\n" +
+    "    }, \"Add a vertical guide\"),\n" +
+    "    press(\"+ Guide \\u2194\", () => {\n" +
+    "      guides.push({ axis: \"y\", at: origin.top + 80 }), keep();\n" +
+    "    }, \"Add a level guide\"),\n" +
+    "    press(\"Export CSS values\", () => save(\"tokens.css\", tokensCss(design.get()), \"text/css\")),\n" +
     "    press(\"Play\", play),\n" +
     "    press(\"Export SVG\", () => save(\"design.svg\", toSvg(design.get(), board()?.id), \"image/svg+xml\")),\n" +
-    "    press(\"Save file\", () => save(\"design.json\", JSON.stringify({ ...design.get(), links }), \"application/json\")),\n" +
+    "    press(\"Save file\", () => save(\"design.json\", project(), \"application/json\")),\n" +
     "    press(\"Open file\", openFile),\n" +
     "    status\n" +
     "  );\n" +
@@ -5474,12 +5573,42 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "    design.done(), draw(), page.querySelector(\"[aria-pressed=true]\")?.focus();\n" +
     "  }, remove = () => {\n" +
     "    design.remove(chosen), chosen = [];\n" +
+    "  }, place = (event) => {\n" +
+    "    let box = page.getBoundingClientRect();\n" +
+    "    return { x: Math.round((event.clientX - box.left) / zoom + origin.left), y: Math.round((event.clientY - box.top) / zoom + origin.top) };\n" +
+    "  };\n" +
+    "  function finishPen(closed) {\n" +
+    "    let points = pen;\n" +
+    "    if (pen = void 0, !points || points.length < 2)\n" +
+    "      return status.textContent = \"A line needs two points or more.\", draw();\n" +
+    "    let into = design.get().layers.find((layer) => layer.kind === \"board\" && points[0].x >= layer.x && points[0].x <= layer.x + layer.w && points[0].y >= layer.y && points[0].y <= layer.y + layer.h), x = Math.min(...points.map((point) => point.x)), y = Math.min(...points.map((point) => point.y)), d = writePath([{ closed, points: points.map((point) => ({ x: point.x - x, y: point.y - y })) }]);\n" +
+    "    chosen = [design.add({ kind: \"path\", d, x: x - (into?.x ?? 0), y: y - (into?.y ?? 0), w: Math.max(4, ...points.map((point) => point.x - x)), h: Math.max(4, ...points.map((point) => point.y - y)), line: \"#17202e\", lineWidth: 3, fill: closed ? \"#2457d6\" : \"none\" }, into?.id)], draw();\n" +
+    "  }\n" +
+    "  page.addEventListener(\"pointerdown\", (event) => {\n" +
+    "    if (pen)\n" +
+    "      event.stopImmediatePropagation(), event.preventDefault(), pen.push(place(event)), draw();\n" +
+    "    else if (pinning) {\n" +
+    "      event.stopImmediatePropagation(), event.preventDefault(), pinning = !1;\n" +
+    "      let at = place(event), dialog = make(\"dialog\", {}), words = make(\"textarea\", { rows: 3, \"aria-label\": \"Comment\" });\n" +
+    "      dialog.append(make(\"p\", {}, \"Comment\"), words, make(\"div\", { className: \"bar\" }, press(\"Keep\", () => {\n" +
+    "        words.value.trim() && (comments.push({ ...at, text: words.value.trim() }), keep()), dialog.remove();\n" +
+    "      }), press(\"Cancel\", () => dialog.remove()))), root.firstElementChild.append(dialog), dialog.showModal();\n" +
+    "    }\n" +
+    "  }, !0);\n" +
+    "  let follow = (event, move) => {\n" +
+    "    event.preventDefault(), event.stopPropagation();\n" +
+    "    let step = (next) => {\n" +
+    "      move(place(next)), draw();\n" +
+    "    }, up = () => {\n" +
+    "      removeEventListener(\"pointermove\", step), removeEventListener(\"pointerup\", up), removeEventListener(\"pointercancel\", up), design.done(), keep(), draw();\n" +
+    "    };\n" +
+    "    addEventListener(\"pointermove\", step), addEventListener(\"pointerup\", up), addEventListener(\"pointercancel\", up);\n" +
     "  };\n" +
     "  function drag(event, id, size) {\n" +
     "    event.preventDefault(), event.stopPropagation(), chosen.includes(id) || (chosen = event.shiftKey ? [...chosen, id] : [id]);\n" +
     "    let start = findLayer(design.get().layers, id), from = { x: start.layer.x, y: start.layer.y, w: start.layer.w, h: start.layer.h }, x = event.clientX, y = event.clientY;\n" +
     "    if (start.layer.locked) return draw();\n" +
-    "    let others = start.list.filter((layer) => layer.id !== id), moved = !1, move = (next) => {\n" +
+    "    let lines = start.parent ? [] : guides.map((guide) => guide.axis === \"x\" ? { x: guide.at, y: -1e5, w: 0, h: 0 } : { x: -1e5, y: guide.at, w: 0, h: 0 }), others = [...start.list.filter((layer) => layer.id !== id), ...lines], moved = !1, move = (next) => {\n" +
     "      let dx = Math.round((next.clientX - x) / zoom), dy = Math.round((next.clientY - y) / zoom);\n" +
     "      if (!(!moved && Math.abs(dx) + Math.abs(dy) < 3)) {\n" +
     "        if (moved = !0, size) design.change(id, { w: Math.max(4, from.w + dx), h: Math.max(4, from.h + dy) }, `drag-${id}`);\n" +
@@ -5525,7 +5654,40 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "      rows.push(make(\"button\", { type: \"button\", textContent: `${parent ? \"\\u21b3 \" : \"\"}${name}${layer2.locked ? \" \\ud83d\\udd12\" : \"\"}${layer2.hidden ? \" (hidden)\" : \"\"}`, \"aria-pressed\": String(on), style: on ? \"border-color:#2457d6;font-weight:600\" : \"\", onclick: (event) => {\n" +
     "        chosen = event.shiftKey ? [...chosen, layer2.id] : [layer2.id], draw();\n" +
     "      } }));\n" +
-    "    }), layers.replaceChildren(make(\"strong\", {}, \"Layers\"), ...rows);\n" +
+    "    }), origin = { left, top }, page.classList.toggle(\"drawing\", !!pen || pinning);\n" +
+    "    let at = (x, y) => `left:${(x - left) * zoom}px;top:${(y - top) * zoom}px`;\n" +
+    "    for (let x = Math.ceil(left / 100) * 100; x < right; x += 100) page.append(make(\"span\", { className: \"rule\", style: `left:${(x - left) * zoom}px;top:0` }, `|${x}`));\n" +
+    "    for (let y = Math.ceil(top / 100) * 100; y < bottom; y += 100) y && page.append(make(\"span\", { className: \"rule\", style: `left:0;top:${(y - top) * zoom}px` }, `\\u2014${y}`));\n" +
+    "    guides.forEach((guide, index) => page.append(make(\"div\", {\n" +
+    "      className: `guide ${guide.axis}`,\n" +
+    "      role: \"separator\",\n" +
+    "      tabIndex: 0,\n" +
+    "      \"aria-label\": `Guide at ${guide.at}. Drag to move, Delete to remove.`,\n" +
+    "      style: guide.axis === \"x\" ? `left:${(guide.at - left) * zoom}px` : `top:${(guide.at - top) * zoom}px`,\n" +
+    "      onpointerdown: (event) => follow(event, (to) => {\n" +
+    "        guides[index].at = guide.axis === \"x\" ? to.x : to.y;\n" +
+    "      }),\n" +
+    "      onkeydown: (event) => {\n" +
+    "        (event.key === \"Delete\" || event.key === \"Backspace\") && (guides.splice(index, 1), keep(), draw());\n" +
+    "      }\n" +
+    "    }))), comments.forEach((comment, index) => page.append(make(\"button\", { type: \"button\", className: \"pin\", textContent: String(index + 1), \"aria-label\": `Comment ${index + 1}: ${comment.text}`, style: at(comment.x, comment.y), onclick: () => {\n" +
+    "      status.textContent = comment.text;\n" +
+    "    } })));\n" +
+    "    for (let point of pen ?? []) page.append(make(\"div\", { className: \"dot\", style: at(point.x, point.y) }));\n" +
+    "    let one = chosen.length === 1 && !pen ? findLayer(now.layers, chosen[0]) : void 0;\n" +
+    "    if (one && one.layer.kind === \"path\" && !one.layer.locked && !one.layer.turn) {\n" +
+    "      let { layer: path, x: px, y: py } = one;\n" +
+    "      readPath(path.d ?? \"\").forEach((line, n) => line.points.forEach((point, m) => page.append(make(\"div\", { className: \"dot\", \"data-point\": `${n}-${m}`, style: at(px + point.x, py + point.y), onpointerdown: (event) => follow(event, (to) => {\n" +
+    "        let next = movePoint(readPath(findLayer(design.get().layers, path.id).layer.d ?? \"\"), n, m, { x: to.x - px, y: to.y - py });\n" +
+    "        design.edit((draft) => {\n" +
+    "          let found = findLayer(draft.layers, path.id).layer;\n" +
+    "          found.d = writePath(next), found.w = Math.max(4, ...next.flatMap((each) => each.points.map((p) => p.x))), found.h = Math.max(4, ...next.flatMap((each) => each.points.map((p) => p.y)));\n" +
+    "        }, `point-${path.id}`);\n" +
+    "      }) }))));\n" +
+    "    }\n" +
+    "    layers.replaceChildren(make(\"strong\", {}, \"Layers\"), ...rows, ...comments.length ? [make(\"strong\", {}, \"Comments\"), ...comments.map((comment, index) => make(\"div\", { className: \"bar\" }, make(\"span\", {}, `${index + 1}. ${comment.text}`), press(\"Done\", () => {\n" +
+    "      comments.splice(index, 1), keep();\n" +
+    "    }, `Remove comment ${index + 1}`)))] : []);\n" +
     "    let layer = chosen.length === 1 ? findLayer(now.layers, chosen[0])?.layer : void 0, set = (change) => {\n" +
     "      design.change(layer.id, change), draw();\n" +
     "    }, field = (label, name, type = \"number\", fallback = 0) => make(\"label\", {}, label, make(\"input\", { type, value: String(layer[name] ?? fallback), onchange: (event) => {\n" +
@@ -5545,18 +5707,47 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "        layer.kind === \"text\" && make(\"label\", {}, \"Text\", make(\"textarea\", { value: layer.text ?? \"\", onchange: (event) => set({ text: event.target.value }) })),\n" +
     "        layer.kind === \"text\" && field(\"Size\", \"size\", \"number\", 16)\n" +
     "      );\n" +
-    "      let link = links.find((one) => one.from === layer.id), others = now.layers.filter((one) => one.kind === \"board\" && one.id !== board()?.id);\n" +
+    "      let colour = (value, other) => {\n" +
+    "        try {\n" +
+    "          let read = String(tokenValue(now, value) ?? other);\n" +
+    "          return /^#[0-9a-f]{6}$/i.test(read) ? read : other;\n" +
+    "        } catch {\n" +
+    "          return other;\n" +
+    "        }\n" +
+    "      }, picker = (label, value, run) => make(\"label\", {}, label, make(\"input\", { type: \"color\", value, onchange: (event) => run(event.target.value) })), number = (label, value, run) => make(\"label\", {}, label, make(\"input\", { type: \"number\", value: String(value), onchange: (event) => run(Number(event.target.value) || 0) })), tick = (label, on, run) => make(\"label\", {}, label, make(\"input\", { type: \"checkbox\", checked: on, onchange: (event) => run(event.target.checked) })), blend = layer.blend, shadow = layer.shadows?.[0];\n" +
+    "      if (parts.push(tick(\"Gradient\", !!blend, (on) => set({ blend: on ? { turn: 180, stops: [{ at: 0, color: colour(layer.fill, \"#2457d6\") }, { at: 1, color: \"#f2a93b\" }] } : void 0 }))), blend && parts.push(...blend.stops.map((stop, n) => picker(n ? \"To\" : \"From\", colour(stop.color, \"#000000\"), (value) => set({ blend: { ...blend, stops: blend.stops.map((each, m) => m === n ? { ...each, color: value } : each) } }))), number(\"Angle\", blend.turn ?? 0, (turn) => set({ blend: { ...blend, turn } })), tick(\"Round\", blend.kind === \"circle\", (on) => set({ blend: { ...blend, kind: on ? \"circle\" : \"line\" } }))), parts.push(tick(\"Shadow\", !!shadow, (on) => set({ shadows: on ? [{ x: 0, y: 6, blur: 16, color: \"#00000055\" }] : void 0 }))), shadow) {\n" +
+    "        let change = (next) => set({ shadows: [{ ...shadow, ...next }, ...layer.shadows.slice(1)] });\n" +
+    "        parts.push(number(\"Shadow right\", shadow.x ?? 0, (x) => change({ x })), number(\"Shadow down\", shadow.y ?? 0, (y) => change({ y })), number(\"Shadow softness\", shadow.blur ?? 0, (blur) => change({ blur })), picker(\"Shadow colour\", colour(shadow.color?.slice(0, 7), \"#000000\"), (value) => change({ color: `${value}55` })));\n" +
+    "      }\n" +
+    "      let names = Object.keys(now.tokens);\n" +
+    "      names.length && parts.push(make(\"label\", {}, \"Shared colour\", make(\"select\", { onchange: (event) => {\n" +
+    "        let name = event.target.value;\n" +
+    "        set({ fill: name ? `{${name}}` : colour(layer.fill, \"#000000\") });\n" +
+    "      } }, make(\"option\", { value: \"\" }, \"\\u2014\"), ...names.map((name) => make(\"option\", { value: name, selected: layer.fill === `{${name}}` }, name)))));\n" +
+    "      let named = make(\"input\", { type: \"text\", placeholder: \"Name, such as brand\", \"aria-label\": \"Name of the shared colour\" });\n" +
+    "      parts.push(make(\"div\", { className: \"bar\" }, named, press(\"Share this colour\", () => {\n" +
+    "        let name = named.value.trim().replace(/[{}]/g, \"\");\n" +
+    "        if (!name) throw new Error(\"Give the colour a name first.\");\n" +
+    "        design.edit((draft) => {\n" +
+    "          draft.tokens[name] = colour(layer.fill, \"#000000\"), findLayer(draft.layers, layer.id).layer.fill = `{${name}}`;\n" +
+    "        });\n" +
+    "      }))), names.length && parts.push(...names.map((name) => picker(`{${name}}`, colour(now.tokens[name], \"#000000\"), (value) => {\n" +
+    "        design.edit((draft) => {\n" +
+    "          draft.tokens[name] = value;\n" +
+    "        }), draw();\n" +
+    "      })));\n" +
+    "      let link = links.find((one2) => one2.from === layer.id), others = now.layers.filter((one2) => one2.kind === \"board\" && one2.id !== board()?.id);\n" +
     "      layer.kind !== \"board\" && others.length && parts.push(make(\"label\", {}, \"On press, go to\", make(\"select\", { onchange: (event) => {\n" +
     "        let to = event.target.value;\n" +
-    "        links = links.filter((one) => one.from !== layer.id), to && links.push({ from: layer.id, to }), keep();\n" +
-    "      } }, make(\"option\", { value: \"\" }, \"\\u2014\"), ...others.map((one) => make(\"option\", { value: one.id, selected: link?.to === one.id }, one.name ?? one.id))))), parts.push(make(\n" +
+    "        links = links.filter((one2) => one2.from !== layer.id), to && links.push({ from: layer.id, to }), keep();\n" +
+    "      } }, make(\"option\", { value: \"\" }, \"\\u2014\"), ...others.map((one2) => make(\"option\", { value: one2.id, selected: link?.to === one2.id }, one2.name ?? one2.id))))), parts.push(make(\n" +
     "        \"div\",\n" +
     "        { className: \"bar\" },\n" +
     "        press(\"Delete\", remove),\n" +
     "        press(\"Copy\", () => {\n" +
     "          let { parent } = findLayer(now.layers, layer.id), copy2 = JSON.parse(JSON.stringify(layer));\n" +
-    "          walk([copy2], (one) => {\n" +
-    "            one.id = `${one.id}-${Math.random().toString(36).slice(2, 6)}`;\n" +
+    "          walk([copy2], (one2) => {\n" +
+    "            one2.id = `${one2.id}-${Math.random().toString(36).slice(2, 6)}`;\n" +
     "          }), copy2.x += 16, copy2.y += 16, chosen = [design.add(copy2, parent?.id)];\n" +
     "        }),\n" +
     "        press(layer.locked ? \"Unlock\" : \"Lock\", () => design.change(layer.id, { locked: !layer.locked })),\n" +
@@ -5568,8 +5759,8 @@ export const WORK_LIBRARIES: Readonly<Record<string, { body: string; names: read
     "      ));\n" +
     "    } else chosen.length > 1 ? parts.push(make(\"p\", {}, `${chosen.length} chosen`), make(\"div\", { className: \"bar\" }, press(\"Group\", () => {\n" +
     "      chosen = [design.group(chosen)];\n" +
-    "    }), ...[\"union\", \"subtract\", \"intersect\", \"exclude\"].map((how) => press(how.replace(/^./, (one) => one.toUpperCase()), () => {\n" +
-    "      let found = chosen.map((id) => findLayer(design.get().layers, id)), joined = joinLayers(found.map((one) => one.layer), how, `join-${Date.now().toString(36)}`), into = found[0].parent?.id;\n" +
+    "    }), ...[\"union\", \"subtract\", \"intersect\", \"exclude\"].map((how) => press(how.replace(/^./, (one2) => one2.toUpperCase()), () => {\n" +
+    "      let found = chosen.map((id) => findLayer(design.get().layers, id)), joined = joinLayers(found.map((one2) => one2.layer), how, `join-${Date.now().toString(36)}`), into = found[0].parent?.id;\n" +
     "      design.remove(chosen), chosen = [design.add(joined, into)];\n" +
     "    })), press(\"Delete\", remove))) : parts.push(make(\"p\", {}, \"Choose a layer, or add one. Shift and a press chooses several. Arrows move, Alt and arrows resize.\"));\n" +
     "    properties.replaceChildren(make(\"strong\", {}, \"Properties\"), ...parts.filter(Boolean));\n" +
