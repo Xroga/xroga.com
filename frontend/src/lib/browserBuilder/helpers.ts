@@ -11,6 +11,8 @@
  *  xroga-code  QR codes drawn by the app itself, and reading them (codeHelper.ts)
  *  xroga-shape solid 3D objects from measures, with cuts, joints, words and movement, saved as GLB, STL, OBJ or 3MF
  *  xroga-game  bodies that fall and collide, controls, sound, saving, levels, characters and playing together (lib/game)
+ *  xroga-engines  the same level as a Godot or Unity project (lib/game/engines.js)
+ *  xroga-site  moving backgrounds and the other effects of an expensive website (lib/site)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-film  original 2D and 3D animated films from a description, and one object to turn around (lib/film)
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
@@ -39,6 +41,8 @@ import { IMAGE, IMAGE_NAMES } from './imageHelper';
 import { SOUND, SOUND_NAMES } from './soundHelper';
 import { TOOLS, TOOLS_NAMES } from './toolsHelper';
 import { XROGA_GAME } from './helpersGame';
+import { XROGA_ENGINES } from './helpersEngines';
+import { XROGA_SITE } from './helpersSite';
 import { WORK_LIBRARIES } from './workLibraries';
 
 const DATA = `
@@ -1039,6 +1043,8 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-shape': XROGA_SHAPE,
   'xroga-game': XROGA_GAME,
   'xroga-film': XROGA_FILM,
+  'xroga-engines': XROGA_ENGINES,
+  'xroga-site': XROGA_SITE,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-store': { body: STORE, names: ['createStore'], global: 'xrogaStore' },
   'xroga-safe': { body: SAFE, names: ['safeFetch', 'checkAddress', 'privateAddress', 'redact', 'stripSecrets', 'needsReconnect'], global: 'xrogaSafe' },

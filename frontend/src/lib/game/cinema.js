@@ -12,10 +12,10 @@ const two = (v, t) => (Array.isArray(v) ? v[0] + (v[1] - v[0]) * t : v);
  * film(camera, shots, { over: element }). A shot: { for: seconds, from: [x, y, z], to, look: [x, y, z], lookTo, around:
  * [x, y, z], radius: 6 or [from, to], angle: [from, to] in degrees, high, lens: 35 or [from, to] (mm), ease: 'soft',
  * words: 'a spoken line', who: 'its speaker', title: 'large words', fade: seconds, shake, act(seconds in the shot,
- * film seconds) }. seek(seconds) sets the camera, the words and the dark; act() should set its actors from the time
+ * film seconds) }. onShot(shot, index) is told as each shot begins while playing. seek(seconds) sets the camera, the words and the dark; act() should set its actors from the time
  * alone. play(draw) runs it, stop() ends, long is its length, onEnd is called once.
  */
-function film(camera, shots, { over, onEnd } = {}) {
+function film(camera, shots, { over, onEnd, onShot } = {}) {
   const starts = []; let long = 0;
   for (const shot of shots) { starts.push(long); long += shot.for ?? 3; }
   let dark, line, head;
@@ -50,12 +50,12 @@ function film(camera, shots, { over, onEnd } = {}) {
       return shown;
     },
     play(draw, { loop = false, from = 0, clock = globalThis } = {}) {
-      me.stop(); started = 0;
+      me.stop(); started = 0; let playing = -1;
       const step = (now) => {
         if (!started) started = now - from * 1000;
         let t = (now - started) / 1000;
         if (t >= long && loop) { started = now; t = 0; }
-        const shown = me.seek(t); draw?.(shown, me.time);
+        const shown = me.seek(t); if (shown.index !== playing) { playing = shown.index; onShot?.(shots[playing], playing); } draw?.(shown, me.time);
         if (t >= long && !loop) { frame = 0; me.onEnd?.(); return; }
         frame = clock.requestAnimationFrame(step);
       };

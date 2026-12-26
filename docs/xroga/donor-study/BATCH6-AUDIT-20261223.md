@@ -353,3 +353,16 @@ people's work. No prompt was run end to end: no live model was available here.
 **Not built this round:** Godot or Unity projects, loading and blending rigged glTF characters, weapon models in the hands,
 voices for film lines, frame-exact offline video (recording runs in real time), and a fresh reading of the 20 repositories
 with one row per capability (the tables above are still the record; the five very large ones are by area).
+
+## Sixth round, 2026-12-26: the five things listed as not built
+
+| Item | Built | Checked |
+|---|---|---|
+| Weapons in the player's hands | `inHands`, `hold`, `gear` (rifle, pistol, shotgun, launcher, blade, torch) | Seen in Chrome |
+| Rigged, animated character files | `actor`: blends standing, walking and running, plays one-off movements, poses for films | Seen in Chrome with three.js's RobotExpressive (CC0, loaded by the test page, not kept) |
+| Voices for film lines | `voices` (the device voice, while playing) and `soundtrack` (audio files, in the saved video) | Tests only: nothing was listened to |
+| Godot and Unity projects | `./xroga-engines.js`: one level and one script that builds it, plus a zip | **Tests of the files only. Neither engine is installed here, so neither script has been run** |
+| Premium website effects | `./xroga-site.js`: moving backgrounds, particle words, reveals, magnetic buttons, tilting cards, sideways gallery, logo strip, counting figures, page cross-over; skill `premium-website` | Seen in Chrome at desktop and phone width; magnetic and tilt were not exercised by hand |
+
+Device voices cannot be captured into a saved video. A Godot or Unity project carries the level and plain play, not the look
+or the special rules of the web game. No prompt was run with a live model.

@@ -9,7 +9,13 @@ export function helperText() {
   return `/**\n * xroga-shape, written into a build when it imports it (see helpers.ts). Made by scripts/xroga/write-shape-helper.mjs from\n * model3d/shape.js, model3d/shapeFiles.js and shapeInApp.js: change those, never this file.\n */\nexport const XROGA_SHAPE = { body: ${JSON.stringify(engine)}, names: ['makeShape', 'toThree', 'moveTo', 'saveFile', 'lengthOf', 'toGlbFile', 'toStlFile', 'toObjFile', 'to3mfFile'], global: 'xrogaShape' };\n`;
 }
 export function gameText() {
-  const files = ['game/physics.js', 'game/play.js', 'game/scenery.js', 'game/combat.js', 'game/cinema.js'], names = files.flatMap((name) => /^export \{(.*)\};$/m.exec(read(name))[1].split(',').map((one) => one.trim())).filter((name) => !name.endsWith('3'));
-  return `/**\n * xroga-game, written into a build when it imports it (see helpers.ts). Made by scripts/xroga/write-shape-helper.mjs from\n * game/physics.js, game/play.js, game/scenery.js, game/combat.js and game/cinema.js: change those, never this file.\n */\nexport const XROGA_GAME = { body: ${JSON.stringify(joined(files))}, names: ${JSON.stringify(names)}, global: 'xrogaGame' };\n`;
+  const files = ['game/physics.js', 'game/play.js', 'game/scenery.js', 'game/combat.js', 'game/cinema.js', 'game/actors.js'], names = files.flatMap((name) => /^export \{(.*)\};$/m.exec(read(name))[1].split(',').map((one) => one.trim())).filter((name) => !name.endsWith('3'));
+  return `/**\n * xroga-game, written into a build when it imports it (see helpers.ts). Made by scripts/xroga/write-shape-helper.mjs from\n * game/physics.js, game/play.js, game/scenery.js, game/combat.js, game/cinema.js and game/actors.js: change those, never this file.\n */\nexport const XROGA_GAME = { body: ${JSON.stringify(joined(files))}, names: ${JSON.stringify(names)}, global: 'xrogaGame' };\n`;
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) { writeFileSync(fileURLToPath(new URL('browserBuilder/helpersShape.ts', root)), helperText()); writeFileSync(fileURLToPath(new URL('browserBuilder/helpersGame.ts', root)), gameText()); }
+/** One plain file packed as a helper the app imports by its own name. */
+export function packedText(file, id, constant, global) {
+  const names = /^export \{(.*)\};$/m.exec(read(file))[1].split(',').map((one) => one.trim());
+  return `/**\n * ${id}, written into a build when it imports it (see helpers.ts). Made by scripts/xroga/write-shape-helper.mjs from\n * ${file}: change that, never this file.\n */\nexport const ${constant} = { body: ${JSON.stringify(joined([file]))}, names: ${JSON.stringify(names)}, global: '${global}' };\n`;
+}
+export const PACKED = [['game/engines.js', 'xroga-engines', 'XROGA_ENGINES', 'xrogaEngines', 'helpersEngines.ts'], ['site/effects.js', 'xroga-site', 'XROGA_SITE', 'xrogaSite', 'helpersSite.ts']];
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) { writeFileSync(fileURLToPath(new URL('browserBuilder/helpersShape.ts', root)), helperText()); writeFileSync(fileURLToPath(new URL('browserBuilder/helpersGame.ts', root)), gameText()); for (const [file, id, constant, global, to] of PACKED) writeFileSync(fileURLToPath(new URL(`browserBuilder/${to}`, root)), packedText(file, id, constant, global)); }
