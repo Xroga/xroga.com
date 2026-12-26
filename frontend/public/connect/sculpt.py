@@ -346,6 +346,7 @@ def views(path, objects=None, angles=('front34', 'side', 'back34'), size=(560, 4
     """One picture with the work from several sides, in seconds, in the light and world that are there. close: (place, distance) adds a near look,
     for a head or a hand. It leaves your own camera as it was. Look at it before the full render: one side hides what is wrong."""
     sc = bpy.context.scene; keep = (sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.filepath, sc.cycles.samples, sc.render.engine)
+    bounces = sc.cycles.max_bounces; sc.cycles.max_bounces = 4     # a look, not the final picture
     bpy.context.view_layer.update(); obs = objects or [o for o in sc.objects if o.type == 'MESH' and max(o.dimensions) < 60 and not o.hide_render and min(o.dimensions) > 1e-4]
     pts = np.array([o.matrix_world @ Vector(c) for o in obs for c in o.bound_box]); lo, hi = pts.min(0), pts.max(0); mid = Vector((lo + hi) / 2); cam = bpy.data.objects.new('xroga_view', bpy.data.cameras.new('xroga_view')); sc.collection.objects.link(cam); cam.data.lens = 50
     sc.camera = cam; sc.render.engine = 'CYCLES'; sc.render.resolution_x, sc.render.resolution_y = size; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.render.use_persistent_data = True
@@ -359,6 +360,7 @@ def views(path, objects=None, angles=('front34', 'side', 'back34'), size=(560, 4
     for i, f in enumerate(shots):
         im = bpy.data.images.load(f); px = np.empty(size[0] * size[1] * 4, dtype=np.float32); im.pixels.foreach_get(px); y = (rows - 1 - i // cols) * size[1]; x = (i % cols) * size[0]; sheet[y:y + size[1], x:x + size[0]] = px.reshape(size[1], size[0], 4); bpy.data.images.remove(im); os.remove(f)
     im = bpy.data.images.new('xroga_sheet', cols * size[0], rows * size[1]); im.pixels.foreach_set(sheet.ravel()); im.filepath_raw = bpy.path.abspath(path); im.file_format = 'PNG'; im.save(); bpy.data.images.remove(im); bpy.data.objects.remove(cam)
+    sc.cycles.max_bounces = bounces
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.filepath, sc.cycles.samples, sc.render.engine = keep; print('Saved:', path); return path
 
 def skeleton(ob, others=None, name='Rig'):
