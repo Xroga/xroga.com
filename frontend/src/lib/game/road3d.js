@@ -10,6 +10,7 @@ import { carSimulation } from './vehicle.js';
 import { lens } from './world.js';
 import { crashDamage } from './damage.js';
 import { wetGround } from './mirror.js';
+import { soundscape } from './sonic.js';
 import { realCar, CAR_CREDIT } from './real.js';
 
 const roll = (seed) => { let s = (Math.abs(Math.floor(seed)) * 6151 + 29) % 2147483647 || 1; return () => (s = (s * 48271) % 2147483647) / 2147483647; };
@@ -90,7 +91,7 @@ function noisy(THREE, seed, base, flecks, size = 256) {
  * const car = world.car({ colour }); each frame car.drive(input, dt); world.follow(car, dt); world.move(dt); world.render().
  * points is the route as [x, z] pairs, width the carriageway; on(x, z) says how far from its middle a place is.
  */
-function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, width = 7.6, mood = 'evening', rain = false, physics = true, models, density = 1, quality = 'auto', film = {} } = {}) {
+function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, width = 7.6, mood = 'evening', rain = false, physics = true, models, density = 1, quality = 'auto', sound = true, film = {} } = {}) {
   const random = roll(seed + 5), points = roadLoop(seed, length), n = points.length, owned = new THREE.Group(), things = [], missing = [], credits = [];
   scene.add(owned);
   const light = outdoorLight(THREE, { renderer, scene, mood });
@@ -200,6 +201,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
   // In rain the road mirrors the trees, the sky and the tail lights where water stands.
   const mirror = rain ? wetGround(THREE, { renderer, scene, camera, geometry: band(THREE, points, edge, -edge, 0.042, 12), height: 0.035, hide: [wilds.group, boulders.group], share: 3, far: 220, seed }) : null;
   if (mirror) owned.add(mirror.mesh);
+  const sonic = sound && typeof window !== 'undefined' ? soundscape({ engine: typeof sound === 'string' ? sound : 'car' }) : null;
   /* 0 everything; 1 shadows every third picture and no smoothing; 2 a smaller picture; 3 less far away; 4 smaller still. */
   const ratio = renderer.getPixelRatio();
   let level = 0, near = 1, spent = 0, drawn = 0, from = 0, stamp = performance.now();
@@ -259,7 +261,8 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
           if (close.distance > railAt - 1) { const [px, pz] = points[close.index], k = (railAt - 1) / close.distance, into = Math.abs(state.speed) * 0.35; blow = [((px - x) / close.distance) * into, ((pz - z) / close.distance) * into]; x = px + (x - px) * k; z = pz + (z - pz) * k; state.speed *= 0.96; state.hit = into * 3; } else state.hit = 0;
           object.position.set(x, 0.03, z); object.rotation.y = state.heading;
         }
-        if (state.hit) damage?.hit(state.hit / 3, blow || state.real?.blow);
+        if (state.hit) { if (damage ? damage.hit(state.hit / 3, blow || state.real?.blow) : state.hit > 9) sonic?.impact(state.hit / 3); }
+        sonic?.update({ rpm: state.rpm || 900 + Math.abs(state.speed) * 190, throttle: input.throttle || 0, speed: state.speed, slide: state.drift, rain: rain ? 1 : 0, fire: !!damage?.state.burning });
         const turned = state.speed * dt;
         object.userData.roll(turned, state.steer, 0); object.userData.real?.userData.roll(turned, state.steer);
         object.userData.tail.emissiveIntensity = brake || throttle < 0 ? 4 : 1.6;
@@ -286,6 +289,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
   return {
     group: owned, points, width, start: { x: points[0][0], z: points[0][1], heading: frames[0].turn }, light, missing,
     on: nearest, height, car, follow,
+    sound: sonic,
     get quality() { return level; }, set quality(to) { lower(to); },
     get credits() { return credits.join(' · '); },
     get ready() { return Promise.all(joining).then(() => missing); },
@@ -303,7 +307,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     render() { pace(); if (level < 3) mirror?.render(); view.set({ rush: rush * 0.9 }); view.render(scene, camera, seconds); },
     dispose() {
       gone = true; renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio);
-      mirror?.dispose(); simulations.forEach((one) => one.dispose()); wrecks.forEach((one) => one.dispose());
+      mirror?.dispose(); sonic?.dispose(); simulations.forEach((one) => one.dispose()); wrecks.forEach((one) => one.dispose());
       for (const grown of [birches, woods, wilds, boulders]) grown.dispose();
       for (const thing of things) thing.dispose();
       view.dispose(); light.dispose(); scene.remove(owned);

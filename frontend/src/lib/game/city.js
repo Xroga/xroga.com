@@ -7,6 +7,7 @@
 import { dice } from './play.js';
 import { crashDamage } from './damage.js';
 import { mirrorRoad } from './mirror.js';
+import { soundscape } from './sonic.js';
 import { lens } from './world.js';
 import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
 import { frontages, shopPictures } from './frontages.js';
@@ -162,11 +163,13 @@ function skyPicture(THREE, hour, seed) {
 /**
  * blocks: how many blocks each way. hour: 12 day, 18 dusk, 22 night. rain: true wets the road. traffic, people: how many.
  */
-function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models, actors, physics, quality = 'auto' } = {}) {
+function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models, actors, physics, quality = 'auto', sound = true } = {}) {
   const random = dice(seed).next, pick = (list) => list[Math.floor(random() * list.length)];
   const half = (blocks * CELL + ROAD) / 2, lane = (i) => -half + ROAD / 2 + i * CELL;
   const heaven = skyPicture(THREE, hour, seed), night = heaven.night, lit = night ? 1 : heaven.dusk ? 0.55 : 0, wet = rain ? 1 : night ? 0.45 : 0;
   const owned = new THREE.Group(); scene.add(owned);
+  const sonic = sound && typeof window !== 'undefined' ? soundscape({ engine: typeof sound === 'string' ? sound : 'car' }) : null;
+  const heard = (state, throttle) => sonic?.update({ rpm: state.rpm || 900 + Math.abs(state.speed) * 190, throttle, speed: state.speed, slide: state.drift || state.slide * 8, rain: rain ? 1 : 0, fire: !!state.damage?.state.burning });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const maker = new THREE.PMREMGenerator(renderer), around = maker.fromEquirectangular(heaven.picture); maker.dispose();
   scene.background = heaven.picture; scene.environment = around.texture; scene.environmentIntensity = night ? 0.7 : 1;
@@ -520,7 +523,8 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       Object.assign(state, { speed: real.speed, heading: real.heading, slide: real.drift, drift: real.drift, hit: real.hit, rpm: real.rpm, gear: real.gear });
       object.userData.roll(real.speed * dt, real.steer, 0); object.userData.real?.userData.roll(real.speed * dt, real.steer);
       object.userData.tail.emissiveIntensity = input.brake || input.throttle < 0 ? 4 : 1.6;
-      if (real.hit) damage?.hit(real.hit / 3, real.blow);
+      if (real.hit && damage?.hit(real.hit / 3, real.blow)) sonic?.impact(real.hit / 3);
+      heard(state, input.throttle);
       return state;
     }
     if (physics) {
@@ -558,7 +562,8 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
         else { state.hit = Math.abs(state.speed); state.speed *= -0.25; }
         object.rotation.y = state.heading;
         // Struck from the way it was going.
-        if (state.hit) damage?.hit(state.hit * 0.8, [-was[0], -was[1]]);
+        if (state.hit && damage?.hit(state.hit * 0.8, [-was[0], -was[1]])) sonic?.impact(state.hit * 0.8);
+        heard(state, throttle);
         object.userData.roll(state.speed * dt, state.steer, Math.max(-0.06, Math.min(0.06, turn * state.speed * 0.0015)));
         object.userData.real?.userData.roll(state.speed * dt, state.steer);
         object.userData.tail.emissiveIntensity = brake || throttle < 0 ? 4 : 1.6;
@@ -574,7 +579,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   const look = new THREE.Vector3(), wanted = new THREE.Vector3();
   let settled = false;
   return {
-    size: half * 2, night, lens: picture, lane, free, car, solid, ready,
+    size: half * 2, sound: sonic, night, lens: picture, lane, free, car, solid, ready,
     /* With physics on, resolves once every car made so far drives on the real simulation. */
     get driving() { return Promise.all(joining); },
     /* Show this small on screen: the detailed car may only be used with its credit. */
@@ -611,7 +616,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     set quality(to) { lower(Math.max(0, Math.min(4, to))); },
     render() { pace(); if (arrived && garage) reflect(); if (level < 2) mirror?.render(); picture.render(scene, camera, seconds); },
     dispose() {
-      gone = true; woods.dispose(); owned.remove(woods.group); renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio); scene.remove(owned); wrecks.forEach((one) => one.dispose()); simulations.forEach((one) => one.dispose()); picture.dispose(); mirrored?.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
+      gone = true; woods.dispose(); owned.remove(woods.group); renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio); scene.remove(owned); wrecks.forEach((one) => one.dispose()); sonic?.dispose(); simulations.forEach((one) => one.dispose()); picture.dispose(); mirrored?.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
       owned.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
     },
   };
