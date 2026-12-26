@@ -510,3 +510,13 @@ Measured with CarConcept in headless Chrome, photographed alone and then under t
 - Leonxlnx/Strada (MIT), the game in the owner's video: read in part, not run, nothing copied yet. Its look comes from
   offline-built Blender assets and textures, one shared muted light and haze model, a dense roadside and its own road
   shader and temporal finishing. Notes kept with the session notes.
+
+## Twenty-first round (2026-12-27): country road
+- `game/atmosphere.js`, `game/wilds.js`, `game/road3d.js` (ours; ideas from the Strada study, no code taken): moods
+  with haze toward a low sun, instanced grass, ferns, bushes and rocks, and `roadWorld` (closed road through hills with
+  guardrails, bend signs, woods and Jolt driving). Named in the Builder skill text.
+- Checked: rendered in Chrome on Intel Iris Xe at 720p. Standing still about 28 to 33 fps with everything on and 47
+  after the first quality step; one earlier run that was driving measured 11 to 13 fps. Driving speed is not settled.
+- Not done: the road is flat; no water, cliffs, bridges, traffic or crash damage; no live model run; phones untested.
+- The owner's second video (48 s driving game, 2026-12-26 recording) was watched: it has all of the missing items above,
+  including crumpled bodywork, broken glass, sparks, fire, smoke and tyre damage.
