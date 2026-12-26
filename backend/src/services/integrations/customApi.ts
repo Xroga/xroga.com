@@ -9,8 +9,9 @@
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import { rankIndex, wordsIn } from '../../ai/textRank.js';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
-import { CORE_SCHEMA, load as quickYaml } from 'js-yaml';
-import { parse as parseYaml } from 'yaml';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import type { IncomingMessage } from 'node:http';
@@ -102,7 +103,8 @@ export interface CustomApiRow {
 const fail = (message: string, code: string, status = 400) => new ComposioClientError(message, { status, code });
 
 /** Off unless the operator turned it on for this deployment. Off keeps every existing path exactly as it was. */
-export function customApiEnabled(env: NodeJS.ProcessEnv = process.env): boolean { return env.XROGA_CUSTOM_API === 'on'; }
+// On by default (owner decision 2026-12-25). XROGA_CUSTOM_API=off switches it off everywhere (the rollback).
+export function customApiEnabled(env: NodeJS.ProcessEnv = process.env): boolean { return env.XROGA_CUSTOM_API !== 'off'; }
 export function isCustomApiToolkit(toolkit: string): boolean { return /^customapi_\d{10}$/.test(toolkit); }
 export function customApiToolkit(id: string): string { return `${CUSTOM_API_TOOLKIT_PREFIX}${id}`; }
 export function customApiSlug(id: string, key: string): string { return `CUSTOMAPI_${id}_${key}`; }
@@ -116,13 +118,15 @@ export function customApiAccount(row: Pick<CustomApiRow, 'id' | 'credentialRevis
 // ---------------------------------------------------------------------------------------------------------------------------
 // Reading a spec
 
+/** Text of a description is cut here before any pattern reads it: nobody writes more, and patterns cost time. */
+const MAX_TEXT_READ = 4_000;
 const plain = (value: unknown, max: number): string => typeof value === 'string'
-  ? value.replace(/[\u0000-\u001f\u007f<>`{}$\\]/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+  ? value.slice(0, MAX_TEXT_READ).replace(/[\u0000-\u001f\u007f<>`{}$\\]/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
 /** "listOrders", "/v1/orders/{id}" and "Cancel an order" become upper-case words. */
 export function wordsOf(...values: Array<string | undefined>): string[] {
   return values.filter(Boolean).join(' ')
-    .replace(/\{[^}]*\}/g, ' ')
+    .replace(/\{[^{}]*\}/g, ' ')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toUpperCase().split(/[^A-Z0-9]+/).filter(word => word.length > 1 && !/^\d+$/.test(word) && !/^V\d+$/.test(word));
 }
@@ -132,6 +136,26 @@ const isMoney = (word: string) => MONEY.test(word) || MONEY.test(singular(word))
 /** Verbs that make even a GET change something. Nouns (a list of orders, a search query) do not. */
 const GET_ACTS = /^(?:SEND|DELETE|DESTROY|REMOVE|PURGE|PAY|CHARGE|REFUND|TRANSFER|SHARE|INVITE|PUBLISH|CANCEL|EXECUTE|RUN|NOTIFY|BROADCAST|TRIGGER|RESET|CREATE|UPDATE|DISABLE|DEACTIVATE|ENABLE|ACTIVATE|SUSPEND|BAN|BLOCK|UNBLOCK|LOCK|UNLOCK|APPROVE|REJECT|ARCHIVE|CLOSE|REVOKE|GRANT|RESTART|KILL|TERMINATE|ERASE|WIPE|CLEAR|EMPTY|TRASH|SUBSCRIBE|UNSUBSCRIBE|SUBMIT|CONFIRM)$/;
 const MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER)$/;
+/** Things whose creation or change is an everyday edit. Kept short on purpose: anything not here asks. */
+const HARMLESS_THING = /^(?:NOTE|TASK|TODO|CONTACT|TAG|LABEL|LIST|PAGE|DOC|DOCUMENT|FOLDER|PROJECT|ISSUE|REMINDER|BOOKMARK|ROW|SHEET|BOARD|COLUMN|FIELD|LEAD|CUSTOMER|CLIENT|COMPANY|CATEGORY|MILESTONE|SECTION|CHECKLIST|DRAFT|TEMPLATE|WIKI|SUBTASK|STATUS|TITLE|NAME|DESCRIPTION|COLOR|COLOUR|NOTEBOOK|ENTRY)$/;
+/** Actions that only create or edit, and the small words of names and summaries ("Create a new note for the user"). */
+const HARMLESS_ACTION = /^(?:CREATE|ADD|NEW|INSERT|UPDATE|EDIT|MODIFY|CHANGE|RENAME|SAVE|UPSERT|MARK|COMPLETE|REOPEN|SET|PATCH|PUT|POST|WRITE|APPEND|ATTACH|DETACH|MOVE|REORDER|SORT|PIN|UNPIN|STAR|UNSTAR|ASSIGN|UNASSIGN)$/;
+const FILLER = /^(?:THE|AN|AND|OR|OF|TO|FOR|IN|ON|AT|BY|WITH|FROM|INTO|AS|IT|ITS|THIS|THAT|MY|YOUR|ONE|ID|IDS|API|USER|ME|EXISTING|GIVEN|SPECIFIED|SINGLE|MULTIPLE|BULK|DETAIL|DETAILS|INFO|ITEM|ITEMS)$/;
+const HARMLESS_WORD = { test: (word: string) => HARMLESS_THING.test(word) || HARMLESS_ACTION.test(word) || FILLER.test(word) };
+const isHarmless = (word: string) => HARMLESS_WORD.test(word) || HARMLESS_WORD.test(singular(word));
+/** A letter outside A-Z (भुगतान, оплата, 付款). Words are read in English only, so such text cannot be shown harmless. */
+const FOREIGN_LETTER = /[^\P{L}A-Za-z]/u;
+/** Path parameters named like an identifier, whose values are ids and slugs, not actions. */
+const ID_PARAM = /(?:^|[_-])(?:id|ids|uuid|guid|slug|key|ref|number|no)$|[a-z](?:Id|Ids|Uuid|Slug|Key|Ref|Number)$/;
+/** Spending verbs in a GET's own name, path or summary. Only the operation's own words count, never argument values, so a
+ * search for "buy shoes" is still a read. PLACE counts only with what is placed (a bet, bid, order or trade). */
+const GET_SPEND = /^(?:BUY|SELL|PURCHASE|CHECKOUT|SWAP|STAKE|UPGRADE)$/;
+const PLACED = /^(?:BET|BID|ORDER|TRADE)$/;
+export function getSpends(words: string[]): boolean {
+  const all = joinTopUp(words);
+  return all.some(word => GET_SPEND.test(word) || GET_SPEND.test(singular(word)))
+    || (all.includes('PLACE') && all.some(word => PLACED.test(word) || PLACED.test(singular(word))));
+}
 
 /** The class of an operation, from its method and the words of its own id, path and summary. Words can only make it ask more. */
 export function classifyCustomOperation(method: CustomApiMethod, rawWords: string[]): { consent: CustomApiConsent; actionClass: ActionClass } {
@@ -144,14 +168,30 @@ export function classifyCustomOperation(method: CustomApiMethod, rawWords: strin
   }
   if (words.some(word => isMoney(word) || MONEY_VERBS.test(word))) return { consent: 'money', actionClass: 'PURCHASE_OR_SPEND' };
   if (words.some(moneyInside)) return { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
-  if (method === 'DELETE') return { consent: 'asks', actionClass: 'DELETE' };
+  // A change runs as an everyday edit only when every word of it is a known harmless action or thing (create a note, update
+  // a task). Any other word (trade, bet, bid, booking, plan, budget, instance, token, transaction) makes it 'unsure', which
+  // asks every time, because a list of money words can never name every way an API spends money.
+  const unknownWord = words.some(word => !isAsk(word) && !isHarmless(word));
   const asks = words.filter(isAsk).map(singular);
-  if (!asks.length) return { consent: 'everyday', actionClass: method === 'POST' ? 'CREATE' : 'UPDATE' };
-  if (asks.some(word => /^(?:DELETE|DESTROY|DROP|PURGE|REMOVE|TRASH|WIPE|EMPTY|CLEAR)$/.test(word))) return { consent: 'asks', actionClass: 'DELETE' };
-  if (asks.some(word => /^(?:SEND|REPLY|FORWARD|MESSAGE|EMAIL|MAIL|SMS|COMMENT|BROADCAST|CAMPAIGN|NOTIFY|CALL|TWEET|POST)$/.test(word))) return { consent: 'asks', actionClass: 'SEND_COMMUNICATION' };
-  if (asks.some(word => /^(?:SHARE|INVITE|GRANT|PERMISSION|ROLE|MEMBER|COLLABORATOR|ACCESS|ACL|VISIBILITY|OWNER|KEY|SECRET|TOKEN|PASSWORD)$/.test(word))) return { consent: 'asks', actionClass: 'CREDENTIAL_OR_PERMISSION_CHANGE' };
-  if (asks.some(word => /^(?:PUBLISH|UNPUBLISH|PUBLIC|DEPLOY|RELEASE|MERGE)$/.test(word))) return { consent: 'asks', actionClass: 'PUBLISH' };
-  return { consent: 'asks', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+  if (unknownWord) return { consent: 'unsure', actionClass: method === 'DELETE' ? 'DELETE' : classOfAsks(asks) };
+  if (method === 'DELETE') return { consent: 'asks', actionClass: 'DELETE' };
+  if (!asks.length) {
+    return words.some(word => HARMLESS_THING.test(word) || HARMLESS_THING.test(singular(word)))
+      ? { consent: 'everyday', actionClass: method === 'POST' ? 'CREATE' : 'UPDATE' }
+      : { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+  }
+  // An ask word with no known kind (run, execute, cancel, trigger) says nothing about what it does: it asks every time.
+  const askClass = classOfAsks(asks);
+  return { consent: askClass === 'ADMINISTRATIVE_HIGH_RISK' ? 'unsure' : 'asks', actionClass: askClass };
+}
+
+/** The class a change carries from its ask words (delete, send, share, publish), else high risk. */
+function classOfAsks(asks: string[]): ActionClass {
+  if (asks.some(word => /^(?:DELETE|DESTROY|DROP|PURGE|REMOVE|TRASH|WIPE|EMPTY|CLEAR)$/.test(word))) return 'DELETE';
+  if (asks.some(word => /^(?:SEND|REPLY|FORWARD|MESSAGE|EMAIL|MAIL|SMS|COMMENT|BROADCAST|CAMPAIGN|NOTIFY|CALL|TWEET|POST)$/.test(word))) return 'SEND_COMMUNICATION';
+  if (asks.some(word => /^(?:SHARE|INVITE|GRANT|PERMISSION|ROLE|MEMBER|COLLABORATOR|ACCESS|ACL|VISIBILITY|OWNER|KEY|SECRET|TOKEN|PASSWORD)$/.test(word))) return 'CREDENTIAL_OR_PERMISSION_CHANGE';
+  if (asks.some(word => /^(?:PUBLISH|UNPUBLISH|PUBLIC|DEPLOY|RELEASE|MERGE)$/.test(word))) return 'PUBLISH';
+  return 'ADMINISTRATIVE_HIGH_RISK';
 }
 
 type Json = Record<string, unknown>;
@@ -212,16 +252,19 @@ type CallClass = { consent: CustomApiConsent; actionClass: ActionClass };
 /** The class a write that asks should carry: from its ask words, else high risk. */
 const askingClass = (method: CustomApiMethod, words: string[]): ActionClass => {
   const found = classifyCustomOperation(method === 'GET' ? 'POST' : method, words.filter(word => !isMoney(word)));
-  return found.consent === 'asks' ? found.actionClass : 'ADMINISTRATIVE_HIGH_RISK';
+  return found.consent === 'asks' || found.consent === 'unsure' ? found.actionClass : 'ADMINISTRATIVE_HIGH_RISK';
 };
 
 /** Operations whose real action travels in the arguments: GraphQL, RPC and command endpoints. */
 const RPC_WORDS = /^(?:GRAPHQL|GQL|RPC|JSONRPC|TRPC|SOAP|BATCH|EXECUTE|INVOKE|COMMAND|COMMANDS|ACTION|ACTIONS|OPERATION|OPERATIONS|MUTATION|MUTATIONS)$/;
-const RPC_KEYS = /^(?:query|mutation|operationName|method|action|command|operation|procedure)$/;
+const RPC_KEYS = /^(?:query|mutation|operationName|method|action|command|operation|procedure|do)$/;
 function rpcStyle(op: CustomApiOperation, args: Record<string, unknown>): boolean {
   if ([...wordsOf(op.key), ...callTextWords(op.path)].some(word => RPC_WORDS.test(word))) return true;
   const body = args.requestBody;
-  return isRecord(body) && Object.entries(body).some(([key, value]) => RPC_KEYS.test(key) && typeof value === 'string');
+  if (isRecord(body) && Object.entries(body).some(([key, value]) => RPC_KEYS.test(key) && typeof value === 'string')) return true;
+  // A change whose query or header names its action (?action=trade, ?do=upgrade) is a command too. Not on a GET: there a
+  // parameter named query is an ordinary search.
+  return op.method !== 'GET' && op.parameters.some(param => (param.in === 'query' || param.in === 'header') && RPC_KEYS.test(param.name) && typeof args[param.name] === 'string');
 }
 
 /** Asking a GraphQL API is a read, although it is sent as a POST. */
@@ -235,7 +278,17 @@ const methodOf = (op: CustomApiOperation): CustomApiMethod => op.graphql?.kind =
  *   text counts, keys included, and they always ask.
  * A word that contains a money word (CREATECHARGE, REFUNDED) asks every time; so does a call too large to read whole. */
 export function effectiveCustomOperation(op: CustomApiOperation, args: Record<string, unknown>): CustomApiOperation {
-  const input = isRecord(args) ? args : {};
+  const given = isRecord(args) ? args : {};
+  const first = classedCall(op, given);
+  if (op.path === '*' || op.graphql) return first;
+  // fitted() moves other spellings and levels of an argument into place before the call is sent (Action -> action, a body
+  // field written beside the id). What is sent is classed too; the stricter of the two holds.
+  let moved: Json;
+  try { moved = fitted(op, given); } catch { return first; }
+  const second = classedCall(op, moved);
+  return RANK[second.consent] > RANK[first.consent] ? second : first;
+}
+function classedCall(op: CustomApiOperation, input: Record<string, unknown>): CustomApiOperation {
   if (op.path === '*') {
     const pathWords = callTextWords(typeof input.path === 'string' ? input.path : '');
     const { words, overflow } = scanCall({ query: input.query, body: input.requestBody }, true);
@@ -278,15 +331,42 @@ export function effectiveCustomOperation(op: CustomApiOperation, args: Record<st
     || keyWords.some(word => MONEY_VERBS.test(word) || moneyInside(word) || (method !== 'GET' && MONEY_FIELDS.test(word)))) {
     found = { consent: 'unsure', actionClass: askingClass(method, words) };
   } else if (rpc) {
-    found = { consent: 'asks', actionClass: askingClass(method, words) };
+    // A command or GraphQL call carries its action in its arguments: only a call whose every word is known harmless is an
+    // ordinary ask; any other (trade, bet, upgrade, an unknown mutation) asks every time.
+    found = { consent: words.every(isHarmless) ? 'asks' : 'unsure', actionClass: askingClass(method, words) };
   } else if (method === 'GET') {
     const get = classifyCustomOperation('GET', words);
     if (get.consent !== 'read') found = get;
   } else if (words.some(word => isAsk(word) && !isMoney(word))) {
     found = { consent: 'asks', actionClass: askingClass(method, words) };
   }
+  // The operation's own name, path and summary classed again under today's rules, so an API saved before a stricter rule
+  // (such as the harmless-word list) asks as a new one would. Only ever raises.
+  // The mailbox's own actions are written by Xroga, not read from a description: their declared class holds (moving or
+  // marking emails stays an everyday edit).
+  if (method !== 'GET' && !ownMailbox(op)) {
+    const own = classifyCustomOperation(method, wordsOf(op.key, op.path, op.summary));
+    if (RANK[own.consent] > RANK[found?.consent ?? op.consent]) found = own;
+    // Text in another script cannot be read as harmless. A path value that is a plain word (no digits) names a thing or an
+    // action: unless it is a known harmless word, or the parameter is an id or slug, it asks every time.
+    const pathValues = op.parameters.filter(param => param.in === 'path' && typeof input[param.name] === 'string' && !ID_PARAM.test(param.name))
+      .map(param => String(input[param.name]));
+    const unknownPathWord = pathValues.some(value => FOREIGN_LETTER.test(value)
+      || (/\p{L}/u.test(value) && !/\d/.test(value) && callTextWords(value).some(word => !isHarmless(word))));
+    if ((FOREIGN_LETTER.test(`${op.path} ${op.summary}`) || unknownPathWord) && RANK.unsure > RANK[found?.consent ?? op.consent]) {
+      found = { consent: 'unsure', actionClass: askingClass(method, words) };
+    }
+  } else if (getSpends(wordsOf(op.key, op.path, op.summary)) && RANK.unsure > RANK[found?.consent ?? op.consent]) {
+    // A GET named for spending (buyStock, /bets/place) is not a read, whatever its method says. Saved APIs too.
+    found = { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+  }
+  if (ownMailbox(op) && typeof input.to_folder === 'string' && /trash|deleted|junk|spam|\bbin\b/i.test(input.to_folder) && RANK.asks > RANK[found?.consent ?? op.consent]) {
+    found = { consent: 'asks', actionClass: 'DELETE' };
+  }
   return found && RANK[found.consent] > RANK[op.consent] ? { ...op, ...found } : op;
 }
+/** The mailbox's own actions are written by Xroga, not read from a description. */
+const ownMailbox = (op: CustomApiOperation): boolean => MAILBOX_OPERATIONS.some(known => known.path === op.path && known.method === op.method && known.summary === op.summary);
 
 /** The operation as this exact call uses it: its class, and for an API without a description the address it goes to. */
 export function operationForCall(op: CustomApiOperation, args: Record<string, unknown>): CustomApiOperation {
@@ -415,10 +495,10 @@ function formStyles(encoding: unknown): Record<string, NonNullable<CustomApiPara
  * The start of every request. A person often gives only the host, while the description says that the API begins at /v1, and then
  * every request would miss. The path is taken from the description only for the same host; another host is never followed.
  */
-export function baseWithSpecPath(base: URL, specText: string | undefined): string {
+export function baseWithSpecPath(base: URL, specText: string | undefined, read?: ReadSpec): string {
   const typed = base.href.replace(/\/+$/, '');
   if (base.pathname !== '/' || !specText?.trim()) return typed;
-  const spec = readSpec(specText);
+  const spec = read ? read.spec : readJson(specText ?? '');
   if (!isRecord(spec)) return typed;
   const named = spec.swagger === '2.0'
     ? [typeof spec.host === 'string' && spec.host !== base.host ? undefined : spec.basePath]
@@ -437,14 +517,123 @@ export function baseWithSpecPath(base: URL, specText: string | undefined): strin
   return typed;
 }
 
+/** A description already read. */
+export interface ReadSpec { spec: unknown }
+const MAX_READ_MS = 20_000;
+const FOUND_READ_MS = 5_000;
+const LOAD_WORKER_MS = 60_000;
+const MAX_WORKERS = 2;
+const MAX_WAITING = 32;
+const requireHere = createRequire(import.meta.url);
 function readSpec(text: string): unknown {
-  try { return JSON.parse(text); } catch {
-    // js-yaml reads a large description in a tenth of the time, and nobody else is served meanwhile. It does not count aliases, so a file
-    // that could hold one goes through the yaml library, where a crafted file cannot expand without bound.
-    if (!/(?:^|[\s[{,:-])&[^\s,[\]{}]/.test(text)) try { return quickYaml(text, { schema: CORE_SCHEMA }); } catch { /* the other reader forgives more */ }
-    try { return parseYaml(text, { maxAliasCount: 100, prettyErrors: false }); } catch { return undefined; }
+  try { return JSON.parse(text); } catch { /* YAML */ }
+  // js-yaml reads a large description in a tenth of the time. It does not count aliases, so a file that could hold one goes
+  // through the yaml library, where a crafted file cannot expand without bound.
+  if (!/(?:^|[\s[{,:-])&[^\s,[\]{}]/.test(text)) {
+    const quick = requireHere('js-yaml') as { load(value: string, options: unknown): unknown; CORE_SCHEMA: unknown };
+    try { return quick.load(text, { schema: quick.CORE_SCHEMA }); } catch { /* the other reader forgives more */ }
+  }
+  try { return (requireHere('yaml') as typeof import('yaml')).parse(text, { maxAliasCount: 100, prettyErrors: false }); } catch { return undefined; }
+}
+
+/** One description to read. `fit` checks that it is about this address first. */
+export interface DescribeJob { text: string; most?: number; base?: string; tokenUrl?: string; fit?: { ownPlace: boolean } }
+export interface Described {
+  operations: CustomApiOperation[]; specDigest: string; servedBase?: string; fittedBase?: string;
+  service?: SignInService; signIn?: ReturnType<typeof describedSignIn>;
+}
+/** Everything that is taken from a description. null: it is not about this address. */
+export function describeSpec(job: DescribeJob): Described | null {
+  let text = job.text, spec = readSpec(text), fittedBase: string | undefined;
+  if (job.fit) {
+    const found = fitDescription(spec, text, new URL(job.base!), job.fit.ownPlace);
+    if (!found) return null;
+    if (found.specText !== text) { text = found.specText; spec = readSpec(text); }
+    fittedBase = found.baseUrl;
+  }
+  const parsed = parseCustomApiSpec(text, job.most ?? MAX_SPEC_BYTES, { spec });
+  const base = job.base ? new URL(job.base) : undefined;
+  return { ...parsed, ...(fittedBase ? { fittedBase } : {}), ...(base ? { servedBase: baseWithSpecPath(base, text, { spec }), service: describedService(spec, base) } : {}),
+    ...(job.tokenUrl ? { signIn: describedSignIn(spec, new URL(job.tokenUrl), schema => resolveSchema(schema, isRecord(spec) ? spec : {}, newSchemaBudget())) } : {}) };
+}
+
+// The worker loads this very file, so there is one set of rules for what a description means. Loading it takes seconds, so a
+// worker that answered in time waits for the next file for a while; one that was slow or failed is ended.
+const DESCRIBE_WORKER = `const { parentPort, workerData: { module, sources } } = require('node:worker_threads');
+  (sources ? import(sources).then(loader => loader.register()) : Promise.resolve()).then(() => import(module)).then(loaded => {
+    parentPort.on('message', job => {
+      try { parentPort.postMessage({ value: loaded.describeSpec(job) }); }
+      catch (error) { parentPort.postMessage({ failed: { message: String(error && error.message), code: error && error.code, status: error && error.status } }); }
+    });
+    parentPort.postMessage({ ready: true });
+  });`;
+const KEEP_WORKER_MS = 60_000;
+/** A worker that read more than this is not kept: its memory would stay with it. */
+const KEEP_AFTER_BYTES = 1024 * 1024;
+let running = 0;
+const waiting: Array<() => void> = [];
+const idle: Array<{ worker: Worker; timer: NodeJS.Timeout; drop: () => void }> = [];
+function newWorker(): Worker {
+  const worker = new Worker(DESCRIBE_WORKER, { eval: true, workerData: { module: import.meta.url, sources: import.meta.url.endsWith('.ts') ? pathToFileURL(requireHere.resolve('tsx/esm/api')).href : undefined }, resourceLimits: { maxOldGenerationSizeMb: 512, maxYoungGenerationSizeMb: 32 } });
+  // Always listened to: an error nobody hears, from a waiting or ending worker, would end the server.
+  worker.on('error', () => {});
+  return worker;
+}
+function keep(worker: Worker): void {
+  const kept = { worker, timer: setTimeout(() => { kept.drop(); void worker.terminate(); }, KEEP_WORKER_MS), drop: () => { clearTimeout(kept.timer); const at = idle.indexOf(kept); if (at >= 0) idle.splice(at, 1); } };
+  kept.timer.unref(); worker.unref(); idle.push(kept);
+  worker.once('exit', kept.drop);
+}
+function describeInWorker(job: DescribeJob, timeoutMs: number): Promise<Described | null> {
+  return new Promise((resolve, reject) => {
+    const warm = idle.pop();
+    const worker = warm?.worker ?? newWorker();
+    if (warm) { clearTimeout(warm.timer); worker.off('exit', warm.drop); worker.ref(); }
+    let settled = false;
+    const done = (fn: () => void, again = false) => {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      worker.off('message', answered); worker.off('error', broke); worker.off('exit', gone);
+      if (again && idle.length < MAX_WORKERS && Buffer.byteLength(job.text) <= KEEP_AFTER_BYTES) keep(worker); else void worker.terminate();
+      fn();
+    };
+    const slow = () => done(() => reject(fail('The API description took too long to read. Paste a smaller file, or only the actions you need.', 'CUSTOM_API_SPEC_TOO_COMPLEX')));
+    let timer: NodeJS.Timeout;
+    // The time allowed counts from when the worker is ready to read.
+    const read = () => { clearTimeout(timer); timer = setTimeout(slow, timeoutMs); worker.postMessage(job); };
+    function answered(message: { ready?: boolean; value?: Described | null; failed?: { message: string; code?: string; status?: number } }): void {
+      if (message.ready) { read(); return; }
+      done(() => message.failed ? reject(message.failed.code ? fail(message.failed.message, message.failed.code, message.failed.status) : new Error(message.failed.message)) : resolve(message.value ?? null), true);
+    }
+    // Running out of its memory limit is the usual error here: the file is too large to read, not 'not a description'.
+    function broke(error: Error & { code?: string }): void {
+      done(() => {
+        if (error.code !== 'ERR_WORKER_OUT_OF_MEMORY') console.error('[custom-api] the description reader failed', error.code ?? error.name);
+        reject(fail('The API description is too large to read. Paste a smaller file.', 'CUSTOM_API_SPEC_TOO_COMPLEX'));
+      });
+    }
+    function gone(): void { done(() => reject(fail('The API description could not be read.', 'CUSTOM_API_SPEC_INVALID'))); }
+    worker.on('message', answered); worker.once('error', broke); worker.once('exit', gone);
+    if (warm) read(); else timer = setTimeout(slow, LOAD_WORKER_MS);
+  });
+}
+/** How the server reads a description: always in a worker that is ended when it takes too long, because even a few kilobytes
+ * can be made to take minutes. Two are read at a time. */
+export async function describeSafely(job: DescribeJob, timeoutMs = MAX_READ_MS): Promise<Described | null> {
+  const size = Buffer.byteLength(job.text);
+  if (size > (job.most ?? MAX_SPEC_BYTES)) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
+  if (running >= MAX_WORKERS) {
+    if (waiting.length >= MAX_WAITING) throw fail('Many API descriptions are being read just now. Try again in a minute.', 'CUSTOM_API_BUSY', 429);
+    await new Promise<void>(resolve => waiting.push(resolve));
+  } else running += 1;
+  try { return await describeInWorker(job, timeoutMs); }
+  finally {
+    const next = waiting.shift();
+    if (next) next(); else running -= 1;
   }
 }
+const readJson = (text: string): unknown => { try { return JSON.parse(text); } catch { return undefined; } };
+
 const XML_TYPE = /^(?:application|text)\/(?:[\w.+-]*\+)?xml\b/i;
 /** The name of the outermost element: what the schema says, or the name the schema has in the description. */
 function xmlRootOf(raw: unknown, schema: unknown): string {
@@ -481,17 +670,25 @@ function freeKey(wanted: string, method: string, used: Set<string>): string {
 /** A GraphQL query is a read by the rules of GraphQL; a mutation is classed by its own words, like any other change. */
 function fromGraphql(found: readonly GraphqlOperation[]): CustomApiOperation[] {
   const used = new Set<string>();
-  return found.slice(0, MAX_OPERATIONS).map(({ name, description, call, schema, required }) => ({
+  let stored = 0;
+  return found.slice(0, MAX_OPERATIONS).map(({ name, description, call, schema, required }) => withinStore({
     key: freeKey(wordsOf(name).join('_'), call.kind.toUpperCase(), used), method: 'POST' as const, path: '', parameters: [],
     summary: plain(description, 160) || wordsOf(name).join(' ').toLowerCase() || name, body: { required, schema, mediaType: 'application/json' as const }, graphql: call,
     // A change that is not described, or that can hold other changes, does not say what it does, so it asks.
     ...(call.kind === 'mutation' && (!call.field || call.open) && classifyCustomOperation('POST', wordsOf(name, plain(description, 160))).consent !== 'money' ? { consent: 'asks' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const }
       : classifyCustomOperation(call.kind === 'query' ? 'GET' : 'POST', wordsOf(name, plain(description, 160)))),
   }));
+  // Added up one operation at a time: writing all of them out at once can itself hold the worker or fail.
+  function withinStore(operation: CustomApiOperation): CustomApiOperation {
+    try { stored += Buffer.byteLength(JSON.stringify(operation)); } catch { throw tooComplex(); }
+    if (stored > MAX_STORED_OPERATIONS_BYTES) throw tooComplex();
+    return operation;
+  }
 }
 
 /** The operations of an OpenAPI 3 or Swagger 2 spec (JSON), or four generic ones without a spec. At most 60 are kept. */
-export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC_BYTES): { operations: CustomApiOperation[]; specDigest: string } {
+/** `read` is the description already read; without it only JSON is understood. The server calls describeSafely. */
+export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC_BYTES, read?: ReadSpec): { operations: CustomApiOperation[]; specDigest: string } {
   const text = specText?.trim() ?? '';
   const specDigest = createHash('sha256').update(text).digest('hex');
   if (!text) {
@@ -499,7 +696,7 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
     return { specDigest, operations: GENERIC.map(op => effectiveCustomOperation({ ...op, ...classifyCustomOperation(op.method, []) }, {})) };
   }
   if (Buffer.byteLength(text) > most) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
-  const spec = readSpec(text);
+  const spec = read ? read.spec : readJson(text);
   const graphql = graphqlOperations(spec);
   if (graphql?.length) return { specDigest, operations: fromGraphql(graphql) };
   if (!isRecord(spec) || (typeof spec.openapi !== 'string' && spec.swagger !== '2.0') || !isRecord(spec.paths)) {
@@ -572,11 +769,19 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
         body = isFile(swaggerBody.schema) ? { required: true, schema: { type: 'string', format: 'binary' }, mediaType: 'application/octet-stream', ...(takes.length === 1 && /^[\w.+-]+\/[\w.+-]+$/.test(takes[0]!) ? { sentAs: takes[0] } : {}) }
           : { required: swaggerBody.required === true, schema: sendable(swaggerBody.schema ?? {}), mediaType: xml ? 'application/xml' : 'application/json', ...(!xml && jsonKind(takes)?.sentAs ? { sentAs: jsonKind(takes)!.sentAs } : {}), ...(xml ? { xmlRoot: xmlRootOf(op.parameters, swaggerBody.schema) } : {}) };
       }
-      const operationId = typeof op.operationId === 'string' ? op.operationId : '';
+      const named = typeof op.operationId === 'string' ? op.operationId : '';
+      const operationId = named.slice(0, MAX_TEXT_READ);
       const key = freeKey(wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_'), method, used);
       const summary = plain(op.summary, 160) || plain(op.description, 160) || wordsOf(operationId || `${method} ${path}`).join(' ').toLowerCase();
+      const sorted = classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160)));
+      // A write named or described in another script cannot be read as harmless: it asks every time.
+      const foreign = method !== 'GET' && RANK[sorted.consent] < RANK.unsure
+        && FOREIGN_LETTER.test(`${operationId} ${path} ${plain(op.summary, 160)} ${plain(op.description, 160)}`);
+      // A GET whose own name, path or summary spends (buy, sell, swap, place a bet) asks every time; GET /orders stays a read.
+      const spendingGet = method === 'GET' && sorted.consent === 'read' && getSpends(wordsOf(operationId, path, summary));
+      // A name too long to be read whole cannot be shown harmless.
       operations.push({ key, method, path, summary, parameters, ...(body ? { body } : {}),
-        ...classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160))) });
+        ...(foreign || spendingGet || (named.length > MAX_TEXT_READ && RANK[sorted.consent] < RANK.unsure) ? { consent: 'unsure' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const } : sorted) });
       } catch (error) {
         if (budget.totalNodes >= 0 && (error as { code?: string }).code === 'CUSTOM_API_SPEC_TOO_COMPLEX') { leftOut += 1; continue; }
         throw error;
@@ -1150,6 +1355,12 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
       specText = fetched.bytes.toString('utf8');
     } catch { throw fail('Xroga could not read the API description from that link.', 'CUSTOM_API_SPEC_UNREACHABLE'); }
   }
+  // Read once, by describeSafely: never on the main thread when it is large.
+  const given = specText?.trim() ?? '';
+  if (Buffer.byteLength(given) > MAX_SPEC_BYTES) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
+  let tokenHint: string | undefined;
+  if (input.authStyle === 'password') try { tokenHint = publicHttpsUrl(input.tokenUrl?.trim() ?? '').href; } catch { /* told when the sign-in is read */ }
+  const described = given ? await describeSafely({ text: given, base: base.href, tokenUrl: tokenHint }) ?? undefined : undefined;
   const store = storeFactory(actor);
   const row: CustomApiRow = {
     id: String(randomInt(1_000_000_000, 9_999_999_999)), userId: actor.userId, name, baseUrl: base.href,
@@ -1158,13 +1369,13 @@ export async function registerCustomApi(context: TenantContext, input: CustomApi
   };
   const asked = !specText?.trim() && looksLikeGraphql(base);
   const looked = asked || specText?.trim() ? undefined : await findDescription(row, base, SIMPLE.has(row.authStyle) ? await signerFor(row, apiKey, more) : undefined);
-  if (!asked) { const { spec: _spec, ...about } = looked ?? { ...parseCustomApiSpec(specText), spec: undefined }; Object.assign(row, about); }
+  if (!asked) { const { spec: _spec, ...about } = looked ?? { ...(described ?? parseCustomApiSpec(undefined)), spec: undefined }; Object.assign(row, { operations: about.operations, specDigest: about.specDigest, ...('baseUrl' in about ? { baseUrl: about.baseUrl } : {}) }); }
   // For OAuth 2 the sealed value holds the client id and secret together; the plain secret is never stored.
   const sealed = SIMPLE.has(input.authStyle) ? apiKey : input.authStyle === 'oauth2' ? JSON.stringify({ clientId: input.clientId!.trim(), clientSecret: apiKey, scope: input.scope?.trim() || undefined })
-    : JSON.stringify(await signInDetails(row, base, input, apiKey, looked?.spec ?? (specText?.trim() ? readSpec(specText) : undefined)));
+    : JSON.stringify(await signInDetails(row, base, input, apiKey, looked?.spec ?? described));
   if (asked) Object.assign(row, await askGraphqlApi(row, sealed, more));
   // A GraphQL API has one address, kept as it was typed.
-  if (!looked && !row.operations.some(op => op.graphql)) row.baseUrl = baseWithSpecPath(base, specText);
+  if (!looked && !row.operations.some(op => op.graphql)) row.baseUrl = described?.servedBase ?? baseWithSpecPath(base, undefined);
   const [refused] = await Promise.all([keyRefused(row, sealed, more), (async () => {
     if (input.authStyle !== 'none' || more.length) row.keyCiphertext = await runtimeCredentialVault().seal(actor, vaultBinding(actor, row), packKeys(sealed, more));
     await store.insert(row);
@@ -1223,7 +1434,7 @@ const pageOf = (saved: SignInDetails, again = false): string => signInPage({ aut
   { returnUrl: customApiReturnUrl(), state: saved.pending!.state, verifier: saved.pending!.verifier, again, ...(saved.scope ? { scope: saved.scope } : {}) });
 
 /** Reads what was typed for one way of signing in, completes it from what the API says about itself, and tries it where that is possible. */
-async function signInDetails(row: CustomApiRow, base: URL, input: CustomApiRegistration, secret: string, spec: unknown): Promise<SignInDetails> {
+async function signInDetails(row: CustomApiRow, base: URL, input: CustomApiRegistration, secret: string, described: Pick<Described, 'service' | 'signIn'> | undefined): Promise<SignInDetails> {
   const typed = input.signIn ?? {}, text = (value: string | undefined) => value?.trim() || undefined;
   for (const value of [input.clientId, input.scope, typed.username, typed.keyId, typed.region, typed.service, typed.sessionToken, typed.token, typed.tokenSecret, typed.realm]) {
     if (value && (value.length > 4000 || /[\r\n\u0000]/.test(value.trim()))) throw fail('One of the sign-in details is not valid.', 'CUSTOM_API_AUTH_INVALID');
@@ -1243,8 +1454,7 @@ async function signInDetails(row: CustomApiRow, base: URL, input: CustomApiRegis
   let saved: SignInDetails = { secret, ...(tokenLine ? { tokenLine } : {}) };
   if (row.authStyle === 'password') {
     row.tokenUrl = publicAddress(input.tokenUrl, 'sign-in address') ?? wants(undefined, 'the address where the API gives a token for a user name and password');
-    const described = describedSignIn(spec, new URL(row.tokenUrl), schema => resolveSchema(schema, isRecord(spec) ? spec : {}, newSchemaBudget()));
-    saved = { ...saved, username: wants(typed.username, 'the user name'), fields: lines(typed.fields), ...(described ? { described } : {}) };
+    saved = { ...saved, username: wants(typed.username, 'the user name'), fields: lines(typed.fields), ...(described?.signIn ? { described: described.signIn } : {}) };
     saved.way = (await fetchToken(row, saved, more)).way;
   } else if (row.authStyle === 'jwt') {
     const file = keyFile(secret), claims = lines(typed.claims), tokenUrl = publicAddress(input.tokenUrl, 'token address') ?? publicAddress(file?.tokenUrl, 'token address');
@@ -1269,7 +1479,7 @@ async function signInDetails(row: CustomApiRow, base: URL, input: CustomApiRegis
     told(() => signByRecipe({ url: new URL(row.baseUrl), method: 'GET', headers: {} }, { ...saved.recipe!, secret, keyId: saved.keyId }));
   } else {
     const authorizeUrl = publicAddress(typed.authorizeUrl, 'sign-in address'), tokenUrl = publicAddress(input.tokenUrl, 'token address');
-    const named: SignInService | undefined = authorizeUrl && tokenUrl ? { authorizeUrl, tokenUrl } : describedService(spec, base);
+    const named: SignInService | undefined = authorizeUrl && tokenUrl ? { authorizeUrl, tokenUrl } : described?.service;
     const published = named && text(input.clientId) ? undefined : await publishedService(base, guarded, named ? [new URL(named.tokenUrl).origin] : []);
     // What a service publishes counts for the described one only when it is the same service.
     const service = named ? { ...(published && new URL(published.tokenUrl).origin === new URL(named.tokenUrl).origin ? published : {}), ...named } : published;
@@ -1336,12 +1546,17 @@ async function keyRefused(row: CustomApiRow, sealed: string, more: readonly More
 }
 
 const LOOKING_MS = 15_000;
+/** Readers that are already running, so that starting them (some seconds) is not taken from the time for looking. */
+const warmReaders = () => Promise.all(Array.from({ length: MAX_WORKERS - idle.length }, () => describeSafely({ text: '{"openapi":"3.0.0","paths":{"/":{"get":{}}}}' }).catch(() => null)));
 /** The description of an API of which only the address was given: its own first, then the public one. Without either it keeps the general operations. */
 async function findDescription(row: CustomApiRow, base: URL, signer: Signer | undefined): Promise<Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> & { spec: unknown } | undefined> {
-  const ready = (found: FoundDescription | undefined) => {
-    if (!found) return undefined;
-    try { const { operations, specDigest } = parseCustomApiSpec(found.specText, LARGEST_SPEC); return operations.length ? { baseUrl: publicHttpsUrl(found.baseUrl).href.replace(/\/+$/, ''), operations, specDigest, spec: readSpec(found.specText) } : undefined; } catch { return undefined; }
+  const ready = async (text: string, ownPlace: boolean) => {
+    try {
+      const found = await describeSafely({ text, most: LARGEST_SPEC, base: base.href, tokenUrl: row.authStyle === 'password' ? row.tokenUrl ?? undefined : undefined, fit: { ownPlace } }, FOUND_READ_MS);
+      return found?.operations.length ? { baseUrl: publicHttpsUrl(found.fittedBase!).href.replace(/\/+$/, ''), operations: found.operations, specDigest: found.specDigest, spec: found } : undefined;
+    } catch { return undefined; }
   };
+  await warmReaders();
   const late = new Promise<undefined>(resolve => { setTimeout(() => resolve(undefined), LOOKING_MS).unref(); });
   const own = Promise.all(placesOf(base).map(async place => {
     try {
@@ -1349,10 +1564,10 @@ async function findDescription(row: CustomApiRow, base: URL, signer: Signer | un
       const asked = signer ? signer.sign({ url: place, method: 'GET', headers: {} }) : { url: place, headers: {} };
       const answer = await sendCustomApiRequest(asked.url, 'GET', asked.headers);
       if (answer.statusCode !== 200 || answer.text.trimStart().startsWith('<')) return undefined;
-      return ready(fitDescription(readSpec(answer.text), answer.text, base, true));
+      return await ready(answer.text, true);
     } catch { return undefined; }
   })).then(all => all.find(Boolean));
-  const listed = transport.directory ? fromDirectory(base, readSpec, transport.directory).then(ready).catch(() => undefined) : Promise.resolve(undefined);
+  const listed = transport.directory ? fromDirectory(base, text => ready(text, false), transport.directory).catch(() => undefined) : Promise.resolve(undefined);
   return await Promise.race([own, late]) ?? await Promise.race([listed, late]);
 }
 
@@ -1364,7 +1579,9 @@ async function askGraphqlApi(row: CustomApiRow, sealed: string, more: readonly M
     for (const query of DESCRIBE_YOURSELF) {
       const body = Buffer.from(JSON.stringify({ query })), signed = signer.sign({ url: new URL(row.baseUrl), method: 'POST', headers: {}, body, contentType: 'application/json' });
       const said = (await sendCustomApiRequest(signed.url, 'POST', signed.headers, body)).text;
-      if (graphqlOperations(readSpec(said))?.length) return parseCustomApiSpec(said);
+      // A GraphQL answer about itself has operations; anything else makes the reader refuse it.
+      const found = await describeSafely({ text: said }, FOUND_READ_MS).catch(() => null);
+      if (found?.operations.some(op => op.graphql)) return { operations: found.operations, specDigest: found.specDigest };
     }
   } catch { /* told below what can be done without it */ }
   return { operations: fromGraphql(UNDESCRIBED), specDigest: createHash('sha256').update('graphql').digest('hex') };
@@ -1416,7 +1633,13 @@ export async function customApiCandidates(context: TenantContext, mode: 'read' |
     if (row.revokedAt || (row.authStyle !== 'none' && !row.keyCiphertext)) continue;
     const nameWords = wordsOf(row.name).map(singular);
     const named = nameWords.length > 0 && nameWords.every(word => wanted.has(word));
-    for (const op of row.operations) if (op.consent !== 'money' && (mode === 'read') === (op.consent === 'read')) offered.push({ row, op, named });
+    for (const saved of row.operations) {
+      // A GET saved as a read before spending GETs were recognised is offered as an action that asks, not as a read. Only
+      // that case moves between the lists; every call is still fully classed again when it is prepared and when it runs.
+      const op: CustomApiOperation = saved.consent === 'read' && saved.method === 'GET' && getSpends(wordsOf(saved.key, saved.path, saved.summary))
+        ? { ...saved, consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' } : saved;
+      if (op.consent !== 'money' && (mode === 'read') === (op.consent === 'read')) offered.push({ row, op, named });
+    }
   }
   // One API can hold hundreds of actions, of which only a few are shown to the model: a word that few of them have ("invoice")
   // decides, not one that most of them have ("of", "list"), and the name of an action says more than its description.
@@ -1728,8 +1951,9 @@ export async function executeCustomApiPlan(userId: string, plan: BusinessActionP
     destination: row.authStyle === 'mailbox' && op.actionClass === 'SEND_COMMUNICATION' && row.tokenUrl ? row.tokenUrl : req.url.origin + req.url.pathname, recipient: customApiAccount(row), purpose: 'custom-api-call',
     payload: { sessionId: plan.sessionId, useCase: plan.useCase, toolSlug: plan.toolSlug, arguments: plan.arguments },
     declaredClass: 'USER_PRIVATE', toolTrust: 'SERVER_REGISTERED' }, receipt => persistReceipt(context, receipt));
-  if (row.authStyle === 'oauth2') {
-    // The client id and secret go to the saved token address, which may be another host: it gets its own receipt.
+  // Sign-ins that trade a secret for a token send it to the saved token address. A key file without one signs by itself.
+  if (row.authStyle === 'oauth2' || (row.tokenUrl && ['password', 'jwt', 'browser'].includes(row.authStyle))) {
+    // The secret goes to the saved token address, which may be another host: it gets its own check and receipt.
     if (!row.tokenUrl) throw fail('The saved sign-in for this API could not be used. Connect it again.', 'CUSTOM_API_KEY_UNAVAILABLE', 409);
     const tokenUrl = publicHttpsUrl(row.tokenUrl);
     await enforceEgress({ context, actionClass: op.actionClass, binding, authorityPermit: permit,

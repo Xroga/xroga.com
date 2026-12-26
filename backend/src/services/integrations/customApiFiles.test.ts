@@ -12,7 +12,7 @@ import { checkArguments } from './toolArguments.js';
 import { heldFiles, receivedFile, schemaWithFiles, withFiles } from './appFiles.js';
 import { configureCredentialVaultProvider } from './credentialVaultRuntime.js';
 import { DevelopmentCryptoProvider } from './cryptoProvider.js';
-import { buildCustomApiRequest, customOperationSchema, executeCustomApiPlan, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, setCustomApiReceiptStoreForTests, setCustomApiStoreForTests, setCustomApiTransportForTests, type CustomApiRow, sendCustomApiRequest } from './customApi.js';
+import { buildCustomApiRequest, customOperationSchema, executeCustomApiPlan, describeSafely, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, setCustomApiReceiptStoreForTests, setCustomApiStoreForTests, setCustomApiTransportForTests, type CustomApiRow, sendCustomApiRequest } from './customApi.js';
 
 const base = 'https://api.example.com', owner = '11111111-1111-4111-8111-111111111111', KEY = 'synthetic-own-api-key-778899';
 const photo = { name: 'front "door".png', mimeType: 'image/png', bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 255, 13, 10, 1]) }, note = { name: 'b.txt', mimeType: 'text/plain', bytes: Buffer.from('second') };
@@ -170,10 +170,11 @@ test('no field, choice or action of a description is lost', () => {
   assert.match(checkArguments(schema, { requestBody: { currency: 'nothing' } }).problems.join(), /must be one of/);
 });
 
-test('a description in YAML is read, also with anchors, and a crafted one cannot grow without bound', () => {
+test('a description in YAML is read, also with anchors, and a crafted one cannot grow without bound', async () => {
+  const parse = async (text: string) => (await describeSafely({ text }))!;
   const yaml = (shared: string, use: string) => `openapi: "3.0.0"\ninfo: {title: "Tom & Jerry", version: "1"}\n${shared}paths:\n  /items:\n    get:\n      operationId: listItems\n      parameters:\n        - ${use}\n`;
-  const plain = parseCustomApiSpec(yaml('', '{name: since, in: query, schema: {type: string, example: 2026-12-25}}')).operations;
-  assert.deepEqual(parseCustomApiSpec(yaml('x-one: &one {name: since, in: query, schema: {type: string}}\n', '*one')).operations.map(one => one.parameters), plain.map(one => one.parameters));
+  const plain = (await parse(yaml('', '{name: since, in: query, schema: {type: string, example: 2026-12-25}}'))).operations;
+  assert.deepEqual((await parse(yaml('x-one: &one {name: since, in: query, schema: {type: string}}\n', '*one'))).operations.map(one => one.parameters), plain.map(one => one.parameters));
   const bomb = Array.from({ length: 9 }, (_, at) => `x-${at + 1}: &a${at + 1} [${Array.from({ length: 12 }, () => (at ? `*a${at}` : 'x')).join(', ')}]\n`).join('');
-  assert.throws(() => parseCustomApiSpec(yaml(bomb, '{name: q, in: query, schema: {enum: *a9}}')), /API description/);
+  await assert.rejects(parse(yaml(bomb, '{name: q, in: query, schema: {enum: *a9}}')), /API description/);
 });
