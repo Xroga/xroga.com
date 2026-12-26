@@ -15,7 +15,7 @@ const POSE = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/po
 async function poseTracker({ engine, still = false, mirror = true } = {}) {
   let marker = engine;
   if (!marker) {
-    const { FilesetResolver, PoseLandmarker } = await import(/* @vite-ignore */ /* webpackIgnore: true */ `${VISION}/+esm`);
+    const { FilesetResolver, PoseLandmarker } = await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
     marker = await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(`${VISION}/wasm`), { baseOptions: { modelAssetPath: POSE }, runningMode: still ? 'IMAGE' : 'VIDEO', numPoses: 1 });
   }
   return {

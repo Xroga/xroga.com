@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- these describe plain script values of any shape */
 export function boxUV(...args: any[]): any;
 export function importModel(...args: any[]): any;
 export function smooth(...args: any[]): any;
