@@ -44,3 +44,59 @@ describe('write_grid', () => {
     expect(validateGrid({ rows: [['a']], cell: 'A1' })).toBeNull();
   });
 });
+
+// A sheet of 3 columns and 3 rows: at its edge Tab and Enter do not move, as in the recording of 2026-12-26.
+const boundedSheet = (columns = 3, lines = 3) => {
+  const cells = Array.from({ length: lines }, () => Array.from({ length: columns }, () => ''));
+  let r = 0, c = 0, home = 0;
+  const call: GridCall = async (tool, input) => {
+    if (input.target) {
+      const [, letter, num] = /^([A-Z])(\d+)/.exec(String(input.text))!;
+      const nc = letter!.charCodeAt(0) - 65, nr = Number(num) - 1;
+      if (nr < lines && nc < columns) { r = nr; c = home = nc; }
+    } else if (tool === 'type') {
+      for (const part of String(input.text).split(/([\t\n])/)) {
+        if (part === '\t') c = Math.min(c + 1, columns - 1);
+        else if (part === '\n') { r = Math.min(r + 1, lines - 1); c = home; }
+        else if (part) cells[r]![c] = part;
+      }
+    }
+    return { ok: true, text: '' };
+  };
+  const readBack = async (range: string) => {
+    const [, from, first, to, last] = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(range)!;
+    const got = cells.slice(Number(first) - 1, Number(last)).map(row => row.slice(from!.charCodeAt(0) - 65, to!.charCodeAt(0) - 64));
+    while (got.length && got.at(-1)!.every(v => !v)) got.pop();
+    return `Tab, ${got.length || 1} lines, CSV\n${got.map((row, i) => `${i + 1}| ${row.join(',')}`).join('\n') || '1| '}`;
+  };
+  return { cells, call, readBack };
+};
+
+describe('write_grid checks itself in a sheet', () => {
+  const rows = Array.from({ length: 30 }, (_, i) => [`n${i}`, `m${i}`, `p${i}`]);
+
+  it('stops after the first block when the start column leaves no room, instead of typing over one cell all run', async () => {
+    const sheet = boundedSheet(3, 40);
+    let typed = 0;
+    const r = await runWriteGrid({ cell: 'C1', rows }, async (t, i) => { typed++; return sheet.call(t, i); }, sheet.readBack);
+    expect(r.ok).toBe(false);
+    expect(r.text).toContain('did not land');
+    expect(typed).toBeLessThanOrEqual(2);
+  }, 20_000);
+
+  it('stops at the bottom of the grid and says where to go on', async () => {
+    const sheet = boundedSheet(3, 5);
+    const r = await runWriteGrid({ cell: 'A1', rows }, sheet.call, sheet.readBack);
+    expect(r.ok).toBe(false);
+    expect(r.text).toContain('overwrite true, cell A6 and the rows not yet written (25 of 30)');
+  }, 20_000);
+
+  it('with no start cell writes below the data, never at the cursor', async () => {
+    const sheet = boundedSheet(3, 40);
+    sheet.cells[0] = ['Name', 'Mail', 'Phone'];
+    const r = await runWriteGrid({ rows: rows.slice(0, 2) }, sheet.call, sheet.readBack);
+    expect(r.ok).toBe(true);
+    expect(sheet.cells[1]).toEqual(rows[0]);
+    expect(sheet.cells[2]).toEqual(rows[1]);
+  });
+});

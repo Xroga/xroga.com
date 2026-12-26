@@ -17,7 +17,7 @@ describe('write_grid cell "end"', () => {
   it('writes the new rows from the first empty row, keeping the 150 already there', async () => {
     const typed: Array<Record<string, unknown>> = [];
     const res = await runWriteGrid({ rows: [['New lead', 'a@b.co']], cell: 'end' }, async (_tool, input) => { typed.push(input); return { ok: true, text: '' }; },
-      async range => (range.startsWith('A151') ? answer(['']) : answer(Array.from({ length: 150 }, () => 'Lead'))));
+      async range => (range.startsWith('A151') ? answer([typed.length > 1 ? 'New lead,a@b.co' : '']) : answer(Array.from({ length: 150 }, () => 'Lead'))));
     expect(typed[0]).toMatchObject({ text: 'A151\n' });
     expect(res.ok).toBe(true);
   });

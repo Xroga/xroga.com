@@ -25,10 +25,10 @@ describe('leads into a sheet without retyping', () => {
 
   it('writes the header only at the top of an empty sheet, never below rows already there', async () => {
     const top = typed();
-    await runWriteGrid({ cell: 'end', rows: [['A', 'a@x.example']], header: ['Name', 'Email'] }, top.call, async () => answer(['']));
+    await runWriteGrid({ cell: 'end', rows: [['A', 'a@x.example']], header: ['Name', 'Email'] }, top.call, async () => answer(top.log.length > 1 ? ['Name,Email', 'A,a@x.example'] : ['']));
     expect(top.log).toContain('type:Name\tEmail\nA\ta@x.example\n');
     const below = typed();
-    await runWriteGrid({ cell: 'end', rows: [['B', 'b@x.example']], header: ['Name', 'Email'] }, below.call, async range => (/^A1:/.test(range) ? answer(['Name,Email', 'A,a@x.example']) : answer([''])));
+    await runWriteGrid({ cell: 'end', rows: [['B', 'b@x.example']], header: ['Name', 'Email'] }, below.call, async range => (/^A1:/.test(range) ? answer(['Name,Email', 'A,a@x.example']) : answer([below.log.length > 1 ? 'B,b@x.example' : ''])));
     expect(below.log.join('|')).not.toContain('Name\tEmail');
     expect(below.log).toContain('type:B\tb@x.example\n');
   });

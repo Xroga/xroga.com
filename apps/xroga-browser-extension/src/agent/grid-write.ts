@@ -76,6 +76,40 @@ export async function verifyGrid(rows: unknown[][], col: number, row: number, re
 }
 
 /**
+ * Whether rows just typed are where they were meant to go. Typing at the edge of a grid goes nowhere: in the last column Tab does not move and in the last
+ * row Enter does not, so every value lands on the same cell (tester, 2026-12-26: an hour of typing into Z159). A row that reads back empty, or most of the
+ * range empty, means the rows did not land. A number or date shown in another format is not empty, and a formula may show nothing, so neither counts.
+ * Gives the index of the first row that is not there, or null when the rows are there or the tab cannot be read.
+ */
+export async function lostFrom(rows: unknown[][], col: number, row: number, readBack: ReadBack, pause = 1500): Promise<number | null> {
+  let first: number | null = null;
+  const width = Math.max(...rows.map(r => r.length));
+  const range = `${columnName(col)}${row}:${columnName(col + width - 1)}${row + rows.length - 1}`;
+  for (const wait of [0, pause, pause * 3]) {
+    if (wait) await new Promise(r => setTimeout(r, wait));
+    const text = await readBack(range);
+    if (text === null) return null;
+    const shown = parseCsv(text.split('\n').filter(l => /^\d+\| /.test(l)).map(l => l.replace(/^\d+\| /, '')).join('\n'));
+    let wrote = 0, missing = 0, emptyRow = -1;
+    rows.forEach((r, i) => {
+      let here = 0, gone = 0;
+      r.forEach((v, j) => {
+        const text = cellText(v);
+        if (!text || text.startsWith('=')) return;
+        here++;
+        if (!(shown[i]?.[j] ?? '').trim()) gone++;
+      });
+      wrote += here;
+      missing += gone;
+      if (emptyRow < 0 && here && gone === here) emptyRow = i;
+    });
+    if (emptyRow < 0 && missing * 2 <= wrote) return null;
+    first = Math.max(emptyRow, 0);
+  }
+  return first;
+}
+
+/**
  * The cells a write would replace (only those whose shown value differs). Typing over someone's data cannot be taken back by looking, so it is refused until
  * the call says overwrite; pi-for-excel (MIT) guards its writes the same way. Null when the tab cannot be read.
  */
@@ -131,6 +165,11 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
     if (row === null) return { ok: false, text: 'write_grid · nothing written: this tab cannot be read to find the last filled row. Read the sheet (read_sheet) to see where its data ends, then give that row as cell.' };
     args = { ...args, cell: `${(end[1] ?? 'A').toUpperCase()}${row}` };
   }
+  // With no start cell the text went wherever the cursor happened to be, unchecked. A sheet that can be read gets the first empty row instead.
+  if (!args.cell && readBack) {
+    const row = await nextEmptyRow(readBack, 'A').catch(() => null);
+    if (row !== null) args = { ...args, cell: `A${row}` };
+  }
   // A header goes in only at the top of an empty sheet; below existing rows the sheet already has its own.
   if (args.header?.length && (!args.cell || /^[A-Za-z]+1$/.test(args.cell))) args = { ...args, rows: [args.header, ...args.rows] };
   const intent = 'Fill the spreadsheet';
@@ -150,7 +189,7 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
   };
   if (at) {
     const moved = await goTo(args.cell!);
-    if (!moved.ok) return { ok: false, text: `write_grid · nothing written: could not go to ${args.cell} by the Name Box. Click the start cell yourself, then call write_grid without cell.\n${moved.text.slice(0, 300)}` };
+    if (!moved.ok) return { ok: false, text: `write_grid · nothing written: could not go to ${args.cell} by the Name Box. Look at the sheet, then give a start cell that exists in it.\n${moved.text.slice(0, 300)}` };
   }
   const press = (keys: string) => call('press', { ...tab, keys, intent });
   let written = 0;
@@ -160,6 +199,17 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
   // Tab: the rest is then written one cell at a time, as before.
   let fast = !!at;
   const BLOCK = 10;
+  // The sheet is read back as it is filled: after every block, so a write that is going nowhere stops there, not at the end.
+  let checkedRows = 0;
+  const offTrack = async (): Promise<string | null> => {
+    if (!at || !readBack) return null;
+    const rows = args.rows.slice(checkedRows, written), first = Number(at[2]) + checkedRows;
+    const lost = rows.length ? await lostFrom(rows, column(at[1]!), first, readBack).catch(() => null) : null;
+    if (lost === null) { checkedRows = written; return null; }
+    const width = Math.max(...rows.map(r => r.length));
+    const resume = first + lost;
+    return `write_grid · stopped: the rows from ${at[1]!.toUpperCase()}${resume} did not land in the sheet (read back empty). Its grid most likely ends before row ${first + rows.length - 1} or column ${columnName(column(at[1]!) + width - 1)}, where Tab and Enter stop moving and every value lands on one cell. Look at the sheet, add rows or columns (the "Add more rows" button under the last row, or the Insert menu) or choose a start column that fits, restore any cell that was typed over, then call write_grid again with overwrite true, cell ${at[1]!.toUpperCase()}${resume} and the rows not yet written (${args.rows.length - checkedRows - lost} of ${args.rows.length}).`;
+  };
   while (fast && written < args.rows.length) {
     const block = args.rows.slice(written, written + BLOCK);
     if (written > 0) {
@@ -176,6 +226,8 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
       break;
     }
     written += block.length;
+    const lost = await offTrack();
+    if (lost) return { ok: false, text: lost };
   }
   for (let r = written; r < args.rows.length; r++) {
     const row = args.rows[r]!;
@@ -194,6 +246,10 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
     }
     if (!end.ok) return { ok: false, text: `write_grid · stopped at the end of row ${r + 1}. Check the sheet, then continue from there.\n${end.text.slice(0, 300)}` };
     written++;
+    if (written - checkedRows >= (checkedRows ? BLOCK : 1)) {
+      const lost = await offTrack();
+      if (lost) return { ok: false, text: lost };
+    }
   }
   const cells = args.rows.reduce((n, r) => n + r.length, 0);
   const checked = at && readBack ? await verifyGrid(args.rows, column(at[1]!), Number(at[2]), readBack).catch(() => null) : null;
