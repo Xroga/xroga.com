@@ -33,4 +33,8 @@ test('a page is given the sound and asset kits it asks for', () => {
   const assets = new Function(`${XROGA_ASSETS.body}\nreturn { characterAddress, textureAddress };`)() as Record<string, (name: string, map?: string) => string>;
   assert.match(assets.characterAddress!('skeletonmage'), /pack_skeletons\/Characters\/gltf\/Skeleton_Mage\.glb$/);
   assert.match(assets.textureAddress!('forest', 'diff'), /forrest_ground_01_diff_1k\.jpg$/);
+  const props = new Function(`${XROGA_ASSETS.body}\nreturn propAddress;`)() as (name: string, asked?: string) => string;
+  assert.match(props('sofa_02'), /Models\/gltf\/1k\/sofa_02\/sofa_02_1k\.gltf$/);
+  assert.match(props('sofa_02', 'textures/a.jpg'), /Models\/jpg\/1k\/sofa_02\/a\.jpg$/);
+  assert.match(props('sofa_02', 'sofa_02.bin'), /Models\/gltf\/4k\/sofa_02\/sofa_02\.bin$/);
 });
