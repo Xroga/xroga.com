@@ -5,6 +5,8 @@
  */
 import { readGrade } from './grade';
 import { ramped, readZooms, type ZoomKey } from './keys';
+import { onBeats } from './beats';
+import { readLens, type Lens } from './lens';
 import { isAss, keptText, parseCube, parseCues } from './texts';
 import { readPlaces, type WatchAsk } from './watch';
 import { STACKS, type Stack } from './stack';
@@ -71,6 +73,8 @@ export interface EditRequest {
   turn: 0 | 90 | 180 | 270; flip?: 'horizontal' | 'vertical';
   look?: Look;
   /** Moments at which the picture is drawn closer. */ zooms?: ZoomKey[];
+  /** Sharp at one distance, soft before and behind it, as a wide lens does. */ portrait?: Lens;
+  /** Shots are shortened so each starts on a beat of the music; `beats` are found from it before planning. */ onBeat?: boolean; beats?: number[];
   /** A colour of the picture that becomes see-through. */
   key?: { colour: [number, number, number]; width: number };
   transition?: { style: Transition; seconds: number };
@@ -295,6 +299,10 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
   if (typeof grade === 'string') return grade;
   const zooms = readZooms(item.zooms, parseTime);
   if (typeof zooms === 'string') return zooms;
+  const portrait = readLens(item.portrait);
+  if (typeof portrait === 'string') return portrait;
+  if (portrait && !parts.every(part => part.video === CARD || isPicture(part.video))) return 'portrait works on pictures; for a moving video use cutout true with background "blur"';
+  if (item.onBeat === true && item.music === undefined) return 'onBeat needs music';
   const all = { ...looks, ...item } as Record<string, unknown>, only = colourOf(looks?.only), like = read.video(looks?.like);
   if (looks?.like !== undefined && !(like && isPicture(like))) return 'like needs the id of the picture whose colours are wanted, such as P1';
   const more: Extras = { grain: number(all.grain, 0, 1) ?? 0, glitch: number(all.glitch, 0, 1) ?? 0, pixelate: number(all.pixelate, 0, 1) ?? 0, posterize: number(all.posterize, 0, 1) ?? 0, hue: number(all.hue, -360, 360) ?? 0, ...(grade ? { grade } : {}), ...(lut ? { lut } : {}), ...(only ? { only: channels(only) } : {}), ...(like ? { like } : {}), ...(all.miniature === true ? { tilt: 0.55 } : number(all.miniature, 0, 1) === undefined ? {} : { tilt: number(all.miniature, 0, 1)! }) };
@@ -312,7 +320,7 @@ export function readEdit(item: Record<string, unknown>, read: Reading): EditRequ
   const name = typeof item.name === 'string' ? item.name.normalize('NFKC').replace(/\.(awebp|[a-z0-9]{2,4})$/i, '').replace(/[^\p{L}\p{M}\p{N} _-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : '';
   return {
     tool: 'edit', name: `${name || (isStill(format) ? 'picture' : 'video')}.${format}`, format, parts, fit: item.fit === 'pad' ? 'pad' : 'crop',
-    ...(shape ? { shape } : {}), ...(size ? { size } : {}), mute: item.mute === true, ...(zooms?.length ? { zooms } : {}), fade: number(item.fade, 0, 5) ?? 0,
+    ...(shape ? { shape } : {}), ...(size ? { size } : {}), mute: item.mute === true, ...(zooms?.length ? { zooms } : {}), ...(portrait ? { portrait } : {}), ...(item.onBeat === true ? { onBeat: true } : {}), fade: number(item.fade, 0, 5) ?? 0,
     tighten: item.tighten === true, captions: item.captions === true || item.captions === 'words' || Boolean(lines) || isWords(format), words: item.captions === 'words', captionPlace: item.captionPlace === 'top' || item.captionPlace === 'middle' ? item.captionPlace : 'bottom', ...(lines ? { lines } : {}), ...(styled ? { styled } : {}),
     texts, hide, ...(song || tune ? { music: { ...(song ? { video: song } : { style: tune! }), volume: number(track!.volume, 0, 2) ?? (song ? 0.2 : 0.35), duck: track!.duck !== false } } : {}),
     focus, overlays, pitch: number(item.pitch, -12, 12) ?? 0, level: item.level === true, outline: item.outline === true,
@@ -379,6 +387,7 @@ export function planEdit(edit: EditRequest, factsOf: (video: string) => SourceFa
     (part.reverse ? paced.reverse() : paced).forEach((span, i) => cut.push({ ...span, video: part.video, region: part.region ?? [0, 0, 1, 1], first: !i, ...more }));
   }
   if (!cut.length) throw new Error('Nothing is left after the quiet parts are taken out.');
+  if (edit.beats?.length) cut.splice(0, cut.length, ...onBeats(cut, edit.beats));
   const fps = edit.fps ?? (isLoop(edit.format) ? 12 : rateOf(sources)), parts: PlannedPart[] = [];
   let exact = 0, frame = 0;
   for (const span of cut) {

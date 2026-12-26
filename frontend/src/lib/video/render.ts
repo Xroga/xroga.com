@@ -11,11 +11,13 @@ import { outlineOf } from './cutout';
 import { CARD, channels, isClear, isFilm, isLoop, isMade, isPicture, isStill, isWords, landed, planEdit, type EditPlan, type EditRequest, type SourceFacts, type Span } from './edits';
 import { appeal, growFor, lookedUp, moodOf, plainPoints, redrawn, straightened, touchedUp, viewInto, withoutBars, type Match } from './extras';
 import { flashGuard } from './flashes';
+import { beatsOf, steadyBeats } from './beats';
 import { closer, zoomAt } from './keys';
+import { throughLens } from './lens';
 import { areasAt, coverable, find, type Found } from './found';
 import { createGif, paletteOf } from './gif';
 import type { Region } from './requests';
-import { cleaner, composed, ducker, echo, filter, isStereo, middleOnly, noiseOf, robot } from './effects';
+import { cleaner, composed, MUSIC_BEAT, ducker, echo, filter, isStereo, middleOnly, noiseOf, robot } from './effects';
 import { oneMoment, detailed, keyed, levelsOf, styled, type Rgba } from './pixels';
 import { createSharpener, type Sharpener } from './sharpen';
 import { soften, Tempo } from './sound';
@@ -471,6 +473,22 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     await looked(edit, sources, signal, notes);
     const quiet = new Map<string, readonly Span[]>();
     if (edit.tighten) for (const id of new Set(edit.parts.map(part => part.video))) if (sources.get(id)!.audio) quiet.set(id, await help.quietOf(id));
+    if (edit.onBeat && edit.music) {
+      const track = edit.music.video ? sources.get(edit.music.video)?.audio : undefined, facts = edit.music.video ? sources.get(edit.music.video)?.facts : undefined;
+      let beats = edit.music.style ? steadyBeats(MUSIC_BEAT[edit.music.style], 3600) : [];
+      if (track) {
+        onProgress?.(0, 'Finding the beat');
+        const heard = await soundReader(track)(0, Math.round(Math.min(facts!.duration, 240) * RATE)), mono = new Float32Array(Math.floor(heard[0]!.length / 2));
+        // Half the rate is plenty for hearing a pulse.
+        for (let i = 0; i < mono.length; i += 1) mono[i] = (heard[0]![i * 2]! + heard[1]![i * 2]!) / 2;
+        const found = beatsOf(mono, RATE / 2), every = found.length > 1 ? (found[found.length - 1]! - found[0]!) / (found.length - 1) : 0;
+        // Past what was listened to, the same pulse goes on.
+        for (let at = (found[found.length - 1] ?? 0) + every; every && at < 3600; at += every) found.push(at);
+        beats = found;
+      }
+      if (beats.length) edit.beats = beats;
+      notes.push(beats.length ? 'Each shot starts on a beat of the music.' : 'No steady beat was heard in that music, so the shots keep their lengths.');
+    }
     let plan = planEdit(edit, id => sources.get(id)?.facts, id => quiet.get(id) ?? []);
     const many = isStill(edit.format) && (edit.every || edit.sheet) ? edit.sheet ? edit.sheet.count / plan.duration : 1 / edit.every! : 0;
     if (many) plan = planEdit({ ...edit, fps: many }, id => sources.get(id)?.facts, id => quiet.get(id) ?? []);
@@ -583,6 +601,15 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     let script: AssScript | undefined, drawScript: typeof import('./ass').drawAss | undefined;
     if (edit.styled && pictures) { const { parseAss, assFonts, drawAss } = await import('./ass'); script = parseAss(keptText(edit.styled.name)?.text ?? ''); await assFonts(script); drawScript = drawAss; }
     const deeps = new Map<string, Deep>();
+    if (pictures && edit.portrait) for (const id of new Set(plan.parts.filter(part => !part.card && sources.get(part.video)?.picture).map(part => part.video))) {
+      onProgress?.(0, 'Reading the distances in the picture');
+      const source = sources.get(id)!, picture = source.picture!, scale = Math.min(1, 2048 / Math.max(picture.width, picture.height)), sharp = canvasOf(picture.width * scale, picture.height * scale), pen = drawing(sharp, true);
+      pen.drawImage(picture, 0, 0, sharp.width, sharp.height);
+      const image = pen.getImageData(0, 0, sharp.width, sharp.height), map = await askLocal('depth', { image }, { ...(signal ? { signal } : {}) });
+      throughLens(image, map, edit.portrait); pen.putImageData(image, 0, 0);
+      (source as { picture: HTMLCanvasElement }).picture = sharp;
+      notes.push('The background was softened by its distance, worked out from the picture; fine edges such as hair can be imperfect.');
+    }
     if (pictures) for (const id of new Set(plan.parts.filter(part => part.deep).map(part => part.video))) {
       onProgress?.(0, 'Reading the distances in the picture');
       const { deepPicture } = await import('./deep'), picture = sources.get(id)!.picture!, scale = Math.min(1, 1600 / Math.max(picture.width, picture.height)), look_ = canvasOf(picture.width * scale, picture.height * scale), pen = drawing(look_, true);
@@ -1074,7 +1101,7 @@ export function onlyCopied(edit: EditRequest): boolean {
   if (!isFilm(edit.format) && edit.format !== 'm4a' && edit.format !== 'ogg') return false;
   if (!edit.copy && (part.start !== undefined || part.end !== undefined)) return false;
   return !(edit.shape || edit.size || edit.fade || edit.tighten || edit.captions || edit.texts.length || edit.hide.length || edit.music || edit.focus.length || edit.overlays.length || edit.pitch || edit.level || edit.turn || edit.flip || edit.look || edit.key || edit.steady || edit.withs.length || edit.place || edit.wave || edit.mark || edit.style || edit.clean || edit.keep || edit.effect || edit.bass || edit.treble || edit.bleeps.length || edit.sounds.length
-    || edit.straighten || edit.lens || edit.view || edit.borders || edit.trail || edit.calmFlashes || edit.zooms || edit.smooth || edit.progress || edit.counter || edit.fps || edit.longest || edit.under || edit.split || edit.background || edit.deinterlace || edit.cutout || !plainPoints(more) || more.pixelate || more.hue || more.tilt !== undefined || Object.entries(voice).some(([, value]) => Boolean(value)));
+    || edit.straighten || edit.lens || edit.view || edit.borders || edit.trail || edit.calmFlashes || edit.zooms || edit.portrait || edit.onBeat || edit.smooth || edit.progress || edit.counter || edit.fps || edit.longest || edit.under || edit.split || edit.background || edit.deinterlace || edit.cutout || !plainPoints(more) || more.pixelate || more.hue || more.tilt !== undefined || Object.entries(voice).some(([, value]) => Boolean(value)));
 }
 
 /** One edit for every so many seconds of the finished file, each a piece of its own. */
