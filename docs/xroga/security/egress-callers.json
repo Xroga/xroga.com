@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "61327742f23a5f889baa21d6f48cd03da6a3276adf55a76bbb281fefc01f4662",
+  "sourceTreeDigest": "ec073c077ad5d808f211d9e499bd3c696f63f8a56d577eb0cad6cfb89f1633c3",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -2875,7 +2875,7 @@
     {
       "id": "8573c2991b77b670dedc",
       "file": "backend/src/services/integrations/customApi.ts",
-      "line": 495,
+      "line": 624,
       "entryPoint": "<module-or-callback>",
       "transport": "transport:request",
       "callee": "request",
@@ -2890,12 +2890,12 @@
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "redirects are followed on the same address only, so the key never reaches another site",
-          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+          "sha256": "455164d6fc286d73d4d8481e64f26fe4a6f146be44ac67dc519035d348405aa1"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "the key is attached only by the adapter, the chosen way, and echoes of it are hidden",
-          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+          "sha256": "455164d6fc286d73d4d8481e64f26fe4a6f146be44ac67dc519035d348405aa1"
         },
         {
           "path": "docs/xroga/evidence/custom-api/security-review-20261224.md",
@@ -2905,13 +2905,13 @@
       ]
     },
     {
-      "id": "876f159c0707d1500d34",
+      "id": "fa285897d9069de33be9",
       "file": "backend/src/services/integrations/customApi.ts",
-      "line": 681,
-      "entryPoint": "registerCustomApi",
+      "line": 786,
+      "entryPoint": "readSpecFrom",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
-      "callSha256": "67fff4e301747200b131dd83d8377ba80ce227e0463809f76e377e354fcded0e",
+      "callSha256": "858e207463e7b812d5acaf1c0943dac0cb22fdc4401083cd3d0789aae609337b",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "AUTHENTICATED_REGISTRATION_NO_CREDENTIAL_SENT_WITH_THE_SPEC_FETCH",
@@ -5779,7 +5779,7 @@
         "27bc04b09f554f8a04b0",
         "f7aa2007f50742984f8d",
         "cc40611e19d1a7f81e4b",
-        "876f159c0707d1500d34",
+        "fa285897d9069de33be9",
         "be1e785f2ee1037bb1c0",
         "651ba21f8a976701efbf",
         "4f66984cbd60464e857e"

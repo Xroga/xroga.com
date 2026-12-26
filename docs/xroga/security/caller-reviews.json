@@ -30742,16 +30742,16 @@
     },
     {
       "path": "backend/src/services/integrations/customApi.ts",
-      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+      "sourceSha256": "9c9ec475244f8c770e1799583d1fb0854cfa4893fc2c5cf1622c9d6f3c18e45a",
       "callIds": [
-        "ca4278a341f8daeb344a",
-        "93e67e6cec0bad16386d",
-        "fa48ebefb85cde12a3c2",
-        "87a5fd74473e408ace6a",
-        "b491c62692c371ceb066",
-        "aa28cdecd566a9b23eda",
-        "5b3460745ee621ecf761",
-        "e9d4b57fbe5d789b8b59"
+        "2365c7d6f388bbbf31e4",
+        "556d56132222d527b61d",
+        "6e9304e3780c8adaff8a",
+        "970f4957903c78221470",
+        "3d06b163f337809386a4",
+        "2bf92b2e22bc4f53d578",
+        "f850e0421fcfd7b92c6d",
+        "31447da36f2f43b3b8a3"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
@@ -30760,17 +30760,17 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "body = Buffer.from(form.toString());",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "9c9ec475244f8c770e1799583d1fb0854cfa4893fc2c5cf1622c9d6f3c18e45a"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "9c9ec475244f8c770e1799583d1fb0854cfa4893fc2c5cf1622c9d6f3c18e45a"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "9c9ec475244f8c770e1799583d1fb0854cfa4893fc2c5cf1622c9d6f3c18e45a"
         }
       ],
       "dbCallReview20261225": {
@@ -30783,14 +30783,20 @@
         "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
         "review": "The file changed only in how a call is classed and in limits on reading a description. The calls in this record are unchanged. Disposition and scope stay as they were.",
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
+      },
+      "securityRecheck20261226": {
+        "previousSourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261226.md",
+        "review": "The calls in this record are unchanged and only moved. Disposition and scope stay as they were.",
+        "ownerApproval": "2026-12-26, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
       "path": "backend/src/services/integrations/customApi.ts",
-      "sourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+      "sourceSha256": "9c9ec475244f8c770e1799583d1fb0854cfa4893fc2c5cf1622c9d6f3c18e45a",
       "callIds": [
-        "3f170d85bb2df75baeec",
-        "bdda9a71f32fea7156bd"
+        "3d9d297288cc1a8dd586",
+        "a5186cda87c04cc059dc"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "supabaseCustomApiStore takes an issued TenantContext, re-checks it with requireTenantContext and builds the only custom_api_connections handle from getTenantSupabaseAdmin(actor). list, get, revoke and reserveCall all filter user_id = actor.userId; insert refuses a row whose userId differs and writes user_id from the actor, not from the row. Every caller in this file passes requireTenantContext(context), and the routes take that context from req.tenantContext set by authMiddleware.",
@@ -30799,17 +30805,17 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "if (row.userId !== actor.userId) throw unavailable();",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "9c9ec475244f8c770e1799583d1fb0854cfa4893fc2c5cf1622c9d6f3c18e45a"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "db().select('*').eq('user_id', actor.userId).eq('id', id).maybeSingle()",
-          "sha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a"
+          "sha256": "9c9ec475244f8c770e1799583d1fb0854cfa4893fc2c5cf1622c9d6f3c18e45a"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "only the owner sees their API, and money operations are never offered",
-          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+          "sha256": "455164d6fc286d73d4d8481e64f26fe4a6f146be44ac67dc519035d348405aa1"
         }
       ],
       "dbCallReview20261225": {
@@ -30822,6 +30828,12 @@
         "findings": "docs/xroga/evidence/custom-api/security-recheck-20261225.md",
         "review": "The file changed only in how a call is classed and in limits on reading a description. The calls in this record are unchanged. Disposition and scope stay as they were.",
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
+      },
+      "securityRecheck20261226": {
+        "previousSourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
+        "findings": "docs/xroga/evidence/custom-api/security-recheck-20261226.md",
+        "review": "The calls in this record are unchanged and only moved. Disposition and scope stay as they were.",
+        "ownerApproval": "2026-12-26, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       }
     },
     {
