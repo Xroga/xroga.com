@@ -8,6 +8,7 @@ import { growTrees } from './flora.js';
 import { makeVehicle } from './cars.js';
 import { carSimulation } from './vehicle.js';
 import { lens } from './world.js';
+import { crashDamage } from './damage.js';
 import { realCar, CAR_CREDIT } from './real.js';
 
 const roll = (seed) => { let s = (Math.abs(Math.floor(seed)) * 6151 + 29) % 2147483647 || 1; return () => (s = (s * 48271) % 2147483647) / 2147483647; };
@@ -215,7 +216,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     if (spent > 2500) { if (spent / (drawn - from) > 36) lower(level + 1); spent = 0; from = drawn; }
   };
   if (quality !== 'auto') lower(Number(quality) || 0);
-  const driven = [], simulations = [], joining = [];
+  const driven = [], wrecks = [], simulations = [], joining = [];
   const dress = (object) => {
     const real = garage.make(object.userData.colour);
     for (const child of object.children) child.visible = false;
@@ -230,9 +231,14 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     object.position.set(start.x - start.lx * lane, 0.05, start.z - start.lz * lane); object.rotation.y = start.turn;
     owned.add(object); driven.push(object);
     if (garage) dress(object);
-    const state = { object, speed: 0, heading: start.turn, drift: 0, rpm: 0, gear: 0, hit: 0, steer: 0, real: null,
-      drive(input = {}, dt = 0.016) {
+    const damage = options.damage === false ? null : crashDamage(THREE, { scene, object, ground: height, seed: seed + driven.length });
+    if (damage) wrecks.push(damage);
+    const state = { object, speed: 0, heading: start.turn, drift: 0, rpm: 0, gear: 0, hit: 0, steer: 0, real: null, damage,
+      repair() { damage?.repair(); },
+      drive(wanted = {}, dt = 0.016) {
         dt = Math.max(0, Math.min(0.05, dt));
+        const input = damage ? damage.drive(wanted, state.speed) : wanted;
+        let blow = null;
         const { throttle = 0, steer = 0, brake = false, handbrake = false } = input;
         if (state.real) {
           state.real.drive({ throttle, steer, brake, handbrake }, dt);
@@ -245,9 +251,10 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
           state.heading += state.steer * Math.min(1, Math.abs(state.speed) / 9) * Math.sign(state.speed) * dt * 1.7;
           let x = object.position.x + Math.sin(state.heading) * state.speed * dt, z = object.position.z + Math.cos(state.heading) * state.speed * dt;
           const close = nearest(x, z);
-          if (close.distance > railAt - 1) { const [px, pz] = points[close.index], k = (railAt - 1) / close.distance; x = px + (x - px) * k; z = pz + (z - pz) * k; state.speed *= 0.96; state.hit = 1; } else state.hit = 0;
+          if (close.distance > railAt - 1) { const [px, pz] = points[close.index], k = (railAt - 1) / close.distance, into = Math.abs(state.speed) * 0.35; blow = [((px - x) / close.distance) * into, ((pz - z) / close.distance) * into]; x = px + (x - px) * k; z = pz + (z - pz) * k; state.speed *= 0.96; state.hit = into * 3; } else state.hit = 0;
           object.position.set(x, 0.03, z); object.rotation.y = state.heading;
         }
+        if (state.hit) damage?.hit(state.hit / 3, blow || state.real?.blow);
         const turned = state.speed * dt;
         object.userData.roll(turned, state.steer, 0); object.userData.real?.userData.roll(turned, state.steer);
         object.userData.tail.emissiveIntensity = brake || throttle < 0 ? 4 : 1.6;
@@ -263,6 +270,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
   let placed = false;
   /** A chase camera behind the car, pulling back and blurring the edges with speed. */
   const follow = (state, dt = 0.016, { back = 6.2, up = 2.1, look = 7 } = {}) => {
+    if (state.damage?.watch(camera, dt)) { rush = 0; return; }
     const p = state.object.position, fast = Math.min(1, Math.abs(state.speed) / 45), hx = Math.sin(state.heading), hz = Math.cos(state.heading);
     goal.set(p.x - hx * (back + fast * 1.2), p.y + up, p.z - hz * (back + fast * 1.2));
     if (!placed) { camera.position.copy(goal); placed = true; } else camera.position.lerp(goal, 1 - Math.exp(-dt * 9));
@@ -278,6 +286,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     get ready() { return Promise.all(joining).then(() => missing); },
     move(dt = 0.016) {
       seconds += dt;
+      for (const one of wrecks) one.update(dt);
       light.follow(camera.position);
       birches.move(seconds); woods.move(seconds); // A nearer eye to the ground layer hides more of it when the machine is slow.
       eye.copy(camera.position);
@@ -289,7 +298,7 @@ function roadWorld(THREE, { renderer, scene, camera, seed = 1, length = 1800, wi
     render() { pace(); view.set({ rush: rush * 0.9 }); view.render(scene, camera, seconds); },
     dispose() {
       gone = true; renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio);
-      simulations.forEach((one) => one.dispose());
+      simulations.forEach((one) => one.dispose()); wrecks.forEach((one) => one.dispose());
       for (const grown of [birches, woods, wilds, boulders]) grown.dispose();
       for (const thing of things) thing.dispose();
       view.dispose(); light.dispose(); scene.remove(owned);

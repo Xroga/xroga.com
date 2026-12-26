@@ -520,3 +520,11 @@ Measured with CarConcept in headless Chrome, photographed alone and then under t
 - Not done: the road is flat; no water, cliffs, bridges, traffic or crash damage; no live model run; phones untested.
 - The owner's second video (48 s driving game, 2026-12-26 recording) was watched: it has all of the missing items above,
   including crumpled bodywork, broken glass, sparks, fire, smoke and tyre damage.
+
+## Twenty-second round (2026-12-27): crash damage and fire
+- `game/damage.js` (ours): dents at the side struck, scratches, cracked glass, debris, sparks, flat tyres with pull,
+  engine smoke and fire, reduced power, a camera round the wreck and repair. On the player car in `roadWorld` and
+  `cityWorld`; named in the Builder skill text.
+- Checked: in Chrome on the forest road (rail strike, head-on hit, repair).
+- Limits: dents move vertices (no parts fall off whole, no structural simulation); traffic cars do not deform; fire is
+  textured billboards, not a fluid simulation; no sound added; no live model run; phones untested.
