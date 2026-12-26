@@ -8,6 +8,8 @@ import { dice } from './play.js';
 import { crashDamage } from './damage.js';
 import { mirrorRoad } from './mirror.js';
 import { soundscape } from './sonic.js';
+import { contactShadow } from './terrain.js';
+import { keepContext, tyreMarks, warmUp } from './trail.js';
 import { lens } from './world.js';
 import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
 import { frontages, shopPictures } from './frontages.js';
@@ -168,6 +170,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   const half = (blocks * CELL + ROAD) / 2, lane = (i) => -half + ROAD / 2 + i * CELL;
   const heaven = skyPicture(THREE, hour, seed), night = heaven.night, lit = night ? 1 : heaven.dusk ? 0.55 : 0, wet = rain ? 1 : night ? 0.45 : 0;
   const owned = new THREE.Group(); scene.add(owned);
+  const marks = tyreMarks(THREE, { scene: owned }), release = keepContext(renderer);
   const sonic = sound && typeof window !== 'undefined' ? soundscape({ engine: typeof sound === 'string' ? sound : 'car' }) : null;
   const heard = (state, throttle) => sonic?.update({ rpm: state.rpm || 900 + Math.abs(state.speed) * 190, throttle, speed: state.speed, slide: state.drift || state.slide * 8, rain: rain ? 1 : 0, fire: !!state.damage?.state.burning });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -507,6 +510,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     const object = makeCar(THREE, options);
     object.position.set(lane(Math.floor(blocks / 2)) + 2.4, 0, lane(Math.floor(blocks / 2)) + ROAD);
     owned.add(object); driven.push(object); object.userData.colour = options.colour || '#d62828';
+    object.add(contactShadow(THREE));
     if (garage) object.userData.real = dress(object, object.userData.colour);
     const damage = options.damage === false ? null : crashDamage(THREE, { scene, object, seed: seed + driven.length });
     if (damage) wrecks.push(damage);
@@ -525,6 +529,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       object.userData.tail.emissiveIntensity = input.brake || input.throttle < 0 ? 4 : 1.6;
       if (real.hit && damage?.hit(real.hit / 3, real.blow)) sonic?.impact(real.hit / 3);
       heard(state, input.throttle);
+      marks.follow(state.object, { slide: state.drift, braking: input.brake || input.handbrake, speed: state.speed, wet: !!rain });
       return state;
     }
     if (physics) {
@@ -564,6 +569,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
         // Struck from the way it was going.
         if (state.hit && damage?.hit(state.hit * 0.8, [-was[0], -was[1]])) sonic?.impact(state.hit * 0.8);
         heard(state, throttle);
+        marks.follow(state.object, { slide: state.slide * 8, braking: brake, speed: state.speed, wet: !!rain });
         object.userData.roll(state.speed * dt, state.steer, Math.max(-0.06, Math.min(0.06, turn * state.speed * 0.0015)));
         object.userData.real?.userData.roll(state.speed * dt, state.steer);
         object.userData.tail.emissiveIntensity = brake || throttle < 0 ? 4 : 1.6;
@@ -579,7 +585,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   const look = new THREE.Vector3(), wanted = new THREE.Vector3();
   let settled = false;
   return {
-    size: half * 2, sound: sonic, night, lens: picture, lane, free, car, solid, ready,
+    size: half * 2, sound: sonic, marks, night, lens: picture, lane, free, car, solid, ready,
     /* With physics on, resolves once every car made so far drives on the real simulation. */
     get driving() { return Promise.all(joining); },
     /* Show this small on screen: the detailed car may only be used with its credit. */
@@ -616,7 +622,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     set quality(to) { lower(Math.max(0, Math.min(4, to))); },
     render() { pace(); if (arrived && garage) reflect(); if (level < 2) mirror?.render(); picture.render(scene, camera, seconds); },
     dispose() {
-      gone = true; woods.dispose(); owned.remove(woods.group); renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio); scene.remove(owned); wrecks.forEach((one) => one.dispose()); sonic?.dispose(); simulations.forEach((one) => one.dispose()); picture.dispose(); mirrored?.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
+      gone = true; woods.dispose(); owned.remove(woods.group); renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio); scene.remove(owned); wrecks.forEach((one) => one.dispose()); sonic?.dispose(); marks.dispose(); release(); simulations.forEach((one) => one.dispose()); picture.dispose(); mirrored?.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
       owned.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
     },
   };

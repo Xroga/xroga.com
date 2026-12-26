@@ -14,7 +14,7 @@ const MOVING = 1;
  * walls: [{ x0, z0, x1, z1, high }] that stand still. ground: (x, z) => height for hills, over size metres.
  * others(list of { x, z, heading }) moves solid cars about. drive: 'rear', 'front' or 'all'. car.reset() rights it.
  */
-async function carSimulation({ x = 0, z = 0, heading = 0, mass = 1450, torque = 560, drive = 'rear', grip = 1, walls = [], ground, size = 400, engine } = {}) {
+async function carSimulation({ x = 0, z = 0, heading = 0, mass = 1450, torque = 560, drive = 'rear', grip = 1, walls = [], ground, size = 400, centre, engine } = {}) {
   const init = engine || (await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/jolt-physics@1.1.2/dist/jolt-physics.wasm-compat.js')).default;
   const Jolt = await init();
 
@@ -38,14 +38,15 @@ async function carSimulation({ x = 0, z = 0, heading = 0, mass = 1450, torque = 
   if (ground) {
     // Hills become triangles the wheels can feel.
     const step = 3, count = Math.ceil(size / step), triangles = new Jolt.TriangleList();
-    const corner = (i, j) => { const px = x - size / 2 + i * step, pz = z - size / 2 + j * step; return new Jolt.Float3(px, ground(px, pz), pz); };
+    const [cx, cz] = centre || [x, z];
+    const corner = (i, j) => { const px = cx - size / 2 + i * step, pz = cz - size / 2 + j * step; return new Jolt.Float3(px, ground(px, pz), pz); };
     for (let i = 0; i < count; i += 1) for (let j = 0; j < count; j += 1) {
       triangles.push_back(new Jolt.Triangle(corner(i, j), corner(i, j + 1), corner(i + 1, j + 1), 0));
       triangles.push_back(new Jolt.Triangle(corner(i, j), corner(i + 1, j + 1), corner(i + 1, j), 0));
     }
     fixed(new Jolt.MeshShapeSettings(triangles).Create().Get(), 0, 0, 0);
   } else fixed(block(20000, 2, 20000), 0, -1, 0);
-  for (const wall of walls) fixed(block(wall.x1 - wall.x0, wall.high || 6, wall.z1 - wall.z0), (wall.x0 + wall.x1) / 2, (wall.high || 6) / 2, (wall.z0 + wall.z1) / 2);
+  for (const wall of walls) fixed(block(wall.x1 - wall.x0, wall.high || 6, wall.z1 - wall.z0), (wall.x0 + wall.x1) / 2, (wall.y || 0) + (wall.high || 6) / 2, (wall.z0 + wall.z1) / 2);
 
   // The body's weight sits low, so it leans into a corner and does not roll over.
   const halfWide = 0.9, halfHigh = 0.28, halfLong = 2.15, radius = 0.36, axle = 1.42, under = -0.1, shortest = 0.2, longest = 0.4;
