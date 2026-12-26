@@ -118,13 +118,15 @@ export function customApiAccount(row: Pick<CustomApiRow, 'id' | 'credentialRevis
 // ---------------------------------------------------------------------------------------------------------------------------
 // Reading a spec
 
+/** Text of a description is cut here before any pattern reads it: nobody writes more, and patterns cost time. */
+const MAX_TEXT_READ = 4_000;
 const plain = (value: unknown, max: number): string => typeof value === 'string'
-  ? value.replace(/[\u0000-\u001f\u007f<>`{}$\\]/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+  ? value.slice(0, MAX_TEXT_READ).replace(/[\u0000-\u001f\u007f<>`{}$\\]/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
 /** "listOrders", "/v1/orders/{id}" and "Cancel an order" become upper-case words. */
 export function wordsOf(...values: Array<string | undefined>): string[] {
   return values.filter(Boolean).join(' ')
-    .replace(/\{[^}]*\}/g, ' ')
+    .replace(/\{[^{}]*\}/g, ' ')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toUpperCase().split(/[^A-Z0-9]+/).filter(word => word.length > 1 && !/^\d+$/.test(word) && !/^V\d+$/.test(word));
 }
@@ -520,8 +522,6 @@ export interface ReadSpec { spec: unknown }
 const MAX_READ_MS = 20_000;
 const FOUND_READ_MS = 5_000;
 const LOAD_WORKER_MS = 60_000;
-/** Up to this size a description is read at once: the work it can cause is bounded by its size and the schema budgets. */
-const INLINE_SPEC_BYTES = 16 * 1024;
 const MAX_WORKERS = 2;
 const MAX_WAITING = 32;
 const requireHere = createRequire(import.meta.url);
@@ -557,41 +557,66 @@ export function describeSpec(job: DescribeJob): Described | null {
     ...(job.tokenUrl ? { signIn: describedSignIn(spec, new URL(job.tokenUrl), schema => resolveSchema(schema, isRecord(spec) ? spec : {}, newSchemaBudget())) } : {}) };
 }
 
-// The worker loads this very file, so there is one set of rules for what a description means.
-const DESCRIBE_WORKER = `const { parentPort, workerData: { module, job, sources } } = require('node:worker_threads');
+// The worker loads this very file, so there is one set of rules for what a description means. Loading it takes seconds, so a
+// worker that answered in time waits for the next file for a while; one that was slow or failed is ended.
+const DESCRIBE_WORKER = `const { parentPort, workerData: { module, sources } } = require('node:worker_threads');
   (sources ? import(sources).then(loader => loader.register()) : Promise.resolve()).then(() => import(module)).then(loaded => {
+    parentPort.on('message', job => {
+      try { parentPort.postMessage({ value: loaded.describeSpec(job) }); }
+      catch (error) { parentPort.postMessage({ failed: { message: String(error && error.message), code: error && error.code, status: error && error.status } }); }
+    });
     parentPort.postMessage({ ready: true });
-    try { parentPort.postMessage({ value: loaded.describeSpec(job) }); }
-    catch (error) { parentPort.postMessage({ failed: { message: String(error && error.message), code: error && error.code, status: error && error.status } }); }
   });`;
+const KEEP_WORKER_MS = 60_000;
+/** A worker that read more than this is not kept: its memory would stay with it. */
+const KEEP_AFTER_BYTES = 1024 * 1024;
 let running = 0;
 const waiting: Array<() => void> = [];
+const idle: Array<{ worker: Worker; timer: NodeJS.Timeout; drop: () => void }> = [];
+const newWorker = () => new Worker(DESCRIBE_WORKER, { eval: true, workerData: { module: import.meta.url, sources: import.meta.url.endsWith('.ts') ? pathToFileURL(requireHere.resolve('tsx/esm/api')).href : undefined }, resourceLimits: { maxOldGenerationSizeMb: 512, maxYoungGenerationSizeMb: 32 } });
+function keep(worker: Worker): void {
+  const kept = { worker, timer: setTimeout(() => void worker.terminate(), KEEP_WORKER_MS), drop: () => { clearTimeout(kept.timer); const at = idle.indexOf(kept); if (at >= 0) idle.splice(at, 1); } };
+  kept.timer.unref(); worker.unref(); idle.push(kept);
+  worker.once('exit', kept.drop);
+}
 function describeInWorker(job: DescribeJob, timeoutMs: number): Promise<Described | null> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(DESCRIBE_WORKER, { eval: true, workerData: { module: import.meta.url, job, sources: import.meta.url.endsWith('.ts') ? pathToFileURL(requireHere.resolve('tsx/esm/api')).href : undefined }, resourceLimits: { maxOldGenerationSizeMb: 512, maxYoungGenerationSizeMb: 32 } });
+    const warm = idle.pop();
+    const worker = warm?.worker ?? newWorker();
+    if (warm) { clearTimeout(warm.timer); worker.off('exit', warm.drop); worker.ref(); }
     let settled = false;
-    const done = (fn: () => void) => { if (settled) return; settled = true; clearTimeout(timer); void worker.terminate(); fn(); };
+    const done = (fn: () => void, again = false) => {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      worker.off('message', answered); worker.off('error', broke); worker.off('exit', gone);
+      if (again && idle.length < MAX_WORKERS && Buffer.byteLength(job.text) <= KEEP_AFTER_BYTES) keep(worker); else void worker.terminate();
+      fn();
+    };
     const slow = () => done(() => reject(fail('The API description took too long to read. Paste a smaller file, or only the actions you need.', 'CUSTOM_API_SPEC_TOO_COMPLEX')));
-    let timer = setTimeout(slow, LOAD_WORKER_MS);
-    worker.on('message', (message: { ready?: boolean; value?: Described | null; failed?: { message: string; code?: string; status?: number } }) => {
-      // The time allowed counts from when the worker is ready to read.
-      if (message.ready) { clearTimeout(timer); timer = setTimeout(slow, timeoutMs); return; }
-      done(() => message.failed ? reject(message.failed.code ? fail(message.failed.message, message.failed.code, message.failed.status) : new Error(message.failed.message)) : resolve(message.value ?? null));
-    });
+    let timer: NodeJS.Timeout;
+    // The time allowed counts from when the worker is ready to read.
+    const read = () => { clearTimeout(timer); timer = setTimeout(slow, timeoutMs); worker.postMessage(job); };
+    function answered(message: { ready?: boolean; value?: Described | null; failed?: { message: string; code?: string; status?: number } }): void {
+      if (message.ready) { read(); return; }
+      done(() => message.failed ? reject(message.failed.code ? fail(message.failed.message, message.failed.code, message.failed.status) : new Error(message.failed.message)) : resolve(message.value ?? null), true);
+    }
     // Running out of its memory limit is the usual error here: the file is too large to read, not 'not a description'.
-    worker.once('error', (error: Error & { code?: string }) => done(() => {
-      if (error.code !== 'ERR_WORKER_OUT_OF_MEMORY') console.error('[custom-api] the description reader failed', error.code ?? error.name);
-      reject(fail('The API description is too large to read. Paste a smaller file.', 'CUSTOM_API_SPEC_TOO_COMPLEX'));
-    }));
-    worker.once('exit', () => done(() => reject(fail('The API description could not be read.', 'CUSTOM_API_SPEC_INVALID'))));
+    function broke(error: Error & { code?: string }): void {
+      done(() => {
+        if (error.code !== 'ERR_WORKER_OUT_OF_MEMORY') console.error('[custom-api] the description reader failed', error.code ?? error.name);
+        reject(fail('The API description is too large to read. Paste a smaller file.', 'CUSTOM_API_SPEC_TOO_COMPLEX'));
+      });
+    }
+    function gone(): void { done(() => reject(fail('The API description could not be read.', 'CUSTOM_API_SPEC_INVALID'))); }
+    worker.on('message', answered); worker.once('error', broke); worker.once('exit', gone);
+    if (warm) read(); else timer = setTimeout(slow, LOAD_WORKER_MS);
   });
 }
-/** How the server reads a description: a small one at once, every other one in a worker that is ended when it takes too long,
- * so that no file can hold the server. Two are read at a time. */
+/** How the server reads a description: always in a worker that is ended when it takes too long, because even a few kilobytes
+ * can be made to take minutes. Two are read at a time. */
 export async function describeSafely(job: DescribeJob, timeoutMs = MAX_READ_MS): Promise<Described | null> {
   const size = Buffer.byteLength(job.text);
   if (size > (job.most ?? MAX_SPEC_BYTES)) throw fail('The API description is too large (more than 10 MB).', 'CUSTOM_API_SPEC_TOO_LARGE');
-  if (size <= INLINE_SPEC_BYTES) return describeSpec(job);
   if (running >= MAX_WORKERS) {
     if (waiting.length >= MAX_WAITING) throw fail('Many API descriptions are being read just now. Try again in a minute.', 'CUSTOM_API_BUSY', 429);
     await new Promise<void>(resolve => waiting.push(resolve));
@@ -640,13 +665,20 @@ function freeKey(wanted: string, method: string, used: Set<string>): string {
 /** A GraphQL query is a read by the rules of GraphQL; a mutation is classed by its own words, like any other change. */
 function fromGraphql(found: readonly GraphqlOperation[]): CustomApiOperation[] {
   const used = new Set<string>();
-  return found.slice(0, MAX_OPERATIONS).map(({ name, description, call, schema, required }) => ({
+  let stored = 0;
+  return found.slice(0, MAX_OPERATIONS).map(({ name, description, call, schema, required }) => withinStore({
     key: freeKey(wordsOf(name).join('_'), call.kind.toUpperCase(), used), method: 'POST' as const, path: '', parameters: [],
     summary: plain(description, 160) || wordsOf(name).join(' ').toLowerCase() || name, body: { required, schema, mediaType: 'application/json' as const }, graphql: call,
     // A change that is not described, or that can hold other changes, does not say what it does, so it asks.
     ...(call.kind === 'mutation' && (!call.field || call.open) && classifyCustomOperation('POST', wordsOf(name, plain(description, 160))).consent !== 'money' ? { consent: 'asks' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const }
       : classifyCustomOperation(call.kind === 'query' ? 'GET' : 'POST', wordsOf(name, plain(description, 160)))),
   }));
+  // Added up one operation at a time: writing all of them out at once can itself hold the worker or fail.
+  function withinStore(operation: CustomApiOperation): CustomApiOperation {
+    try { stored += Buffer.byteLength(JSON.stringify(operation)); } catch { throw tooComplex(); }
+    if (stored > MAX_STORED_OPERATIONS_BYTES) throw tooComplex();
+    return operation;
+  }
 }
 
 /** The operations of an OpenAPI 3 or Swagger 2 spec (JSON), or four generic ones without a spec. At most 60 are kept. */
@@ -732,7 +764,8 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
         body = isFile(swaggerBody.schema) ? { required: true, schema: { type: 'string', format: 'binary' }, mediaType: 'application/octet-stream', ...(takes.length === 1 && /^[\w.+-]+\/[\w.+-]+$/.test(takes[0]!) ? { sentAs: takes[0] } : {}) }
           : { required: swaggerBody.required === true, schema: sendable(swaggerBody.schema ?? {}), mediaType: xml ? 'application/xml' : 'application/json', ...(!xml && jsonKind(takes)?.sentAs ? { sentAs: jsonKind(takes)!.sentAs } : {}), ...(xml ? { xmlRoot: xmlRootOf(op.parameters, swaggerBody.schema) } : {}) };
       }
-      const operationId = typeof op.operationId === 'string' ? op.operationId : '';
+      const named = typeof op.operationId === 'string' ? op.operationId : '';
+      const operationId = named.slice(0, MAX_TEXT_READ);
       const key = freeKey(wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_'), method, used);
       const summary = plain(op.summary, 160) || plain(op.description, 160) || wordsOf(operationId || `${method} ${path}`).join(' ').toLowerCase();
       const sorted = classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160)));
@@ -741,8 +774,9 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
         && FOREIGN_LETTER.test(`${operationId} ${path} ${plain(op.summary, 160)} ${plain(op.description, 160)}`);
       // A GET whose own name, path or summary spends (buy, sell, swap, place a bet) asks every time; GET /orders stays a read.
       const spendingGet = method === 'GET' && sorted.consent === 'read' && getSpends(wordsOf(operationId, path, summary));
+      // A name too long to be read whole cannot be shown harmless.
       operations.push({ key, method, path, summary, parameters, ...(body ? { body } : {}),
-        ...(foreign || spendingGet ? { consent: 'unsure' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const } : sorted) });
+        ...(foreign || spendingGet || (named.length > MAX_TEXT_READ && RANK[sorted.consent] < RANK.unsure) ? { consent: 'unsure' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const } : sorted) });
       } catch (error) {
         if (budget.totalNodes >= 0 && (error as { code?: string }).code === 'CUSTOM_API_SPEC_TOO_COMPLEX') { leftOut += 1; continue; }
         throw error;
@@ -1507,6 +1541,8 @@ async function keyRefused(row: CustomApiRow, sealed: string, more: readonly More
 }
 
 const LOOKING_MS = 15_000;
+/** A reader that is already running, so that starting one (some seconds) is not taken from the time for looking. */
+const warmReader = () => idle.length ? undefined : describeSafely({ text: '{"openapi":"3.0.0","paths":{"/":{"get":{}}}}' }).catch(() => null);
 /** The description of an API of which only the address was given: its own first, then the public one. Without either it keeps the general operations. */
 async function findDescription(row: CustomApiRow, base: URL, signer: Signer | undefined): Promise<Pick<CustomApiRow, 'baseUrl' | 'operations' | 'specDigest'> & { spec: unknown } | undefined> {
   const ready = async (text: string, ownPlace: boolean) => {
@@ -1515,6 +1551,7 @@ async function findDescription(row: CustomApiRow, base: URL, signer: Signer | un
       return found?.operations.length ? { baseUrl: publicHttpsUrl(found.fittedBase!).href.replace(/\/+$/, ''), operations: found.operations, specDigest: found.specDigest, spec: found } : undefined;
     } catch { return undefined; }
   };
+  await warmReader();
   const late = new Promise<undefined>(resolve => { setTimeout(() => resolve(undefined), LOOKING_MS).unref(); });
   const own = Promise.all(placesOf(base).map(async place => {
     try {

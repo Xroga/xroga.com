@@ -1241,3 +1241,17 @@ test('review 2026-12-26: hostile answers and descriptions do not hold the server
   try { await assert.rejects(describeSafely({ text: long }, 1_500), /too long|No usable operations/); } finally { clearInterval(clock); }
   assert.ok(stalled < 3_000, `main thread stalled ${stalled} ms`);
 });
+
+test('review 2026-12-26: a few kilobytes of braces or a huge GraphQL answer cannot hold the server', async () => {
+  const long = '{'.repeat(60_000);
+  let at = performance.now();
+  wordsOf(long);
+  assert.ok(performance.now() - at < 1000);
+  const text = JSON.stringify({ openapi: '3.0.0', paths: { '/a': { post: { operationId: 'addNote' + 'x'.repeat(5000) + 'DeleteAll' } } } });
+  assert.equal((await describeSafely({ text }))!.operations[0]!.consent, 'unsure');
+  const enums = { kind: 'ENUM', name: 'E', enumValues: Array.from({ length: 300_000 }, (_v, i) => ({ name: 'V' + i })) };
+  const groups = Array.from({ length: 16 }, (_v, i) => ({ name: 'g' + i, args: [], type: { kind: 'OBJECT', name: 'M' } }));
+  const leaf = { name: 'leaf', args: [{ name: 'a', type: { kind: 'ENUM', name: 'E' } }], type: { kind: 'SCALAR', name: 'String' } };
+  const schema = JSON.stringify({ __schema: { mutationType: { name: 'M' }, types: [{ kind: 'OBJECT', name: 'M', fields: [leaf, ...groups] }, enums] } });
+  await assert.rejects(describeSafely({ text: schema }), { code: 'CUSTOM_API_SPEC_TOO_COMPLEX' });
+});
