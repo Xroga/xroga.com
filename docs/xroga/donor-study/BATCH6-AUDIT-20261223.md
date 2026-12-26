@@ -488,3 +488,13 @@ Measured with CarConcept in headless Chrome, photographed alone and then under t
 - Frame rate on Intel Iris Xe at 720p was 12 fps: film and wet mirror about 31 ms, shadows 16 ms, people 6 ms,
   the remaining city about 30 ms. `cityWorld` now lowers quality in steps.
 - Not done: the other repositories in the 25-entry list were not read or integrated in this round; no live model run.
+
+## Nineteenth round (2026-12-27): scene-wide detail
+- `game/flora.js` (ours): grown trees, six species; replaces the city's flat leaf cards. `frontages.js`: twelve
+  different shopfronts. City: eight building styles, ageing per building, parapets and water tanks, scanned grass,
+  darker night, less glow, water in patches instead of one mirror.
+- Cloned for study, not committed: `repo-study/` outside this repository. Cloning is not integration.
+- Read in this round: only Godot OSM City's notes (MIT; ideas used, no code). The rest of the 37-entry list is
+  cloned or cloning and unread, except what earlier rounds record (Jolt, glTF-Render-Fidelity idea).
+- Not reached: AAA parity. The city is still boxes with painted and attached detail; characters, vehicles other than
+  the player's, interiors, damage and destruction are not at that level.
