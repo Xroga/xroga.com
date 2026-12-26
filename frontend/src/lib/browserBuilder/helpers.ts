@@ -24,6 +24,8 @@ import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
 import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_WORLD } from './helpersWorld';
+import { XROGA_SOUND } from './helpersSound';
+import { XROGA_ASSETS } from './helpersAssets';
 import { XROGA_AI } from './helpersAi';
 import { XROGA_PRODUCT } from './helpersProduct';
 
@@ -1021,6 +1023,8 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-3d': XROGA_3D,
   'xroga-motion': XROGA_MOTION,
   'xroga-world': { ...XROGA_WORLD, global: 'xrogaWorld' },
+  'xroga-sound': { ...XROGA_SOUND, global: 'xrogaSound' },
+  'xroga-assets': { ...XROGA_ASSETS, global: 'xrogaAssets' },
   'xroga-product': XROGA_PRODUCT,
   'xroga-ai': XROGA_AI,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },

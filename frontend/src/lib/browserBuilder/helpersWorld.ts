@@ -254,7 +254,7 @@ function openWorld(THREE, element, options) {
       world.sunWay = way;
       waters.forEach((u) => { u.skyLow.value.set(t.low); u.skyTop.value.set(t.top); u.sunColour.value.set(t.sun); u.sunWay.value.copy(way); u.fogColour.value.set(t.fog); });
     },
-    /** Rolling ground. options: { size, height, segments, level: [{x,z,radius,y}], colours: {low, mid, high, rock} }. Gives { mesh, heightAt(x,z) }. */
+    /** Rolling ground. options: { size, height, segments, level: [{x,z,radius,y}], colours: {low, mid, high, rock}, material (a photographed one, for example surface(THREE, 'forest') from xroga-assets.js) }. Gives { mesh, heightAt(x,z) }. */
     terrain(more) {
       const m = Object.assign({ size: o.size || 240, height: 9, segments: 220, level: [] }, more), colours = Object.assign({ low: '#8c7a4b', mid: '#4f7a2e', high: '#7a8a46', rock: '#6f665c' }, m.colours);
       const heightAt = (x, z) => {
@@ -266,12 +266,15 @@ function openWorld(THREE, element, options) {
       const p = geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, heightAt(p.getX(i), p.getZ(i)));
       geometry.computeVertexNormals();
       const normal = geometry.attributes.normal, low = new THREE.Color(colours.low), mid = new THREE.Color(colours.mid), high = new THREE.Color(colours.high), rock = new THREE.Color(colours.rock), c = new THREE.Color();
-      let i = 0; paint(THREE, geometry, (out, x, y, z) => {
+      let i = 0;
+      if (m.material) { const uv = geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * m.size / 4, uv.getY(k) * m.size / 4); }
+      paint(THREE, geometry, (out, x, y, z) => {
         const up = normal.getY(i++), patch = noise(x * 0.07 + 40, z * 0.07, 4);
         out.copy(low).lerp(mid, Math.min(1, Math.max(0, (patch - 0.34) * 4))).lerp(high, Math.min(1, Math.max(0, y / (m.height || 1) - 0.1)));
         out.lerp(c.copy(rock), Math.min(1, Math.max(0, (0.9 - up) * 7))); out.multiplyScalar(0.8 + noise(x * 0.9, z * 0.9, 3) * 0.42);
       });
-      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 })); mesh.receiveShadow = true; mesh.name = 'ground'; scene.add(mesh);
+      if (m.material) { m.material.vertexColors = false; }
+      const mesh = new THREE.Mesh(geometry, m.material || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 })); mesh.receiveShadow = true; mesh.name = 'ground'; scene.add(mesh);
       return { mesh, heightAt, size: m.size };
     },
     /** Moving water that mirrors the sky. options: { level, size, x, z, radius, deep, shallow, swell, clear }. */

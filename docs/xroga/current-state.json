@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/workspace-batch4-20261215",
-    "sha": "88985a1b59bfd2fc57255e7009a5039f7016597a",
-    "sourceTimestampUtc": "2026-12-26T16:50:27+05:00",
-    "auditStartedUtc": "2026-12-26T12:02:41.290Z",
+    "sha": "01c0c535a97da125f4cd7686e1c41107c3cc2784",
+    "sourceTimestampUtc": "2026-12-26T17:04:41+05:00",
+    "auditStartedUtc": "2026-12-26T12:33:29.361Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -4281,7 +4281,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "f2af47f8bbebbf8fa716f48facc06992bbb571fc4052f8bb38a3a059254adb8a",
+      "sha256": "061e9b3e2d5a81aaf0a65e33285c6f26e4ed065c79b0e9cd92ee694f7ee94435",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -129185,7 +129185,7 @@
       "id": "surface:d334657eb8f07c30118b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "aeaf9718a49eba2bf70512e1833776593504f88377db0bf79f25b7f586e1a704",
+      "sha256": "89e42ec820030e9957e7f39fdbac78381672f465bf66d1adab0c53548af5aee4",
       "symbols": [
         "APPROVALS",
         "CORE",
@@ -129227,7 +129227,9 @@
         "./flowPlans",
         "./helpers3d",
         "./helpersAi",
+        "./helpersAssets",
         "./helpersProduct",
+        "./helpersSound",
         "./helpersWorld",
         "./loop",
         "./mediaHelper",
@@ -129242,6 +129244,7 @@
         "frontend/src/lib/browserBuilder/helpers3d.ts",
         "frontend/src/lib/browserBuilder/helpersAi.ts",
         "frontend/src/lib/browserBuilder/helpersProduct.ts",
+        "frontend/src/lib/browserBuilder/helpersWorld.ts",
         "frontend/src/lib/browserBuilder/mediaHelper.ts",
         "frontend/src/lib/browserBuilder/paperHelper.ts",
         "frontend/src/lib/browserBuilder/searchHelper.ts",
@@ -129265,6 +129268,7 @@
         "frontend/src/lib/browserBuilder/flowMore.test.ts:4",
         "frontend/src/lib/browserBuilder/helpers3d.test.ts:4",
         "frontend/src/lib/browserBuilder/helpersAi.test.ts:3",
+        "frontend/src/lib/browserBuilder/helpersWorld.test.ts:3",
         "frontend/src/lib/browserBuilder/loop.ts:8",
         "frontend/src/lib/browserBuilder/mediaHelper.test.ts:3",
         "frontend/src/lib/browserBuilder/remoteSchema.test.ts:3",
@@ -129291,6 +129295,7 @@
         "frontend/src/lib/browserBuilder/flowMore.test.ts",
         "frontend/src/lib/browserBuilder/helpers3d.test.ts",
         "frontend/src/lib/browserBuilder/helpersAi.test.ts",
+        "frontend/src/lib/browserBuilder/helpersWorld.test.ts",
         "frontend/src/lib/browserBuilder/mediaHelper.test.ts",
         "frontend/src/lib/browserBuilder/remoteSchema.test.ts",
         "frontend/src/lib/browserBuilder/searchHelper.test.ts",
@@ -129379,7 +129384,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:27",
+        "frontend/src/lib/browserBuilder/helpers.ts:29",
         "frontend/src/lib/browserBuilder/helpersAi.test.ts:4"
       ],
       "reachable": true,
@@ -129467,7 +129472,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:28",
+        "frontend/src/lib/browserBuilder/helpers.ts:30",
         "frontend/src/lib/browserBuilder/helpersProduct.test.ts:3"
       ],
       "reachable": true,
@@ -129480,6 +129485,50 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/browserBuilder/helpersProduct.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:21eebf9783ad416939f9",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersWorld.ts",
+      "sha256": "8fe898d14265414471bd0b1e97cfc6869a7544dbb2bbc83b07de609c74ee9950",
+      "symbols": [
+        "WORLD",
+        "XROGA_WORLD"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/agents/page.tsx",
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/browserBuilder/helpers.ts:26",
+        "frontend/src/lib/browserBuilder/helpersWorld.test.ts:4"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/helpersWorld.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -187151,7 +187200,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e7e39ee62e3f274e15ba",
+      "id": "finding:bff041d9539ad47a7747",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 37,
       "kind": "PLACEHOLDER",
@@ -206503,6 +206552,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:9f43567d43b0209c4b71",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersWorld.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:c977d42160f895c98385",
       "sourcePath": "frontend/src/lib/browserBuilder/intent.test.ts",
       "declaredTests": 3,
@@ -209748,7 +209804,8 @@
     "Computed route paths, runtime registrations, Docker/worker commands and dynamic nonliteral imports require explicit manual reconciliation.",
     "No production credentials or customer data were read; live behavior remains unverified in this command.",
     "Static imports do not prove provider availability or authorization correctness.",
-    "Unresolved local import frontend/src/lib/browserBuilder/helpers.ts:26 -> ./helpersWorld",
+    "Unresolved local import frontend/src/lib/browserBuilder/helpers.ts:27 -> ./helpersSound",
+    "Unresolved local import frontend/src/lib/browserBuilder/helpers.ts:28 -> ./helpersAssets",
     "Unresolved local import scripts/batch3/live-github-check.ts:22 -> ../../backend/src/existingSource/change/localProcessPort.testsupport.js",
     "Unresolved local import scripts/batch3/local-supabase-check.ts:17 -> ../../backend/src/existingSource/change/localProcessPort.testsupport.js",
     "Unresolved local import scripts/render-software-art.mjs:17 -> ../node_modules/playwright/index.mjs"
