@@ -9,6 +9,7 @@ import { lens } from './world.js';
 import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
 import { frontages } from './frontages.js';
 import { realCrowd } from './crowd3d.js';
+import { carSimulation } from './vehicle.js';
 
 const LOTS = 46, ROAD = 16, PAVE = 4, CELL = LOTS + ROAD;
 const STYLES = [
@@ -260,7 +261,7 @@ void main(){
 /**
  * blocks: how many blocks each way. hour: 12 day, 18 dusk, 22 night. rain: true wets the road. traffic, people: how many.
  */
-function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models, actors } = {}) {
+function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models, actors, physics } = {}) {
   const random = dice(seed).next, pick = (list) => list[Math.floor(random() * list.length)];
   const half = (blocks * CELL + ROAD) / 2, lane = (i) => -half + ROAD / 2 + i * CELL;
   const heaven = skyPicture(THREE, hour, seed), night = heaven.night, lit = night ? 1 : heaven.dusk ? 0.55 : 0, wet = rain ? 1 : night ? 0.45 : 0;
@@ -497,7 +498,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   if (mirror) owned.add(mirror.mesh);
 
   const picture = lens(THREE, renderer, { glow: night ? 0.85 : 0.45, over: night ? 0.8 : 1, exposure: night ? 1.15 : 1, colour: 1.15, contrast: 1.08, ...film });
-  const driven = [];
+  const driven = [], joining = [], simulations = [];
   let seconds = 0;
   /* True where a circle of this radius touches no building and stays inside the city. */
   const free = (x, z, r = 1) => Math.abs(x) < half - r && Math.abs(z) < half - r && !solid.some((s) => x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r);
@@ -597,9 +598,28 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       beam = new THREE.Mesh(new THREE.PlaneGeometry(6, 16).rotateX(-Math.PI / 2).translate(0, 0.09, 10), shine(THREE, spot(THREE, true), '#fff0cc', 0.3 * lit));
       beam.userData.keep = true; object.add(beam);
     }
-    const state = { object, speed: 0, heading: 0, slide: 0, hit: 0, steer: 0,
-      drive({ throttle = 0, steer = 0, brake = false } = {}, dt = 0.016) {
+    function simulated(input, dt) {
+      const real = state.real;
+      real.others(cars.map((c) => ({ x: c.thing.position.x, z: c.thing.position.z, heading: c.thing.rotation.y })));
+      real.drive(input, dt);
+      object.position.set(...real.position); object.quaternion.set(...real.rotation);
+      Object.assign(state, { speed: real.speed, heading: real.heading, slide: real.drift, drift: real.drift, hit: real.hit, rpm: real.rpm, gear: real.gear });
+      object.userData.roll(real.speed * dt, real.steer, 0); object.userData.real?.userData.roll(real.speed * dt, real.steer);
+      object.userData.tail.emissiveIntensity = input.brake || input.throttle < 0 ? 4 : 1.6;
+      return state;
+    }
+    if (physics) {
+      // Buildings, lamp posts and the city's edge are solid.
+      const edge = [[-half - 4, -half - 4, -half, half + 4], [half, -half - 4, half + 4, half + 4], [-half, -half - 4, half, -half], [-half, half, half, half + 4]].map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1 }));
+      const posted = posts.map(([x, z]) => ({ x0: x - 0.15, z0: z - 0.15, x1: x + 0.15, z1: z + 0.15 }));
+      joining.push(carSimulation({ x: object.position.x, z: object.position.z, walls: [...solid, ...edge, ...posted], grip: rain ? 0.72 : 1, drive: options.drive || 'rear', torque: options.torque, ...(typeof physics === 'object' ? physics : {}) })
+        .then((real) => { if (gone) real.dispose(); else { state.real = real; simulations.push(real); } }, (error) => { missing.push(String(error?.message || error)); }));
+    }
+    const state = { object, speed: 0, heading: 0, slide: 0, hit: 0, steer: 0, rpm: 0, gear: 0, drift: 0, real: null,
+      drive({ throttle = 0, steer = 0, brake = false, handbrake = false } = {}, dt = 0.016) {
         dt = Math.max(0, Math.min(0.05, dt));
+        if (state.real) return simulated({ throttle, steer, brake, handbrake }, dt);
+        brake = brake || handbrake;
         const top = options.top || 46;
         state.speed += (throttle > 0 ? throttle * 18 * (1 - Math.abs(state.speed) / (top * 1.1)) : throttle * (state.speed > 0 ? 26 : 9)) * dt;
         state.speed -= state.speed * (brake ? 2.6 : throttle ? 0.08 : 0.55) * dt;
@@ -634,6 +654,8 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   let settled = false;
   return {
     size: half * 2, night, lens: picture, lane, free, car, solid, ready,
+    /* With physics on, resolves once every car made so far drives on the real simulation. */
+    get driving() { return Promise.all(joining); },
     /* Show this small on screen: the detailed car may only be used with its credit. */
     get credits() { return models ? credits.join(' · ') : actors ? credits.slice(1).join(' · ') : ''; },
     /* A camera behind the car that lags on turns and widens with speed; view 'chase' or 'hood'. */
@@ -662,7 +684,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     },
     render() { mirror?.render(); picture.render(scene, camera, seconds); },
     dispose() {
-      gone = true; scene.remove(owned); picture.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
+      gone = true; scene.remove(owned); simulations.forEach((one) => one.dispose()); picture.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
       owned.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
     },
   };

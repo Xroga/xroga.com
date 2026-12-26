@@ -469,3 +469,9 @@ Nothing is self-hosted: if Poly Haven is unreachable the drawn surfaces and sky 
   assumed 1.6 m/s, 0.08 m/s with the measured stride. Running also starts in step with walking.
 - `game/crowd3d.js`: Rocketbox avatars (MIT), copied and worn by the walkers nearest the camera in `cityWorld`.
 - MotionMatching and Make-It-Animatable were not integrated (a Godot native module and a Python model needing a server).
+
+## Seventeenth round (2026-12-26): real driving
+- `game/vehicle.js`: Jolt Physics 1.1.2 (MIT, JoltPhysics.js) wheeled-vehicle controller; our own wrapper.
+  Measured in headless Chrome (rear drive, dry): 0-100 km/h 5.7 s, top 217 km/h, 100-0 in about 40 m, handbrake
+  slides about 12 m/s sideways, stops at a wall, follows hills. `cityWorld({ physics: true })` uses it.
+- VDrift (GPL) and Project Chrono (native C++) were not used.

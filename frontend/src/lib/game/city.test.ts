@@ -8,7 +8,7 @@ import { withHelpers } from '../browserBuilder/helpers';
 import { XROGA_GAME } from '../browserBuilder/helpersGame';
 
 test('an app gets the city, its car, the characters and the creatures with the game parts', () => {
-  for (const name of ['cityWorld', 'makeCar', 'animeCharacter', 'creature', 'realCar', 'havenModel', 'scannedSurface', 'frontages', 'realCrowd']) assert.ok(XROGA_GAME.names.includes(name), name);
+  for (const name of ['cityWorld', 'makeCar', 'animeCharacter', 'creature', 'realCar', 'havenModel', 'scannedSurface', 'frontages', 'realCrowd', 'carSimulation']) assert.ok(XROGA_GAME.names.includes(name), name);
   assert.match(XROGA_GAME.body, /function cityWorld\(THREE/);
 });
 
