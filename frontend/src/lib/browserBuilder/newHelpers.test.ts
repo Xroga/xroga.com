@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { HELPERS, withHelpers } from './helpers';
 
@@ -156,4 +157,33 @@ test('video: scenes overlap by their change, keyframes ease, and the file starts
   assert.deepEqual(video.keyframes([[0, { zoom: 1, x: 0 }], [4, { zoom: 3, x: 8 }]], 4), { zoom: 3, x: 8 });
   const file = video.writeWebm({ codec: 'V_VP8', width: 2, height: 2 }, null, [{ track: 1, time: 0, key: true, data: new Uint8Array([1, 2]) }], 1);
   assert.deepEqual([...file.slice(0, 4)], [0x1a, 0x45, 0xdf, 0xa3]);
+});
+
+test('the copies the computer downloads are the ones builds get', () => {
+  for (const name of ['image', 'sound', 'video', 'effects', 'graph', 'mesh', 'tools', 'splat', 'app']) {
+    const file = `xroga-${name}.js`;
+    const made = withHelpers({ 'index.html': `<script src="${file}"></script>` })[file]!;
+    assert.equal(readFileSync(new URL(`../../../public/connect/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), made.replace(/\r\n/g, '\n'), file);
+  }
+});
+
+test('splats are read from both file kinds, and a form checks what is typed', () => {
+  const splat = load('xroga-splat'), app = load('xroga-app');
+  const bytes = new Uint8Array(32), view = new DataView(bytes.buffer);
+  [1, 2, 3, 0.5, 0.5, 0.5].forEach((v, i) => view.setFloat32(i * 4, v, true));
+  bytes.set([255, 0, 0, 200, 255, 128, 128, 128], 24);
+  const scene = splat.readSplats(bytes.buffer);
+  assert.deepEqual([scene.count, ...scene.positions, scene.colours[0]], [1, 1, 2, 3, 255]);
+  assert.ok(Math.abs(splat.splatSpread(scene)[0] - 0.246) < 0.01);
+  const names = ['x', 'y', 'z', 'f_dc_0', 'f_dc_1', 'f_dc_2', 'opacity', 'scale_0', 'scale_1', 'scale_2', 'rot_0', 'rot_1', 'rot_2', 'rot_3'];
+  const head = new TextEncoder().encode(`ply\nformat binary_little_endian 1.0\nelement vertex 1\n${names.map((n) => `property float ${n}`).join('\n')}\nend_header\n`);
+  const body = new Float32Array([4, 5, 6, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]);
+  const ply = splat.readSplats(new Uint8Array([...head, ...new Uint8Array(body.buffer)]));
+  assert.deepEqual([...ply.positions, ...ply.scales, ply.colours[0], ply.colours[3]], [4, 5, 6, 1, 1, 1, 127, 127]);
+  assert.throws(() => splat.readSplats(new Uint8Array(33)), /not a splat/);
+  const fields = [app.appField('n', { type: 'number', min: 1 }), app.appField('ok', true), app.appField('kind', ['a', 'b'])];
+  assert.deepEqual(app.appValues(fields, { n: '3', ok: false, kind: 'b' }), { values: { n: 3, ok: false, kind: 'b' } });
+  assert.match(app.appValues(fields, { n: '0' }).problem, /at least 1/);
+  assert.match(app.appValues(fields, { n: '' }).problem, /needed/);
+  assert.equal(app.appCsv([{ a: '=1', b: 'x,y' }]), 'a,b\r\n\'=1,"x,y"');
 });

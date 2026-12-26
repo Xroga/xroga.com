@@ -35,6 +35,8 @@ import { SHOP_DESK, SHOP_DESK_NAMES } from './shopDesk';
 import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_AI } from './helpersAi';
+import { APP, APP_NAMES } from './appHelper';
+import { SPLAT, SPLAT_NAMES } from './splatHelper';
 import { VIDEO, VIDEO_NAMES } from './videoHelper';
 import { EFFECTS, EFFECT_NAMES } from './effectsHelper';
 import { GRAPH, GRAPH_NAMES } from './graphHelper';
@@ -1065,6 +1067,15 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-shopdesk': { body: SHOP_DESK, names: SHOP_DESK_NAMES, global: 'xrogaShopDesk' },
   'xroga-code': { body: CODE, names: CODE_NAMES, global: 'xrogaCode' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
+  'xroga-splat': { body: SPLAT, names: SPLAT_NAMES, global: 'xrogaSplat' },
+  'xroga-app': { body: APP, names: APP_NAMES, global: 'xrogaApp' },
+  'xroga-video': { body: VIDEO, names: VIDEO_NAMES, global: 'xrogaVideo' },
+  'xroga-effects': { body: EFFECTS, names: EFFECT_NAMES, global: 'xrogaEffects' },
+  'xroga-graph': { body: GRAPH, names: GRAPH_NAMES, global: 'xrogaGraph' },
+  'xroga-mesh': { body: MESH, names: MESH_NAMES, global: 'xrogaMesh' },
+  'xroga-image': { body: IMAGE, names: IMAGE_NAMES, global: 'xrogaImage' },
+  'xroga-sound': { body: SOUND, names: SOUND_NAMES, global: 'xrogaSound' },
+  'xroga-tools': { body: TOOLS, names: TOOLS_NAMES, global: 'xrogaTools' },
 };
 
 /** Every library by name, longest first, so a new one is found without being listed a second time. */

@@ -145,6 +145,8 @@ every file, and the list below is not every single capability of these projects.
 | `xroga-image` | ComfyUI, Diffusers | resize, crop and pad, turn, colour and curves, colour matching, blur, sharpen, edges, colour-key masks, grow and invert masks, layers with blend modes, palette |
 | `xroga-sound` | ComfyUI | cut, join with crossfade, mix, fade, level, trim silence, speed with pitch kept, tone filter, waveform, tunes from notes, WAV |
 | `xroga-video` | ComfyUI (video) | scenes, transitions, camera keyframes, and a .webm with sound written frame by frame; played, sought and its sound decoded in Chromium |
+| `xroga-splat` | ComfyUI (Gaussian splats) | reads .splat and .ply and shows them; two splats drawn in Chromium, no large captured scene tried |
+| `xroga-app` | Windmill | a form and result screen made from a function's fields; tried in Chromium |
 | `xroga-effects` | ComfyUI (GLSL) | 14 moving backgrounds and picture effects on the graphics card, own shaders allowed; all 14 drawn once in Chromium |
 | `xroga-graph` | ComfyUI, n8n, Flowise, FLUJO, Windmill | drag-and-connect node editor that runs what it draws; connect, move, run and delete tried in Chromium |
 | `xroga-mesh` | ComfyUI | STL read and write, weld, find and fill holes, measure, simplify, terrain |
@@ -156,9 +158,8 @@ every file, and the list below is not every single capability of these projects.
 | Repository | Not built | Why |
 |---|---|---|
 | ComfyUI, Diffusers | Making or changing pictures, video, sound or 3D with AI models (generation, inpainting, upscaling models, pose, depth) | Needs models and graphics hardware Xroga does not host; DeepSeek makes text only. Paid providers would need the owner's approval |
-| ComfyUI | Gaussian splat tools | Not done; buildable |
+| ComfyUI | Editing and training Gaussian splats | Viewing only |
 | Activepieces, n8n, Windmill, Dagster, Airflow | Their hundreds of ready service connectors as running actions | Each needs an account and key; app actions go through the existing connected-apps path |
-| Windmill | A script-to-app screen generator | Not done; buildable |
 | Prefect, Temporal, Dagster, Airflow | A separate scheduler or worker fleet | Not added: one execution system (INV-01, INV-02). Their methods are in `xroga-flow` |
 | Serena | Language-server symbol tools for every language | Not done; Xroga's rename and search cover what `structuralRewrite` can read |
 | MinerU, GROBID | Trained layout, formula and reference models | Needs their models |
@@ -166,4 +167,4 @@ every file, and the list below is not every single capability of these projects.
 | Cog | Packaging and serving a user's own model | Xroga hosts no model |
 | openwop | Full protocol conformance | Not done |
 
-The computer agent was not changed in this pass. Nothing here was tried with live DeepSeek.
+The computer agent has the same libraries: copies in `frontend/public/connect/` and a skill that says when to download them. That download works only after the website is deployed. Nothing here was tried with live DeepSeek.
