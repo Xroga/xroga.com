@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useChatbarPopoverLayout } from '@/components/ui/useChatbarPopoverLayout';
 import { useTerminalPopoverPalette } from '@/components/ui/useTerminalPopoverPalette';
-import { ArrowUpRight, Bot, Bug, Check, ChevronRight, Command, FolderOpen, Globe2, Library, ListChecks, MonitorUp, Paperclip, Plus, Puzzle, ScrollText, Sparkles, TerminalSquare, Workflow, X } from 'lucide-react';
+import { ArrowUpRight, AudioLines, Bot, Bug, Check, ChevronRight, Command, FolderOpen, Globe2, Images, Library, ListChecks, MonitorUp, Paperclip, Plus, Puzzle, ScrollText, Sparkles, TerminalSquare, Workflow, X } from 'lucide-react';
 import { AnimatedIcon } from '@/components/icons/animated/AnimatedIcon';
 import { CirclePlayIcon } from '@/components/icons/animated/CirclePlayIcon';
 import {
@@ -69,6 +69,8 @@ export function ChatBarActionsMenu({
   onInsert,
   onAddFiles,
   onRecordScreen,
+  onRecordMeeting,
+  onAddFolder,
   onOpenIntegrations,
   onOpenProjects,
   connectorsNeedingAttention = 0,
@@ -82,6 +84,8 @@ export function ChatBarActionsMenu({
   onAddFiles?: () => void;
   /** Left out where the browser cannot record the screen. */
   onRecordScreen?: () => void;
+  onRecordMeeting?: () => void;
+  onAddFolder?: () => void;
   /**
    * Opens the integrations surface. This used to be a pill sitting beside the `+`,
    * which read as a second, competing entry point to the same dialog; it is a menu
@@ -224,6 +228,14 @@ export function ChatBarActionsMenu({
               {onRecordScreen && <button type="button" className="xv-cba-item" data-tone="gray" onClick={() => { onRecordScreen(); setOpen(false); }}>
                 <MonitorUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="xv-cba-item__text"><b>Record screen</b><i>Attach a screen recording with your voice</i></span>
+              </button>}
+              {onRecordMeeting && <button type="button" className="xv-cba-item" data-tone="gray" onClick={() => { onRecordMeeting(); setOpen(false); }}>
+                <AudioLines className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="xv-cba-item__text"><b>Record a meeting</b><i>Sound only, for minutes and who said what</i></span>
+              </button>}
+              {onAddFolder && <button type="button" className="xv-cba-item" data-tone="gray" onClick={() => { onAddFolder(); setOpen(false); }}>
+                <Images className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="xv-cba-item__text"><b>Add a photo folder</b><i>Find, sort and clean up many photos</i></span>
               </button>}
               <button type="button" className="xv-cba-item xv-cba-item--integrations" data-tone="purple" disabled={!onOpenIntegrations} onClick={() => { onOpenIntegrations?.(); setOpen(false); }}>
                 <Puzzle className="h-4 w-4 shrink-0" aria-hidden="true" />

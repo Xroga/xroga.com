@@ -73,6 +73,16 @@ const N = 4096, HOP = 1024, BINS = 2048;
 const hann = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
 /** Mirrors sound past its ends. */
 const mirrored = (x, i) => { const n = x.length; if (n === 1) return x[0]; const p = 2 * (n - 1); i = ((i % p) + p) % p; return x[i < n ? i : p - i]; };
+/** How strong each pitch is over time, 513 values for every 256 samples, as the voice model hears sound at 22,050 a second. */
+export function loudnesses(x) {
+  const size = 1024, hop = 256, bins = 513, pad = (size - hop) / 2, frames = Math.max(1, Math.floor((x.length + 2 * pad - size) / hop) + 1), out = new Float32Array(frames * bins), re = new Float64Array(size), im = new Float64Array(size);
+  for (let f = 0; f < frames; f += 1) {
+    for (let i = 0; i < size; i += 1) { const at = f * hop - pad + i; re[i] = (at >= 0 && at < x.length ? x[at] : mirrored(x, at)) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / size)); im[i] = 0; }
+    fft(re, im, false);
+    for (let b = 0; b < bins; b += 1) out[f * bins + b] = Math.sqrt(re[b] * re[b] + im[b] * im[b] + 1e-6);
+  }
+  return { values: out, frames, bins };
+}
 /** The spectrum in the shape the song-separating model was trained on. */
 export function spectrum(x) {
   const frames = Math.ceil(x.length / HOP), pad = HOP / 2 * 3, real = new Float32Array(BINS * frames), imag = new Float32Array(BINS * frames), re = new Float64Array(N), im = new Float64Array(N), scale = 1 / Math.sqrt(N);

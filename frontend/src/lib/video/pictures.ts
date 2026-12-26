@@ -12,6 +12,10 @@ export function keepPicture(file: File): string {
   if (pictures.size > 200) pictures.delete(pictures.keys().next().value!);
   return id;
 }
+/** An id of an earlier visit is not given to another picture. */
+export const reservePicture = (id: string) => { counter = Math.max(counter, Number(id.slice(1)) || 0); };
+/** A picture made on an earlier visit comes back under the id the conversation knows it by. */
+export function restorePicture(id: string, file: File) { reservePicture(id); if (!pictures.has(id)) pictures.set(id, file); }
 export const keptPicture = (id: string): File | undefined => pictures.get(id);
 
 /** An answer that needs a real file asks for the tools with this, whatever the language or wording of the request. */

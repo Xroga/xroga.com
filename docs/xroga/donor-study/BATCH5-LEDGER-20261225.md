@@ -30,7 +30,7 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | Object cropping | **Built** as crop, subject cut-out and following crop |
 | Queue and parking counts | **Built**: up to 24 named areas and 24 lines in one run, with who came in, how long, the most at once and how much of the time it was in use. Only what moves is seen, so cars parked the whole time are not counted |
 | Speed and distance | **Not used**: metres cannot be known from an ordinary film without a measured reference. With a length the person gives (`scale`): **Built**, as an estimate for things as far away as that length |
-| Security alarm by email, live camera pages, similarity search in a photo collection | **Open**; sending also needs the person's approval each time |
+| Security alarm, live camera, similarity search in a photo collection | **Built**: a card in the answer watches a camera or a shared window, rings, notifies and keeps a picture and clip while the page is open; photos are found by words or likeness. An email is only prepared; the person sends it. Watching with the page closed: needs a server |
 | Classification, oriented boxes, segment-all, training, export, benchmarks, edge devices | **Not used**: they serve people who train models |
 
 ### 83 rembg (MIT)
@@ -50,7 +50,7 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | photo: inpainting, denoising, exposure fusion | **Built** (`pixels.ts`, new `stack.ts`: exposures, sharpness, noise, passers-by). Recovering a true HDR file: **Not used**, no output format here shows it |
 | stitching, video (flow, background, tracking), video stabilisation | **Built** (`pixels.ts`, `track.ts`, `watch.ts`, `steady.ts`) |
 | calib: lens bending | **Built** with one adjustable amount. Exact calibration with a chessboard, stereo, point clouds: **Not used**, needs special photos and has no result a person asked for here |
-| objdetect: QR and barcodes | **Built**; ArUco markers: **Open**, needed for robots and measuring rigs and by nothing in the Workspace yet. Recognising who a face belongs to: **Not used** on purpose, identity stays private |
+| objdetect: QR and barcodes | **Built**; ArUco and AprilTag markers: **Built**, made, read and used to measure flat things in a photo. Recognising who a face belongs to: **Not used** on purpose, identity stays private |
 | dnn, highgui, videoio, flann, core | **Not used**: programming tools without a result of their own |
 
 ### 85 FFmpeg (LGPL-2.1+; some filters GPL)
@@ -61,7 +61,7 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | xfade | **Built**: 17 changes between shots |
 | Colour: eq, hue, curves-like looks, grey, sepia, negate, vignette, blur, sharpen, noise as film grain, colorhold, posterize, pixelate, rgb shift, tilt-shift, midway equalising, lagfun trail, minterpolate | **Built** (`extras.ts`, `render.ts`). In-between pictures are blended, not newly invented |
 | v360 to a flat view, lens correction, cropdetect, thumbnail choice, tile sheet, drawtext, delogo, chroma key, deshake | **Built** |
-| subtitles and ass | **Built**: srt, vtt, burned in with colours and word timing; attached srt, vtt and ass files are read whole; the drawing and moving effects of ASS scripts: **Open**, Xroga's own caption styles are used instead |
+| subtitles and ass | **Built**: srt, vtt, burned in with colours and word timing; attached srt, vtt and ass files are read whole; ASS scripts keep their own look when burned in: styles, places, turning, moving, fading, karaoke, clips, drawings, embedded fonts |
 | Sound: volume, fades, bass, treble, compressor, gate, de-esser, click repair, echo, rooms, chorus, flanger, tremolo, vibrato, pan, widen, mono, one side, low and high cut, loudness (EBU R128) with true limits, noise reduction, silence removal, crossfade, ducking | **Built** (`sounds.ts`, `effects.ts`, `sound.ts`) |
 | showwaves, showspectrum and circles | **Built** |
 | Made sources: tones, noise, silence | **Built** wider: 33 sounds and written music with 15 instruments and drums |
@@ -103,7 +103,7 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | Asset register and reuse | **Built**: ids V, P, D, with earlier versions of designs |
 | Expert notes for video and posters | **Built** as know-how: hook, one idea per shot, clear last card, exact words kept, few assets |
 | Scenarios (teaching, events, job application, social posts, office, game assets) | **Here / Built**: no fixed scenario list on purpose; the model decides from the request |
-| Film scenes from words | **Not used**: it rents paid services (Wan 2.7 and others). Needs the owner's decision on spending |
+| Film scenes from words | **Built in our own way**: made pictures with real depth, a camera moving through them, voice, music and captions. People in them do not act: that needs paid services (Wan 2.7 and others), the owner's decision |
 
 ### 91 VideoDB skills (MIT)
 | Item | Outcome |
@@ -114,7 +114,7 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | Subtitles, transcripts, translation, dubbing | **Built**; dubbing is a new voice at the old times, not lip-synchronous |
 | Screen recording | **Built** (`recordScreen.ts`) |
 | Links to YouTube and the like | **Not used**: a browser page may not read them, and most sites forbid copying |
-| Live cameras with alerts, a bot that joins meetings, a searchable library kept on a server | **Not used** as they are: their paid service. Own version needs a server that stays on and costs money: owner's decision |
+| Live cameras with alerts, a bot that joins meetings, a searchable library kept on a server | **Built on the person's device**: camera card; "Record a meeting" records the shared tab and the microphone, and the minutes name the speakers by voice; a photo folder is searched on the device. A bot that joins by itself, or watching with the page closed, needs a server: owner's decision |
 
 ## Shops and 3D stores
 
@@ -144,8 +144,10 @@ File names without a folder are in `frontend/src/lib/video/`. "Shop part", "3D s
 | | Its pictures, names, logo | **Not used**: brand material |
 
 ## What stays open, by use
-1. Film scenes from words, live cameras, meeting bot: need paid services or a server. The owner decides.
-2. Voice copying: needs a consent process and a strong graphics card.
-3. Alarms by email and live camera pages: need a server that watches, and sending needs approval each time. The owner decides.
-4. Similarity search in a photo collection beyond colours: needs one more model on the device and a place to keep its results. Not started.
-5. ArUco markers and moving effects of ASS scripts: little use here so far.
+
+Everything that can run on the person's own device is built. What is left cannot, and costs money every month:
+
+1. Film in which people and things truly act from a description: needs rented video models or a large graphics card. The owner decides.
+2. Watching a camera, or joining a meeting, while no Xroga page is open: needs a server that stays on. The owner decides.
+3. Sending an alarm by email without the person pressing send: against the approval rule, so not built.
+4. Imitating somebody else's voice, and recognising who a face belongs to: left out on purpose. A person can use their own voice after reading fresh numbers aloud.

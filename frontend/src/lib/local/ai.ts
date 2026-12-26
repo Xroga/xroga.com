@@ -14,6 +14,12 @@ export interface LocalTasks {
   objects: { input: { image: Picture; sure?: number }; output: Array<{ name: string; sure: number; region: Area }> };
   pose: { input: { image: Picture; /** People already found. */ boxes?: Area[] }; output: Array<{ region: Area; joints: Array<{ name: string; x: number; y: number; sure: number }> }> };
   depth: { input: { image: Picture }; output: Uint8ClampedArray };
+  /** What a picture shows, once or in two halves, and what words mean, in the same 512 numbers. */
+  glance: { input: { image: Picture }; output: Float32Array[] };
+  phrase: { input: { texts: string[] }; output: Float32Array[] };
+  /** The colour of a voice, and speech said again in that voice. */
+  tone: { input: { samples: Float32Array }; output: Float32Array };
+  likeVoice: { input: { samples: Float32Array; like: Float32Array }; output: { samples: Float32Array; rate: number } };
   speak: { input: { text: string; language?: string; voice?: string; speed?: number }; output: { samples: Float32Array; rate: number; lines: SpokenLine[] } };
   hear: { input: { samples: Float32Array; language?: string }; output: SpokenLine[] };
   speakers: { input: { samples: Float32Array; count?: number }; output: Array<{ start: number; end: number; who: number }> };
@@ -59,7 +65,7 @@ const watchers = new Set<() => void>();
 const say = (next?: DownloadAsk) => { asking = next; for (const one of watchers) one(); };
 export const downloadAsk = () => asking;
 export const watchDownloadAsk = (one: () => void) => { watchers.add(one); return () => { watchers.delete(one); }; };
-const USES: Partial<Record<LocalTask, string>> = { picture: 'make pictures from a description', speak: 'read text aloud', stems: 'separate a song', fill: 'remove things from a photo', matte: 'cut out a subject', hear: 'write down speech' };
+const USES: Partial<Record<LocalTask, string>> = { picture: 'make pictures from a description', speak: 'read text aloud', stems: 'separate a song', fill: 'remove things from a photo', matte: 'cut out a subject', hear: 'write down speech', glance: 'find photos by what they show', phrase: 'find photos by what they show', likeVoice: 'read aloud in your own voice' };
 /** Small files are simply fetched; a big one, or any on a connection the person pays for, is asked about. */
 function mustAsk(bytes: number) {
   const link = (navigator as Navigator & { connection?: { saveData?: boolean; type?: string } }).connection;

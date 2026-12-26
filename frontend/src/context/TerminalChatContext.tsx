@@ -3735,7 +3735,9 @@ if (
             const lookedAt = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence, makeFiles }) =>
               continueInspection(firstResult, {
                 signal: controller.signal,
-                look: requests => lookCloser(requests, controller.signal),
+                look: requests => lookCloser(requests, controller.signal, text => {
+                  if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
+                }),
                 make: edits => makeFiles(edits, text => {
                   if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
                 }, controller.signal),
@@ -3788,6 +3790,8 @@ if (
               const enhanced = enhanceAiResponse(fullReply, assistantId, result.completion, result.responseSource);
               fullReply = enhanced.content;
               phase1AnswerSettled = true;
+              const madeNow = (result as { madeFiles?: MadeCard[] }).madeFiles;
+              if (madeNow?.length && !incognito) void import('@/lib/video/made').then(({ storeMade }) => storeMade(madeNow));
               setMessages((current) => current.map((message) =>
                 message.id === assistantId
                   ? {

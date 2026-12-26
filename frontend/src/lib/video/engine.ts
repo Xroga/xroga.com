@@ -105,7 +105,7 @@ export interface Inspection { files: File[]; notes: string[] }
 
 /** One closer look: exact frames, a dense time range, an enlarged region or a comparison. */
 export async function inspect(
-  request: Exclude<VideoRequest, { tool: 'transcript' | 'watch' }>,
+  request: Exclude<VideoRequest, { tool: 'transcript' | 'watch' | 'find' | 'footage' }>,
   fileOf: (video: string) => File | undefined,
   signal?: AbortSignal,
 ): Promise<Inspection> {

@@ -92,6 +92,19 @@ export const MODELS = {
   enlarge: { repo: 'CoderViking/realesr-general-x4v3-onnx', revision: 'c6a971706797c7502945a2b4c4274fce4900d4ab', licence: 'BSD-3-Clause', use: 'enlarging', files: [
     ['realesr-general-x4v3.onnx', 4866417, '1940a93ee08283a0a7286183186357b1688fe9fa8ede74604b424586aaddf112'],
   ] },
+  glance: { repo: 'Xenova/clip-vit-base-patch32', revision: '6b7c523703ae26e39be4b03774966f8571c7f523', licence: 'MIT', use: 'finding photos', files: [
+    ['onnx/vision_model_quantized.onnx', 89117001, '583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299'],
+  ] },
+  phrase: { repo: 'Xenova/clip-vit-base-patch32', revision: '6b7c523703ae26e39be4b03774966f8571c7f523', licence: 'MIT', use: 'finding photos', files: [
+    ['onnx/text_model_quantized.onnx', 64504507, '73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a'],
+    ['tokenizer.json', 2224119],
+    ['tokenizer_config.json', 775],
+  ] },
+  // The converter of OpenVoice V1 (myshell-ai/OpenVoice, MIT) in the format this engine reads; its layers were compared with the original.
+  tone: { repo: 'seasonstudio/openvoice_tone_clone_onnx', revision: 'abb763f5399bed4a70b79f65915259f285b1956b', licence: 'MIT', use: 'reading aloud in your own voice', files: [
+    ['tone_clone_model.onnx', 127891564, 'ea01c404712bc208694f79613488212e8cb7ad171c58361c22b645ca8b380197'],
+    ['tone_color_extract_model.onnx', 3257992, 'a90ce9048c8ad43ef3ebeb15ea5a1837ffa28669d61d78f749ccc2a648710747'],
+  ] },
   depth: { repo: 'onnx-community/depth-anything-v2-small', revision: '4472b7362082ad9968fee890ca0f1e5aca36b93d', licence: 'Apache-2.0', use: 'near and far', files: [
     ['config.json', 38],
     ['onnx/model_fp16.onnx', 49642442, '2df6223f206b5164e21f664ace61dabeb9bb6a49b8b5a3e00510b4807d0f5b04'],

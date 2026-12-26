@@ -53,6 +53,10 @@ const connectSources = (hostedWorkspace ? [
   'https://*.clarity.ms',
   'https://c.bing.com',
   'https://analytics.ahrefs.com',
+  // Free real clips and photos for films made here.
+  'https://en.wikipedia.org',
+  'https://upload.wikimedia.org',
+  'https://thumb.wikimedia.org',
   configuredApiOrigin,
   driveStorageOrigin,
   ...(authBuildConfiguration.projectRef === 'local-disposable' ? ['http://127.0.0.1:54321', 'ws://127.0.0.1:54321'] : []),
@@ -72,7 +76,7 @@ const csp = (frameAncestors) =>
 const baseSecurityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
   { key: 'X-DNS-Prefetch-Control', value: 'off' },

@@ -82,6 +82,15 @@ export function createVideoSession(indexer: Indexer, concurrency = videoLimits.c
       listeners.forEach(listener => listener());
       return id;
     },
+    /** A file made on an earlier visit comes back under the id the conversation knows it by. */
+    restore(id: string, file: File) {
+      this.reserve(id);
+      if (find(id)) return;
+      entries = [...entries, { id, key: `made:${id}`, file, status: 'stopped', progress: 0, made: true }];
+      listeners.forEach(listener => listener());
+    },
+    /** An id of an earlier visit is not given to another file. */
+    reserve(id: string) { counter = Math.max(counter, Number(id.slice(1)) || 0); },
     retry(id: string) { const entry = find(id); if (entry && (entry.status === 'failed' || entry.status === 'stopped')) queue(id); },
     stop(id: string) {
       const entry = find(id);

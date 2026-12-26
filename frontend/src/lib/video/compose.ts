@@ -115,7 +115,7 @@ export function change(context: CanvasRenderingContext2D, before: HTMLCanvasElem
 
 /** Where a slow camera move over a picture is, as scale and shift in shares of the picture. */
 export function moved(move: Move | undefined, part: number): { scale: number; x: number; y: number } {
-  if (!move) return { scale: 1, x: 0, y: 0 };
+  if (!move || move === 'orbit') return { scale: 1, x: 0, y: 0 };
   const far = 0.14;
   if (move === 'in' || move === 'out') return { scale: 1 + far * (move === 'in' ? part : 1 - part), x: 0, y: 0 };
   const shift = far / 2 * (1 - 2 * part), way = move === 'left' || move === 'up' ? -1 : 1;
