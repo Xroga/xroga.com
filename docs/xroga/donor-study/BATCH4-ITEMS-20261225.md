@@ -170,3 +170,5 @@ every file, and the list below is not every single capability of these projects.
 The computer agent has the same libraries: copies in `frontend/public/connect/` and a skill that says when to download them. That download works only after the website is deployed. Nothing here was tried with live DeepSeek.
 
 **2026-12-26, hand-over:** by the owner's rule, the unbuilt picture, video, sound, motion and 3D model items of ComfyUI and Diffusers were sent to Batches 5 and 6. The committed libraries stay.
+
+**Correction, 2026-12-26:** two rows above overstated what is missing. Symbol lookup, reference search and reading or changing one part of a file already work across the common languages (`backend/src/ai/symbolIndex.ts`, `symbolParts.ts`, on main); what is not there is the precision of a language server. Ready app connectors come through the Composio connection, where each person connects their own accounts; the service actions of Activepieces and n8n are not run as such.
