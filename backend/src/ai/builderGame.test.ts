@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { builderStepMessages, builderStepSchema } from './browserBuilderStep.js';
-import { gameGuidance, wantsGame } from './gameRoadmap.js';
+import { gameGuidance, motionGuidance, wantsGame } from './gameRoadmap.js';
 
 test('a game gets a roadmap and the guides of its genre, and other work does not', () => {
   const shooter = gameGuidance('Make me a zombie shooter game with a smart boss in an open world');
@@ -21,4 +21,12 @@ test('the plan and the first write of a game carry it; the writers of linked fil
   assert.match(String(builderStepMessages(builderStepSchema.parse({ step: 'plan', attempt: base.attempt, request: base.request }))[1]!.content), /## game roadmap/);
   assert.match(text({ step: 'write' }), /## guide: tower-defense/);
   assert.doesNotMatch(text({ step: 'write', part: { files: ['a.js'], others: ['index.html'], agreement: 'The page', first: false } }), /## guide:/);
+});
+
+test('films and moving pages get direction rules; games and still tools do not', () => {
+  assert.match(motionGuidance('Make a launch video for my app'), /## motion direction[\s\S]*## Never/);
+  assert.match(motionGuidance('A 3D website for my studio'), /## motion direction/);
+  assert.equal(motionGuidance('An animated racing game'), '');
+  assert.equal(motionGuidance('A stock tracker for my shop'), '');
+  assert.ok(motionGuidance('a film').length < 16_000);
 });

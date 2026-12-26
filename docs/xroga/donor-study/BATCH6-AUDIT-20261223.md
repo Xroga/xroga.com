@@ -441,3 +441,12 @@ Nothing is self-hosted: if Poly Haven is unreachable the drawn surfaces and sky 
   three part guides at planning and first writing. Words choose them; a request that never says it is a game gets none.
 - The further repository lists were cloned for reading (see `repo-study` outside the repository). Cloned is not integrated.
   DeepSeek Harness's tool-running and sub-agent design would be a second execution system (INV-01/02) and needs an RFC.
+
+## Thirteenth round (2026-12-26): cities and vehicles
+- `game/city.js`: a whole city in one call (towers, shop fronts, signs, lamps, trees, traffic, walkers, day/dusk/night,
+  rain, a wet road that mirrors the street, a shaped drivable car, chase camera), all drawn in code; our own work, no
+  donor code. Rendered and driven headless in Chrome on this laptop's GPU at 1280x720, about 20 ms a frame.
+  Not tried on a phone or a weak machine, not tried with a live model, and nobody has played it by hand.
+- `Leonxlnx/cinetic` (MIT, licence in `licenses/`): its direction rules (what good motion holds to, never does, and what
+  gives it away) are given to the model for video, film, animated and 3D website requests
+  (`backend/src/ai/motionGuides.ts`). Its Remotion kit and sound library are not included.

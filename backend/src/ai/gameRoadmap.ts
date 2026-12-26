@@ -3,6 +3,7 @@
  * genre and the parts it leans on. Only a request for a game gets any of this.
  */
 import { GAME_GUIDES } from './gameGuides.js';
+import { MOTION_RULES } from './motionGuides.js';
 
 const GAME = /\b(?:game|games|gameplay|shooter|fps|rpg|platformer|roguelike|racer|racing game|tower[ -]defen[cs]e|open[ -]world|sandbox game|playable|arcade|roblox|minecraft|chess|sudoku|tetris)\b|گیم|गेम/i;
 
@@ -37,6 +38,14 @@ export const wantsGame = (request: string): boolean => GAME.test(request);
 
 export const GAME_ROADMAP = `## game roadmap
 This is a game. Work out from the request what kind it is and what its best examples do, then build that, not a toy stand-in: a real world or board with detail everywhere the player looks (never a flat plane with plain boxes), characters and objects with shape and movement of their own, a clear goal with rising difficulty and something to win or lose, controls for keyboard, mouse and touch, a camera that helps, feedback on every action (animation, particles, shake, sound), music or ambience, a heads-up display, start, pause, win and lose screens with restart, and settings or progress that are saved when the game is long. Split it into focused modules. Plan the steps in the order that gives something playable early and then deepens it, and leave no step as a placeholder.`;
+
+const MOTION = /\b(?:video|film|movie|trailer|teaser|promo|advert|commercial|motion graphics?|animat(?:ed?|ion)|explainer|launch page|landing page|3d (?:web)?site|scroll(?:ing)? (?:story|effect|animation))\b|ویڈیو|वीडियो/i;
+/** Direction rules for films and moving pages; '' for games, which have their own, and for everything still. */
+export function motionGuidance(request: string): string {
+  const asked = request.slice(0, 4_000);
+  if (wantsGame(asked) || !MOTION.test(asked)) return '';
+  return `## motion direction\nWritten for product films; a website follows the same eye. Do it with what you write here. The person's brief wins over any rule below, and rules that need a tool you do not have are skipped.\n\n${MOTION_RULES}`;
+}
 
 /** The roadmap and at most one genre guide and three part guides; '' when the request is not for a game. */
 export function gameGuidance(request: string): string {
