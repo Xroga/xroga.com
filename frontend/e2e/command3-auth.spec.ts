@@ -588,7 +588,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   try {
     await send(cancellation);
     await expect.poll(() => chatCalls).toBe(3);
-    const waitingForReply = page.getByTestId('terminal-live-activity').getByRole('button', { name: /Black Hole is working.*Waiting for a reply/ });
+    const waitingForReply = page.getByTestId('terminal-live-activity').getByRole('button', { name: /Working.*Waiting for a reply/ });
     await expect(waitingForReply).toBeVisible();
     const aborted = page.waitForEvent('requestfailed', {
       predicate: request => new URL(request.url()).pathname === '/api/phase1/chat' && request.postDataJSON()?.message === cancellation,
@@ -713,7 +713,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await expect(researched.getByRole('link', { name: /Official policy fixture/ })).toHaveAttribute('href', researchSource.url);
   expect(confirmations).toBe(1);
   await send(publicLookup);
-  const pendingLookup = page.getByTestId('terminal-live-activity').getByRole('button', { name: /Black Hole is working.*Waiting for a source-backed reply/ });
+  const pendingLookup = page.getByTestId('terminal-live-activity').getByRole('button', { name: /Working.*Waiting for a source-backed reply/ });
   try {
     await expect(pendingLookup).toBeVisible();
     const pendingTurn = page.locator('[data-turn-id]', { has: pendingLookup });
