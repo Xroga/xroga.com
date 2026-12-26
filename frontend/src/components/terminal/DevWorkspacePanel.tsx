@@ -63,6 +63,7 @@ import { BuildCodeSave, editBuild } from './BuildCodeSave';
 import { PreviewProblem } from './PreviewProblem';
 import { programDocument } from '@/lib/browserBuilder/programs';
 import { RUN_FRAME } from '@/lib/runPreview';
+import PreviewDownload from './PreviewDownload';
 import { BuilderProjectPanel } from './BuilderProjectPanel';
 import { BUILDER_ENABLED, builderApi } from '@/lib/builderApi';
 import { useBuilderProjectStore } from '@/store/useBuilderProjectStore';
@@ -221,6 +222,7 @@ function PreviewPane({
     return (
       <div ref={stage} className={cn('relative mx-auto h-full w-full bg-white', width)}>
         <PreviewProblem key={`problem:${nonce}:${program}`} />
+        <PreviewDownload key={`file:${nonce}:${program}`} />
         <iframe allow="clipboard-write" key={`${nonce}:${program}`} title="The build running" sandbox="allow-scripts" src={RUN_FRAME} className="h-full w-full border-0"
           onLoad={(event) => { event.currentTarget.contentWindow?.postMessage({ xrogaRun: withSaver(program) }, '*') }} />
       </div>
@@ -273,10 +275,11 @@ function PreviewPane({
     <div
       ref={stage}
       className={cn(
-        'mx-auto h-full w-full bg-white',
+        'relative mx-auto h-full w-full bg-white',
         width,
       )}
     >
+      <PreviewDownload key={`file:${nonce}`} />
       {runtimeUrl ? (
         <iframe
           key={`runtime-${runtimeUrl}-${runtimePreview?.updatedAt ?? ''}-${nonce}`}

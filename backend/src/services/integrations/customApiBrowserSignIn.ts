@@ -25,7 +25,7 @@ export interface SignInService { authorizeUrl: string; tokenUrl: string; registr
 export function answerData(answer: { contentType: string; text: string }): unknown {
   try { return JSON.parse(answer.text) as unknown; } catch { /* another form */ }
   if (looksLikeXml(answer.contentType, answer.text)) return xmlToData(answer.text);
-  if (/x-www-form-urlencoded/i.test(answer.contentType) || /^[\w-]+=[^\s<>]*(?:&[\w-]+=[^\s<>]*)+$/.test(answer.text.trim())) return Object.fromEntries(new URLSearchParams(answer.text.trim()));
+  if (/x-www-form-urlencoded/i.test(answer.contentType) || /^[\w-]+=[^\s<>&]*(?:&[\w-]+=[^\s<>&]*)+$/.test(answer.text.trim())) return Object.fromEntries(new URLSearchParams(answer.text.trim()));
   return answer.text;
 }
 

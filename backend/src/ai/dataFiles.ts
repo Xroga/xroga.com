@@ -7,6 +7,7 @@ import { fork, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { DataFile, DataKind, DataResult, DataTable } from './dataEngine.js';
 import { startProgressStep } from './progressChannel.js';
+import { readWork, runWork, type WorkAccess } from './work/run.js';
 
 export function dataKind(name: string, mimeType = ''): DataKind | undefined {
   const plain = name.replace(/\.gz$/i, '');
@@ -303,25 +304,25 @@ export function streamWithoutBlocks(send: (text: string) => void): { delta(text:
     delta(more) {
       if (stopped) return;
       text += more;
-      const line = text.lastIndexOf('\n', sent - 1) + 1, block = /^[ \t]*```(?:query|label)\b/m.exec(text.slice(line));
+      const line = text.lastIndexOf('\n', sent - 1) + 1, block = /^[ \t]*```(?:query|label|work)\b/m.exec(text.slice(line));
       if (block) { stopped = true; show(line + block.index); return; }
       // A last line that may still become such a block waits for its next letters.
       const last = text.lastIndexOf('\n') + 1, open = text.slice(last).trimStart();
-      show(['```query', '```label'].some((mark) => mark.startsWith(open)) ? last : text.length);
+      show(['```query', '```label', '```work'].some((mark) => mark.startsWith(open)) ? last : text.length);
     },
     end() { if (!stopped) show(text.length); },
   };
 }
 
-export async function answerFromData<T extends { text: string }>(session: DataSession, call: (turns: Array<{ role: 'assistant' | 'user'; content: string }>) => Promise<T>, clean: (text: string) => string = (text) => text, ask?: Ask): Promise<T> {
+export async function answerFromData<T extends { text: string }>(session: DataSession | undefined, call: (turns: Array<{ role: 'assistant' | 'user'; content: string }>) => Promise<T>, clean: (text: string) => string = (text) => text, ask?: Ask, work?: Omit<WorkAccess, 'session'>): Promise<T> {
   const turns: Array<{ role: 'assistant' | 'user'; content: string }> = [];
   for (let round = 1; ; round += 1) {
     const reply = await call(turns);
-    const queries = readQueries(reply.text), labels = ask ? readLabels(reply.text) : [];
-    if (!queries.length && !labels.length) return reply;
+    const queries = session ? readQueries(reply.text) : [], labels = session && ask ? readLabels(reply.text) : [], jobs = work ? readWork(reply.text) : [];
+    if (!queries.length && !labels.length && !jobs.length) return reply;
     if (round > MOST_ROUNDS) return { ...reply, text: 'I could not finish the calculation for this question. Please ask for one figure at a time.' };
-    turns.push({ role: 'assistant', content: reply.text }, { role: 'user', content: clean([labels.length ? await runLabels(session, labels, ask!) : '', queries.length ? await runQueries(session, queries) : ''].filter(Boolean).join('\n\n'))
-      + (round === MOST_ROUNDS ? '\n\nAnswer the reader now from these results. No more queries can run; say what could not be calculated.' : '\n\nAnswer the reader now, or send more queries when something is still missing.') });
+    turns.push({ role: 'assistant', content: reply.text }, { role: 'user', content: clean([labels.length ? await runLabels(session!, labels, ask!) : '', queries.length ? await runQueries(session!, queries) : '', jobs.length ? await runWork(jobs, { ...work!, session }) : ''].filter(Boolean).join('\n\n'))
+      + (round === MOST_ROUNDS ? '\n\nAnswer the reader now from these results. Nothing more can be calculated; say what could not be calculated.' : '\n\nAnswer the reader now, or ask for more in the same way when something is still missing or failed.') });
   }
 }
 

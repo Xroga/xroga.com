@@ -79,7 +79,7 @@ test('an overtaken search answers nothing, and colours find the nearest product'
 
 test('garments are closed, finite, named and recoloured without building again', () => {
   const { makeGarment } = load(SHOP3D, SHOP3D_NAMES);
-  for (const kind of ['tshirt', 'longsleeve', 'hoodie', 'tank', 'dress', 'trousers', 'skirt']) {
+  for (const kind of ['tshirt', 'longsleeve', 'hoodie', 'sweater', 'shirt', 'polo', 'jacket', 'biker', 'coat', 'tank', 'dress', 'trousers', 'shorts', 'skirt']) {
     const garment = makeGarment(THREE, { kind, colour: '#334455' }), named = garment.children.map((one: any) => one.name);
     assert.ok(named.every(Boolean) && new Set(named).size === named.length, `${kind}: ${named}`);
     for (const part of garment.children.filter((one: any) => one.geometry.index.length)) {

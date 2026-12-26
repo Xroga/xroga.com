@@ -94,7 +94,8 @@ export async function readAttachedModel(file: File, draw: Picture = redraw): Pro
     ? `The model itself is ready for an app built here: import { loadModel, modelUrl, parts, materials, animations } from './${name}.js' (the path from the file that imports it, in a module script or React). const buffer = await loadModel() is for ${loader} from three (parse it with parse or parseAsync); modelUrl() gives an address for useGLTF.${decoder} Do not write that file: it is added for you. Use the real part and material names above, never others.${fit.side || fit.triangles ? ` To fit in the app ${[fit.side ? `its pictures were reduced to ${fit.side} pixels` : '', fit.triangles ? `its shapes were simplified from ${fit.triangles[0].toLocaleString('en')} to ${fit.triangles[1].toLocaleString('en')} triangles (its surface moved by about ${Math.max(0.01, +(fit.moved! * 100).toFixed(2))}% of its size at most)` : ''].filter(Boolean).join(' and ')}; say so.` : ''} The model becomes part of the app, so anyone who can open the published app can take it.`
     : broken ? 'An app cannot use the file as it is: say what is wrong and how to export it again.'
       : 'The model is too large to carry inside an app built here. Build the app so the person opens the file in it (a file button and drag and drop), or so it loads from an address they give, and say so. Never draw a stand-in and call it their model.';
-  return `${about}\n${use}`;
+  const shown = broken ? '' : `\nIn an answer the file can be shown to turn and saved as STL, 3MF, OBJ or GLB, without any app, by a fenced block with the language model3d holding {"file":${JSON.stringify(file.name)}}.`;
+  return `${about}${shown}\n${use}`;
 }
 
 /** What is wrong with model files a build wrote itself. Loose parts are told and not forced: a scene may be meant that way. */

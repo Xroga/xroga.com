@@ -47,12 +47,19 @@ const connectSources = (hostedWorkspace ? [
   'https://upload.wikimedia.org',
   'https://cdn.jsdelivr.net',
   'https://latest.currency-api.pages.dev',
+  // Public registers of scholarly works, asked when a person wants references checked.
+  'https://api.crossref.org',
+  'https://api.datacite.org',
   'https://*.google-analytics.com',
   'https://*.analytics.google.com',
   'https://www.googletagmanager.com',
   'https://*.clarity.ms',
   'https://c.bing.com',
   'https://analytics.ahrefs.com',
+  // Free real clips and photos for films made here.
+  'https://en.wikipedia.org',
+  'https://upload.wikimedia.org',
+  'https://thumb.wikimedia.org',
   configuredApiOrigin,
   driveStorageOrigin,
   ...(authBuildConfiguration.projectRef === 'local-disposable' ? ['http://127.0.0.1:54321', 'ws://127.0.0.1:54321'] : []),
@@ -72,7 +79,7 @@ const csp = (frameAncestors) =>
 const baseSecurityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
   { key: 'X-DNS-Prefetch-Control', value: 'off' },
@@ -140,13 +147,21 @@ const localAiHeaders = [
   { key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co" },
 ];
 
+// The character reader for scanned pages (lib/papers/ocr.ts) is a worker of its own with WebAssembly, served from this
+// site. It may only run what this site serves and only download the files of a language.
+const OCR_SOURCE = '/ocr/:path*';
+const ocrHeaders = [
+  ...baseSecurityHeaders,
+  { key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net" },
+];
+
 // Exactly one rule must match any given path, so the catch-all excludes the
 // preview paths rather than relying on header-override ordering.
 const PREVIEW_SOURCE = '/showcase/:slug/preview';
 const CRYPTO_SHOWCASE_SOURCE = '/showcase/black-hole-vinfinity-crypto';
 const CLARITY_DEMO_SOURCE = '/demos/xroga-clarity-workflow.html';
 const BROWSER_EMPLOYEES_DEMO_SOURCE = '/demos/xroga-browser-employees-exact.html';
-const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$|local-ai/worker[.]js$)).*)';
+const NON_PREVIEW_SOURCE = '/((?!(?:$|about$|api/(?:browser-view|image-fetch)/?$|showcase/[^/]+/preview$|showcase/black-hole-vinfinity-crypto$|demos/xroga-clarity-workflow[.]html$|demos/xroga-browser-employees-exact[.]html$|run-frame[.]html$|ocr/|local-ai/worker[.]js$)).*)';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -194,6 +209,7 @@ const nextConfig = {
       { source: BROWSER_EMPLOYEES_DEMO_SOURCE, headers: framableSecurityHeaders },
       { source: RUN_FRAME_SOURCE, headers: runFrameHeaders },
       { source: LOCAL_AI_SOURCE, headers: localAiHeaders },
+      { source: OCR_SOURCE, headers: ocrHeaders },
       { source: NON_PREVIEW_SOURCE, headers: securityHeaders },
     ];
   },

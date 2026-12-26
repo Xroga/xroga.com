@@ -33,3 +33,13 @@ test('the browser and the server mean the same list, and the example in the inst
   const example = /```xroga-paper\n([\s\S]*?)\n```/.exec(paperSkillFor([{ name: PAPER_INDEX_NAME }]))![1]!;
   assert.equal(JSON.parse(example).files[0].parts[0].file, 'F1');
 });
+
+test('references may be looked up where works can be cited, in any language, and not again once they were', async () => {
+  const { referenceRule, REFERENCE_INDEX_NAME } = await import('./paperSkill.js');
+  assert.match(referenceRule('क्या ये संदर्भ असली हैं?', undefined, [{ name: 'thesis.pdf', mimeType: 'application/pdf' }]), /\[\[check-references\]\]/);
+  assert.match(referenceRule('Stimmen die? Rao, A. 2012. Netze. Li, B. 2015. Karten. Ito, C. 2019. Wege.', undefined), /Crossref/);
+  assert.match(referenceRule('And were any retracted?', [{ content: 'See https://doi.org/10.1038/nature14539' }]), /Crossref/);
+  assert.equal(referenceRule('Write a poem about the sea', [{ content: 'Hello' }]), '');
+  assert.equal(referenceRule('What is in this?', undefined, [{ name: 'cat.jpg', mimeType: 'image/jpeg' }, { name: 'xroga-picture-index.txt', mimeType: 'text/plain' }]), '');
+  assert.equal(referenceRule('Check them', undefined, [{ name: 'thesis.pdf', mimeType: 'application/pdf' }, { name: REFERENCE_INDEX_NAME, mimeType: 'text/plain' }]), '');
+});

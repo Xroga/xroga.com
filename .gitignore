@@ -76,3 +76,5 @@ backend/src/sandbox/google/__pycache__/
 # Owned local development jobs, bounded logs and preserved local receipts.
 /.local-task-storage/
 scripts/local/__pycache__/
+# Copied from the installed OCR packages before a build.
+frontend/public/ocr/

@@ -1,0 +1,51 @@
+/**
+ * The computer agent's `calculate` tool: the same exact jobs the chat uses (work/tools.ts), run here on the server.
+ * Nothing runs on the person's computer and nothing there changes, so the program they started needs no new tool.
+ */
+import type { ChatMessage } from './openaiCompat.js';
+import { fetchPage } from './answerPictures.js';
+import { withoutCredentialLines } from './safeContext.js';
+import { readWork, runWork, type WorkAccess, type WorkJob } from './work/run.js';
+
+/** How many times in one step the model may calculate before it has to act or answer. */
+const ROUNDS = 4;
+
+/** The jobs a reply asks for, when its first action is `calculate`. */
+export function readCalculation(text: string): WorkJob[] | undefined {
+  let asked: unknown;
+  if (text.includes('<｜DSML｜')) {
+    const call = /<｜DSML｜ invoke name="([^"]+)">[\s\S]*?<｜DSML｜ parameter name="jobs" string="false">([\s\S]*?)<\/｜DSML｜ parameter>/.exec(text);
+    if (call?.[1] !== 'calculate') return undefined;
+    try { asked = JSON.parse(call[2]!); } catch { return undefined; }
+  } else {
+    const start = text.indexOf('{'), end = text.lastIndexOf('}');
+    if (start < 0 || !/"tool"\s*:\s*"calculate"/.test(text)) return undefined;
+    try {
+      const read = JSON.parse(text.slice(start, end + 1)) as { tool?: unknown; args?: { jobs?: unknown } };
+      if (read.tool !== 'calculate') return undefined;
+      asked = read.args?.jobs;
+    } catch { return undefined; }
+  }
+  if (!Array.isArray(asked) || !asked.length) return undefined;
+  const jobs = readWork('```work\n' + JSON.stringify(asked) + '\n```');
+  return jobs.length ? jobs : undefined;
+}
+
+/** Asks the model, and while it asks for calculations, gives it the results and asks again. Returns its last reply. */
+export async function askCalculating<R extends { text: string; finishReason?: string | null }>(
+  messages: ChatMessage[], key: string, ask: (turn: ChatMessage[], key: string) => Promise<R>,
+  access: Pick<WorkAccess, 'person' | 'signal'> & { read?: WorkAccess['read'] },
+): Promise<{ result: R; messages: ChatMessage[] }> {
+  let turn = messages, result = await ask(turn, key);
+  for (let round = 1; round <= ROUNDS; round += 1) {
+    const jobs = result.finishReason === 'stop' ? readCalculation(result.text) : undefined;
+    if (!jobs) break;
+    const found = await runWork(jobs, { read: fetchPage, ...access });
+    turn = [...turn, { role: 'assistant', content: result.text }, {
+      role: 'user',
+      content: `${withoutCredentialLines(found)}\n\nUse these figures as they are. ${round === ROUNDS ? 'Do not calculate again: ' : ''}Now reply with the next action or the finished answer.`,
+    }];
+    result = await ask(turn, `${key}:work${round}`);
+  }
+  return { result, messages: turn };
+}

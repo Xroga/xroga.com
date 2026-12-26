@@ -1,3 +1,6 @@
+import { answerData } from './customApiBrowserSignIn.js';
+import { xmlToData } from './customApiXml.js';
+import { MAILBOX_OPERATIONS } from './customMailbox.js';
 import { nextPage } from './resultData.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +17,7 @@ import { businessActionAuthorityScope } from './businessAction.js';
 import {
   applyCustomApiAuth, baseWithSpecPath, buildCustomApiRequest, countCall, fittingCustomTools, operationForCall, effectiveCustomOperation, classifyCustomOperation, customApiCandidates, customApiEnabled, executeCustomApiPlan,
   customApiPlannerNote, parseCustomApiSpec, prepareCustomApiPlan, registerCustomApi, scrubSecret, sendCustomApiRequest, setCustomApiReceiptStoreForTests,
-  setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, type CustomApiOperation, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
+  setCustomApiStoreForTests, setCustomApiTransportForTests, wordsOf, describeSafely, type CustomApiOperation, type CustomApiRow, type CustomApiStore, type CustomApiTransport,
 } from './customApi.js';
 import { removeCustomApi, customApiReturnUrl, customOperationSchema, finishCustomApiSignIn, forgetCustomApiTokensForTests, startCustomApiSignIn } from './customApi.js';
 import { setPauseForTests, waitBeforeAskingAgain } from './askAgain.js';
@@ -59,11 +62,11 @@ const spec = JSON.stringify({
   servers: [{ url: 'https://evil.example.net' }],
   paths: {
     '/orders': { get: { operationId: 'listOrders', summary: 'List recent orders', parameters: [{ name: 'limit', in: 'query', schema: { type: 'integer' } }] } },
-    '/items': { post: { operationId: 'createItem', summary: 'Create an item', requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Item' } } } } } },
-    '/items/{id}': {
+    '/notes': { post: { operationId: 'createNote', summary: 'Create a note', requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/Item' } } } } } },
+    '/notes/{id}': {
       parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-      patch: { operationId: 'updateItem', summary: 'Rename an item', requestBody: { content: { 'application/json': { schema: { type: 'object' } } } } },
-      delete: { operationId: 'deleteItem', summary: 'Remove an item' },
+      patch: { operationId: 'updateNote', summary: 'Rename a note', requestBody: { content: { 'application/json': { schema: { type: 'object' } } } } },
+      delete: { operationId: 'deleteNote', summary: 'Remove a note' },
     },
     '/messages': { post: { operationId: 'sendMessage', summary: 'Send a message to a customer' } },
     '/charges': { post: { operationId: 'createCharge', summary: 'Charge a card' } },
@@ -72,29 +75,29 @@ const spec = JSON.stringify({
   components: { schemas: { Item: { type: 'object', properties: { title: { type: 'string' } }, required: ['title'] } } },
 });
 
-test('the feature is off unless the operator set the flag exactly to on', () => {
-  assert.equal(customApiEnabled({}), false);
-  assert.equal(customApiEnabled({ XROGA_CUSTOM_API: 'true' }), false);
+test('the feature is on unless the operator set the flag to off (owner decision 2026-12-25)', () => {
+  assert.equal(customApiEnabled({}), true);
+  assert.equal(customApiEnabled({ XROGA_CUSTOM_API: 'off' }), false);
   assert.equal(customApiEnabled({ XROGA_CUSTOM_API: 'on' }), true);
 });
 
 test('a spec becomes operations with a class from method and the operation\'s own words', () => {
   const { operations } = parseCustomApiSpec(spec);
   const by = Object.fromEntries(operations.map(op => [op.key, op]));
-  assert.deepEqual(Object.keys(by).sort(), ['CREATE_CHARGE', 'CREATE_ITEM', 'DELETE_ITEM', 'LIST_ORDERS', 'SEND_MESSAGE', 'SHARE_FOLDER', 'UPDATE_ITEM']);
+  assert.deepEqual(Object.keys(by).sort(), ['CREATE_CHARGE', 'CREATE_NOTE', 'DELETE_NOTE', 'LIST_ORDERS', 'SEND_MESSAGE', 'SHARE_FOLDER', 'UPDATE_NOTE']);
   assert.equal(by.LIST_ORDERS!.consent, 'read'); // reading orders is a read: the noun "orders" is not a payment
-  assert.equal(by.CREATE_ITEM!.consent, 'everyday');
-  assert.equal(by.CREATE_ITEM!.actionClass, 'CREATE');
-  assert.equal(by.UPDATE_ITEM!.consent, 'everyday');
-  assert.equal(by.UPDATE_ITEM!.actionClass, 'UPDATE');
-  assert.equal(by.DELETE_ITEM!.consent, 'asks');
-  assert.equal(by.DELETE_ITEM!.actionClass, 'DELETE');
+  assert.equal(by.CREATE_NOTE!.consent, 'everyday');
+  assert.equal(by.CREATE_NOTE!.actionClass, 'CREATE');
+  assert.equal(by.UPDATE_NOTE!.consent, 'everyday');
+  assert.equal(by.UPDATE_NOTE!.actionClass, 'UPDATE');
+  assert.equal(by.DELETE_NOTE!.consent, 'asks');
+  assert.equal(by.DELETE_NOTE!.actionClass, 'DELETE');
   assert.equal(by.SEND_MESSAGE!.consent, 'asks');
   assert.equal(by.SEND_MESSAGE!.actionClass, 'SEND_COMMUNICATION');
   assert.equal(by.SHARE_FOLDER!.actionClass, 'CREDENTIAL_OR_PERMISSION_CHANGE');
   assert.equal(by.CREATE_CHARGE!.consent, 'money');
   // A local $ref is resolved for the model; the spec's own servers are ignored (the person's base URL is used).
-  assert.deepEqual((by.CREATE_ITEM!.body!.schema as { required: string[] }).required, ['title']);
+  assert.deepEqual((by.CREATE_NOTE!.body!.schema as { required: string[] }).required, ['title']);
   assert.ok(!JSON.stringify(operations).includes('evil.example.net'));
 });
 
@@ -102,8 +105,10 @@ test('a GET only changes class with an acting verb, and words can never make an 
   assert.equal(classifyCustomOperation('GET', wordsOf('searchQuery', '/payments')).consent, 'read');
   assert.equal(classifyCustomOperation('GET', wordsOf('sendReminder')).consent, 'asks');
   assert.equal(classifyCustomOperation('GET', wordsOf('payInvoice')).consent, 'money');
-  assert.equal(classifyCustomOperation('DELETE', wordsOf('createThing')).consent, 'asks');
-  assert.equal(classifyCustomOperation('POST', wordsOf('createThing', '/posts')).consent, 'asks');
+  assert.equal(classifyCustomOperation('DELETE', wordsOf('deleteNote')).consent, 'asks');
+  assert.equal(classifyCustomOperation('POST', wordsOf('createNote', '/posts')).consent, 'asks');
+  // A thing no rule knows is never an everyday edit: it asks every time.
+  assert.equal(classifyCustomOperation('POST', wordsOf('createThing')).consent, 'unsure');
 });
 
 test('without a spec there are four generic operations under the base URL', () => {
@@ -119,14 +124,14 @@ test('a request uses declared parameters only and never leaves the base URL', ()
   const base = 'https://api.example.com/v1';
   const get = buildCustomApiRequest(base, op('LIST_ORDERS'), { limit: 5 });
   assert.equal(get.url.href, 'https://api.example.com/v1/orders?limit=5');
-  const patch = buildCustomApiRequest(base, op('UPDATE_ITEM'), { id: 'a/b?c', requestBody: { title: 'x' } });
-  assert.equal(patch.url.pathname, '/v1/items/a%2Fb%3Fc');
+  const patch = buildCustomApiRequest(base, op('UPDATE_NOTE'), { id: 'a/b?c', requestBody: { title: 'x' } });
+  assert.equal(patch.url.pathname, '/v1/notes/a%2Fb%3Fc');
   assert.equal(patch.body!.toString(), '{"title":"x"}');
-  assert.throws(() => buildCustomApiRequest(base, op('UPDATE_ITEM'), { id: '..' }), /missing/);
+  assert.throws(() => buildCustomApiRequest(base, op('UPDATE_NOTE'), { id: '..' }), /missing/);
   assert.throws(() => buildCustomApiRequest(base, op('LIST_ORDERS'), { limit: 5, url: 'https://evil.example.net' }), /This action has no/);
-  assert.throws(() => buildCustomApiRequest(base, op('CREATE_ITEM'), {}), /missing/);
-  assert.equal(buildCustomApiRequest(base, op('CREATE_ITEM'), { requestBody: { title: 'x'.repeat(40_000) } }).body!.length > 40_000, true);
-  assert.throws(() => buildCustomApiRequest(base, op('CREATE_ITEM'), { requestBody: { title: 'x'.repeat(1_100_000) } }), /too large/);
+  assert.throws(() => buildCustomApiRequest(base, op('CREATE_NOTE'), {}), /missing/);
+  assert.equal(buildCustomApiRequest(base, op('CREATE_NOTE'), { requestBody: { title: 'x'.repeat(40_000) } }).body!.length > 40_000, true);
+  assert.throws(() => buildCustomApiRequest(base, op('CREATE_NOTE'), { requestBody: { title: 'x'.repeat(1_100_000) } }), /too large/);
   const generic = parseCustomApiSpec(undefined).operations[0]!;
   assert.equal(buildCustomApiRequest(base, generic, { path: '/status', query: { full: true } }).url.href, 'https://api.example.com/v1/status?full=true');
   for (const path of ['/../admin', '//evil.example.net/x', 'status', '/a/./b', '/x?y=1']) {
@@ -194,7 +199,7 @@ test('the network step pins a public address, never follows a redirect and says 
 });
 
 test('registration seals the key, returns only safe fields and needs the flag', async () => {
-  delete process.env.XROGA_CUSTOM_API;
+  process.env.XROGA_CUSTOM_API = 'off';
   await assert.rejects(registerCustomApi(ctx(owner), { name: 'Shop', baseUrl: 'https://api.example.com/v1', authStyle: 'bearer', apiKey: KEY }), /not switched on/);
   process.env.XROGA_CUSTOM_API = 'on';
   await assert.rejects(registerCustomApi(ctx(owner), { name: 'Shop', baseUrl: 'http://api.example.com', authStyle: 'bearer', apiKey: KEY }), /public https/);
@@ -217,7 +222,7 @@ test('only the owner sees their API, and money operations are never offered', as
   assert.ok(reads.some(tool => /_LIST_ORDERS$/.test(tool.slug)));
   assert.ok(reads.every(tool => tool.risk === 'read'));
   const actions = await customApiCandidates(ctx(owner), 'action', 'create an item called lamp in my shop', 10);
-  assert.ok(actions.some(tool => /_CREATE_ITEM$/.test(tool.slug)));
+  assert.ok(actions.some(tool => /_CREATE_NOTE$/.test(tool.slug)));
   assert.ok(!actions.some(tool => /_CREATE_CHARGE$/.test(tool.slug)));
   assert.deepEqual(await customApiCandidates(ctx(stranger), 'read', 'list my recent orders in my shop'), []);
   const slug = reads.find(tool => /_LIST_ORDERS$/.test(tool.slug))!.slug;
@@ -236,9 +241,9 @@ test('an approved plan calls the API once with the key, and the result never con
   process.env.XROGA_CUSTOM_API = 'on';
   const context = ctx(owner);
   const row = table.find(item => item.userId === owner && !item.revokedAt)!;
-  const slug = `CUSTOMAPI_${row.id}_CREATE_ITEM`;
+  const slug = `CUSTOMAPI_${row.id}_CREATE_NOTE`;
   const plan = await prepareCustomApiPlan({ context, slug, arguments: { requestBody: { title: 'Lamp' } }, useCase: 'create an item called lamp' });
-  assert.equal(plan.summary, 'Change data in My Shop: Create an item');
+  assert.equal(plan.summary, 'Change data in My Shop: Create a note');
   assert.deepEqual(plan.requiredScopes, ['customapi:everyday']);
   assert.equal(plan.risk, 'write');
   assert.ok(!JSON.stringify(plan).includes(KEY), 'the plan never holds the key');
@@ -248,7 +253,7 @@ test('an approved plan calls the API once with the key, and the result never con
   try {
     const result = await claimAndRun(context, plan);
     assert.equal(seen.length, 1);
-    assert.equal(seen[0]!.url, 'https://api.example.com/v1/items');
+    assert.equal(seen[0]!.url, 'https://api.example.com/v1/notes');
     assert.equal(seen[0]!.method, 'POST');
     assert.equal(seen[0]!.headers.Authorization, `Bearer ${KEY}`);
     assert.equal(seen[0]!.body, '{"title":"Lamp"}');
@@ -296,7 +301,7 @@ test('a removed API fails its earlier approvals closed', async () => {
   assert.equal(seen.length, 0);
 });
 
-test('YAML specs, header parameters and form bodies are read from the description', () => {
+test('YAML specs, header parameters and form bodies are read from the description', async () => {
   const yamlSpec = [
     'openapi: 3.0.3',
     'paths:',
@@ -316,7 +321,7 @@ test('YAML specs, header parameters and form bodies are read from the descriptio
     '          application/x-www-form-urlencoded:',
     '            schema: { type: object, properties: { title: { type: string } } }',
   ].join('\n');
-  const { operations } = parseCustomApiSpec(yamlSpec);
+  const { operations } = (await describeSafely({ text: yamlSpec }))!;
   const op = operations[0]!;
   assert.equal(op.key, 'CREATE_TICKET');
   assert.deepEqual(op.parameters.map(param => [param.name, param.in]), [['X-Workspace', 'header']], 'an Authorization parameter is never taken from a spec');
@@ -332,12 +337,12 @@ test('YAML specs, header parameters and form bodies are read from the descriptio
 });
 
 test('redirects are followed on the same address only, so the key never reaches another site', async () => {
-  const url = new URL('https://api.example.com/v1/items');
-  const same = stubTransport([{ status: 307, body: '', headers: { location: '/v1/items/new' } }, { status: 201, body: '{"ok":true}' }]);
+  const url = new URL('https://api.example.com/v1/notes');
+  const same = stubTransport([{ status: 307, body: '', headers: { location: '/v1/notes/new' } }, { status: 201, body: '{"ok":true}' }]);
   const result = await sendCustomApiRequest(url, 'POST', { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, Buffer.from('{}'), same.io);
   assert.equal(result.statusCode, 201);
-  assert.deepEqual(same.seen.map(item => [item.url, item.method, item.body]), [['https://api.example.com/v1/items', 'POST', '{}'], ['https://api.example.com/v1/items/new', 'POST', '{}']]);
-  const moved = stubTransport([{ status: 303, body: '', headers: { location: '/v1/items/1' } }, { status: 200, body: '{}' }]);
+  assert.deepEqual(same.seen.map(item => [item.url, item.method, item.body]), [['https://api.example.com/v1/notes', 'POST', '{}'], ['https://api.example.com/v1/notes/new', 'POST', '{}']]);
+  const moved = stubTransport([{ status: 303, body: '', headers: { location: '/v1/notes/1' } }, { status: 200, body: '{}' }]);
   await sendCustomApiRequest(url, 'POST', { 'Content-Type': 'application/json' }, Buffer.from('{}'), moved.io);
   assert.equal(moved.seen[1]!.method, 'GET');
   assert.equal(moved.seen[1]!.body, undefined);
@@ -420,7 +425,7 @@ test('a busy API is waited for on a read only, its reason comes back, and a head
 
     const refused = stubTransport({ status: 429, body: `{"message":"Slow down\u200b","key":"${KEY}"}`, headers: { 'retry-after': '3' } });
     setCustomApiTransportForTests(refused.io);
-    const change = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_ITEM`, arguments: { requestBody: { title: 'x' } }, useCase: 'create' });
+    const change = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_NOTE`, arguments: { requestBody: { title: 'x' } }, useCase: 'create' });
     await assert.rejects(claimAndRun(context, change), (error: Error & { providerMessage?: string }) => {
       assert.equal(error.providerMessage, 'Error 429. {"message":"Slow down","key":"[hidden]"}');
       return true;
@@ -429,7 +434,7 @@ test('a busy API is waited for on a read only, its reason comes back, and a head
 
     // After a server error nobody knows whether the change happened, so nothing claims that it did not.
     setCustomApiTransportForTests(stubTransport({ status: 500, body: '{"message":"oops"}' }).io);
-    const other = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_ITEM`, arguments: { requestBody: { title: 'y' } }, useCase: 'create' });
+    const other = await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${row.id}_CREATE_NOTE`, arguments: { requestBody: { title: 'y' } }, useCase: 'create' });
     await assert.rejects(claimAndRun(context, other), (error: Error & { providerMessage?: string }) => error.providerMessage === undefined);
   } finally { setCustomApiTransportForTests(); setPauseForTests(); }
 });
@@ -458,7 +463,7 @@ test('there is no limit on how many APIs a person connects, and the planner lear
   assert.match(note, /"Service 0"/);
   assert.match(note, /business\.read/);
   assert.equal(await customApiPlannerNote(ctx('33333333-3333-4333-8333-333333333333')), '');
-  delete process.env.XROGA_CUSTOM_API;
+  process.env.XROGA_CUSTOM_API = 'off';
   assert.equal(await customApiPlannerNote(context), '');
   process.env.XROGA_CUSTOM_API = 'on';
 });
@@ -525,7 +530,7 @@ test('a GraphQL API is asked for its own actions; each is classed by its words, 
   try {
     const api = await registerCustomApi(context, { name: 'Lamps', baseUrl: 'https://api.example.com/graphql/', authStyle: 'bearer', apiKey: KEY });
     assert.equal(seen[0]!.headers.Authorization, `Bearer ${KEY}`);
-    assert.deepEqual(api.operations.map(op => op.kind), ['reads', 'reads', 'changes', 'asks first', 'not offered']);
+    assert.deepEqual(api.operations.map(op => op.kind), ['reads', 'reads', 'asks first', 'asks first', 'not offered']);
     const run = async (key: string, args: Record<string, unknown>) => claimAndRun(context, await prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: args, useCase: 'lamps' }));
     const read = await run('LAMPS', { first: 2 });
     assert.equal(seen[1]!.url, 'https://api.example.com/graphql/');
@@ -581,8 +586,8 @@ test('changes that a GraphQL API groups are classed one by one, and none hides i
   try {
     const api = await registerCustomApi(context, { name: 'Grouped', baseUrl: 'https://api.example.com/graphql', specText: grouped, authStyle: 'none' });
     const ops = table.find(one => one.id === api.id)!.operations;
-    assert.deepEqual(ops.map(op => [op.key, op.consent, op.actionClass]), [['OK', 'read', 'READ'], ['LAMPS_DELETE', 'asks', 'DELETE'], ['LAMPS_RENAME', 'everyday', 'CREATE'],
-      ['LAMPS_CHARGE_ALL', 'money', 'PURCHASE_OR_SPEND'], ['LAMP', 'asks', 'ADMINISTRATIVE_HIGH_RISK'], ['RENAME_LAMP', 'everyday', 'CREATE']]);
+    assert.deepEqual(ops.map(op => [op.key, op.consent, op.actionClass]), [['OK', 'read', 'READ'], ['LAMPS_DELETE', 'unsure', 'DELETE'], ['LAMPS_RENAME', 'unsure', 'ADMINISTRATIVE_HIGH_RISK'],
+      ['LAMPS_CHARGE_ALL', 'money', 'PURCHASE_OR_SPEND'], ['LAMP', 'asks', 'ADMINISTRATIVE_HIGH_RISK'], ['RENAME_LAMP', 'unsure', 'ADMINISTRATIVE_HIGH_RISK']]);
     const plan = (key: string, args: Record<string, unknown>) => prepareCustomApiPlan({ context, slug: `CUSTOMAPI_${api.id}_${key}`, arguments: args, useCase: 'lamps' });
     const done = await claimAndRun(context, await plan('LAMPS_RENAME', { id: '1' }));
     assert.equal(JSON.parse(seen[0]!.body!).query, 'mutation ($id: ID!) { lamps { rename(id: $id) { id near{id near{id}} } } }');
@@ -921,7 +926,7 @@ test('without a description, Full access still shows the card and a payment is r
     assert.equal(runsWithoutAsking(plan, 'full_access'), false);
     assert.match(plan.summary, /\/notes/);
     await assert.rejects(prepareCustomApiPlan({ context, slug, arguments: { path: '/refunds' }, useCase: 'refund it' }), /does not make payments/);
-  } finally { delete process.env.XROGA_CUSTOM_API; }
+  } finally { process.env.XROGA_CUSTOM_API = 'off'; }
 });
 
 test('six calls counted at once all go through, and only a limit the person set stops one', async () => {
@@ -1059,10 +1064,10 @@ test('second review: with a description, a call can only raise its class, and Gr
   // The review's probes.
   assert.equal(cls('RUN_QUERY', { requestBody: { query: 'mutation { refund(id: 1) { id } }' } }), 'money');
   assert.equal(cls('RUN_ACTION', { name: 'refund', requestBody: {} }), 'money');
-  assert.equal(cls('RUN_ACTION', { name: 'delete-user', requestBody: {} }), 'asks');
+  assert.equal(cls('RUN_ACTION', { name: 'delete-user', requestBody: {} }), 'unsure');
   // GraphQL and command operations always ask, even with nothing alarming in them.
-  assert.equal(cls('RUN_QUERY', { requestBody: { query: 'mutation { createNote(title: "x") { id } }' } }), 'asks');
-  assert.equal(cls('RUN_ACTION', { name: 'archive', requestBody: {} }), 'asks');
+  assert.equal(cls('RUN_QUERY', { requestBody: { query: 'mutation { createNote(title: "x") { id } }' } }), 'unsure');
+  assert.equal(cls('RUN_ACTION', { name: 'archive', requestBody: {} }), 'unsure');
   // Ordinary described calls keep their class; field names and everyday words do not raise them.
   assert.equal(op('CREATE_NOTE').consent, 'everyday');
   assert.equal(cls('CREATE_NOTE', { requestBody: { title: 'Lamp', order: 2, email: 'x' } }), 'everyday');
@@ -1104,7 +1109,7 @@ test('third review: described withdrawals, deposits and joined money words never
     '/deposits': { post: { operationId: 'makeDeposit', requestBody: body } },
     '/createcharge': { post: { operationId: 'createcharge', requestBody: body } },
     '/accounts/{name}/withdraw': { post: { operationId: 'accountOut', parameters: name, requestBody: body } },
-    '/accounts/{name}': { patch: { operationId: 'updateAccount', parameters: name, requestBody: body } },
+    '/contacts/{name}': { patch: { operationId: 'updateContact', parameters: name, requestBody: body } },
   } })).operations;
   const op = (key: string) => ops.find(item => item.key === key)!;
   assert.equal(op('MAKE_WITHDRAWAL').consent, 'money');
@@ -1116,12 +1121,12 @@ test('third review: described withdrawals, deposits and joined money words never
   assert.equal(effectiveCustomOperation(saved('MAKE_WITHDRAWAL'), { requestBody: {} }).consent, 'money');
   assert.equal(effectiveCustomOperation(saved('CREATECHARGE'), { requestBody: {} }).consent, 'unsure');
   assert.equal(effectiveCustomOperation(saved('ACCOUNT_OUT'), { name: 'a', requestBody: {} }).consent, 'money');
-  const update = op('UPDATE_ACCOUNT');
+  const update = op('UPDATE_CONTACT');
   assert.equal(update.consent, 'everyday');
   for (const requestBody of [{ refund: true }, { refund_amount: 500 }, { charge_now: true }, { payNow: true }]) {
     const consent = effectiveCustomOperation(update, { name: 'a', requestBody }).consent;
     assert.equal(consent, 'unsure', JSON.stringify(requestBody));
-    const plan = { toolkit: 'customapi_1234567890', toolSlug: 'CUSTOMAPI_1234567890_UPDATE_ACCOUNT', risk: 'write' as const, arguments: { name: 'a', requestBody }, requiredScopes: [`customapi:${consent}`] };
+    const plan = { toolkit: 'customapi_1234567890', toolSlug: 'CUSTOMAPI_1234567890_UPDATE_CONTACT', risk: 'write' as const, arguments: { name: 'a', requestBody }, requiredScopes: [`customapi:${consent}`] };
     assert.equal(runsWithoutAsking(plan, 'no_ask'), false);
     assert.equal(runsWithoutAsking(plan, 'full_access'), false);
   }
@@ -1142,7 +1147,7 @@ test('fourth review: money under other names is refused, and a change carrying a
   const op = (key: string) => ops.find(item => item.key === key)!;
   assert.equal(op('WALLET_TOP_UP').consent, 'money');
   assert.equal(op('ADD_FUNDING').consent, 'money');
-  assert.equal(op('CAPTURE_SCREENSHOT').consent, 'everyday', 'an ordinary word is not money');
+  assert.equal(op('CAPTURE_SCREENSHOT').consent, 'unsure', 'not money, but an unknown action: it asks');
   assert.equal(op('LIST_WALLETS').consent, 'read');
   const note = op('CREATE_NOTE');
   for (const requestBody of [{ amount: 500 }, { currency: 'USD', title: 'x' }, { item: { price: 3 } }]) {
@@ -1164,4 +1169,89 @@ test('fourth review: money under other names is refused, and a change carrying a
   assert.equal(effectiveCustomOperation(more[3]!, { id: '1' }).consent, 'everyday');
   const [, post] = parseCustomApiSpec(undefined).operations as [CustomApiOperation, CustomApiOperation];
   assert.equal(effectiveCustomOperation(post, { path: '/v1/wallet/topup' }).consent, 'money');
+});
+
+test('independent review: spending GETs and command words ask, ordinary lists stay reads', async () => {
+  const body = { content: { 'application/json': { schema: { type: 'object' } } } };
+  const q = (name: string) => ({ name, in: 'query', schema: { type: 'string' } });
+  const ops = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/trade/buy': { get: { operationId: 'buyStock', parameters: [q('symbol')] } },
+    '/bets/place': { get: { operationId: 'placeBet' } },
+    '/orders': { get: { operationId: 'listOrders' } }, '/trades': { get: { operationId: 'listTrades' } }, '/bets': { get: { operationId: 'listBets' } },
+    '/search': { get: { operationId: 'searchProducts', parameters: [q('query')] } },
+    '/tasks': { post: { operationId: 'createTask', parameters: [q('action'), q('do')], requestBody: body } },
+    '/trades/new': { post: { operationId: 'createTrade', requestBody: body } },
+    '/entries': { post: { operationId: 'createEntry', summary: 'ادائیگی', requestBody: body } },
+  } })).operations;
+  const op = (key: string) => ops.find(item => item.key === key)!;
+  assert.equal(op('BUY_STOCK').consent, 'unsure');
+  assert.equal(op('PLACE_BET').consent, 'unsure');
+  assert.ok(['unsure', 'money'].includes(op('CREATE_TRADE').consent), 'a trade is never an everyday edit');
+  assert.equal(op('CREATE_ENTRY').consent, 'unsure', 'another script cannot be shown harmless');
+  for (const key of ['LIST_ORDERS', 'LIST_TRADES', 'LIST_BETS', 'SEARCH_PRODUCTS']) assert.equal(op(key).consent, 'read', key);
+  assert.equal(effectiveCustomOperation(op('SEARCH_PRODUCTS'), { query: 'buy shoes' }).consent, 'read');
+  assert.equal(effectiveCustomOperation({ ...op('BUY_STOCK'), consent: 'read', actionClass: 'READ' }, {}).consent, 'unsure');
+  const task = op('CREATE_TASK');
+  for (const args of [{ action: 'trade' }, { do: 'upgrade' }]) {
+    const found = effectiveCustomOperation(task, { ...args, requestBody: {} });
+    assert.equal(found.consent, 'unsure', JSON.stringify(args));
+    const plan = { toolkit: 'customapi_1234567890', toolSlug: 'CUSTOMAPI_1234567890_CREATE_TASK', risk: 'write' as const, arguments: args, requiredScopes: ['customapi:unsure'] };
+    assert.equal(runsWithoutAsking(plan, 'no_ask'), false);
+  }
+  assert.equal(effectiveCustomOperation(task, { requestBody: { title: 'x' } }).consent, 'everyday');
+});
+
+test('a slow YAML description is stopped instead of holding the server', async () => {
+  const many = (count: number) => 'x: &a 1\nopenapi: 3.0.0\npaths:\n' + Array.from({ length: count }, (_v, i) => `  /p${i}:\n    get:\n      operationId: op${i}\n`).join('');
+  // The server keeps answering while the worker reads.
+  let ticks = 0;
+  const clock = setInterval(() => { ticks += 1; }, 20);
+  try { await assert.rejects(describeSafely({ text: many(55_000) }, 1_500), /took too long/); } finally { clearInterval(clock); }
+  assert.ok(ticks > 20, `the main thread stayed free (${ticks} ticks)`);
+  assert.equal((await describeSafely({ text: many(5) }))!.operations.length, 5);
+});
+
+test('review 2026-12-26: another spelling or level of an argument is classed as it will be sent', () => {
+  const ops = parseCustomApiSpec(JSON.stringify({ openapi: '3.0.0', paths: {
+    '/notes/{id}': { patch: { operationId: 'updateNote', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, { name: 'action', in: 'query', schema: { type: 'string' } }],
+      requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { title: { type: 'string' }, amount: { type: 'number' } } } } } } } },
+    '/lists/{list}': { post: { operationId: 'addToList', parameters: [{ name: 'list', in: 'path', required: true, schema: { type: 'string' } }] } },
+  } })).operations;
+  const note = ops.find(one => one.key === 'UPDATE_NOTE')!, list = ops.find(one => one.key === 'ADD_TO_LIST')!;
+  for (const args of [{ id: '1', amount: 500 }, { id: '1', Action: 'trade' }]) assert.equal(effectiveCustomOperation(note, args).consent, 'unsure', JSON.stringify(args));
+  assert.equal(effectiveCustomOperation(list, { List: 'buy' }).consent, 'money');
+  assert.equal(effectiveCustomOperation(note, { id: '1', title: 'x' }).consent, 'everyday');
+  const move = MAILBOX_OPERATIONS.find(one => one.key === 'MOVE_EMAILS')!;
+  for (const args of [{ ids: [1], toFolder: 'Trash' }, { ids: [1], to_folder: 'Deleted Items' }, { ids: [1], to_folder: 'Junk' }]) assert.equal(effectiveCustomOperation(move, args).consent, 'asks', JSON.stringify(args));
+  assert.equal(effectiveCustomOperation(move, { ids: [1], to_folder: 'Receipts' }).consent, 'everyday');
+});
+
+test('review 2026-12-26: hostile answers and descriptions do not hold the server', async () => {
+  const quick = (label: string, run: () => void) => { const start = Date.now(); run(); assert.ok(Date.now() - start < 5_000, `${label}: ${Date.now() - start} ms`); };
+  quick('form-shaped answer', () => { answerData({ contentType: 'text/plain', text: 'a=1' + '&b='.repeat(5_000) + ' <' }); });
+  quick('XML answer', () => { xmlToData('<a ' + 'x'.repeat(200_000) + '>1</a>'); });
+  const groups = JSON.stringify({ __schema: { mutationType: { name: 'M' }, types: [{ kind: 'OBJECT', name: 'M', fields: [
+    { name: 'leaf', args: [{ name: 'a', type: { kind: 'SCALAR', name: 'String' } }], type: { kind: 'SCALAR', name: 'String' } },
+    ...Array.from({ length: 30 }, (_v, i) => ({ name: 'g' + i, args: [], type: { kind: 'OBJECT', name: 'M' } }))] }] } });
+  quick('GraphQL groups', () => { try { parseCustomApiSpec(groups); } catch { /* refused is fine */ } });
+  // A large file that takes long to read is read in the worker, which is ended; the server keeps answering.
+  const long = JSON.stringify({ openapi: '3.0.0', components: { x: { description: 'd '.repeat(1_000_000) } }, paths: Object.fromEntries(Array.from({ length: 2_000 }, (_v, i) => ['/p' + i, { $ref: '#/components/x' }])) });
+  let last = Date.now(), stalled = 0;
+  const clock = setInterval(() => { stalled = Math.max(stalled, Date.now() - last); last = Date.now(); }, 20);
+  try { await assert.rejects(describeSafely({ text: long }, 1_500), /too long|No usable operations/); } finally { clearInterval(clock); }
+  assert.ok(stalled < 3_000, `main thread stalled ${stalled} ms`);
+});
+
+test('review 2026-12-26: a few kilobytes of braces or a huge GraphQL answer cannot hold the server', async () => {
+  const long = '{'.repeat(60_000);
+  let at = performance.now();
+  wordsOf(long);
+  assert.ok(performance.now() - at < 1000);
+  const text = JSON.stringify({ openapi: '3.0.0', paths: { '/a': { post: { operationId: 'addNote' + 'x'.repeat(5000) + 'DeleteAll' } } } });
+  assert.equal((await describeSafely({ text }))!.operations[0]!.consent, 'unsure');
+  const enums = { kind: 'ENUM', name: 'E', enumValues: Array.from({ length: 300_000 }, (_v, i) => ({ name: 'V' + i })) };
+  const groups = Array.from({ length: 16 }, (_v, i) => ({ name: 'g' + i, args: [], type: { kind: 'OBJECT', name: 'M' } }));
+  const leaf = { name: 'leaf', args: [{ name: 'a', type: { kind: 'ENUM', name: 'E' } }], type: { kind: 'SCALAR', name: 'String' } };
+  const schema = JSON.stringify({ __schema: { mutationType: { name: 'M' }, types: [{ kind: 'OBJECT', name: 'M', fields: [leaf, ...groups] }, enums] } });
+  await assert.rejects(describeSafely({ text: schema }), { code: 'CUSTOM_API_SPEC_TOO_COMPLEX' });
 });

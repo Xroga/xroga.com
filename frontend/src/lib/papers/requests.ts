@@ -5,8 +5,8 @@
  */
 import type { PdfJob, Region, Stamp } from './engine';
 
-export type PaperFormat = 'pdf' | 'xlsx' | 'csv' | 'docx' | 'md' | 'txt' | 'png' | 'jpg';
-export interface PaperRequest { name: string; format: PaperFormat; job: PdfJob; dpi?: number }
+export type PaperFormat = 'pdf' | 'xlsx' | 'csv' | 'docx' | 'md' | 'txt' | 'png' | 'jpg' | 'json' | 'bib' | 'ris';
+export interface PaperRequest { name: string; format: PaperFormat; job: PdfJob; dpi?: number; searchable?: boolean; language?: string }
 export const PAPERS_PER_ANSWER = 10;
 
 const BLOCK = /(?:^|\n)[ \t]*(`{3,}|~{3,})[ \t]*xroga-paper[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1[ \t]*(?=\n|$)|$)/g;
@@ -39,7 +39,7 @@ function stampOf(raw: Raw): Stamp {
 }
 
 function one(raw: Raw): PaperRequest {
-  const given = text(raw.name, 90)?.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim() || 'document.pdf', ending = /\.(pdf|xlsx|csv|docx|md|txt|png|jpe?g)$/i.exec(given)?.[1]?.toLowerCase();
+  const given = text(raw.name, 90)?.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim() || 'document.pdf', ending = /\.(pdf|xlsx|csv|docx|md|txt|png|jpe?g|json|bib|ris)$/i.exec(given)?.[1]?.toLowerCase();
   const format = (ending === 'jpeg' ? 'jpg' : ending ?? 'pdf') as PaperFormat, name = `${given.replace(/\.\w{2,4}$/, '') || 'document'}.${format}`;
   const parts = rows(raw.parts ?? (raw.file ? { file: raw.file, pages: raw.pages } : undefined)).map((part) => maybe({ file: need(fileId(part.file), 'each part names a file by its id, such as F1'), pages: pages(part.pages) }) as { file: string; pages?: string });
   if (!parts.length) throw new Unreadable('it names no file; give parts such as [{"file":"F1"}]');
@@ -56,7 +56,7 @@ function one(raw: Raw): PaperRequest {
   const count = raw.numbers && typeof raw.numbers === 'object' ? raw.numbers as Raw : undefined;
   const each = raw.each === 'page' || raw.each === 'file' ? raw.each : typeof raw.each === 'number' && raw.each >= 1 ? Math.floor(raw.each) : undefined;
   if (raw.each !== undefined && !each) throw new Unreadable('each is "page", "file" or a number of pages');
-  return { name, format, ...(within(raw.dpi, 50, 400) ? { dpi: within(raw.dpi, 50, 400) } : {}), job: maybe({
+  return { name, format, ...(raw.searchable === true ? { searchable: true } : {}), ...(text(raw.language, 60) ? { language: text(raw.language, 60) } : {}), ...(within(raw.dpi, 50, 400) ? { dpi: within(raw.dpi, 50, 400) } : {}), job: maybe({
     parts, fill: fill && Object.keys(fill).length ? fill : undefined, flat: raw.flat === true || undefined, turn: turn.length ? turn : undefined, crop, hide: hide.length ? hide : undefined, stamp: rows(raw.stamp).length ? rows(raw.stamp).map(stampOf) : undefined,
     numbers: raw.numbers === true ? true : count ? maybe({ from: within(count.from, 0, 1e6), text: text(count.text, 200), pages: pages(count.pages), place: PLACES.has(String(count.place)) ? count.place : undefined, size: within(count.size, 4, 72), color: /^#[\da-f]{6}$/i.test(String(count.color)) ? count.color : undefined }) : undefined,
     paper: text(raw.paper, 20), perSheet: within(raw.perSheet, 1, 16), smaller: raw.smaller === 'most' ? 'most' : raw.smaller === true || undefined, each, title: text(raw.title, 200) }) as PdfJob };

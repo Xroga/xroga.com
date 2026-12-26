@@ -2983,7 +2983,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
+          "sha256": "d9f136bf9ad3ccd53854dbc135ce3577eb3c9c45e91636590917c7a04be5eff7",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -3266,6 +3266,10 @@
             "finding": "Read 4522048e6..HEAD (f02fb2490, 8a966451b, bdf191196, b2a36d7b0, 6bd55ab8b, 10d618b2c, 73ca9ca21, 2989b4eb7, 96d8a7d97, 103f5a3e5, 6d2a879bb). runBuildPipeline no longer loads other chats' stored session history (narrower data) and one planner call drops to reasoning none; its two Array.from conversions are unchanged. Chat gains the person's own saved notes (read with the tenant context by the route), condensed history and fixed reasoning modes, and the second answer-review call is removed. Dispatch, reservation, settlement, persistence and worker admission are unchanged.",
             "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
             "liveAcceptance": false
+          },
+          "rereview20261226": {
+            "previousSha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
+            "finding": "The diff since the reviewed version (ignoring line endings) was read: it changes answerChat only (skills, shape and experiment guidance, work tools). runBuildPipeline, admission, resume and checkpoint code are unchanged. Manual AI reading only; not a human or security certification."
           }
         },
         {

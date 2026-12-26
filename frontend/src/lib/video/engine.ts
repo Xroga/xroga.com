@@ -105,7 +105,7 @@ export interface Inspection { files: File[]; notes: string[] }
 
 /** One closer look: exact frames, a dense time range, an enlarged region or a comparison. */
 export async function inspect(
-  request: Exclude<VideoRequest, { tool: 'transcript' | 'watch' | 'footage' }>,
+  request: Exclude<VideoRequest, { tool: 'transcript' | 'watch' | 'find' | 'footage' }>,
   fileOf: (video: string) => File | undefined,
   signal?: AbortSignal,
 ): Promise<Inspection> {
@@ -142,7 +142,7 @@ export async function inspect(
       const canvas = await reader.frame(time, { region: request.region, enlarge: true });
       result.files.push(await jpegFile(canvas, `${request.video} zoom ${formatTime(time)}.jpg`.replace(/:/g, '.'), 0.92));
       result.notes.push(`${request.video} at ${formatTime(time)}, region [${request.region.join(', ')}] enlarged from the original ${reader.width}x${reader.height} frame. Enlarging adds no detail that the recording does not hold.`);
-    } else {
+    } else if (request.tool === 'window') {
       const start = Math.min(request.start, reader.duration), end = Math.min(request.end, reader.duration);
       const length = Math.max(0.05, end - start);
       const fps = Math.min(request.fps ?? (length <= 2 ? 30 : length <= 6 ? 15 : 6), videoLimits.windowSamples / length);

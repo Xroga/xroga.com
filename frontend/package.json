@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "postinstall": "node ../scripts/enforce-next-postcss.mjs && node ../backend/scripts/security-dependency-patches.mjs --apply",
-    "dev": "node ../backend/scripts/security-dependency-patches.mjs --check && next dev",
-    "build": "node ../backend/scripts/security-dependency-patches.mjs --check && next build",
+    "dev": "node ../backend/scripts/security-dependency-patches.mjs --check && node scripts/copy-ocr.mjs && next dev",
+    "build": "node ../backend/scripts/security-dependency-patches.mjs --check && node scripts/copy-ocr.mjs && next build",
     "test": "cd .. && tsx --tsconfig frontend/tsconfig.json --test \"frontend/src/**/*.test.ts\"",
     "start": "next start",
     "lint": "next lint"
@@ -47,6 +47,7 @@
     "shiki": "4.6.0",
     "simple-icons": "^16.28.0",
     "tailwind-merge": "^3.6.0",
+    "tesseract.js": "7.0.0",
     "unified": "11.0.5",
     "xroga": "file:..",
     "zod": "^4.6.5",

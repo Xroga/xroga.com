@@ -30,9 +30,11 @@ import { claimTurn, holdTurn, unanswered } from '@/lib/carryOnUnanswered';
 import { noteHeld } from '@/lib/chatMerge';
 import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
 import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
+import { MAX_CHAT_ATTACHMENTS } from '@/lib/chatUploads';
 import type { MadeCard } from '@/lib/video/made';
 import { finishPapers, keptPaperAttachments, withPaperNote } from '@/lib/papers/chat';
 import { FILES_MARK } from '@/lib/video/pictures';
+import { beforeReferences, REFERENCE_MARK } from '@/lib/papers/references';
 import { beforePaperRequest, PAPER_INDEX_NAME, PAPER_MARK, paperIdsOf, withKeptPapers } from '@/lib/papers/kept';
 import { resolveBuilderProject, syncBuilderConversation } from '@/lib/builderChat';
 import { attachResearchResult, markResearchUnavailable, pendingResearchConfirmation, RESEARCH_RECEIPT_AVAILABLE, type ResearchHandoff } from '@/lib/researchHandoff';
@@ -125,6 +127,7 @@ import { buildIndexNote, chooseEarlierBuild } from '@/lib/browserBuilder/intent'
 import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
 import { buildSummary } from '@/lib/browserBuilder/summary';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
+import { placeable } from '@/lib/browserBuilder/assets';
 import { attachedProject, isProject, projectSinceBuild, rememberProject } from '@/lib/uploadedProject';
 
 /** One line on an earlier build in this chat: what was asked for and which files it made. */
@@ -505,6 +508,13 @@ function earlierSources(messages: ReadonlyArray<ChatMessage>, id: string, conten
   if (!/\[\d{1,2}\]/.test(content)) return undefined;
   const end = messages.findIndex(message => message.id === id);
   return messages.slice(0, Math.max(0, end)).reverse().find(message => message.webSources?.length)?.webSources;
+}
+
+/** Names the media of a turn for the model, which cannot see the cards the person sees. */
+function mediaNote(attached?: readonly AttachmentCard[], made?: readonly MadeCard[]): string {
+  const names = (list?: ReadonlyArray<{ name: string; videoId?: string; pictureId?: string }>) => (list ?? []).filter(one => one.videoId ?? one.pictureId).slice(0, 12).map(one => one.name).join(', ');
+  const given = names(attached), files = (made ?? []).slice(0, 12).map(one => one.name).join(', ');
+  return (given ? `\n(Attached: ${given})` : '') + (files ? `\n(Xroga made these files for this message: ${files})` : '');
 }
 
 function attachedFiles(attachments?: ChatAttachment[]) {
@@ -3000,6 +3010,8 @@ const stopRequestedRunIdRef =
       const displayPrompt =
         userPrompt ||
         (attachments?.length ? defaultImageAttachmentPrompt('') : '');
+      // The person's own files and those made in this chat, which a build can put into the app.
+      const mediaOfChat = () => placeable(messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]), displayPrompt, attachedFiles(attachments).attachedFiles);
       lastTurnRef.current = { userMessageId, assistantId, text: displayPrompt };
       const letGoOfTurn = holdTurn(userMessageId);
       // Work on the computer outlives this turn when its chat is left.
@@ -3203,7 +3215,9 @@ const stopRequestedRunIdRef =
                   }
                 }
                 if (!content) content = stoppedWork(m);
-                return { role: m.role, content, stopped: m.stopped || m.replyState === 'failed', executionActivity: m.executionActivity };
+                                // What was attached or made is named on the person's side, so a later wish about it is understood.
+                const media = m.role === 'user' ? mediaNote(m.attachedFiles, messages[messages.findIndex((one) => one.id === m.id) + 1]?.madeFiles) : '';
+                return { role: m.role, content: content + media, stopped: m.stopped || m.replyState === 'failed', executionActivity: m.executionActivity };
               }),
               200,
               displayPrompt,
@@ -3322,7 +3336,7 @@ const stopRequestedRunIdRef =
             buildId: lastBuildId(buildChatRef.current),
             chat: buildIdsIn(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
-            given: givenWithBuild(history, attachments, describeBuild),
+            given: givenWithBuild(history, attachments, describeBuild, undefined, mediaOfChat()),
             ...(attachedHere || leadFiles.length ? { attached: { files: [...(attachedHere?.files ?? []), ...leadFiles], originals } } : {}),
             onBuild: buildId => {
               built = '```xroga-build\n' + buildId + '\n```';
@@ -3496,8 +3510,12 @@ const semanticSoftwareExecution =
     semanticPlan,
   );
 
+// The plan read the message as a wish for a picture, sound or video, in whatever language and words.
+const mediaWish = !explicitResume && !semanticSoftwareExecution && semanticPlan.dispatch === 'chat' ? semanticPlan.goalContract.media : undefined;
+
 const directResponse =
   explicitResume ||
+  mediaWish ||
   semanticSoftwareExecution
     ? ''
     : semanticPlan
@@ -3512,12 +3530,21 @@ const usePhase1Engine =
     'chat' &&
   !directResponse;
 
+// The lists and pictures an answer that makes media works from, instead of whatever list the message already carried.
+const withPlannedMedia = async (wish: NonNullable<typeof mediaWish>) => {
+  const { plannedMedia } = await import('@/lib/video/workspace');
+  const kept = (attachments ?? []).filter(file => file.name !== PICTURE_INDEX_NAME);
+  const added = await plannedMedia(wish, displayPrompt, attachedFiles(attachments).attachedFiles ?? [], messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]),
+    async () => (await import('@/lib/browserBuilder/buildPicture')).pictureOfChatBuild(buildChatRef.current));
+  return [...added, ...kept].slice(0, MAX_CHAT_ATTACHMENTS);
+};
+
 // Nothing is sent to the earlier build engine.
 const runSwarmBuild: boolean = false;
 
 // A reply that has already asked for the file tools is kept whatever the plan adds: asking the same again only costs a wait.
 // The plan can arrive before the first words. They are waited for, since they may only say that more is needed.
-const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && semanticPlan.goalContract.parallelParts !== true && semanticPlan.goalContract.scheduledTask !== true && (earlyAnswer!.begins(FILES_MARK) || (plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words));
+const showEarlyAnswer = Boolean(earlyAnswer) && usePhase1Engine && !mediaWish && semanticPlan.goalContract.parallelParts !== true && semanticPlan.goalContract.scheduledTask !== true && (earlyAnswer!.begins(FILES_MARK) || (plannedAsPlainAnswer(semanticPlan) && await earlyAnswer!.words));
 // An action Xroga cannot run yet still gets the written help, such as the draft of a message.
 const helpDespiteBlock = !explicitResume && semanticPlan.dispatch === 'blocked' && earlyAnswer && await earlyAnswer.words ? earlyAnswer : null;
 if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
@@ -3535,7 +3562,7 @@ const startBrowserBuild = () => {
   // Several products in one chat with none named: all are given, and the step that reads them says which one it is about.
   void builds.start(buildId, displayPrompt, continuesEarlier && semanticPlan.goalContract.buildRef === undefined ? buildIdsIn(buildChatRef.current) : continuesEarlier,
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-    givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, otherBuildsOfChat(buildIdsIn(buildChatRef.current), continuesEarlier)), attachedProject(attachments) ?? projectSinceBuild(messages), builderSkillNames);
+    givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, otherBuildsOfChat(buildIdsIn(buildChatRef.current), continuesEarlier), mediaOfChat()), attachedProject(attachments) ?? projectSinceBuild(messages), builderSkillNames);
   setMessages((current) => current.map((message) =>
     message.id === assistantId ? { ...message, content: fullReply, agent: 'Xroga AI' } : message
   ));
@@ -3636,8 +3663,10 @@ if (
               kind: needsCurrentSources || semanticPlan.goalContract.requiredCapabilities.includes('research.public-web')
                 ? 'source-backed' : 'standard',
             });
-            let looksAtVideo = Boolean(attachments?.some(file => file.name === VIDEO_INDEX_NAME || file.name === PICTURE_INDEX_NAME));
-            let worksOnPapers = Boolean(attachments?.some(file => file.name === PAPER_INDEX_NAME));
+            let answerFiles = mediaWish ? await withPlannedMedia(mediaWish) : attachments;
+            if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+            let looksAtVideo = Boolean(answerFiles?.some(file => file.name === VIDEO_INDEX_NAME || file.name === PICTURE_INDEX_NAME));
+            let worksOnPapers = Boolean(answerFiles?.some(file => file.name === PAPER_INDEX_NAME));
             const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
               // The answer appears while it is written; the checked reply below replaces it.
               onPartial: (text: string, written?: boolean) => {
@@ -3649,12 +3678,12 @@ if (
                 if (shown.trimStart().startsWith('{')) return;
                 // The hand-over mark is for Xroga, not for the reader.
                 if (devicesNow && '[[use-device]]'.startsWith(shown.trim().slice(0, 14))) return;
-                if ([CALCULATE_MARK, PAPER_MARK, FILES_MARK].some(mark => mark.startsWith(shown.trim().slice(0, mark.length)))) return;
+                if ([CALCULATE_MARK, PAPER_MARK, FILES_MARK, REFERENCE_MARK].some(mark => mark.startsWith(shown.trim().slice(0, mark.length)))) return;
                 setMessages((current) => current.map((message) => (message.id === assistantId && !message.stopped ? { ...message, content: shown, draft: true } : message)));
                 // The whole answer is on screen: the waiting line goes now, not after photos and links.
                 if (written) setPendingReply((current) => current?.messageId === assistantId ? { messageId: assistantId, kind: 'written' } : current);
               } };
-            let sentAttachments = attachments;
+            let sentAttachments = answerFiles;
             let sentHistory = history;
             const sendAnswerRequest = () => (unsentAnswerRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history: sentHistory, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
             // A lost connection does not end the reply: the server goes on with it, and asking again would do the work twice.
@@ -3690,37 +3719,39 @@ if (
             // A question about an earlier table needs its rows: they are sent again only now that a calculation asks for them.
             const earlierTables = drafted.response?.includes(CALCULATE_MARK) && !controller.signal.aborted ? keptTables(messages) : [];
             if (earlierTables.length) {
-              sentAttachments = [...(attachments ?? []), ...earlierTables];
+              sentAttachments = [...(answerFiles ?? []), ...earlierTables];
               sentHistory = withoutKeptMark(history);
             }
             // The same for an earlier PDF: the answer asks when the person wants it changed, and only then its list is sent.
             const papersAsked = drafted.response?.includes(PAPER_MARK) && !worksOnPapers && !controller.signal.aborted ? await keptPaperAttachments(paperIdsOf(messages), messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])].flatMap(file => file.pictureId ? [file.pictureId] : []))) : [];
             if (papersAsked.length) {
               worksOnPapers = true;
-              sentAttachments = [...(attachments ?? []), ...papersAsked];
+              sentAttachments = [...(answerFiles ?? []), ...papersAsked];
               setPendingReply({ messageId: assistantId, kind: 'standard' });
             }
             // And for a video, picture or sound to be made or changed, however the request was worded.
-            const toolsAsked = drafted.response?.includes(FILES_MARK) && !looksAtVideo && !papersAsked.length && !controller.signal.aborted
-              ? await import('@/lib/video/workspace').then(({ fileTools }) => fileTools(attachments ?? [], messages.flatMap(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])]), displayPrompt, controller.signal)) : [];
-            if (toolsAsked.length) {
+            const toolsAsked = Boolean(drafted.response?.includes(FILES_MARK)) && !looksAtVideo && !papersAsked.length && !controller.signal.aborted;
+            if (toolsAsked) {
               looksAtVideo = true;
-              sentAttachments = [...toolsAsked, ...(attachments ?? [])].slice(0, 25);
+              sentAttachments = answerFiles = await withPlannedMedia(messages.some(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])].some(file => file.videoId || file.pictureId || (file as MadeCard).designId)) ? 'change' : 'make');
+              if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
               setPendingReply({ messageId: assistantId, kind: 'standard' });
             }
-            const firstResult = earlierTables.length || papersAsked.length || toolsAsked.length ? await askForAnswer() : drafted;
+            const firstResult = earlierTables.length || papersAsked.length || toolsAsked ? await askForAnswer() : drafted;
             // Only the reply's own picture field, never its text, decides which picture addresses may load.
             rememberPictures((firstResult as { pictureUrls?: unknown }).pictureUrls);
             // An answer about a video may ask to look closer; the same request goes again with those pictures.
             const lookedAt = !looksAtVideo ? firstResult : await import('@/lib/video/workspace').then(({ lookCloser, combinedEvidence, makeFiles }) =>
               continueInspection(firstResult, {
                 signal: controller.signal,
-                look: requests => lookCloser(requests, controller.signal),
+                look: requests => lookCloser(requests, controller.signal, text => {
+                  if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
+                }),
                 make: edits => makeFiles(edits, text => {
                   if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text);
                 }, controller.signal),
                 ask: ({ note, attachments: closer }) => {
-                  sentAttachments = combinedEvidence(note, closer, [...toolsAsked, ...(attachments ?? [])]);
+                  sentAttachments = combinedEvidence(note, closer, [...papersAsked, ...(answerFiles ?? [])]);
                   return askForAnswer();
                 },
                 onLooking: text => {
@@ -3728,10 +3759,19 @@ if (
                 },
               }))
               .finally(() => { if (!worksOnPapers) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
+            // The works a text refers to are looked up from here when the answer asks; it then answers with what was found.
+            const lookedUp = !lookedAt.response?.includes(REFERENCE_MARK) || controller.signal.aborted ? lookedAt : await import('@/lib/papers/references').then(async ({ checkWorks, readCitedWorks, referenceAttachment }) => {
+              const { works = [] } = readCitedWorks(lookedAt.response ?? '') ?? {};
+              setPendingReply({ messageId: assistantId, kind: 'standard' });
+              const note = await checkWorks(works, { signal: controller.signal, onProgress: text => { if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text); } });
+              if (controller.signal.aborted) return lookedAt;
+              sentAttachments = [...(sentAttachments ?? []), referenceAttachment(note)].slice(-25);
+              return askForAnswer();
+            }).finally(() => { if (!worksOnPapers) setPendingReply((current) => current?.messageId === assistantId ? null : current); });
             // Changed PDFs are made here from the person's own files; the assistant is asked again only when one could not be made.
-            const result = !worksOnPapers ? lookedAt : await finishPapers(lookedAt, {
+            const result = !worksOnPapers ? lookedUp : await finishPapers(lookedUp, {
               signal: controller.signal,
-              ask: note => { sentAttachments = withPaperNote([...(attachments ?? []), ...papersAsked], note); return askForAnswer(); },
+              ask: note => { sentAttachments = withPaperNote([...(answerFiles ?? []), ...papersAsked], note); return askForAnswer(); },
               onProgress: text => { if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text); },
             }).finally(() => setPendingReply((current) => current?.messageId === assistantId ? null : current));
             if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
@@ -3741,7 +3781,7 @@ if (
             if (!earlierTables.length) { rememberTables(userMessageId, [...(attachments ?? []), ...linked]); rememberFiles(userMessageId, readNow); }
             else rememberTables(userMessageId, attachments);
             finishThinking(result.webSources);
-            const rawReply = withoutBuildMarks(result.response || '').split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
+            const rawReply = withoutBuildMarks(beforeReferences(result.response || '')).split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
             fullReply = rawReply;
             if (devicesNow && rawReply.includes('[[use-device]]')) {
               handedBack = true;
@@ -3759,6 +3799,8 @@ if (
               const enhanced = enhanceAiResponse(fullReply, assistantId, result.completion, result.responseSource);
               fullReply = enhanced.content;
               phase1AnswerSettled = true;
+              const madeNow = (result as { madeFiles?: MadeCard[] }).madeFiles;
+              if (madeNow?.length && !incognito) void import('@/lib/video/made').then(({ storeMade }) => storeMade(madeNow));
               setMessages((current) => current.map((message) =>
                 message.id === assistantId
                   ? {

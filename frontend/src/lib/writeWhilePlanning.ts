@@ -70,9 +70,9 @@ export function planningUnavailable(error: unknown): boolean {
 }
 
 /** Stands in for a plan that never arrived: a written, read-only answer and nothing else. */
-export function writtenAnswerPlan(prompt: string): SemanticRequestPlan {
+export function writtenAnswerPlan(prompt: string, media?: 'make'): SemanticRequestPlan {
   return {
-    goalContract: provisionalGoal(prompt), dispatch: 'chat', capabilityIds: ['conversation.respond'], rationale: '', blockers: [],
+    goalContract: { ...provisionalGoal(prompt), ...(media ? { media } : {}) }, dispatch: 'chat', capabilityIds: ['conversation.respond'], rationale: '', blockers: [],
   } as unknown as SemanticRequestPlan;
 }
 
@@ -140,7 +140,7 @@ export function plannedAsPlainAnswer(plan: Pick<SemanticRequestPlan, 'dispatch' 
   return plan.dispatch === 'chat' && !plan.directResponse?.trim() && !list(plan.blockers).length
     && goal.semanticIntent === 'ANSWER'
     && list(goal.requiredCapabilities).length === 1 && list(goal.requiredCapabilities)[0] === 'conversation.respond'
-    && (goal.freshnessRequirement ?? 'NONE') === 'NONE' && !goal.publicWebQuery
+    && (goal.freshnessRequirement ?? 'NONE') === 'NONE' && !goal.publicWebQuery && !goal.media
     && (goal.contextComplexity === 'low' || goal.contextComplexity === 'medium')
     && list(goal.presentation).every(item => WRITTEN.has(String((item as { kind?: unknown }).kind))) && !goal.presentationIssue && !list(goal.deliverables).length
     && list(goal.answerObligations).every(item => list((item as { formats?: unknown }).formats).every(format => WRITTEN.has(String(format))));

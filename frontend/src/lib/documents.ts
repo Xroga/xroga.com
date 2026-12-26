@@ -93,6 +93,18 @@ export async function withInnerPictures(file: File, pictures: number, request = 
   } catch { return [file]; }
 }
 
+/** The words of the scanned pages, or undefined when there are none or the reader could not be loaded. */
+async function scannedWords(pdfjs: typeof import('pdfjs-dist'), file: File, scanned: readonly number[], request: string) {
+  if (!scanned.length) return undefined;
+  try {
+    const [{ ocrPages, ocrLanguages, ocrText, ocrNote }, { paintPage }] = await Promise.all([import('./papers/ocr'), import('./papers/engine')]);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const read = await ocrPages(bytes, scanned, (number, dpi) => paintPage(pdfjs, bytes, number, { dpi, type: 'image/png' }), { languages: ocrLanguages(`${request} ${file.name}`) });
+    const pages = read.map((page) => ({ number: page.number, sure: page.sure, text: ocrText(page) })).filter((page) => page.text.trim().length >= 20);
+    return pages.length ? { pages, note: ocrNote(read, scanned.length) } : undefined;
+  } catch { return undefined; }
+}
+
 async function pdfFiles(file: File, limit: number, pictures: number, whole?: File, request = ''): Promise<File[]> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
@@ -109,7 +121,7 @@ async function pdfFiles(file: File, limit: number, pictures: number, whole?: Fil
       if (isWordless(text)) wordless.push(read);
       // Past the room for pictures a page is only named, so it is not opened to see what is on it.
       if (isWordless(text) && (scanned.length > pictures || (await page.getOperatorList()).fnArray.some(op => op === pdfjs.OPS.paintImageXObject || op === pdfjs.OPS.paintInlineImageXObject || op === pdfjs.OPS.paintImageMaskXObject))) scanned.push(read);
-      lines.push(linesOf(content.items.filter((item) => 'str' in item && item.str) as Item[]));
+      lines.push(linesOf(content.items.filter((item) => 'str' in item && item.str) as Item[], page.view));
       length += text.length;
       page.cleanup();
     }
@@ -117,18 +129,28 @@ async function pdfFiles(file: File, limit: number, pictures: number, whole?: Fil
     const { pages, every } = pagesText(lines);
     const parts = [...pages.map((text, index) => `[Page ${index + 1}]\n${text ?? ''}`), ...(every.length ? [`[every page also says: ${every.join(' / ').slice(0, 400)}]`] : [])];
     const asked = pagesAsked(request, pages.map((text) => text ?? '')).filter((page) => !wordless.includes(page));
-    // A scanned PDF has hardly any words in it: its pages are shown as pictures instead.
+    // Scanned pages are read here by character recognition, so their words travel as text. Pictures are still sent for what is to be seen.
+    const recognised = await scannedWords(pdfjs, file, scanned, request);
+    if (recognised) {
+      for (const page of recognised.pages) parts[page.number - 1] = `[Page ${page.number}, a scan read by character recognition]\n${page.text}`;
+      for (const page of recognised.pages) if (page.sure >= 80) { scanned.splice(scanned.indexOf(page.number), 1); wordless.splice(wordless.indexOf(page.number), 1); }
+    }
+    // A page still without words is shown as a picture instead.
     const words = wordless.length < read;
     // With no words anywhere, letters may be drawn as shapes: those pages are shown too.
     if (!words && !scanned.length) scanned.push(...wordless);
-    if ((!scanned.length && !asked.length) || pictures < 1) return [whole ?? textFile(file.name, parts.join('\n\n'), limit, read < pdf.numPages ? `Pages 1 to ${read} of ${pdf.numPages} were read.` : '')];
+    const about = [read < pdf.numPages ? `Pages 1 to ${read} of ${pdf.numPages} were read.` : '', recognised?.note ?? ''].filter(Boolean).join(' ');
+    // Where the server reads the file itself, what was recognised here goes beside it: the server has no way to see it.
+    const beside = whole && recognised ? [new File([`[${recognised.note}]\n\n${recognised.pages.map((page) => `[Page ${page.number}]\n${page.text}`).join('\n\n')}`.slice(0, 200_000)], `${file.name} (scanned pages).txt`, { type: 'text/plain' })] : [];
+    if ((!scanned.length && !asked.length) || pictures - beside.length < 1) return [whole ?? textFile(file.name, parts.join('\n\n'), limit, about), ...beside];
     // The words travel as one file; beside them, or instead of them, the pages that are only pictures.
     // A place is kept for the words, and one for the note that names the pages left out where the words cannot carry it.
-    const room = pictures - (words ? 1 : 0);
+    const room = pictures - (words ? 1 : 0) - beside.length;
     const shown = asked.slice(0, Math.max(0, room));
     const { drawn, left } = pagesToDraw(scanned, (scanned.length > room - shown.length && !(words && !whole) ? room - 1 : room) - shown.length), images: File[] = [];
-    const note = [read < pdf.numPages ? `Pages 1 to ${read} of ${pdf.numPages} were read.` : '', drawn.length ? `Pages ${drawn.join(', ')} are scans, attached as pictures.` : '', shown.length ? `Page ${shown.join(', ')} is attached as a picture too.` : '', left.length ? `These scanned pages were not read, so say so if the answer may be there: ${left.slice(0, 200).join(', ')}.` : ''].filter(Boolean).join(' ');
+    const note = [about, drawn.length ? `Pages ${drawn.join(', ')} are scans, attached as pictures.` : '', shown.length ? `Page ${shown.join(', ')} is attached as a picture too.` : '', left.length ? `These scanned pages were not read, so say so if the answer may be there: ${left.slice(0, 200).join(', ')}.` : ''].filter(Boolean).join(' ');
     if (words && whole) images.push(whole);
+    images.push(...beside);
     if (words && !whole) images.push(textFile(file.name, parts.join('\n\n'), limit, note));
     else if (left.length) images.push(new File([`[${file.name}: ${note}]`], `${file.name} (pages).txt`, { type: 'text/plain' }));
     for (const number of [...shown, ...drawn]) {

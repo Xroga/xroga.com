@@ -2,9 +2,11 @@
 import type { MadeCard } from '@/lib/video/made';
 import { csvCell } from '@/lib/xrogaCsv';
 import type { PageWords, PdfJob } from './engine';
+import { ocrItems, ocrLanguages, ocrNote, ocrPages, type OcrPage } from './ocr';
+import { bibtexOf, documentTypeOf, frontMatterOf, referenceParts, referencesOf, risOf } from './paperStructure';
 import type { PaperRequest } from './requests';
 
-const TYPES = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', md: 'text/markdown', txt: 'text/plain', png: 'image/png', jpg: 'image/jpeg', zip: 'application/zip' };
+const TYPES = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', json: 'application/json', bib: 'application/x-bibtex', ris: 'application/x-research-info-systems', md: 'text/markdown', txt: 'text/plain', png: 'image/png', jpg: 'image/jpeg', zip: 'application/zip' };
 /** More than this and they come as one ZIP. */
 const LOOSE = 6;
 
@@ -38,12 +40,37 @@ async function sheetFile(tables: ReadonlyArray<{ rows: string[][]; pages: number
 
 export interface PaperOutput { name: string; type: string; data: BlobPart; notes: string[]; pages?: number }
 
+type Tools = Awaited<ReturnType<typeof readers>>;
+/** The words of the scanned pages, read on this device. The same request's words say which language to read in. */
+const recognise = (tools: Tools, source: Uint8Array, numbers: readonly number[], request: PaperRequest, searchable: boolean, onProgress?: (text: string) => void) =>
+  ocrPages(source, numbers, (number, dpi) => tools.engine.paintPage(tools.pdfjs, source, number, { dpi, type: 'image/png' }), { languages: ocrLanguages(`${request.language ?? ''} ${request.name}`), searchable, onProgress });
+
+/** The scanned pages of a finished PDF, each put back as its picture with the words laid unseen over it. */
+async function searchable(tools: Tools, bytes: Uint8Array, request: PaperRequest, onProgress?: (text: string) => void): Promise<{ bytes: Uint8Array; note: string }> {
+  const blind = (await tools.engine.wordsOf(tools.pdfjs, bytes)).filter((page) => !page.words.length).map((page) => page.number);
+  if (!blind.length) return { bytes, note: 'Every page already holds its words.' };
+  const read = await recognise(tools, bytes, blind, request, true, onProgress);
+  const doc = await tools.PDFLib.PDFDocument.load(bytes);
+  for (const page of read) {
+    if (!page.pdf || !page.words.length) continue;
+    const [copy] = await doc.copyPages(await tools.PDFLib.PDFDocument.load(page.pdf), [0]);
+    doc.removePage(page.number - 1);
+    doc.insertPage(page.number - 1, copy!);
+  }
+  return { bytes: await doc.save(), note: ocrNote(read, blind.length) };
+}
+
 /** One request, from bytes to files. It knows nothing of the chat, so the computer agent can call it with files it has read. */
 export async function runPaperRequest(request: PaperRequest, files: Record<string, Uint8Array>, tools?: Awaited<ReturnType<typeof readers>>): Promise<PaperOutput[]> {
   const { engine, PDFLib, pdfjs } = tools ?? await readers(), { format, name, job } = request, stem = name.replace(/\.\w+$/, '');
   if (format === 'pdf') {
     const made = await engine.makePdf(job, { files, PDFLib, pdfjs });
-    return made.files.map((file, i) => ({ name: file.label ? `${stem} ${file.label}.pdf` : name, type: TYPES.pdf, data: file.bytes as BlobPart, notes: i ? [] : made.notes, pages: file.pages }));
+    const out: PaperOutput[] = [];
+    for (const [i, file] of made.files.entries()) {
+      const found = request.searchable ? await searchable({ engine, PDFLib, pdfjs }, file.bytes, request) : undefined;
+      out.push({ name: file.label ? `${stem} ${file.label}.pdf` : name, type: TYPES.pdf, data: (found?.bytes ?? file.bytes) as BlobPart, notes: [...(i ? [] : made.notes), ...(found ? [found.note] : [])], pages: file.pages });
+    }
+    return out;
   }
   // Everything else is read from the pages: first the pages as they were asked for, changes included.
   const { parts, ...changes } = job, changed = Object.keys(changes).some((key) => key !== 'each' && key !== 'title');
@@ -57,17 +84,45 @@ export async function runPaperRequest(request: PaperRequest, files: Record<strin
   }
   let words: PageWords[] = await engine.wordsOf(pdfjs, source);
   if (wanted !== undefined) { const list = engine.pageList(wanted, words.length); words = list.map((page) => words[page - 1]!); }
-  const blind = words.filter((page) => !page.words.length).map((page) => page.number), scans = blind.length ? `Page${blind.length > 1 ? 's' : ''} ${blind.join(', ')} ${blind.length > 1 ? 'are pictures' : 'is a picture'} without readable words` : '';
+  // A page without words is a scan: it is read by character recognition, and then treated like any other page.
+  const blind = words.filter((page) => !page.words.length).map((page) => page.number);
+  let read: OcrPage[] = [];
+  if (blind.length) try { read = (await recognise({ engine, PDFLib, pdfjs }, source, blind, request, false)).filter((page) => page.words.length); }
+  // Without the reading engine (no connection the first time) the other pages are still made, and the scans are named.
+  catch { read = []; }
+  const byNumber = new Map(read.map((page) => [page.number, page]));
+  words = words.map((page) => (byNumber.has(page.number) ? { ...page, words: byNumber.get(page.number)!.words } : page));
+  const missing = blind.filter((number) => !byNumber.has(number)), many = missing.length > 1;
+  const scans = missing.length ? `Page${many ? 's' : ''} ${missing.join(', ')} ${many ? 'are pictures' : 'is a picture'} without readable words` : '';
+  const recognised = read.length ? [ocrNote(read, blind.length)] : [];
   if (format === 'xlsx' || format === 'csv') {
     const tables = engine.tablesOf(words);
     if (!tables.length) throw new Error(scans ? `${scans}, and no table was found elsewhere. Read the pages that are attached as pictures and write the table in the answer` : 'no table was found in the words of these pages');
     const where = `${tables.length === 1 ? 'One table' : `${tables.length} tables`} from page${new Set(tables.flatMap((table) => table.pages)).size > 1 ? 's' : ''} ${[...new Set(tables.flatMap((table) => table.pages))].join(', ')}. The cells come from where the words stand on the page, so check the totals.`, notes = [where, ...(scans ? [`${scans} and ${blind.length > 1 ? 'were' : 'was'} left out.`] : [])];
+    notes.push(...recognised);
     if (format === 'xlsx') return [{ name, type: TYPES.xlsx, data: await sheetFile(tables), notes }];
     // The mark at the start tells Excel that the letters are UTF-8.
     return tables.map((table, i) => ({ name: tables.length === 1 ? name : `${stem} ${i + 1}.csv`, type: TYPES.csv, data: `\uFEFF${table.rows.map((row) => row.map((cell) => csvCell(cellOf(cell))).join(',')).join('\r\n')}\r\n`, notes: i ? [] : notes }));
   }
-  if (blind.length === words.length) throw new Error('these pages are pictures without readable words. Read them as they are attached and write the text in the answer');
-  const text = await wrote(pdfjs, source, words.map((page) => page.number)), notes = scans ? [`${scans} and ${blind.length > 1 ? 'are' : 'is'} missing in it.`] : [];
+  if (missing.length === words.length) throw new Error('these pages are pictures without readable words. Read them as they are attached and write the text in the answer');
+  const marked = await wrote(pdfjs, source, words.map((page) => page.number), byNumber);
+  const notes = [...recognised, ...(scans ? [`${scans} and ${many ? 'are' : 'is'} missing in it.`] : [])];
+  const whole_ = marked.map((page) => `[Page ${page.number}]\n${page.text}`).join('\n\n');
+  if (format === 'bib' || format === 'ris') {
+    const entries = referencesOf(whole_).map(referenceParts);
+    if (!entries.length) throw new Error('no list of references was found in the words of these pages');
+    return [{ name, type: TYPES[format], data: format === 'bib' ? bibtexOf(entries) : risOf(entries), notes: [...notes, `${entries.length} references, taken from the document’s own list. Check them against it before citing; [[check-references]] looks them up in the public registers.`] }];
+  }
+  if (format === 'json') {
+    const front = frontMatterOf(whole_), references = referencesOf(whole_).map(referenceParts);
+    const round = (value: number) => Math.round(value * 10) / 10;
+    const data = { type: documentTypeOf(whole_, { pages: words.length, blank: blind.length, wide: words.length > 0 && words.every((page) => page.width > page.height) }), ...(front ? { paper: front } : {}),
+      pages: words.map((page) => ({ number: page.number, width: round(page.width), height: round(page.height), ...(byNumber.has(page.number) ? { recognised: true } : {}), text: marked.find((one) => one.number === page.number)?.text ?? '',
+        words: page.words.map((word) => ({ text: word.text, x: round(word.x), y: round(word.y), w: round(word.w), h: round(word.h), size: round(word.size) })) })),
+      tables: engine.tablesOf(words), ...(references.length ? { references } : {}) };
+    return [{ name, type: TYPES.json, data: JSON.stringify(data, null, 1), notes: [...notes, 'Places are in points from the top left of each page.'] }];
+  }
+  const text = marked.map((page) => markdown(page.text)).filter(Boolean).join('\n\n');
   if (format === 'docx') {
     const { exportDocumentDocx } = await import('@/lib/xrogaFileExports'), made = await exportDocumentDocx({ type: 'document', title: stem, content: text, format: 'markdown' } as Parameters<typeof exportDocumentDocx>[0]);
     return [{ name, type: TYPES.docx, data: made.blob, notes: [...notes, 'It holds the words, headings and tables. Pictures and the exact layout of the PDF are not in it.'] }];
@@ -75,13 +130,19 @@ export async function runPaperRequest(request: PaperRequest, files: Record<strin
   return [{ name, type: TYPES[format], data: format === 'txt' ? text.replace(/^#{1,2} /gm, '').replace(/^\|(?: --- \|)+\n/gm, '') : text, notes }];
 }
 
-/** The words of the pages with headings and tables, read the way documents are read for an answer. */
-async function wrote(pdfjs: Awaited<ReturnType<typeof readers>>['pdfjs'], bytes: Uint8Array, wanted: readonly number[]): Promise<string> {
+/** The words of each page with headings and tables, read the way documents are read for an answer. */
+async function wrote(pdfjs: Tools['pdfjs'], bytes: Uint8Array, wanted: readonly number[], scanned: ReadonlyMap<number, OcrPage>): Promise<Array<{ number: number; text: string }>> {
   const { linesOf, pagesText } = await import('@/lib/pdfLayout'), task = pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }), pdf = await task.promise;
   try {
     const lines = [];
-    for (const number of wanted) { const page = await pdf.getPage(number), content = await page.getTextContent(); lines.push(linesOf(content.items.filter((item) => 'str' in item && item.str) as Parameters<typeof linesOf>[0])); page.cleanup(); }
-    return pagesText(lines).pages.map((page) => markdown(page ?? '')).filter(Boolean).join('\n\n');
+    for (const number of wanted) {
+      const read = scanned.get(number);
+      if (read) { lines.push(linesOf(ocrItems(read))); continue; }
+      const page = await pdf.getPage(number), content = await page.getTextContent();
+      lines.push(linesOf(content.items.filter((item) => 'str' in item && item.str) as Parameters<typeof linesOf>[0], page.view));
+      page.cleanup();
+    }
+    return pagesText(lines).pages.map((text, index) => ({ number: wanted[index]!, text: text ?? '' }));
   } finally { await task.destroy(); }
 }
 /** Rows of cells become a table of the document; lines of running text join into paragraphs. */

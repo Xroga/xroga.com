@@ -18,6 +18,8 @@ export function givenWithBuild(
   built?: (id: string) => string | undefined,
   /** The other builds of this chat with their files, so a request such as "add the game to the website" can use the real code. */
   others: readonly OtherBuild[] = [],
+  /** What the chat holds that can be put into the app itself, already in words. */
+  media = '',
 ): Given | undefined {
   const kept = history
     .map(({ role, content }) => ({ role, content: content.replace(/```xroga-build\s*([^\s`]*)\s*```/g, (_all, id: string) => (built?.(id) ? `(${built(id)})` : '')).trim() }))
@@ -35,7 +37,7 @@ export function givenWithBuild(
   const listed = usable.length ? `Other builds made in this chat. They are separate projects: change one only when the request is about it. To use code from one (for example to combine it into this build), read its files with need lines such as "read: ${usable[0]!.name}/${Object.keys(usable[0]!.files)[0]}", then write what this build needs into its own files.\n${usable.map((other) => `- ${other.name}: ${Object.keys(other.files).slice(0, 40).join(', ')}`).join('\n')}` : '';
   // Said once and meant for good: put first, so a long chat does not bury it.
   const rules = kept.length > 8 ? standingRules(kept.filter((message) => message.role === 'user').map((message) => message.content)) : [];
-  const material = [rules.length ? `${RULES_NOTE}\n${rules.map((rule) => `- ${rule}`).join('\n')}` : '', said ? `Earlier in this chat:\n${said}` : '', listed, left.length ? `These attached files are too large, or too many, to read for a build, so say that and do not guess what they hold: ${left.join(', ')}.` : ''].filter(Boolean).join('\n\n');
+  const material = [media, rules.length ? `${RULES_NOTE}\n${rules.map((rule) => `- ${rule}`).join('\n')}` : '', said ? `Earlier in this chat:\n${said}` : '', listed, left.length ? `These attached files are too large, or too many, to read for a build, so say that and do not guess what they hold: ${left.join(', ')}.` : ''].filter(Boolean).join('\n\n');
   return material || files.length ? { ...(material ? { material } : {}), ...(files.length ? { attachments: files } : {}), ...(usable.length ? { others: usable } : {}) } : undefined;
 }
 

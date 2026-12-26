@@ -38,3 +38,10 @@ The block may also hold `watch`: the browser measures movement in a stretch of a
 figures with the next repeat, and shows the person a heat picture and a table. It uses the same three repeats. When a
 person clearly asks for a new video, GIF, picture or music and attached nothing, an empty picture index turns the same
 path on; no other message carries it. No server route, queue or loop was added.
+
+## Addition, 24 December 2026: designs, codes, speech and seeing
+
+The block may also hold `design`, `picture`, `code`, `speak` and `split`, made on the device like an edit, and `see`,
+answered like a look. The same three repeats apply. The picture index now also lists the conversation's designs, after an
+answer that made one or when the message asks for a change. A clear request for a poster, picture, code or voice turns
+the path on; a request for an app or page does not. No server route, queue or loop was added.
