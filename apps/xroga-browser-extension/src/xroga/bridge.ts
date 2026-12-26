@@ -45,6 +45,14 @@ let controlHandler: ((type: 'pause-task' | 'resume-task', runId: string) => Prom
 let connectedHandler: (() => Promise<void>) | undefined;
 let activityHandler: ((runId: string) => Promise<void>) | undefined;
 
+/** The browser's own delete question follows the same switch (extension/permissions.ts). */
+async function keptFullAccess<T>(answer: Promise<T>): Promise<T> {
+  const value = await answer;
+  const mode = (value as { mode?: unknown } | undefined)?.mode;
+  if (typeof mode === 'string') await chrome.storage.local.set({ 'xroga.full-access': mode === 'full_access' });
+  return value;
+}
+
 export function workspacePaired() {
   return !signingOut && !enrolling && (deviceMode ? directReady() : !!workspace);
 }
@@ -220,9 +228,9 @@ export function listenForWorkspace(
           }
           if (input.op === 'connected') return reply(await deviceRequest(device, '/plugins/connected', 'GET'));
           // The account-wide choice has no app: Full access for every app.
-          if (input.op === 'permission' && !input.toolkit) return reply(await deviceRequest(device, '/plugins/permission', 'GET'));
+          if (input.op === 'permission' && !input.toolkit) return reply(await keptFullAccess(deviceRequest(device, '/plugins/permission', 'GET')));
           if (input.op === 'setPermission' && !input.toolkit && (input.mode === 'always_ask' || input.mode === 'full_access' || input.mode === 'low_risk')) {
-            return reply(await deviceRequest(device, '/plugins/permission', 'POST', { mode: input.mode }));
+            return reply(await keptFullAccess(deviceRequest(device, '/plugins/permission', 'POST', { mode: input.mode })));
           }
           if (typeof input.toolkit === 'string' && /^[a-z0-9_-]{2,80}$/i.test(input.toolkit)) {
             if (input.op === 'details') return reply(await deviceRequest(device, '/plugins/details/' + input.toolkit, 'GET'));

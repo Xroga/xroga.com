@@ -167,9 +167,14 @@ export function onPaymentHost(url: string | undefined): boolean {
   }
 }
 
+/** A name is a label on a control. On a plain block it is all the text inside: a whole mail sidebar holds the word "Trash" and deletes nothing. */
+const CONTROL_ROLE = /^(?:button|link|menuitem(?:checkbox|radio)?|tab|option|switch|checkbox|radio)$/;
+const LABEL_CHARS = 60;
+
 export function classify(input: ClassifyInput): Classification {
   const { facts } = input;
-  const name = input.name.trim();
+  const full = input.name.trim();
+  const name = input.mode === 'activate' && full.length > LABEL_CHARS && !CONTROL_ROLE.test(input.role) && !facts.submitter ? '' : full;
   if (input.mode === 'enter') {
     // Enter in a text field with no form sends what it holds in chat, comment and message boxes (item 6).
     if (!facts.form && facts.textEntry && !facts.searchField) {

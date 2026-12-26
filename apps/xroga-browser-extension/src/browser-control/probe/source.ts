@@ -28,6 +28,8 @@ export interface ProbeState {
   multiple: boolean;
   /** The element has focus (through shadow roots). */
   focused: boolean;
+  /** The keyboard is in this document: false in a frame while the person's keyboard is on the page around it. */
+  keyboard?: boolean;
 }
 
 /** Structural facts for the sensitivity classifier; the probe never decides the category. */
@@ -1112,6 +1114,7 @@ export function probeMain(): void {
           const own = el.getRootNode() as Document | ShadowRoot;
           return a === el || own.activeElement === el;
         })(),
+        keyboard: document.hasFocus(),
       };
     },
 

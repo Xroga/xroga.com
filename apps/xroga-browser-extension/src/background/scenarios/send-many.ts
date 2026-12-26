@@ -36,6 +36,14 @@ defineScenario({
     const ms = Date.now() - started;
     const sent = await evaluate<string[]>(tabId, undefined, "[...document.querySelectorAll('#sent li')].map(li => li.textContent)");
     const good = people.filter((p, i) => sent[i] === `SENT to ${p.to} | subject: ${p.subject} | ${p.body} END`).length;
+    // Correcting a draft: select all, then type, replaces the text instead of adding to it.
+    await ctx.call('click', { target: { role: 'button', name: 'Compose' } });
+    await ctx.call('fill_form', { fields: [{ target: box('To'), value: 'fix@x.test' }, { target: box('Subject'), value: 'Fix' }, { target: box('Message'), value: 'first draft' }] });
+    await ctx.call('press', { keys: 'Control+A', target: box('Message') });
+    await ctx.call('type', { text: 'final text', target: box('Message') });
+    await ctx.call('click', { target: { role: 'button', name: 'Send' } });
+    const corrected = await evaluate<string>(tabId, undefined, "[...document.querySelectorAll('#sent li')].at(-1)?.textContent ?? ''");
+    if (corrected !== 'SENT to fix@x.test | subject: Fix | final text END') return outcome('select all, then type, replaces the draft', JSON.stringify({ corrected }), false);
     return outcome('all 20 arrive once, each with its own body', JSON.stringify({ good, sent: sent.length, ms, perMessage: Math.round(ms / 20), first: sent[0], out: out.text.slice(0, 500) }), good === 20 && sent.length === 20);
   },
 });

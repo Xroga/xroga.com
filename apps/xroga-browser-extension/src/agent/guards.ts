@@ -196,6 +196,12 @@ export class Guards {
     s.errorsInRow = isError ? s.errorsInRow + 1 : 0;
     // A revisit loop: the same few targets clicked again and again (the tabs of a workbook, the pages of a list). Each click works and "changes" the page, so
     // no other check sees a loop; but two or more controls among at most six, one of them clicked three times in the last sixteen clicks, have been looked at enough (one control clicked again and again, like Next, is not this).
+    // Something typed or filled between the clicks is work, not looking again: sending one mail after another clicks Compose and Send
+    // every time, and that once took every tool away halfway through a list.
+    if (['set', 'fill_form', 'type', 'upload'].includes(tool) && !isError) {
+      s.clicks = [];
+      s.revisitWarnings = 0;
+    }
     if (tool === 'click' && result?.ok) {
       const t = (args.target ?? {}) as { ref?: unknown; role?: unknown; name?: unknown; text?: unknown };
       const ref = String(t.ref ?? args.ref ?? (t.name || t.text ? `${String(t.role ?? '')}|${String(t.name ?? t.text)}` : ''));

@@ -514,6 +514,9 @@ export const SUBMIT_EACH_TOOL = {
   },
 };
 
+/** "[Your name]" and its kind: a blank the writer meant to fill in. */
+export const blanksIn = (text: string): string[] => text.match(/\[(?:your\b[^\]\n]{0,40}|name|first name|company|phone|email)\]/gi) ?? [];
+
 interface Control { role?: string; name?: string }
 
 /** The batch steps for a submit_each call, or why it cannot run. Nothing is sent when any item lacks text for a field. */
@@ -525,7 +528,7 @@ export function submitEachSteps(args: Record<string, unknown>): { steps: Step[] 
   const blank = items.flatMap((item, i) => fields.filter(f => !String(item?.[f.from ?? ''] ?? '').trim()).map(f => `item ${i + 1} has no text for "${f.name}" (key "${f.from}")`));
   if (blank.length) return { error: `Nothing was sent. Give every item its full text first: ${blank.slice(0, 5).join('; ')}${blank.length > 5 ? ` and ${blank.length - 5} more` : ''}.` };
   // A mail signed "[Your name]" cannot be taken back, so such text is not sent.
-  const unfinished = items.flatMap((item, i) => fields.flatMap(f => String(item[f.from ?? '']).match(/\[(?:your\b[^\]\n]{0,40}|name|first name|company|phone|email)\]/gi)?.map(m => `item ${i + 1} still has ${m}`) ?? []));
+  const unfinished = items.flatMap((item, i) => fields.flatMap(f => blanksIn(String(item[f.from ?? ''])).map(m => `item ${i + 1} still has ${m}`)));
   if (unfinished.length) return { error: `Nothing was sent. Write the finished text, leaving out what you do not know: ${unfinished.slice(0, 5).join('; ')}.` };
   const control = (c: Control) => ({ role: c.role, ...(c.name ? { name: c.name } : {}) });
   const steps: Step[] = [

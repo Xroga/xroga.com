@@ -58,7 +58,7 @@ import type { AgentEvent, ToolRow } from '@src/ui/protocol';
 import { contextChars, elideStaleObservations, toModelMessages } from './context';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
 import { RepeatedForm } from './repeat-form';
-import { BATCH_TOOLS, readableStep, submitEachSteps, runPlan, withTarget, type Condition, type Step } from './batch-plan';
+import { BATCH_TOOLS, blanksIn, readableStep, submitEachSteps, runPlan, withTarget, type Condition, type Step } from './batch-plan';
 
 /** Keys that zoom, fit or pan the view of an editor (Shift+1/2/3, Ctrl or Meta with 0, plus, minus or equals). */
 const VIEW_KEYS = /^(?:Shift\+[123]|(?:Control|Meta|Ctrl|Cmd)\+(?:0|\+|-|=|Shift\+=))$/i;
@@ -986,6 +986,15 @@ ${ledger}` : ''),
     }
     if (!this.#toolNames.has(call.toolName)) {
       return { call, kind, isError: true, text: `error: ${call.toolName} is not available in this run.` };
+    }
+    // Text with a blank still in it ("Regards, [Your name]") is stopped before it reaches the field: once sent it cannot be taken back.
+    // Told once: a person who asked for a template gets it by sending the same again.
+    if (!this.#blanksSaid && ['fill_form', 'set', 'type'].includes(call.toolName)) {
+      const blanks = blanksIn(JSON.stringify(call.input ?? {}).replace(/"(?:ref|name|role|intent)":"[^"]*"/g, ''));
+      if (blanks.length) {
+        this.#blanksSaid = true;
+        return { call, kind, isError: true, text: `Nothing was typed: the text still has ${[...new Set(blanks)].join(', ')}. Write the finished text, leaving out what you do not know (sign without a name if you do not know it). If the person asked for a template with these blanks, send the same call again.` };
+      }
     }
     if (this.#lookFirst && (kind === 'mutate' || kind === 'state') && call.toolName !== 'navigate' && call.toolName !== 'tabs') {
       return {
@@ -3112,6 +3121,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   }
 
   readonly #forms = new RepeatedForm();
+  #blanksSaid = false;
   readonly #pagePlaybooks = new Set<string>();
 
   #guidesNoted = new Set<string>();

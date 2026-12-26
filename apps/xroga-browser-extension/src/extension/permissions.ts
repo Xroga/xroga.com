@@ -7,13 +7,21 @@ import type { SiteRuleEntry } from '@src/store/settings';
 import type { PermissionMode } from '@src/store/types';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 
+/** The account's Full access switch as last read from the server (xroga/bridge.ts writes it). */
+export const FULL_ACCESS_KEY = 'xroga.full-access';
+
 export class Permissions {
+  #fullAccess = false;
   #rules: Record<string, SiteRuleEntry> = {};
   #listeners = new Set<() => void>();
 
   constructor() {
     void siteRulesStorage.get().then(rules => this.#set(rules));
     siteRulesStorage.subscribe(() => this.#set(siteRulesStorage.getSnapshot() ?? {}));
+    void this.#readFullAccess();
+    globalThis.chrome?.storage?.onChanged?.addListener((changes, area) => {
+      if (area === 'local' && changes[FULL_ACCESS_KEY]) this.#fullAccess = changes[FULL_ACCESS_KEY].newValue === true;
+    });
   }
 
   #set(rules: Record<string, SiteRuleEntry>): void {
@@ -28,7 +36,13 @@ export class Permissions {
     return () => this.#listeners.delete(listener);
   }
 
+  async #readFullAccess(): Promise<void> {
+    const saved = await globalThis.chrome?.storage?.local?.get(FULL_ACCESS_KEY);
+    this.#fullAccess = saved?.[FULL_ACCESS_KEY] === true;
+  }
+
   async ready(): Promise<void> {
+    await this.#readFullAccess();
     this.#set(await siteRulesStorage.get());
   }
 
@@ -47,8 +61,8 @@ export class Permissions {
   /** The answer to the layer for a classified write. */
   decide(mode: PermissionMode, question: WriteQuestion): WriteDecision {
     // Payments, access grants and secret fields are handed to the person by the gate itself (USER_STEP), whatever this says. Everything
-    // else the agent does on its own; only a deletion still asks.
-    if (XROGA_PRODUCT) return question.category === 'delete' ? { decision: 'ask', canRemember: false } : { decision: 'run', by: 'auto', canRemember: false };
+    // else the agent does on its own; only a deletion asks, and with Full access on not even that: the person may be away.
+    if (XROGA_PRODUCT) return question.category === 'delete' && !this.#fullAccess ? { decision: 'ask', canRemember: false } : { decision: 'run', by: 'auto', canRemember: false };
     // A page with no host cannot hold a rule: a write there asks every time, in both modes.
     if (!question.site) return { decision: 'ask', canRemember: false };
     const entry = this.#rules[question.site];

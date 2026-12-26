@@ -420,6 +420,15 @@ describe('the loop', () => {
   });
 });
 
+describe('a text with a blank still in it', () => {
+  it('is not typed, so it cannot be sent', async () => {
+    const layer = new FakeLayer({});
+    const { c, loop } = await setup([{ toolCalls: [call('set', { target: { ref: 'a1' }, value: 'Regards, [Your name]' }, 'a')] }, done()], layer);
+    await loop.run();
+    expect((await results(c.id)).a).toContain('Nothing was typed');
+  });
+});
+
 describe('a file sent while the task runs', () => {
   it('reaches the model in the same task with its message', async () => {
     const queue = [{ text: 'Use this logo too', parts: [{ type: 'attachment' as const, id: 'f1', name: 'logo-notes.txt', mimeType: 'text/plain', size: 9 }] }];

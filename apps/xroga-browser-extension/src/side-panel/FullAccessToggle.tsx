@@ -37,7 +37,7 @@ export function FullAccessToggle() {
   return (
     <button type="button" role="switch" aria-checked={on} disabled={saving || mode === undefined} onClick={() => void toggle()}
       title={on
-        ? 'Full access is ON for all your connected apps: Xroga will not ask before reading or changing them. Sending, publishing, deleting and payments still ask. Click to turn off.'
+        ? 'Full access is ON for all your connected apps: Xroga will not ask before reading or changing them. On web pages it also deletes without asking; payments and passwords stay yours. Click to turn off.'
         : 'Full access is OFF: Xroga asks before using your connected apps. Click to turn it on for all apps.'}
       className={'flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs font-medium disabled:opacity-60 ' +
         (on ? 'border-green-600 bg-green-600 text-white hover:bg-green-700' : 'border-nb-border text-nb-muted hover:bg-nb-surface hover:text-nb-fg')}>

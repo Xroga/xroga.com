@@ -82,7 +82,8 @@ async function focusForText(ctx: ToolContext, target: ResolvedTarget, timeoutMs?
   const state = await stateOf(ctx, target);
   // Inside a frame, or on a frame's body (how most mail editors are built), "focused" is the frame's own view: the keyboard can still be on the
   // page outside it, and the text then never arrives (a mail went out with no body, 2026-12-27). A click brings the keyboard in.
-  if (!state.focused || state.tag === 'body' || target.frame.parentFrameId) {
+  // Only when the keyboard is not there yet: a click would drop a selection (select all, then type, has to replace).
+  if (!state.focused || ((state.tag === 'body' || target.frame.parentFrameId) && !state.keyboard)) {
     const click = await dispatchClick(ctx, target, actionable.point, { feedback: 'type' });
     if (click.dialog) {
       recordDialog(ctx, click.dialog);
