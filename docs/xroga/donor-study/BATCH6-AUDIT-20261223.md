@@ -382,3 +382,21 @@ by hand, mouse look was not exercised, and the Unity script has never been run.
 
 The effects are Xroga's own code; no Magic UI or other library code or package was used, and those repositories were not read.
 Games are still not AAA: people are jointed shapes and there are no scanned textures or authored models.
+
+## Eighth round (2026-12-26): the second list of repositories
+Licences read from each repository. "Own code" means nothing of theirs is copied or installed.
+
+| Repository | Licence | What was done |
+| --- | --- | --- |
+| Microsoft Rocketbox | MIT | `human()`: 117 real rigged people and their movements; three seen textured in Chrome (128 MB, 67 s together) |
+| Kokoro ONNX | MIT; model Apache 2.0 | `recordedVoices()` through kokoro-js; two lines made as real audio in Chrome, not listened to, no film saved with them |
+| Rhubarb Lip Sync | own licence (MIT-style) | own code: `mouthCurve`, `lipSync` by loudness on the jaw bone; no viseme shapes |
+| OpenTimelineIO | Apache 2.0 | `timeline()` writes .otio; not opened in an editor |
+| BehaviorTree.CPP, LimboAI | MIT | own code: `behaviour()` trees and `senses()` |
+| Phantom Camera | MIT | own code: `cameraRig()` follow, group, dead zone, blends, shake |
+| Rigger, TrenchBroom, Piper, FFmpeg build | GPL | not copied. Automatic rigging and a level editor are not built |
+| FreeMoCap | AGPL | not copied. Camera motion capture is not built |
+| Penpot, axe-core | MPL 2.0 | not yet wired |
+| react-bits, animate-ui | MIT with Commons Clause (no reselling) | not copied; part of their effects exist as own code in site/parts.js |
+| Magic UI, Motion Primitives | MIT | effect lists read; see site/parts.js and effects.js for what overlaps |
+| EnTT, OpenAL Soft, KTX, xatlas, PMP, OpenSubdiv, MikkTSpace, Assimp, UnityGLTF, glTF Validator, glTF-Blender-IO, Zag, Ark, Base UI, Puck, Storybook, Threlte, TresJS, OpenUI, GdUnit4, GUT, reg-suit | various | read at file-list level only; not yet wired |

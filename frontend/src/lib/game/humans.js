@@ -1,0 +1,96 @@
+/**
+ * Realistic people: the 117 rigged avatars of Microsoft Rocketbox (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
+ * with their recorded movements. Xroga's own loader; the files are fetched when a person is asked for, never packed in.
+ * three.js and its FBX and TGA loaders are handed in.
+ */
+
+import { actor } from './actors.js';
+
+const ROCKETBOX = 'https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/';
+const KINDS = { Male_Adult: 20, Female_Adult: 20, Business_Male: 7, Business_Female: 4, Military_Male: 6, Military_Female: 2, Police_Male: 7, Police_Female: 1, Medical_Male: 5, Medical_Female: 3, Fire_Male: 7, Fire_Female: 3, Construction_Male: 8, Construction_Female: 1, Pilot_Male: 3, Pilot_Female: 2, Sports_Male: 4, Sports_Female: 2, Male_Child: 2, Female_Child: 2, Female_Party: 2, Chef_Female: 1, Delivery_Male: 1, Gardener_Male: 1, Security_Male: 1, Security_Female: 1, Wood_Male: 1 };
+
+/* [folder, file without the m_ or f_ in front]. "static" stays on the spot; "xy" walks, and its travel is taken out. */
+const MOTIONS = { idle: ['static', 'idle_neutral_01'], walk: ['xy', 'walk_neutral'], run: ['xy', 'run_neutral'], wave: ['static', 'wave_01'], cheer: ['static', 'cheer_01'] };
+
+/** Where one person's files are: rocketboxFiles('Military_Male_01'). Throws on a name that is not in the library. */
+function rocketboxFiles(who = 'Male_Adult_01', base = ROCKETBOX) {
+  const match = /^([A-Za-z]+_[A-Za-z]+)_(\d\d)$/.exec(who), many = match && KINDS[match[1]];
+  if (!many || Number(match[2]) < 1 || Number(match[2]) > many) throw new Error(`No person called ${who}. Kinds and how many: ${Object.entries(KINDS).map(([kind, n]) => `${kind}_01..${String(n).padStart(2, '0')}`).join(', ')}`);
+  const group = /_Adult_/.test(who) ? 'Adults' : /_Child_/.test(who) ? 'Children' : 'Professions';
+  const sex = /(^|_)Female(_|$)/.test(who) ? 'f' : 'm';
+  return {
+    model: `${base}Avatars/${group}/${who}/Export/${who}.fbx`, textures: `${base}Avatars/${group}/${who}/Textures/`,
+    motion: (name, folder) => `${base}Animations/all_animations_max_motextr_${folder || MOTIONS[name]?.[0] || 'static'}/${sex}_${MOTIONS[name]?.[1] || name}.max.fbx`,
+  };
+}
+
+/** A recorded movement made to play on the spot: the hips keep their rise and fall and lose their travel. */
+function onTheSpot(clip) {
+  for (const track of clip.tracks) {
+    if (!/(^|\/)Bip01\.position$/.test(track.name)) continue;
+    const v = track.values;
+    // The library's figures stand along z in their own files, so the two flat axes are the ones that drift.
+    const spread = [0, 1, 2].map((axis) => { let low = Infinity, high = -Infinity; for (let i = axis; i < v.length; i += 3) { low = Math.min(low, v[i]); high = Math.max(high, v[i]); } return high - low; });
+    const rise = spread.indexOf(Math.min(...spread));
+    for (let i = 0; i < v.length; i += 3) for (let axis = 0; axis < 3; axis += 1) if (axis !== rise) v[i + axis] = v[axis];
+  }
+  return clip;
+}
+
+/** A texture no larger than the graphics card needs (the library's are 2048 wide): halved in place, pixel by pixel. */
+function shrink(texture, limit) {
+  let { data, width, height } = texture.image || {};
+  while (data && width > limit && width % 2 === 0 && height % 2 === 0) {
+    const small = new Uint8Array(data.length / 4), line = width * 4;
+    for (let y = 0, out = 0; y < height; y += 2) for (let x = 0; x < width; x += 2) {
+      const at = y * line + x * 4;
+      for (let k = 0; k < 4; k += 1, out += 1) small[out] = (data[at + k] + data[at + k + 4] + data[at + k + line] + data[at + k + line + 4]) >> 2;
+    }
+    data = small; width /= 2; height /= 2;
+    texture.image = { data, width, height }; texture.needsUpdate = true;
+  }
+}
+
+/**
+ * A real person as an actor(): const hero = await human(THREE, { FBXLoader, TGALoader }, 'Female_Adult_03',
+ * { high: 1.75, moves: ['idle', 'walk', 'run'], detail: false }). The same calls as actor(): hero.root, hero.move({ speed,
+ * turn }, dt), hero.act('wave'), hero.at(seconds, 'walk'), hold(THREE, hero, 'rifle'). moves may name any movement file
+ * without its m_ or f_, such as 'sit_chair_breathe_01'. detail also loads the fine surface pictures (about twice the
+ * download). One person is 25 to 55 MB, so say so on a loading screen and reuse people; for a shipped app copy the files
+ * to its own hosting and pass base.
+ */
+async function human(THREE, { FBXLoader, TGALoader }, who = 'Male_Adult_01', { high = 1.75, moves = ['idle', 'walk', 'run'], detail = false, size = 1024, base, onProgress, make = actor, ...more } = {}) {
+  const files = rocketboxFiles(who, base), manager = new THREE.LoadingManager();
+  const tga = new TGALoader(manager);
+  // Fine pictures are left out unless asked for: an empty one stands in, so nothing is fetched.
+  const skipped = (url) => /_specular|_wrinkle/i.test(url) || (!detail && /_normal\.tga$/i.test(url));
+  manager.addHandler(/\.tga$/i, { setPath(path) { tga.setPath(path); return this; }, load: (url, done, progress, fail) => (skipped(url) ? new THREE.Texture() : tga.load(url, (t) => { shrink(t, size); done?.(t); }, progress, fail)) });
+  // Every picture is waited for: a person shown before them would be black.
+  let pictures = () => {}; const loaded = new Promise((done) => { pictures = done; manager.onLoad = done; }), loader = new FBXLoader(manager);
+  loader.setResourcePath(files.textures);
+  let count = 0; const tell = () => onProgress?.((count += 1) / (moves.length + 1));
+  const [model, ...clips] = await Promise.all([
+    loader.loadAsync(files.model).then((m) => { tell(); return m; }),
+    ...moves.map((name) => new FBXLoader().loadAsync(files.motion(name)).then((m) => { tell(); const clip = onTheSpot(m.animations[0]); clip.name = name; clip.tracks = clip.tracks.filter((t) => !t.name.startsWith('MotionExtractionHelper')); return clip; }, () => { tell(); return null; })),
+  ]);
+  const late = setTimeout(pictures, 240000);
+  await loaded; clearTimeout(late);
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    for (const material of [].concat(node.material)) {
+      material.specularMap = null;
+      if (!detail) material.normalMap = null;
+      if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
+      // Hair and lashes are cut out of their picture.
+      if (/opacity/i.test(material.name)) { material.transparent = true; material.alphaTest = 0.35; material.depthWrite = true; material.side = THREE.DoubleSide; }
+      material.vertexColors = false; material.color?.set('#ffffff'); material.shininess = 8; material.needsUpdate = true;
+    }
+  });
+  const person = make(THREE, { scene: model, animations: clips.filter(Boolean) }, { high, ...more });
+  let hand; model.traverse((node) => { if (!hand && /R[_ ]Hand$/i.test(node.name)) hand = node; });
+  person.parts.rightHand = hand || person.parts.rightHand;
+  person.who = who;
+  return person;
+}
+
+export { human, onTheSpot, rocketboxFiles };
