@@ -110,6 +110,8 @@ function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.
       if (!found.walk) { want.run += want.walk; want.walk = 0; }
       const soft = 1 - Math.exp(-dt * 10), covered = once ? 0.05 : 1;
       for (const name of loops) if (found[name]) { weight[name] += (want[name] - weight[name]) * soft; found[name].setEffectiveWeight(weight[name] * covered); }
+      // Running starts in step with walking, so a change of pace does not cross the legs.
+      if (found.walk && found.run && weight.run < 0.02) found.run.time = (found.walk.time / found.walk.getClip().duration) * found.run.getClip().duration;
       // The feet keep pace with the ground.
       if (found.walk) found.walk.timeScale = Math.max(0.6, Math.min(1.8, speed / walkSpeed || 1));
       if (found.run) found.run.timeScale = Math.max(0.7, Math.min(1.4, speed / runSpeed || 1));
@@ -119,6 +121,7 @@ function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.
       const action = found[name] || found.idle; if (!action) return;
       mixer.stopAllAction(); action.reset(); action.setLoop(name === 'down' ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); action.clampWhenFinished = true; action.setEffectiveWeight(1); action.play(); mixer.setTime(0); mixer.update(seconds); once = undefined; onceName = '';
     },
+    pace: { walkSpeed, runSpeed },
     dispose() { mixer.stopAllAction(); root.parent?.remove(root); },
   };
   return me;

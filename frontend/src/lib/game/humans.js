@@ -32,6 +32,8 @@ function onTheSpot(clip) {
     // The library's figures stand along z in their own files, so the two flat axes are the ones that drift.
     const spread = [0, 1, 2].map((axis) => { let low = Infinity, high = -Infinity; for (let i = axis; i < v.length; i += 3) { low = Math.min(low, v[i]); high = Math.max(high, v[i]); } return high - low; });
     const rise = spread.indexOf(Math.min(...spread));
+    // How far one turn of the movement travels, so whoever plays it can match its steps to the ground.
+    clip.travel = Math.hypot(...[0, 1, 2].filter((axis) => axis !== rise).map((axis) => v[v.length - 3 + axis] - v[axis]));
     for (let i = 0; i < v.length; i += 3) for (let axis = 0; axis < 3; axis += 1) if (axis !== rise) v[i + axis] = v[axis];
   }
   return clip;
@@ -86,7 +88,15 @@ async function human(THREE, { FBXLoader, TGALoader }, who = 'Male_Adult_01', { h
       material.vertexColors = false; material.color?.set('#ffffff'); material.shininess = 8; material.needsUpdate = true;
     }
   });
-  const person = make(THREE, { scene: model, animations: clips.filter(Boolean) }, { high, ...more });
+  const got = clips.filter(Boolean), size_ = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y || 1;
+  // The speed at which each recorded walk and run really covers ground, at this person's height.
+  const pace = (name) => { const clip = got.find((c) => c.name === name), hips = model.getObjectByName('Bip01'); if (!clip?.travel || !hips) return undefined; model.updateMatrixWorld(true); return (clip.travel * hips.parent.getWorldScale(new THREE.Vector3()).x * (high / size_)) / clip.duration; };
+  const speeds = { walkSpeed: pace('walk'), runSpeed: pace('run') };
+  for (const key of Object.keys(speeds)) if (!(speeds[key] > 0.3 && speeds[key] < 12)) delete speeds[key];
+  const person = make(THREE, { scene: model, animations: got }, { high, ...speeds, ...more });
+  /* Another of the same person, sharing the shapes and pictures: copy(clone) with clone from three/addons/utils/SkeletonUtils.js. */
+  person.copy = (clone) => make(THREE, { scene: clone(model), animations: got }, { high, ...speeds, ...more });
+  person.pace = speeds;
   let hand; model.traverse((node) => { if (!hand && /R[_ ]Hand$/i.test(node.name)) hand = node; });
   person.parts.rightHand = hand || person.parts.rightHand;
   person.who = who;

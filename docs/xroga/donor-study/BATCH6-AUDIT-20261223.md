@@ -462,3 +462,10 @@ Nothing is self-hosted: if Poly Haven is unreachable the drawn surfaces and sky 
 - `game/frontages.js`: our own code, window surrounds, balconies, doorways, awnings, brick on two wall styles.
 - `game/city.js`: those, a less mirror-like wet road broken by asphalt grain, and rain splashes.
 - Not done: real skeletal pedestrians, traffic physics, vegetation models, elevation. Not tried with a live model.
+
+## Sixteenth round (2026-12-26): people and animation
+- `game/humans.js` measures each recorded walk's stride before taking its travel out, and `actor()` plays it at that
+  speed. Measured in headless Chrome on Male_Adult_01 at 1.35 m/s: a planted foot drifted 0.28 m/s with the old
+  assumed 1.6 m/s, 0.08 m/s with the measured stride. Running also starts in step with walking.
+- `game/crowd3d.js`: Rocketbox avatars (MIT), copied and worn by the walkers nearest the camera in `cityWorld`.
+- MotionMatching and Make-It-Animatable were not integrated (a Godot native module and a Python model needing a server).

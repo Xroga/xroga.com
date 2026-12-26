@@ -8,6 +8,7 @@ import { dice } from './play.js';
 import { lens } from './world.js';
 import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
 import { frontages } from './frontages.js';
+import { realCrowd } from './crowd3d.js';
 
 const LOTS = 46, ROAD = 16, PAVE = 4, CELL = LOTS + ROAD;
 const STYLES = [
@@ -259,7 +260,7 @@ void main(){
 /**
  * blocks: how many blocks each way. hour: 12 day, 18 dusk, 22 night. rain: true wets the road. traffic, people: how many.
  */
-function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models } = {}) {
+function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour = 21, rain = false, traffic = 24, people = 60, film = {}, models, actors } = {}) {
   const random = dice(seed).next, pick = (list) => list[Math.floor(random() * list.length)];
   const half = (blocks * CELL + ROAD) / 2, lane = (i) => -half + ROAD / 2 + i * CELL;
   const heaven = skyPicture(THREE, hour, seed), night = heaven.night, lit = night ? 1 : heaven.dusk ? 0.55 : 0, wet = rain ? 1 : night ? 0.45 : 0;
@@ -301,7 +302,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   const paving = canvas(256, 256, (g, w, h) => { g.fillStyle = '#8b8781'; g.fillRect(0, 0, w, h); speckle(g, w, h, 2500, random); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; for (let i = 0; i <= 4; i += 1) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } });
   const walk = sheets(), walkMaterial = new THREE.MeshStandardMaterial({ map: texture(THREE, paving), roughness: wet ? 0.4 : 0.9, metalness: wet * 0.2 });
   const faces = STYLES.map((s, i) => facade(THREE, s, seed * 31 + i)), towers = STYLES.map(() => sheets());
-  const roofs = sheets(), ledges = sheets(), shops = sheets(), solid = [], fronts = frontages(THREE, { random, night });
+  const lawns = sheets(), parks = [], roofs = sheets(), ledges = sheets(), shops = sheets(), solid = [], fronts = frontages(THREE, { random, night });
   for (const f of faces) f.emissiveIntensity = lit * 1.35;
   const signFaces = SIGNS.map((word, i) => canvas(256, 80, (g, w, h) => {
     g.fillStyle = '#0b0c10'; g.fillRect(0, 0, w, h); g.strokeStyle = NEON[i % NEON.length]; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
@@ -316,7 +317,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       const light = g.createLinearGradient(0, 100, 0, h); light.addColorStop(0, tone); light.addColorStop(0.25, '#8a6c4c'); light.addColorStop(1, '#241a14');
       g.fillStyle = light; g.fillRect(x + 14, 104, 150, h - 140); g.fillRect(x + 180, 104, 62, h - 112);
       for (let lamp = 0; lamp < 3; lamp += 1) { const lx = x + 30 + lamp * 52, glow = g.createRadialGradient(lx, 126, 0, lx, 126, 34); glow.addColorStop(0, 'rgba(255,238,200,.9)'); glow.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = glow; g.fillRect(lx - 34, 108, 68, 60); }
-      for (let k = 0; k < 6; k += 1) { const wide = 18 + random() * 34, tall = 30 + random() * 80, left = x + 18 + random() * (140 - wide); g.fillStyle = `rgba(${18 + random() * 26},${12 + random() * 16},${10 + random() * 14},${0.55 + random() * 0.35})`; g.fillRect(left, h - 40 - tall, wide, tall); if (random() < 0.4) { g.beginPath(); g.arc(left + wide / 2, h - 46 - tall, 9, 0, 7); g.fill(); } }
+      for (let k = 0; k < 6; k += 1) { const wide = 18 + random() * 34, tall = 30 + random() * 80, left = x + 18 + random() * (140 - wide); g.fillStyle = `rgba(${18 + random() * 26},${12 + random() * 16},${10 + random() * 14},${0.3 + random() * 0.25})`; g.fillRect(left, h - 40 - tall * 0.7, wide, tall * 0.7); }
       g.fillStyle = '#17161a'; g.fillRect(x + 88, 104, 5, h - 140); g.fillRect(x + 210, 104, 4, h - 112); g.fillRect(x + 198, 240, 8, 40);
       g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(x + 20, h - 40); g.lineTo(x + 90, 108); g.lineTo(x + 120, 108); g.lineTo(x + 50, h - 40); g.fill();
       for (let k = 0; k < 10; k += 1) { g.fillStyle = k % 2 ? '#e9e4da' : ['#8e2f2f', '#27564a', '#2d456e', '#7a5a22'][i]; g.fillRect(x + 6 + k * 24.4, 58, 25, 44); g.beginPath(); g.arc(x + 18.2 + k * 24.4, 101, 12.2, 0, Math.PI); g.fill(); }
@@ -330,7 +331,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     const x0 = lane(bx) + ROAD / 2, z0 = lane(bz) + ROAD / 2, x1 = x0 + LOTS, z1 = z0 + LOTS;
     walk.box(x0, z0, x1, z1, 0, 0.22, 4);
     const park = random() < 0.08, middle = 1 - Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) / half;
-    if (park) continue;
+    if (park) { parks.push({ x0, z0 }); continue; }
     const cut = x0 + PAVE + (LOTS - PAVE * 2) * (0.35 + random() * 0.3), across = z0 + PAVE + (LOTS - PAVE * 2) * (0.35 + random() * 0.3);
     for (const [a0, a1] of [[x0 + PAVE, cut - 0.3], [cut + 0.3, x1 - PAVE]]) for (const [b0, b1] of [[z0 + PAVE, across - 0.3], [across + 0.3, z1 - PAVE]]) {
       const style = Math.floor(random() * STYLES.length), tall = 12 + random() * 22 + Math.max(0, middle) ** 2 * (30 + random() * 70), ground = 5;
@@ -389,6 +390,11 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     posts.push([at, along, -d, 0], [along, at, 0, -d]);
     trees.push([at + d * 1.6, along + 8], [along + 8, at + d * 1.6]);
   }
+  for (const { x0, z0 } of parks) {
+    lawns.top(x0 + 3, z0 + 3, x0 + LOTS - 3, z0 + LOTS - 3, 0.24, 4);
+    for (let i = 0; i < 26; i += 1) trees.push([x0 + 5 + random() * (LOTS - 10), z0 + 5 + random() * (LOTS - 10)]);
+  }
+  if (parks.length) owned.add(lawns.build(THREE, new THREE.MeshStandardMaterial({ color: '#2c3f20', roughness: 1 })));
   const lamp = new THREE.MeshStandardMaterial({ color: '#fff', emissive: night ? '#ffd9a0' : '#888880', emissiveIntensity: night ? 3.2 : 0.2 });
   const iron = new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.5, metalness: 0.7 });
   const many = (geometry, material, list, place, shadow = true) => {
@@ -432,8 +438,9 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   /* People walking the pavements, drawn as six shared parts. */
   const walkers = Array.from({ length: people }, () => {
     const bx = Math.floor(random() * blocks), bz = Math.floor(random() * blocks);
-    const x0 = lane(bx) + ROAD / 2 + 2, z0 = lane(bz) + ROAD / 2 + 2, edge = LOTS - 4;
-    return { x0, z0, edge, at: random() * edge * 4, speed: (0.9 + random() * 0.8) * (random() < 0.5 ? -1 : 1), phase: random() * 6, tall: 0.9 + random() * 0.18, coat: new THREE.Color().setHSL(random(), 0.35, 0.2 + random() * 0.35), skin: new THREE.Color(pick(['#f1c9a5', '#d9a066', '#a56b46', '#6f4a35'])) };
+    // Each keeps their own line along the pavement, so they do not walk in single file.
+    const inset = 0.9 + random() * 2.4, x0 = lane(bx) + ROAD / 2 + inset, z0 = lane(bz) + ROAD / 2 + inset, edge = LOTS - inset * 2;
+    return { x0, z0, edge, inset, at: random() * edge * 4, speed: (0.9 + random() * 0.8) * (random() < 0.5 ? -1 : 1), phase: random() * 6, tall: 0.9 + random() * 0.18, coat: new THREE.Color().setHSL(random(), 0.35, 0.2 + random() * 0.35), skin: new THREE.Color(pick(['#f1c9a5', '#d9a066', '#a56b46', '#6f4a35'])) };
   });
   const part = (geometry, colourOf) => {
     const m = many(geometry, new THREE.MeshStandardMaterial({ roughness: 0.85 }), walkers, () => {});
@@ -448,14 +455,23 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     arms: [-1, 1].map(() => part(new THREE.CapsuleGeometry(0.058, 0.52, 3, 8).translate(0, -0.3, 0), (w) => w.coat)),
   } : null;
   const dummy = new THREE.Object3D(), put = (mesh, i, x, y0, z, turn, swing, size) => { dummy.position.set(x, y0, z); dummy.rotation.set(swing, turn, 0, 'YXZ'); dummy.scale.setScalar(size); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); };
+  let company = null;
   const stroll = (dt, seconds) => {
     if (!figure) return;
     walkers.forEach((w, i) => {
+      // With real people about, those left far behind come back to a block near the camera, out of sight.
+      // The first few dozen stay on the blocks around it, so the street in view is busy.
+      if (company && Math.hypot(w.x0 + w.edge / 2 - camera.position.x, w.z0 + w.edge / 2 - camera.position.z) > (i < 48 ? 80 : 200) && !w.spot?.worn) {
+        const near = (v) => Math.max(0, Math.min(blocks - 1, Math.floor((v + half) / CELL + (random() - 0.5) * 1.6)));
+        w.x0 = lane(near(camera.position.x)) + ROAD / 2 + w.inset; w.z0 = lane(near(camera.position.z)) + ROAD / 2 + w.inset;
+      }
       w.at = (w.at + w.speed * dt + w.edge * 4) % (w.edge * 4);
       const side = Math.floor(w.at / w.edge), s = w.at - side * w.edge;
       const x = w.x0 + [s, w.edge, w.edge - s, 0][side], z = w.z0 + [0, s, w.edge, w.edge - s][side];
       const turn = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][side] + (w.speed < 0 ? Math.PI : 0);
-      const step = Math.sin(seconds * Math.abs(w.speed) * 5 + w.phase), k = w.tall, rx = Math.cos(turn), rz = -Math.sin(turn);
+      w.spot = w.spot || { y: 0.22 }; Object.assign(w.spot, { x, z, turn, speed: Math.abs(w.speed) });
+      // A walker wearing a real body hides its simple one.
+      const step = Math.sin(seconds * Math.abs(w.speed) * 5 + w.phase), k = w.spot.worn ? 0 : w.tall, rx = Math.cos(turn), rz = -Math.sin(turn);
       put(figure.torso, i, x, 0.22 + 1.14 * k, z, turn, 0.04, k);
       put(figure.head, i, x, 0.22 + 1.68 * k, z, turn, 0, k);
       [-1, 1].forEach((d, j) => {
@@ -463,6 +479,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
         put(figure.arms[j], i, x + rx * d * 0.31 * k, 0.22 + 1.4 * k, z + rz * d * 0.31 * k, turn, -step * d * 0.45, k);
       });
     });
+    company?.show(walkers.map((w) => w.spot), camera, dt);
     [figure.torso, figure.head, ...figure.legs, ...figure.arms].forEach((m) => { m.instanceMatrix.needsUpdate = true; });
   };
 
@@ -611,13 +628,14 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     return state;
   };
 
-  const ready = models ? arrive() : Promise.resolve(missing);
+  const folk = actors && people ? realCrowd(THREE, actors, actors).then((found) => { if (gone) return; company = found; owned.add(found.group); credits.push(found.credit); return found.rest; }).catch((error) => { missing.push(String(error?.message || error)); }) : null;
+  const ready = Promise.all([models ? arrive() : null, folk]).then(() => missing);
   const look = new THREE.Vector3(), wanted = new THREE.Vector3();
   let settled = false;
   return {
     size: half * 2, night, lens: picture, lane, free, car, solid, ready,
     /* Show this small on screen: the detailed car may only be used with its credit. */
-    get credits() { return models ? credits.join(' · ') : ''; },
+    get credits() { return models ? credits.join(' · ') : actors ? credits.slice(1).join(' · ') : ''; },
     /* A camera behind the car that lags on turns and widens with speed; view 'chase' or 'hood'. */
     chase(state, dt = 0.016, view = 'chase') {
       const p = state.object.position, f = [Math.sin(state.heading), Math.cos(state.heading)];
