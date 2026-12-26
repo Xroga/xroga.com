@@ -402,3 +402,15 @@ Licences read from each repository. "Own code" means nothing of theirs is copied
 | Magic UI | MIT | source read and eight effects rewritten in site/magic.js (MIT notice kept); seen in Chrome |
 | Motion Primitives | MIT | effect list read; overlaps site/parts.js |
 | EnTT, OpenAL Soft, KTX, xatlas, PMP, OpenSubdiv, MikkTSpace, Assimp, UnityGLTF, glTF-Blender-IO, Zag, Ark, Base UI, Puck, Storybook, Threlte, TresJS, OpenUI, GdUnit4, GUT, reg-suit | various | read at file-list level only; not yet wired |
+
+## Ninth round (2026-12-26): more of the second list
+| Repository | What was done | Checked |
+| --- | --- | --- |
+| Assimp | `importModel()` through assimpjs: many formats into glb | an OBJ in Chrome; other formats not tried |
+| PMP Library, OpenSubdiv | own `subdivide()` (Loop, after PMP), `smooth()` (Taubin); OpenSubdiv itself not used | cube in Chrome |
+| xatlas, MikkTSpace | own `boxUV()` only; xatlas unwrapping not wired | in Chrome |
+| Rigger (GPL, not copied) | own `autoRig()` for simple upright figures | blocky test figure only, not a sculpted model |
+| FreeMoCap (AGPL, not copied) | own `poseTracker`, `followPose`, `recorder` on MediaPipe (Apache 2.0) | one photo onto a test figure and a Rocketbox person; no live camera, no recorded take |
+| axe-core, reg-suit | `checkAccess()`, `comparePixels()` | two faults found on a test page |
+| Base UI, Ark UI, Zag, Puck | named to the model; packages come from the preview's package service | Base UI dialog opened, Zag loaded; Ark and Puck not tried |
+| Threlte, TresJS | not usable in the preview, which compiles no Svelte or Vue | not wired |
