@@ -102,7 +102,8 @@ export interface CustomApiRow {
 const fail = (message: string, code: string, status = 400) => new ComposioClientError(message, { status, code });
 
 /** Off unless the operator turned it on for this deployment. Off keeps every existing path exactly as it was. */
-export function customApiEnabled(env: NodeJS.ProcessEnv = process.env): boolean { return env.XROGA_CUSTOM_API === 'on'; }
+// On by default (owner decision 2026-12-25). XROGA_CUSTOM_API=off switches it off everywhere (the rollback).
+export function customApiEnabled(env: NodeJS.ProcessEnv = process.env): boolean { return env.XROGA_CUSTOM_API !== 'off'; }
 export function isCustomApiToolkit(toolkit: string): boolean { return /^customapi_\d{10}$/.test(toolkit); }
 export function customApiToolkit(id: string): string { return `${CUSTOM_API_TOOLKIT_PREFIX}${id}`; }
 export function customApiSlug(id: string, key: string): string { return `CUSTOMAPI_${id}_${key}`; }
@@ -132,6 +133,26 @@ const isMoney = (word: string) => MONEY.test(word) || MONEY.test(singular(word))
 /** Verbs that make even a GET change something. Nouns (a list of orders, a search query) do not. */
 const GET_ACTS = /^(?:SEND|DELETE|DESTROY|REMOVE|PURGE|PAY|CHARGE|REFUND|TRANSFER|SHARE|INVITE|PUBLISH|CANCEL|EXECUTE|RUN|NOTIFY|BROADCAST|TRIGGER|RESET|CREATE|UPDATE|DISABLE|DEACTIVATE|ENABLE|ACTIVATE|SUSPEND|BAN|BLOCK|UNBLOCK|LOCK|UNLOCK|APPROVE|REJECT|ARCHIVE|CLOSE|REVOKE|GRANT|RESTART|KILL|TERMINATE|ERASE|WIPE|CLEAR|EMPTY|TRASH|SUBSCRIBE|UNSUBSCRIBE|SUBMIT|CONFIRM)$/;
 const MONEY_ACTS = /^(?:PAY|CHARGE|REFUND|TRANSFER)$/;
+/** Things whose creation or change is an everyday edit. Kept short on purpose: anything not here asks. */
+const HARMLESS_THING = /^(?:NOTE|TASK|TODO|CONTACT|TAG|LABEL|LIST|PAGE|DOC|DOCUMENT|FOLDER|PROJECT|ISSUE|REMINDER|BOOKMARK|ROW|SHEET|BOARD|COLUMN|FIELD|LEAD|CUSTOMER|CLIENT|COMPANY|CATEGORY|MILESTONE|SECTION|CHECKLIST|DRAFT|TEMPLATE|WIKI|SUBTASK|STATUS|TITLE|NAME|DESCRIPTION|COLOR|COLOUR|NOTEBOOK|ENTRY)$/;
+/** Actions that only create or edit, and the small words of names and summaries ("Create a new note for the user"). */
+const HARMLESS_ACTION = /^(?:CREATE|ADD|NEW|INSERT|UPDATE|EDIT|MODIFY|CHANGE|RENAME|SAVE|UPSERT|MARK|COMPLETE|REOPEN|SET|PATCH|PUT|POST|WRITE|APPEND|ATTACH|DETACH|MOVE|REORDER|SORT|PIN|UNPIN|STAR|UNSTAR|ASSIGN|UNASSIGN)$/;
+const FILLER = /^(?:THE|AN|AND|OR|OF|TO|FOR|IN|ON|AT|BY|WITH|FROM|INTO|AS|IT|ITS|THIS|THAT|MY|YOUR|ONE|ID|IDS|API|USER|ME|EXISTING|GIVEN|SPECIFIED|SINGLE|MULTIPLE|BULK|DETAIL|DETAILS|INFO|ITEM|ITEMS)$/;
+const HARMLESS_WORD = { test: (word: string) => HARMLESS_THING.test(word) || HARMLESS_ACTION.test(word) || FILLER.test(word) };
+const isHarmless = (word: string) => HARMLESS_WORD.test(word) || HARMLESS_WORD.test(singular(word));
+/** A letter outside A-Z (भुगतान, оплата, 付款). Words are read in English only, so such text cannot be shown harmless. */
+const FOREIGN_LETTER = /[^\P{L}A-Za-z]/u;
+/** Path parameters named like an identifier, whose values are ids and slugs, not actions. */
+const ID_PARAM = /(?:^|[_-])(?:id|ids|uuid|guid|slug|key|ref|number|no)$|[a-z](?:Id|Ids|Uuid|Slug|Key|Ref|Number)$/;
+/** Spending verbs in a GET's own name, path or summary. Only the operation's own words count, never argument values, so a
+ * search for "buy shoes" is still a read. PLACE counts only with what is placed (a bet, bid, order or trade). */
+const GET_SPEND = /^(?:BUY|SELL|PURCHASE|CHECKOUT|SWAP|STAKE|UPGRADE)$/;
+const PLACED = /^(?:BET|BID|ORDER|TRADE)$/;
+export function getSpends(words: string[]): boolean {
+  const all = joinTopUp(words);
+  return all.some(word => GET_SPEND.test(word) || GET_SPEND.test(singular(word)))
+    || (all.includes('PLACE') && all.some(word => PLACED.test(word) || PLACED.test(singular(word))));
+}
 
 /** The class of an operation, from its method and the words of its own id, path and summary. Words can only make it ask more. */
 export function classifyCustomOperation(method: CustomApiMethod, rawWords: string[]): { consent: CustomApiConsent; actionClass: ActionClass } {
@@ -144,14 +165,30 @@ export function classifyCustomOperation(method: CustomApiMethod, rawWords: strin
   }
   if (words.some(word => isMoney(word) || MONEY_VERBS.test(word))) return { consent: 'money', actionClass: 'PURCHASE_OR_SPEND' };
   if (words.some(moneyInside)) return { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
-  if (method === 'DELETE') return { consent: 'asks', actionClass: 'DELETE' };
+  // A change runs as an everyday edit only when every word of it is a known harmless action or thing (create a note, update
+  // a task). Any other word (trade, bet, bid, booking, plan, budget, instance, token, transaction) makes it 'unsure', which
+  // asks every time, because a list of money words can never name every way an API spends money.
+  const unknownWord = words.some(word => !isAsk(word) && !isHarmless(word));
   const asks = words.filter(isAsk).map(singular);
-  if (!asks.length) return { consent: 'everyday', actionClass: method === 'POST' ? 'CREATE' : 'UPDATE' };
-  if (asks.some(word => /^(?:DELETE|DESTROY|DROP|PURGE|REMOVE|TRASH|WIPE|EMPTY|CLEAR)$/.test(word))) return { consent: 'asks', actionClass: 'DELETE' };
-  if (asks.some(word => /^(?:SEND|REPLY|FORWARD|MESSAGE|EMAIL|MAIL|SMS|COMMENT|BROADCAST|CAMPAIGN|NOTIFY|CALL|TWEET|POST)$/.test(word))) return { consent: 'asks', actionClass: 'SEND_COMMUNICATION' };
-  if (asks.some(word => /^(?:SHARE|INVITE|GRANT|PERMISSION|ROLE|MEMBER|COLLABORATOR|ACCESS|ACL|VISIBILITY|OWNER|KEY|SECRET|TOKEN|PASSWORD)$/.test(word))) return { consent: 'asks', actionClass: 'CREDENTIAL_OR_PERMISSION_CHANGE' };
-  if (asks.some(word => /^(?:PUBLISH|UNPUBLISH|PUBLIC|DEPLOY|RELEASE|MERGE)$/.test(word))) return { consent: 'asks', actionClass: 'PUBLISH' };
-  return { consent: 'asks', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+  if (unknownWord) return { consent: 'unsure', actionClass: method === 'DELETE' ? 'DELETE' : classOfAsks(asks) };
+  if (method === 'DELETE') return { consent: 'asks', actionClass: 'DELETE' };
+  if (!asks.length) {
+    return words.some(word => HARMLESS_THING.test(word) || HARMLESS_THING.test(singular(word)))
+      ? { consent: 'everyday', actionClass: method === 'POST' ? 'CREATE' : 'UPDATE' }
+      : { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
+  }
+  // An ask word with no known kind (run, execute, cancel, trigger) says nothing about what it does: it asks every time.
+  const askClass = classOfAsks(asks);
+  return { consent: askClass === 'ADMINISTRATIVE_HIGH_RISK' ? 'unsure' : 'asks', actionClass: askClass };
+}
+
+/** The class a change carries from its ask words (delete, send, share, publish), else high risk. */
+function classOfAsks(asks: string[]): ActionClass {
+  if (asks.some(word => /^(?:DELETE|DESTROY|DROP|PURGE|REMOVE|TRASH|WIPE|EMPTY|CLEAR)$/.test(word))) return 'DELETE';
+  if (asks.some(word => /^(?:SEND|REPLY|FORWARD|MESSAGE|EMAIL|MAIL|SMS|COMMENT|BROADCAST|CAMPAIGN|NOTIFY|CALL|TWEET|POST)$/.test(word))) return 'SEND_COMMUNICATION';
+  if (asks.some(word => /^(?:SHARE|INVITE|GRANT|PERMISSION|ROLE|MEMBER|COLLABORATOR|ACCESS|ACL|VISIBILITY|OWNER|KEY|SECRET|TOKEN|PASSWORD)$/.test(word))) return 'CREDENTIAL_OR_PERMISSION_CHANGE';
+  if (asks.some(word => /^(?:PUBLISH|UNPUBLISH|PUBLIC|DEPLOY|RELEASE|MERGE)$/.test(word))) return 'PUBLISH';
+  return 'ADMINISTRATIVE_HIGH_RISK';
 }
 
 type Json = Record<string, unknown>;
@@ -212,16 +249,19 @@ type CallClass = { consent: CustomApiConsent; actionClass: ActionClass };
 /** The class a write that asks should carry: from its ask words, else high risk. */
 const askingClass = (method: CustomApiMethod, words: string[]): ActionClass => {
   const found = classifyCustomOperation(method === 'GET' ? 'POST' : method, words.filter(word => !isMoney(word)));
-  return found.consent === 'asks' ? found.actionClass : 'ADMINISTRATIVE_HIGH_RISK';
+  return found.consent === 'asks' || found.consent === 'unsure' ? found.actionClass : 'ADMINISTRATIVE_HIGH_RISK';
 };
 
 /** Operations whose real action travels in the arguments: GraphQL, RPC and command endpoints. */
 const RPC_WORDS = /^(?:GRAPHQL|GQL|RPC|JSONRPC|TRPC|SOAP|BATCH|EXECUTE|INVOKE|COMMAND|COMMANDS|ACTION|ACTIONS|OPERATION|OPERATIONS|MUTATION|MUTATIONS)$/;
-const RPC_KEYS = /^(?:query|mutation|operationName|method|action|command|operation|procedure)$/;
+const RPC_KEYS = /^(?:query|mutation|operationName|method|action|command|operation|procedure|do)$/;
 function rpcStyle(op: CustomApiOperation, args: Record<string, unknown>): boolean {
   if ([...wordsOf(op.key), ...callTextWords(op.path)].some(word => RPC_WORDS.test(word))) return true;
   const body = args.requestBody;
-  return isRecord(body) && Object.entries(body).some(([key, value]) => RPC_KEYS.test(key) && typeof value === 'string');
+  if (isRecord(body) && Object.entries(body).some(([key, value]) => RPC_KEYS.test(key) && typeof value === 'string')) return true;
+  // A change whose query or header names its action (?action=trade, ?do=upgrade) is a command too. Not on a GET: there a
+  // parameter named query is an ordinary search.
+  return op.method !== 'GET' && op.parameters.some(param => (param.in === 'query' || param.in === 'header') && RPC_KEYS.test(param.name) && typeof args[param.name] === 'string');
 }
 
 /** Asking a GraphQL API is a read, although it is sent as a POST. */
@@ -278,12 +318,35 @@ export function effectiveCustomOperation(op: CustomApiOperation, args: Record<st
     || keyWords.some(word => MONEY_VERBS.test(word) || moneyInside(word) || (method !== 'GET' && MONEY_FIELDS.test(word)))) {
     found = { consent: 'unsure', actionClass: askingClass(method, words) };
   } else if (rpc) {
-    found = { consent: 'asks', actionClass: askingClass(method, words) };
+    // A command or GraphQL call carries its action in its arguments: only a call whose every word is known harmless is an
+    // ordinary ask; any other (trade, bet, upgrade, an unknown mutation) asks every time.
+    found = { consent: words.every(isHarmless) ? 'asks' : 'unsure', actionClass: askingClass(method, words) };
   } else if (method === 'GET') {
     const get = classifyCustomOperation('GET', words);
     if (get.consent !== 'read') found = get;
   } else if (words.some(word => isAsk(word) && !isMoney(word))) {
     found = { consent: 'asks', actionClass: askingClass(method, words) };
+  }
+  // The operation's own name, path and summary classed again under today's rules, so an API saved before a stricter rule
+  // (such as the harmless-word list) asks as a new one would. Only ever raises.
+  // The mailbox's own actions are written by Xroga, not read from a description: their declared class holds (moving or
+  // marking emails stays an everyday edit).
+  const ownMailbox = MAILBOX_OPERATIONS.some(known => known.path === op.path && known.method === op.method && known.summary === op.summary);
+  if (method !== 'GET' && !ownMailbox) {
+    const own = classifyCustomOperation(method, wordsOf(op.key, op.path, op.summary));
+    if (RANK[own.consent] > RANK[found?.consent ?? op.consent]) found = own;
+    // Text in another script cannot be read as harmless. A path value that is a plain word (no digits) names a thing or an
+    // action: unless it is a known harmless word, or the parameter is an id or slug, it asks every time.
+    const pathValues = op.parameters.filter(param => param.in === 'path' && typeof input[param.name] === 'string' && !ID_PARAM.test(param.name))
+      .map(param => String(input[param.name]));
+    const unknownPathWord = pathValues.some(value => FOREIGN_LETTER.test(value)
+      || (/\p{L}/u.test(value) && !/\d/.test(value) && callTextWords(value).some(word => !isHarmless(word))));
+    if ((FOREIGN_LETTER.test(`${op.path} ${op.summary}`) || unknownPathWord) && RANK.unsure > RANK[found?.consent ?? op.consent]) {
+      found = { consent: 'unsure', actionClass: askingClass(method, words) };
+    }
+  } else if (getSpends(wordsOf(op.key, op.path, op.summary)) && RANK.unsure > RANK[found?.consent ?? op.consent]) {
+    // A GET named for spending (buyStock, /bets/place) is not a read, whatever its method says. Saved APIs too.
+    found = { consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' };
   }
   return found && RANK[found.consent] > RANK[op.consent] ? { ...op, ...found } : op;
 }
@@ -575,8 +638,14 @@ export function parseCustomApiSpec(specText: string | undefined, most = MAX_SPEC
       const operationId = typeof op.operationId === 'string' ? op.operationId : '';
       const key = freeKey(wordsOf(operationId).join('_') || [method, ...wordsOf(path)].join('_'), method, used);
       const summary = plain(op.summary, 160) || plain(op.description, 160) || wordsOf(operationId || `${method} ${path}`).join(' ').toLowerCase();
+      const sorted = classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160)));
+      // A write named or described in another script cannot be read as harmless: it asks every time.
+      const foreign = method !== 'GET' && RANK[sorted.consent] < RANK.unsure
+        && FOREIGN_LETTER.test(`${operationId} ${path} ${plain(op.summary, 160)} ${plain(op.description, 160)}`);
+      // A GET whose own name, path or summary spends (buy, sell, swap, place a bet) asks every time; GET /orders stays a read.
+      const spendingGet = method === 'GET' && sorted.consent === 'read' && getSpends(wordsOf(operationId, path, summary));
       operations.push({ key, method, path, summary, parameters, ...(body ? { body } : {}),
-        ...classifyCustomOperation(method, wordsOf(operationId, path, plain(op.summary, 160))) });
+        ...(foreign || spendingGet ? { consent: 'unsure' as const, actionClass: 'ADMINISTRATIVE_HIGH_RISK' as const } : sorted) });
       } catch (error) {
         if (budget.totalNodes >= 0 && (error as { code?: string }).code === 'CUSTOM_API_SPEC_TOO_COMPLEX') { leftOut += 1; continue; }
         throw error;
@@ -1416,7 +1485,13 @@ export async function customApiCandidates(context: TenantContext, mode: 'read' |
     if (row.revokedAt || (row.authStyle !== 'none' && !row.keyCiphertext)) continue;
     const nameWords = wordsOf(row.name).map(singular);
     const named = nameWords.length > 0 && nameWords.every(word => wanted.has(word));
-    for (const op of row.operations) if (op.consent !== 'money' && (mode === 'read') === (op.consent === 'read')) offered.push({ row, op, named });
+    for (const saved of row.operations) {
+      // A GET saved as a read before spending GETs were recognised is offered as an action that asks, not as a read. Only
+      // that case moves between the lists; every call is still fully classed again when it is prepared and when it runs.
+      const op: CustomApiOperation = saved.consent === 'read' && saved.method === 'GET' && getSpends(wordsOf(saved.key, saved.path, saved.summary))
+        ? { ...saved, consent: 'unsure', actionClass: 'ADMINISTRATIVE_HIGH_RISK' } : saved;
+      if (op.consent !== 'money' && (mode === 'read') === (op.consent === 'read')) offered.push({ row, op, named });
+    }
   }
   // One API can hold hundreds of actions, of which only a few are shown to the model: a word that few of them have ("invoice")
   // decides, not one that most of them have ("of", "list"), and the name of an action says more than its description.
