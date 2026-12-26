@@ -9,7 +9,7 @@ import { crashDamage } from './damage.js';
 import { mirrorRoad } from './mirror.js';
 import { soundscape } from './sonic.js';
 import { contactShadow } from './terrain.js';
-import { keepContext, tyreMarks, warmUp } from './trail.js';
+import { keepContext, tyreMarks } from './trail.js';
 import { lens } from './world.js';
 import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
 import { frontages, shopPictures } from './frontages.js';
