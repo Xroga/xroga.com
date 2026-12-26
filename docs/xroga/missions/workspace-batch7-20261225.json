@@ -77,8 +77,6 @@
     "frontend/src/lib/browserBuilder/loop.ts",
     "frontend/src/lib/browserBuilder/pageAuditText.ts",
     "frontend/src/lib/browserBuilder/programs.ts",
-    "frontend/src/lib/browserBuilder/siteModules.test.ts",
-    "frontend/src/lib/browserBuilder/siteModules.ts",
     "frontend/src/lib/browserBuilder/workLibraries.ts",
     "scripts/xroga/check-app-browser.mjs",
     "scripts/xroga/check-work-browser.mjs",
