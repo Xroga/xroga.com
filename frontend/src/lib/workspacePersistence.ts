@@ -15,6 +15,28 @@ import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { persistGuestWorkspaceSnapshotIfGuest } from '@/lib/guestWorkspace';
 
 const KEY = 'xroga_workspace_session';
+/** The chat this tab is on. The other two copies are shared by every tab, so after a refresh they would show whichever tab wrote last. */
+const TAB_KEY = 'xroga_workspace_tab';
+
+function readTabSession(): WorkspaceSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const kept = sessionStorage.getItem(TAB_KEY);
+    const parsed = kept ? JSON.parse(kept) as WorkspaceSession & { owner?: string } : null;
+    // Another account signed in from another tab: what this tab held is not theirs to see.
+    return parsed && (parsed.owner ?? '') === cacheOwner() ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A tab too full for the whole chat still remembers which one it was on. */
+function keepForTab(json: string, payload: WorkspaceSession) {
+  const owner = cacheOwner();
+  if (!safeStorageSet(sessionStorage, TAB_KEY, JSON.stringify({ ...JSON.parse(json) as WorkspaceSession, owner }))) safeStorageSet(sessionStorage, TAB_KEY, JSON.stringify({ ...payload, messages: [], owner }));
+}
+
+const cacheOwner = () => localStorage.getItem('xroga-cache-owner') ?? '';
 
 function slimLandingForStorage(messages: ChatMessage[]): ChatMessage[] {
   return messages.map((m) => {
@@ -94,6 +116,8 @@ export interface WorkspaceSession {
 
 function readLocalSession(): WorkspaceSession | null {
   if (typeof window === 'undefined') return null;
+  const tab = readTabSession();
+  if (tab?.messages?.length) return tab;
   try {
     const fromLocal = localStorage.getItem(KEY);
     if (fromLocal) return JSON.parse(fromLocal) as WorkspaceSession;
@@ -135,6 +159,13 @@ export function loadWorkspaceSession(): WorkspaceSession | null {
   return session;
 }
 
+/** A chat this tab only has the name of is read back from where chats are kept. */
+async function wholeChat(tab: WorkspaceSession): Promise<WorkspaceSession> {
+  const { loadCloudTerminalSession } = await import('@/lib/cloudTerminalSessions');
+  const kept = await loadCloudTerminalSession(tab.sessionId!);
+  return { ...tab, messages: sanitizeChatMessages(kept?.messages ?? []) };
+}
+
 /** Load session + IndexedDB landing builds + media URLs (use after refresh). */
 export async function loadWorkspaceSessionHydrated(): Promise<WorkspaceSession | null> {
   try {
@@ -143,9 +174,13 @@ export async function loadWorkspaceSessionHydrated(): Promise<WorkspaceSession |
       loadWorkspaceFromIndexedDB(),
     ]);
 
-    const merged = pickNewerSession(fromLocal, fromIndexed);
+    const tab = readTabSession();
+    // Another tab's chat is never taken in place of this one's: the shared copies count only when they hold the same chat.
+    const shared = !tab?.sessionId || fromIndexed?.sessionId === tab.sessionId ? fromIndexed : null;
+    const merged = pickNewerSession(fromLocal, shared);
+    if (tab?.sessionId && !merged?.messages?.length) return wholeChat(tab);
     if (!merged?.messages?.length) return merged;
-    if (merged === fromLocal) merged.messages = madeWhole(merged.messages, fromIndexed?.messages);
+    if (merged === fromLocal) merged.messages = madeWhole(merged.messages, shared?.messages);
 
     merged.messages = sanitizeChatMessages(merged.messages);
     const { rehydratePersistedMessages } = await import('@/lib/rehydratePersistedMessages');
@@ -214,6 +249,7 @@ export function saveWorkspaceSession(session: Omit<WorkspaceSession, 'updatedAt'
     }
 
     safeStorageSet(localStorage, KEY, json);
+    keepForTab(json, payload);
     persistGuestWorkspaceSnapshotIfGuest(payload);
     void saveWorkspaceToIndexedDB(payload);
   } catch (err) {
@@ -227,6 +263,7 @@ export function clearWorkspaceSession() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(KEY);
   sessionStorage.removeItem(KEY);
+  sessionStorage.removeItem(TAB_KEY);
   void clearWorkspaceFromIndexedDB();
 }
 

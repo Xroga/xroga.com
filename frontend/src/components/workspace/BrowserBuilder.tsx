@@ -171,6 +171,7 @@ export function BrowserBuild({ id }: { id: string }) {
     {running && session.status === 'checking' ? <LiveTest /> : null}
     {session.question ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(/internal runtime error/i.test(session.question) ? '{triangle-alert orange} Something went wrong on Xroga’s side while it was working. Your files are saved. Send **continue** to carry on from them.' : session.question)} /></div> : null}
     {problem ? <p role="alert">{problem}</p> : null}
+    {session.status === 'cancelled' && !running ? <p role="status">You stopped this build. Say “continue” to carry on from here.</p> : null}
     {summary && !running ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(summary)} /></div> : null}
     {previewOpen && (chosen || (ready && (preview || program))) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} allow="clipboard-write" title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
