@@ -1,10 +1,13 @@
 /** Checks in a real Chromium, at phone size with a slowed processor and little memory: the page audit and the work libraries inside a built page. node scripts/xroga/check-work-browser.mjs */
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url)), req = createRequire(root + 'package.json'), { chromium } = req('playwright');
 const built = await req('esbuild').build({ stdin: { contents: `export { checkInBrowser } from './frontend/src/lib/browserBuilder/browserCheck'; export { withHelpers } from './frontend/src/lib/browserBuilder/helpers'; export { arrange, toCss, toSvg } from './frontend/src/lib/browserBuilder/engines/design'; export { toPrototype } from './frontend/src/lib/browserBuilder/engines/shapes'; export { createSharedText } from './frontend/src/lib/browserBuilder/engines/offline'; export { auditOpenPage } from './frontend/src/lib/browserBuilder/engines/pageAudit'; export { createOffline, deviceStore } from './frontend/src/lib/browserBuilder/engines/offline';`, resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'kit', tsconfig: root + 'frontend/tsconfig.json', define: { 'process.env.NODE_ENV': '"production"' }, external: ['node:*'], logLevel: 'error' });
-const server = createServer((request, response) => { response.writeHead(200, { 'content-type': request.url === '/kit.js' ? 'text/javascript' : 'text/html' }).end(request.url === '/kit.js' ? built.outputFiles[0].text : '<!doctype html><meta name="viewport" content="width=device-width"><body><script src="/kit.js"></script></body>'); }).listen(0, '127.0.0.1');
+// Pages that fetch or load an engine are tried in the run frame, as in the app, so it is served too.
+const runFrame = readFileSync(root + 'frontend/public/run-frame.html');
+const server = createServer((request, response) => { if (request.url.startsWith('/run-frame.html')) return response.writeHead(200, { 'content-type': 'text/html' }).end(runFrame); response.writeHead(200, { 'content-type': request.url === '/kit.js' ? 'text/javascript' : 'text/html' }).end(request.url === '/kit.js' ? built.outputFiles[0].text : '<!doctype html><meta name="viewport" content="width=device-width"><body><script src="/kit.js"></script></body>'); }).listen(0, '127.0.0.1');
 await new Promise((done) => { server.once('listening', done); });
 const browser = await chromium.launch({ args: ['--js-flags=--max-old-space-size=256'] });
 let failed = 0;
