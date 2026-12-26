@@ -11,6 +11,7 @@ import { drawGraphics } from './graphics.js';
 import { finishFrame, blurred } from './finish.js';
 import { feelAt, gaze, handOf } from './acting.js';
 import { changeVoice } from './voices.js';
+import { pinSpots } from './hotspots.js';
 import { JOINS, joinShots, subtitlesOf } from './joins.js';
 import { bakeClips, writeSTL, trianglesOf, makeSprites } from './assets.js';
 
@@ -580,7 +581,7 @@ function playerIn(stage, api, film) {
  * showObject({ stage, THREE, model, background, light, turn, variants: { name: { partName: '#colour' } } })
  * Drag to turn, wheel or pinch to come closer. Returns { use(variant), explode(share), picture(), glb(GLTFExporter, { motions }), stl({ height }), pose(words) }.
  */
-function showObject({ stage, THREE, model, light = 'studio', turn = true, variants, ground = true, width = 1200, height = 900 }) {
+function showObject({ stage, THREE, model, light = 'studio', turn = true, variants, hotspots, ground = true, width = 1200, height = 900 }) {
   const look = LIGHT[light] || LIGHT.studio, set = { light: look, sky: look.sky, fog: false, reach: 4, ground: false };
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(width, height, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -613,7 +614,8 @@ function showObject({ stage, THREE, model, light = 'studio', turn = true, varian
   element.onpointerup = element.onpointercancel = (e) => { pointers.delete(e.pointerId); held = pointers.size ? true : null; };
   element.onwheel = (e) => { e.preventDefault(); far = Math.max(widest * 0.8, Math.min(widest * 8, far * (e.deltaY > 0 ? 1.1 : 0.9))); };
   element.onkeydown = (e) => { const step = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (step) { e.preventDefault(); around += step[0]; up += step[1]; } };
-  stage?.append(element);
+  const pinned = hotspots?.length ? pinSpots(THREE, element, model, hotspots) : null;
+  stage?.append(pinned?.holder || element);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const draw = (now2) => {
     const step = last ? Math.min(0.1, (now2 - last) / 1000) : 0;
@@ -625,6 +627,7 @@ function showObject({ stage, THREE, model, light = 'studio', turn = true, varian
     world.camera.lookAt(middle);
     world.fill.position.copy(world.camera.position).y += 2;
     renderer.render(world.scene, world.camera);
+    pinned?.follow(world.camera, solid.object);
   };
   const loop = (at) => { if (!running) return; draw(at); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
@@ -640,7 +643,7 @@ function showObject({ stage, THREE, model, light = 'studio', turn = true, varian
       new GLTFExporter().parse(solid.object, (data) => done(new Blob([data], { type: 'model/gltf-binary' })), error, { binary: true, animations });
     }),
     stl({ height: tall = 100 } = {}) { solid.pose(poseOf(solid.body, 'idle', 0, {})); return writeSTL(trianglesOf(THREE, solid.object), tall); },
-    stop() { running = false; renderer.dispose(); element.remove(); },
+    stop() { running = false; renderer.dispose(); pinned?.holder.remove(); element.remove(); },
   };
 }
 export { makeFilm, showObject, checkFilm, makeSprites };

@@ -17,6 +17,8 @@ import { changeVoice, shiftPitch, VOICES } from './voices.js';
 // @ts-expect-error plain JavaScript
 import { subtitlesOf } from './joins.js';
 // @ts-expect-error plain JavaScript
+import { placeOfSpot } from './hotspots.js';
+// @ts-expect-error plain JavaScript
 import { loopSamples, sheetLayout, writeSTL } from './assets.js';
 // @ts-expect-error plain JavaScript
 import { composeScore, mixSound, loudnessOf, EFFECTS } from './sound.js';
@@ -142,6 +144,13 @@ test('a movement loops, a sheet lays out its frames, a solid is written for a pr
   assert.equal(stl.size, 134);
   assert.equal(view.getUint32(80, true), 1);
   assert.equal(view.getFloat32(84 + 12 + 24 + 8, true), 50);
+});
+
+test('a label sits on its own point or on its named part', () => {
+  const model = { parts: [{ name: 'body', at: [0, 1, 0], children: [{ name: 'lens', at: [0, 1.2, 0.5] }] }] };
+  assert.deepEqual(placeOfSpot(model, { part: 'lens' }), [0, 1.2, 0.5]);
+  assert.deepEqual(placeOfSpot(model, { at: [1, 2, 3], part: 'lens' }), [1, 2, 3]);
+  assert.equal(placeOfSpot(model, { part: 'none' }), null);
 });
 
 test('music, effects and voices are computed here and stay inside the loud limit', () => {

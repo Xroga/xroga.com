@@ -10,6 +10,7 @@ import { canvasOf, contactSheet, drawing, throwIfStopped } from './decoder';
 import { outlineOf } from './cutout';
 import { CARD, channels, isClear, isFilm, isLoop, isMade, isPicture, isStill, isWords, landed, planEdit, type EditPlan, type EditRequest, type SourceFacts, type Span } from './edits';
 import { appeal, growFor, lookedUp, moodOf, plainPoints, redrawn, straightened, touchedUp, viewInto, withoutBars, type Match } from './extras';
+import { flashGuard } from './flashes';
 import { areasAt, coverable, find, type Found } from './found';
 import { createGif, paletteOf } from './gif';
 import type { Region } from './requests';
@@ -632,6 +633,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
     /** Draws the pictures from one number up to another, in order. Stretches can be drawn on their own. */
     const drawAll = async (each: (frame: number) => Promise<void> | void, first = 0, stop = plan.frames) => {
       const trail = edit.trail ? drawing(canvasOf(plan.width, plan.height)) : undefined;
+      const guard = edit.calmFlashes ? flashGuard(plan.width, plan.height, plan.fps) : undefined;
       let frame = 0, before: HTMLCanvasElement | undefined, cutPart: number | undefined, stillCut: { of: number; picture: HTMLCanvasElement } | undefined;
       const spare = edit.transition ? canvasOf(plan.width, plan.height) : small;
       // Other videos run along with the finished file, each read once from its start.
@@ -751,6 +753,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
             if (layered) beside(false);
             if (blended && before && nth < blended) change(context, before, spare, edit.transition!.style, (nth + 1) / (blended + 1), plan);
             if (edit.transition && next?.first && nth === part.frames - 1) before = copyOf(canvas);
+            guard?.(context, frame === first);
             words(time);
             await each(frame);
             frame += 1;
@@ -931,7 +934,7 @@ export async function makeFile(asked: EditRequest, help: RenderHelp): Promise<Ma
       throwIfStopped(signal);
     };
 
-    const cuts = heavy && !edit.trail && !seeThrough && free > bytes * 2.2 ? partedAt(plan.parts, Math.round(Math.max(plan.fps * 4, Math.min(plan.fps * 20, 6.2e8 / (plan.width * plan.height)))), edit.transition ? Math.round(edit.transition.seconds * plan.fps) : 0) : [];
+    const cuts = heavy && !edit.trail && !edit.calmFlashes && !seeThrough && free > bytes * 2.2 ? partedAt(plan.parts, Math.round(Math.max(plan.fps * 4, Math.min(plan.fps * 20, 6.2e8 / (plan.width * plan.height)))), edit.transition ? Math.round(edit.transition.seconds * plan.fps) : 0) : [];
     const kept_ = cuts.length > 2 ? await stretches(JSON.stringify([1, { ...edit, name: '' }, [...sources.keys()].map(id => { const file = isMade(id) || id === CARD ? undefined : help.fileOf(id); return [id, file?.name, file?.size, file?.lastModified]; }), plan.width, plan.height, plan.fps, plan.frames, filming, cues])) : undefined;
     let pieces: File[] = [];
     if (kept_) {
@@ -1064,7 +1067,7 @@ export function onlyCopied(edit: EditRequest): boolean {
   if (!isFilm(edit.format) && edit.format !== 'm4a' && edit.format !== 'ogg') return false;
   if (!edit.copy && (part.start !== undefined || part.end !== undefined)) return false;
   return !(edit.shape || edit.size || edit.fade || edit.tighten || edit.captions || edit.texts.length || edit.hide.length || edit.music || edit.focus.length || edit.overlays.length || edit.pitch || edit.level || edit.turn || edit.flip || edit.look || edit.key || edit.steady || edit.withs.length || edit.place || edit.wave || edit.mark || edit.style || edit.clean || edit.keep || edit.effect || edit.bass || edit.treble || edit.bleeps.length || edit.sounds.length
-    || edit.straighten || edit.lens || edit.view || edit.borders || edit.trail || edit.smooth || edit.progress || edit.counter || edit.fps || edit.longest || edit.under || edit.split || edit.background || edit.deinterlace || edit.cutout || !plainPoints(more) || more.pixelate || more.hue || more.tilt !== undefined || Object.entries(voice).some(([, value]) => Boolean(value)));
+    || edit.straighten || edit.lens || edit.view || edit.borders || edit.trail || edit.calmFlashes || edit.smooth || edit.progress || edit.counter || edit.fps || edit.longest || edit.under || edit.split || edit.background || edit.deinterlace || edit.cutout || !plainPoints(more) || more.pixelate || more.hue || more.tilt !== undefined || Object.entries(voice).some(([, value]) => Boolean(value)));
 }
 
 /** One edit for every so many seconds of the finished file, each a piece of its own. */
