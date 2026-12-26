@@ -3,9 +3,9 @@
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
     "branch": "claude/workspace-batch4-20261215",
-    "sha": "6d623673fae30d884f35395d9e1193be893962a0",
-    "sourceTimestampUtc": "2026-12-26T01:48:46+05:00",
-    "auditStartedUtc": "2026-12-26T08:49:16.424Z",
+    "sha": "0a129bba27b8e07a7121f00a6ca9216564f76a05",
+    "sourceTimestampUtc": "2026-12-26T14:12:25+05:00",
+    "auditStartedUtc": "2026-12-26T09:22:43.675Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
     "node": "v24.18.0",
@@ -2983,7 +2983,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "c04fb6ae1010ba7bd18ed2c6192b3d0aebafd3e05c713ac0be53a554d78588ee",
+      "sha256": "557edcfdb8e4b5966ce586c0bdfd46be72e4892b4f07dcecbc179dedc1446ccc",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -4281,7 +4281,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "838fe3ba9426e3d6e74ba9bf49d0bc7077e00506c1faa670b1e228ce25ee3c2a",
+      "sha256": "f87f021717ac23855fc110ae138656aa6729f28dcade0fa823f77d71b41c2ded",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -13404,7 +13404,7 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "b33cd40b55ee7721529155850a9d742d4cfcf5aa55e773b56bdac0d7a772bc05",
+      "sha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
       "symbols": [
         "BUILDER_FALLBACKS",
         "BuildClientMeta",
@@ -140018,9 +140018,10 @@
       "id": "surface:d7ce83d66d0c3957a420",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/isolatedPreview.ts",
-      "sha256": "1b85642381a57d4b2ec269a3abe9b77608366ac6e7d055bfcd50ad85a6d4eea2",
+      "sha256": "765f97d627a2e7b592fd01735edf8d52c17ce82a794ac6fd6b624908c1388cbf",
       "symbols": [
         "CLIPBOARD_FALLBACK",
+        "HIDDEN_STAYS",
         "HISTORY_AND_COOKIE",
         "MEMORY_STORAGE",
         "PREVIEW_FRAME_SANDBOX",
@@ -140050,6 +140051,7 @@
         "frontend/src/lib/browserBuilder/programs.ts:7",
         "frontend/src/lib/builtPreviewIsolation.test.ts:5",
         "frontend/src/lib/engineFrame.test.ts:3",
+        "frontend/src/lib/isolatedPreview.hidden.test.ts:3",
         "frontend/src/lib/isolatedPreview.test.ts:3",
         "frontend/src/lib/landingPreview.ts:1",
         "frontend/src/lib/previewCheck.ts:7",
@@ -140066,6 +140068,7 @@
       "testCoverage": [
         "frontend/src/lib/builtPreviewIsolation.test.ts",
         "frontend/src/lib/engineFrame.test.ts",
+        "frontend/src/lib/isolatedPreview.hidden.test.ts",
         "frontend/src/lib/isolatedPreview.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -187094,7 +187097,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:30afe2546fe80a35187e",
+      "id": "finding:c8c3ee853f5bbac6fbe6",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 59,
       "kind": "PLACEHOLDER",
@@ -187104,7 +187107,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fa862a68baa95b607047",
+      "id": "finding:b45743ae187871f75653",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 37,
       "kind": "PLACEHOLDER",
@@ -207706,6 +207709,13 @@
     {
       "id": "test-suite:ee9fbffe150cfaafe258",
       "sourcePath": "frontend/src/lib/inlineCitations.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:0c9ad51d0d9919c8e373",
+      "sourcePath": "frontend/src/lib/isolatedPreview.hidden.test.ts",
       "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
