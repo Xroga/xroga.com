@@ -6,7 +6,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { ModelRef, PermissionMode } from '@src/store/types';
 import type { AttachmentRef } from '@src/ui/protocol';
 import { Recorder, toWav, WORKSPACE_SAMPLE_RATE } from '@src/ui/voice';
-import { Dictation, dictationSupported } from '@src/ui/dictation';
+import { Dictation, dictationSupported, SPOKEN_LANGUAGES, steadyLanguage } from '@src/ui/dictation';
+import type { Heard } from '@src/ui/dictation';
+import { DEFAULT_SETTINGS, settingsStorage } from '@src/store/settings';
+import { useStorage } from '@src/ui/hooks';
+import { voiceLanguage } from '@src/ui/voice';
 import { VoiceWave } from './VoiceWave';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 import { t } from '@src/ui/i18n';
@@ -220,7 +224,7 @@ export function Composer({
    * Voice input: turns a recording into text with the voice model chosen in Settings, or null when none is chosen.
    * Without it, no microphone button.
    */
-  transcribe?: ((audio: Uint8Array) => Promise<string>) | null;
+  transcribe?: ((audio: Uint8Array, language?: string) => Promise<Heard>) | null;
   /** Opens Settings at Providers (where the voice model is chosen) or Permissions (the microphone). */
   onOpenSettings?: (section: 'providers' | 'permissions') => void;
   /** Selections to send with the next message, as quote chips. */
@@ -256,6 +260,9 @@ export function Composer({
     setVoice(next);
   };
   const recorder = useRef<Recorder | Dictation | null>(null);
+  const language = useStorage(settingsStorage, DEFAULT_SETTINGS).dictationLanguage || 'auto';
+  const spokenLanguage = useRef(language);
+  spokenLanguage.current = language;
   const alive = useRef(true);
   /** The microphone page while it is open, with what to do when it closes. */
   const permissionPage = useRef<{ onClosed?: (tabId: number) => void } | null>(null);
@@ -310,7 +317,8 @@ export function Composer({
         const audio = await toWav(await current.stop(), XROGA_PRODUCT ? WORKSPACE_SAMPLE_RATE : undefined);
         const send = latest.current.transcribe;
         if (!send) return needsModel();
-        said = await send(audio);
+        const heard = await send(audio);
+        said = typeof heard === 'string' ? heard : heard.text;
       }
       if (!alive.current) return;
       if (said) add(said);
@@ -341,7 +349,10 @@ export function Composer({
     const send = latest.current.transcribe;
     const result =
       XROGA_PRODUCT && dictationSupported()
-        ? await Dictation.start(audio => send(audio), () => void latest.current.finish())
+        ? await Dictation.start(
+            steadyLanguage(send, () => voiceLanguage(spokenLanguage.current)?.split('-')[0], navigator.languages),
+            () => void latest.current.finish(),
+          )
         : await Recorder.start(() => void latest.current.finish());
     if (!alive.current) {
       if (result instanceof Recorder || result instanceof Dictation) result.cancel();
@@ -462,6 +473,23 @@ export function Composer({
           <CloseIcon size={13} />
         </button>
         <VoiceWave levels={recorder.current instanceof Dictation ? recorder.current.levels : []} className="h-6 min-w-0 flex-1 text-nb-fg" />
+        <select
+          aria-label={t('voice.language')}
+          title={t('voice.language')}
+          value={language.split('-')[0]}
+          onChange={e => {
+            const next = e.target.value;
+            spokenLanguage.current = next;
+            void settingsStorage.set(s => ({ ...s, dictationLanguage: next }));
+          }}
+          className="max-w-24 shrink-0 rounded-md bg-nb-bg px-1 py-0.5 text-xs text-nb-fg">
+          <option value="auto">{t('voice.detect')}</option>
+          {SPOKEN_LANGUAGES.map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </select>
       </div>
     ) : voice === 'transcribing' ? (
       <p role="status" className="mx-3 mb-1 text-xs text-nb-muted">

@@ -51,27 +51,28 @@ const PAIR_ERRORS: Record<string, string> = {
   timeout: 'Workspace didn’t respond. Check the Workspace tab for a message.',
 };
 
-async function transcribeWorkspaceSegment(audio: Uint8Array): Promise<string> {
+async function transcribeWorkspaceSegment(audio: Uint8Array, language?: string): Promise<{ text: string; language?: string }> {
   let bytes = '';
   for (let offset = 0; offset < audio.length; offset += 32_768) {
     bytes += String.fromCharCode(...audio.subarray(offset, offset + 32_768));
   }
-  const result: { text?: unknown } | null = await chrome.runtime.sendMessage({
+  const result: { text?: unknown; language?: unknown } | null = await chrome.runtime.sendMessage({
     type: 'xroga.browser.voice.v1',
     base64: btoa(bytes),
+    ...(language ? { language } : {}),
   });
   if (typeof result?.text !== 'string' || result.text.length > 16_000) {
     throw new Error('Xroga could not transcribe this recording. Check your Workspace connection.');
   }
-  return result.text;
+  return { text: result.text, language: typeof result.language === 'string' ? result.language : undefined };
 }
 
-async function transcribeInWorkspace(audio: Uint8Array): Promise<string> {
-  const transcript: string[] = [];
+async function transcribeInWorkspace(audio: Uint8Array, language?: string): Promise<{ text: string; language?: string }> {
+  const parts: Array<{ text: string; language?: string }> = [];
   for (const segment of workspaceVoiceSegments(audio)) {
-    transcript.push(await transcribeWorkspaceSegment(segment));
+    parts.push(await transcribeWorkspaceSegment(segment, language));
   }
-  return transcript.filter(Boolean).join(' ');
+  return { text: parts.map(part => part.text).filter(Boolean).join(' '), language: parts.find(part => part.text)?.language };
 }
 
 /** The starters a new conversation offers when no shortcut is pinned: a short label and the text it sends. */

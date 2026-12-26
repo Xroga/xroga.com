@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createQueue, createSegmenter, DICTATION_RATE, toDictationWav, voiceLevel } from '../dictation';
+import { createQueue, createSegmenter, DICTATION_RATE, steadyLanguage, toDictationWav, voiceLevel } from '../dictation';
 import { workspaceVoiceSegments } from '../voice';
 
 const tone = (seconds: number, rate: number, amp = 0.3) =>
@@ -70,4 +70,47 @@ describe('dictation', () => {
     expect(voiceLevel(new Float32Array(100))).toBe(0);
     expect(voiceLevel(tone(0.1, 16_000, 1))).toBeGreaterThan(0.5);
   });
+});
+
+describe('the language of a dictation', () => {
+  const piece = (seconds: number) => new Uint8Array(44 + seconds * DICTATION_RATE * 2);
+  const speech = (heard: string[]) => {
+    const asked: Array<string | undefined> = [];
+    return {
+      asked,
+      transcribe: async (_wav: Uint8Array, language?: string) => {
+        asked.push(language);
+        return language ? { text: `in ${language}`, language } : { text: 'first', language: heard.shift() };
+      },
+    };
+  };
+
+  it('writes a picked language as picked, once', async () => {
+    const server = speech([]);
+    expect(await steadyLanguage(server.transcribe, () => 'ur')(piece(5))).toBe('in ur');
+    expect(server.asked).toEqual(['ur']);
+  });
+
+  it('writes Hindi-sounding speech in Urdu for a browser that reads Urdu', async () => {
+    const server = speech(['hi']);
+    expect(await steadyLanguage(server.transcribe, () => undefined, ['en-US', 'ur-PK'])(piece(5))).toBe('in ur');
+  });
+
+  it('keeps one script through a recording and redoes a stray short piece, but leaves English alone', async () => {
+    const server = speech(['ur', 'hi', 'tr', 'en']);
+    const hear = steadyLanguage(server.transcribe, () => undefined);
+    expect(await hear(piece(5))).toBe('first');
+    expect(await hear(piece(8))).toBe('in ur');
+    expect(await hear(piece(4))).toBe('in ur');
+    expect(await hear(piece(4))).toBe('first');
+  });
+});
+
+it('turns a quiet recording up before it is sent', () => {
+  const quiet = new Float32Array(DICTATION_RATE).map((_, i) => 0.02 * Math.sin(i / 7));
+  const wav = toDictationWav(quiet, DICTATION_RATE);
+  const view = new DataView(wav.buffer, wav.byteOffset);
+  let peak = 0;
+  for (let at = 44; at < wav.length; at += 2) peak = Math.max(peak, Math.abs(view.getInt16(at, true)));
+  expect(peak).toBeGreaterThan(5000);
 });

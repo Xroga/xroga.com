@@ -204,7 +204,7 @@ export function listenForWorkspace(
       .catch(() => undefined);
   });
   chrome.runtime.onMessage.addListener(
-    (message: { type?: string; name?: unknown; base64?: unknown; automatic?: boolean }, sender, reply) => {
+    (message: { type?: string; name?: unknown; base64?: unknown; language?: unknown; automatic?: boolean }, sender, reply) => {
       if (!panelSender(sender)) return;
       if (message?.type === STATUS) reply(workspacePaired());
       if (message?.type === 'xroga.browser.plugins.v1') {
@@ -285,7 +285,8 @@ export function listenForWorkspace(
         message.base64.length <= 5_140_000 &&
         message.base64.startsWith('UklGR')
       ) {
-        void workspaceRequest('voice', { body: message.base64 }).then(
+        const language = typeof message.language === 'string' && /^[a-z]{2}$/.test(message.language) ? message.language : undefined;
+        void workspaceRequest('voice', { body: message.base64, language }).then(
           value => reply(value),
           () => reply(null),
         );
@@ -544,7 +545,8 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
     const device = await savedDevice();
     if (device) {
       const audio = Uint8Array.from(atob((value as { body: string }).body), c => c.charCodeAt(0));
-      return deviceRequest(device, '/voice/transcribe-free', 'POST', audio, signal);
+      const { language } = value as { language?: string };
+      return deviceRequest(device, `/voice/transcribe-free${language ? `?language=${language}` : ''}`, 'POST', audio, signal);
     }
   }
   if (directConfigured() && op !== 'voice' && op !== 'authorize-device') {
