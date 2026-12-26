@@ -400,8 +400,12 @@ router.get('/repository', (req, res, next) => {
     // The first look reads what the model is shown at once; every other file of the branch is named, and read when asked for.
     const snapshot = await readRepositorySnapshot(context.userId, name, branch, context, { files: 120, bytes: 1_500_000, rank: instructionRank });
     return res.json(repositoryForBuilder(snapshot.files, undefined, snapshot.unread));
-  } catch {
-    return res.status(502).json({ error: 'The repository could not be read. Check the GitHub connection and the branch.' });
+  } catch (error) {
+    // Our own messages name the step and GitHub’s status, never the token; without them a failed read cannot be traced.
+    const reason = error instanceof Error ? error.message.slice(0, 200) : 'unknown';
+    console.warn('[builder] repository read failed:', reason);
+    const why = /not connected|: 401/.test(reason) ? 'GitHub needs to be connected again in Settings.' : /: (403|429)/.test(reason) ? 'GitHub refused for now (access or its hourly limit). Try again in a little while.' : /branch lookup failed: 404/.test(reason) ? `The branch “${branch}” was not found in ${name}.` : 'Try again; if it repeats, reconnect GitHub in Settings.';
+    return res.status(502).json({ error: `The repository could not be read. ${why}` });
   }
 });
 
