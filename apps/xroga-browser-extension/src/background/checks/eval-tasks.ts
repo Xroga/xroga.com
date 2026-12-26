@@ -35,6 +35,8 @@ export interface EvalTask {
   searchFixture?: boolean;
   /** A page expression evaluated when the run ends; its JSON is appended to pageText as `[probe] ...` for state a canvas never draws as text. */
   probe?: string;
+  /** Later messages of the same chat, each run as the product runs a follow-up. '/compact' compacts the chat instead of sending a message. */
+  followUps?: string[];
 }
 
 const has = (text: string, pattern: RegExp) => pattern.test(text);
@@ -107,6 +109,39 @@ const mailPeopleN = (n: number) => Array.from({ length: n }, (_, i) => { const f
 const mailPeople10 = () => MAIL10.map((first, i) => ({ first, to: `${first.toLowerCase()}@bulk.example.test`, subject: ['Delivery slot', 'Thursday delivery', 'Slot confirmation', 'Your delivery', 'Dispatch time'][i % 5]! + ` ${i + 1}` }));
 
 export const TASKS: EvalTask[] = [
+  {
+    // A long chat: facts and work from the first messages must survive follow-ups and two compactions.
+    id: 'chat-memory',
+    url: `${FIXTURE_ORIGIN}/e-shop.html`,
+    task: 'My company is Bright Tiles in Leeds and my order code is BT-7741. How much does the blue kettle cost here?',
+    followUps: [
+      'Good. Also note: we ship only on Tuesdays and Fridays, and my contact there is Dana.',
+      // A long paste: everything before it has to be compacted away for the run to stay inside the window.
+      `Here is our stock list, just keep it for later, reply with one word.\n${Array.from({ length: 1500 }, (_, i) => `SKU-${i} ceramic tile batch ${i % 37}, warehouse ${i % 5}, quantity ${(i * 13) % 400}`).join('\n')}`,
+      'Which warehouse holds SKU-7? One line.',
+      '/compact',
+      'Write a two line note to the shop asking about bulk orders of that kettle.',
+      'Now make it shorter.',
+      '/compact',
+      'Without opening anything: what is my company, my order code, who is my contact, which days do we ship, what price did you find first, and what have you written for me so far?',
+    ],
+    grade: f => [/bright tiles/i, /BT-7741/, /dana/i, /tuesday/i, /friday/i, /49[.,]90/].every(r => r.test(f.answer)),
+  },
+  {
+    // Real public posts: "continue" must mean the same hunt, and the chat must know what it already delivered.
+    id: 'hunt-continue',
+    url: `${FIXTURE_ORIGIN}/c-leads.html`,
+    task: 'Find 6 people or businesses who posted recently that they need a website or automation built. Save them as leads and give me the links.',
+    followUps: ['continue until there are 12 in total', 'How many did you give me so far, and were any repeated? Do not search again.'],
+    grade: f => /\b1[2-9]\b/.test(f.answer),
+  },
+  {
+    id: 'mail-setup',
+    url: `${FIXTURE_ORIGIN}/e-shop.html`,
+    task: 'Check the mail setup of the domain github.com: which mail host is it, and are SPF, DKIM and DMARC in place?',
+    followUps: ['I want the same kind of setup for my own new domain on Hostinger. What exactly will you do, step by step, and what do you need from me?'],
+    grade: f => /hostinger/i.test(f.answer) && /spf/i.test(f.answer) && /dkim/i.test(f.answer),
+  },
   {
     // A question about the assistant itself, asked on a web page: one short answer, no page work.
     id: 'what-can-you-do',

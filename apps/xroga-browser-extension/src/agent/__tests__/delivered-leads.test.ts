@@ -105,7 +105,7 @@ describe('a plain answer that gives up on a count', () => {
   it('sends the hunt back to work, and ends only after three rounds add nothing', async () => {
     const c = await createConversation({ mode: 'auto' });
     await appendEntry(c.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text: 'Bring me 1000 clients' }] } });
-    const scripted = new ScriptedModel([{ toolCalls: [{ name: 'leads', id: 'l', input: { action: 'list' } }] }, { text: 'I cannot give you 1000.' }, { text: 'COUNT: 1000\nLIMIT: exact\nWANT: no' }, { text: 'Still no.' }, { text: 'Still no.' }, { text: 'Only 3 could be found.' }]);
+    const scripted = new ScriptedModel([{ toolCalls: [{ name: 'leads', id: 'l', input: { action: 'add' } }] }, { text: 'I cannot give you 1000.' }, { text: 'COUNT: 1000\nLIMIT: exact\nWANT: no' }, { text: 'Still no.' }, { text: 'Still no.' }, { text: 'Only 3 could be found.' }]);
     const loop = new AgentLoop({
       conversationId: c.id, runId: 'r1',
       model: { ref: { providerId: 'p', model: 'm' }, chat: scripted.chat(), profile: resolveProfile({ kind: 'openai-compatible', modelName: 'm' }), reasoning: 'none' },

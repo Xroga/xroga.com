@@ -144,3 +144,18 @@ describe('find_opportunities', () => {
     expect(out.text).toContain("bo@shop.example (published in the author's profile https://news.ycombinator.com/user?id=bo)");
   });
 });
+
+describe('a site that refuses and shows a human check', () => {
+  it('is tried in a tab once, not once per search', async () => {
+    resetOpportunityCache();
+    let tabs = 0;
+    const input = { queries: ['need a website', 'need an app', 'need a shop'], sources: ['reddit'] };
+    await findOpportunities(input, {
+      signal: new AbortController().signal,
+      fetch: (async () => new Response('', { status: 403 })) as never,
+      wrap: t => t,
+      inTab: async () => { tabs++; return null; },
+    });
+    expect(tabs).toBe(1);
+  });
+});

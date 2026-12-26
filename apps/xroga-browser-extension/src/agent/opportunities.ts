@@ -609,6 +609,17 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const get = deps.fetch ?? fetch;
 
   const pending = new Map<string, Promise<unknown>>();
+  // Whether a site that refused gave its answer inside a tab. Tried once and followed by the other searches: behind a human check every one of them opened its
+  // own tab and waited it out, and one round of a hunt stood for four minutes (2026-12-26).
+  const tabAnswers = new Map<string, Promise<boolean>>();
+  const viaTab = async (url: string): Promise<unknown> => {
+    const host = new URL(url).host;
+    const first = tabAnswers.get(host);
+    if (first && !(await first)) return null;
+    const attempt = deps.inTab!(url).catch(() => null);
+    if (!first) tabAnswers.set(host, attempt.then(v => v !== null && v !== undefined));
+    return attempt;
+  };
   const ask: Ask = (url, post, session) => {
     const key = post === undefined ? url : `${url} ${JSON.stringify(post)}`;
     if (deps.kept?.has(key)) return Promise.resolve(deps.kept.get(key));
@@ -618,7 +629,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
       if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
       // A site read with the person's own session is entered the way they enter it: its page opens in their browser and the list is read from inside it.
       if (session && post === undefined && deps.inTab) {
-        const seen = await deps.inTab(url).catch(() => null);
+        const seen = await viaTab(url);
         if (seen !== null && seen !== undefined) {
           deps.kept?.set(key, seen);
           return seen;
@@ -640,7 +651,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
         // A site that refuses a request made without the person's session often answers the same address in their own browser (Reddit's search refused
         // every plain request in live hunts, 2026-12-24): it is read there, in a tab beside their work, before it is counted as refused.
         if (post === undefined && deps.inTab && [401, 403, 429].includes(response.status)) {
-          const seen = await deps.inTab(url).catch(() => null);
+          const seen = await viaTab(url);
           if (seen !== null && seen !== undefined) {
             deps.kept?.set(key, seen);
             return seen;

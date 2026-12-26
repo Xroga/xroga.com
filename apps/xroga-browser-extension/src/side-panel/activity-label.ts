@@ -49,6 +49,7 @@ const LABELS: Record<string, MessageKey> = {
   find_opportunities: 'act.webSearch',
   find_contacts: 'act.webSearch',
   find_businesses: 'act.webSearch',
+  domain_check: 'act.webSearch',
   hunt_leads: 'act.webSearch',
   run_code: 'act.program',
   check: 'act.checked',
@@ -96,6 +97,7 @@ const LIVE_TOOL_LABELS = new Map<string, MessageKey>([
   ['find_opportunities', 'activity.webSearch'],
   ['find_contacts', 'activity.webSearch'],
   ['find_businesses', 'activity.webSearch'],
+  ['domain_check', 'activity.webSearch'],
   ['hunt_leads', 'activity.webSearch'],
   ['find_hiring', 'activity.webSearch'],
   ['run_code', 'activity.program'],
@@ -218,7 +220,7 @@ export function activityLine(row: ToolRow): ActivityLine {
 
 const GROUPS: Record<string, string> = {
   navigate: 'opened', tabs: 'opened', snapshot: 'looked', read: 'looked', find: 'looked', screenshot: 'looked', opened: 'looked',
-  web_search: 'searched', find_opportunities: 'searched', find_contacts: 'searched', find_businesses: 'searched', hunt_leads: 'searched', find_hiring: 'searched', click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
+  web_search: 'searched', find_opportunities: 'searched', find_contacts: 'searched', find_businesses: 'searched', domain_check: 'searched', hunt_leads: 'searched', find_hiring: 'searched', click: 'clicked', type: 'typed', set: 'typed', press: 'typed', fill_form: 'typed', save_file: 'saved',
 };
 
 /** The steps under one update, counted by what they did, the way the Workspace names a group. */

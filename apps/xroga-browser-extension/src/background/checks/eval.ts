@@ -1,3 +1,4 @@
+import { checkDomain } from '@src/agent/domain-check';
 import { startHeartbeat } from '../../extension/heartbeat';
 import { searchGate } from '../../browser-control/core/tools/web-search';
 import { getConversation } from '@src/store/conversations';
@@ -260,7 +261,7 @@ async function runOne(
   // `direct`: one hunt_leads call with this input, no model turns around it, to measure the hunt itself in a couple of minutes.
   const webLog: string[] = [];
   let runTool: ConstructorParameters<typeof MeasuredLoop>[0]['agentTool'];
-  const loop = new MeasuredLoop({
+  const makeLoop = () => new MeasuredLoop({
           selfCheck: true,
           pickPlaybooks: (task, signal) => neededPlaybooks(evalModel, task, playbookCatalog(), signal),
     timings,
@@ -282,6 +283,7 @@ async function runOne(
         return enrichLeads(call.input, entries => contactsFor(entries, { layer: layerPort(session), signal, fetchHtml }), undefined, undefined, posts => readAuthors(posts, signal), lookUp(signal));
       if (call.toolName === 'leads') return manageLeads(call.input);
       if (call.toolName === 'outreach') return manageOutreach(call.input);
+      if (call.toolName === 'domain_check') return checkDomain(call.input, { signal });
       if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal, fetchHtml });
       if (call.toolName === 'find_businesses') return findBusinesses(call.input, { signal, kept: businessLists, wrap: text => session.wrap(text, { site: 'OpenStreetMap' }) });
       if (call.toolName === 'find_hiring') return findHiring(call.input, { signal, wrap: text => session.wrap(text, { site: 'public job boards' }) });
@@ -352,6 +354,7 @@ async function runOne(
     mode: () => mode,
   });
   if (args.noSearch) for (const e of ['duckduckgo', 'bing', 'google']) searchGate.record(e, '', { hits: [], blocked: 'left alone by this check' });
+  const loop = makeLoop();
   if (args.direct) {
     // The product pokes its worker during a run (run-manager.ts); without the same here Chrome stopped the check mid-hunt.
     let hunting = true;
@@ -369,9 +372,19 @@ async function runOne(
     return { task: task.id, mode, user, success: !out?.isError, ms: Date.now() - began, text: out?.text, lines, webLog, leads: mine.map(l => ({ source: l.source, email: !!l.email, from: l.emailSource, how: l.emailVerification, site: l.website, pending: l.tags?.includes('pending') ?? false, date: l.publishedAt, url: l.url, fit: l.fit, evidence: l.evidence?.slice(0, 220) })) };
   }
   const started = Date.now();
+  const chatLog: string[] = [];
   let end: LoopEnd;
   try {
     end = await loop.run();
+    for (const next of task.followUps ?? []) {
+      if (next === '/compact') {
+        chatLog.push(`compacted: ${JSON.stringify(await makeLoop().compact())}`);
+        continue;
+      }
+      await appendEntry(conversation.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text: next }] } });
+      end = await makeLoop().run();
+      chatLog.push(`${next.slice(0, 50)} -> ${end.status}: ${(end.summary ?? '').slice(0, 300)}`);
+    }
   } finally {
     clearTimeout(timer);
   }
@@ -453,6 +466,7 @@ async function runOne(
     handovers: host.handovers.length,
     loopNotes: results.filter(t => /\[Nanobrowser note: you (made the same call|have repeated)/.test(t)).length,
     compactions: branch.filter(e => e.type === 'compaction').length,
+    chatLog,
     estimate: ratios.length
       ? {
           requests: ratios.length,

@@ -23,7 +23,7 @@ async function run(steps: Step[], layer: FakeLayer, preload?: PlanSnapshot) {
   await appendEntry(c.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text: 'Set up the store' }] } });
   if (preload) {
     await appendEntry(c.id, { type: 'message', message: { role: 'assistant', parts: [{ type: 'tool-call', toolCallId: 'p0', toolName: 'plan', input: {} }] } } as never);
-    await appendEntry(c.id, { type: 'message', message: { role: 'tool', parts: [{ type: 'tool-result', toolCallId: 'p0', toolName: 'plan', text: 'x', isError: false, result: { ok: true, data: { plan: preload } } }] } } as never);
+    await appendEntry(c.id, { type: 'message', message: { role: 'tool', parts: [{ type: 'tool-result', toolCallId: 'p0', toolName: 'plan', text: 'x', isError: false }] }, result: { ok: true, data: { plan: preload } } } as never);
   }
   layer.tabsData = { tabs: [{ tabId: 1, url: 'https://shop.example.test/admin', title: 't', active: true }], activeTabId: 1 } as never;
   const scripted = new ScriptedModel(steps);

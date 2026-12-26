@@ -463,6 +463,12 @@ const NEEDS_WORK_WAIT_MS = 8_000;
 /** How long a run_code program may sit with no tool call running or started before it is stopped as stuck. */
 const PROGRAM_IDLE_MS = 45_000;
 
+/** The plan a `plan` call left, from the stored result beside its message. */
+function planIn(e: Entry): PlanSnapshot | undefined {
+  if (e.type !== 'message' || e.message.role !== 'tool' || !e.message.parts.some(p => p.type === 'tool-result' && p.toolName === 'plan')) return undefined;
+  return (e.result as { data?: { plan?: PlanSnapshot } } | undefined)?.data?.plan;
+}
+
 export class AgentLoop {
   readonly writer: RunWriter;
   #usage: Usage = ZERO_USAGE;
@@ -834,7 +840,8 @@ ${ledger}` : ''),
     const asked = [...branch].reverse().find((e): e is EntryOf<'message'> => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
     this.#requestText = asked ? userText(asked) : '';
     if (asked) this.#askedText = userText(asked);
-    this.#restorePlan(branch as never);
+    this.#restorePlan(branch);
+    await this.#noteEarlierPlan(branch);
     const tabs = await this.options.layer.tabs().catch(() => null);
     const active = tabs?.tabs.find(t => t.tabId === tabs.activeTabId);
     if (!active || !/^https?:/i.test(active.url)) return;
@@ -1493,7 +1500,7 @@ ${ledger}` : ''),
   async #shortAnswer(): Promise<string | undefined> {
     const since = this.options.startedAt;
     if (!this.#leadWork || !since || !this.#askedText || !this.options.leadBook) return undefined;
-    this.#asked ??= (await askedFor(this.options.model, this.#askedText, this.options.signal)) ?? { count: 0, atLeast: false, wanting: false };
+    this.#asked ??= (await askedFor(this.options.model, await this.#countText(), this.options.signal)) ?? { count: 0, atLeast: false, wanting: false };
     const { count, wanting } = this.#asked;
     if (!count) return undefined;
     const book = (await this.options.leadBook().catch(() => [])) ?? [];
@@ -1507,6 +1514,16 @@ ${ledger}` : ''),
   }
   /** A finish with more than the number asked for was sent back once. */
   #overRefused = false;
+  /** The request with the earlier ones of this chat, oldest first: "continue" means nothing without them. */
+  async #countText(): Promise<string> {
+    const said = (await activeBranch(this.options.conversationId))
+      .flatMap(e => (e.type === 'message' && e.message.role === 'user' && !e.appOwned ? [e.message.parts.flatMap(p => (p.type === 'text' && !p.attached ? [p.text] : [])).join(' ').trim()] : []))
+      .filter(Boolean);
+    if (said.length < 2) return this.#askedText;
+    const earlier = said.slice(0, -1).slice(-6).map(t => `- ${t.slice(0, 600)}`);
+    return `Earlier messages in this chat, oldest first:\n${earlier.join('\n')}\n\nThe latest message:\n${said.at(-1)!.slice(0, 3_000)}`;
+  }
+
   /** An answer with no work done was sent back once. */
   #nothingDoneSent = false;
   async #judgeDone(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
@@ -1523,7 +1540,7 @@ ${ledger}` : ''),
     // The target is the person's, not the agent's: a finish that delivered items has the count read from the request by a separate call with no tools, once per run (live runs set
     // asked to 0, then 1, then claimed success with 44 of 200, 2026-12-23). A higher count read there replaces the stated one.
     if (Number.isFinite(delivered) && delivered > 0 && this.#askedText) {
-      this.#asked ??= (await askedFor(this.options.model, this.#askedText, this.options.signal)) ?? { count: 0, atLeast: false, wanting: false };
+      this.#asked ??= (await askedFor(this.options.model, await this.#countText(), this.options.signal)) ?? { count: 0, atLeast: false, wanting: false };
       if (this.#asked.count > (Number.isFinite(asked) ? asked : 0)) asked = this.#asked.count;
       // The person asked for people who want the service: a business that only fits (a shop on the map that asked for nothing) is not one of them, whatever the
       // summary calls it. The lead book knows which is which (a run handed over 116 garages and salons as "clients looking for" web work, 2026-12-25).
@@ -1744,7 +1761,8 @@ ${ledger}` : ''),
       return { status, outcome: done.outcome, summary: done.summary, usage: this.#usage, turns: this.#turns };
     }
     if (this.#guardStop) return this.salvage(this.#guardStop.reason, `guard_${this.#guardStop.guard}`);
-    if (reply.toolCalls.some(c => ['hunt_leads', 'find_opportunities', 'find_businesses', 'find_contacts', 'find_hiring', 'leads'].includes(c.toolName))) this.#leadWork = true;
+    // Looking at the book or exporting it is not finding leads.
+      if (reply.toolCalls.some(c => ['hunt_leads', 'find_opportunities', 'find_businesses', 'find_contacts', 'find_hiring'].includes(c.toolName) || (c.toolName === 'leads' && (c.input as { action?: string } | undefined)?.action === 'add'))) this.#leadWork = true;
     if (!reply.toolCalls.length) {
       const short = reply.finish !== 'length' ? await this.#shortAnswer() : undefined;
       if (short) {
@@ -2501,16 +2519,29 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   #lastVerdict: string[] | undefined;
 
   /** The plan shown to the user: restored from the last plan result stored in this conversation, so a restarted worker or a reopened panel continues the same list. */
-  #restorePlan(branch: Array<{ type: string; appOwned?: boolean; message?: { role?: string; parts?: Array<{ type: string; toolName?: string; result?: unknown }> } }>): void {
+  #restorePlan(branch: Entry[]): void {
     for (const e of [...branch].reverse()) {
       // Only this request's own plan carries over (a run resumed after a restart or a pause). A new message is a new task: an older
       // task's plan shown under it was stale and looked like work that was not happening (founder, 2026-12-23).
-      if (e.type === 'message' && e.message?.role === 'user' && !e.appOwned) return;
-      if (e.type !== 'message' || e.message?.role !== 'tool') continue;
-      for (const p of [...(e.message.parts ?? [])].reverse()) {
-        const snap = p.type === 'tool-result' && p.toolName === 'plan' ? ((p.result as { data?: { plan?: PlanSnapshot } } | undefined)?.data?.plan) : undefined;
-        if (snap) { this.#plan = TaskPlan.restore(snap); return; }
-      }
+      if (e.type === 'message' && e.message.role === 'user' && !e.appOwned) return;
+      const snap = planIn(e);
+      if (snap) { this.#plan = TaskPlan.restore(snap); return; }
+    }
+  }
+
+  /**
+   * A later message in the same chat starts without a plan of its own, so an old one is never shown as current. What the last one had still open is told to the
+   * model as text: "continue" or "what is left" then has an answer (testers, 2026-12-26).
+   */
+  async #noteEarlierPlan(branch: Entry[]): Promise<void> {
+    const last = branch.findLastIndex(e => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
+    // Already told for this message (a resumed run), or the message has its own plan.
+    if (last < 0 || this.#plan.snapshot().milestones.length || branch.slice(last + 1).some(e => e.type === 'message' && e.message.role === 'assistant')) return;
+    for (const e of branch.slice(0, last).reverse()) {
+      const snap = planIn(e);
+      if (!snap) continue;
+      await this.writer.appNote(`Where the last plan in this chat stood (made for an earlier message). If this message continues that work, carry on from here without repeating what is done; if it asks for something else, leave it.\n${TaskPlan.restore(snap).render()}`);
+      return;
     }
   }
 

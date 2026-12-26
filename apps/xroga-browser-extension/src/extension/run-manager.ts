@@ -54,6 +54,7 @@ import { sayWith, widen } from '@src/agent/hunt-widen';
 import { postedOn, webHits, webPosts } from '@src/agent/hunt-web';
 import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
 import { conversationMemory } from '@src/agent/hunt-memory';
+import { checkDomain } from '@src/agent/domain-check';
 import { browserFinder } from '@src/agent/email-finder';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
@@ -2341,6 +2342,7 @@ export class RunManager {
             const pageHtml: typeof fetchHtml = async (url, sig, get) => { workView.show(url); const page = await fetchHtml(url, sig, get); return page && reachable(page.url) ? page : null; };
             if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: tabLayer, signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
+            if (call.toolName === 'domain_check') return checkDomain(call.input, { signal });
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
             const contactDeps = () => ({ layer: tabLayer, signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             // Who a buyer is and where they publish an address, when their post and profile show none (email-finder.ts).
