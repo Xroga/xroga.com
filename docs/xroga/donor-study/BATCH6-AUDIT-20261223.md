@@ -498,3 +498,15 @@ Measured with CarConcept in headless Chrome, photographed alone and then under t
   cloned or cloning and unread, except what earlier rounds record (Jolt, glTF-Render-Fidelity idea).
 - Not reached: AAA parity. The city is still boxes with painted and attached detail; characters, vehicles other than
   the player's, interiors, damage and destruction are not at that level.
+
+## Twentieth round (2026-12-27): traffic and people
+- `game/cars.js` (ours): seven vehicle outlines lofted into bodies with arches, glazing, pillars, seats and a driver,
+  joined by material and shared per kind. Replaces the extruded city cars. Not scanned or licensed models.
+- `game/figures.js` (ours): jointed instanced walkers (knees, elbows, hands, shoes, hair, bags, skirts) replace the
+  capsule figures; machines reporting 8 GB or more load seven Rocketbox people in place of three.
+- Limits: cars are smooth shapes without panel textures or damage; figures are for distance, not close-ups.
+
+## Strada study (2026-12-27)
+- Leonxlnx/Strada (MIT), the game in the owner's video: read in part, not run, nothing copied yet. Its look comes from
+  offline-built Blender assets and textures, one shared muted light and haze model, a dense roadside and its own road
+  shader and temporal finishing. Notes kept with the session notes.

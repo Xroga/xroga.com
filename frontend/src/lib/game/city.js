@@ -9,6 +9,8 @@ import { lens } from './world.js';
 import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
 import { frontages, shopPictures } from './frontages.js';
 import { realCrowd } from './crowd3d.js';
+import { makeVehicle } from './cars.js';
+import { figureCrowd } from './figures.js';
 import { carSimulation } from './vehicle.js';
 import { sceneReflections } from './fidelity.js';
 import { growTrees } from './flora.js';
@@ -125,81 +127,9 @@ function spot(THREE, long = false) {
 const shine = (THREE, map, colour, opacity) => new THREE.MeshBasicMaterial({ map, color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
 
 /**
- * A car with a shaped body, glass, wheels that turn and lights, two metres wide and four and a half long, facing +z.
- * kind: sport, sedan or van.
+ * A car facing +z, built by makeVehicle: kind is sport, sedan, hatch, suv, van, pickup or bus.
  */
-function makeCar(THREE, { colour = '#d62828', kind = 'sport' } = {}) {
-  // Side views: [along, up]. The belly has two wheel arches; the roof line is what tells the kinds apart.
-  const roof = { sport: [[-2.2, 0.95], [-1.5, 0.98], [-0.6, 1.22], [0.25, 1.22], [1.05, 0.86], [2.05, 0.66]], sedan: [[-2.2, 1.02], [-1.45, 1.06], [-0.9, 1.5], [0.45, 1.5], [1.15, 1.02], [2.15, 0.82]], van: [[-2.2, 1.6], [-2.0, 1.95], [0.7, 1.95], [1.45, 1.25], [2.1, 1.05], [2.2, 0.8]] }[kind] || [];
-  const belt = kind === 'sport' ? 0.84 : kind === 'van' ? 1.2 : 1.0, axle = 1.42, wheel = kind === 'van' ? 0.42 : 0.4;
-  const side = new THREE.Shape();
-  side.moveTo(-2.25, 0.42); side.lineTo(-axle - 0.5, 0.36);
-  side.absarc(-axle, 0.36, 0.5, Math.PI, 0, true); side.lineTo(axle - 0.5, 0.36); side.absarc(axle, 0.36, 0.5, Math.PI, 0, true);
-  side.lineTo(2.25, 0.4); side.quadraticCurveTo(2.36, 0.55, 2.22, roof.at(-1)[1] - 0.06);
-  side.lineTo(1.1, belt + 0.02); side.lineTo(-1.55, belt + 0.06); side.lineTo(-2.2, Math.min(roof[0][1], belt + 0.16)); side.quadraticCurveTo(-2.34, 0.7, -2.25, 0.42);
-  const paint = new THREE.MeshPhysicalMaterial({ color: colour, roughness: 0.28, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.08 });
-  const dark = new THREE.MeshStandardMaterial({ color: '#0d0f12', roughness: 0.75 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: '#0b141d', roughness: 0.04, metalness: 0.9, clearcoat: 1 });
-  const chrome = new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: 0.22, metalness: 1 });
-  const head = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff3d6', emissiveIntensity: 2.2 });
-  const tail = new THREE.MeshStandardMaterial({ color: '#400', emissive: '#ff1e1e', emissiveIntensity: 1.6 });
-  const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
-  const extrude = (shape, wide, bevel) => {
-    const g = new THREE.ExtrudeGeometry(shape, { depth: wide - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 14 });
-    g.translate(0, 0, -(wide - bevel * 2) / 2); g.rotateY(-Math.PI / 2);
-    return g;
-  };
-  // Narrow the nose and tail and draw the upper body in, so it is not a slab.
-  const tuck = (g, above, by) => {
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i += 1) {
-      const z = p.getZ(i), y = p.getY(i), end = 1 - Math.max(0, Math.abs(z) - 1.5) * 0.16, high = 1 - Math.max(0, y - above) * by;
-      p.setX(i, p.getX(i) * end * high);
-    }
-    g.computeVertexNormals();
-    return g;
-  };
-  const add = (geometry, material, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z); m.castShadow = true; body.add(m); return m; };
-  add(tuck(extrude(side, 1.96, 0.09), 0.62, 0.16), paint);
-  const cabin = new THREE.Shape();
-  const top = kind === 'van' ? roof.slice(0, -1) : roof.slice(1, -1);
-  cabin.moveTo(top[0][0] - 0.05, belt - 0.02); for (const [a, u] of top) cabin.lineTo(a, u); cabin.lineTo(top.at(-1)[0] + 0.02, belt - 0.04);
-  add(tuck(extrude(cabin, 1.66, 0.1), belt, 0.3), glass);
-  // The roof skin and pillars over the glass.
-  const high = Math.max(...top.map(([, u]) => u)), flat = top.filter(([, u]) => u > high - 0.08);
-  const roofLong = Math.max(0.5, flat.at(-1)[0] - flat[0][0]), roofAt = (flat[0][0] + flat.at(-1)[0]) / 2;
-  add(new THREE.BoxGeometry(1.66 * (1 - (high - belt) * 0.3), 0.07, roofLong), paint, 0, high + 0.09, roofAt);
-  for (const x of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.06, high - belt + 0.1, 0.11), paint, x * 0.79 * (1 - (high - belt) * 0.15), (high + belt) / 2, roofAt - 0.08).rotation.z = x * 0.22;
-    add(new THREE.BoxGeometry(0.26, 0.13, 0.16), paint, x * 1.1, belt + 0.1, top.at(-1)[0] - 0.12);
-    add(new THREE.BoxGeometry(0.5, 0.1, 0.07), head, x * 0.56, roof.at(-1)[1] - 0.14, 2.36);
-    add(new THREE.BoxGeometry(0.55, 0.09, 0.07), tail, x * 0.5, belt - 0.14, -2.45);
-    add(new THREE.CylinderGeometry(0.09, 0.09, 0.18, 12).rotateX(Math.PI / 2), chrome, x * 0.5, 0.43, -2.45);
-    add(new THREE.BoxGeometry(0.08, 0.14, axle * 2 - 1.05), dark, x * 1.0, 0.36, 0);
-  }
-  add(new THREE.BoxGeometry(1.1, 0.2, 0.06), dark, 0, 0.52, 2.43);
-  add(new THREE.BoxGeometry(1.72, 0.2, 0.16), dark, 0, 0.43, -2.38);
-  add(new THREE.BoxGeometry(1.5, 0.035, 0.04), tail, 0, belt - 0.05, -2.45);
-  add(new THREE.BoxGeometry(0.5, 0.14, 0.04), chrome, 0, belt - 0.3, -2.45);
-  if (kind === 'sport') {
-    add(new THREE.BoxGeometry(1.8, 0.05, 0.34), paint, 0, belt + 0.34, -2.02);
-    for (const x of [-0.6, 0.6]) add(new THREE.BoxGeometry(0.06, 0.24, 0.16), dark, x, belt + 0.21, -1.98);
-  }
-  const tyre = new THREE.TorusGeometry(wheel - 0.12, 0.13, 12, 28).rotateY(Math.PI / 2), disc = new THREE.CylinderGeometry(wheel - 0.14, wheel - 0.14, 0.2, 24).rotateZ(Math.PI / 2), spoke = new THREE.BoxGeometry(0.05, (wheel - 0.14) * 1.9, 0.07), hub = new THREE.CylinderGeometry(0.07, 0.07, 0.26, 12).rotateZ(Math.PI / 2);
-  const wheels = [], fronts = [];
-  for (const z of [axle, -axle]) for (const x of [-0.9, 0.9]) {
-    const turn = new THREE.Group(), roll = new THREE.Group(); turn.position.set(x, wheel, z); turn.add(roll); car.add(turn);
-    const rubber = new THREE.Mesh(tyre, dark); rubber.castShadow = true; roll.add(rubber, new THREE.Mesh(disc, dark), new THREE.Mesh(hub, chrome));
-    for (let i = 0; i < 5; i += 1) { const s = new THREE.Mesh(spoke, chrome); s.position.x = Math.sign(x) * 0.11; s.rotation.x = (i * Math.PI) / 5; roll.add(s); }
-    wheels.push(roll); if (z > 0) fronts.push(turn);
-  }
-  car.userData = {
-    wheels, fronts, body, paint, tail,
-    /* Turns the wheels for a distance travelled, steers the front pair and leans the body. */
-    roll(distance, steer = 0, lean = 0) { for (const w of wheels) w.rotation.x += distance / wheel; for (const f of fronts) f.rotation.y = steer; body.rotation.z = lean; },
-  };
-  return car;
-}
+function makeCar(THREE, options = {}) { return makeVehicle(THREE, options); }
 
 /* A sky painted once: it lights the whole city and shows in glass and paint. */
 function skyPicture(THREE, hour, seed) {
@@ -435,7 +365,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   const paints = ['#c1121f', '#1d4e89', '#e9e9e4', '#111317', '#f4b400', '#2a9d8f', '#8d99ae', '#6a4c93'];
   const headings = [[0, 1], [1, 0], [0, -1], [-1, 0]];
   const cars = Array.from({ length: traffic }, (_, i) => {
-    const thing = makeCar(THREE, { colour: pick(paints), kind: ['sedan', 'sedan', 'van', 'sport'][i % 4] });
+    const thing = makeCar(THREE, { colour: pick(paints), shirt: pick(paints), kind: ['sedan', 'hatch', 'suv', 'sedan', 'van', 'sport', 'pickup', 'hatch'][i % 8], taxi: i % 9 === 4 });
     const way = Math.floor(random() * 4), road = Math.floor(random() * (blocks + 1)), at = -half + ROAD + random() * (half * 2 - ROAD * 2);
     const [dx, dz] = headings[way];
     thing.position.set(dx ? at : lane(road) - dz * 2.4, 0, dz ? at : lane(road) + dx * 2.4);
@@ -443,26 +373,15 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     return { thing, way, road, speed: 7 + random() * 6, going: 0, turned: -1 };
   });
 
-  /* People walking the pavements, drawn as six shared parts. */
+  /* People walking the pavements: jointed figures until real bodies take over close by. */
   const walkers = Array.from({ length: people }, () => {
     const bx = Math.floor(random() * blocks), bz = Math.floor(random() * blocks);
     // Each keeps their own line along the pavement, so they do not walk in single file.
     const inset = 0.9 + random() * 2.4, x0 = lane(bx) + ROAD / 2 + inset, z0 = lane(bz) + ROAD / 2 + inset, edge = LOTS - inset * 2;
-    return { x0, z0, edge, inset, at: random() * edge * 4, speed: (0.9 + random() * 0.8) * (random() < 0.5 ? -1 : 1), phase: random() * 6, tall: 0.9 + random() * 0.18, coat: new THREE.Color().setHSL(random(), 0.35, 0.2 + random() * 0.35), skin: new THREE.Color(pick(['#f1c9a5', '#d9a066', '#a56b46', '#6f4a35'])) };
+    return { x0, z0, edge, inset, at: random() * edge * 4, speed: (0.9 + random() * 0.8) * (random() < 0.5 ? -1 : 1), phase: random() * 6, tall: 0.9 + random() * 0.18 };
   });
-  const part = (geometry, colourOf) => {
-    const m = many(geometry, new THREE.MeshStandardMaterial({ roughness: 0.85 }), walkers, () => {});
-    walkers.forEach((w, i) => m.setColorAt(i, colourOf(w)));
-    return m;
-  };
-  const jeans = new THREE.Color('#2b3448');
-  const figure = people ? {
-    torso: part(new THREE.CapsuleGeometry(0.2, 0.42, 4, 10).scale(1.15, 1, 0.75), (w) => w.coat),
-    head: part(new THREE.SphereGeometry(0.14, 12, 10), (w) => w.skin),
-    legs: [-1, 1].map(() => part(new THREE.CapsuleGeometry(0.085, 0.62, 3, 8).translate(0, -0.4, 0), () => jeans)),
-    arms: [-1, 1].map(() => part(new THREE.CapsuleGeometry(0.058, 0.52, 3, 8).translate(0, -0.3, 0), (w) => w.coat)),
-  } : null;
-  const dummy = new THREE.Object3D(), put = (mesh, i, x, y0, z, turn, swing, size) => { dummy.position.set(x, y0, z); dummy.rotation.set(swing, turn, 0, 'YXZ'); dummy.scale.setScalar(size); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); };
+  const figure = people ? figureCrowd(THREE, people, { seed: seed + 3 }) : null;
+  if (figure) owned.add(figure.group);
   let company = null;
   const stroll = (dt, seconds) => {
     if (!figure) return;
@@ -478,17 +397,11 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       const x = w.x0 + [s, w.edge, w.edge - s, 0][side], z = w.z0 + [0, s, w.edge, w.edge - s][side];
       const turn = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][side] + (w.speed < 0 ? Math.PI : 0);
       w.spot = w.spot || { y: 0.22 }; Object.assign(w.spot, { x, z, turn, speed: Math.abs(w.speed) });
-      // A walker wearing a real body hides its simple one.
-      const step = Math.sin(seconds * Math.abs(w.speed) * 5 + w.phase), k = w.spot.worn ? 0 : w.tall, rx = Math.cos(turn), rz = -Math.sin(turn);
-      put(figure.torso, i, x, 0.22 + 1.14 * k, z, turn, 0.04, k);
-      put(figure.head, i, x, 0.22 + 1.68 * k, z, turn, 0, k);
-      [-1, 1].forEach((d, j) => {
-        put(figure.legs[j], i, x + rx * d * 0.11 * k, 0.22 + 0.85 * k, z + rz * d * 0.11 * k, turn, step * d * 0.55, k);
-        put(figure.arms[j], i, x + rx * d * 0.31 * k, 0.22 + 1.4 * k, z + rz * d * 0.31 * k, turn, -step * d * 0.45, k);
-      });
+      // A walker wearing a real body hides its figure.
+      figure.pose(i, { x, y: 0.22, z, turn, speed: Math.abs(w.speed), size: w.spot.worn ? 0 : w.tall, phase: w.phase }, seconds);
     });
     company?.show(walkers.map((w) => w.spot), camera, dt);
-    [figure.torso, figure.head, ...figure.legs, ...figure.arms].forEach((m) => { m.instanceMatrix.needsUpdate = true; });
+    figure.done();
   };
 
   let drops3 = null;

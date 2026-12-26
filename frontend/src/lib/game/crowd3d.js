@@ -9,13 +9,16 @@ import { human } from './humans.js';
  * count: how many bodies walk at once. Gives back { group, show(walkers, camera, dt) }. Each walker is
  * { x, y, z, turn, speed } in metres and metres a second; show marks worn = true on the ones it dressed.
  */
-async function realCrowd(THREE, loaders, { who = ['Female_Adult_01', 'Male_Adult_01', 'Business_Male_01'], count = 14, reach = 70, onProgress } = {}) {
+async function realCrowd(THREE, loaders, { who = (globalThis.navigator?.deviceMemory ?? 8) >= 8 ? ['Female_Adult_01', 'Male_Adult_01', 'Business_Male_01', 'Female_Adult_02', 'Male_Adult_03', 'Female_Adult_05', 'Male_Adult_08'] : ['Female_Adult_01', 'Male_Adult_01', 'Business_Male_01'], count = 14, reach = 70, onProgress } = {}) {
   const group = new THREE.Group(), bodies = [];
   const loaded = [];
   // One after another, so each person that arrives can walk while the next is still coming.
   const add = (person) => { loaded.push(person); const share = Math.ceil(count / who.length); for (let i = 0; i < share && bodies.length < count; i += 1) { const body = i ? person.copy(loaders.clone) : person; body.root.visible = false; group.add(body.root); bodies.push({ body, walker: null }); } };
   add(await human(THREE, loaders, who[0], { moves: ['idle', 'walk'], size: 512 }));
-  const rest = (async () => { for (const name of who.slice(1)) { try { add(await human(THREE, loaders, name, { moves: ['idle', 'walk'], size: 512 })); onProgress?.(loaded.length / who.length); } catch { /* the people already here keep walking */ } } })();
+  const bring = async (names) => { for (const name of names) { try { add(await human(THREE, loaders, name, { moves: ['idle', 'walk'], size: 512 })); onProgress?.(loaded.length / who.length); } catch { /* the people already here keep walking */ } } };
+  // Three kinds of people count as loading; any more arrive afterwards without anyone waiting for them.
+  const rest = bring(who.slice(1, 3));
+  rest.then(() => bring(who.slice(3)));
   return {
     group, bodies, rest, credit: 'People: Microsoft Rocketbox (MIT)',
     show(walkers, camera, dt) {
