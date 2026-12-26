@@ -3,6 +3,7 @@
  * parts stay crisp. Xroga's own code; three.js is handed in by the app.
  */
 import { jointsOf, boundsOf, patterned, rgbOf } from './scene.js';
+import { tipOf } from './acting.js';
 
 /** How far a point is outside a part (negative inside). Turned parts are measured in their own directions. */
 function farFrom(part) {
@@ -194,7 +195,7 @@ function makeSolid(THREE, model, { detail } = {}) {
     bone.name = joint.name;
     for (const child of joint.joints) { const b = bones[at.get(child)]; b.position.set(child.pivot[0] - joint.pivot[0], child.pivot[1] - joint.pivot[1], child.pivot[2] - joint.pivot[2]); bone.add(b); }
     for (const part of joint.parts) {
-      if (skin && !part.hard && SOFT.includes(part.shape) && part.finish !== 'glow' && part.finish !== 'glass' && part.finish !== 'metal' && joint.role !== 'eye' && joint.role !== 'wheel') { soft.push({ part, joint: i, far: farFrom(part), box: boundsOf(part) }); continue; }
+      if (skin && !part.hard && SOFT.includes(part.shape) && part.finish !== 'glow' && part.finish !== 'glass' && part.finish !== 'metal' && joint.role !== 'eye' && joint.role !== 'wheel' && joint.role !== 'mouth' && joint.role !== 'brow') { soft.push({ part, joint: i, far: farFrom(part), box: boundsOf(part) }); continue; }
       const mesh = meshOf(THREE, part);
       mesh.position.x -= joint.pivot[0]; mesh.position.y -= joint.pivot[1]; mesh.position.z -= joint.pivot[2];
       bone.add(mesh);
@@ -239,17 +240,22 @@ function makeSolid(THREE, model, { detail } = {}) {
     // The skin was measured in the model's own measures; bones remember where they stood when it was.
     mesh.bind(new THREE.Skeleton(bones));
   }
+  const homes = bones.map((b) => b.position.y);
+  // Where a thing is held: in the hand, following it through every movement.
+  const hold = (thing, joint, offset = [0, 0, 0]) => { const i = body.all.indexOf(joint), tip = tipOf(joint); thing.position.set(tip[0] - joint.pivot[0] + offset[0], tip[1] - joint.pivot[1] + offset[1], tip[2] - joint.pivot[2] + offset[2]); bones[i].add(thing); };
   const pose = (p) => {
     body.all.forEach((joint, i) => {
       const t = p.turns[joint.name];
       bones[i].rotation.set(t ? t[0] : 0, t ? t[1] : 0, t ? t[2] : 0);
       if (joint.role === 'eye') bones[i].scale.y = joint.shut ? 0.12 : 1;
+      if (joint.role === 'mouth') bones[i].scale.y = Math.max(0.2, p.open?.[joint.name] ?? 1);
+      if (joint.role === 'brow') bones[i].position.y = homes[i] + (p.raise?.[joint.name] || 0);
     });
     inner.position.y = p.lift;
     inner.rotation.set(p.lean, p.spun || 0, p.roll);
     inner.scale.set(2 - p.grow, p.grow, 2 - p.grow);
   };
-  return { object, body, pose, height: body.height };
+  return { object, body, pose, hold, height: body.height };
 }
 
 export { farFrom, skinOf, makeSolid, meshOf };

@@ -168,3 +168,11 @@ This pass re-read the READMEs of all twenty repositories. It did not re-read the
 
 Tried: a three-shot 3D film and a flat film from hand-written descriptions in Chrome (11.8 s at 1280x720 saved in 3.2 s), and the object studio.
 **Not tried:** a film written by the live model, spoken lines from xroga-assets in a film, a film of several minutes, phones, Safari, Firefox, the computer agent (its code is another developer's and was not changed).
+
+Added after that, the same day, in the same library:
+
+| Item | Outcome |
+|---|---|
+| Motion graphics: moving words, counters, bar, line, pie and ring charts, shapes, drawn lines and icons, name bars, pictures, bursts, keys for place, size, turn and visibility | **Built** (`graphics.js`); a graphics film tried in Chrome |
+| Cinema finish: glow, colour grades, vignette, grain, wide bars, motion blur and finer pixels when saving | **Built** (`finish.js`); the blur and finer pixels make saving slower and can be turned off |
+| Acting: brows and mouth that show happy, sad, angry, surprised and scared, looking at another character, holding a thing | **Built** (`acting.js`); looking at another was tested by rule, not watched in a film |

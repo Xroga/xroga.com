@@ -35,7 +35,7 @@ function patterned(base, pattern, x, y, z) {
   return lerp3(one, other, t);
 }
 
-const MOVING = ['head', 'neck', 'jaw', 'leg', 'shin', 'arm', 'forearm', 'wing', 'tail', 'fin', 'ear', 'eye', 'wheel', 'spin', 'body', 'sway'];
+const MOVING = ['brow', 'mouth', 'head', 'neck', 'jaw', 'leg', 'shin', 'arm', 'forearm', 'wing', 'tail', 'fin', 'ear', 'eye', 'wheel', 'spin', 'body', 'sway'];
 
 /** The box a part fills, before turning. */
 function boundsOf(part) {
@@ -79,7 +79,7 @@ function jointsOf(model, { forward = 2 } = {}) {
     const box = boundsOf(part), middle = [0, 1, 2].map((i) => (box[i][0] + box[i][1]) / 2), role = MOVING.includes(part.joint) ? part.joint : '';
     let holder = parent;
     if (role) {
-      const carried = role === 'wheel' || role === 'spin' || role === 'eye' || role === 'body';
+      const carried = role === 'wheel' || role === 'spin' || role === 'eye' || role === 'brow' || role === 'mouth' || role === 'body';
       const pivot = part.pivot || (carried ? middle : part.points && !part.shape?.startsWith('extr') && part.shape !== 'lathe' ? [0, 1, 2].map((i) => (part.points[0][i] || 0) + (part.at?.[i] || 0)) : nearestIn(box, centre));
       holder = { name: part.name || role + ++count, role, pivot, parts: [], joints: [], side: side || part.side || (forward === 2 ? Math.sign(Math.round(middle[0] * 1000)) : 0), phase: part.phase, depth: parent.role === role ? parent.depth + 1 : 0, middle };
       parent.joints.push(holder); all.push(holder);

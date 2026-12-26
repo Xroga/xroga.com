@@ -7,6 +7,9 @@ import { seeded, seedOf, noise2, rgbOf, shade, poseOf, placeOf, timeOf } from '.
 import { makeSolid } from './solid.js';
 import { flatBody, drawFlat } from './flat.js';
 import { mixSound, loudnessOf } from './sound.js';
+import { drawGraphics } from './graphics.js';
+import { finishFrame, blurred } from './finish.js';
+import { feelAt, gaze, handOf } from './acting.js';
 
 const LIGHT = {
   day: { sky: ['#4f9be8', '#d8eefc'], sun: '#fff3df', power: 2.6, angle: [4, 9, 6], fill: ['#cfe6ff', '#7a6a4a', 1.1] },
@@ -53,7 +56,8 @@ function checkFilm(film) {
     if (typeof shot.set === 'string' && !film.sets?.[shot.set]) problems.push(`${where} uses the set "${shot.set}", which is not in sets.`);
     for (const actor of shot.actors || []) if (typeof actor.who === 'string' && !film.cast?.[actor.who]) problems.push(`${where} has "${actor.who}", who is not in the cast.`);
     for (const line of [].concat(shot.say || [])) if (!line.text && !line.audio) problems.push(`${where} has a line with neither text nor audio.`);
-    if (!shot.actors?.length && !shot.title && !shot.set) problems.push(`${where} has nothing to see: give it a set, actors or a title.`);
+    if (!shot.actors?.length && !shot.title && !shot.set && !shot.graphics?.length) problems.push(`${where} has nothing to see: give it a set, actors, graphics or a title.`);
+    for (const actor of shot.actors || []) for (const thing of actor.holds ? [].concat(actor.holds) : []) if (typeof (thing.what ?? thing) === 'string' && !film.cast?.[thing.what ?? thing]) problems.push(`${where}: "${actor.who}" holds "${thing.what ?? thing}", which is not in the cast.`);
   });
   for (const [name, model] of Object.entries(film.cast || {})) if (!(model.parts || []).length) problems.push(`"${name}" in the cast has no parts.`);
   return problems;
@@ -272,7 +276,7 @@ function makeFilm(film) {
   const canvas = sheet(width, height), c = canvas.getContext('2d', { alpha: false }), problems = checkFilm(film);
   if (problems.length) fail(problems.join(' '));
   let renderer = null, rows = film.shots, plan = null, sound = null, previous = null;
-  const worlds = new Map(), solids = new Map(), flats = new Map();
+  const worlds = new Map(), solids = new Map(), flats = new Map(), pictures = new Map(), spare = {};
   if (!flat) {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     renderer.setSize(width, height, false);
@@ -295,6 +299,9 @@ function makeFilm(film) {
       if (!heard.has(src)) heard.set(src, (async () => { try { const data = await (await fetch(src)).arrayBuffer(), buffer = await context.decodeAudioData(data); return { samples: buffer.getChannelData(0), rate: buffer.sampleRate }; } catch { return null; } })());
       return heard.get(src);
     };
+    const addresses = new Set(film.shots.flatMap((shot) => (shot.graphics || []).filter((g) => g.type === 'picture' && g.src).map((g) => g.src)));
+    await Promise.all([...addresses].map((src) => new Promise((done) => { const image = new Image(); image.crossOrigin = 'anonymous'; image.onload = () => { pictures.set(src, image); done(); }; image.onerror = done; image.src = src; })));
+    if (document.fonts?.ready) await document.fonts.ready;
     rows = await Promise.all(film.shots.map(async (shot) => {
       let at = 0.4;
       const lines = [];
@@ -326,13 +333,26 @@ function makeFilm(film) {
       const made = bodyFor(index, k, actor.who), body = flat ? made : made.body, at = placeOf(actor, into, seconds), scale = actor.scale || 1;
       const doing = [].concat(actor.do || (at.speed > body.height * 1.6 ? 'run' : at.speed > 0.05 ? 'walk' : 'idle'));
       // A later action of the same actor: then: [{ at: seconds, do: 'sit' }].
-      let now = doing;
-      for (const next of actor.then || []) if (into >= next.at) now = [].concat(next.do);
+      let now = doing, mood = actor.mood;
+      for (const next of actor.then || []) if (into >= next.at) { if (next.do) now = [].concat(next.do); if (next.mood) mood = next.mood; }
       const moving = now.filter((word) => (word !== 'walk' && word !== 'run') || at.moving);
       const name = actor.name || (typeof actor.who === 'string' ? actor.who : 'actor' + k);
-      const pose = poseOf(body, moving.length ? moving : ['idle'], time, { speed: at.speed / scale, travelled: at.travelled / scale, mouth: mouthAt(shot.lines, name, into), seed: seedOf(name), energy: actor.energy, keys: actor.keys });
-      return { actor, made, body, at, pose, scale, name };
+      const mouth = mouthAt(shot.lines, name, into);
+      const pose = feelAt(body, poseOf(body, moving.length ? moving : ['idle'], time, { speed: at.speed / scale, travelled: at.travelled / scale, mouth, seed: seedOf(name), energy: actor.energy, keys: actor.keys }), mood, time, mouth);
+      return { actor, made, body, at, pose, scale, name, k };
     });
+    for (const a of actors) {
+      if (!a.actor.lookAt) continue;
+      const other = typeof a.actor.lookAt === 'string' ? actors.find((b) => b.name === a.actor.lookAt) : null;
+      const to = other ? [other.at.at[0], other.at.at[1] + other.body.height * other.scale * 0.8, other.at.at[2]] : a.actor.lookAt;
+      if (!Array.isArray(to)) continue;
+      const dx = to[0] - a.at.at[0], dz = (to[2] || 0) - a.at.at[2], up = to[1] - a.at.at[1] - a.body.height * a.scale * 0.8;
+      let yaw = 0;
+      if (flat) a.toward = dx < 0 ? -1 : 1;
+      else { yaw = Math.atan2(dx, dz) - (a.actor.face === 'camera' ? 0 : a.at.turn); yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); }
+      gaze(a.body, a.pose, yaw, Math.atan2(up, Math.hypot(dx, flat ? 0 : dz) || 1));
+    }
+    const carried = (a) => [].concat(a.actor.holds || []).map((thing) => ({ name: thing.what ?? thing, joint: handOf(a.body, thing.by), offset: thing.offset, size: thing.scale || 1 }));
     if (flat) {
       const cam = shot.camera || {}, t = ease(Math.min(1, into / seconds));
       const spot = (a) => [a.at.at[0], a.at.at[1] + (a.body.height * a.scale) / 2];
@@ -354,8 +374,9 @@ function makeFilm(film) {
         place();
         const x = a.at.at[0], y = a.at.at[1] + floor - (a.actor.float ? 0 : a.body.bounds[1][0] * a.scale);
         if (!a.actor.float && set.ground !== false && !set.space) { c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.ellipse(x, floor, ((a.body.bounds[0][1] - a.body.bounds[0][0]) * a.scale) / 2.4, a.body.height * a.scale * 0.05, 0, 0, Math.PI * 2); c.fill(); }
-        const facing = a.actor.face === 'left' ? -1 : a.actor.face === 'right' ? 1 : Math.sin(a.at.turn) < -0.05 ? -1 : 1;
-        drawFlat(c, a.body, a.pose, { x, y, scale: a.scale, facing, look: film.look });
+        const facing = a.actor.face === 'left' ? -1 : a.actor.face === 'right' ? 1 : a.toward ?? (Math.sin(a.at.turn) < -0.05 ? -1 : 1);
+        const held = carried(a).map((thing) => { const key = 'held' + thing.name; if (!flats.has(key)) flats.set(key, flatBody(castOf(film, thing.name))); return { ...thing, body: flats.get(key) }; });
+        drawFlat(c, a.body, a.pose, { x, y, scale: a.scale, facing, look: film.look, held });
         places.set(a.name, { middle: spot(a), height: a.body.height * a.scale });
       }
       drawWeather(c, set, width, height, time);
@@ -372,6 +393,10 @@ function makeFilm(film) {
         object.rotation.y = a.actor.face === 'camera' ? 0 : a.at.turn;
         object.scale.setScalar(a.scale);
         a.made.pose(a.pose);
+        for (const [n, thing] of carried(a).entries()) {
+          const key = `${index}:${a.k}:held${n}`;
+          if (!solids.has(key)) { const prop = makeSolid(THREE, castOf(film, thing.name)); prop.object.scale.setScalar(thing.size); a.made.hold(prop.object, thing.joint, thing.offset); solids.set(key, prop); }
+        }
         places.set(a.name, { middle: [a.at.at[0], y + ((a.body.bounds[1][0] + a.body.bounds[1][1]) / 2) * a.scale, a.at.at[2]], height: a.body.height * a.scale });
       }
       cameraAt(shot, into, seconds, places, THREE, world.camera);
@@ -380,6 +405,8 @@ function makeFilm(film) {
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.drawImage(renderer.domElement, 0, 0, width, height);
     }
+    finishFrame(c, { ...film.look, ...shot.look }, time, spare);
+    drawGraphics(c, shot.graphics, into, seconds, width, height, { font: film.look?.font, pictures });
     writeOver(c, shot, shot.lines, into, seconds, width, height, film.look || {});
   }
 
@@ -454,13 +481,15 @@ function makeFilm(film) {
       if (audio) output.addAudioTrack(audio);
       await output.start();
       const writing = audio ? audio.add(held || (held = buffer())) : null;
-      const frames = Math.max(1, Math.round(plan.seconds * fps));
+      const frames = Math.max(1, Math.round(plan.seconds * fps)), samples = film.motionBlur === false ? 1 : film.motionBlur || 3, finer = film.sharp === false ? 1 : 1.5;
+      if (renderer) renderer.setSize(Math.round(width * finer), Math.round(height * finer), false);
       for (let i = 0; i < frames; i++) {
         stop();
-        draw(i / fps);
+        blurred(c, draw, i / fps, 1 / fps, samples, spare);
         await video.add(i / fps, 1 / fps);
         if (i % 15 === 0) { onShare?.(i / frames); controls?.saving(i / frames); await new Promise((done) => setTimeout(done)); }
       }
+      if (renderer) renderer.setSize(width, height, false);
       await writing;
       await output.finalize();
       blob = new Blob([output.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' });

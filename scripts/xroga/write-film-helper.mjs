@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = new URL('../../frontend/src/lib/', import.meta.url), read = (name) => readFileSync(new URL(name, root), 'utf8').replace(/\r\n/g, '\n');
 export function filmText() {
-  const engine = ['scene.js', 'solid.js', 'flat.js', 'sound.js', 'film.js'].map((name) => read('film/' + name).replace(/^import .*\n/gm, '').replace(/^export \{.*\};\n?/gm, '').trim()).join('\n\n') + '\n';
+  const engine = ['scene.js', 'acting.js', 'solid.js', 'flat.js', 'sound.js', 'graphics.js', 'finish.js', 'film.js'].map((name) => read('film/' + name).replace(/^import .*\n/gm, '').replace(/^export \{.*\};\n?/gm, '').trim()).join('\n\n') + '\n';
   return `/**\n * xroga-film, written into a build when it imports it (see helpers.ts). Made by scripts/xroga/write-film-helper.mjs from\n * frontend/src/lib/film: change those files, never this one.\n */\nexport const XROGA_FILM = { body: ${JSON.stringify(engine)}, names: ['makeFilm', 'showObject', 'checkFilm'], global: 'xrogaFilm' };\n`;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeFileSync(fileURLToPath(new URL('browserBuilder/helpersFilm.ts', root)), filmText());

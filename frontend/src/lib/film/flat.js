@@ -3,6 +3,7 @@
  * character looks to the right, and a mirrored part gets a darker twin on the far side. Xroga's own code.
  */
 import { jointsOf, boundsOf, seeded, seedOf, shade } from './scene.js';
+import { tipOf } from './acting.js';
 
 /** A flat model: far twins for mirrored limbs, then the same joints as a solid one. */
 function flatBody(model) {
@@ -65,7 +66,7 @@ function fillPattern(c, part, pattern, unit) {
  * Draws a posed body at [x, y] of the context's current units. `facing` -1 turns it to the left; `look` sets outline and
  * shading ({ outline: 0.02, shade: true }).
  */
-function drawFlat(c, body, pose, { x = 0, y = 0, scale = 1, facing = 1, look = {} } = {}) {
+function drawFlat(c, body, pose, { x = 0, y = 0, scale = 1, facing = 1, look = {}, held = [] } = {}) {
   const pieces = [], unit = body.height / 100;
   const walk = (joint, matrix) => {
     let m = matrix;
@@ -73,10 +74,16 @@ function drawFlat(c, body, pose, { x = 0, y = 0, scale = 1, facing = 1, look = {
       const t = pose.turns[joint.name] || [0, 0, 0], s = joint.side || 1;
       let angle = -t[0] + t[2] * s + (joint.role === 'tail' || joint.role === 'fin' ? t[1] * 0.6 : 0);
       if (joint.role === 'wheel') angle = -t[0];
-      m = turnAbout(matrix, joint.pivot, angle, 1, joint.role === 'eye' && joint.shut ? 0.12 : joint.role === 'spin' ? Math.cos(t[1]) : 1);
+      const lifted = joint.role === 'brow' ? matrix.translate(0, pose.raise?.[joint.name] || 0) : matrix;
+      m = turnAbout(lifted, joint.pivot, angle, 1, joint.role === 'eye' && joint.shut ? 0.12 : joint.role === 'mouth' ? Math.max(0.2, pose.open?.[joint.name] ?? 1) : joint.role === 'spin' ? Math.cos(t[1]) : 1);
     }
     for (const part of joint.parts) pieces.push({ part, matrix: m, joint, z: part.z ?? (joint.role === 'eye' || joint.role === 'jaw' ? 0.5 : 0), order: pieces.length });
     for (const child of joint.joints) walk(child, m);
+    for (const thing of held) if (thing.joint === joint) {
+      const tip = tipOf(joint), base = m.translate(tip[0] + (thing.offset?.[0] || 0), tip[1] + (thing.offset?.[1] || 0));
+      const put = (part, z) => { for (const one of part.parts) pieces.push({ part: one, matrix: base, joint: part, z: one.z ?? z, order: pieces.length }); for (const child of part.joints) put(child, z); };
+      put(thing.body.root, 1.5);
+    }
   };
   let start = new DOMMatrix().translate(x, y + pose.lift * scale).scale(scale * facing, scale);
   start = turnAbout(start, [0, body.bounds[1][0]], -pose.lean, 2 - pose.grow, pose.grow);
