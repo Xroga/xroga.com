@@ -136,6 +136,7 @@ function local(spec){return spec.charAt(0)==="."||spec.charAt(0)==="/"||spec.ind
 function address(spec){var parts=spec.split("/"),size=spec.charAt(0)==="@"?2:1,name=parts.slice(0,size).join("/"),rest=parts.slice(size).join("/");
 var wanted=(versions[name]||"").replace(/^[^0-9]*/,"");if(name==="react"||name==="react-dom")wanted="18.3.1";
 var shared=name==="react"?"":name==="react-dom"?"?deps=react@18.3.1":"?deps=react@18.3.1,react-dom@18.3.1";
+if(name!=="three"&&versions.three&&shared)shared+=",three@"+String(versions.three).replace(/^[^0-9]*/,"");
 return ${data(MODULES)}+name+(wanted?"@"+wanted:"")+(rest?"/"+rest:"")+shared}
 function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};
 if(/\\.css$/.test(name)){var style=document.createElement("style");style.textContent=files[name];document.head.appendChild(style);return module.exports}
