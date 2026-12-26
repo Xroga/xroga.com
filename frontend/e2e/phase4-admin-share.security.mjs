@@ -39,6 +39,7 @@ const pureSources={
   './xrogaRichResults':'lib/xrogaRichResults.ts',
   './responseCoverageContract':'lib/responseCoverageContract.ts',
   '@/lib/osFounderAccess':'lib/osFounderAccess.ts',
+  '../../../backend/src/ai/wholeAnswer':'../../backend/src/ai/wholeAnswer.ts',
 };
 const pureCache=new Map();
 const pureContext=vm.createContext({URL,TextDecoder,console});
@@ -82,6 +83,7 @@ function fixture(origin,authenticated=true){
     '@/lib/publicAnswerText':pureModule('@/lib/publicAnswerText'),
     '@/components/native-openui/NativeWorkspaceAnswer':{NativeWorkspaceAnswer(){throw Error('UI rendering is outside this transport fixture');}},
     '@/components/terminal/SourceLogo':{SourceLogo(){throw Error('UI rendering is outside this transport fixture');}},
+    '@/lib/formatAiMarkdown':{FormattedAiMarkdown(){throw Error('UI rendering is outside this transport fixture');}},
     'next/server':{NextResponse:{json:Response.json}}};
   function compile(path,suffix=''){
     const exports={},code=ts.transpileModule(readFileSync(new URL('../src/'+path,import.meta.url),'utf8')+suffix,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
