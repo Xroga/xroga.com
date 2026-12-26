@@ -33,6 +33,9 @@ import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_AI } from './helpersAi';
 import { XROGA_PRODUCT } from './helpersProduct';
 import { XROGA_SHAPE } from './helpersShape';
+import { IMAGE, IMAGE_NAMES } from './imageHelper';
+import { SOUND, SOUND_NAMES } from './soundHelper';
+import { TOOLS, TOOLS_NAMES } from './toolsHelper';
 import { XROGA_GAME } from './helpersGame';
 import { WORK_LIBRARIES } from './workLibraries';
 
@@ -1047,6 +1050,9 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-code': { body: CODE, names: CODE_NAMES, global: 'xrogaCode' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
   ...WORK_LIBRARIES,
+  'xroga-image': { body: IMAGE, names: IMAGE_NAMES, global: 'xrogaImage' },
+  'xroga-sound': { body: SOUND, names: SOUND_NAMES, global: 'xrogaSound' },
+  'xroga-tools': { body: TOOLS, names: TOOLS_NAMES, global: 'xrogaTools' },
 };
 
 /** Every library by name, longest first, so a new one is found without being listed a second time. */

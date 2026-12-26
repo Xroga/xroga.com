@@ -129,3 +129,36 @@ simulation; no real phone was used. Service lookup: 137 ms once, then about 3 ms
 
 Nothing from the lists above. The computer agent's methods `local-image-video` (ComfyUI), `many-documents` (MinerU, GROBID, OCRmyPDF) and
 `code-rewrite` (ast-grep) are written from the projects' documentation read on 2026-12-26. None of these programs was installed or run here.
+
+## 2026-12-26: second look at all 20 repositories' feature lists
+
+Cloned with file lists only (ComfyUI 42fcf29, FLUJO 021eb24, Flowise 9291856, MinerU fbf5f21, activepieces ccaf937,
+airflow efc5542, ast-grep bfe4859, cog 97710e1, dagster 23a6e44, diffusers 0fe91f0, gpt-researcher 5a97acc, grobid 2616c0f,
+n8n 869534c, open_deep_research 1b7d2e8, openwop 6957269, paper-qa c692d0d, prefect 07bc6a2, serena 4ae5e87, temporal 3d5633b,
+windmill 331e733). This compared their feature units (folders and tool names) with the Workspace. It was **not** a reading of
+every file, and the list below is not every single capability of these projects.
+
+**Built now** (Xroga's own code, in every build that imports it, described to DeepSeek):
+
+| Library | From | What |
+|---|---|---|
+| `xroga-image` | ComfyUI, Diffusers | resize, crop and pad, turn, colour and curves, colour matching, blur, sharpen, edges, colour-key masks, grow and invert masks, layers with blend modes, palette |
+| `xroga-sound` | ComfyUI | cut, join with crossfade, mix, fade, level, trim silence, speed with pitch kept, tone filter, waveform, tunes from notes, WAV |
+| `xroga-tools` | Activepieces, Airflow | ZIP, Excel read and write, Word write, XML, hashes, webhook signatures, sign-in tokens, grouping and totals |
+
+**Still not built**
+
+| Repository | Not built | Why |
+|---|---|---|
+| ComfyUI, Diffusers | Making or changing pictures, video, sound or 3D with AI models (generation, inpainting, upscaling models, pose, depth) | Needs models and graphics hardware Xroga does not host; DeepSeek makes text only. Paid providers would need the owner's approval |
+| ComfyUI | Node-graph editor, frame interpolation, Gaussian splat and mesh repair tools | Not done; buildable |
+| Activepieces, n8n, Windmill, Dagster, Airflow | Their hundreds of ready service connectors as running actions | Each needs an account and key; app actions go through the existing connected-apps path |
+| n8n, Flowise, FLUJO, Windmill | A visual drag-and-connect flow editor, a script-to-app screen generator | Not done; buildable |
+| Prefect, Temporal, Dagster, Airflow | A separate scheduler or worker fleet | Not added: one execution system (INV-01, INV-02). Their methods are in `xroga-flow` |
+| Serena | Language-server symbol tools for every language | Not done; Xroga's rename and search cover what `structuralRewrite` can read |
+| MinerU, GROBID | Trained layout, formula and reference models | Needs their models |
+| gpt-researcher | Extra search providers | Each needs its own key |
+| Cog | Packaging and serving a user's own model | Xroga hosts no model |
+| openwop | Full protocol conformance | Not done |
+
+The computer agent was not changed in this pass. Nothing here was tried with live DeepSeek.

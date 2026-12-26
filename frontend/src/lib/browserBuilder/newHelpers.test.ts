@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { HELPERS, withHelpers } from './helpers';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const load = (name: string) => { const helper = HELPERS[name]!; return new Function(`${helper.body}return { ${helper.names.join(', ')} };`)() as any; };
+const image = load('xroga-image'), sound = load('xroga-sound'), tools = load('xroga-tools');
+
+test('picture: size, turn, colour, masks, edges and layers', () => {
+  const red = image.blankPicture(8, 8, [200, 20, 20, 255]);
+  const big = image.resizePicture(red, 20, 12);
+  assert.deepEqual([big.width, big.height, ...big.data.slice(0, 4)], [20, 12, 200, 20, 20, 255]);
+  const square = image.blankPicture(12, 12, [0, 0, 0, 255]);
+  const dot = image.paste(square, image.blankPicture(6, 6, [255, 255, 255, 255]), { x: 3, y: 3 });
+  const edges = image.findEdges(dot);
+  assert.equal(edges.data[0], 0);
+  assert.ok(edges.data.some((v: number, i: number) => i % 4 === 0 && v === 255));
+  assert.equal(edges.data[(6 * 12 + 6) * 4], 0);
+  const turned = image.turnPicture(image.cropPicture(dot, { x: 0, y: 0, width: 12, height: 4 }), 1);
+  assert.deepEqual([turned.width, turned.height], [4, 12]);
+  const green = image.blankPicture(2, 1, [0, 255, 0, 255]);
+  green.data.set([200, 20, 20, 255], 4);
+  const keyed = image.cutOut(green, image.colourMask(green, [0, 255, 0]));
+  assert.deepEqual([keyed.data[3], keyed.data[7]], [0, 255]);
+  assert.equal(image.growMask(image.colourMask(dot, [255, 255, 255], 10, 1), 1).data[(2 * 12 + 4) * 4], 255);
+  assert.equal(image.paste(red, image.blankPicture(8, 8, [128, 128, 128, 255]), { mode: 'multiply' }).data[0], 100);
+  assert.equal(image.adjust(red, { saturation: -1 }).data[0], image.adjust(red, { saturation: -1 }).data[1]);
+  assert.equal(image.matchColours(red, green, 1).width, 8);
+  assert.equal(image.blurPicture(dot, 2).data[3], 255);
+  assert.ok(image.sharpenPicture(dot, 1).data.length === dot.data.length);
+  assert.equal(image.invertMask(square).data[0], 255);
+  assert.deepEqual(image.paletteOf(red, 3), [[200, 20, 20]]);
+  assert.equal(red.data[0], 200);
+});
+
+test('sound: join, mix, fade, level, speed, tone, notes and a readable WAV', () => {
+  const tone = sound.music({ rate: 8000, tempo: 120, tracks: [{ notes: 'A4:2 - C5+E5' }] });
+  assert.ok(Math.abs(sound.soundSeconds(tone) - 2.3) < 0.01);
+  assert.equal(Math.round(sound.noteHertz('A4')), 440);
+  const one = sound.cutSound(tone, 0, 1);
+  assert.equal(sound.joinSounds([one, one], 0.25).channels[0].length, 14000);
+  assert.equal(sound.mixSounds([{ sound: one }, { sound: one, at: 1 }]).channels[0].length, 16000);
+  const loud = sound.loudness(one, -6);
+  assert.ok(Math.abs(Math.max(...loud.channels[0].map(Math.abs)) - 0.501) < 0.01);
+  assert.equal(sound.fade(one, { in: 0.5, out: 0.5 }).channels[0][0], 0);
+  const fast = sound.changeSpeed(one, 2);
+  assert.equal(fast.channels[0].length, 4000);
+  const hertz = (c: Float32Array, rate: number) => c.reduce((n, v, i) => n + (i && v > 0 && c[i - 1]! <= 0 ? 1 : 0), 0) / (c.length / rate);
+  assert.ok(Math.abs(hertz(fast.channels[0], 8000) - 440) < 25, String(hertz(fast.channels[0], 8000)));
+  const silent = sound.joinSounds([sound.makeSound(8000, 1), one, sound.makeSound(8000, 1)]);
+  assert.ok(sound.soundSeconds(sound.trimSilence(silent)) < 1.2);
+  assert.ok(Math.max(...sound.toneFilter(one, 'high', 3000).channels[0].slice(2000, 3000)) < 0.05);
+  assert.equal(sound.waveShape(one, 10).length, 10);
+  const wav = sound.wavBytes(one);
+  assert.deepEqual([String.fromCharCode(...wav.slice(0, 4)), wav.length], ['RIFF', 44 + 16000]);
+  assert.equal(sound.wavBlob(one).type, 'audio/wav');
+  assert.equal(sound.fitSound(one, 16000, 2).channels.length, 2);
+});
+
+test('tools: ZIP and Excel go out and come back, and damaged or unsafe archives are refused', async () => {
+  const zip = await tools.zipFiles({ 'a.txt': 'hello '.repeat(100), 'dir/b.bin': new Uint8Array([1, 2, 3]) });
+  const back = await tools.unzipFiles(zip);
+  assert.equal(new TextDecoder().decode(back['a.txt']), 'hello '.repeat(100));
+  assert.deepEqual([...back['dir/b.bin']], [1, 2, 3]);
+  await assert.rejects(tools.unzipFiles(await tools.zipFiles({ '../x': 'no' })), /unsafe/);
+  await assert.rejects(tools.unzipFiles(zip, 10), /more than/);
+  await assert.rejects(tools.unzipFiles(new Uint8Array(40)), /not a ZIP/);
+  const rows = [['Item', 'Total', 'Paid'], ['Tea <&>', 12.5, true], ['=1+1', null, false]];
+  const book = await tools.readXlsx(await tools.makeXlsx({ 'Sales/2026': rows }));
+  assert.deepEqual(book, { 'Sales 2026': rows });
+  const doc = await tools.unzipFiles(await tools.makeDocx([{ heading: 'Report' }, 'One\ntwo', { list: ['a'] }, { table: [['x'], [1]] }]));
+  assert.equal(tools.parseXml(new TextDecoder().decode(doc['word/document.xml'])).name, 'w:document');
+  assert.equal(tools.parseXml('<a k="1&amp;2"><b><![CDATA[<x>]]></b></a>').children[0].text, '<x>');
+  assert.throws(() => tools.parseXml('<a><b></a>'), /match/);
+});
+
+test('tools: signatures, tokens and totals', async () => {
+  const mark = await tools.sign('key', 'body');
+  assert.equal(await tools.signatureIsRight('key', 'body', `sha256=${mark}`), true);
+  assert.equal(await tools.signatureIsRight('key', 'other', mark), false);
+  assert.equal((await tools.fingerprint('abc')).slice(0, 16), 'ba7816bf8f01cfea');
+  const token = await tools.makeToken({ sub: 'u1' }, 'secret', 60);
+  assert.equal((await tools.readToken(token, 'secret')).sub, 'u1');
+  await assert.rejects(tools.readToken(token, 'wrong'), /not signed/);
+  await assert.rejects(tools.readToken(token, 'secret', Date.now() + 120000), /run out/);
+  assert.deepEqual([...tools.fromBase64Url(tools.toBase64Url('hi'))], [104, 105]);
+  assert.equal(tools.xmlText('<a>'), '&lt;a&gt;');
+  const totals = tools.summarize([{ city: 'A', n: 2 }, { city: 'A', n: 4 }, { city: 'B', n: 1 }], { by: 'city', total: { sum: ['sum', 'n'], rows: ['count'] } });
+  assert.deepEqual(totals, [{ city: 'A', sum: 6, rows: 2 }, { city: 'B', sum: 1, rows: 1 }]);
+});
+
+test('a build that imports them gets the files', () => {
+  const out = withHelpers({ 'src/main.ts': "import { zipFiles } from './xroga-tools.js';\nimport { music } from './xroga-sound.js';\nimport { adjust } from './xroga-image.js';" });
+  for (const name of ['tools', 'sound', 'image']) assert.match(out[`src/xroga-${name}.js`]!, /export \{ /);
+});
