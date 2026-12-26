@@ -57,7 +57,16 @@ function Item({ m, index }: { m: Milestone; index: number }) {
   );
 }
 
-export function PlanChecklist({ plan }: { plan: PlanSnapshot }) {
+/** A run that is not working now has no step in progress: a step it left working or recovering is shown as not finished, never with a spinner. */
+export function settledPlan(plan: PlanSnapshot): PlanSnapshot {
+  return {
+    ...plan,
+    milestones: plan.milestones.map(m => (m.status === 'working' || m.status === 'recovering' ? { ...m, status: 'pending' as MilestoneStatus, note: 'Not finished: the run stopped before this step' } : m)),
+  };
+}
+
+export function PlanChecklist({ plan: shown, live = true }: { plan: PlanSnapshot; live?: boolean }) {
+  const plan = live ? shown : settledPlan(shown);
   const done = plan.milestones.filter(m => m.status === 'verified' || m.status === 'reported').length;
   return (
     <section aria-label="Task plan" data-role="plan" className={styles.card}>

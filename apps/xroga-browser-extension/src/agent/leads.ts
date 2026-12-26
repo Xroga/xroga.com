@@ -3,6 +3,10 @@
 // done by other tools under the person's approval.
 // What a lead book has to hold (stages, notes, reminders, an opt-out that a later import cannot undo) is what open CRMs
 // agree on; the code is Xroga's own.
+import { LeadTable } from '../local/lead-table';
+import { withinOne, words, wordScore } from '../store/conversation-search';
+import { authorKey, type AuthorContact, type AuthorPost } from './author-contacts';
+import type { FoundAddress, Seeker } from './email-finder';
 import type { AgentTool } from './tools';
 
 export const LEADS_KEY = 'xroga-leads';
@@ -47,13 +51,15 @@ export interface Lead {
   route?: string;
   /** The address bounced or was refused: never use it again. */
   emailBad?: boolean;
+  /** The last merge into this lead, so it can be undone: this lead as it was, and the leads folded in. */
+  merged?: { before: Lead; dropped: Lead[]; notes: number; touches: number; replies: number };
   createdAt: string;
   updatedAt: string;
 }
 
 /** How far an address is established. Syntax and mail-server checks never prove a mailbox exists, so they are labelled as what they are. */
-export type EmailVerification = 'published_on_official_site' | 'listed_in_authoritative_directory' | 'syntax_valid' | 'domain_mx_present' | 'unverified';
-const VERIFICATIONS: readonly string[] = ['published_on_official_site', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'];
+export type EmailVerification = 'published_on_official_site' | 'published_in_author_profile' | 'published_on_matched_page' | 'listed_in_authoritative_directory' | 'syntax_valid' | 'domain_mx_present' | 'unverified';
+const VERIFICATIONS: readonly string[] = ['published_on_official_site', 'published_in_author_profile', 'published_on_matched_page', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'];
 const INTENTS = ['explicit', 'strong_inferred', 'weak_inferred'] as const;
 
 export interface Touch {
@@ -82,9 +88,20 @@ export interface SalesProfile {
 export const PROFILE_KEY = 'xroga-sales-profile';
 const PROFILE_FIELDS = ['offer', 'buyers', 'regions', 'budget', 'proof', 'avoid', 'tone', 'website', 'storage', 'email', 'sms', 'social', 'permission'] as const;
 
+const leadTable = new LeadTable<Lead>({
+  get: async () => (await chrome.storage.local.get(LEADS_KEY))[LEADS_KEY] as Lead[] | undefined,
+  remove: () => chrome.storage.local.remove(LEADS_KEY),
+});
+
+/** Deletes the book and the sales profile ("Delete everything"). */
+export async function clearLeadBook(): Promise<void> {
+  await leadTable.clear();
+  await chrome.storage.local.remove(PROFILE_KEY);
+}
+
 export const browserLeadStore: LeadStore = {
-  get: async () => ((await chrome.storage.local.get(LEADS_KEY))[LEADS_KEY] as Lead[] | undefined) ?? [],
-  set: leads => chrome.storage.local.set({ [LEADS_KEY]: leads }),
+  get: () => leadTable.get(),
+  set: leads => leadTable.set(leads),
   profile: {
     get: async () => ((await chrome.storage.local.get(PROFILE_KEY))[PROFILE_KEY] as SalesProfile | undefined) ?? {},
     set: p => chrome.storage.local.set({ [PROFILE_KEY]: p }),
@@ -92,6 +109,8 @@ export const browserLeadStore: LeadStore = {
 };
 
 const STOP = 'do_not_contact';
+/** A real buyer a hunt set aside because it does not meet the request yet (no published e-mail); lifted as soon as an address is found. */
+const PENDING = 'pending';
 const TEXT_FIELDS = ['name', 'company', 'email', 'phone', 'url', 'website', 'source', 'fit', 'value'] as const;
 const OUTPUT_CHARS = 24_000;
 
@@ -103,13 +122,14 @@ export const LEADS_TOOL: AgentTool = {
     "The person's lead book (their CRM), kept in this browser and still there in later tasks. " +
     'save: add or update many leads in one call; a lead with the same e-mail, link, or name and company is updated, never doubled. ' +
     'update: change stage, follow-up date or add a note to leads picked by id, e-mail or link. ' +
+    'enrich: give every saved lead without an e-mail the address its own website (or the company its post names) publishes, all at once. ' +
     'board: the pipeline at a glance (leads and value per stage, follow-ups overdue, leads gone quiet). list: look up leads by words, stage, or follow-ups that are due. remove: delete by id. csv: save the matching leads as a spreadsheet file in Downloads. ' +
     'Use it whenever the person finds, collects, contacts or follows up clients, prospects, candidates or contacts, and check it before writing to someone. ' +
     `Stages are usually new, contacted, replied, meeting, proposal, won, lost; "${STOP}" means never write to them again. Save only what a source really showed.`,
   parameters: {
     type: 'object',
     properties: {
-      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank', 'duplicates', 'merge', 'profile', 'funnel'] },
+      action: { type: 'string', enum: ['save', 'update', 'list', 'remove', 'csv', 'board', 'rank', 'duplicates', 'merge', 'unmerge', 'profile', 'funnel', 'enrich'] },
       profile: { type: 'object', description: 'For profile: fields to set (offer, buyers, regions, budget, proof, avoid, tone, website, plus the own storage, email, sms, social and permission). Without it, profile shows what is stored', properties: { offer: { type: 'string' }, buyers: { type: 'string' }, regions: { type: 'string' }, budget: { type: 'string' }, proof: { type: 'string' }, avoid: { type: 'string' }, tone: { type: 'string' }, website: { type: 'string' }, storage: { type: 'string', description: 'Where the person keeps leads (their sheet, CRM, database) and how it is opened' }, email: { type: 'string', description: 'The mailbox outreach goes through (any provider) and how it is reached' }, sms: { type: 'string' }, social: { type: 'string' }, permission: { type: 'string', description: 'draft_only, ask_each, or the scope the person authorized, in their words' } }, additionalProperties: false },
       leads: {
         type: 'array',
@@ -132,7 +152,7 @@ export const LEADS_TOOL: AgentTool = {
             next_follow_up: { type: 'string', description: 'YYYY-MM-DD, or empty to clear' },
             note: { type: 'string' },
             evidence: { type: 'string', description: 'What the source showed, in its words, that makes this a lead' },
-            intent: { type: 'string', enum: ['explicit', 'strong_inferred', 'weak_inferred'], description: 'explicit: they asked for the service; strong_inferred: clear signs of need; weak_inferred: only fits the profile' },
+            intent: { type: 'string', enum: ['explicit', 'strong_inferred', 'weak_inferred'], description: 'explicit: they asked for the service themselves; strong_inferred: something they said or did shows the need now (a hiring post, a complaint, a launch, a project under way); weak_inferred: only fits (on a map or list, no website, a free mailbox, a trade that could use it)' },
             published_at: { type: 'string', description: 'YYYY-MM-DD the source was posted, if it shows it' },
             email_source: { type: 'string', description: 'The page where the e-mail was read. Without it the address is stored as unverified' },
             email_verification: { type: 'string', enum: ['published_on_official_site', 'listed_in_authoritative_directory', 'syntax_valid', 'domain_mx_present', 'unverified'] },
@@ -145,8 +165,8 @@ export const LEADS_TOOL: AgentTool = {
           additionalProperties: false,
         },
       },
-      ids: { type: 'array', items: { type: 'string' }, description: 'For remove. For merge: the lead to keep first, then the ones folded into it' },
-      query: { type: 'string', description: 'For list and csv: words to look for' },
+      ids: { type: 'array', items: { type: 'string' }, description: 'For remove. For merge: the lead to keep first, then the ones folded into it. For unmerge: the lead that was kept' },
+      query: { type: 'string', description: 'For list and csv: words to look for, best matches first; beginnings of words and one-letter typos count' },
       intent: { type: 'string', enum: ['explicit', 'strong_inferred', 'weak_inferred'], description: 'For list, rank and csv: only this level of demand' },
       buyer: { type: 'string', description: 'For list, rank and csv: only this kind of buyer' },
       has_email: { type: 'boolean', description: 'For list, rank and csv: only leads with (true) or without (false) an e-mail' },
@@ -185,6 +205,28 @@ export function sameLead(lead: Lead, row: Row): boolean {
   return !!email && low(lead.email) === email;
 }
 
+/**
+ * The book by each thing sameLead compares, so a save looks only at leads that share one of them. Comparing every row with every lead parsed each lead's
+ * address again for each row, which grew with the square of the book.
+ */
+function leadIndex(all: Lead[]): { find: (row: Row) => Lead | undefined; add: (lead: Lead) => void } {
+  const by = new Map<string, Set<Lead>>();
+  const order = new Map<Lead, number>();
+  const keysOf = (v: { id?: unknown; website?: unknown; email?: unknown; url?: unknown; name?: unknown; company?: unknown }) => {
+    const site = hostOf(text(v.website));
+    return [text(v.id) && `i:${text(v.id)}`, site && `s:${site}`, low(text(v.email)) && `e:${low(text(v.email))}`, link(text(v.url)) && `u:${link(text(v.url))}`, `n:${low(text(v.name))}|${low(text(v.company))}`].filter(Boolean) as string[];
+  };
+  const add = (lead: Lead) => {
+    if (!order.has(lead)) order.set(lead, order.size);
+    for (const k of keysOf(lead)) by.set(k, (by.get(k) ?? new Set()).add(lead));
+  };
+  all.forEach(add);
+  return {
+    add,
+    find: row => [...new Set(keysOf(row).flatMap(k => [...(by.get(k) ?? [])]))].sort((a, b) => order.get(a)! - order.get(b)!).find(l => sameLead(l, row)),
+  };
+}
+
 /** Writes what the row carries onto the lead. A do-not-contact mark stays: finding the person again does not lift it. */
 function apply(lead: Lead, row: Row, now: string, today: string): void {
   for (const field of TEXT_FIELDS) if (text(row[field])) lead[field] = text(row[field]);
@@ -211,6 +253,7 @@ function apply(lead: Lead, row: Row, now: string, today: string): void {
     lead.emailSource = source || lead.emailSource;
     lead.emailVerification = (VERIFICATIONS.includes(claimed) && source ? claimed : source ? 'syntax_valid' : 'unverified') as EmailVerification;
   }
+  if (lead.email && lead.tags?.includes(PENDING)) lead.tags = lead.tags.filter(t => t !== PENDING);
   if (!lead.observedAt || text(row.evidence) || text(row.url)) lead.observedAt = today;
   if (text(row.note)) lead.notes.push({ at: today, text: text(row.note) });
   lead.updatedAt = now;
@@ -234,7 +277,7 @@ export function funnel(all: Lead[]): string {
     `stages: ${tally(l => l.stage)}`,
     `demand: ${tally(l => l.intent ?? 'not recorded')}`,
     `buyers: ${tally(l => l.buyer ?? 'unknown')}`,
-    `contact: ${tally(l => l.email ? (l.emailVerification ?? 'unverified').replace(/_/g, ' ') : l.contactPage ? 'contact page only' : l.route ? 'route only' : 'none found')}`,
+    `contact: ${tally(l => contactType(l))}`,
     `written to: ${contacted.length}, answered: ${replied.length}${contacted.length ? ` (${Math.round((replied.length / contacted.length) * 100)}% of those written to; few messages make this a rough guide only)` : ''}`,
     `by source (leads / written to / answered): ${[...bySource].sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([k, v]) => `${k} ${v.n}/${v.c}/${v.r}`).join(', ')}`,
   ].join('\n');
@@ -263,25 +306,37 @@ export function spread(all: Lead[]): string {
 }
 
 function matching(all: Lead[], args: Row, today: string): Lead[] {
-  const words = low(text(args.query)).split(/\s+/).filter(Boolean);
+  const asked = words(text(args.query));
+  const scores = new Map<Lead, number>();
   const stage = low(text(args.stage)).replace(/[\s-]+/g, '_');
-  return all.filter(lead => {
+  const found = all.filter(lead => {
     if (stage && lead.stage !== stage) return false;
     if (args.due && !(lead.nextFollowUp && lead.nextFollowUp <= today)) return false;
-    if (text(args.intent) && lead.intent !== text(args.intent)) return false;
+    // Only a real intent value filters: a sentence put in the field ("show ranked leads") is not a filter, and must not empty the list.
+    if (['explicit', 'strong_inferred', 'weak_inferred'].includes(text(args.intent)) && lead.intent !== text(args.intent)) return false;
     if (text(args.buyer) && lead.buyer !== text(args.buyer)) return false;
     if (typeof args.has_email === 'boolean' && !!lead.email !== args.has_email) return false;
-    if (!words.length) return true;
-    const hay = low([...TEXT_FIELDS.map(f => lead[f]), lead.stage, ...(lead.tags ?? []), ...lead.notes.map(n => n.text)].join(' '));
-    return words.every(w => hay.includes(w));
+    if (!asked.length) return true;
+    // Who they are counts more than what was written about them; every word must be found somewhere.
+    const who = words([lead.name, lead.company, lead.email, lead.website].filter(Boolean).join(' '));
+    const rest = words([...TEXT_FIELDS.map(f => lead[f]), lead.stage, lead.evidence, lead.budget, ...(lead.tags ?? []), ...(lead.signals ?? []), ...lead.notes.map(n => n.text)].filter(Boolean).join(' '));
+    let score = 0;
+    for (const w of asked) {
+      const s = Math.max(wordScore(w, who) * 4, wordScore(w, rest));
+      if (!s) return false;
+      score += s;
+    }
+    scores.set(lead, score);
+    return true;
   });
+  return asked.length ? found.sort((a, b) => scores.get(b)! - scores.get(a)!) : found;
 }
 
 const line = (lead: Lead) =>
   [
     `${lead.id} [${lead.stage}]`,
     [lead.name, lead.company].filter(Boolean).join(', '),
-    lead.email && `${lead.email} (${(lead.emailVerification ?? 'unverified').replace(/_/g, ' ')})`,
+    lead.email && `${lead.email} (${contactType(lead)}; ${(lead.emailVerification ?? 'unverified').replace(/_/g, ' ')})`,
     !lead.email && lead.contactPage && `no e-mail verified; contact page ${lead.contactPage}`,
     lead.buyer && lead.buyer !== 'unknown' && lead.buyer.replace('_', ' '),
     lead.budget && `budget: ${lead.budget}`,
@@ -310,10 +365,37 @@ export function csvSave(input: unknown, result: { text: string; isError: boolean
   return { filename: 'leads.csv', content: result.text, mimeType: 'text/csv' };
 }
 
+/** A shared business mailbox (info@, hello@) the person can write to as the company. */
+const SHARED_MAILBOX = /^(info|contact|hello|hi|enquiries|enquiry|inquiries|inquiry|office|admin|sales|support|reception|mail|team|bookings?|appointments?|service|customerservice|accounts?|general|hola|contacto|kontakt|post)$/i;
+
+/** Leads whose address the person wrote themselves: that is where it comes from, so it is not reported as an address nobody read anywhere. */
+export function addressesFromPerson(input: unknown, said: string): unknown {
+  const args = input as { action?: unknown; leads?: unknown } | null;
+  if (args?.action !== 'save' || !Array.isArray(args.leads)) return input;
+  const given = new Set((said.toLowerCase().match(/[^\s@,;:<>()"']+@[^\s@,;:<>()"']+\.[a-z0-9-]{2,}/g) ?? []));
+  if (!given.size) return input;
+  return { ...args, leads: args.leads.map(l => (typeof l?.email === 'string' && !l.email_source && given.has(l.email.trim().toLowerCase()) ? { ...l, email_source: 'given by the person' } : l)) };
+}
+
+/**
+ * How the lead is reached, kept apart because each is used differently: a company's shared mailbox, a person's own address (published in their profile or
+ * named on their site), the site's contact form, or a reply or message where they posted.
+ */
+export function contactType(lead: Pick<Lead, 'email' | 'emailVerification' | 'contactPage' | 'route' | 'url'>): string {
+  if (lead.email && !('emailBad' in lead && (lead as Lead).emailBad)) {
+    if (lead.emailVerification === 'published_in_author_profile') return "the person's own e-mail (their profile)";
+    return SHARED_MAILBOX.test(lead.email.split('@')[0] ?? '') ? 'company mailbox' : "a named person's e-mail";
+  }
+  if (lead.contactPage) return 'contact form';
+  if (lead.route || lead.url) return 'reply or message where they posted';
+  return 'none found';
+}
+
 export function leadsCsv(leads: Lead[]): string {
-  const head = [...TEXT_FIELDS, 'stage', 'tags', 'next_follow_up', 'last_contacted', 'messages_sent', 'notes', 'created'];
+  const head = [...TEXT_FIELDS, 'contact_type', 'stage', 'tags', 'next_follow_up', 'last_contacted', 'messages_sent', 'notes', 'created'];
   const rows = leads.map(l => [
     ...TEXT_FIELDS.map(f => l[f]),
+    contactType(l),
     l.stage,
     l.tags?.join('; '),
     l.nextFollowUp,
@@ -379,24 +461,65 @@ const LEGAL = new Set(['ltd', 'limited', 'llc', 'llp', 'inc', 'incorporated', 'c
 const nameTokens = (v?: string) => low(v).replace(/[^\p{L}\p{N}\s&]/gu, ' ').split(/\s+/).filter(t => t && !LEGAL.has(t));
 const digits = (v?: string) => (v ?? '').replace(/\D/g, '');
 
+interface Marks { site: string; email: string; phone: string; name: string[]; joined: string }
+const marksOf = (l: Lead): Marks => {
+  const name = nameTokens(l.company ?? l.name);
+  const phone = digits(l.phone);
+  return { site: hostOf(l.website), email: low(l.email), phone: phone.length >= 7 ? phone.slice(-9) : '', name, joined: name.join('') };
+};
+
 /** Why two leads may be one company, or '' when nothing says so. Names are compared without legal endings; similar names alone are a candidate, never a merge. */
 export function whySame(a: Lead, b: Lead): string {
-  if (hostOf(a.website) && hostOf(a.website) === hostOf(b.website)) return 'same website';
-  if (a.email && b.email && low(a.email) === low(b.email)) return 'same e-mail';
-  if (digits(a.phone).length >= 7 && digits(a.phone).slice(-9) === digits(b.phone).slice(-9)) return 'same phone';
-  const x = nameTokens(a.company ?? a.name), y = nameTokens(b.company ?? b.name);
+  return whyMarks(marksOf(a), marksOf(b));
+}
+
+function whyMarks(a: Marks, b: Marks): string {
+  if (a.site && a.site === b.site) return 'same website';
+  if (a.email && a.email === b.email) return 'same e-mail';
+  if (a.phone && a.phone === b.phone) return 'same phone';
+  const x = a.name, y = b.name;
   if (x.length && y.length) {
     const common = x.filter(t => y.includes(t)).length;
     const sim = common / (new Set([...x, ...y]).size);
     if (sim >= 0.8) return `names match after removing legal endings (${Math.round(sim * 100)}%)`;
     if (common >= 2 && common === Math.min(x.length, y.length)) return 'one name contains the other';
+    // "Brightpth Studio" for "Brightpath Studio", "North wind" for "Northwind": one letter or a space apart. Short names differ by one letter too easily to say anything.
+    // A different number is a different place (Studio 12, Studio 13).
+    if (Math.min(a.joined.length, b.joined.length) >= 7 && digits(a.joined) === digits(b.joined) && withinOne(a.joined, b.joined)) return 'names one letter or space apart';
   }
   return '';
 }
 
 export function duplicateCandidates(all: Lead[]): string {
-  const out: string[] = [];
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const why = whySame(all[i], all[j]); if (why) out.push(`${all[i].id} + ${all[j].id}: ${why}`); }
+  // Only leads that share something telling are compared: every pair of a 10,000-lead book is 50 million comparisons, and half of it may be called "... Digital Agency".
+  const marks = all.map(marksOf);
+  const shelves = new Map<string, number[]>();
+  const put = (k: string, i: number) => { const shelf = shelves.get(k); if (shelf) shelf.push(i); else shelves.set(k, [i]); };
+  const found = new Map<number, string>();
+  const compare = (a: number, b: number) => {
+    if (a === b) return;
+    const [i, j] = a < b ? [a, b] : [b, a];
+    const pair = i * all.length + j;
+    if (found.has(pair)) return;
+    const why = whyMarks(marks[i]!, marks[j]!);
+    if (why) found.set(pair, `${all[i]!.id} + ${all[j]!.id}: ${why}`);
+  };
+  marks.forEach((m, i) => {
+    if (m.site) put(`s:${m.site}`, i);
+    if (m.email) put(`e:${m.email}`, i);
+    if (m.phone) put(`p:${m.phone}`, i);
+    // Names within one letter share a form with one letter left out.
+    if (m.joined.length >= 7) for (const form of new Set([m.joined, ...[...m.joined].map((_, at) => m.joined.slice(0, at) + m.joined.slice(at + 1))])) put(`t:${form}`, i);
+  });
+  for (const shelf of shelves.values()) for (let x = 0; x < shelf.length; x++) for (let y = x + 1; y < shelf.length; y++) compare(shelf[x]!, shelf[y]!);
+  // Names that share most of their words share one of the rarest words of either: a word in thousands of names is only looked at when nothing rarer is left.
+  const named = new Map<string, number[]>();
+  marks.forEach((m, i) => { for (const t of new Set(m.name)) { const at = named.get(t); if (at) at.push(i); else named.set(t, [i]); } });
+  marks.forEach((m, i) => {
+    const rare = [...new Set(m.name)].sort((a, b) => named.get(a)!.length - named.get(b)!.length);
+    for (const t of rare.slice(0, Math.floor(rare.length * 0.2) + 1)) for (const other of named.get(t)!) compare(i, other);
+  });
+  const out = [...found].sort((a, b) => a[0] - b[0]).map(([, line]) => line);
   return out.length ? `leads · ${out.length} pairs that may be one company (check, then merge with ids [keep, drop]; nothing is merged for you)${fit(out)}` : 'leads · no likely duplicates.';
 }
 
@@ -412,7 +535,7 @@ function foldInto(keep: Lead, d: Lead): void {
 }
 
 const INTENT_POINTS = { explicit: 40, strong_inferred: 25, weak_inferred: 10 } as const;
-const VERIFIED_POINTS: Record<string, number> = { published_on_official_site: 20, listed_in_authoritative_directory: 15, domain_mx_present: 5, syntax_valid: 3, unverified: 0 };
+const VERIFIED_POINTS: Record<string, number> = { published_on_official_site: 20, published_in_author_profile: 20, published_on_matched_page: 15, listed_in_authoritative_directory: 15, domain_mx_present: 5, syntax_valid: 3, unverified: 0 };
 
 /** Each lead's score with the reasons it was given. It is a way to order work, not a chance of winning the client. */
 export function scoreLead(l: Lead, today: string): { score: number; label: string; reasons: string[]; missing: string[] } {
@@ -511,16 +634,30 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     const keep = all.find(l => l.id === keepId);
     const drop = all.filter(l => dropIds.includes(l.id) && l !== keep);
     if (!keep || !drop.length) return bad('merge needs ids: the lead to keep, then at least one other existing lead.');
+    const { merged: _earlier, ...before } = structuredClone(keep);
     for (const d of drop) foldInto(keep, d);
+    keep.merged = { before, dropped: structuredClone(drop), notes: keep.notes.length, touches: keep.touches?.length ?? 0, replies: keep.replies?.length ?? 0 };
     keep.updatedAt = now;
     await store.set(all.filter(l => !drop.includes(l)));
-    return ok(`leads · merged ${drop.map(d => d.id).join(', ')} into ${keep.id}; nothing was lost: empty fields were filled, notes and messages kept.${fit([line(keep)])}`);
+    return ok(`leads · merged ${drop.map(d => d.id).join(', ')} into ${keep.id}; nothing was lost: empty fields were filled, notes and messages kept. If that was wrong, unmerge with ids ["${keep.id}"] puts them apart again.${fit([line(keep)])}`);
+  }
+  if (action === 'unmerge') {
+    const kept = all.find(l => l.id === (Array.isArray(args.ids) ? text(args.ids[0]) : ''));
+    if (!kept?.merged) return bad('unmerge needs ids: a lead that others were merged into.');
+    const { before, dropped, notes, touches, replies } = kept.merged;
+    // What was written, sent or answered since the merge stays with the kept lead; a do-not-contact mark is never lifted.
+    const back: Lead = { ...before, stage: kept.stage === STOP ? STOP : before.stage, notes: [...before.notes, ...kept.notes.slice(notes)], updatedAt: now };
+    if (kept.touches && kept.touches.length > touches) back.touches = [...(before.touches ?? []), ...kept.touches.slice(touches)];
+    if (kept.replies && kept.replies.length > replies) back.replies = [...(before.replies ?? []), ...kept.replies.slice(replies)];
+    await store.set([...all.map(l => (l === kept ? back : l)), ...dropped.filter(d => !all.some(l => l.id === d.id))]);
+    return ok(`leads · put apart again: ${[back, ...dropped].map(l => l.id).join(', ')}.${fit([back, ...dropped].map(line))}`);
   }
   if (action === 'rank') {
     const avoid = low((await store.profile?.get().catch(() => ({} as SalesProfile)))?.avoid).split(/[,;\n]+/).map(w => w.trim()).filter(w => w.length > 2);
     const found = matching(all, args, today);
     const hit = (l: Lead) => avoid.find(w => low([l.name, l.company, l.fit, l.evidence, l.source, l.buyer, ...(l.tags ?? [])].join(' ')).includes(w));
     const flagged = found.filter(hit);
+    if (!found.length && all.length) return ok(`leads · none of the ${all.length} saved leads match that filter; call rank with no filter to rank them all.`);
     return ok(rankLeads(found.filter(l => !hit(l)), today) + (flagged.length ? `\nleft out because the profile says to avoid them: ${flagged.map(l => `${l.id} (${hit(l)})`).join(', ')}` : ''));
   }
   if (action === 'csv') {
@@ -535,31 +672,157 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<{ text: 
     await store.set(kept);
     return ok(`leads · removed ${all.length - kept.length}; ${kept.length} kept.`);
   }
-  if (action !== 'save' && action !== 'update') return bad('action must be save, update, list, remove, csv, board, rank, duplicates or merge.');
+  if (action !== 'save' && action !== 'update') return bad('action must be save, update, list, remove, csv, board, rank, duplicates, merge or unmerge.');
   if (!rows.length) return bad(`${action} needs leads.`);
 
   const added: Lead[] = [];
   const changed: Lead[] = [];
   const stopped: string[] = [];
   let missed = 0;
+  const index = leadIndex(all);
   for (const row of rows) {
-    const found = all.find(l => sameLead(l, row));
+    const found = index.find(row);
     if (found) {
       if (found.stage === STOP) stopped.push(found.id);
       apply(found, row, now, today);
+      index.add(found);
       if (!added.includes(found)) changed.push(found);
     } else if (action === 'save' && ['name', 'company', 'email', 'phone', 'url', 'website'].some(f => text(row[f]))) {
       const lead: Lead = { id: `L${all.length + 1}-${date.getTime().toString(36).slice(-4)}`, stage: 'new', notes: [], createdAt: now, updatedAt: now };
       apply(lead, row, now, today);
       all.push(lead);
+      index.add(lead);
       added.push(lead);
     } else missed++;
   }
   await store.set(all);
   return ok(
-    `leads · ${added.length} added, ${changed.length} updated; ${all.length} in the book.` +
+    `leads · ${added.length} added, ${changed.length} updated; ${all.length} in the book` +
+      // By kind of need, so a hunt for people who asked can count its explicit asks apart from inferred prospects.
+      // The evidence gate: an explicit ask counts as complete only with its words, its date and a way to reach them (an e-mail with where it was published).
+      `${((asks = all.filter(l => l.intent === 'explicit' && l.stage !== STOP)) => ` (${asks.length} explicit asks, ${asks.filter(l => l.evidence && l.publishedAt && l.email && !l.emailBad).length} of them complete with their words, date and a published e-mail; ${all.length - asks.length} prospects or unmarked)`)()}.` +
       (missed ? ` ${missed} not ${action === 'update' ? 'found: list them first and pass the id' : 'saved: each needs a name, company, e-mail, phone or link'}.` : '') +
       (stopped.length ? ` ${stopped.join(', ')} asked not to be contacted: do not write to them.` : '') +
       (rows.length <= 20 ? fit([...added, ...changed].map(line)) : ''),
   );
+}
+
+/** What the enrich step needs from the contact finder: contacts for many entries at once (see contactsFor). */
+export type FindContactsFor = (entries: string[]) => Promise<Array<{ entry: string; site?: string; via?: string; emails: string[]; phones: string[]; read: string[]; problem?: string }>>;
+
+/**
+ * enrich: every saved lead without an e-mail (or those the query picks) gets the address its own website publishes, all at once, on this device: the lead's
+ * website, or the organization its post or job ad names. Each address keeps the page it was read on and is marked published_on_official_site. A lead whose
+ * post names no website of its own keeps its link as the way to reach them, and the result says why for each. Nothing is guessed.
+ */
+export async function enrichLeads(
+  input: unknown,
+  find: FindContactsFor,
+  store: LeadStore = browserLeadStore,
+  clock: () => Date = () => new Date(),
+  authors?: (posts: AuthorPost[]) => Promise<Map<string, AuthorContact>>,
+  lookUp?: (seekers: Seeker[]) => Promise<Map<string, FoundAddress>>,
+): Promise<{ text: string; isError: boolean }> {
+  const args = (input ?? {}) as Row;
+  const today = dayOf(clock());
+  const only = Array.isArray(args.only) ? new Set((args.only as unknown[]).map(String)) : null;
+  let picked = matching(await store.get(), { ...args, has_email: false }, today).filter(l => !l.emailBad && l.stage !== STOP && (l.website || l.url) && (!only || only.has((l.website || l.url)!)));
+  if (!picked.length) return { text: 'leads enrich · no saved lead without an e-mail has a website or link to look at.', isError: false };
+  const now = clock().toISOString();
+  // A saved ask is first reached through its author: the e-mail in their public profile, else the website that profile links (author-contacts.ts).
+  // A lead that already got a website keeps it; the post page is read only for those the profile did not settle.
+  const post = (l: Lead): AuthorPost | null => (l.url && l.source && l.name && !l.website ? { source: l.source, author: l.name, url: l.url } : null);
+  const profiles = authors ? await authors(picked.map(post).filter((p): p is AuthorPost => !!p)).catch(() => new Map<string, AuthorContact>()) : new Map<string, AuthorContact>();
+  const profileOf = (l: Lead) => { const p = post(l); return p ? profiles.get(authorKey(p)) : undefined; };
+  let fromProfile = 0;
+  await inBook(async () => {
+    const all = await store.get();
+    for (const lead of picked) {
+      const c = profileOf(lead);
+      const current = all.find(l => l.id === lead.id);
+      if (!c || !current || current.email) continue;
+      if (c.emails[0]) {
+        current.email = c.emails[0];
+        current.emailSource = c.emailFrom ?? c.profile;
+        current.emailVerification = 'published_in_author_profile';
+        current.tags = current.tags?.filter(t => t !== PENDING);
+        current.notes.push({ at: now, text: `e-mail the author published in their profile ${c.emailFrom ?? c.profile}${c.emailFrom ? ` (linked from ${c.profile})` : ''}` });
+        lead.email = current.email;
+        fromProfile++;
+      } else if (c.sites[0] && !current.website) {
+        current.website = c.sites[0];
+        lead.website = c.sites[0];
+        current.notes.push({ at: now, text: `website linked from the author's profile ${c.profile}` });
+      }
+      current.updatedAt = now;
+    }
+    await store.set(all);
+  });
+  picked = picked.filter(l => !l.email);
+  const entries = [...new Set(picked.map(l => (l.website || l.url)!))];
+  const found = entries.length ? await find(entries) : [];
+  const byEntry = new Map(found.map(f => [f.entry, f]));
+  const reasons = new Map<string, number>();
+  let emailed = 0;
+  let sited = 0;
+  await inBook(async () => {
+    const all = await store.get();
+    for (const lead of picked) {
+      const f = byEntry.get((lead.website || lead.url)!);
+      const current = all.find(l => l.id === lead.id);
+      if (!f || !current || current.email) continue;
+      if (f.site && !current.website) { current.website = f.site; sited++; }
+      if (f.emails.length) {
+        current.email = f.emails[0];
+        current.emailSource = f.read[0] ?? f.site;
+        current.emailVerification = 'published_on_official_site';
+        current.tags = current.tags?.filter(t => t !== PENDING);
+        if (!current.phone && f.phones[0]) current.phone = f.phones[0];
+        current.notes.push({ at: now, text: `e-mail read on ${current.emailSource}${f.via ? ` (site named by ${f.via})` : ''}${f.emails.length > 1 ? `; also ${f.emails.slice(1, 4).join(', ')}` : ''}` });
+        current.updatedAt = now;
+        emailed++;
+      } else {
+        const why = f.problem ?? 'the site publishes no e-mail on its home, contact or about pages';
+        reasons.set(why, (reasons.get(why) ?? 0) + 1);
+        if (f.site && !current.contactPage) current.contactPage = f.read.find(p => /contact/i.test(p)) ?? f.site;
+        current.updatedAt = now;
+      }
+    }
+    await store.set(all);
+  });
+  // Whoever is still without an address is looked up by who they are (email-finder.ts).
+  let lookedUp = 0;
+  const unreached = lookUp ? (await store.get()).filter(l => !l.email && picked.some(p => p.id === l.id)) : [];
+  if (lookUp && unreached.length) {
+    const addresses = await lookUp(unreached.map(l => ({ key: l.id, title: l.fit ?? '', text: l.evidence ?? '', url: (l.url || l.website)!, ...(l.name ? { name: l.name } : {}), ...(l.company ? { company: l.company } : {}) }))).catch(() => new Map<string, FoundAddress>());
+    await inBook(async () => {
+      const all = await store.get();
+      for (const [id, f] of addresses) {
+        const current = all.find(l => l.id === id);
+        if (!current || current.email) continue;
+        if (f.site && !current.website) current.website = f.site;
+        if (f.form && !current.contactPage) current.contactPage = f.form;
+        if (f.email) {
+          current.email = f.email;
+          current.emailSource = f.from;
+          current.emailVerification = 'published_on_matched_page';
+          current.tags = current.tags?.filter(t => t !== PENDING);
+          current.notes.push({ at: now, text: `address found by looking up the buyer: ${f.from}` });
+          lookedUp++;
+        }
+        current.updatedAt = now;
+      }
+      await store.set(all);
+    });
+  }
+  emailed += lookedUp;
+  const left = picked.length - emailed;
+  return {
+    text: [
+      `leads enrich · ${picked.length + fromProfile} leads looked at · ${emailed + fromProfile} now have a published e-mail${fromProfile ? ` (${fromProfile} from the author's own profile)` : ''}${lookedUp ? ` (${lookedUp} by looking up who they are)` : ''} · ${sited} got their own website · ${left} still without`,
+      ...[...reasons].map(([why, n]) => `- ${n}: ${why}`),
+      left ? 'Those keep their link (or contact page) as the way to reach them.' : '',
+    ].filter(Boolean).join('\n'),
+    isError: false,
+  };
 }

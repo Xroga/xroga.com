@@ -26,6 +26,7 @@ export interface RawPageData {
   meta: Record<string, string>;
   jsonld: unknown[];
   microdata: Array<{ type: string; props: Record<string, unknown> }>;
+  rdfa?: Array<{ type: string; props: Record<string, unknown> }>;
   emails: string[];
   /** Platforms and tags seen in the page's own markup. */
   tech?: string[];
@@ -116,7 +117,7 @@ try{
 /** The expression that gathers the structured data of the page and returns a RawPageData. */
 export function pageDataExpression(): string {
   return `(function(){
-var o={title:document.title||'',url:location.href,meta:{},jsonld:[],microdata:[],emails:[],phones:[],social:{},feeds:[],headings:[]};
+var o={title:document.title||'',url:location.href,meta:{},jsonld:[],microdata:[],rdfa:[],emails:[],phones:[],social:{},feeds:[],headings:[]};
 var can=document.querySelector('link[rel~="canonical"]'); if(can&&can.href) o.canonical=can.href;
 o.lang=document.documentElement.lang||undefined;
 Array.prototype.forEach.call(document.querySelectorAll('meta[name],meta[property]'),function(m){
@@ -152,12 +153,27 @@ function scope(el,depth){
   return r;
 }
 Array.prototype.forEach.call(document.querySelectorAll('[itemscope]:not([itemprop])'),function(el){ if(o.microdata.length<30) o.microdata.push(scope(el,0)); });
+function rdfa(el,depth){
+  var r={type:(el.getAttribute('typeof')||'').trim().split(/\\s+/)[0].split(/[\\/:#]/).pop()||'Thing',props:{}};
+  (function visit(n){
+    for(var k=n.firstElementChild;k;k=k.nextElementSibling){
+      var name=k.getAttribute('property'), own=k.hasAttribute('typeof');
+      if(name){
+        var val=(own&&depth<3)?rdfa(k,depth+1):(k.getAttribute('content')||k.getAttribute('resource')||propValue(k));
+        name.trim().split(/\\s+/).forEach(function(p){ var nm=p.split(/[\\/:#]/).pop(); if(!nm) return; var cur=r.props[nm]; if(cur===undefined) r.props[nm]=val; else if(Array.isArray(cur)) cur.push(val); else r.props[nm]=[cur,val]; });
+      }
+      if(!own) visit(k);
+    }
+  })(el);
+  return r;
+}
+Array.prototype.forEach.call(document.querySelectorAll('[typeof]:not([property])'),function(el){ if(o.rdfa.length<30) o.rdfa.push(rdfa(el,0)); });
 var em={},ph={};
 ${CONTACT_DECODE_JS}
 Array.prototype.forEach.call(document.querySelectorAll('[data-cfemail]'),function(el){ var d=decodeCf(el.getAttribute('data-cfemail')||''); if(d) em[d.toLowerCase()]=1; });
 Array.prototype.forEach.call(document.querySelectorAll('a[href*="/cdn-cgi/l/email-protection#"]'),function(a){ var d=decodeCf((a.getAttribute('href')||'').split('#')[1]||''); if(d) em[d.toLowerCase()]=1; });
-Array.prototype.forEach.call(document.querySelectorAll('a[href^="mailto:"]'),function(a){ var v=decodeURIComponent(a.getAttribute('href').slice(7).split('?')[0]).trim(); if(v) em[v.toLowerCase()]=1; });
-Array.prototype.forEach.call(document.querySelectorAll('a[href^="tel:"]'),function(a){ var v=decodeURIComponent(a.getAttribute('href').slice(4)).trim(); if(v) ph[v]=1; });
+Array.prototype.forEach.call(document.querySelectorAll('a[href^="mailto:"]'),function(a){ a.getAttribute('href').slice(7).split('?')[0].split(',').forEach(function(p){ var v=p; try{ v=decodeURIComponent(p); }catch(e){} v=v.trim(); if(v) em[v.toLowerCase()]=1; }); });
+Array.prototype.forEach.call(document.querySelectorAll('a[href^="tel:"]'),function(a){ var v=a.getAttribute('href').slice(4); try{ v=decodeURIComponent(v); }catch(e){} v=v.trim(); if(v) ph[v]=1; });
 var body=(document.body&&document.body.innerText||'').slice(0,300000);
 (deob(body).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}/g)||[]).forEach(function(e){ if(!junkEmail(e)) em[e.toLowerCase()]=1; });
 (body.match(/(?:\\+|\\b)\\d[\\d\\s().\\-]{7,18}\\d/g)||[]).forEach(function(p){ var d=p.replace(/\\D/g,''); if(d.length>=8&&d.length<=15&&!/(19|20)\\d\\d-\\d\\d-\\d\\d/.test(p)&&!/^(19|20)\\d{2}[\\s.\\-]/.test(p.trim())) ph[p.trim()]=1; });
@@ -241,6 +257,10 @@ export function formatPageData(raw: RawPageData): string {
     out.push('', `Microdata (${raw.microdata.length} items):`);
     for (const item of raw.microdata.slice(0, 20)) out.push(`  ${item.type}: ${clip(short(item.props), 700)}`);
   }
+  if (raw.rdfa?.length) {
+    out.push('', `RDFa (${raw.rdfa.length} items):`);
+    for (const item of raw.rdfa.slice(0, 20)) out.push(`  ${item.type}: ${clip(short(item.props), 700)}`);
+  }
   if (raw.emails.length) out.push('', `Email addresses: ${raw.emails.join(', ')}`);
   if (raw.phones.length) out.push(`Phone numbers: ${raw.phones.join(', ')}`);
   if (raw.tech?.length) out.push(`Built with: ${raw.tech.join(', ')}`);
@@ -251,7 +271,7 @@ export function formatPageData(raw: RawPageData): string {
   }
   if (raw.feeds.length) out.push('', `Feeds: ${raw.feeds.join(', ')}`);
   if (raw.headings.length) out.push('', 'Headings:', ...raw.headings.slice(0, 40).map(h => `  ${h}`));
-  const none = !metaKeys.length && !raw.jsonld.length && !raw.microdata.length && !raw.emails.length && !raw.phones.length && !nets.length;
+  const none = !metaKeys.length && !raw.jsonld.length && !raw.microdata.length && !raw.rdfa?.length && !raw.emails.length && !raw.phones.length && !nets.length;
   if (none) out.push('', 'This page publishes no structured data, contact details or social profiles.');
   return out.join('\n');
 }

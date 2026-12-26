@@ -2,6 +2,7 @@
 // panel's address carries nothing: the worker keeps the map, in storage.session, since tab IDs do not outlive the
 // browser session. Grouping needs no permission; the group's title and colour need tabGroups, which is optional.
 import { siteOf } from '@src/browser-control';
+import { closeTabKeepingPanel } from '@src/browser-control/host/chrome-host';
 import type { RunStatus } from '@src/store/types';
 import type { ScopeTab } from '@src/ui/protocol';
 import { PANEL_PATH } from './panel';
@@ -188,7 +189,7 @@ export class TabScope {
       const tabId = Number(id);
       if (b.origin === 'agent' && closeAgentTabs) {
         delete state.tabs[tabId];
-        await chrome.tabs.remove(tabId).catch(() => undefined);
+        await closeTabKeepingPanel(tabId).catch(() => undefined);
       } else {
         await this.remove(conversationId, tabId, { keepPanel: b.origin === 'start' });
       }

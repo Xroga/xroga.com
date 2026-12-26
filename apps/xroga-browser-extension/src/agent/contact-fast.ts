@@ -2,6 +2,7 @@
 // pages come back in about a second this way, against ten to twenty seconds for a tab that has to draw the page, and most of them hold their address, phone and social links in
 // the HTML itself. The rules here are the in-page reader's (browser-control/core/page-data.ts and contact-decode.ts) written for a string instead of a document: the tests run
 // both on the same input so they cannot differ. A page that only draws its contacts by script, or that sends a challenge, is not settled here; the caller opens a tab for it.
+import { mailtoAddresses } from './mail-links';
 import { detectChallenge } from './challenge';
 import type { Challenge } from './challenge';
 
@@ -130,6 +131,33 @@ export function readHtml(html: string, page: URL): PageFacts {
     if (d) em.set(d.toLowerCase(), true);
   }
 
+  // Addresses a page publishes outside its visible text (the way of Sellbird's emails_on_page, AGPL, written here): schema.org data in a script
+  // ("email": "..."), and the local part and domain split across two attributes of a mail link or a mail-classed element (data-user + data-domain,
+  // data-front + data-back), which WordPress team plugins emit.
+  for (const block of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi))
+    for (const m of block[1]!.matchAll(/"email"\s*:\s*"(?:mailto:)?([^"\s]+@[^"\s]+)"/gi)) if (!junkEmail(m[1]!)) em.set(decodeEntities(m[1]!).toLowerCase(), true);
+  for (const tag of html.matchAll(/<[a-z][^>]*\bdata-[a-z-]+\s*=[^>]*>/gi)) {
+    const raw = tag[0];
+    if (!/^<a\b/i.test(raw) && !/\b(?:class|id|title|aria-label)\s*=\s*["'][^"']*mail/i.test(raw)) continue;
+    const attrs = new Map([...raw.matchAll(/\b(data-[a-z-]+)\s*=\s*["']([^"']*)["']/gi)].map(m => [m[1]!.toLowerCase(), m[2]!] as const));
+    const local = attrs.get('data-user') ?? attrs.get('data-front') ?? attrs.get('data-mailbox');
+    const domain = attrs.get('data-domain') ?? attrs.get('data-back');
+    if (local && domain && /^[a-z0-9._%+-]+$/i.test(local) && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(domain)) em.set(`${local}@${domain}`.toLowerCase(), true);
+  }
+
+  // A page drawn by script (Wix, Squarespace, Next.js, Nuxt) carries its text as data in a script. An address there is taken only on the site's own domain, so a
+  // library author's or a tracking service's address is never read as the business's.
+  const own = page.hostname.replace(/^www\./, '').toLowerCase();
+  for (const m of html.replace(/\\u0040|\\x40/gi, '@').matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi))
+    for (const e of m[1]!.match(EMAIL) ?? []) { const d = e.toLowerCase().split('@')[1]!; if ((d === own || own.endsWith(`.${d}`)) && !junkEmail(e)) em.set(e.toLowerCase(), true); }
+  // An address hidden in an attribute as base64 (data-email="aGVsbG9A…"), as anti-spam plugins write it.
+  for (const m of html.matchAll(/\bdata-(?:e-?mail|mailto|contact|enc(?:oded)?(?:-email)?)\s*=\s*["']([^"']{6,200})["']/gi)) {
+    let v = decodeEntities(m[1]!);
+    if (!v.includes('@') && /^[A-Za-z0-9+/=]+$/.test(v)) { try { v = atob(v); } catch { /* not base64 */ } }
+    const e = /^(?:mailto:)?([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$/.exec(v.trim())?.[1];
+    if (e && !junkEmail(e)) em.set(e.toLowerCase(), true);
+  }
+
   const social = new Map<string, string[]>();
   const links: string[] = [];
   let anchors = 0;
@@ -139,13 +167,7 @@ export function readHtml(html: string, page: URL): PageFacts {
     const target = decodeEntities(href?.[1] ?? href?.[2] ?? href?.[3] ?? '').trim();
     if (!target) continue;
     if (/^mailto:/i.test(target)) {
-      let v = '';
-      try {
-        v = decodeURIComponent(target.slice(7).split('?')[0]!).trim();
-      } catch {
-        v = target.slice(7).split('?')[0]!.trim();
-      }
-      if (v) em.set(v.toLowerCase(), true);
+      for (const v of mailtoAddresses(target)) em.set(v.toLowerCase(), true);
       continue;
     }
     if (/^tel:/i.test(target)) {

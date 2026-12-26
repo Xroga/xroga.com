@@ -65,6 +65,7 @@ const SHOULD: Array<[string, string]> = [
   ['a lead replied that my price is too expensive and wants a discount, draft my answer and record the reply', 'answer-a-leads-reply'],
   ['i could not find this lead\'s email address anywhere, look for it in every other place it may be published', 'find-a-clients-email-wherever-it-is'],
   ['i sell video editing, find me clients end to end with low competition and then write the outreach emails', 'plan-a-client-hunt-end-to-end'],
+  ['set up my business email on my own domain with smtp, spf, dkim and dmarc so my messages do not land in spam, and add my logo to the signature', 'business-email-domain'],
   ['search linkedin and indeed for remote python developer jobs posted this week, compare the salaries and rank them', 'job-search-across-boards'],
   ['write a cold email sequence to these prospects with an unsubscribe line and make sure it follows gdpr and can-spam', 'draft-compliant-outreach-emails'],
   ['check whether the ga4 and meta pixels fire a page view on this page and tell me any tracking problem', 'tracking-and-pixel-audit'],

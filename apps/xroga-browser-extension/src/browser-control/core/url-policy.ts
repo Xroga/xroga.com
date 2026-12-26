@@ -3,19 +3,10 @@
 // Product sessions add a list of blocked sites, matched with siteOf.
 import { siteOf } from './site';
 
-export interface PublicOnlyRule {
-  /** The domain, for example "xroga.com". */
-  domain: string;
-  /** Lower-case public paths, for example "/pricing"; "/" is the home page only. */
-  paths: string[];
-}
-
 export interface UrlPolicy {
-  /** The domain's own app stays blocked; only these public pages open (see publicOnlyAllows). */
-  publicOnly?: PublicOnlyRule;
   allow: string[];
   deny: string[];
-  /** Xroga task sessions are restricted to HTTPS web pages and temporary blank tabs. */
+  /** Only the public web, for addresses the extension itself fetches with no tab. Tabs are never limited this way: every site opens in them. */
   publicHttps?: boolean;
   /**
    * Blocked sites, matched with `siteOf`: the exact host, so a row covers the same addresses as an Allow or Ask row.
@@ -105,46 +96,40 @@ export function normalizePolicy(policy: UrlPolicy): UrlPolicy {
     allow: clean(policy.allow),
     deny: clean(policy.deny),
     ...(policy.publicHttps ? { publicHttps: true } : {}),
-    ...(policy.publicOnly ? { publicOnly: policy.publicOnly } : {}),
     blocked: [...new Set((policy.blocked ?? []).map(siteKey).filter(Boolean))],
   };
 }
 
 /**
- * A domain whose app is off limits but whose public pages may be opened. The bare host and its `www.` form pass only for the
- * listed public paths (the path itself or anything below it, the home page by "/" exactly); every other subdomain is blocked.
- * Judged on every address the tab loads, so a public page that redirects into the app is stopped by the same rule.
+ * This computer and its own network: localhost, names without a dot, .local/.internal names, and private, loopback and link-local addresses. Everything else on
+ * the public internet opens, on any port and by address too (the founder: every site enabled by default, no blank pages, 2026-12-23).
  */
-export function publicOnlyAllows(rule: PublicOnlyRule, url: string): boolean {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
+export function isPrivateHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host.includes('.') && !host.includes(':')) return true;
+  if (/\.(?:local|localhost|internal|home\.arpa|lan)$/.test(host) || host === 'localhost') return true;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
   }
-  const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
-  const domain = rule.domain.toLowerCase();
-  if (host !== domain && !host.endsWith(`.${domain}`)) return true; // not this domain: the other rules decide
-  if (host !== domain && host !== `www.${domain}`) return false; // any other subdomain
-  const path = parsed.pathname.toLowerCase().replace(/\/+$/, '') || '/';
-  return rule.paths.some(p => (p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`)));
+  if (host.includes(':')) return host === '::1' || host === '::' || /^(?:fc|fd|fe8|fe9|fea|feb)/.test(host) || host.startsWith('::ffff:');
+  return false;
 }
 
 export function allows(policy: UrlPolicy, url: string): boolean {
-  if (policy.publicOnly && url !== 'about:blank' && !publicOnlyAllows(policy.publicOnly, url)) return false;
   if (policy.publicHttps && url !== 'about:blank') {
     try {
       const parsed = new URL(url);
       const host = parsed.hostname.replace(/\.$/, '');
+      // Plain http on a public site is allowed: many small businesses and listings still serve it, and a result link whose first hop is http (then a redirect to
+      // https) was cancelled, leaving the tab on about:blank (testers, 2026-12-23). What stays closed is this computer and its network: local and bare-address hosts,
+      // other ports, and addresses that carry a name and password.
       if (
-        parsed.protocol !== 'https:' ||
+        (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
         parsed.username ||
         parsed.password ||
-        parsed.port ||
-        !host.includes('.') ||
-        /^[\d.]+$/.test(host) ||
-        host.includes(':') ||
-        /\.(?:local|localhost|internal|home\.arpa)$/.test(host)
+        isPrivateHost(host)
       )
         return false;
     } catch {

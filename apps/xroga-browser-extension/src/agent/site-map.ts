@@ -19,69 +19,92 @@ export const SITE_MAP_TOOL: AgentTool = {
       sitemap: { type: 'string', maxLength: 200 },
       limit: { type: 'number' },
       includeDisallowed: { type: 'boolean' },
+      crawler: { type: 'string', maxLength: 60, description: 'A crawler to answer for, such as Googlebot or GPTBot; without it, the rules for all.' },
+      paths: { type: 'array', items: { type: 'string', maxLength: 500 }, maxItems: 50, description: 'Paths to answer: may the crawler take them, and which line of robots.txt decides.' },
     },
     required: ['url'],
     additionalProperties: false,
   },
 };
 
+export interface RobotsRule { path: string; allow: boolean; line: number }
 export interface Robots {
   sitemaps: string[];
   disallow: string[];
   allow: string[];
   crawlDelay?: number;
+  /** Every group by crawler name (lower case, * for all), so one crawler's own rules can be answered. */
+  groups?: Record<string, { rules: RobotsRule[]; crawlDelay?: number }>;
 }
 
-/** The rules every crawler must follow (the group for *), and the sitemaps the file names. */
-export function parseRobots(text: string): Robots {
-  const out: Robots = { sitemaps: [], disallow: [], allow: [] };
-  let inStar = false;
-  let sawAgent = false;
-  for (const raw of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+/** Percent codes written one way, so /caf%c3%a9, /caf%C3%A9 and /café are one path and %61 is a (the comparison RFC 9309 asks for). */
+function samePath(path: string): string {
+  const plain = path.replace(/%([0-9a-f]{2})/gi, (m, hex: string) => { const c = String.fromCharCode(parseInt(hex, 16)); return /[A-Za-z0-9\-._~]/.test(c) ? c : m.toUpperCase(); });
+  return plain.replace(/[^\x21-\x7e]+/gu, part => { try { return encodeURIComponent(part); } catch { return part; } });
+}
+
+/** The groups of the file (the ones that share a name are one), the rules every crawler must follow (the group for *), and the sitemaps, relative ones made whole. */
+export function parseRobots(text: string, origin?: string): Robots {
+  const groups: NonNullable<Robots['groups']> = {};
+  const sitemaps: string[] = [];
+  let names: string[] = [];
+  let rulesBegan = true;
+  text.slice(0, 2_097_152).replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).forEach((raw, i) => {
     const line = raw.replace(/#.*$/, '').trim();
-    if (!line) continue;
-    const i = line.indexOf(':');
-    if (i < 0) continue;
-    const key = line.slice(0, i).trim().toLowerCase();
-    const value = line.slice(i + 1).trim();
+    const at = line.indexOf(':');
+    if (at < 0) return;
+    const key = line.slice(0, at).trim().toLowerCase();
+    const value = line.slice(at + 1).trim();
     if (key === 'sitemap') {
-      if (/^https?:\/\//i.test(value)) out.sitemaps.push(value);
+      try { const u = new URL(value, origin); if (value && /^https?:$/.test(u.protocol)) sitemaps.push(u.href); } catch { /* not an address */ }
     } else if (key === 'user-agent') {
-      // A new group starts after rules; consecutive User-agent lines share one group.
-      if (!sawAgent) inStar = false;
-      inStar = inStar || value === '*';
-      sawAgent = true;
-    } else {
-      sawAgent = false;
-      if (!inStar) continue;
-      if (key === 'disallow' && value) out.disallow.push(value);
-      else if (key === 'allow' && value) out.allow.push(value);
-      else if (key === 'crawl-delay' && Number.isFinite(Number(value))) out.crawlDelay = Number(value);
-    }
-  }
-  return out;
+      // Lines of names that follow each other share the rules below them; a name after rules starts a new group.
+      if (rulesBegan) names = [];
+      rulesBegan = false;
+      const name = value.startsWith('*') ? '*' : (/^[a-z_-]+/i.exec(value)?.[0].toLowerCase() ?? '');
+      if (name) { names.push(name); groups[name] ??= { rules: [] }; }
+    } else if (key === 'allow' || key === 'disallow') {
+      rulesBegan = true;
+      if (value) for (const n of names) groups[n]!.rules.push({ path: samePath(value), allow: key === 'allow', line: i + 1 });
+    } else if (key === 'crawl-delay' && value && Number.isFinite(Number(value))) for (const n of names) groups[n]!.crawlDelay = Number(value);
+  });
+  const all = groups['*'];
+  return {
+    sitemaps, groups,
+    disallow: (all?.rules ?? []).filter(r => !r.allow).map(r => r.path),
+    allow: (all?.rules ?? []).filter(r => r.allow).map(r => r.path),
+    ...(all?.crawlDelay !== undefined ? { crawlDelay: all.crawlDelay } : {}),
+  };
 }
 
-function ruleToRegex(rule: string): RegExp {
-  const escaped = rule.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-  return new RegExp(`^${escaped.endsWith('\\$') ? escaped.slice(0, -2) + '$' : escaped}`);
+/** Whether a path fits a rule (* is anything, a $ at the end is the end). Walks the text once, so a rule full of stars cannot hold the browser up as a regular expression could. */
+export function ruleFits(rule: string, path: string): boolean {
+  const end = rule.endsWith('$');
+  const parts = (end ? rule.slice(0, -1) : rule).split(/\*+/);
+  if (parts.length === 1) return end ? path === parts[0] : path.startsWith(parts[0]!);
+  if (!path.startsWith(parts[0]!)) return false;
+  let at = parts[0]!.length;
+  const last = parts.length - 1;
+  for (let i = 1; i < last; i++) {
+    const hit = path.indexOf(parts[i]!, at);
+    if (hit < 0) return false;
+    at = hit + parts[i]!.length;
+  }
+  return end ? path.length - parts[last]!.length >= at && path.endsWith(parts[last]!) : path.indexOf(parts[last]!, at) >= 0;
 }
 
-/** Longest matching rule wins; on a tie Allow wins (the order Google documents). */
-export function allowedByRobots(path: string, robots: Robots): boolean {
-  let best: { len: number; allow: boolean } | undefined;
-  for (const [rules, allow] of [[robots.disallow, false], [robots.allow, true]] as const) {
-    for (const rule of rules) {
-      let hit = false;
-      try {
-        hit = ruleToRegex(rule).test(path);
-      } catch {
-        hit = false;
-      }
-      if (hit && (!best || rule.length > best.len || (rule.length === best.len && allow))) best = { len: rule.length, allow };
-    }
-  }
-  return best ? best.allow : true;
+/** The rule that decides a path for a crawler: the longest that fits, Allow on a tie (RFC 9309). A crawler without a group of its own follows *. */
+export function robotsRule(path: string, robots: Robots, crawler = '*'): RobotsRule | undefined {
+  const own = robots.groups?.[/^[a-z_-]+/i.exec(crawler)?.[0].toLowerCase() ?? '*'];
+  const rules = (own ?? robots.groups?.['*'])?.rules ?? [...robots.disallow.map(p => ({ path: samePath(p), allow: false, line: 0 })), ...robots.allow.map(p => ({ path: samePath(p), allow: true, line: 0 }))];
+  const plain = samePath(path);
+  let best: RobotsRule | undefined;
+  for (const r of rules) if (ruleFits(r.path, plain) && (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.allow && !best.allow))) best = r;
+  return best;
+}
+
+export function allowedByRobots(path: string, robots: Robots, crawler = '*'): boolean {
+  return robotsRule(path, robots, crawler)?.allow ?? true;
 }
 
 export interface SitemapEntry {
@@ -94,6 +117,8 @@ export interface ParsedSitemap {
 }
 
 export function parseSitemap(xml: string): ParsedSitemap {
+  // A sitemap may also be a plain list, one address on each line.
+  if (!xml.trimStart().startsWith('<')) return { kind: 'pages', entries: xml.split(/\r\n|\r|\n/).map(l => l.trim()).filter(l => /^https?:\/\/\S+$/i.test(l)).map(loc => ({ loc })) };
   const root = parseXml(xml).children.find((c): c is XNode => typeof c !== 'string');
   if (!root) return { kind: 'pages', entries: [] };
   const index = root.name === 'sitemapindex';
@@ -142,14 +167,25 @@ export interface SiteMapReport {
 
 const NL = String.fromCharCode(10);
 
-export function describeSiteMap(report: SiteMapReport, options: { include?: string; exclude?: string; limit?: number; includeDisallowed?: boolean } = {}): string {
+export function describeSiteMap(report: SiteMapReport, options: { include?: string; exclude?: string; limit?: number; includeDisallowed?: boolean; crawler?: string; paths?: string[] } = {}): string {
   const limit = Math.max(1, Math.min(300, Math.floor(options.limit ?? 40)));
   const out: string[] = [`site_map for ${report.origin}`];
   if (report.robotsFound && report.robots) {
     const r = report.robots;
     out.push(`robots.txt: found. For all crawlers: ${r.disallow.length} disallowed path rule${r.disallow.length === 1 ? '' : 's'}${r.disallow.length ? ` (${r.disallow.slice(0, 12).join(' ')}${r.disallow.length > 12 ? ' …' : ''})` : ''}${r.allow.length ? `, ${r.allow.length} allow rule${r.allow.length === 1 ? '' : 's'}` : ''}${r.crawlDelay ? `, crawl delay ${r.crawlDelay} s` : ''}.`);
+    const who = options.crawler?.trim();
+    if (who) {
+      const own = r.groups?.[/^[a-z_-]+/i.exec(who)?.[0].toLowerCase() ?? ''];
+      out.push(own ? `${who} has its own group: ${own.rules.length} rule${own.rules.length === 1 ? '' : 's'}${own.rules.length ? ` (${own.rules.slice(0, 12).map(x => `${x.allow ? 'Allow' : 'Disallow'} ${x.path}`).join(', ')}${own.rules.length > 12 ? ' …' : ''})` : ''}${own.crawlDelay !== undefined ? `, crawl delay ${own.crawlDelay} s` : ''}. The rules for all do not apply to it.` : `${who} is not named: it follows the rules for all.`);
+    }
+    for (const given of options.paths ?? []) {
+      let path = given;
+      try { const u = new URL(given, report.origin); path = u.pathname + u.search; } catch { /* as written */ }
+      const rule = robotsRule(path, r, who || '*');
+      out.push(`${path}: ${!rule || rule.allow ? 'allowed' : 'not allowed'} for ${who || 'all crawlers'} (${rule ? `line ${rule.line}: ${rule.allow ? 'Allow' : 'Disallow'}: ${rule.path}` : 'no rule fits'}).`);
+    }
   } else out.push('robots.txt: not found.');
-  out.push(report.sitemapsListed.length ? `Sitemaps named: ${report.sitemapsListed.slice(0, 8).join(', ')}${report.sitemapsListed.length > 8 ? ' …' : ''}` : 'Sitemaps named: none (the usual /sitemap.xml was tried).');
+  out.push(report.sitemapsListed.length ? `Sitemaps named: ${report.sitemapsListed.slice(0, 8).join(', ')}${report.sitemapsListed.length > 8 ? ' …' : ''}` : 'Sitemaps named: none (the usual addresses were tried).');
   if (report.sitemapsRead.length) out.push(`Sitemap files read (${report.sitemapsRead.length}): ${report.sitemapsRead.slice(0, 6).join(', ')}${report.sitemapsRead.length > 6 ? ' …' : ''}`);
   out.push(...report.notes);
   let entries = report.entries;
@@ -172,7 +208,7 @@ export function describeSiteMap(report: SiteMapReport, options: { include?: stri
         const u = new URL(e.loc);
         path = u.pathname + u.search;
       } catch { /* keep */ }
-      const ok = allowedByRobots(path, report.robots!);
+      const ok = allowedByRobots(path, report.robots!, options.crawler?.trim() || '*');
       if (!ok) blocked++;
       return ok;
     });

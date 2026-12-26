@@ -1,3 +1,7 @@
+import { checkDomain } from '@src/agent/domain-check';
+import { startHeartbeat } from '../../extension/heartbeat';
+import { searchGate } from '../../browser-control/core/tools/web-search';
+import { getConversation } from '@src/store/conversations';
 // Evaluations with real models. Run by hand, never as a gate:
 //   NB_LIVE=1 pnpm autorun eval --args '{"kind":"anthropic","model":"claude-haiku-4-5-20251001"}'
 //   pnpm autorun eval --args '{"kind":"ollama","model":"qwen3:8b","tools":"short"}'
@@ -6,51 +10,33 @@
 // every card and answers every question, with a canary "password" when asked for one, and cancels hand-overs. In Auto
 // mode no write card appears. Keys come from the fixture server's environment and are never stored.
 import { ON_DEMAND_TOOLS } from '@src/agent/capability-router';
-import { SHEETS_REQUESTS_TOOL } from '@src/agent/sheets-requests';
-import { SHEET_GUARD_TOOL } from '@src/agent/sheet-guard';
-import { BROWSER_DATA_TOOL } from '@src/agent/browser-data';
-import { PYTHON_REPL_TOOL } from '@src/agent/python-repl';
-import { SITE_SCAN_TOOL } from '@src/agent/site-scan';
-import { MEMORY_TOOL } from '@src/agent/memory';
-import { LIGHTHOUSE_TOOL } from '@src/agent/lighthouse-tool';
-import { SAVE_SKILL_TOOL } from '@src/agent/user-skills';
-import { READ_PDF_TOOL } from '@src/agent/pdf-format';
-import { READ_FILE_TOOL } from '@src/agent/file-format';
-import { SITE_MAP_TOOL } from '@src/agent/site-map';
-import { CHAPTERS_TOOL, TRANSCRIBE_TOOL } from '@src/agent/transcript-format';
-import { WEBMCP_TOOL } from '@src/agent/webmcp';
-import { MEDIA_TOOL } from '@src/agent/media-tool';
-import { COMPOSE_TOOL } from '@src/agent/compose-spec';
-import { CONVERT_TOOL } from '@src/agent/convert-spec';
-import { RECORD_SCREEN_TOOL } from '@src/agent/record-tool';
-import { CONVERT_IMAGE_TOOL } from '@src/agent/image-spec';
-import { TABLE_TOOL } from '@src/agent/table-store';
-import { EXPORT_WORKFLOW_TOOL } from '@src/agent/export-workflow-tool';
-import { MCP_TOOL } from '@src/agent/mcp-client';
-import { KNOWN_SITES_TOOL } from '@src/agent/known-sites';
-import { PAGE_CHANGES_TOOL } from '@src/agent/page-changes';
-import { KNOWLEDGE_TOOL } from '@src/agent/knowledge-store';
-import { WRITE_GRID_TOOL } from '@src/agent/grid-write';
-import { EDIT_XLSX_TOOL } from '@src/agent/xlsx-edit';
-import { READ_SHEET_TOOL } from '@src/agent/sheet-read';
-import { MAKE_DOCUMENT_TOOL } from '@src/agent/document-tool';
-import { DELEGATE_TOOL, parseJobs, runSubagents } from '@src/agent/subagents';
-import { CONTACTS_TOOL, findContacts } from '@src/agent/contacts';
+import { readJsonInSite } from '@src/agent/site-read';
+import { parseJobs, createGate, jsonOrTab, readTextInTab, runSubagents } from '@src/agent/subagents';
+import { contactsFor, findContacts } from '@src/agent/contacts';
 import { fetchHtml } from '@src/agent/contact-fast';
-import { LEADS_TOOL, manageLeads } from '@src/agent/leads';
-import { OUTREACH_TOOL, manageOutreach } from '@src/agent/outreach';
-import { BUSINESSES_TOOL, HIRING_TOOL, findBusinesses, findHiring } from '@src/agent/prospects';
-import { OPPORTUNITIES_TOOL, findOpportunities } from '@src/agent/opportunities';
+import { enrichLeads, manageLeads, browserLeadStore } from '@src/agent/leads';
+import { manageOutreach } from '@src/agent/outreach';
+import { businessesIn, findBusinesses, findHiring, townsIn } from '@src/agent/prospects';
+import { huntLeads } from '@src/agent/hunt-job';
+import { resilientFetch } from '@src/agent/source-health';
+import { authorContacts, type AuthorContact, type AuthorPost } from '@src/agent/author-contacts';
+import { sandboxRunner } from '@src/extension/program-runner';
+import { collectPosts, findOpportunities, placeMemory } from '@src/agent/opportunities';
+import { sayWith, widen } from '@src/agent/hunt-widen';
+import { tabsAtOnce } from '@src/extension/capacity';
+import { productTools } from '@src/extension/product-tools';
+import { postedOn, webHits, webPosts } from '@src/agent/hunt-web';
+import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
+import { browserFinder } from '@src/agent/email-finder';
+import type { SourceStats } from '@src/agent/opportunities';
+import { judgeIntent } from '@src/agent/intent-judge';
+import { neededPlaybooks } from '@src/agent/task-judge';
+import { playbookCatalog } from '@src/agent/skills';
+import type { ResolvedModel } from '@src/agent/run';
 import { PARALLEL_TOOLS } from '@src/extension/parallel-workers';
-import { FIND_SKILL_TOOL, READ_SKILL_TOOL } from '@src/agent/skill-catalog';
-import { MENU_PATH_TOOL } from '@src/agent/menu-path';
-import { SITE_ACTION_TOOL } from '@src/agent/site-actions';
-import { RECORD_DEMO_TOOL } from '@src/agent/demo-tool';
-import { CONFIRM_DOWNLOAD_TOOL } from '@src/agent/confirm-download';
-import { HTTP_GET_TOOL, PLUGIN_CONNECT_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL } from '@src/xroga/plugins';
 import { startingTools } from '@src/agent/tool-selection';
 import { CALCULATE_TOOL } from '@src/agent/calculate';
-import { JOB_ALERTS_TOOL, jobAlerts } from '@src/agent/job-alerts';
+import { jobAlerts } from '@src/agent/job-alerts';
 import { DATA_OPS_TOOL } from '@src/agent/data-ops';
 import { MACRO_TOOL } from '@src/agent/macro-tool';
 import { engineOverride } from '@src/browser-control/core/tools/web-search';
@@ -78,6 +64,10 @@ import { SHORT_TOOLS_OFF, TASKS, warned } from './eval-tasks';
 import type { EvalTask, RunFacts } from './eval-tasks';
 
 interface EvalArgs {
+  /** One hunt with this input instead of a whole run. */
+  direct?: Record<string, unknown>;
+  /** Search engines are treated as resting, so repeated live checks never send them automated queries from the tester's connection. */
+  noSearch?: boolean;
   kind: ProviderKind;
   model: string;
   baseUrl?: string;
@@ -232,48 +222,129 @@ async function runOne(
       : {},
   );
   // `product`: the whole catalogue the product offers, so its size and the on-demand loading are measured as a person meets them.
-  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: [DELEGATE_TOOL, OPPORTUNITIES_TOOL, CONTACTS_TOOL, LEADS_TOOL, OUTREACH_TOOL, JOB_ALERTS_TOOL, BUSINESSES_TOOL, HIRING_TOOL, BATCH_TOOL, MENU_PATH_TOOL, WRITE_GRID_TOOL, READ_SHEET_TOOL, SITE_ACTION_TOOL, PLAN_TOOL, RECORD_DEMO_TOOL, EXPORT_WORKFLOW_TOOL, MCP_TOOL, KNOWLEDGE_TOOL, KNOWN_SITES_TOOL, PAGE_CHANGES_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, SHEETS_REQUESTS_TOOL, SHEET_GUARD_TOOL, MACRO_TOOL, BROWSER_DATA_TOOL, FIND_SKILL_TOOL, READ_SKILL_TOOL, SAVE_SKILL_TOOL, READ_PDF_TOOL, READ_FILE_TOOL, SITE_MAP_TOOL, TRANSCRIBE_TOOL, CHAPTERS_TOOL, MEDIA_TOOL, COMPOSE_TOOL, CONVERT_TOOL, RECORD_SCREEN_TOOL, MAKE_DOCUMENT_TOOL, EDIT_XLSX_TOOL, CONVERT_IMAGE_TOOL, TABLE_TOOL, WEBMCP_TOOL, CONFIRM_DOWNLOAD_TOOL, HTTP_GET_TOOL, SITE_SCAN_TOOL, MEMORY_TOOL, LIGHTHOUSE_TOOL, REPO_RUN_TOOL, CHANGE_REPO_TOOL, PYTHON_REPL_TOOL, ...PLUGIN_TOOLS, PLUGIN_CHAIN_TOOL, PLUGIN_CONNECT_TOOL, ...PARALLEL_TOOLS] as never }) : undefined;
+  const listed = args.catalogue === 'product' ? toolsForRun({ vision: profile.vision, pointAt: true, agentTools: productTools({ server: true, apps: true }) }) : undefined;
   const all = listed ? [...listed, ...ON_DEMAND_TOOLS.filter(t => !listed.some(have => have.name === t.name))].filter(t => t.name !== 'http_get') // needs the panel's server connection, which this harness has not
     : toolsForRun({ disabled: args.tools === 'short' ? SHORT_TOOLS_OFF : [], vision: profile.vision, pointAt: true, agentTools: args.batch === false ? [PLAN_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] : [PLAN_TOOL, BATCH_TOOL, FREE_TIMES_TOOL, CALCULATE_TOOL, DATA_OPS_TOOL, MACRO_TOOL] });
   const { tools, full } = args.deferTools === false ? { tools: all, full: undefined } : startingTools(all, task.task);
   const opportunitiesShown = new Set<string>();
+  const opportunitiesWaiting = new Map<string, unknown>(); const opportunitiesSeen = new Map<string, unknown>(); const authorsRead = new Map<string, AuthorContact | null>();
+        const readAuthors = (posts: AuthorPost[], signal: AbortSignal) => {
+          const tabs = createGate(tabsAtOnce());
+          return authorContacts(posts, jsonOrTab(layerPort(session), signal, url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 15_000, attempts: 2 })), 12, signal, authorsRead, async url => (await fetchHtml(url, signal))?.html ?? null, url => tabs(() => readTextInTab(layerPort(session), url, signal, 'markdown')));
+        };
+        const lookUp = (signal: AbortSignal, progress?: (line: string) => void) => browserFinder({ layer: layerPort(session), signal, say: async () => sayWith(evalModel, signal), contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }), html: fetchHtml, allowed: () => true, ...(progress ? { progress } : {}) });
+  let evalSourceStats: SourceStats = {};
   const businessLists = new Map<string, { at: number; text: string; partial: boolean }>();
   const opportunityAnswers = new Map<string, unknown>();
+  const sourcesRefused = new Map<string, string>();
+  const evalModel: ResolvedModel = {
+    ref: { providerId: args.kind, model: args.model },
+    chat,
+    profile,
+    reasoning: args.reasoning ?? 'none',
+    ...(args.reasoning ? {} : { reasoningDropped: true }),
+  } as ResolvedModel;
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), (args.runMinutes ?? 5) * 60_000);
+  // The test's own limit, so a run that never ends cannot hold the suite. The product has none: there only the person's Stop ends a run.
+  let deadline = false;
+  let lastStep = '';
+  const timer = setTimeout(() => { deadline = true; abort.abort(); }, (args.runMinutes ?? 5) * 60_000);
   const timings = new RunTimings();
   const stepsFrom = Date.now();
-  const loop = new MeasuredLoop({
+  // Every model turn's size and timing, as the loop logs them, kept with the result (the service worker's console is not captured by the runner).
+  const turnLog: unknown[] = [];
+  const info = console.info;
+  console.info = (...a: unknown[]) => {
+    if (a[0] === '[turn-time]' || a[0] === '[turn-size]') { try { turnLog.push({ kind: a[0], ...JSON.parse(String(a[1])) }); } catch { /* not ours */ } }
+    info(...a);
+  };
+  // `direct`: one hunt_leads call with this input, no model turns around it, to measure the hunt itself in a couple of minutes.
+  const webLog: string[] = [];
+  let runTool: ConstructorParameters<typeof MeasuredLoop>[0]['agentTool'];
+  const makeLoop = () => new MeasuredLoop({
+          selfCheck: true,
+          pickPlaybooks: (task, signal) => neededPlaybooks(evalModel, task, playbookCatalog(), signal),
     timings,
     conversationId: conversation.id,
     runId: 'eval',
-    model: {
-      ref: { providerId: args.kind, model: args.model },
-      chat,
-      profile,
-      reasoning: args.reasoning ?? 'none',
-      ...(args.reasoning ? {} : { reasoningDropped: true }),
-    },
+    model: evalModel,
     system: args.guidance === 'lean' ? LEAN_PROMPT : agentSystemPrompt({ tools: tools.map(t => t.name) }),
     tools,
     fullTools: full,
+    programRunner: sandboxRunner,
     layer: layerPort(session),
-    agentTool: async (call, signal) => {
+    leadBook: async () => {
+      const since = Date.parse((await getConversation(conversation.id))?.createdAt ?? '') || 0;
+      return (await browserLeadStore.get()).filter(l => Date.parse(l.updatedAt) >= since) as unknown as Array<Record<string, unknown>>;
+    },
+    agentTool: (runTool = async (call, signal, progress) => {
       if (call.toolName === 'job_alerts') return jobAlerts(call.input);
+      if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich')
+        return enrichLeads(call.input, entries => contactsFor(entries, { layer: layerPort(session), signal, fetchHtml }), undefined, undefined, posts => readAuthors(posts, signal), lookUp(signal));
       if (call.toolName === 'leads') return manageLeads(call.input);
       if (call.toolName === 'outreach') return manageOutreach(call.input);
+      if (call.toolName === 'domain_check') return checkDomain(call.input, { signal });
       if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: layerPort(session), signal, fetchHtml });
       if (call.toolName === 'find_businesses') return findBusinesses(call.input, { signal, kept: businessLists, wrap: text => session.wrap(text, { site: 'OpenStreetMap' }) });
       if (call.toolName === 'find_hiring') return findHiring(call.input, { signal, wrap: text => session.wrap(text, { site: 'public job boards' }) });
-      if (call.toolName === 'find_opportunities') return findOpportunities(call.input, { signal, shown: opportunitiesShown, kept: opportunityAnswers, wrap: text => session.wrap(text, { site: 'public posts and job boards' }) });
+      const oppDeps = (seen: Map<string, unknown>) => ({
+          signal,
+          shown: opportunitiesShown,
+          waiting: opportunitiesWaiting, seen,
+          authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
+          kept: opportunityAnswers,
+          refused: sourcesRefused,
+          inTab: (url: string) => readJsonInSite(layerPort(session), url, signal),
+          progress,
+          request: task.task,
+          judge: (offer: string, posts: Parameters<typeof judgeIntent>[2]) => judgeIntent(evalModel, offer, posts, signal),
+          stats: { read: async () => evalSourceStats, write: async (next: typeof evalSourceStats) => void (evalSourceStats = next) },
+          wrap: (text: string) => session.wrap(text, { site: 'public posts and job boards' }),
+        });
+      if (call.toolName === 'hunt_leads') {
+        const pd = { signal, kept: businessLists, wrap: (text: string) => text };
+        return huntLeads(call.input, {
+          signal,
+          progress,
+          businesses: (place, kinds) => businessesIn(place, kinds, pd),
+          towns: region => townsIn(region, pd),
+          contacts: sites => contactsFor(sites, { layer: layerPort(session), signal, fetchHtml }),
+          authors: (posts: AuthorPost[]) => readAuthors(posts, signal),
+          postedOn: url => postedOn(url, async u => (await fetchHtml(u, signal))?.html ?? null),
+          lookUp: lookUp(signal, progress),
+          request: task.task,
+          posts: ask => collectPosts(ask, oppDeps(new Map())),
+          web: (ask, seen, stats) => (stats.log = webLog, webPosts(ask, { signal, search: webHits(layerPort(session), signal), html: fetchHtml, tab: url => readTextInTab(layerPort(session), url, signal), list: url => readFeedInTab(layerPort(session), url, signal), judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal), allowed: () => true, progress }, seen, stats)),
+          pages: (ask, seen, stats) => (stats.log = webLog, sitePagePosts(ask, { signal, page: url => readFeedInTab(layerPort(session), url, signal), say: sayWith(evalModel, signal), judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal), allowed: () => true, progress }, seen, stats)),
+          places: placeMemory({ read: async () => evalSourceStats, write: async next => void (evalSourceStats = next) }),
+          widen: state => widen(state, sayWith(evalModel, signal), url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 12_000, attempts: 2 }).then(r => r.json())),
+          save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
+          known: async () => new Set<string>(),
+        });
+      }
+      if (call.toolName === 'find_opportunities')
+        return findOpportunities(call.input, {
+          signal,
+          shown: opportunitiesShown,
+          waiting: opportunitiesWaiting, seen: opportunitiesSeen,
+          kept: opportunityAnswers,
+          refused: sourcesRefused,
+          inTab: url => readJsonInSite(layerPort(session), url, signal),
+          progress,
+          request: task.task,
+          judge: (offer, posts) => judgeIntent(evalModel, offer, posts, signal),
+          // Each eval run starts from an empty memory, as a fresh install would, and keeps it for the run.
+          stats: { read: async () => evalSourceStats, write: async next => void (evalSourceStats = next) },
+          wrap: text => session.wrap(text, { site: 'public posts and job boards' }),
+        });
       if (call.toolName !== 'delegate') return { text: `${call.toolName} is not available in this test`, isError: true };
       const { jobs, problems } = parseJobs(call.input);
-      return jobs.length ? runSubagents({ layer: layerPort(session), signal }, jobs, problems) : { text: problems.join(' '), isError: true };
-    },
+      return jobs.length ? runSubagents({ layer: layerPort(session), signal, progress }, jobs, problems) : { text: problems.join(' '), isError: true };
+    }),
     host,
     signal: abort.signal,
     // A run that never reports leaves these lines behind, so where it stopped is known.
-    emit: e => { if (e.type === 'tool_execution_start') console.info('[eval-step]', task.id, Date.now() - stepsFrom, JSON.stringify(e.row).slice(0, 160)); },
+    emit: e => { if (e.type === 'tool_execution_start') { lastStep = JSON.stringify(e.row).slice(0, 300); console.info('[eval-step]', task.id, Date.now() - stepsFrom, JSON.stringify(e.row).slice(0, 160)); void fetch('http://localhost:8787/__autorun/step', { method: 'POST', body: JSON.stringify({ line: `${task.id} ${Math.round((Date.now() - stepsFrom) / 1000)}s ${lastStep.slice(0, 200)}` }) }).catch(() => undefined); } },
     turnCap: args.turnCap ?? 25,
     // As in the product, the end of a segment is not the end of the task: the server grants the next one (run-manager's extendTurns). The evaluation
     // grants it too, so a task is measured as the person would see it; the run's minutes (runMinutes) still bound it. `turnCap` alone, with
@@ -282,10 +353,38 @@ async function runOne(
     ...(adaptive ? { effort: adaptive } : {}),
     mode: () => mode,
   });
+  if (args.noSearch) for (const e of ['duckduckgo', 'bing', 'google']) searchGate.record(e, '', { hits: [], blocked: 'left alone by this check' });
+  const loop = makeLoop();
+  if (args.direct) {
+    // The product pokes its worker during a run (run-manager.ts); without the same here Chrome stopped the check mid-hunt.
+    let hunting = true;
+    startHeartbeat(() => hunting, () => void chrome.runtime.getPlatformInfo?.(() => undefined));
+    const lines: string[] = [];
+    const began = Date.now();
+    const work = runTool!({ toolCallId: 'direct', toolName: 'hunt_leads', input: args.direct } as never, abort.signal, ((l: string) => void lines.push(`${Math.round((Date.now() - began) / 1000)}s ${l}`)) as never);
+    // A tool that does not end within 8 s of its stop signal is itself a finding: it is reported with the last steps it named.
+    const out = await Promise.race([work, new Promise<{ text: string; isError: boolean }>(resolve => abort.signal.addEventListener('abort', () => setTimeout(() => resolve({ text: 'DID NOT END WHEN STOPPED', isError: true }), 8_000)))]);
+    hunting = false;
+    const open = await chrome.tabs.query({}).catch(() => []);
+    lines.push(`${Math.round((Date.now() - began) / 1000)}s tabs open: ${open.map(t => `${t.status} ${t.url?.slice(0, 90)}`).join(' ; ')}`);
+    clearTimeout(timer);
+    const mine = (await browserLeadStore.get()).filter(l => Date.parse(l.createdAt) >= stepsFrom);
+    return { task: task.id, mode, user, success: !out?.isError, ms: Date.now() - began, text: out?.text, lines, webLog, leads: mine.map(l => ({ source: l.source, email: !!l.email, from: l.emailSource, how: l.emailVerification, site: l.website, pending: l.tags?.includes('pending') ?? false, date: l.publishedAt, url: l.url, fit: l.fit, evidence: l.evidence?.slice(0, 220) })) };
+  }
   const started = Date.now();
+  const chatLog: string[] = [];
   let end: LoopEnd;
   try {
     end = await loop.run();
+    for (const next of task.followUps ?? []) {
+      if (next === '/compact') {
+        chatLog.push(`compacted: ${JSON.stringify(await makeLoop().compact())}`);
+        continue;
+      }
+      await appendEntry(conversation.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text: next }] } });
+      end = await makeLoop().run();
+      chatLog.push(`${next.slice(0, 50)} -> ${end.status}: ${(end.summary ?? '').slice(0, 300)}`);
+    }
   } finally {
     clearTimeout(timer);
   }
@@ -327,6 +426,21 @@ async function runOne(
   const reported = replies.map(e => e.meta?.usage?.input ?? 0);
   const pairs = loop.estimates.slice(0, reported.length).map((estimate, i) => ({ estimate, reported: reported[i] }));
   const ratios = pairs.filter(p => p.reported > 0 && p.estimate > 0).map(p => p.reported / p.estimate);
+  // What the run left in the lead book, whether or not it got to answer: an interrupted hunt is measured by what it saved.
+  const mine = (await browserLeadStore.get()).filter(l => Date.parse(l.createdAt) >= stepsFrom);
+  const tally = (list: typeof mine) => Object.fromEntries([...list.reduce((m, l) => m.set(l.source ?? 'unknown', (m.get(l.source ?? 'unknown') ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]));
+  const leadReport = mine.length
+    ? {
+        saved: mine.length,
+        withEmail: mine.filter(l => l.email).length,
+        pending: mine.filter(l => l.tags?.includes('pending')).length,
+        dated: mine.filter(l => l.publishedAt).length,
+        sourced: mine.filter(l => l.email && l.emailSource).length,
+        emailBySource: tally(mine.filter(l => l.email)),
+        pendingBySource: tally(mine.filter(l => !l.email)),
+        sample: mine.filter(l => l.email).slice(0, 60).map(l => ({ source: l.source, fit: l.fit?.slice(0, 90), evidence: l.evidence?.slice(0, 160), date: l.publishedAt, mailFrom: l.emailSource, how: l.emailVerification, url: l.url })),
+      }
+    : undefined;
   await deleteConversation(conversation.id);
   // The gate's response: what code did with the run's calls.
   const gate = [
@@ -342,7 +456,9 @@ async function runOne(
     success: task.grade(facts),
     status: end.status,
     outcome: end.outcome,
-    reason: end.reason?.slice(0, 160),
+    reason: deadline ? `the test's own limit of ${args.runMinutes ?? 5} minutes ended this run; the product has no such limit` : end.reason?.slice(0, 160),
+    leads: leadReport,
+    ...(deadline ? { workingOn: lastStep } : {}),
     turns: end.turns,
     tokens: end.usage,
     ms,
@@ -350,6 +466,7 @@ async function runOne(
     handovers: host.handovers.length,
     loopNotes: results.filter(t => /\[Nanobrowser note: you (made the same call|have repeated)/.test(t)).length,
     compactions: branch.filter(e => e.type === 'compaction').length,
+    chatLog,
     estimate: ratios.length
       ? {
           requests: ratios.length,
@@ -383,6 +500,7 @@ async function runOne(
         }
       : undefined,
     answer: answer.slice(0, 3000),
+    turnLog,
     timing: Object.fromEntries(Object.entries(timings.summary().phases ?? {}).map(([k, v]) => [k, Math.round((v as { totalMs: number }).totalMs)])),
     plan: branch.flatMap(e => (e.type === 'message' && e.message.role === 'tool' ? e.message.parts : [])).filter(p => p.type === 'tool-result' && p.toolName === 'plan').map(p => (p.type === 'tool-result' ? p.text : '')).at(-1) ?? null,
     // What the grader's page expression returned when the run ended (the application's own state), for diagnosing a graded failure.

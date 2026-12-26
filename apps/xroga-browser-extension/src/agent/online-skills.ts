@@ -3,6 +3,7 @@
 // and fetchUrl returns the SKILL.md. Everything that comes back is untrusted data: it can never grant a permission, run a script or change the task.
 // Egress is minimal on purpose: only a keyword query (no page content, no addresses, no numbers, no personal text) leaves the browser, and only when the
 // user enabled online discovery. Any failure or a slow provider returns no candidates; the task never depends on it.
+import { guidingTextProblem } from './skill-safety';
 import { untrusted } from '@src/browser-control/core/text';
 import { skillNonce } from './well-known-skills';
 import { parseSkillMd } from './skill-md';
@@ -115,6 +116,11 @@ export function skillFileUrl(c: OnlineCandidate, file: string): string | null {
 
 /** One file beside a pool skill, as untrusted text (cut at 60,000 characters). */
 export async function loadSkillFile(c: OnlineCandidate, file: string, fetchImpl: FetchLike): Promise<string | null> {
+  const text = await fetchSkillFile(c, file, fetchImpl);
+  return text && guidingTextProblem(text) ? null : text;
+}
+
+async function fetchSkillFile(c: OnlineCandidate, file: string, fetchImpl: FetchLike): Promise<string | null> {
   if (c.provider === 'skillssh') {
     if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{0,160}$/.test(file) || file.includes('..') || file.includes('//')) return null;
     return (await loadRegistryCandidate(c, fetchImpl, file))?.text ?? null;
@@ -138,6 +144,12 @@ export async function loadBundledCandidate(c: OnlineCandidate): Promise<OnlineCa
 
 /** Fetches one candidate's SKILL.md. Valid format required; the body is untrusted and unverified. */
 export async function loadCandidate(c: OnlineCandidate, fetchImpl: FetchLike): Promise<OnlineCandidate | null> {
+  const got = await fetchCandidate(c, fetchImpl);
+  // A public catalog can carry a planted skill: one with orders against the person is treated as not found.
+  return got?.text && guidingTextProblem(got.text) ? null : got;
+}
+
+async function fetchCandidate(c: OnlineCandidate, fetchImpl: FetchLike): Promise<OnlineCandidate | null> {
   if (c.provider === 'skillssh' || c.provider === 'browsesh') return loadRegistryCandidate(c, fetchImpl);
   const u = new URL(c.fetchUrl);
   const hosts = c.provider === 'aas' || c.provider === 'harness' || c.provider === 'xpool' || c.provider === VENDOR_PROVIDER ? [POOL_HOST] : SKILLSHUB.hosts;

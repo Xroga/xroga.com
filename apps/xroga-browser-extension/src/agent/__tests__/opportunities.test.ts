@@ -28,12 +28,21 @@ describe('find_opportunities', () => {
     const out = await run({ queries: ['web designer'], sources: ['hackernews', 'hn_freelance', 'remoteok', 'bluesky'] });
     expect(out.isError).toBe(false);
     expect(out.text).toContain('3 found');
-    expect(out.text).toContain('not read: bluesky (asked us to slow down)');
+    expect(out.text).toContain('not read: bluesky (asked us to slow down (429))');
     expect(out.text).toContain('emails: hire@shop.example');
     expect(out.text).toContain('https://news.ycombinator.com/item?id=10');
     expect(out.text).not.toContain('Accountant');
     expect(out.text).not.toContain('/j/3');
     expect(out.text.indexOf('/j/1')).toBeLessThan(out.text.indexOf('item?id=10'));
+  });
+
+  it('with withEmail keeps only posts that hold an address, and brief leaves out the excerpts', async () => {
+    const out = await run({ queries: ['web designer'], sources: ['hackernews', 'hn_freelance', 'remoteok'], withEmail: true, brief: true });
+    expect(out.text).toContain('1 found');
+    expect(out.text).toContain('emails: hire@shop.example');
+    expect(out.text).not.toContain('/j/1');
+    expect(out.text).not.toContain('SEEKING FREELANCER |');
+    expect(out.text).toContain('find_contacts');
   });
 
   it('reads a whole list once for several queries and respects blocked sites', async () => {
@@ -62,6 +71,17 @@ describe('find_opportunities', () => {
     expect(out.text).toContain('Budget 250-750 USD fixed. Build it');
   });
 
+  it('reads places that hold one kind only (marketplaces, job boards, tenders) when the call accepts that kind or names the place', async () => {
+    answers['freelancer.com/api'] = { result: { projects: [{ title: 'Shop website', seo_url: 'php/shop', time_submitted: Date.parse('2026-12-16T00:00:00Z') / 1000, description: 'Build it' }] } };
+    const direct = (await run({ queries: ['website'] })).text;
+    expect(direct).not.toContain('freelancer.com/projects');
+    expect(direct).toContain('marketplace_project: freelancer');
+    resetOpportunityCache();
+    expect((await run({ queries: ['website'], accept: ['asks_for_service', 'marketplace_project'] })).text).toContain('freelancer.com/projects');
+    resetOpportunityCache();
+    expect((await run({ queries: ['website'], sources: ['freelancer'] })).text).toContain('freelancer.com/projects');
+  });
+
   it('counts words near each other, and a rare word for more than a common one', () => {
     expect(closeness('', 'We need a web designer for our shop', 'need a web designer').score).toBe(1);
     expect(closeness('', `need ${'x '.repeat(200)} web ${'y '.repeat(200)} designer`, 'need a web designer').score).toBeLessThan(0.6);
@@ -83,7 +103,7 @@ describe('find_opportunities', () => {
     expect(fl).toBeGreaterThanOrEqual(5);
     expect(fl).toBeLessThan(order.length);
     expect(out.text.length).toBeLessThan(26_000);
-    expect(out.text).toContain('closest shown');
+    expect(out.text).toMatch(/\d+ shown/);
     answers['hn.algolia.com'] = { hits: [{ objectID: '1', title: 'Need a web designer', story_text: '<p>for my shop</p>', author: 'bo', created_at: '2026-12-10T00:00:00Z' }] };
   });
 
@@ -114,5 +134,28 @@ describe('find_opportunities', () => {
   it('needs a query and reads HTML as text', async () => {
     expect((await run({ queries: [] })).isError).toBe(true);
     expect(plain('<a>R&amp;D</a>&#39;s')).toBe("R&D 's");
+  });
+
+  it('shows the e-mail an author published in their profile for a post that holds none, and lets withEmail keep it', async () => {
+    const authors = vi.fn(async (posts: Array<{ source: string; author?: string }>) =>
+      new Map(posts.filter(p => p.author === 'bo').map(p => [`${p.source}:bo`, { profile: 'https://news.ycombinator.com/user?id=bo', emails: ['bo@shop.example'], sites: [] }])));
+    const out = await run({ queries: ['web designer'], sources: ['hackernews'], withEmail: true }, { authors });
+    expect(authors).toHaveBeenCalled();
+    expect(out.text).toContain("bo@shop.example (published in the author's profile https://news.ycombinator.com/user?id=bo)");
+  });
+});
+
+describe('a site that refuses and shows a human check', () => {
+  it('is tried in a tab once, not once per search', async () => {
+    resetOpportunityCache();
+    let tabs = 0;
+    const input = { queries: ['need a website', 'need an app', 'need a shop'], sources: ['reddit'] };
+    await findOpportunities(input, {
+      signal: new AbortController().signal,
+      fetch: (async () => new Response('', { status: 403 })) as never,
+      wrap: t => t,
+      inTab: async () => { tabs++; return null; },
+    });
+    expect(tabs).toBe(1);
   });
 });

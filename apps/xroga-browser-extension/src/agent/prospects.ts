@@ -7,6 +7,7 @@ import type { AgentTool } from './tools';
 const OUTPUT_CHARS = 24_000;
 const TIMEOUT_MS = 25_000;
 const COMPANY_CONCURRENCY = 6;
+import { resilientFetch } from './source-health';
 const ROLES_SHOWN = 8;
 const MAP_PAGES = 4;
 /** How long the query servers get before the map's own search is used instead. */
@@ -17,6 +18,7 @@ export const MAP_SERVERS = [
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
 export const BUSINESSES_TOOL: AgentTool = {
@@ -25,9 +27,9 @@ export const BUSINESSES_TOOL: AgentTool = {
   group: 'working',
   description:
     'List local businesses of some kinds in a city or area in one call, from OpenStreetMap: name, website, e-mail, phone and address. ' +
-    'Use it for local lead lists ("dentists in Leeds", "cafés without a website"); then find_contacts on the websites gets e-mails the map does not have. ' +
+    'Use it when the person asks for local businesses or places ("dentists in Leeds", "cafés without a website"); then find_contacts on the websites gets e-mails the map does not have. For people asking for a service use hunt_leads. ' +
     'Kinds are OpenStreetMap tags such as amenity=dentist, shop=bakery, office=estate_agent, craft=electrician, tourism=hotel; send every tag that fits, or a plain word to match business names. ' +
-    'The map is made by volunteers: it is rarely complete, and a missing website means only that the map has none.',
+    'A business listed here has asked for nothing: it is a place to pitch to, never a client who is looking for the service, so do not use it when the person wants people who need or asked for something. The map is made by volunteers: it is rarely complete, and a missing website means only that the map has none.',
   parameters: {
     type: 'object',
     properties: {
@@ -46,12 +48,12 @@ export const HIRING_TOOL: AgentTool = {
   group: 'working',
   description:
     'Check what many companies are hiring for right now, from their own public job boards, in one call: number of open roles, and the titles, places and links. ' +
-    'Use it to qualify leads (a company hiring for a skill needs it), for buying signals and for job hunting. Give company names or board names. ' +
+    'Use it to qualify leads (a company hiring for a skill needs it), for buying signals and for job hunting. Give company names, board names or a Workday site address. ' +
     'A company with no board found may still be hiring elsewhere. A board is found by name, so check it is the same company.',
   parameters: {
     type: 'object',
     properties: {
-      companies: { type: 'array', minItems: 1, items: { type: 'string', minLength: 1, maxLength: 120 } },
+      companies: { type: 'array', minItems: 1, items: { type: 'string', minLength: 1, maxLength: 300 } },
       role: { type: 'string', maxLength: 200, description: 'Words a role title should have, for example designer or sales' },
     },
     required: ['companies'],
@@ -60,6 +62,8 @@ export const HIRING_TOOL: AgentTool = {
 };
 
 export interface ProspectDeps {
+  /** Shows the page behind an address that is read directly. */
+  show?: (url: string) => void;
   signal: AbortSignal;
   fetch?: typeof fetch;
   allowed?: (url: string) => boolean;
@@ -73,10 +77,33 @@ type Json = Record<string, unknown>;
 
 const str = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 
+// The public place search answers one request a second per user and refuses more with 429 or 629; several cities asked at once all failed but the first
+// (live run 2026-12-23). Its requests wait their turn here, a little over a second apart, and a refusal is asked again after a pause.
+const SPACED_HOST = 'nominatim.openstreetmap.org';
+const SPACING_MS = 1_100;
+let spacedTail: Promise<void> = Promise.resolve();
+let spacedLast = 0;
+function spaced(signal: AbortSignal): Promise<void> {
+  const turn = spacedTail.then(async () => {
+    const wait = spacedLast + SPACING_MS - Date.now();
+    if (wait > 0) await new Promise<void>((resolve, reject) => {
+      const t = setTimeout(resolve, wait);
+      signal.addEventListener('abort', () => { clearTimeout(t); reject(signal.reason); }, { once: true });
+    });
+    spacedLast = Date.now();
+  });
+  spacedTail = turn.catch(() => undefined);
+  return turn;
+}
+
 async function getJson(url: string, deps: ProspectDeps, init: RequestInit = {}): Promise<unknown> {
   if (deps.allowed && !deps.allowed(url)) throw new Error('blocked in Settings');
-  const response = await (deps.fetch ?? fetch)(url, { ...init, credentials: 'omit', signal: AbortSignal.any([deps.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  deps.show?.(url);
+  const limited = url.includes(SPACED_HOST) && !deps.fetch;
+  if (limited) await spaced(deps.signal);
+  // Each server keeps its own health (source-health.ts): a 504 or a dropped connection is asked again after a pause, and a server that keeps failing
+  // rests while the other servers answer, instead of failing the whole list.
+  const response = await resilientFetch(url, { ...init, credentials: 'omit', signal: deps.signal }, { timeoutMs: TIMEOUT_MS, ...(deps.fetch ? { fetcher: deps.fetch } : {}), wait: limited });
   return response.json();
 }
 
@@ -206,18 +233,39 @@ export async function findBusinesses(input: unknown, deps: ProspectDeps): Promis
   }
 }
 
-async function findBusinessesFresh(input: unknown, deps: ProspectDeps): Promise<Result> {
-  const args = (input ?? {}) as Json;
-  const place = str(args.place);
-  const kinds = Array.isArray(args.kinds) ? args.kinds.map(str).filter(Boolean) : [];
-  if (!place || !kinds.length) return { text: 'error INVALID_ARGUMENT\nplace and kinds are needed.', isError: true };
+/** The map's businesses of these kinds in a place, as data (the lead hunt reads them in code; find_businesses words them for the model). */
+export async function businessesIn(place: string, kinds: string[], deps: ProspectDeps): Promise<{ area: string; list: Business[]; partial: boolean } | { error: string }> {
+  const r = await mapLookup(place, kinds, deps);
+  return 'text' in r ? { error: r.text.replace(/^error /, '') } : { area: r.area.display_name, list: businesses(r.elements), partial: r.partial };
+}
+
+/** A country's (or region's) towns and cities, largest first, from the map: the places a hunt walks through when it was given a whole country. */
+export async function townsIn(region: string, deps: ProspectDeps): Promise<string[]> {
+  const area = ((await getJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(region)}`, deps).catch(() => [])) as Array<{ osm_type?: string; osm_id?: number; addresstype?: string; display_name?: string }>)[0];
+  if (!area?.osm_id || area.osm_type !== 'relation' || !['country', 'state', 'region', 'province', 'county'].includes(area.addresstype ?? '')) return [];
+  const query = `[out:json][timeout:25];area(${3_600_000_000 + area.osm_id})->.a;node(area.a)[place~"^(city|town)$"][name];out tags;`;
+  const race = new AbortController();
+  const stopAll = AbortSignal.any([deps.signal, race.signal, AbortSignal.timeout(QUERY_WAIT_MS * 2)]);
+  try {
+    const answer = await Promise.any(MAP_SERVERS.map(server => getJson(server, { ...deps, signal: stopAll }, { method: 'POST', body: new URLSearchParams({ data: query }) }) as Promise<{ elements?: { tags?: Record<string, string> }[] }>));
+    const country = (area.display_name ?? region).split(',').pop()!.trim();
+    const towns = (answer.elements ?? []).map(e => ({ name: e.tags?.name ?? '', people: Number(String(e.tags?.population ?? '0').replace(/[^\d]/g, '')) || 0, city: e.tags?.place === 'city' }));
+    return [...new Map(towns.filter(t => t.name).sort((a, b) => Number(b.city) - Number(a.city) || b.people - a.people).map(t => [t.name, `${t.name}, ${country}`])).values()];
+  } catch {
+    return [];
+  } finally {
+    race.abort();
+  }
+}
+
+async function mapLookup(place: string, kinds: string[], deps: ProspectDeps): Promise<{ text: string } | { area: { boundingbox: string[]; display_name: string }; elements: { tags?: Record<string, string> }[]; partial: boolean }> {
   let area: { boundingbox: string[]; display_name: string } | undefined;
   try {
     area = ((await getJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(place)}`, deps)) as (typeof area)[])[0];
   } catch (error) {
-    return { text: `error PLACE_LOOKUP_FAILED\n${(error as Error).message}`, isError: true };
+    return { text: `error PLACE_LOOKUP_FAILED\n${(error as Error).message}` };
   }
-  if (!area) return { text: `error PLACE_NOT_FOUND\nThe map knows no place called "${place}"; add the country or use a nearby town.`, isError: true };
+  if (!area) return { text: `error PLACE_NOT_FOUND\nThe map knows no place called "${place}"; add the country or use a nearby town.` };
 
   const query = mapQuery(kinds, area.boundingbox);
   let elements: { tags?: Record<string, string> }[] | undefined;
@@ -243,9 +291,19 @@ async function findBusinessesFresh(input: unknown, deps: ProspectDeps): Promise<
   if (!elements) {
     elements = await searchMap(kinds, place, deps);
     partial = businesses(elements).length > 0;
-    if (!partial) return { text: `error MAP_UNAVAILABLE\nThe public map servers are busy or unreachable (${why.slice(0, 160)}). Try again shortly, or search the web for the list.`, isError: true };
+    if (!partial) return { text: `error MAP_UNAVAILABLE\nThe public map servers are busy or unreachable (${why.slice(0, 160)}). Try again shortly, or search the web for the list.` };
   }
+  return { area, elements, partial };
+}
 
+async function findBusinessesFresh(input: unknown, deps: ProspectDeps): Promise<Result> {
+  const args = (input ?? {}) as Json;
+  const place = str(args.place);
+  const kinds = Array.isArray(args.kinds) ? args.kinds.map(str).filter(Boolean) : [];
+  if (!place || !kinds.length) return { text: 'error INVALID_ARGUMENT\nplace and kinds are needed.', isError: true };
+  const looked = await mapLookup(place, kinds, deps);
+  if ('text' in looked) return { text: looked.text, isError: true };
+  const { area, elements, partial } = looked;
   const all = businesses(elements);
   const found = args.without_website ? all.filter(b => !b.website) : all;
   if (!found.length) {
@@ -268,7 +326,7 @@ export interface Role {
 
 const list = (v: unknown) => (Array.isArray(v) ? (v as Json[]) : []);
 
-const BOARDS: { name: string; url: (slug: string) => string; read: (data: Json) => Role[] }[] = [
+const BOARDS: { name: string; url: (slug: string) => string; read: (data: Json) => Role[]; init?: RequestInit }[] = [
   {
     name: 'Greenhouse',
     url: s => `https://boards-api.greenhouse.io/v1/boards/${s}/jobs`,
@@ -285,6 +343,16 @@ const BOARDS: { name: string; url: (slug: string) => string; read: (data: Json) 
     read: d => list(d.jobs).map(j => ({ title: str(j.title), place: str(j.location), url: str(j.jobUrl) })),
   },
   {
+    // SmartRecruiters' public postings list (the endpoint the MIT-licensed ats-jobs-scraper reads), written here.
+    name: 'SmartRecruiters',
+    url: s => `https://api.smartrecruiters.com/v1/companies/${s}/postings?limit=100`,
+    read: d =>
+      list(d.content).map(j => {
+        const loc = (j.location ?? {}) as Json;
+        return { title: str(j.name), place: [loc.city, loc.region, loc.country].map(str).filter(Boolean).join(', '), url: `https://jobs.smartrecruiters.com/${encodeURIComponent(str((j.company as Json | undefined)?.identifier) || '')}/${str(j.id)}` };
+      }),
+  },
+  {
     name: 'Workable',
     url: s => `https://apply.workable.com/api/v1/widget/accounts/${s}`,
     read: d => list(d.jobs).map(j => ({ title: str(j.title), place: str([j.city, j.country].filter(Boolean).join(', ')), url: str(j.url) })),
@@ -295,6 +363,9 @@ const BOARDS: { name: string; url: (slug: string) => string; read: (data: Json) 
     read: d => list(d.offers).map(j => ({ title: str(j.title), place: str(j.location), url: str(j.careers_url) })),
   },
 ];
+
+/** A Workday career site: tenant, data centre and site name all vary per company, so the address is needed, not a name. */
+const WORKDAY = /https?:\/\/([^.\/]+)\.(wd\d+)\.myworkdayjobs\.com\/(?:[a-z]{2}-[A-Z]{2}\/)?([^/?#]+)/;
 
 /** The names a company's board may go by: "Acme Labs, Inc." is acmelabs or acme-labs. */
 export function boardNames(company: string): string[] {
@@ -317,6 +388,17 @@ export async function findHiring(input: unknown, deps: ProspectDeps): Promise<Re
   let next = 0;
 
   const check = async (company: string): Promise<string> => {
+    const wd = WORKDAY.exec(company);
+    if (wd) {
+      const [, tenant, dc, site] = wd;
+      try {
+        const data = (await getJson(`https://${tenant}.${dc}.myworkdayjobs.com/wday/cxs/${tenant}/${site}/jobs`, deps, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appliedFacets: {}, limit: 20, offset: 0, searchText: words.join(' ') }) })) as Json;
+        const roles = list(data.jobPostings).map(j => ({ title: str(j.title), place: str(j.locationsText), url: `https://${tenant}.${dc}.myworkdayjobs.com/en-US/${site}${str(j.externalPath)}` })).filter(r => r.title);
+        return [`${company}: ${Number(data.total) || roles.length} open on Workday${words.length ? ` matching "${words.join(' ')}"` : ''}`, ...roles.slice(0, ROLES_SHOWN).map(r => `  - ${[r.title, r.place, r.url].filter(Boolean).join(' · ')}`)].join('\n');
+      } catch {
+        return `${company}: the Workday site did not answer`;
+      }
+    }
     for (const slug of boardNames(company)) {
       const answers = await Promise.all(
         BOARDS.map(async board => {

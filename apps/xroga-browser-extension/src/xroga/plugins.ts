@@ -36,7 +36,7 @@ export const PLUGIN_TOOLS: AgentTool[] = [
  */
 export const HTTP_GET_TOOL: AgentTool = {
   name: 'http_get', source: 'agent', group: 'working',
-  description: 'Read a public https address directly (an official free API endpoint, API documentation, a JSON or text data file). No login, no credentials, no private networks. Returns the status, content type and the text (long answers are cut). Use this when a service publishes a free public API for what is needed: check its documentation first if you are unsure of the address, then call the exact endpoint. It only reads; changes to a service need its own connected tool.',
+  description: 'Read one public https address: a web page opens in a tab of the person\'s browser and its text comes back; an official free API endpoint or a text file is read directly. Give a site\'s ordinary page, not a .json version of it. No private networks. Use this when a service publishes a free public API for what is needed: check its documentation first if you are unsure of the address, then call the exact endpoint. It only reads; changes to a service need its own connected tool.',
   parameters: { type: 'object', properties: { url: { type: 'string', maxLength: 2000 }, outline: { type: 'boolean', description: 'Only the headings (Markdown # lines, HTML h1 to h4, JSON top-level keys): see the shape of a long page first' }, filter: { type: 'string', maxLength: 200, description: 'Only the lines containing this text (case-insensitive) with one line of context, across the whole page' }, raw: { type: 'boolean', description: 'A web page as its markup, not trimmed' }, offset: { type: 'integer', minimum: 0, description: 'continue from this character' }, pages: { type: 'integer', minimum: 2, maximum: 25, description: 'A JSON list that comes in pages: follow its next-page address this many pages and get one list' } }, required: ['url'], additionalProperties: false },
 };
 
@@ -106,6 +106,7 @@ async function runPublicGetNow(runId: string, input: unknown, signal: AbortSigna
     // The same address read again in one run (an outline, then a filter, then a re-check) is answered from the first read: no second request to the server, no wait.
     const key = `${runId} ${String(serverInput.url ?? '')} ${Number(serverInput.offset) > 0 ? Number(serverInput.offset) : 0}`;
     const hit = fetchCache.get(key);
+    if (hit) { fetchCache.delete(key); fetchCache.set(key, hit); }
     let reused = false;
     let value: Got;
     if (hit && Date.now() - hit.at < FETCH_CACHE_MS) { value = hit.value; reused = true; }
@@ -465,6 +466,7 @@ export function fetchPublicRaw(runId: string, url: string, signal: AbortSignal):
     if (signal.aborted) return { error: 'cancelled' };
     const key = `${runId} ${url}`;
     const hit = fetchCache.get(key);
+    if (hit) { fetchCache.delete(key); fetchCache.set(key, hit); }
     if (hit && Date.now() - hit.at < FETCH_CACHE_MS) return hit.value;
     try {
       const value = await workspaceRequest('public-get', { runId, body: { url } }, signal) as { status?: number; contentType?: string; finalUrl?: string; body?: string; truncated?: boolean; totalChars?: number; note?: string };
@@ -481,6 +483,22 @@ export function fetchPublicRaw(runId: string, url: string, signal: AbortSignal):
   pluginQueues.set(runId, next);
   void next.catch(() => undefined).finally(() => { if (pluginQueues.get(runId) === next) pluginQueues.delete(runId); });
   return next;
+}
+
+/** One public page as Xroga's server gets it. The server runs in the United States, so it is the page a visitor there is shown. Null when it did not come. */
+export async function readFromUs(runId: string, url: string, signal: AbortSignal): Promise<{ country: string; url: string; html: string } | null> {
+  type Part = { status?: number; finalUrl?: string; body?: string; nextOffset?: number; truncated?: boolean };
+  let html = '';
+  let finalUrl = url;
+  for (let offset = 0, k = 0; k < 4; k++) {
+    const got = await workspaceRequest('public-get', { runId, body: { url, ...(offset ? { offset } : {}) } }, signal) as Part;
+    if ((got.status ?? 200) >= 400) return html ? { country: 'US', url: finalUrl, html } : null;
+    html += String(got.body ?? '');
+    finalUrl = got.finalUrl || finalUrl;
+    if (!got.truncated || !got.nextOffset || got.nextOffset <= offset) break;
+    offset = got.nextOffset;
+  }
+  return html ? { country: 'US', url: finalUrl, html } : null;
 }
 
 /** Direct reads share the per-run queue with connected-app calls: the server takes one call per run at a time. */

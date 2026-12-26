@@ -26,7 +26,7 @@ async function call(method: string, path: string, withToken = true) {
 }
 
 test('the signed-in extension device can reach the approved-change routes, and only those new paths', async () => {
-  for (const op of ['plugin-action-search', 'plugin-act', 'plugin-act-review', 'plugin-search', 'plugin-read', 'plugin-review']) {
+  for (const op of ['plugin-action-search', 'plugin-act', 'plugin-act-review', 'plugin-search', 'plugin-read', 'plugin-review', 'public-get', 'web-search']) {
     const result = await call('POST', `/runs/${run}/${op}`);
     assert.deepEqual(result, { status: 0, nextCalled: true }, op);
   }
@@ -34,6 +34,8 @@ test('the signed-in extension device can reach the approved-change routes, and o
   assert.equal((await call('GET', `/runs/${run}/plugin-act`)).status, 401);
   assert.equal((await call('POST', `/runs/${run}/plugin-act-anything`)).status, 401);
   assert.equal((await call('POST', `/runs/${run}/plugin-act/extra`)).status, 401);
+  assert.equal((await call('GET', `/runs/${run}/web-search`)).status, 401);
+  assert.equal((await call('POST', `/runs/${run}/web-search/extra`)).status, 401);
   assert.equal((await call('POST', `/admin/plugin-act`)).status, 401);
   assert.equal((await call('POST', `/runs/${run}/plugin-act`, false)).nextCalled, false);
 });

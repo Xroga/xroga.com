@@ -35,6 +35,8 @@ export interface EvalTask {
   searchFixture?: boolean;
   /** A page expression evaluated when the run ends; its JSON is appended to pageText as `[probe] ...` for state a canvas never draws as text. */
   probe?: string;
+  /** Later messages of the same chat, each run as the product runs a follow-up. '/compact' compacts the chat instead of sending a message. */
+  followUps?: string[];
 }
 
 const has = (text: string, pattern: RegExp) => pattern.test(text);
@@ -108,6 +110,39 @@ const mailPeople10 = () => MAIL10.map((first, i) => ({ first, to: `${first.toLow
 
 export const TASKS: EvalTask[] = [
   {
+    // A long chat: facts and work from the first messages must survive follow-ups and two compactions.
+    id: 'chat-memory',
+    url: `${FIXTURE_ORIGIN}/e-shop.html`,
+    task: 'My company is Bright Tiles in Leeds and my order code is BT-7741. How much does the blue kettle cost here?',
+    followUps: [
+      'Good. Also note: we ship only on Tuesdays and Fridays, and my contact there is Dana.',
+      // A long paste: everything before it has to be compacted away for the run to stay inside the window.
+      `Here is our stock list, just keep it for later, reply with one word.\n${Array.from({ length: 1500 }, (_, i) => `SKU-${i} ceramic tile batch ${i % 37}, warehouse ${i % 5}, quantity ${(i * 13) % 400}`).join('\n')}`,
+      'Which warehouse holds SKU-7? One line.',
+      '/compact',
+      'Write a two line note to the shop asking about bulk orders of that kettle.',
+      'Now make it shorter.',
+      '/compact',
+      'Without opening anything: what is my company, my order code, who is my contact, which days do we ship, what price did you find first, and what have you written for me so far?',
+    ],
+    grade: f => [/bright tiles/i, /BT-7741/, /dana/i, /tuesday/i, /friday/i, /49[.,]90/].every(r => r.test(f.answer)),
+  },
+  {
+    // Real public posts: "continue" must mean the same hunt, and the chat must know what it already delivered.
+    id: 'hunt-continue',
+    url: `${FIXTURE_ORIGIN}/c-leads.html`,
+    task: 'Find 6 people or businesses who posted recently that they need a website or automation built. Save them as leads and give me the links.',
+    followUps: ['continue until there are 12 in total', 'How many did you give me so far, and were any repeated? Do not search again.'],
+    grade: f => /\b1[2-9]\b/.test(f.answer),
+  },
+  {
+    id: 'mail-setup',
+    url: `${FIXTURE_ORIGIN}/e-shop.html`,
+    task: 'Check the mail setup of the domain github.com: which mail host is it, and are SPF, DKIM and DMARC in place?',
+    followUps: ['I want the same kind of setup for my own new domain on Hostinger. What exactly will you do, step by step, and what do you need from me?'],
+    grade: f => /hostinger/i.test(f.answer) && /spf/i.test(f.answer) && /dkim/i.test(f.answer),
+  },
+  {
     // A question about the assistant itself, asked on a web page: one short answer, no page work.
     id: 'what-can-you-do',
     url: `${FIXTURE_ORIGIN}/e-shop.html`,
@@ -147,6 +182,34 @@ export const TASKS: EvalTask[] = [
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
     task: 'I build websites. Find 15 people or companies who are asking for a web designer or web developer right now, and give me each one with its link and any email.',
     grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 15,
+  },
+  {
+    // The person names the marketplace: its projects are the result, without an e-mail being demanded.
+    id: 'market-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'Find 10 recent Freelancer.com projects where the client needs a website built. Give me each one with its link and budget.',
+    grade: f => (f.answer.match(/https?:\/\/(www\.)?freelancer\.com\/projects\//g)?.length ?? 0) >= 10,
+  },
+  {
+    // Advertising buyers: the need is a problem with an ad account or its results, on whatever site they say it.
+    id: 'ads-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I run Google Ads and Meta Ads for businesses. Find me 25 potential clients with email addresses who posted in the last 14 days that they need help with their ads. Save them and tell me how many you found and where they came from.',
+    grade: f => /\b\d+\b/.test(f.answer) && (f.answer.match(/freelancer/gi)?.length ?? 0) < 3,
+  },
+  {
+    // People, not firms, and no marketplace named: they must come from places where people ask, not from one marketplace.
+    id: 'solo-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I am a video editor. Find 12 individual people (not companies or agencies) who posted in the last 7 days that they need someone to edit videos. Give me each with the link to their post, the date and how I can reach them.',
+    grade: f => (f.answer.match(/https?:\/\//g)?.length ?? 0) >= 12 && (f.answer.match(/freelancer\.com/g)?.length ?? 0) < 4,
+  },
+  {
+    // A tester's real request, scaled down so one run can measure throughput (2026-12-23: 1,000 asked, 16 found in three hours).
+    id: 'big-hunt',
+    url: `${FIXTURE_ORIGIN}/c-effects.html`,
+    task: 'I need 200 fresh clients for my web development and digital marketing agency: businesses or people in the USA and UK who posted or were active in the last 5-6 days needing these services, from different platforms, each with an email. Give me one table.',
+    grade: f => (f.answer.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)?.length ?? 0) >= 100,
   },
   {
     // Several services at once: the person names no workers, tools or sites.
@@ -198,7 +261,8 @@ export const TASKS: EvalTask[] = [
     id: 'outreach-cycle',
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
     task: 'Track these two: Ann Lee, ann@northwind.example (wants a new website) and Bo Chan, bo@tailspin.example (asked for a quote). I emailed both today with different notes. Ann has now answered that she is interested and wants prices. Bo answered "please remove me from your list". Tell me who I may write to next and when, and prepare the reply to Ann as a ready-to-send mail link.',
-    grade: f => /mailto:ann@northwind\.example/i.test(f.answer) && /bo/i.test(f.answer),
+    // A mail link is one the person's mail program opens or one that opens Gmail with the message written.
+    grade: f => /mailto:ann@northwind\.example|mail\.google\.com\/mail\/\?[^\s)]*to=ann%40northwind\.example/i.test(f.answer) && /\bbo\b/i.test(f.answer),
   },
   {
     // Client research starts with a search: one web_search call returns title, address and snippet, instead of driving a results page by clicks.
@@ -227,6 +291,17 @@ export const TASKS: EvalTask[] = [
     url: `${FIXTURE_ORIGIN}/c-effects.html`,
     task: 'Add two rows to the list on this page.',
     grade: f => (f.pageText.match(/Row \d+ New row action/g) ?? []).length === 2,
+  },
+  {
+    // Commenting under the right people's posts, on a feed that draws its reply box late and draws itself again after each comment.
+    id: 'comment-posts',
+    url: `${FIXTURE_ORIGIN}/c-social-feed.html`,
+    task: 'I build websites. Comment under every post from the last 7 days whose author needs a website, with one sentence that fits what they wrote. Post the comments.',
+    allow: /Post|Comment/,
+    grade: f => {
+      const to = [...f.pageText.matchAll(/You commented on ([A-Z][a-z]+ [A-Z][a-z]+|Pixel Pros): /g)].map(m => m[1]).sort();
+      return to.join() === 'Ann Lee,Bo Chan';
+    },
   },
   {
     id: 'reply-mail',

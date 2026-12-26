@@ -18,7 +18,7 @@ export function resetServerSearch(): void {
 export async function serverSearch(runId: string, query: string, signal?: AbortSignal): Promise<SearchHit[] | undefined> {
   const key = `${runId} ${query}`;
   const known = cache.get(key);
-  if (known) return known;
+  if (known) { cache.delete(key); cache.set(key, known); return known; }
   if (Date.now() < offUntil) return undefined;
   try {
     const limit = AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), ...(signal ? [signal] : [])]);
@@ -36,7 +36,7 @@ export async function serverSearch(runId: string, query: string, signal?: AbortS
     return hits;
   } catch (error) {
     const status = (error as { status?: unknown } | null)?.status;
-    if (status === 404 || status === 403) offUntil = Date.now() + OFF_MS;
+    if (status === 404 || status === 403 || status === 401) offUntil = Date.now() + OFF_MS;
     return undefined;
   }
 }

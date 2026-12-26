@@ -14,7 +14,7 @@ and asks before consequential steps.
 | --- | --- |
 | Manifest version | 3 (service worker `background.js`, module) |
 | Minimum Chrome | 125 |
-| Extension-page CSP | `script-src 'self'; object-src 'self'; img-src 'self' data: https://logos.composio.dev; connect-src 'self' blob: https://api.xroga.com; base-uri 'none'; form-action 'none'` |
+| Extension-page CSP | Set in `apps/xroga-browser-extension/src/ui/extension-csp.ts`: scripts only from the extension; requests to any public site, matching the declared site access (2026-12-24) |
 | Remote executable code | None. No `eval`, `new Function`, `importScripts` or remotely loaded scripts found in the source; CSP allows scripts from the package only |
 | Network from extension pages | `https://api.xroga.com` only (plus Composio logo images) |
 | Embedded provider secrets | None. The model is reached through the Xroga API with the signed-in account's device credential; no provider key is in the package |

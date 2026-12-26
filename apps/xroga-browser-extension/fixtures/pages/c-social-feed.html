@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><title>Local owners group</title>
+<style>body{font:16px sans-serif;max-width:680px;margin:20px auto}article{border:1px solid #ccc;border-radius:8px;padding:16px;margin:14px 0}[contenteditable]{border:1px solid #888;border-radius:18px;padding:10px;min-height:22px}</style>
+<h1>Local owners group</h1><main id="feed"></main>
+<script>
+// A feed as social sites build it: the reply box is drawn only after Comment is clicked, it is an editable block and not a field, Post stays off until something is
+// typed, a second click on the same Post does nothing, and the feed is drawn again after each comment (so old element references die).
+const day = n => new Date(Date.now() - n * 864e5);
+const posts = [
+  ['Ann Lee', 1, 'My bakery still has no website. Can anybody recommend someone who can build one before spring?'],
+  ['Pixel Pros', 1, 'We build websites from 99 dollars! Message us today for a free quote.'],
+  ['Bo Chan', 3, 'Our clinic site is ten years old and broken on phones. Looking for a person to rebuild it.'],
+  ['Cy Diaz', 2, 'Does anybody have a spare pallet jack I could borrow this week?'],
+  ['Di Fox', 75, 'Need a web designer for my flower shop, please send me a message.'],
+].map(([who, ago, text], i) => ({ id: i, who, ago, text, comments: [], open: false, draft: '' }));
+const feed = document.getElementById('feed');
+function draw() {
+  feed.replaceChildren(...posts.map(p => {
+    const a = document.createElement('article');
+    a.innerHTML = `<h2></h2><time datetime="${day(p.ago).toISOString()}">${p.ago > 30 ? Math.round(p.ago / 30) + 'mo' : p.ago + 'd'}</time><p></p><ul></ul><button>Comment</button><div class="box"></div>`;
+    a.querySelector('h2').textContent = p.who; a.querySelector('p').textContent = p.text;
+    a.querySelector('ul').append(...p.comments.map(c => { const l = document.createElement('li'); l.textContent = `You commented on ${p.who}: ${c}`; return l; }));
+    a.querySelector('button').onclick = () => setTimeout(() => { p.open = true; draw(); feed.children[p.id].querySelector('[contenteditable]').focus(); }, 150);
+    if (p.open) {
+      const e = document.createElement('div'); e.contentEditable = 'true'; e.setAttribute('role', 'textbox'); e.setAttribute('aria-label', 'Write a comment'); e.textContent = p.draft;
+      const b = document.createElement('button'); b.textContent = 'Post'; b.disabled = !p.draft;
+      e.oninput = () => { p.draft = e.textContent; b.disabled = !p.draft.trim(); };
+      b.onclick = () => { b.disabled = true; setTimeout(() => { p.comments.push(p.draft.trim()); p.draft = ''; p.open = false; draw(); }, 400); };
+      a.querySelector('.box').append(e, b);
+    }
+    return a;
+  }));
+}
+draw();
+</script>

@@ -77,6 +77,42 @@ export async function humanQuietMs(ctx: ToolContext): Promise<number> {
   return last ? Date.now() - last : Number.POSITIVE_INFINITY;
 }
 
+/** How far back a click or key of the person's is looked for before typing into whatever has focus (the agent's own input log keeps 30 s). */
+export const HUMAN_ACTED_LOOKBACK_MS = 25_000;
+const reported = new Map<number, number>();
+
+/**
+ * Keys and typing without a target go to whatever has focus. A click or key of the person's since the agent last looked may have moved that focus (a click on
+ * another cell of a sheet, another field, another row), and everything typed next lands there. That is refused once, with what happened, so the model looks
+ * again at once instead of finding out minutes later (tester, 2026-12-23: a stray click in a sheet and the agent kept filling the wrong column).
+ * Scrolling does not move focus and is not counted. Any failure to ask lets the action go.
+ */
+export async function refuseIfPersonMovedFocus(ctx: ToolContext): Promise<void> {
+  const tab = ctx.tab();
+  if (!tab.attachment || !tab.probe) return;
+  let last = 0;
+  try {
+    const frames = await tab.attachment.topology.frames();
+    const agent = recentAgentInput(tab.tabId, HUMAN_ACTED_LOOKBACK_MS + MATCH_MS + 1000);
+    // Only input that came after the agent began working in this tab counts: a click the person made before handing the task over is where they want it to start.
+    const since = agent.length ? Math.min(...agent.map(a => a.t)) : Number.POSITIVE_INFINITY;
+    await Promise.all(
+      frames.map(async (frame, i) => {
+        const seen = await tab.probe!.callGlobal<SeenInput[]>(frame, 'recentInput', HUMAN_ACTED_LOOKBACK_MS).catch(() => [] as SeenInput[]);
+        for (const e of unexplained(seen ?? [], agent, i === 0)) if (e.kind !== 'wheel' && e.t > since) last = Math.max(last, e.t);
+      }),
+    );
+  } catch {
+    return;
+  }
+  if (!last || last <= (reported.get(tab.tabId) ?? 0)) return;
+  reported.set(tab.tabId, last);
+  throw new LayerError(
+    'STALE_VIEW',
+    `The person clicked or typed in this tab ${Math.max(1, Math.round((Date.now() - last) / 1000))} s ago, so the selected cell, field or row may not be the one you were working in. Nothing was typed. Look at the page now (screenshot or snapshot), select the right place again, then go on.`,
+  );
+}
+
 /** Waits until the person has been quiet for HUMAN_QUIET_MS; throws MODAL_PENDING when they keep using the tab. */
 export async function waitForHumanQuiet(ctx: ToolContext, sleep: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms))): Promise<void> {
   let waited = 0;

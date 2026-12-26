@@ -18,7 +18,11 @@ import { quote } from '../text';
 const NAVIGATION_BUDGET_MS = 5_000;
 /** A page whose `load` has fired has its document and images; one that keeps requesting after that (ads, live tickers) is usable. */
 const AFTER_LOAD_MS = 1_500;
-const NAVIGATION_TIMEOUT_MS = 60_000;
+/** A page that has shown nothing by then is reported; the caller may ask for longer with timeoutMs. It was 60 s, which one stuck server could take whole. */
+const NAVIGATION_TIMEOUT_MS = 25_000;
+/** From here on a page that already shows its content is used as it is, while the rest of it still loads. */
+const SHOWN_AFTER_MS = 5_000;
+const SHOWN_CHARS = 400;
 /** Failures before any request reached a server, worth one more try after a short pause. */
 const TRANSIENT_LOOKUP = /net::ERR_(?:NAME_NOT_RESOLVED|NETWORK_CHANGED|INTERNET_DISCONNECTED)/;
 const TRANSIENT_RETRY_MS = 800;
@@ -188,6 +192,42 @@ function policyError(events: PolicyEvent[], currentUrl: string): LayerError {
   });
 }
 
+/** Whether the tab shows Chrome's own error page instead of the address. */
+async function unreachable(attachment: TabAttachment): Promise<boolean> {
+  const tree = await attachment.cdp.send<{ frameTree?: { frame?: { unreachableUrl?: string } } }>(undefined, 'Page.getFrameTree').catch(() => undefined);
+  return !!tree?.frameTree?.frame?.unreachableUrl;
+}
+
+type FrameNow = { frameTree?: { frame?: { loaderId?: string; unreachableUrl?: string } } };
+const frameNow = (attachment: TabAttachment) => attachment.cdp.send<FrameNow>(undefined, 'Page.getFrameTree').then(t => t?.frameTree?.frame, () => undefined);
+
+/**
+ * Waits for a navigation, or for its page to show its content: a document that keeps one slow script or stream open is readable long before it is finished, and a
+ * person reads it then too. True when the page was taken while it still loaded.
+ */
+async function goOrShown(attachment: TabAttachment, go: () => Promise<void>): Promise<boolean> {
+  const before = frameNow(attachment);
+  let over = false;
+  const going = go().finally(() => { over = true; });
+  const shown = (async () => {
+    await new Promise(done => setTimeout(done, SHOWN_AFTER_MS));
+    const old = (await before)?.loaderId;
+    while (!over) {
+      const now = await frameNow(attachment);
+      if (now?.loaderId && old && now.loaderId !== old && !now.unreachableUrl) {
+        const text = attachment.cdp.send<{ result?: { value?: number } }>(undefined, 'Runtime.evaluate', { expression: 'document.body ? document.body.innerText.trim().length : 0', returnByValue: true });
+        const chars = await Promise.race([text.then(v => v?.result?.value ?? 0, () => 0), new Promise<number>(done => setTimeout(() => done(0), 1_000))]);
+        if (chars >= SHOWN_CHARS && !over) return true;
+      }
+      await new Promise(done => setTimeout(done, 700));
+    }
+    return going.then(() => false);
+  })();
+  shown.catch(() => undefined);
+  going.catch(() => undefined);
+  return Promise.race([going.then(() => false), shown]);
+}
+
 /** Runs a navigation, waits for readiness, and turns policy events into URL_NOT_ALLOWED. */
 async function runNavigation(
   ctx: ToolContext,
@@ -203,6 +243,7 @@ async function runNavigation(
   tab.actionSeq++;
   let failure: unknown;
   let viaBrowser = false;
+  let early = false;
   let browserAlsoFailed = false;
   try {
     // A lookup that fails once and works a moment later is common (a network that is waking up, a resolver that missed): the
@@ -210,7 +251,7 @@ async function runNavigation(
     for (let attempt = 0; ; attempt++) {
       failure = undefined;
       try {
-        await go();
+        early = await goOrShown(attachment, go);
       } catch (error) {
         failure = error;
       }
@@ -222,22 +263,26 @@ async function runNavigation(
       if (failure && attempt === 1 && browserUrl && TRANSIENT_LOOKUP.test(text) && ctx.controller.host.tabs.load) {
         // The same step the user takes in the address bar: Chrome loads the address itself, with no debugger command.
         try {
-          await ctx.controller.host.tabs.load(tab.tabId, browserUrl, NAVIGATION_TIMEOUT_MS);
-          failure = undefined;
-          viaBrowser = true;
+          await ctx.controller.host.tabs.load(tab.tabId, browserUrl, BLANK_RETRY_MS);
+          // Chrome also reports "complete" for its own error page, so the page is asked whether it really came.
+          if (await unreachable(attachment)) browserAlsoFailed = true;
+          else {
+            failure = undefined;
+            viaBrowser = true;
+          }
         } catch {
           browserAlsoFailed = true;
         }
       }
       break;
     }
-    const ready = failure ? 'failed' : viaBrowser ? 'load' : await readiness.wait();
+    const ready = failure ? 'failed' : viaBrowser ? 'load' : early ? 'shown, still loading' : await readiness.wait();
     const events = tab.guard?.drain() ?? [];
     const current = await ctx.controller.host.tabs.get(tab.tabId);
     if (events.length) throw policyError(events, current?.url ?? '');
     if (failure) {
       const message = failure instanceof Error ? failure.message : String(failure);
-      if (/timeout/i.test(message)) throw new LayerError('TIMEOUT', quote(message, 300), { delivered: 'unknown' });
+      if (/timeout/i.test(message)) throw new LayerError('TIMEOUT', `${quote(message, 300)} The site did not show its page in time. Go on with another source, or read the tab again later if this one is needed.`, { delivered: 'unknown' });
       // The debugger detached or the tab left the session while it loaded: those errors say more.
       if (failure instanceof LayerError) throw failure;
       const network = networkFailure(message);
@@ -416,6 +461,18 @@ async function navigateFromRestricted(
   });
 }
 
+/** How long Chrome's own load of a page gets after the first way left the tab blank. */
+const BLANK_RETRY_MS = 15_000;
+
+/** How long one page that is read stays the one in front before the next may take its place. */
+const READER_TURN_MS = 2_500;
+let lastReader = 0;
+function readerTurn(): boolean {
+  if (Date.now() - lastReader < READER_TURN_MS) return false;
+  lastReader = Date.now();
+  return true;
+}
+
 /** `tabs open`: the tab starts blank and is attached before its first request, so layer 3 covers it from the start. */
 export async function openTab(ctx: ToolContext, args: TabsArgs): Promise<ToolOutcome<TabsData & { opened: number }>> {
   const url = args.url ? parseUrl(args.url) : SAFE_URL;
@@ -424,20 +481,46 @@ export async function openTab(ctx: ToolContext, args: TabsArgs): Promise<ToolOut
     throw new LayerError('URL_NOT_ALLOWED', `${quote(url)} is not allowed. No tab was opened.${NOT_ALLOWED_HINT}`);
   }
   // In the background unless the host shows it, next to the tab the session works in.
+  // Pages read many at a time take turns at the front, so the person sees the work go by in their own Chrome instead of hearing about it (founder, 2026-12-26);
+  // the others open beside it, since all of them in front would flip the view many times a second. Only while the person is on this conversation's tabs
+  // (shouldReveal): someone working in another tab, window or app is never pulled away.
   const tab = await ctx.controller.host.tabs.open(SAFE_URL, {
-    active: await ctx.session.shouldReveal(null),
+    active: args.reader && !readerTurn() ? false : await ctx.session.shouldReveal(null),
     openerTabId: ctx.session.activeTabId ?? undefined,
   });
   ctx.session.shareTab(tab.tabId, 'opened');
   if (args.reader) ctx.controller.tabState(tab.tabId).reader = true;
-  const attachment = await ctx.controller.attach(tab.tabId);
+  const { tabs } = ctx.controller.host;
   const child: ToolContext = {
     ...ctx,
     tabId: tab.tabId,
     tab: () => ctx.controller.tabState(tab.tabId),
     attach: () => ctx.controller.attach(tab.tabId),
   };
-  if (url !== SAFE_URL) await runNavigation(child, attachment, () => attachment.page.goto(url, NAVIGATION_TIMEOUT_MS), url);
+  let attachment: TabAttachment | undefined;
+  try {
+    attachment = await child.attach();
+    const { page } = attachment;
+    if (url !== SAFE_URL) await runNavigation(child, attachment, () => page.goto(url, NAVIGATION_TIMEOUT_MS), url);
+  } catch (error) {
+    // The tab was opened blank for this page. When the page never came, Chrome opens the address itself, as when the person types it; a tab still
+    // blank after that is closed, so a failed page never leaves an empty tab behind.
+    const blank = async () => {
+      const now = await tabs.get(tab.tabId).catch(() => undefined);
+      return !now?.url || now.url === SAFE_URL || (!!attachment && (await unreachable(attachment)));
+    };
+    const refused = error instanceof LayerError && error.code === 'URL_NOT_ALLOWED';
+    if (await blank()) {
+      if (!refused && tabs.load && !(error instanceof LayerError && error.code === 'NAVIGATION_FAILED')) await tabs.load(tab.tabId, url, BLANK_RETRY_MS).catch(() => undefined);
+      // The debugger may not have watched that load, so where it ended is judged here.
+      const landed = (await tabs.get(tab.tabId).catch(() => undefined))?.url ?? '';
+      if ((await blank()) || !allows(ctx.session.urlPolicy, landed)) {
+        await tabs.close(tab.tabId).catch(() => undefined);
+        await ctx.session.unshareTab(tab.tabId).catch(() => undefined);
+        throw error;
+      }
+    } else throw error;
+  }
   const data = { ...(await sessionTabs(ctx)), opened: tab.tabId };
   return { data, lines: [`tabs open · tab ${tab.tabId} · ${quote(url)}`] };
 }

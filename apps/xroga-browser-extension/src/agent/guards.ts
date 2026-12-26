@@ -38,7 +38,7 @@ const POLLING_TOOLS = new Set([
   'wait', 'parallel_task_status',
   // Work that is not on the current page: a read of another address, data the run holds, a search, a skill, a plan. It cannot "change nothing on this page", so it never counts
   // toward the dead-end stop (a research run that fetches many sources is making progress, not repeating itself).
-  'http_get', 'site_scan', 'memory', 'lighthouse', 'python_repl', 'data_ops', 'sheets_requests', 'sheet_guard', 'read_sheet', 'calculate', 'browser_data', 'find_contacts', 'leads', 'outreach', 'job_alerts', 'find_businesses', 'find_hiring', 'web_search', 'find_opportunities', 'find_free_times', 'find_skill', 'read_skill', 'plan', 'macro', 'read_attachment', 'plugin_search', 'plugin_read', 'plugin_action_search', 'plugin_chain',
+  'http_get', 'domain_check', 'run_code', 'site_scan', 'memory', 'lighthouse', 'python_repl', 'data_ops', 'sheets_requests', 'sheet_guard', 'read_sheet', 'calculate', 'browser_data', 'find_contacts', 'leads', 'outreach', 'job_alerts', 'find_businesses', 'hunt_leads', 'find_hiring', 'web_search', 'find_opportunities', 'find_free_times', 'find_skill', 'read_skill', 'plan', 'macro', 'read_attachment', 'plugin_search', 'plugin_read', 'plugin_action_search', 'plugin_chain',
 ]);
 
 export interface GuardVerdict {
@@ -157,7 +157,7 @@ export class Guards {
     return waste && !verdict.stop && !verdict.nudge ? { ...verdict, nudge: waste } : verdict;
   }
 
-  /** A write the server refused: a nudge the first time, a stop the second time for the same write. */
+  /** A write the server refused: the cause is named each time, and a repeat asks for another way. It never ends the run: the rest of the task goes on. */
   #refusedWrite(result: Result | undefined): GuardVerdict | undefined {
     const refused = refusedWrites(result?.text);
     if (!refused.length) return undefined;
@@ -168,7 +168,7 @@ export class Guards {
       if (!worst || counts[r.write]! > worst.n) worst = { ...r, n: counts[r.write]! };
     }
     if (!worst) return undefined;
-    if (worst.n >= 2) return { stop: `the server refused the same write twice (${worst.write}: ${worst.why}); it did not happen, whatever the page shows.`, guard: 'errors' };
+    if (worst.n >= 2) return { nudge: `The server refused the same write ${worst.n} times (${worst.write}: ${worst.why}): it did NOT happen, whatever the page now shows, and the same try will be refused again. Change what it was refused for or take another way (another control, page or tool). If this one part cannot be done, go on with the rest of the task and say at the end exactly what was refused.` };
     return { nudge: `The server refused this write (${worst.write}: ${worst.why}): it did NOT happen, whatever the page now shows. Do not press the control again to see what happens. Check the saved state, then fix the cause (a required field, the account, a stale page) or report the failure with what you verified.` };
   }
 

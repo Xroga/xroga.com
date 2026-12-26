@@ -45,6 +45,19 @@ export function turnEffort(
 }
 
 /**
+ * The output allowance of a short side call (a count, a verdict list, a check). A model that reasons spends output on its thinking before the first
+ * word of the answer, so an allowance sized for the answer alone ends at the length limit with no answer at all: live, the intent judge's batches came
+ * back empty that way about a third of the time and the request count never answered (2026-12-24). When the call will reason, the allowance also holds
+ * that thinking; only what the model writes is used and paid for.
+ */
+export function sideCallLimit(model: ResolvedModel, answer: number, effort: ReasoningEffort = 'none'): number {
+  // A provider that gets no thinking setting (one that refuses the field) may think by default: without room the answer never fits (askedCount read 0 for
+  // "200 clients" and every hunt lost a turn to the count check, live 2026-12-24).
+  const room = sentEffort(model, effort) !== undefined || model.reasoningDropped ? 8_192 : 0;
+  return Math.max(1, Math.min(answer + room, requestOutputLimit(model.profile)));
+}
+
+/**
  * What a reply taught the run: a refused level stops the option for the run; a refused None makes the model `always`
  * for the run and is kept; refused images take vision away for the run and are kept.
  */

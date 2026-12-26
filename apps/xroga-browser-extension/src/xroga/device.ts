@@ -130,8 +130,11 @@ export async function verifyDevice() {
   try {
     const session = await deviceRequest(device, '/session', 'GET') as { account?: string };
     valid = session?.account === device.account;
-  } catch {
-    valid = false;
+  } catch (error) {
+    // Only the server saying the sign-in is no longer good ends it. A network fault (Wi-Fi dropped, the laptop woke, a slow reply) keeps the last answer and asks again
+    // in a few seconds: treated as a sign-out, one failed check stopped every running task and held them for 30 s (2026-12-22).
+    if (error instanceof DeviceError && (error.status === 401 || error.status === 403)) valid = false;
+    else nextStatusCheck = Date.now() + 5_000;
   }
   return valid;
 }

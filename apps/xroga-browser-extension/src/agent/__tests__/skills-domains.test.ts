@@ -99,13 +99,13 @@ describe('when an app cannot be reached through an API', () => {
 });
 
 describe('finding leads', () => {
-  it('asks for a verified table of real companies and never stops the task for one refused page', () => {
+  it('says who counts as a client, keeps to the number, and never stops the task for one refused page', () => {
     const request = 'Find 10 potential clients in the United States that may benefit from custom software or business automation.';
     expect(ids(request)).toContain('lead-generation');
     const text = skillsSection(request);
-    expect(text).toContain('Never invent a company');
-    expect(text).toContain('do not stop the task');
-    expect(text).toContain('verified k of N');
+    expect(text).toContain('Never invent a person, a contact or a need');
+    expect(text).toContain('go on with the other sources');
+    expect(text).toContain('Give exactly the number asked for');
   });
 });
 
@@ -127,11 +127,11 @@ describe('playbooks come from the page', () => {
     expect(pagePlaybooks('https://example.com/sheets')).toEqual([]);
   });
 
-  it('only lists what the words suggest, and each listed id can be opened', () => {
-    const index = playbookIndex('Add these rows to my spreadsheet');
-    expect(index).toContain('playbook:spreadsheet-entry');
-    expect(index.length).toBeLessThan(1500);
+  it('lists every playbook whatever the words or language, and each listed id can be opened', () => {
+    const english = playbookIndex('Add these rows to my spreadsheet');
+    expect(english).toContain('playbook:spreadsheet-entry');
+    expect(english.length).toBeLessThan(1500);
+    expect(playbookIndex('इन पंक्तियों को मेरी शीट में जोड़ो')).toBe(english);
     expect(playbookBody('playbook:spreadsheet-entry')).toContain('write_grid');
-    expect(playbookIndex('Reply to Dana')).toBe('');
   });
 });

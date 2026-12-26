@@ -72,7 +72,7 @@ export const chromeTabHost: TabHost = {
     await chrome.tabs.update(tabId, { autoDiscardable: discardable }).catch(() => undefined);
   },
   async close(tabId) {
-    await chrome.tabs.remove(tabId);
+    await closeTabKeepingPanel(tabId);
   },
   onRemoved(handler) {
     const listener = (tabId: number) => handler(tabId);
@@ -108,3 +108,20 @@ export const chromeEpochStore: EpochStore = {
     if (stored !== epoch) throw new Error('Epoch write not confirmed');
   },
 };
+
+/**
+ * Closes a tab, except the one the person is looking at with Xroga's panel open beside it: Chrome closes a tab's own side panel with its tab, so closing that
+ * tab at the end of a task closed Xroga too (founder, 2026-12-23: "close the tab, but the extension must not close"). That tab goes to a new-tab page instead,
+ * and the panel stays with its conversation. Every other tab closes as before.
+ */
+export async function closeTabKeepingPanel(tabId: number): Promise<void> {
+  const tab = await chrome.tabs.get(tabId).catch(() => undefined);
+  if (tab?.active && tab.windowId !== undefined) {
+    const panels = await (chrome.runtime.getContexts?.({ contextTypes: ['SIDE_PANEL' as chrome.runtime.ContextType] }) ?? Promise.resolve([])).catch(() => []);
+    if (panels.some(p => p.windowId === tab.windowId)) {
+      await chrome.tabs.update(tabId, { url: 'chrome://newtab/' });
+      return;
+    }
+  }
+  await chrome.tabs.remove(tabId);
+}

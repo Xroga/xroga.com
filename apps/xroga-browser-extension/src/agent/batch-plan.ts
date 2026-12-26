@@ -10,7 +10,7 @@
 // not decide what may run: every step still goes through the caller's execution path, with its permissions, approvals and journal.
 
 export const MAX_REPEAT_DEFAULT = 10;
-export const MAX_REPEAT = 5_000;
+export const MAX_REPEAT = 50_000;
 export const MAX_OPS = 100_000;
 export const MAX_NESTING = 3;
 
@@ -48,7 +48,7 @@ export interface Step {
   continueOnError?: boolean;
 }
 
-export const MAX_FOREACH = 5_000;
+export const MAX_FOREACH = 50_000;
 const PLACEHOLDER = /\$\{(item(?:\.[A-Za-z0-9_]+)?|index)\}/g;
 
 /** The step with `${...}` filled in for one item. Throws when a placeholder names a field the item does not have. */
@@ -310,9 +310,10 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
       if (result.ok === false) throw new Error(failureLine(result.text));
       if (step.expect) {
         let held = false;
-        for (let k = 0; k < 6 && !held; k++) {
+        // Checked every 150 ms, so an effect that shows at once moves the batch on at once.
+        for (let k = 0; k < 21 && !held; k++) {
           held = await evaluate(step.expect, 'expect');
-          if (!held && k < 5) await new Promise(r => setTimeout(r, 500));
+          if (!held && k < 20) await new Promise(r => setTimeout(r, 150));
         }
         if (!held) throw new Error(`error EXPECTATION_FAILED: after this step ${describe(step.expect)} was expected and did not hold within 3 s, so the step did not have its effect`);
       }
@@ -414,6 +415,11 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
       }
       if (step.when !== undefined && !isCondition(step.when)) throw new Error(`step ${label}: when needs a condition such as {for:"text", value:"Next"}`);
       if (step.unless !== undefined && !isCondition(step.unless)) throw new Error(`step ${label}: unless needs a condition such as {for:"text", value:"Next"}`);
+      // The tools' own way of writing it ({text:"Saved"}) is passed to the tool, which checks it.
+      if (step.expect && typeof step.expect === 'object' && !('for' in step.expect) && step.tool && step.args?.expect === undefined) {
+        step.args = { ...step.args, expect: step.expect };
+        delete step.expect;
+      }
       if (step.expect !== undefined && !isCondition(step.expect)) throw new Error(`step ${label}: expect needs a condition such as {for:"text", value:"Saved"}`);
       normaliseRepeat(step.repeat);
       if (step.foreach !== undefined) {

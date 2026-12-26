@@ -9,15 +9,18 @@
 // `follow` turns one web search into the whole research step: the search page is read, the links of its top results are taken
 // (one per site), and those pages are read at the same time, all inside the one call, so a "compare / research / open N sites"
 // task is one model turn of planning and one of answering.
+import { mailtoAddresses } from './mail-links';
+import { tabsAtOnce } from '../extension/capacity';
 import type { LayerPort } from './ports';
 import type { AgentTool } from './tools';
 import type { Search } from './server-search';
 import { challengeNote, detectChallenge } from './challenge';
+import { htmlPage } from './html-page';
 
-export const MAX_JOBS = 100;
+export const MAX_JOBS = 1_000;
 export const MAX_FOLLOW = 100;
 /** One page's whole read, a site's own "checking your browser" wait included. */
-const PAGE_TIMEOUT_MS = 35_000;
+const PAGE_TIMEOUT_MS = 20_000;
 /** How long a site's automatic check ("Just a moment...") is given to finish by itself before the page is reported as checked. */
 const CHECK_CLEARS_MS = 15_000;
 /** A page with less text than this was usually still being built by its scripts: it is read once more after a short wait. */
@@ -27,7 +30,9 @@ const THIN_PAGE = 200;
  * together left most of them on about:blank and the rest "empty". More pages than this wait their turn in a queue, so every tab that is
  * open is a tab that is loading, and nothing is dropped.
  */
-const READ_CONCURRENCY = 8;
+const READ_CONCURRENCY = tabsAtOnce();
+/** Plain pages fetched without a tab at the same moment: no rendering, so far more than tabs, without flooding the person's connection. */
+const DIRECT_CONCURRENCY = 24;
 const TOTAL_CHARS = 42_000;
 
 export interface SubagentJob {
@@ -163,7 +168,46 @@ export function resultLinks(markdown: string, n: number): Array<{ url: string; t
   return pickSites(links.map(m => ({ title: m[1], url: m[2] })), n);
 }
 
+/**
+ * Keeps one stuck page from holding a whole batch: once most pages are in, a page that has itself been loading for far longer than they took is left out, and the
+ * result names it so it can be read again if its facts matter. Pages still waiting for their turn are never dropped.
+ */
+export function createHurry(total: number, checkMs = 400, atLeastMs = 5_000) {
+  const began = new Map<symbol, number>();
+  const took: number[] = [];
+  return {
+    begin(page: symbol): void { if (!began.has(page)) began.set(page, Date.now()); },
+    /** It waits for a turn again: that time is not its own. */
+    waits(page: symbol): void { began.delete(page); },
+    async within<T>(page: symbol, work: (signal: AbortSignal) => Promise<T>, leftOut: (seconds: number) => T): Promise<T> {
+      const ctl = new AbortController();
+      let watch: ReturnType<typeof setInterval> | undefined;
+      const late = new Promise<T>(resolve => {
+        watch = setInterval(() => {
+          const from = began.get(page);
+          if (from === undefined || total < 3 || took.length < Math.ceil(total * 0.6)) return;
+          const usual = [...took].sort((a, b) => a - b)[Math.floor(took.length / 2)]!;
+          const mine = Date.now() - from;
+          if (mine < Math.max(atLeastMs, 2.5 * usual)) return;
+          resolve(leftOut(Math.round(mine / 1000)));
+          ctl.abort();
+        }, checkMs);
+      });
+      try {
+        return await Promise.race([work(ctl.signal), late]);
+      } finally {
+        clearInterval(watch);
+        took.push(Date.now() - (began.get(page) ?? Date.now()));
+      }
+    },
+  };
+}
+
 export interface SubagentDeps {
+  /** Leaves out a page that is far slower than the rest of its batch (set by runSubagents). */
+  hurry?: ReturnType<typeof createHurry>;
+  /** Marks the page being read as begun (set per page). */
+  begun?: () => void;
   layer: LayerPort;
   signal: AbortSignal;
   /** A search service for query jobs; without it, or when it has no answer, the search is read from a results page. */
@@ -172,6 +216,12 @@ export interface SubagentDeps {
   searchGate?: <T>(work: () => Promise<T>) => Promise<T>;
   /** Admits a read when a slot is free (set by runSubagents). */
   gate?: <T>(work: () => Promise<T>) => Promise<T>;
+  /** Tab reads stopped because the network read won: the tabs close as they end, and the whole delegate call ends after them. */
+  ending?: Array<Promise<unknown>>;
+  /** Told what the reads have done so far, as each page comes back. */
+  progress?: (line: string) => void;
+  /** Fetches a page straight from the network, without a tab (set by the extension, after its address rules): null when no page came back. */
+  direct?: (url: string, signal: AbortSignal) => Promise<{ url: string; html: string } | null>;
 }
 
 /** A queue that lets at most `limit` pieces of work run at once; the rest wait their turn, in order. */
@@ -199,7 +249,7 @@ function clip(text: string, max: number): string {
 }
 
 /** The text between the untrusted-content markers, which is the page itself. */
-function pageBody(text: string): string {
+export function pageBody(text: string): string {
   const open = text.indexOf('<<<page-content');
   if (open < 0) return text;
   const from = text.indexOf('\n', open) + 1;
@@ -223,25 +273,76 @@ export function shorten(text: string, max: number, found = ''): string {
   return text.replace(body, () => head + clip(body, max));
 }
 
-/** Opens one page in its own tab, reads it, and closes the tab. A failure is text, never a throw. */
-async function readPage(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
-  return deps.gate ? deps.gate(() => readPageNow(deps, url, maxChars)) : readPageNow(deps, url, maxChars);
+/** Why a page did not open, with the browser's own reason: a site that cannot be reached at all is named as such, so its other addresses are not tried one by one. */
+export function whyNotOpened(text: string, url: string): string {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const why = lines.find(l => /net::ERR_/.test(l));
+  const dead = /net::ERR_(?:CONNECTION_TIMED_OUT|TIMED_OUT|NAME_NOT_RESOLVED|CONNECTION_REFUSED|ADDRESS_UNREACHABLE)/.test(why ?? '');
+  return `${(why ?? lines[0] ?? 'refused').slice(0, 300)}${dead ? ` ${host(url)} itself cannot be reached from this network now, so its other pages will not open either: use another source for it, or say it could not be reached.` : ''}`;
 }
 
-async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
+/** Opens one page in its own tab, reads it, and closes the tab. A failure is text, never a throw. */
+async function readPage(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
+  const page = Symbol(url);
+  const got = deps.hurry
+    ? await deps.hurry.within(
+      page,
+      stop => readPageOnce({ ...deps, begun: () => deps.hurry!.begin(page), signal: AbortSignal.any([deps.signal, stop]) }, url, maxChars),
+      seconds => ({ ok: false, text: `left out: it was still loading after ${seconds} s, long after the other pages were ready. Read it again on its own if its facts are needed.` }),
+    )
+    : await readPageOnce(deps, url, maxChars);
+  deps.progress?.(`${host(url)} ${got.ok ? 'read' : 'not read'}`);
+  return got;
+}
+
+async function readPageOnce(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string }> {
+  // Most pages are plain HTML: read straight from the network they take about a second, many at once, with no tab. Every page used to open in a background tab,
+  // eight at a time with up to 35 s each, and Chrome left many background tabs blank: a tester saw 80 of 100 pages come back blank or blocked and a 1,000-client
+  // hunt found 16 in three hours (2026-12-23). A page built by its scripts, or one behind a check, still opens in a real tab below.
+  // Visible work: every page also opens in a real tab in the person's window (in the conversation's Xroga group, behind their own tab), so they see what is
+  // read; testers saw nothing happen in their browser while pages were read by the network alone (2026-12-24). Both run at once and the first full page
+  // wins; the tab is then closed. A page that only a browser can read (built by scripts, behind a check, needing the person's sign-in) comes from the tab.
+  const inTab = (cancel?: AbortSignal) => (deps.gate ? deps.gate(() => { if (cancel?.aborted) return Promise.resolve(null); deps.begun?.(); return readPageNow(deps, url, maxChars, cancel); }) : readPageNow(deps, url, maxChars, cancel));
+  if (!deps.direct || deps.signal.aborted) return (await inTab()) ?? { ok: false, text: 'stopped' };
+  const cancel = new AbortController();
+  const fast = readDirect(deps, url, maxChars).catch(() => null);
+  const slow = inTab(cancel.signal);
+  const won = await Promise.race([fast.then(r => r ?? slow), slow.then(r => (r?.ok ? r : fast.then(f => f ?? r)))]);
+  cancel.abort();
+  deps.ending?.push(slow);
+  return won ?? { ok: false, text: 'stopped' };
+}
+
+/** Less visible text than this from the raw HTML usually means the page is built by its scripts: it is read in a tab instead. */
+const DIRECT_MIN_TEXT = 600;
+
+async function readDirect(deps: SubagentDeps, url: string, maxChars: number): Promise<{ ok: boolean; text: string } | null> {
+  const got = await deps.direct!(url, deps.signal);
+  if (!got) return null;
+  const base = got.url || url;
+  const { html, text, title } = await htmlPage(got.html, base);
+  if (text.length < DIRECT_MIN_TEXT || detectChallenge({ title, text })) return null;
+  const mailto = [...new Set([...html.matchAll(/mailto:([^"'\s>]+)/gi)].flatMap(m => mailtoAddresses(m[1]!)))];
+  const wrapped = deps.layer.wrap(`${title ? `# ${title}\n\n` : ''}${text}`, { site: host(base) });
+  return { ok: true, text: shorten(wrapped, maxChars, mailto.length ? `Email addresses: ${mailto.join(', ')}` : undefined) };
+}
+
+export async function readPageNow(deps: SubagentDeps, url: string, maxChars: number, cancel?: AbortSignal): Promise<{ ok: boolean; text: string; challenge?: boolean } | null> {
   const controller = new AbortController();
   const stop = () => controller.abort();
   deps.signal.addEventListener('abort', stop, { once: true });
+  cancel?.addEventListener('abort', stop, { once: true });
   const timer = setTimeout(stop, PAGE_TIMEOUT_MS);
   let tabId: number | undefined;
   try {
     const opened = await deps.layer.call('tabs', { action: 'open', url, reader: true }, controller.signal);
     tabId = (opened.data as { opened?: number } | undefined)?.opened;
-    if (!opened.ok || tabId === undefined) return { ok: false, text: `could not open the page: ${opened.text.split('\n')[0] || 'refused'}` };
+    if (!opened.ok || tabId === undefined) return { ok: false, text: `could not open the page: ${whyNotOpened(opened.text, url)}` };
     let page = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal);
-    // A page that rendered nothing yet (a script-built page in a background tab) is read once more after a short wait.
-    if (page.ok && page.text.includes('<<<page-content') && pageBody(page.text).length < THIN_PAGE && !controller.signal.aborted) {
-      await new Promise(resolve => setTimeout(resolve, 2_500));
+    // A page that rendered nothing yet (a script-built page in a background tab) is read again as soon as it has drawn its content: checked every 300 ms
+    // (not one fixed 2.5 s wait), for as long as a person would wait for a page to draw.
+    for (let k = 0; k < 8 && page.ok && page.text.includes('<<<page-content') && pageBody(page.text).length < THIN_PAGE && !controller.signal.aborted; k++) {
+      await new Promise(resolve => setTimeout(resolve, 300));
       const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal).catch(() => undefined);
       if (again?.ok && pageBody(again.text).length > pageBody(page.text).length) page = again;
     }
@@ -254,13 +355,13 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
     // A site's automatic check ("Just a moment...", "Checking your browser") clears by itself in a real browser after a few seconds, as it does for a
     // person: the page is given that time and read again. A check that wants a person (a captcha) is never answered here.
     for (const until = Date.now() + CHECK_CLEARS_MS; challenge?.kind === 'wait' && Date.now() < until && !controller.signal.aborted; ) {
-      await new Promise(resolve => setTimeout(resolve, 2_000));
+      await new Promise(resolve => setTimeout(resolve, 500));
       const again = await deps.layer.call('read', { tabId, format: 'markdown', maxChars: Math.max(maxChars, READ_CHARS) }, controller.signal).catch(() => undefined);
       if (!again?.ok) break;
       page = again;
       challenge = checked(page);
     }
-    if (challenge) return { ok: false, text: `${challengeNote(challenge)} (${url})` };
+    if (challenge) return { ok: false, challenge: true, text: `${challengeNote(challenge)} (${url})` };
     // The page's own contact data: mailto links and protected addresses that the visible text does not spell out.
     const data = await deps.layer.call('read', { tabId, format: 'data', maxChars: 4_000 }, controller.signal).catch(() => undefined);
     const contacts = data?.ok ? /Email addresses: .*/.exec(data.text)?.[0] : undefined;
@@ -270,7 +371,70 @@ async function readPageNow(deps: SubagentDeps, url: string, maxChars: number): P
   } finally {
     clearTimeout(timer);
     deps.signal.removeEventListener('abort', stop);
+    cancel?.removeEventListener('abort', stop);
     if (tabId !== undefined) await deps.layer.call('tabs', { action: 'close', tabId }).catch(() => undefined);
+  }
+}
+
+/**
+ * A data address (a site's JSON search) read in a real tab of the person's browser, with their session, when the site refused a request made without
+ * one ("asked us to slow down", 403). The tab opens beside their work, is read and is closed. Null when the tab shows no data (a sign-in page, a check).
+ */
+export async function readJsonInTab(layer: LayerPort, url: string, signal: AbortSignal): Promise<unknown> {
+  let tabId: number | undefined;
+  try {
+    const opened = await layer.call('tabs', { action: 'open', url, reader: true }, signal);
+    tabId = (opened.data as { opened?: number } | undefined)?.opened;
+    if (!opened.ok || tabId === undefined) return null;
+    const page = await layer.call('read', { tabId, format: 'text', maxChars: 400_000 }, signal);
+    if (!page.ok) return null;
+    const body = pageBody(page.text);
+    const from = body.search(/[[{]/);
+    const to = Math.max(body.lastIndexOf('}'), body.lastIndexOf(']'));
+    if (from < 0 || to <= from) return null;
+    return JSON.parse(body.slice(from, to + 1));
+  } catch {
+    return null;
+  } finally {
+    if (tabId !== undefined) await layer.call('tabs', { action: 'close', tabId }).catch(() => undefined);
+  }
+}
+
+/** Public JSON read without a tab (`fetchIt` throws with the status of a refusal), or, when the site turns a signed-out reader away (Reddit does, 2026-12-24), in a tab of the person's browser, a few at a time. */
+export function jsonOrTab(layer: LayerPort, signal: AbortSignal, fetchIt: (url: string) => Promise<Response>, inSite: (url: string) => Promise<unknown> = url => readJsonInTab(layer, url, signal)): (url: string) => Promise<unknown> {
+  const gate = createGate(3);
+  const refused = new Set<string>();
+  return async url => {
+    const origin = new URL(url).origin;
+    if (!refused.has(origin)) {
+      try {
+        return await (await fetchIt(url)).json();
+      } catch (error) {
+        const status = (error as { status?: number }).status;
+        if (status !== 401 && status !== 403 && status !== 429) throw error;
+        refused.add(origin);
+      }
+    }
+    return gate(() => inSite(url));
+  };
+}
+
+/** The drawn text of a page, read in a tab of the person's browser with their session and closed again; null when it could not be read. */
+export async function readTextInTab(layer: LayerPort, url: string, signal: AbortSignal, format: 'text' | 'markdown' = 'text'): Promise<string | null> {
+  let tabId: number | undefined;
+  try {
+    const opened = await layer.call('tabs', { action: 'open', url, reader: true }, signal);
+    tabId = (opened.data as { opened?: number } | undefined)?.opened;
+    if (!opened.ok || tabId === undefined) return null;
+    const look = async () => { const r = await layer.call('read', { tabId, format, maxChars: 12_000 }, signal); return r.ok ? pageBody(r.text) : ''; };
+    let text = await look();
+    // Drawn by script a moment after it loaded: looked at again as soon as there is more, for up to two seconds.
+    for (let i = 0; i < 5 && text.length < 300 && !signal.aborted; i++) { await new Promise(r => setTimeout(r, 400)); text = await look(); }
+    return text || null;
+  } catch {
+    return null;
+  } finally {
+    if (tabId !== undefined) await layer.call('tabs', { action: 'close', tabId }).catch(() => undefined);
   }
 }
 
@@ -330,6 +494,7 @@ async function runJob(deps: SubagentDeps, job: SubagentJob, budget: number): Pro
   }
   if (!job.follow) return [{ heading: job.url ? url : `search: ${job.query}`, text: first.text }];
   const links = found;
+  if (!links.length && job.url) return [{ heading: `${url} (no links to follow)`, text: first.text }];
   if (!links.length) {
     // Nothing to follow (a blocked or unusual results page): the search page itself goes back, and the agent decides.
     return [{ heading: `search: ${job.query} (no result links could be taken)`, text: first.text }];
@@ -345,11 +510,26 @@ export async function runSubagents(
   jobs: SubagentJob[],
   problems: string[] = [],
 ): Promise<{ text: string; isError: boolean }> {
-  deps = { ...deps, gate: deps.gate ?? createGate(READ_CONCURRENCY), searchGate: deps.searchGate ?? createGate(READ_CONCURRENCY) };
+  const directGate = createGate(DIRECT_CONCURRENCY);
+  const direct = deps.direct;
+  const told = deps.progress;
+  let pagesDone = 0;
+  const ending: Array<Promise<unknown>> = [];
+  deps = {
+    ...deps,
+    ending,
+    hurry: createHurry(jobs.reduce((n, j) => n + (j.follow ?? 1), 0)),
+    ...(told ? { progress: (line: string) => told(`${++pagesDone} pages read · ${line}`) } : {}),
+    gate: deps.gate ?? createGate(READ_CONCURRENCY),
+    searchGate: deps.searchGate ?? createGate(READ_CONCURRENCY),
+    ...(direct ? { direct: (url: string, sig: AbortSignal) => directGate(() => direct(url, sig)) } : {}),
+  };
   const before = await deps.layer.tabs().catch(() => null);
   const pagesWanted = jobs.reduce((n, j) => n + (j.follow ?? 1), 0);
   const budget = Math.max(2_500, Math.min(12_000, Math.floor(TOTAL_CHARS / Math.max(1, pagesWanted))));
   const groups = await Promise.all(jobs.map(job => runJob(deps, job, budget)));
+  // The tabs of pages already read by the network close by themselves; one that hangs is closed below.
+  await Promise.race([Promise.allSettled(ending), new Promise(done => setTimeout(done, 1_500))]);
   // A page that failed to load can leave its tab open without telling us its id: close every tab the helpers left behind.
   if (before) {
     const known = new Set(before.tabs.map(t => t.tabId));

@@ -104,4 +104,13 @@ describe('NavigationGuard', () => {
     expect(event.layer).toBe(4);
     expect(event.detail).toContain('was loaded although it is not allowed');
   });
+
+  it("leaves Chrome's own error page alone: a site that did not answer is not a site that is not allowed", async () => {
+    const tab = fakeTab();
+    const guard = new NavigationGuard(tab.attachment, () => false, () => false);
+    tab.commit('chrome-error://chromewebdata/');
+    await flush();
+    expect(tab.sent).toEqual([]);
+    expect(guard.drain()).toEqual([]);
+  });
 });

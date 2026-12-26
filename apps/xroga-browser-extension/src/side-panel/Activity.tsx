@@ -2,7 +2,7 @@
 // a row per tool call in plain language, its status, the
 // effect when the page did not react, how a write was allowed, and on expanding, the arguments (typed values masked),
 // the receipt and the error hint. Page strings are text nodes only.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Camera, CircleAlert, CircleCheck, Clock, FileSearch, Globe, Keyboard, ListChecks, Minus, MousePointerClick,
   ScanText, ShieldCheck, type LucideIcon,
@@ -102,6 +102,10 @@ export function Activity({ rows, phase, start, end, group, bare }: {
   const now = useNow(!!phase);
   const time = elapsed((phase ? now : (end ?? start)) - start);
   const running = phase === 'working' ? rows.findLast(row => row.status === 'running') : undefined;
+  // How long the step on screen has been running, so a slow one is seen to be alive (and seen to be slow).
+  const step = useRef<{ id?: string; at: number }>({ at: 0 });
+  if (step.current.id !== running?.toolCallId) step.current = { id: running?.toolCallId, at: Date.now() };
+  const stepMs = running ? now - step.current.at : 0;
   const latest = rows.findLast(row => row.status !== 'running' && row.status !== 'waiting');
   const pages = distinctPages(rows);
   const first = group ? rows[0] : undefined;
@@ -120,7 +124,7 @@ export function Activity({ rows, phase, start, end, group, bare }: {
           <span className={phase ? 'font-semibold text-nb-fg' : ''}>{working ? t('activity.blackHoleWorking') : label}</span>
           {phase ? <span aria-hidden="true" className="text-xs tabular-nums opacity-70">{time}</span> : null}
         </span>
-        {working ? <span className={`block text-xs ${running ? 'nb-shimmer' : ''}`}>{label}</span> : null}
+        {working ? <span className={`block text-xs ${running ? 'nb-shimmer' : ''}`}>{label}{stepMs >= 3_000 ? ` · ${elapsed(stepMs)}` : ''}</span> : null}
       </span>
     </>
   );

@@ -334,6 +334,16 @@ describe('the loop', () => {
     expect(loop.options.tools.map(t => t.name)).toEqual(expect.arrayContaining(['emulate', 'diagnostics']));
   });
 
+  it('runs a call the model library marked unavailable once the tool is loaded', async () => {
+    const layer = new FakeLayer();
+    const full = toolsForRun({ vision: false });
+    const marked = { ...call('diagnostics', { kind: 'console' }, 'd'), invalid: "Model tried to call unavailable tool 'diagnostics'. Available tools: read." };
+    const { c, loop } = await setup([{ toolCalls: [marked] }, done()], layer, { tools: full.filter(t => t.name !== 'diagnostics'), fullTools: full });
+    await loop.run();
+    expect(layer.calls.map(x => x.tool)).toContain('diagnostics');
+    expect((await results(c.id)).d).not.toMatch(/could not be read|not available/);
+  });
+
   it('refuses a switched-off tool and an unknown one at dispatch', async () => {
     const { c, loop, layer } = await setup([
       { toolCalls: [call('hover', { target: { ref: 'a1' } }, 'a')] },
@@ -406,6 +416,63 @@ describe('the loop', () => {
     const second = scripted.calls[1].prompt.at(-1) as { role: string; content: Array<{ text?: string }> };
     expect(second.role).toBe('user');
     expect(JSON.stringify(second.content)).toContain('Use the second address instead');
+  });
+});
+
+describe('a message sent while a long read runs', () => {
+  it('cuts the read short at once instead of holding the message until the read ends', async () => {
+    const queue: string[] = [];
+    let aborted = false;
+    // A read that would take a minute (a deep search): the message arrives 50 ms in.
+    const agentTool = (_call: unknown, signal: AbortSignal) =>
+      new Promise<{ text: string; isError: boolean }>(resolve => {
+        const timer = setTimeout(() => resolve({ text: 'all results', isError: false }), 60_000);
+        signal.addEventListener('abort', () => { aborted = true; clearTimeout(timer); resolve({ text: 'partial', isError: false }); }, { once: true });
+        setTimeout(() => queue.push('Only Dubai, please'), 50);
+      });
+    const { c, loop, scripted } = await setup(
+      [{ toolCalls: [call('memory', { action: 'list' }, 'a')] }, done()],
+      new FakeLayer({}),
+      { agentTool, takeSteering: () => queue.splice(0), tools: toolsForRun({ disabled: [], vision: false, agentTools: [MEMORY_TOOL] }) } as Partial<LoopOptions>,
+    );
+    loop.hasSteering = () => queue.length > 0;
+    const started = Date.now();
+    await loop.run();
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(aborted).toBe(true);
+    expect((await results(c.id)).a).toContain('Cut short');
+    expect(JSON.stringify(scripted.calls[1].prompt)).toContain('Only Dubai, please');
+  });
+});
+
+describe('a number the person asked for', () => {
+  it('sends an early finish back while each round adds more, and ends as partial only after three rounds in a row add nothing', async () => {
+    const fin = (delivered: number, id: string) => ({ toolCalls: [call('done', { outcome: 'success', summary: `Found ${delivered} leads.`, asked: 1000, delivered }, id)] });
+    // The second reply answers the separate read of the count the request asks for.
+    const { c, loop } = await setup([fin(20, 'd1'), { text: '1000' }, fin(140, 'd2'), fin(140, 'd3'), fin(140, 'd4'), fin(140, 'd5')], new FakeLayer({}));
+    const end = await loop.run();
+    const r = await results(c.id);
+    expect(r.d1).toContain('20 of the 1000');
+    expect(r.d2).toContain('140 of the 1000');
+    // A round that added nothing (a source down for a minute) is sent back with what to change, twice, before a short finish is accepted.
+    expect(r.d3).toContain('1 of 3 such rounds');
+    expect(r.d4).toContain('2 of 3 such rounds');
+    expect(end.outcome).toBe('partial');
+  });
+});
+
+describe('Stop while a tool is still busy', () => {
+  it('ends the run at once even if the tool never answers', async () => {
+    const controller = new AbortController();
+    const agentTool = () => new Promise<{ text: string; isError: boolean }>(() => { setTimeout(() => controller.abort(), 50); });
+    const { loop } = await setup(
+      [{ toolCalls: [call('memory', { action: 'list' }, 'a')] }, done()],
+      new FakeLayer({}),
+      { agentTool, signal: controller.signal, tools: toolsForRun({ disabled: [], vision: false, agentTools: [MEMORY_TOOL] }) } as Partial<LoopOptions>,
+    );
+    const started = Date.now();
+    expect((await loop.run()).status).toBe('stopped');
+    expect(Date.now() - started).toBeLessThan(5_000);
   });
 });
 

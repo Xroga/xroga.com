@@ -25,9 +25,10 @@ export const SKILLS: Skill[] = [
       '- A NEW workbook or a table of collected data: do not type it into a grid. Call make_document once (format xlsx, sheets [{name, columns, rows, formulas, formats, freeze, filter, chart}] or fromTable for rows kept with the table tool; clean the rows first with data_ops: dedupe, sort, validate). It writes a real .xlsx with formulas and a live chart in Downloads in one step, in seconds, for any number of rows. Several sheets (data, summary, dashboard) are several entries in sheets. Set formulas: true; the reply lists what each formula calculates to and which are WRONG (divide by zero, missing sheet, circular): fix those before saying done, and never call a formula correct that was only written. Only when the person wants the data INSIDE an Excel Online or Google Sheets window that is already open (an existing workbook, or the sheet itself) use the connected app or the grid steps below.',
       '- Google Sheets with a connected Google Sheets app (plugin_search finds it): use its tools, not the grid. Write ALL rows in one values update in A1 notation (A1:E11, header row first), formulas as text starting with = in user-entered mode; append rows with one append call; format, validation and charts are one batch update each (a chart needs its data range with headers, a type and an anchor cell). Read the range back once to check.',
       '- Read a Google Sheet or SharePoint Excel with read_sheet; fill any grid with one write_grid (cell: start). Never paste.',
+      '- Leads found in this conversation (saved with leads save) go into the open sheet with ONE write_grid fromLeads true, cell "end": nothing is typed again and nothing needs looking at first; it reads back its own result. Start it as soon as the leads are saved.',
+      '- Continuing a list: the SAME sheet (its address is earlier in this chat or in a tab), same columns, write_grid cell "end"; rows already there stay untouched.',
       '- Otherwise work in the grid with keys, never with paste: paste asks Chrome for clipboard access in a bubble that is not on the page and not in a screenshot, so the page waits with no error and minutes are lost. No Control+V, no menu item that pastes.',
       '- Jump to a cell by its address: type it into the Name Box (the small box left of the formula bar) followed by Enter. In typed text a tab character moves one cell right. Never put a newline inside typed text in a grid: where Enter lands differs by app (down, back to the first column, or one column right) and shifts whole rows.',
-      '- ONE batch call writes the whole table with no model turn between steps; foreach runs the same two steps once per row (${item.cell} and ${item.row} are filled from each item): {"steps":[{"foreach":[{"cell":"A1","row":"Item\\tAmount"},{"cell":"A2","row":"Rent\\t1200"},{"cell":"A3","row":"Total\\t=SUM(B2:B2)"}],"steps":[{"tool":"type","args":{"target":{"role":"combobox","name":"Name Box"},"text":"${item.cell}\\n"}},{"tool":"type","args":{"text":"${item.row}"}}]}]}. The Name Box step ends with Enter (the one place a newline is right). Put every row, label, formula, summary and total row in that first batch, then take one screenshot.',
       '- A value goes in its own cell: a label in one column, its number in the next. A formula starts with = in the cell where the result shows. Bold and number formats come after the data with the cells selected (Control+B, or the Home tab); a chart last: select the range, Insert, the chart type.',
       '- Check once from one screenshot. If a key seems to do nothing, a Chrome bubble (clipboard, notifications, location) may be waiting: do not repeat the action, change method or ask the person with ask_user kind "takeover".',
     ].join('\n'),
@@ -196,13 +197,13 @@ export const SKILLS: Skill[] = [
     id: 'lead-generation',
     when: has(/\b(?:potential (?:clients?|customers?)|find (?:\d+ |some |me )?(?:new )?(?:clients?|customers?|leads?|prospects?)|(?:\d+|ten|twenty|fifty) (?:leads?|prospects?|clients?|companies|businesses)|lead (?:list|generation)|prospecting|b2b leads?|qualified leads?|client hunting)\b/i),
     body: [
-      'Finding leads or clients: the finished result is a table of real companies, not a description of your browsing.',
-      '- Write the target first: how many (N), the market, what a good fit is. Say “verified k of N” in each reply, where k is the number of table rows with their own evidence: a company named only in prose, screened out, blocked or not opened is not verified and must not be counted or listed as verified.',
-      '- A company counts only after you opened its official website and read what it does. Record: company, official website, city and state, what it does, a public contact copied from that site (phone, email or contact-page address), why it fits (a specific manual process or gap you saw), and the source addresses. Write “not found” for a field you could not confirm. Right after verifying a company, write its whole row in your reply (company | site | contact | gap | source): old page text is dropped from your context, so a fact not written as a row is lost. Never invent a company, a contact, a founder or a buying intent.',
-      '- Look for businesses other sellers have not already found: small and local companies with few online reviews, not large firms, chains or heavily reviewed names, and do not pick or rank companies by their review scores or review sites. Vary the search (different trades, cities, wording and directories, and later results pages) to reach them, then verify them. For more than about six, give start_parallel_tasks workers separate lists of domains (one list each) so two workers never research the same company. Remove duplicates by website domain before you report.',
-      '- If a page is refused or does not answer, do not stop the task: use the https address, the company’s other pages, a search result for it, or another candidate. Ask the user only after those fail, and then for one specific thing.',
-      '- Do not stop short of N. Fewer than N is allowed only after you have tried many more routes: other trades and cities, state business registries, trade-association member lists, local chamber directories, map and listing pages, job boards, and later results pages. Report a shortfall only then, with what you tried.',
-      '- The final answer is the table (Company, Website, Location, What they do, Contact, Why a fit, Source) and a one-line status such as “10 of 10 verified”. Offer a CSV or a Google Sheet. Never click Book, Schedule, Pay, chat or form-submit buttons on a company site (that raises a payment hand-off and stalls you); judge booking by reading the page.',
+      'Finding leads or clients: the finished result is the list itself, real people or businesses, not a description of your browsing.',
+      '- Read first WHO the person wants. (a) People who are looking for, asked for or really need the service: only someone who said so or shows the need now counts (a post, a project, a question, a hiring notice), with the date and the link. A company on a map, in a directory or without a website has asked for nothing and is not one of them. (b) Businesses of a kind to pitch to: then companies that fit count, each checked on its own website. When the words allow both, choose (a).',
+      '- Give exactly the number asked for (more only when they say at least), no older than the time they name; without one, recent posts first. Keep the count from the saved leads, never from memory. Never invent a person, a contact or a need.',
+      '- Look in many places at once, chosen for this service and this person: communities, social posts, forums, project and job posts, questions, reviews, launches. No default site; leave out what the person excludes. Hunts of more than a handful: hunt_leads once with the count, the offer and the words a buyer would write; it saves as it goes.',
+      '- Contact: what the person or their company publishes (profile, post, own site), with where it was read. Without one, the way to reach them where they posted. Remove duplicates.',
+      '- If a page is refused or does not answer, go on with the other sources. If a site needs an account, name it and go on. Do not stop short of the number while any source still gives more; then say plainly how many were found and what was tried.',
+      '- The final answer is the list with the source link and date of each, and one line with the true numbers. The file card for a Google Sheet is added under it by itself. Never click Book, Schedule, Pay, chat or form-submit buttons on a company site.',
     ].join('\n'),
   },
   {
@@ -225,7 +226,7 @@ export const SKILLS: Skill[] = [
       '- One short script beats dozens of clicks. Open the console, click into its editor, canvas type the whole script with replace: true, click Run, then read the Output line: it says Objects: N or an error. Fix an error from its message only.',
       '- Use only API names that are known to work. TraceDraw, verified by an exported SVG and its own scripting page. Copy this script and change only the numbers or texts, then run it: var l = ActiveLayer; var r = l.CreateRectangle(20, 90, 70, 50, 0); r.Fill.ApplyUniformFill(Color.RGB(0, 0, 255)); var c = l.CreateEllipse(110, 90, 70, 70); c.Fill.ApplyUniformFill(Color.RGB(255, 0, 0)); var t = l.CreateArtisticText(75, 60, "Xroga", "Arial", 28); print(ActivePage.Shapes.Count); Objects are created on ActiveLayer (not ActiveDocument). A script error means a name was invented: never rename calls by guessing, retype the template. Units are millimetres, origin bottom left, A4 is 210 by 297: keep every x + w and y + h inside the page.',
       '- A different app: read its scripting page once and copy names exactly; do not call a method you have not seen in its docs or Output.',
-      '- Prefer run_script_console for the whole sequence: pass the open steps (menu clicks), the text that proves the editor is open, the editor point, the program, how to run it and the Output pattern it must show (for TraceDraw: open Tools > Scripts > Scripts Panel, expectOutput "^3$" or the objects count). It replaces the editor text, runs it once, reads the Output and refuses a repeat of the same program on the same document. Make ONE new document first (never more), and check the result on the page before exporting. If the console is closed, give openPath in the same call (TraceDraw: ["Tools","Scripts","Scripts Panel"]) so no turn is spent clicking menus one at a time.',
+      '- A drawing is made with the mouse: use the console only when the person asks for a script. Make ONE new document first (never more), run the program once, and check the result on the page before exporting.',
       '- Export through the app: File > Export or Save as SVG, then confirm_download and report the file name.',
     ].join(String.fromCharCode(10)),
   },
@@ -497,10 +498,15 @@ export function playbookBody(id: string): string | undefined {
   return SKILLS.find(skill => `playbook:${skill.id}` === id)?.body;
 }
 
-/** For the system prompt: one line for each playbook the words suggest. A wrong guess costs a line, not a change of course. */
-export function playbookIndex(request: string): string {
-  const picked = skillsFor(request);
-  if (!picked.length) return '';
-  const lines = picked.map(skill => `- playbook:${skill.id}: ${skill.body.split('\n')[0]!.replace(/:$/, '')}`);
-  return `## Playbooks you may open\n\nread_skill opens one by id. Open it only if you are unsure how to do that part; it is not needed to start.\n${lines.join('\n')}`;
+/**
+ * For the system prompt: every playbook by id, in one line. Nothing is chosen from the request's words (an English word list missed every other language and
+ * decided for the model); the model opens what fits with read_skill.
+ */
+export function playbookIndex(_request?: string): string {
+  return `## Playbooks (read_skill opens one when unsure how to do that part)\n${SKILLS.map(skill => `playbook:${skill.id}`).join(', ')}`;
+}
+
+/** One line per playbook, for a model call that picks the ones a request needs. */
+export function playbookCatalog(): string {
+  return SKILLS.map(skill => `${skill.id}: ${skill.body.split('\n')[0]!.replace(/:$/, '').slice(0, 140)}`).join('\n');
 }

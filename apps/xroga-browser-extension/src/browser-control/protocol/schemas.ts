@@ -96,7 +96,7 @@ export const FindArgsSchema = z.strictObject({
 export const ReadArgsSchema = z.strictObject({
   ...readCommon,
   ref: ref.optional().describe('Only the content of this element'),
-  format: z.enum(['markdown', 'text', 'html', 'links', 'article', 'data', 'images']).default('markdown').describe('images: every picture with its best address, size, alt text, link, caption and heading (srcset, lazy and background images included), largest first; html: markup; links: every link and address (match filters); article: main text only; data: JSON-LD, meta, contacts, socials'),
+  format: z.enum(['markdown', 'text', 'html', 'links', 'article', 'data', 'images']).default('markdown').describe('images: every picture with best address, size, alt, link, caption (lazy and background too), largest first; html: markup; links: every link (match filters); article: main text; data: JSON-LD, meta, contacts, socials'),
   maxChars: z.number().int().min(100).max(200_000).optional(),
   offset: z.number().int().min(0).optional().describe('Character offset to continue from'),
   match: z.string().max(200).optional().describe('Only the lines matching this word or pattern, with context'),
@@ -114,7 +114,7 @@ export const ScreenshotArgsSchema = z.strictObject({
   mark: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional().describe('[x, y] fractions: draw a red crosshair where a pointer action landed'),
   marks: z.boolean().optional().describe('Number the labels, icons and controls the picture shows (set of marks): act on one with canvas mark N, no coordinates to estimate'),
   tooltips: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional()
-    .describe('[x0, y0, x1, y1] fractions: the first and last icon of a toolbar strip. Each icon is hovered and the picture returned is one sheet of rows, each showing an icon with the tooltip it displayed (name and shortcut key), for editors that paint tooltips as pixels'),
+    .describe('[x0, y0, x1, y1] fractions: first and last icon of a toolbar strip; each is hovered and one picture shows every icon with its tooltip (painted-tooltip editors)'),
   region: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]).optional()
     .describe('[x0, y0, x1, y1] fractions of the page: capture only this area, enlarged, with a fine grid (for small painted controls)'),
 });
@@ -210,7 +210,7 @@ export const ScrollArgsSchema = z.strictObject({
   to: z.union([z.enum(['top', 'bottom']), TargetSchema]).optional(),
   by: z.strictObject({ pages: z.number().optional(), px: z.number().optional(), x: z.number().optional() }).optional(),
   untilEnd: z.boolean().optional().describe('with to bottom: repeat while the page loads more'),
-  maxRounds: z.number().int().min(1).max(100).optional().describe('untilEnd: round limit, default 30'),
+  maxRounds: z.number().int().min(1).optional().describe('untilEnd: round limit, default 30'),
 });
 
 export const WaitArgsSchema = z.strictObject({
@@ -243,19 +243,21 @@ export const DemoArgsSchema = z.strictObject({
 
 export const ExtractRowsArgsSchema = z.strictObject({
   ...readCommon,
-  scope: z.string().max(120).optional().describe('Only the region, table or section with this name; default: the whole page'),
+  scope: z.string().max(120).optional().describe('Only the region, table or section with this name'),
   table: z.number().int().min(1).optional().describe('Only the Nth table found'),
   maxRows: z.number().int().min(1).max(50_000).optional(),
   cards: z.string().max(200).optional().describe('CSS selector of repeated cards'),
   fields: z.record(z.string().max(60), z.string().max(200)).optional().describe('column to selector in a card; sel@attr reads an attribute'),
+  thread: z.boolean().optional(),
 });
 
 export const WebSearchArgsSchema = z.strictObject({
   ...readCommon,
-  query: z.string().trim().min(2).max(300).describe('Words to search for'),
-  engine: z.enum(['duckduckgo', 'bing', 'google']).optional().describe('Default duckduckgo; try another if one asks for a human check'),
-  limit: z.number().int().min(1).max(30).optional().describe('Results to return, default 10'),
+  query: z.string().trim().min(2).max(300),
+  engine: z.enum(['duckduckgo', 'bing', 'google']).optional().describe('Default google'),
+  limit: z.number().int().min(1).max(30).optional(),
   more: z.array(z.string().trim().min(2).max(300)).optional(),
+  days: z.number().int().min(1).max(3650).optional().describe('Only the last N days'),
 });
 
 export const FormModelArgsSchema = z.strictObject({
@@ -278,7 +280,7 @@ export const EmulateArgsSchema = z.strictObject({
   timezone: z.string().max(60).optional().describe('IANA name, e.g. Asia/Tokyo'),
   locale: z.string().max(20).optional().describe('e.g. de-DE'),
   block: z.array(z.enum(['images', 'media', 'fonts', 'styles', 'trackers'])).optional().describe('stop these downloads in the tab (faster reading; may change the look); [] undoes it'),
-  mock: z.array(z.strictObject({ url: z.string().max(300).describe('address with * as wildcard, e.g. https://site.test/api/items*'), method: z.string().max(10).optional(), status: z.number().int().min(100).max(599).optional(), body: z.string().max(20000).optional(), contentType: z.string().max(60).optional() })).max(20).optional().describe('answer requests to these addresses with a canned response instead of the network (test an API error or an empty list); [] removes them'),
+  mock: z.array(z.strictObject({ url: z.string().max(300).describe('address with * as wildcard, e.g. https://site.test/api/items*'), method: z.string().max(10).optional(), status: z.number().int().min(100).max(599).optional(), body: z.string().max(20000).optional(), contentType: z.string().max(60).optional() })).max(20).optional().describe('answer these addresses with a canned response (test an API error or empty list); [] removes them'),
   reset: z.boolean().optional(),
 });
 
@@ -293,6 +295,8 @@ export const DiagnosticsArgsSchema = z.strictObject({
   onlyProblems: z.boolean().optional().describe('Errors, and requests that failed or got 400+'),
   urlPattern: z.string().optional(),
   limit: z.number().int().min(1).max(100).optional(),
+  /** fetch: the whole list for a tool that reads rows (a hunt), not the short view a person's session data gets. Secret-looking fields stay hidden. */
+  reader: z.boolean().optional(),
 });
 
 export const NavigateArgsSchema = z.strictObject({

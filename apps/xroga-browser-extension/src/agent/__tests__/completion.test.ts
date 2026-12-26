@@ -110,24 +110,43 @@ describe('done and verification debt', () => {
   it.each([
     ok('Ambiguous response', { receipt: receipt({ dispatched: 'unknown' }) }),
     failed('INTERRUPTED', 'Ambiguous response', { delivered: 'unknown' }),
-  ])('stops browser writes as soon as a canonical run cannot confirm delivery', async result => {
-    const layer = new FakeLayer({ click: () => result, snapshot: () => ok('s', { page: page(4, 'full') }) });
+  ])('looks at the page once after an action of unknown outcome, then goes on to the end', async result => {
+    let clicks = 0;
+    const layer = new FakeLayer({ click: () => (clicks++ ? effect(5) : result), snapshot: () => ok('Order form, still empty', { page: page(4, 'full') }) });
     const { end, texts } = await run(
       [
-        { toolCalls: [call('click', { target: { ref: 'a1' } }, 'first'), call('click', { target: { ref: 'a1' } }, 'batch')] },
-        { toolCalls: [call('snapshot', {}, 'observe')] },
-        { toolCalls: [call('click', { target: { ref: 'a1' } }, 'replay')] },
+        { toolCalls: [call('click', { target: { ref: 'a1' }, tabId: 1 }, 'first'), call('click', { target: { ref: 'a1' }, tabId: 1 }, 'batch')] },
+        { toolCalls: [call('click', { target: { ref: 'a2' }, tabId: 1 }, 'next')] },
+        { toolCalls: [call('snapshot', { tabId: 1 }, 'observe')] },
         doneCall('success', 'end'),
       ],
       layer,
       { protectUncertainWrites: true },
     );
-    expect(layer.calls.map(c => c.tool)).toEqual(['click', 'snapshot']);
-    expect(texts.first).toContain('Further changes were paused');
+    // The second click of the same reply was planned before anyone knew: it is never sent blindly.
+    expect(layer.calls.map(c => c.tool)).toEqual(['click', 'snapshot', 'click', 'snapshot']);
+    expect(texts.first).toContain('may or may not have happened');
+    expect(texts.first).toContain('Order form, still empty');
     expect(texts.batch).toMatch(/^skipped/);
-    expect(texts.replay).toContain('an earlier write might have been delivered');
-    expect(end).toMatchObject({ status: 'done', outcome: 'partial' });
-    expect(end.summary).toContain('A browser action may have been delivered');
+    expect(end).toMatchObject({ status: 'done', outcome: 'success' });
+  });
+
+  it('asks for a look first when the page could not be read after such an action, and after a restart', async () => {
+    const layer = new FakeLayer({ click: () => effect(5), snapshot: () => ok('s', { page: page(5, 'full') }) });
+    const { texts, end } = await run(
+      [
+        { toolCalls: [call('click', { target: { ref: 'a1' } }, 'early')] },
+        { toolCalls: [call('snapshot', {}, 'look')] },
+        { toolCalls: [call('click', { target: { ref: 'a1' } }, 'after')] },
+        { toolCalls: [call('snapshot', {}, 'see')] },
+        doneCall('success', 'end'),
+      ],
+      layer,
+      { protectUncertainWrites: true, lookFirst: true },
+    );
+    expect(texts.early).toMatch(/^Not sent yet/);
+    expect(layer.calls.map(c => c.tool)).toEqual(['snapshot', 'click', 'snapshot']);
+    expect(end.outcome).toBe('success');
   });
 
   it('refuses done(success) while debt is left, and accepts it after a read', async () => {
@@ -335,5 +354,33 @@ describe('emptyAnswer', () => {
   it('lets a real answer through', () => {
     expect(emptyAnswer('The kettle costs 49.90 and ships in 2 days.')).toBeUndefined();
     expect(emptyAnswer('Saved the page as an A4 PDF.')).toBeUndefined();
+  });
+});
+
+describe('a short finish that hides the count', () => {
+  it('takes the count from the request itself, not the one the agent states', async () => {
+    const d = (asked: number, delivered: number, id: string) => ({ toolCalls: [call('done', { outcome: 'partial', summary: `${delivered} clients`, asked, delivered }, id)] });
+    // The second reply answers the separate count read of the request.
+    const { end, texts } = await run([d(1, 51, 'd1'), { text: '200' }, d(1, 51, 'd2'), d(1, 51, 'd3'), d(1, 51, 'd4')], new FakeLayer());
+    expect(texts.d1).toContain('Not finished: 51 of the 200');
+    expect(end.outcome).toBe('partial');
+  });
+
+  it('sends back once a partial finish with items delivered and 0 asked when the request shows no count', async () => {
+    const d = (id: string) => ({ toolCalls: [call('done', { outcome: 'partial', summary: '51 clients', asked: 0, delivered: 51 }, id)] });
+    const { texts } = await run([d('d1'), { text: '0' }, d('d2')], new FakeLayer());
+    expect(texts.d1).toContain('says 0 were asked');
+  });
+
+  it('lets a finish with no number asked end as success', async () => {
+    const { end } = await run([{ toolCalls: [call('done', { outcome: 'success', summary: 'Found 30 clients.', asked: 0, delivered: 30 }, 'd1')] }, { text: '0' }], new FakeLayer());
+    expect(end.outcome).toBe('success');
+  });
+
+  it('holds a success claim short of the requested count to it, then ends it as partial', async () => {
+    const d = (id: string) => ({ toolCalls: [call('done', { outcome: 'success', summary: '44 leads', asked: 44, delivered: 44 }, id)] });
+    const { end, texts } = await run([d('d1'), { text: '200' }, d('d2'), d('d3'), d('d4')], new FakeLayer());
+    expect(texts.d1).toContain('Not finished: 44 of the 200');
+    expect(end.outcome).toBe('partial');
   });
 });

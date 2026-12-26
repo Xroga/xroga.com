@@ -220,6 +220,11 @@ const OBSERVING = new Set([
   'snapshot', 'click', 'set', 'type', 'press', 'fill_form', 'scroll', 'hover', 'drag', 'canvas', 'navigate', 'tabs', 'wait', 'handle_dialog', 'upload',
 ]);
 const STALE_NOTE = '\n… the page observation of this earlier step was left out; its refs are out of date. Take a snapshot for the current page.';
+/** Search answers whose every post stays kept for the task: an older one keeps its head, and find_opportunities recall shows its posts again. */
+const KEPT_ANSWERS = new Set(['find_opportunities']);
+const KEPT_NOTE = '\n… the rest of this earlier search was left out of this request to keep it fast. Nothing is lost: every post it showed is kept; find_opportunities recall:true shows them again (best first).';
+const KEPT_LATEST = 4;
+const KEPT_HEAD = 1_500;
 
 /**
  * The page views of earlier steps, shortened. A step's result carries the page as it was then, and every later step makes that view
@@ -230,11 +235,18 @@ const STALE_NOTE = '\n… the page observation of this earlier step was left out
 export function elideStaleObservations(messages: ModelMessage[], keepLatest = 2, headChars = 700, minChars = 1_600): ModelMessage[] {
   const toolIndexes = messages.flatMap((m, i) => (m.role === 'tool' ? [i] : []));
   const stale = new Set(toolIndexes.slice(0, Math.max(0, toolIndexes.length - keepLatest)));
+  // Every request was resending each search's whole list (up to 24,000 characters each): by turn 8 of a hunt the request was 70,000 tokens and the provider
+  // took 10-15 s before its first word, against 2 s for a short one (measured on Zurelay, 2026-12-24). The posts stay kept for the task, so an older list is cut once.
+  const old = new Set(toolIndexes.slice(0, Math.max(0, toolIndexes.length - KEPT_LATEST)));
   if (!stale.size) return messages;
   return messages.map((message, i) => {
     if (!stale.has(i) || !Array.isArray(message.content)) return message;
     const content = (message.content as Array<Record<string, unknown>>).map(part => {
       const output = part.output as { type?: string; value?: unknown } | undefined;
+      if (part.type === 'tool-result' && old.has(i) && KEPT_ANSWERS.has(String(part.toolName)) && output?.type === 'text') {
+        const value = String(output.value ?? '');
+        return value.length <= KEPT_HEAD + 400 ? part : { ...part, output: { type: 'text', value: value.slice(0, KEPT_HEAD) + KEPT_NOTE } };
+      }
       if (part.type !== 'tool-result' || !OBSERVING.has(String(part.toolName)) || output?.type !== 'text') return part;
       const value = String(output.value ?? '');
       if (value.length <= minChars) return part;

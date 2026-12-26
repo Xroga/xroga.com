@@ -43,6 +43,21 @@ function holdsValue(node: LayoutNode): boolean {
   return node.tag === 'input' && !NO_VALUE_TYPES.has((node.attrs.type ?? '').toLowerCase());
 }
 
+/**
+ * The exact time an element carries in its markup while it shows only "3d" or "Mar 6": the datetime of <time> and of the relative-time elements sites build
+ * themselves, a ts or epoch attribute, or a full date in the title or label of a short text. Undefined when it carries none.
+ */
+export function exactTime(attrs: Record<string, string>, text: string): string | undefined {
+  const at = (raw: string | undefined): number => {
+    const v = raw?.trim() ?? '';
+    if (/^\d{10}(?:\d{3})?$/.test(v)) return Number(v) * (v.length === 10 ? 1000 : 1);
+    return /\b(?:19|20)\d\d\b/.test(v) ? Date.parse(/^\d{4}-\d\d-\d\dT\S+/.exec(v)?.[0] ?? v.replace(/\s+at\s+/i, ' ').replace(/\u202f/g, ' ')) : NaN;
+  };
+  const short = text.trim().length > 0 && text.trim().length <= 24;
+  const t = [attrs.datetime, attrs.ts, attrs['data-utime'], attrs['data-timestamp'], ...(short ? [attrs.title, attrs['aria-label']] : [])].map(at).find(n => n > 0 && n < Date.now() + 366 * 86_400_000);
+  return t === undefined ? undefined : new Date(t).toISOString().slice(0, 16).replace('T', ' ');
+}
+
 export function enrichFrame(
   roots: ONode[],
   doc: LayoutDocument,
@@ -123,6 +138,28 @@ export function enrichFrame(
     parentOf.set(created, parent);
     byBackend.set(node.backendNodeId, created);
   };
+
+  // The time an element's markup holds goes to the outline line that shows it: the element itself, its text, or the link around it.
+  const TIMED = ['datetime', 'ts', 'data-utime', 'data-timestamp', 'title', 'aria-label'];
+  for (const node of doc.byIndex) {
+    if (!node || node.tag === '#text' || !TIMED.some(k => node.attrs[k]) || !isRendered(node)) continue;
+    const when = exactTime(node.attrs, doc.text(node.index));
+    if (!when) continue;
+    let shown: ONode | undefined;
+    for (let up: LayoutNode | undefined = node, i = 0; up && i < 4; up = doc.byIndex[up.parent] ?? undefined, i++) {
+      const line = byBackend.get(up.backendNodeId);
+      if (line?.role === 'link' || (i === 0 && line?.name && !line.children.length)) { shown = line; break; }
+    }
+    // Not in a link: its own first text.
+    for (let i = node.index + 1; !shown && i < doc.byIndex.length && i < node.index + 6; i++) {
+      const inner = doc.byIndex[i];
+      if (inner?.tag !== '#text') continue;
+      let p = inner.parent;
+      while (p > node.index) p = doc.byIndex[p]?.parent ?? -1;
+      if (p === node.index) shown = byBackend.get(inner.backendNodeId);
+    }
+    if (shown) shown.when ??= when;
+  }
 
   let stateNodes = 0;
   for (const node of doc.byIndex) {

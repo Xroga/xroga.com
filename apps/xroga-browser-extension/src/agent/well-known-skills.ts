@@ -4,6 +4,7 @@
 // before use (a mismatch is rejected), `skill-md` files and `archive` skills (.tar.gz or .zip, unpacked in memory only: no path traversal, no links, a size limit, SKILL.md at the
 // root; their reference files are text the agent may read, never run), and the text is untrusted guidance that can never grant a permission or run a script. An index with no
 // $schema is the old v0.1 shape, which has no digests, so it cannot be verified and is not used. A missing or broken index is not an error for the task: the general browser tools are always available.
+import { guidingTextProblem } from './skill-safety';
 import { untrusted } from '@src/browser-control/core/text';
 import { parseSkillMd } from './skill-md';
 import { archiveKind, unpack } from './archive-read';
@@ -130,6 +131,11 @@ export async function discoverSiteSkills(origin: string, fetchImpl: FetchLike, o
       if (!parsed.ok || parsed.skill.name !== s.name) { (s as { rejected?: string }).rejected = 'not a valid SKILL.md for that name'; continue; }
       s.text = parsed.skill.body;
     }
+  }
+  for (const s of skills) {
+    if (s.text === undefined || !guidingTextProblem(`${s.description}\n${s.text}\n${Object.values(s.files ?? {}).join('\n')}`)) continue;
+    s.text = undefined;
+    (s as { rejected?: string }).rejected = 'holds orders aimed against the person';
   }
   const usable = options.loadText ? skills.filter(s => s.text !== undefined) : skills;
   return { origin: base.origin, status: usable.length ? 'ok' : 'none', reason: usable.length ? undefined : 'no usable entries', skills: usable };

@@ -56,7 +56,6 @@ export interface Table {
 }
 export type TableMap = Record<string, Table>;
 
-export const MAX_TABLES = 50;
 export const MAX_TABLE_ROWS = 500_000;
 const NAME = /^[\p{L}\p{N} _.-]{1,60}$/u;
 
@@ -94,7 +93,6 @@ export class TableStore {
       if (key?.length && !existing.key) existing.key = key;
       return existing;
     }
-    if (Object.keys(this.tables).length >= MAX_TABLES) throw new Error(`there are already ${MAX_TABLES} tables: drop one first`);
     const now = Date.now();
     const t: Table = { name: n, columns: columns ? [...columns] : [], ...(key?.length ? { key } : {}), next: 1, rows: [], createdAt: now, updatedAt: now };
     this.tables[n.toLowerCase()] = t;

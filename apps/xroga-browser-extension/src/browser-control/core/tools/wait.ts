@@ -118,6 +118,48 @@ async function unmet(ctx: ToolContext, args: WaitArgs, previous: { reading?: str
   return out;
 }
 
+/** A fixed wait longer than this watches the page instead of sleeping through it. */
+const WATCHED_WAIT_MS = 5_000;
+/** The page changed and has been still for this long: what was waited for has very likely happened. */
+const STILL_AFTER_CHANGE_MS = 2_000;
+/** Nothing on the page changed for this long: the wait returns so the person sees progress and the agent looks, instead of minutes of silence. */
+const NOTHING_CHANGED_MS = 30_000;
+const LOOK_EVERY_MS = 500;
+
+/** How the page reads now, small enough to compare twice a second. */
+async function pageMark(ctx: ToolContext): Promise<string | undefined> {
+  try {
+    const { cdp } = await ctx.attach();
+    const r = await cdp.send<{ result: { value?: string } }>(undefined, 'Runtime.evaluate', {
+      expression: "(() => { const t = document.body ? document.body.innerText : ''; let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return location.href + ' ' + document.readyState + ' ' + t.length + ' ' + h; })()",
+      returnByValue: true,
+    });
+    return r.result?.value;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A long fixed wait: ends as soon as the page has changed and settled, or when nothing has changed for half a minute. One run sat through waits of 90 to 240 seconds,
+ * one after another, on pages that had long finished (2026-12-25). Undefined when the full time passed.
+ */
+async function watchedWait(ctx: ToolContext, ms: number): Promise<string | undefined> {
+  const from = performance.now();
+  let mark = await pageMark(ctx);
+  let changedAt: number | undefined;
+  while (performance.now() - from < ms && !ctx.signal?.aborted) {
+    await pause(Math.min(LOOK_EVERY_MS, Math.max(0, ms - (performance.now() - from))), ctx.signal);
+    const now = await pageMark(ctx);
+    if (now !== mark) {
+      mark = now;
+      changedAt = performance.now();
+    } else if (changedAt !== undefined && performance.now() - changedAt >= STILL_AFTER_CHANGE_MS) return 'ended early: the page changed and is still again';
+    else if (changedAt === undefined && performance.now() - from >= NOTHING_CHANGED_MS) return 'ended early: nothing on the page has changed; look at it before waiting again';
+  }
+  return undefined;
+}
+
 async function waitCore(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> {
   // "Wait until the page reads this" with no element named means the text on the page: waited for, not refused at the price of a turn.
   if (args.reading && !args.target) {
@@ -129,9 +171,10 @@ async function waitCore(ctx: ToolContext, args: WaitArgs): Promise<ToolOutcome> 
   const start = performance.now();
   if (!conditions) {
     if (args.ms === undefined) throw new LayerError('INVALID_ARGUMENT', 'wait needs a condition or ms');
-    await pause(args.ms, ctx.signal);
+    const ended = args.ms > WATCHED_WAIT_MS ? await watchedWait(ctx, args.ms) : await pause(args.ms, ctx.signal).then(() => undefined);
     checkCancelled(ctx);
-    return withPageState(ctx, args.observe, { data: { met: 'time', ms: args.ms }, lines: [`wait · ${args.ms} ms`] });
+    const waited = ended ? Math.round(performance.now() - start) : args.ms;
+    return withPageState(ctx, args.observe, { data: { met: ended ?? 'time', ms: waited }, lines: [`wait · ${waited} ms${ended ? ` · ${ended}` : ''}`] });
   }
   const budget = args.timeoutMs ?? args.ms ?? DEFAULT_TIMEOUT_MS;
   let last: string[] = [];

@@ -1,12 +1,27 @@
 // write_grid: a whole table into any spreadsheet-like grid (Excel Online, Google Sheets, database grids) in ONE tool call. Code types each cell and presses Tab
-// or Enter, so there is no model turn between cells and no clipboard (a paste makes some apps open a permission bubble the agent cannot see). One type call per
-// cell, because a Tab moves focus and the typing guard rightly stops a single text that crosses it. Every keystroke goes through the run's own gates.
+// or Enter, so there is no model turn between cells and no clipboard (a paste makes some apps open a permission bubble the agent cannot see). With a start cell,
+// blocks of rows go in one type call each (sheet apps keep one key target); a grid with a field per cell, where the typing guard stops a text at the first Tab,
+// is written one cell at a time. Every keystroke goes through the run's own gates.
 import { parseCsv } from './sheet-read';
 import type { AgentTool } from './tools';
 
 export interface GridStepResult { ok: boolean; text: string; errorCode?: string }
 export type GridCall = (tool: 'type' | 'press', input: Record<string, unknown>) => Promise<GridStepResult>;
-export interface GridArgs { rows: unknown[][]; cell?: string; tabId?: number; overwrite?: boolean }
+export interface GridArgs { rows: unknown[][]; cell?: string; tabId?: number; overwrite?: boolean; header?: unknown[] }
+
+/** Lead-book fields as sheet columns, in the order a lead list is read. */
+export const LEAD_COLUMNS: Record<string, string> = {
+  name: 'Name', company: 'Company', email: 'Email', phone: 'Phone', url: 'Post / link', website: 'Website', source: 'Source', fit: 'Need / fit',
+  budget: 'Budget', publishedAt: 'Posted', route: 'Reach by', stage: 'Stage', value: 'Value', evidence: 'Evidence',
+};
+const LEAD_DEFAULT = ['name', 'company', 'email', 'phone', 'url', 'website', 'source', 'fit', 'publishedAt'];
+
+/** The leads as a header and rows, so a whole lead list goes into a sheet without the model typing every value again (200 leads were minutes of output). */
+export function leadGrid(leads: Array<Record<string, unknown>>, fields?: unknown): { header: string[]; rows: string[][] } {
+  const wanted = Array.isArray(fields) ? fields.map(String).filter(f => f in LEAD_COLUMNS) : [];
+  const cols = wanted.length ? wanted : LEAD_DEFAULT.filter(f => leads.some(l => l[f] !== undefined && l[f] !== ''));
+  return { header: cols.map(c => LEAD_COLUMNS[c]!), rows: leads.map(l => cols.map(c => (l[c] === undefined || l[c] === null ? '' : String(l[c])))) };
+}
 
 /** The shown values of a written range (read_sheet's answer), or null when the tab cannot be read this way. */
 export type ReadBack = (range: string) => Promise<string | null>;
@@ -80,33 +95,89 @@ export async function occupiedCells(rows: unknown[][], col: number, row: number,
 export function validateGrid(a: Partial<GridArgs>): string | null {
   if (!Array.isArray(a.rows) || !a.rows.length || a.rows.some(r => !Array.isArray(r))) return 'rows must be a list of rows, each a list of cell values';
   if (a.rows.every(r => !(r as unknown[]).length)) return 'rows have no cells';
-  if (a.cell !== undefined && !/^[A-Za-z]{1,3}\d{1,7}$/.test(String(a.cell))) return 'cell is an address such as A1';
+  if (a.cell !== undefined && !/^[A-Za-z]{1,3}\d{1,7}$/.test(String(a.cell)) && !/^end(:[A-Za-z]{1,3})?$/i.test(String(a.cell))) return 'cell is an address such as A1, or "end" to add below the last filled row';
   return null;
 }
 
 const column = (s: string) => [...s.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
 const cellText = (v: unknown) => (v === null || v === undefined ? '' : String(v).replace(/[\t\r\n]+/g, ' '));
 
+/**
+ * The first empty row below a sheet's data, read from the document (every row number the read shows with a value counts), so a list that already has 150 rows
+ * goes on at row 151 instead of the model guessing a row or starting a new sheet (tester, 2026-12-23). Null when the tab cannot be read this way.
+ */
+export async function nextEmptyRow(readBack: ReadBack, first = 'A', width = 8, chunk = 5000): Promise<number | null> {
+  const start = column(first);
+  let last = 0;
+  for (let from = 1; from < 2_000_000; from += chunk) {
+    const text = await readBack(`${columnName(start)}${from}:${columnName(start + width - 1)}${from + chunk - 1}`);
+    if (text === null) return from === 1 ? null : last + 1;
+    // read_sheet trims the blank rows under the data and says how many lines remain: that count is where the data ends in this part.
+    const lines = Number(/ (\d+) lines?, CSV/.exec(text)?.[1] ?? NaN);
+    if (!Number.isFinite(lines)) return from === 1 ? null : last + 1;
+    const firstRow = /^1\| (.*)$/m.exec(text)?.[1] ?? '';
+    const empty = lines <= 1 && firstRow.replace(/[",\s]/g, '') === '';
+    if (!empty) last = from - 1 + lines;
+    if (empty || lines < chunk) break;
+  }
+  return last + 1;
+}
+
 export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: ReadBack): Promise<{ ok: boolean; text: string }> {
   const tab = typeof args.tabId === 'number' ? { tabId: args.tabId } : {};
+  const end = args.cell ? /^end(?::([A-Za-z]{1,3}))?$/i.exec(args.cell) : null;
+  if (end) {
+    const row = readBack ? await nextEmptyRow(readBack, end[1] ?? 'A').catch(() => null) : null;
+    if (row === null) return { ok: false, text: 'write_grid · nothing written: this tab cannot be read to find the last filled row. Read the sheet (read_sheet) to see where its data ends, then give that row as cell.' };
+    args = { ...args, cell: `${(end[1] ?? 'A').toUpperCase()}${row}` };
+  }
+  // A header goes in only at the top of an empty sheet; below existing rows the sheet already has its own.
+  if (args.header?.length && (!args.cell || /^[A-Za-z]+1$/.test(args.cell))) args = { ...args, rows: [args.header, ...args.rows] };
   const intent = 'Fill the spreadsheet';
   const at = args.cell ? /^([A-Za-z]+)(\d+)$/.exec(args.cell)! : null;
   if (at && readBack && !args.overwrite) {
     const taken = await occupiedCells(args.rows, column(at[1]!), Number(at[2]), readBack).catch(() => null);
     if (taken?.length) return { ok: false, text: `write_grid · nothing written: ${taken.length} cell${taken.length === 1 ? '' : 's'} already hold data: ${taken.slice(0, 8).join('; ')}. If replacing them is what was asked, call again with overwrite true; otherwise write to empty cells.` };
   }
-  if (at) {
-    // Excel exposes its Name Box as a combobox, Google Sheets as a text box.
+  // Excel exposes its Name Box as a combobox, Google Sheets as a text box.
+  const goTo = async (addr: string): Promise<GridStepResult> => {
     let moved: GridStepResult = { ok: false, text: '' };
     for (const role of ['combobox', 'textbox']) {
-      moved = await call('type', { ...tab, target: { role, name: 'Name Box' }, text: `${args.cell!.toUpperCase()}\n`, intent });
+      moved = await call('type', { ...tab, target: { role, name: 'Name Box' }, text: `${addr.toUpperCase()}\n`, intent });
       if (moved.ok) break;
     }
+    return moved;
+  };
+  if (at) {
+    const moved = await goTo(args.cell!);
     if (!moved.ok) return { ok: false, text: `write_grid · nothing written: could not go to ${args.cell} by the Name Box. Click the start cell yourself, then call write_grid without cell.\n${moved.text.slice(0, 300)}` };
   }
   const press = (keys: string) => call('press', { ...tab, keys, intent });
   let written = 0;
-  for (let r = 0; r < args.rows.length; r++) {
+  // Fast path: in a sheet app every key goes to one hidden editor, so a block of rows is typed in ONE call (Tab between cells, Enter ends a row and the app returns
+  // to the block's first column), and the next block starts from the Name Box, so columns can never drift. 1,000 rows were about 12,000 calls one cell at a time,
+  // each through every gate: slow, and one failed call stopped the whole write (tester, 2026-12-23). A grid with a field per cell stops that typing at the first
+  // Tab: the rest is then written one cell at a time, as before.
+  let fast = !!at;
+  const BLOCK = 10;
+  while (fast && written < args.rows.length) {
+    const block = args.rows.slice(written, written + BLOCK);
+    if (written > 0) {
+      const moved = await goTo(`${at![1]}${Number(at![2]) + written}`);
+      if (!moved.ok) { fast = false; break; }
+    }
+    const text = block.map(r => r.map(cellText).join('\t')).join('\n') + '\n';
+    const res = await call('type', { ...tab, text, intent });
+    if (!res.ok) {
+      // Part of the block may have gone in: it is typed again cell by cell from its first row (the same values over the same cells).
+      fast = false;
+      const back = await goTo(`${at![1]}${Number(at![2]) + written}`);
+      if (!back.ok) return { ok: false, text: `write_grid · stopped after ${written} rows: the sheet did not take a block of rows and the Name Box could not return to row ${written + 1}. Check the sheet, then continue from there.\n${res.text.slice(0, 300)}` };
+      break;
+    }
+    written += block.length;
+  }
+  for (let r = written; r < args.rows.length; r++) {
     const row = args.rows[r]!;
     for (let c = 0; c < row.length; c++) {
       const text = cellText(row[c]);
@@ -134,11 +205,10 @@ export const WRITE_GRID_TOOL: AgentTool = {
   source: 'agent',
   group: 'acting',
   description:
-    'Fill a spreadsheet-like grid on the page (Excel Online, Google Sheets, any table editor) with a whole table in ONE call: rows: [[cell, …], …]; strings starting = are formulas; cell: "A1" is where to start (via the Name Box). Use this instead of typing cells one by one, and never paste. Existing data is kept: replacing it needs overwrite true. Look once afterwards to verify.',
+    'Fill a grid on the page (Google Sheets, Excel Online, any table editor) with a whole table in ONE call: rows [[cell, …]] (= starts a formula), or fromLeads true for the saved leads not yet written (no retyping; call it each round). cell: "A1" or "end" (below the last row). newSheet true: makes a new Google Sheet in their account first and returns its link (with fromLeads: the delivered lead list). Never type cells one by one or paste. Existing data is kept unless overwrite. It checks its own result.',
   parameters: {
     type: 'object',
-    properties: { rows: { type: 'array', items: { type: 'array' } }, cell: { type: 'string' }, tabId: { type: 'number' }, overwrite: { type: 'boolean' } },
-    required: ['rows'],
+    properties: { rows: { type: 'array', items: { type: 'array' } }, fromLeads: { type: 'boolean' }, newSheet: { type: 'boolean' }, withEmail: { type: 'boolean', description: 'With fromLeads: only leads that have an e-mail' }, fields: { type: 'array', items: { type: 'string' } }, cell: { type: 'string' }, tabId: { type: 'number' }, overwrite: { type: 'boolean' } },
     additionalProperties: false,
   },
 };

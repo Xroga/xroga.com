@@ -59,6 +59,25 @@ describe('release while attaching (an unshared tab is left detached)', () => {
     await expect(controller.attach(8)).resolves.toBe(attachment);
     expect(attachment.close).not.toHaveBeenCalled();
   });
+
+  it('finishes the release when the tab closes in the middle of it', async () => {
+    const attachment = fakeAttachment(8);
+    let detach: ((info: { reason: string }) => void) | undefined;
+    attachment.onDetach = vi.fn(listener => ((detach = listener as never), () => undefined)) as never;
+    const controller = await Controller.create({
+      attacher: { attach: vi.fn(async () => attachment) },
+      tabs,
+      epochStore: { read: async () => null, write: async () => undefined },
+    });
+    const session = controller.createSession();
+    session.shareTab(8);
+    await controller.attach(8);
+    // The clean-up commands are on their way when the tab goes.
+    attachment.cdp.send = vi.fn(async () => { detach?.({ reason: 'target_closed' }); return {}; }) as never;
+    await expect(session.unshareTab(8)).resolves.not.toThrow();
+    expect(detach).toBeDefined();
+    expect(attachment.close).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('navigate from a page the debugger cannot attach to', () => {

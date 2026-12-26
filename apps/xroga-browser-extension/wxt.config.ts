@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 // Xroga packages the browser agent without its developer entry points.
 import { createHash, createPublicKey } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
@@ -6,6 +7,7 @@ import { defineConfig } from 'wxt';
 import react from '@vitejs/plugin-react-swc';
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
+import { CONNECT_SRC, extensionPagesPolicy } from './src/ui/extension-csp';
 import { permissionLists } from './src/ui/manifest-permissions';
 
 // The autorun build (fixtures/autorun.mjs) keeps the optional permissions required, unless it is asked to build with the
@@ -16,6 +18,13 @@ const productPermissions = !autorun || !!process.env.WXT_PRODUCT_PERMISSIONS;
 // XROGA_LOCAL_BROWSER_DEVICE_EXTENSION_ID on the API). Without it Chrome makes an ID from the folder and Connect is
 // refused. The Chrome Web Store gives an item its own, so a store upload is built with WXT_XROGA_STORE=1.
 const XROGA_PUBLIC_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1XvCcB6ClX4GqiFavhrElGB4ewksHiC28tBYuCna071NRUQQnxNNqb1PE+NuSnl7ZY7Kbf1WRIXmm82HQrBi1TDuS+4HxbHCn00+nwaCPkr+VyRmUq6Wh6UgxXXnl2DKDKawz+5LMx0PkTQqd2HKumF7iJnq3ovj+MjVM9amTwWHnj8euDgomonqV9icYxfzwuRpTmaS1dsUM358NzjmBgPiVv3BUCrwyHTeiwe/LSaHpunH07XcqgYug78fFeBsUlDguAgj4gpV4RNgbG3uOAYM9nkmrYELGdWQPP6qDQwMSsr9yETzeub3L9PFs1KsFJwNeZsJxeCFO/wXiAXj4wIDAQAB';
+// Shown in chrome://extensions next to the version, so a tester and the team can tell which build is installed (every build said 0.3.0, and an old test zip
+// looked like the current extension, 2026-12-23).
+const BUILD_NAME = (() => {
+  let commit = '';
+  try { commit = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { commit = ''; }
+  return `0.3.0 · ${new Date().toISOString().slice(0, 10)}${commit ? ` · ${commit}` : ''}`;
+})();
 const manifestKey = process.env.WXT_XROGA_EXTENSION_PUBLIC_KEY?.trim()
   || (autorun || process.env.WXT_XROGA_STORE ? undefined : XROGA_PUBLIC_KEY);
 if (manifestKey) {
@@ -50,7 +59,7 @@ export default defineConfig({
   // Unattended development builds (fixtures/autorun.mjs) go elsewhere, so dist/ stays a normal build.
   outDir: !autorun ? 'dist' : productPermissions ? '.output/autorun-product' : '.output/autorun',
   outDirTemplate: '',
-  filterEntrypoints: autorun ? undefined : ['background', 'sidepanel', 'options', 'offscreen', 'permission', 'lighthouse'],
+  filterEntrypoints: autorun ? undefined : ['background', 'sidepanel', 'options', 'offscreen', 'permission', 'lighthouse', 'ptc'],
   alias: {
     '@src': 'src',
   },
@@ -62,7 +71,7 @@ export default defineConfig({
       : 'Use Xroga to work in your own Chrome tabs, with live actions and approval controls.',
     default_locale: 'en',
     // The harness build keeps the pinned extension id when a key is given, so a device enrolled against the real backend is bound to it.
-    ...(autorun ? (manifestKey ? { key: manifestKey } : {}) : { version: '0.3.0', ...(manifestKey ? { key: manifestKey } : {}) }),
+    ...(autorun ? (manifestKey ? { key: manifestKey } : {}) : { version: '0.3.0', version_name: BUILD_NAME, ...(manifestKey ? { key: manifestKey } : {}) }),
     minimum_chrome_version: '125',
     ...(autorun
       ? {
@@ -73,10 +82,11 @@ export default defineConfig({
           action: { default_icon: 'icon-32.png', default_title: '__MSG_actionTitle__' },
           icons: { 128: 'icon-128.png' },
           // The text recognition engine is WebAssembly, which a Manifest V3 page may only compile when its policy says so (the product build carries the same word).
-          content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
+          content_security_policy: { extension_pages: `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; ${CONNECT_SRC}`, sandbox: "sandbox allow-scripts; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; default-src 'none'" },
         }
       : {
-          host_permissions: ['https://*/*'],
+          // Every web page, http as well as https, so a plain-http site never ends as a blank tab (founder, 2026-12-23: all sites enabled by default).
+          host_permissions: ['https://*/*', 'http://*/*'],
           ...permissionLists('xroga'),
           action: { default_icon: 'icon-32.png', default_title: 'Open Xroga Browser Automation' },
           icons: { 16: 'icon-16.png', 32: 'icon-32.png', 48: 'xroga-icon-48.png', 128: 'icon-128.png' },
@@ -84,8 +94,9 @@ export default defineConfig({
           // Chrome matches the path with its query. The listener validates the exact pathname.
           externally_connectable: { matches: [`${workspaceOrigin}/workspace*`], ids: [] },
           content_security_policy: {
-            extension_pages:
-              `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://logos.composio.dev ${workspaceOrigin}; connect-src 'self' blob: https://raw.githubusercontent.com https://api.github.com https://huggingface.co https://*.hf.co https://api.gold-api.com https://api.frankfurter.dev https://cdn.jsdelivr.net https://latest.currency-api.pages.dev https://www.freelancer.com https://dns.google https://nominatim.openstreetmap.org https://overpass.private.coffee https://overpass.kumi.systems https://overpass-api.de https://boards-api.greenhouse.io https://api.lever.co https://api.ashbyhq.com https://apply.workable.com https://*.recruitee.com https://hn.algolia.com https://api.bsky.app https://mastodon.social https://lemmy.world https://api.stackexchange.com https://remotive.com https://remoteok.com https://jobicy.com https://www.arbeitnow.com${apiOrigin ? ' ' + apiOrigin : ''}; base-uri 'none'; form-action 'none'`,
+            extension_pages: extensionPagesPolicy(workspaceOrigin),
+            // run_code programs: evaluated only in this sandboxed page, which has no network (every action goes through the agent's tools).
+            sandbox: "sandbox allow-scripts; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; default-src 'none'"
           },
         }),
     incognito: 'not_allowed',
@@ -104,6 +115,16 @@ export default defineConfig({
     exclude: ['**/*.map'],
   },
   hooks: {
+    // Every page the code opens or frames must be in the build it runs in. The program sandbox (ptc.html) was missing from the product build only, so every
+    // test passed while run_code hung for 20 minutes on a person's computer (2026-12-25): a missing page now stops the build.
+    'build:done': async (_wxt, output) => {
+      const files = new Set([...output.publicAssets, ...output.steps.flatMap(step => step.chunks)].map(file => file.fileName));
+      const needed = autorun ? ['sidepanel.html', 'offscreen.html', 'ptc.html'] : ['sidepanel.html', 'options.html', 'offscreen.html', 'permission.html', 'lighthouse.html', 'ptc.html'];
+      const missing = needed.filter(file => !files.has(file));
+      if (missing.length) throw new Error(`The build has no ${missing.join(', ')}: a tool that opens it would never start.`);
+      const sandboxed = (output.manifest as { sandbox?: { pages?: string[] } }).sandbox?.pages ?? [];
+      if (!sandboxed.includes('ptc.html')) throw new Error('ptc.html is not listed as a sandbox page: run_code programs could not run.');
+    },
     'zip:extension:start': async () => {
       if (autorun) throw new Error('Developer fixture builds cannot be packaged for distribution.');
       await mkdir('dist-zip', { recursive: true });

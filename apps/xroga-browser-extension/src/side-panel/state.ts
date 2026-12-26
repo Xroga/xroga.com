@@ -20,6 +20,8 @@ export interface PanelState {
   streaming: { id: string; text: string } | null;
   status: RunStatus;
   reason?: string;
+  /** How the latest run ended: shown under its answer. */
+  outcome?: 'success' | 'partial' | 'failed';
   /** When the latest run began: the live elapsed time of the activity block. */
   startedAt?: string;
   queue: QueuedMessage[];
@@ -100,6 +102,7 @@ export function reduce(state: PanelState, event: PanelEvent): PanelState {
         entries: event.entries,
         status: event.status,
         reason: event.reason,
+        outcome: event.outcome,
         startedAt: event.startedAt,
         queue: event.queue,
         prompts: event.prompts,
@@ -127,7 +130,7 @@ export function reduce(state: PanelState, event: PanelEvent): PanelState {
     case 'live':
       return event.conversationId === state.conversationId ? { ...state, live: event.pair } : state;
     case 'run_status':
-      return { ...state, status: event.status, reason: event.reason, startedAt: event.startedAt ?? state.startedAt };
+      return { ...state, status: event.status, reason: event.reason, outcome: event.outcome, startedAt: event.startedAt ?? state.startedAt };
     case 'queue':
       return { ...state, queue: event.items, returned: event.returned ?? state.returned };
     case 'prompt_open':
