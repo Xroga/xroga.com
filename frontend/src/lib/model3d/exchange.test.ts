@@ -130,3 +130,10 @@ test('what this program writes as USDZ is read back with the same size and trian
   const plainText = '#usda 1.0\n(\n  upAxis = "Z"\n  metersPerUnit = 1\n)\ndef Xform "a"\n{\n  double3 xformOp:translate = (5, 0, 0)\n  uniform token[] xformOpOrder = ["xformOp:translate"]\n  def Mesh "tri"\n  {\n    int[] faceVertexCounts = [4]\n    int[] faceVertexIndices = [0, 1, 2, 3]\n    point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]\n  }\n}\n';
   const flat = readModel(readUsd(new TextEncoder().encode(plainText)).plain, 'model.glb'); assert.equal(flat.triangles, 2); assert.deepEqual(flat.size!.map((v) => Math.round(v * 1000) / 1000), [1, 0, 1]);
 });
+
+test('an attached voxel or USDZ model reaches the message with its measures', async () => {
+  const { readAttachedModel } = await import('./attached');
+  const usdz = toUsdzFile(buildShape({ name: 'Cart', parts: [{ id: 'bed', shape: 'box', size: [200, 100, 20] }] }, {}, 0.5));
+  const said = await readAttachedModel(new File([usdz as BlobPart], 'cart.usdz'));
+  assert.match(said, /cart\.usdz/); assert.match(said, /triangles/); assert.match(said, /bed/); assert.doesNotMatch(said, /was not read/);
+});

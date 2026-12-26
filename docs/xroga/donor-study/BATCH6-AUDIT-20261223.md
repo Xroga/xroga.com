@@ -158,8 +158,8 @@ three.js 6,065) and every area named in it was given an outcome. The code of an 
 | Area | Outcome |
 |---|---|
 | Controls (orbit, map, first person, fly, pointer lock, drag, transform) | Package, now named in the guidance; third-person camera built (`game/play.js` camera) |
-| Loaders (40 forms) | GLB, STL, OBJ, PLY, 3MF, FBX, Collada read by our own code in the chat; VOX, BVH, SVG, PCD, VRML, LDraw, KMZ, point clouds and splats: package, only in apps. Worth building in the chat: VOX, USDZ, 3DM |
-| Exporters | GLB, STL, 3MF, OBJ built; PLY, USDZ, KTX2, EXR: package |
+| Loaders (40 forms) | GLB, STL, OBJ, PLY, 3MF, FBX, Collada read by our own code in the chat; VOX, BVH, SVG, PCD, VRML, LDraw, KMZ, point clouds and splats: package, only in apps. VOX and USD (USDZ, USDA) built into the chat since 2026-12-26; 3DM is not |
+| Exporters | GLB, STL, 3MF, OBJ, USDZ built; PLY, KTX2, EXR: package |
 | Generators (tree, forest, terrain, city, people) | Built our own: plant, spread, land, building, figure |
 | Sky, water, lens flare, reflections, marching cubes | Sky with hours and sea with floating bodies built; the others: package |
 | Effects after drawing (45 passes) | Package, now named in the guidance |
@@ -168,14 +168,14 @@ three.js 6,065) and every area named in it was given an outcome. The code of an 
 | Raised text, curves, NURBS, loft, decals, convex hulls | Text, tubes, lathes, outlines in the 3D engine; decals built earlier; the rest: package |
 | Sculpting, painting tubes, volumes, light maps, meshlets, global light, WebGPU node effects, shader translation | Package. Not built: no request in the Workspace needs them without an app, and WebGPU is missing on many phones |
 | AR and VR buttons, hands, planes | Package; AR on a phone belongs to Batch 5 |
-| Occlusion, simplifying, merging, unwrapping | Simplifying, welding, merging built; unwrapping: worth building for painted textures |
+| Occlusion, simplifying, merging, unwrapping | Simplifying, welding, merging built; unwrapping built (box unwrapping in GLB, OBJ and USDZ) |
 
 ### blender (GPL: nothing copied)
 
 | Area | Outcome |
 |---|---|
 | Solids, booleans, bevel, solidify, mirror, array, screw, skin, remesh, smooth, twist, taper, displace, decimate | Built in `model3d/shape.js` (as distance shapes, so not the same method); decimate earlier |
-| Bend, wave, lattice, cast, shrinkwrap | Bend built; the others are worth building |
+| Bend, wave, lattice, cast, shrinkwrap | Bend, wave, lattice (along the height) and cast built; shrinkwrap not |
 | Geometry nodes: scatter, instances, curves to mesh, text to curves, fillet, volumes, hull, spreadsheets import | Scatter, copies, tubes, outlines, text, rounding built. Fields the person wires themselves: not built, a plan in words replaces them |
 | Cloth, rigid bodies, ropes, sea, particles, soft bodies | Rigid bodies, joints, cloth, sea, sparks, rain built. Smoke, fire, liquid and soft bodies: not built (heavy on weak devices) |
 | Sculpting and painting by hand, armatures and weights, hair | Cannot be offered without an editor; Blender itself through the computer agent |
@@ -205,8 +205,8 @@ three.js 6,065) and every area named in it was given an outcome. The code of an 
 | Area | Outcome |
 |---|---|
 | Traces, sessions, scores, datasets, experiments, prompts, judges, spending, monitors | Built earlier (`xroga-ai`) |
-| Queues for people to mark answers, comments, corrections | Worth building as an app part; today only guidance |
-| Topics (grouping what people ask) | Worth building; needs a model or embeddings |
+| Queues for people to mark answers, comments, corrections | Built: `reviewQueue` in `xroga-ai` |
+| Topics (grouping what people ask) | Built: `topics`, with the app's embeddings or by shared words |
 | Filters in plain words, command menu, saved views, exports | Ordinary app parts in the guidance |
 | Single sign-on, audit export, retention, cloud metering (`ee/`) | Cannot be used: commercial licence |
 | Connections (Slack, PagerDuty, Mixpanel, storage) | Connected apps, another session |
@@ -242,21 +242,20 @@ Their file lists were taken again at the fixed commits, and every feature in the
 | glTF-Transform | Inspect, dedup, prune, weld, join, quantise, resample, simplify, Draco and Meshopt unpacking, texture shrinking, vertex and bounds count, versions of a model | Center, flatten, instance, partition, palette, unlit, sort weights: package | Writing Draco, Meshopt and KTX2: needs WebAssembly, which the site's rules do not allow. UV unwrapping: needs xatlas (WebAssembly); worth writing ourselves |
 | GSAP | Timelines, eases (bounce, wiggle, bezier), split, scramble and typed text, drawn lines, morph, path, flip, scroll, pin, observer, drag with throwing, particles, snap | | GSDevTools, path editor: editors. Pixi, Easel, CSSRule plugins: for other libraries. Licence forbids use in a tool that competes with Webflow, so nothing is bundled |
 | theatre | Core's sequence, seek, plain data, sound | | Studio, app, sync server: editor under AGPL, cannot be used |
-| lenis | Soft wheel, scroll to, snapping, React use through the same helper | | Endless scroll: worth building |
+| lenis | Soft wheel, scroll to, snapping, React use through the same helper | Built: `endless` and `loopScroll` | |
 | promptfoo: checks (45) | Equal, contains, regex, JSON and schema, likeness, tool calls and their order, latency, cost, judge, answers held against sources, agreement | BLEU, ROUGE, METEOR, GLEU, perplexity: replaced by likeness | Checks in Python and Ruby, moderation by an outside service |
-| promptfoo: attacks (about 130 kinds, 30 disguises) | Leaked instructions, secrets, other people's data, acting without leave, planted text in pages, files and tools, ten disguises, several languages, long talks ; the harm typical in eight trades, asked for once each | | Sound, picture and video attacks. Attacks invented by a second model (goat, crescendo, tree): cost money per run |
+| promptfoo: attacks (about 130 kinds, 30 disguises) | Leaked instructions, secrets, other people's data, acting without leave, planted text in pages, files and tools, ten disguises, several languages, long talks ; the harm typical in eight trades, asked for once each | | Sound, picture and video attacks. A second model can lead a talk (`attacker`); it is bounded by rounds and costs calls; tree search is not built |
 | promptfoo: the rest | Compare runs | Many providers, web view, sharing: its own product | Scan of model files, code scan by a model |
 | helicone | Cache, spending limits, next provider, waits, record of steps, scores, prompt versions, alarms | Sessions, properties, people, requests, dashboards: `xroga-ai` tracer with `xroga-data` | Key vault, credits, billing, SSO: a hosted service. Prompt security through an outside model: own check instead |
-| trivy: packages | npm, Python, Go, Rust, Ruby, PHP, .NET, Java; now also Dart and Elixir with what those bring along ; Swift, Julia, R and Conan as well | | Conda, CocoaPods |
-| trivy: settings | Dockerfile, compose, Kubernetes, Terraform (part), GitHub workflows ; CloudFormation, Azure (ARM, Bicep), Google in Terraform, Helm and Ansible for the most common faults | | Terraform plans, and most of trivy's several hundred rules |
-| trivy: the rest | Licences, secrets (see trufflehog) | | Packages of the operating system and images: need the image. SBOM and VEX: worth building as a file a company can ask for. Compliance reports |
-| trufflehog: keys (921 kinds) | The common providers from their public formats, private keys, addresses with passwords in them; base64, joined pieces, HTML-coded and escaped text | | The other kinds: found only where the name of the variable says it. UTF-16 files are not text here |
+| trivy: packages | npm, Python, Go, Rust, Ruby, PHP, .NET, Java; now also Dart and Elixir with what those bring along ; Swift, Julia, R and Conan as well ; CocoaPods and Conda (names and versions; no public problem list by name) | | |
+| trivy: settings | Dockerfile, compose, Kubernetes, Terraform (part), GitHub workflows ; CloudFormation, Azure (ARM, Bicep), Google in Terraform, Terraform plans as JSON, Helm and Ansible for the most common faults | | Terraform plans in their binary form, and most of trivy's several hundred rules |
+| trivy: the rest | Licences, secrets (see trufflehog) | | Packages of the operating system and images: need the image. SBOM: Builder is told to make it with `npm sbom`; VEX not built. Compliance reports |
+| trufflehog: keys (921 kinds) | The common providers from their public formats, private keys, addresses with passwords in them; base64, joined pieces, HTML-coded and escaped text | | The other kinds: found only where the name of the variable says it. UTF-16 text read as bytes is searched too |
 | trufflehog: the rest | | | Trying a key at its provider, and what the key may do (analyzers): uses a person's key without being asked. Reading buckets, Slack, Jira, CI logs: not a Workspace job |
 | presidio: kinds (about 85) | About 40 proven by check digits or by form with the column's name | | Kinds without a check digit where the column has no telling name (vehicle plates, postcodes, some driving licences): too many false finds. Names by a language model (spaCy, GLiNER): words around them are used instead |
-| presidio: what is done | Mask to the last four | Replace, leave out: Builder can be asked | Encrypting and turning back, blackening pictures: worth building |
+| presidio: what is done | Mask to the last four | Replace, leave out: Builder can be asked | Built: `pseudonymise` and its `restore` (AI helper), `privateBoxes` and `blackOut` (media helper, with a text reader's word places) |
 
-**Worth building next, in this order:** (cloud settings, attacks by trade and bending are done, see the last section) blackening personal data in
-pictures; marking queues for AI answers; UV unwrapping; lattice and wave in the 3D engine; Rust and C data paths.
+**Still open (worth building):** data paths through C, C++, Swift, Scala, Dart and Lua; reading 3DM; whether a faulty function of a package is really called; many more of trivy's rules.
 
 ## Built in this pass
 
@@ -329,3 +328,7 @@ pictures; marking queues for AI answers; UV unwrapping; lattice and wave in the 
 - **Project files.** Models go to Blender, Unity, Unreal and Godot as GLB or OBJ. A finished .blend file or a Unity project is not written.
 - **What a browser game cannot be:** the parts allow large, good-looking 3D games, but not the size of a studio's AAA title, whose art, voices and
   worlds take many people years; the model still has to make the content.
+
+- **Third round (2026-12-26).** Marking queues, topic groups, hiding and restoring personal details, talks led by a second model, blacking out read pictures, CocoaPods and Conda checks (tried against the real lists: invented names caught),
+  flat picture coordinates for 3D surfaces, lattice, wave and cast, reading VOX and USD text files (what the engine writes as USDZ is read back with the same triangles), endless and looping lists, keys in UTF-16 text, Terraform plans as JSON.
+  The production build passed; checked by tests, except the package lookups. Attaching in the built site needs a signed-in account and was not tried there; the attach step itself is tested with a USDZ. No live model used the new helpers, no VOX or USD file from another program was opened, and no real text reader fed `privateBoxes`.

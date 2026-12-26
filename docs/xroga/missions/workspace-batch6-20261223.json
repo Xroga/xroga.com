@@ -22,6 +22,7 @@
     "backend/src/ai/experimentSkill.ts",
     "backend/src/ai/packageAdvisories.test.ts",
     "backend/src/ai/packageAdvisories.ts",
+    "backend/src/ai/packageCocoa.test.ts",
     "backend/src/ai/packageGraph.test.ts",
     "backend/src/ai/packageGraph.ts",
     "backend/src/ai/packageTree.test.ts",
@@ -84,6 +85,7 @@
     "frontend/src/lib/browserBuilder/helpersProduct.ts",
     "frontend/src/lib/browserBuilder/helpersShape.ts",
     "frontend/src/lib/browserBuilder/loop.ts",
+    "frontend/src/lib/browserBuilder/mediaHelper.ts",
     "frontend/src/lib/browserBuilder/modelSteps.ts",
     "frontend/src/lib/browserBuilder/packages.test.ts",
     "frontend/src/lib/browserBuilder/packages.ts",
@@ -136,6 +138,7 @@
     "frontend/src/lib/model3d/touching.js",
     "frontend/src/lib/model3d/unpack.ts",
     "frontend/src/lib/model3d/view.ts",
+    "frontend/src/lib/model3d/voxUsd.ts",
     "frontend/src/lib/packageNotes.ts",
     "frontend/src/lib/publicAnswerText.ts",
     "frontend/src/styles/answerExperience.css",
@@ -300,6 +303,12 @@
       "scope": "Open ports, storage, databases and rights are found in the settings of cloud accounts; ordinary rules, outgoing traffic, remarks and unrelated files are not.",
       "negative": true,
       "reference": "backend/src/ai/weakSpotsCloud.test.ts"
+    },
+    {
+      "command": "tsx --test src/ai/packageCocoa.test.ts",
+      "scope": "Pods and Conda packages are read and found in their lists; local pods and other channels are never called missing.",
+      "negative": true,
+      "reference": "backend/src/ai/packageCocoa.test.ts"
     }
   ],
   "rollout": "The API and the website in either order. Owner approval is required before any push, merge or deploy.",
