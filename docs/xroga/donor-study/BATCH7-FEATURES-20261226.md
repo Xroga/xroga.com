@@ -9,7 +9,7 @@ No code was copied.
 
 **What "built" means.** The ability is in Xroga's own code and reachable by Builder (and so by chat builds and the computer
 agent's `build`), or by the chat's calculators. "app library" is `engines/appData.ts`, `appView.ts` and `blueprints.ts`,
-packed as `./xroga-app.js`; "studio" is `engines/studio.ts` in `./xroga-design.js`. None of it has been tried with a live model.
+packed as `./xroga-records.js`; "studio" is `engines/studio.ts` in `./xroga-design.js`. None of it has been tried with a live model.
 
 | Repository | Built | Not built | Cannot |
 |---|---|---|---|

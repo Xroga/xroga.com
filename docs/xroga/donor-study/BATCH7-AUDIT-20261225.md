@@ -450,7 +450,7 @@ as pictures, page reading and skills do. Whether that is set in production was n
 The repositories were fetched again and every module, object family and screen family became one row in
 `BATCH7-FEATURES-20261226.md` (258 rows: built, not built, or cannot, with the reason). Built from it:
 
-- `./xroga-app.js`: a whole record-keeping product from a definition (screens, sign-in roles, stages, actions, rules,
+- `./xroga-records.js`: a whole record-keeping product from a definition (screens, sign-in roles, stages, actions, rules,
   reports, search, duplicates, CSV, backup, printing, shop front, booking page, help centre, Supabase SQL), with eleven ready
   definitions: CRM, help desk, projects, accounting, inventory, shop, booking, learning, HR, events, maintenance.
 - A design editor in `./xroga-design.js` (`createStudio`).

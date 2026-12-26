@@ -17,7 +17,7 @@ const address = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ args: ['--js-flags=--max-old-space-size=256'] });
 let failed = 0;
 const say = (ok, name, more = '') => { if (!ok) failed += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more ? `: ${more}` : ''}`); };
-const app = (code) => ({ 'index.html': '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>App</title><style>body{margin:0}</style></head><body><main id="app"></main><script type="module" src="./main.js"></script></body></html>', 'main.js': `import { createApp, blueprint } from './xroga-app.js';\n${code}` });
+const app = (code) => ({ 'index.html': '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>App</title><style>body{margin:0}</style></head><body><div id="app"></div><script type="module" src="./main.js"></script></body></html>', 'main.js': `import { createApp, blueprint } from './xroga-records.js';\n${code}` });
 try {
   const maker = await browser.newPage(); await maker.goto(`${address}/kit`);
   const open = (code, width = 360) => openWith(app(code), width, '.xa header, .xa form');
