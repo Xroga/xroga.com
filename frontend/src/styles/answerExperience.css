@@ -175,6 +175,12 @@
   font: 13px/1.6 var(--iui-mono, ui-monospace, monospace);
 }
 
+/* A long file scrolls in its own box, so it does not fill the chat. */
+.iui-codeblock:not(.xv-writing) > pre {
+  max-height: min(60vh, 460px);
+  overflow: auto;
+}
+
 .iui-codeblock :is(pre, button):focus-visible {
   outline: 2px solid var(--iui-focus, var(--accent));
   outline-offset: -2px;
