@@ -114,6 +114,7 @@
     "frontend/src/lib/browserBuilder/gitSync.ts",
     "frontend/src/lib/browserBuilder/given.ts",
     "frontend/src/lib/browserBuilder/helpers.ts",
+    "frontend/src/lib/browserBuilder/helpersTold.test.ts",
     "frontend/src/lib/browserBuilder/loop.ts",
     "frontend/src/lib/browserBuilder/mediaHelper.test.ts",
     "frontend/src/lib/browserBuilder/mediaHelper.ts",
