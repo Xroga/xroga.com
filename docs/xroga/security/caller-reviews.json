@@ -10490,31 +10490,6 @@
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
-      "path": "backend/src/ai/universal/repositoryChatEvidence.ts",
-      "sourceSha256": "d0c38ae1b0dd28ecd5011d419453e89de18c92db74468750b0fd97285283319b",
-      "callIds": [
-        "3fba7dbe0551574fe56b"
-      ],
-      "disposition": "NOT_PERSISTENCE",
-      "authority": "Inspected the receiver and surrounding expression in selectRepositoryChatEvidence. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
-      "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations.",
-      "evidence": [
-        {
-          "path": "backend/src/ai/universal/repositoryChatEvidence.ts",
-          "marker": "      ? `${Buffer.from(redacted, 'utf8').subarray(0, PER_FILE_MAX_BYTES).toString('utf8')}\\n[truncated by repository evidence budget]`\n      : redacted;\n    const bytes = Buffer.byteLength(file.path, 'utf8') + Buffer.byteLength(content, 'utf8');"
-        }
-      ],
-      "beforeCurrentMainIntegration": {
-        "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "d0c38ae1b0dd28ecd5011d419453e89de18c92db74468750b0fd97285283319b",
-        "callIds": [
-          "3fba7dbe0551574fe56b"
-        ],
-        "disposition": "NOT_PERSISTENCE"
-      },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
-    },
-    {
       "path": "backend/src/ai/usageAccounting.ts",
       "sourceSha256": "c1b6b050622cfa76e1daf090d78007da8d29afcaad6fd6ab5cad223292b97e68",
       "callIds": [

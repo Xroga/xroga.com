@@ -491,6 +491,206 @@
       "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
       "issue_or_command": "node --test scripts/computer/windows-runtime.test.mjs",
       "review_date": "2027-01-16"
+    },
+    {
+      "id": "e4b5a1cad1b13494d34cee8bbdbc401637dfcf122830d33d34825d903c7c4ff3",
+      "path": "backend/src/ai/zurelay1214.live.test.ts",
+      "title": "write evidence",
+      "condition": "!key",
+      "owner": "Xroga engineering",
+      "reason": "Live call to the real model route; needs ZURELAY_API_KEY, which CI does not hold.",
+      "issue_or_command": "cd backend && npx tsx --test src/ai/zurelay1214.live.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "64622f6a07aa8d37c238ed93e0393218a1c0b565eea8420a3b60c65b60bf83c5",
+      "path": "frontend/src/lib/computer/controls.test.ts",
+      "title": "\"Approve for me\" lets ordinary work through, and still asks for what runs commands or cannot be taken back",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/controls.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "0de12b29277eb2eab27b109a93bd4f2f46654829b9e0f33b3ce627017b3a8090",
+      "path": "frontend/src/lib/computer/controls.test.ts",
+      "title": "a row of a long list that is not loaded yet is found by its name",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/controls.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "70ea58dd8e9ffe08acd5cf56ef33ddef81b8064ab2d1495559a257d356ace97f",
+      "path": "frontend/src/lib/computer/find.test.ts",
+      "title": "Mac and Linux: a plain word, a choice of kinds and an age find what they mean, what was opened lately first",
+      "condition": "!hasLinux",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: !hasLinux",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/find.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "653a8155e80242673c79b09973c7091d731e6a41f22d4b1ab2da3c35950d981d",
+      "path": "frontend/src/lib/computer/find.test.ts",
+      "title": "Mac and Linux: a small project is listed with the text of its code, keys hidden; a large one with names only",
+      "condition": "!hasLinux",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: !hasLinux",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/find.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "cb7f4496716c81c454aa43ffe5dc7ad6f96c4471f9da31e9841705487a2aa718",
+      "path": "frontend/src/lib/computer/find.test.ts",
+      "title": "Windows: a small project is listed with the text of its code, keys hidden; a large one with names only",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/find.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "2eb2ad68185770998d6e3db6161e79ab78bbf787449ed26a06ac474e154f36ba",
+      "path": "frontend/src/lib/computer/find.test.ts",
+      "title": "a film is judged beside the one it was made from, the same on every system, and only encoders that work are named",
+      "condition": "!hasFfmpeg",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: !hasFfmpeg",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/find.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "5f30ae975a8d1acdfaafec8eeaa469db34f9f0349e226410ddaadb617b36c5c0",
+      "path": "frontend/src/lib/computer/leftOpen.test.ts",
+      "title": "a command is over when only a program it left open remains, and not while it still works",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/leftOpen.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "77e304481c459688508ad947062530eec49836c9d3d422f2493df0a9df7a650d",
+      "path": "frontend/src/lib/computer/leftOpen.test.ts",
+      "title": "what a command starts runs at full speed, a program begun later by its script too",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/leftOpen.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "8eec4a4d5f09e1ed0d08bb92c616854a71e50fbb252bbf3a61f2ec5010f2eb42",
+      "path": "frontend/src/lib/computer/leftOpen.test.ts",
+      "title": "Windows: a command that fails and leaves programs running says so, and kill ends them; one that went well is left alone",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/leftOpen.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "2191ff8b2d89897335e4fd42d201db6e005737acd435c359007f0c90d468e632",
+      "path": "frontend/src/lib/computer/leftOpen.test.ts",
+      "title": "Mac and Linux: the same",
+      "condition": "spawnSync(linux[0]!, [...linux.slice(1, -1), '--version']).status !== 0",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: spawnSync(linux[0]!, [...linux.slice(1, -1), '--version']).status !== 0",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/leftOpen.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "6d37270e74b6b64bfc55e0081e3e3b6b618e06d06ec34d28782852b1455e8c7a",
+      "path": "frontend/src/lib/computer/load.test.ts",
+      "title": "Windows: load is told, a second server of a project and a taken port are named, and a long job steps behind",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/load.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "cf882200fce1c2d242ace46dce3f91b32170e66102a2a8f21770dc88ecf83c64",
+      "path": "frontend/src/lib/computer/load.test.ts",
+      "title": "Linux and Mac: the same is told",
+      "condition": "!there",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: !there",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/load.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "578dc1429bf034704bb65b724e8cc07db2993a35297a265c0463a7a117e44a64",
+      "path": "frontend/src/lib/computer/localsend.test.ts",
+      "title": "files of any name and kind arrive whole on a LocalSend device, and a refusal is said plainly",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/localsend.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "ba06e91a95d35f2e3277e2e2835d68556aab00b29868be7b086fb613768694ef",
+      "path": "frontend/src/lib/computer/localsend.test.ts",
+      "title": "over the encrypted way files go only to the device whose key was seen first and that names it as its own",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/localsend.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "66707f312893dac3cd412a634ee3fd7c0b6889c92014c4f293ae7dc3c8a4babd",
+      "path": "frontend/src/lib/computer/measure.test.ts",
+      "title": "the helper finds, measures and reports a file that a running command saved",
+      "condition": "!blender",
+      "owner": "Xroga engineering",
+      "reason": "Needs Blender installed on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/measure.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "9dc25968f52a8e5b757401e81565d3847efae2f26f7fc3d792a5f3b3089de775",
+      "path": "frontend/src/lib/computer/pdf.test.ts",
+      "title": "`both helpers give the bytes of ${name} whole over the edge of a piece, and refuse other files`",
+      "condition": "process.platform !== 'win32' || !python",
+      "owner": "Xroga engineering",
+      "reason": "Needs Python (and, where named, Windows) on the machine that runs the helper.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/pdf.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "ba455e12234d50dcb95d176882294ddc5692fcfd03248186ec73e1b990adfebb",
+      "path": "frontend/src/lib/computer/seeFile.test.ts",
+      "title": "see opens a picture file itself, small enough to look at, without asking or touching the screen",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/seeFile.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "cb19d823bed026134044808450c3cebb9e18242e2a61a1e13b374ebd561d6c0d",
+      "path": "frontend/src/lib/computer/shareFolder.test.ts",
+      "title": "Windows: a shared folder goes without the keys in it, and they are named",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/shareFolder.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "1dfb384900dc5dd6f7cb43c45c116e7a2a2852d30d16ada873f0989a38a2122a",
+      "path": "frontend/src/lib/computer/shareFolder.test.ts",
+      "title": "Mac and Linux: the same, and start-up places are known in any letter case",
+      "condition": "!python",
+      "owner": "Xroga engineering",
+      "reason": "Needs Python (and, where named, Windows) on the machine that runs the helper.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/shareFolder.test.ts",
+      "review_date": "2027-01-16"
     }
   ]
 }
