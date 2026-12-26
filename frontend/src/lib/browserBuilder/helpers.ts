@@ -9,6 +9,7 @@
  *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
  *  xroga-documents  joins, changes, fills, signs, blacks out and reads PDFs (paperHelper.ts, from papers/engine.js)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
+ *  xroga-cad   exact 3D models made from a short script, saved as glb, stl, obj, step or 3mf (helpersCad.ts)
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
  *  xroga-widget  the app's assistant on any listed website, by one script tag (widgetHelper.ts)
@@ -24,6 +25,7 @@ import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
 import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_WORLD } from './helpersWorld';
+import { XROGA_CAD } from './helpersCad';
 import { XROGA_SOUND } from './helpersSound';
 import { XROGA_ASSETS } from './helpersAssets';
 import { XROGA_AI } from './helpersAi';
@@ -1022,6 +1024,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
   'xroga-3d': XROGA_3D,
   'xroga-motion': XROGA_MOTION,
+  'xroga-cad': XROGA_CAD,
   'xroga-world': { ...XROGA_WORLD, global: 'xrogaWorld' },
   'xroga-sound': { ...XROGA_SOUND, global: 'xrogaSound' },
   'xroga-assets': { ...XROGA_ASSETS, global: 'xrogaAssets' },
