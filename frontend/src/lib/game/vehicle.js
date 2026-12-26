@@ -10,7 +10,7 @@ const MOVING = 1;
  * const car = await carSimulation({ x, z, heading, walls, drive: 'rear' }); each picture car.drive({ throttle: -1..1,
  * steer: -1..1, brake, handbrake }, dt), then read car.position [x, y, z] (y is the ground under a car at rest),
  * car.rotation [x, y, z, w], car.heading, car.speed (m/s, negative backwards), car.steer (radians at the wheels),
- * car.rpm, car.gear, car.drift (sideways m/s), car.grounded (wheels touching) and car.hit (how hard it just struck).
+ * car.rpm, car.gear, car.drift (sideways m/s), car.grounded (wheels touching) and car.hit (how hard it just struck: three times car.blow, the change of velocity [x, z]).
  * walls: [{ x0, z0, x1, z1, high }] that stand still. ground: (x, z) => height for hills, over size metres.
  * others(list of { x, z, heading }) moves solid cars about. drive: 'rear', 'front' or 'all'. car.reset() rights it.
  */
@@ -114,7 +114,7 @@ async function carSimulation({ x = 0, z = 0, heading = 0, mass = 1450, torque = 
   let coming = null, safe = [x, z, heading], wanted = 1, steering = 0, owed = 0, gone = false;
   const car = {
     position: [x, startY - rest, z], rotation: [0, Math.sin(heading / 2), 0, Math.cos(heading / 2)],
-    heading, speed: 0, steer: 0, rpm: 0, gear: 0, drift: 0, grounded: 4, hit: 0,
+    heading, speed: 0, steer: 0, rpm: 0, gear: 0, drift: 0, grounded: 4, hit: 0, blow: [0, 0],
     drive({ throttle = 0, steer = 0, brake = false, handbrake = false } = {}, dt = 1 / 60) {
       if (gone) return car;
       let forward = Math.max(-1, Math.min(1, throttle)), braking = brake ? 1 : 0;
@@ -160,7 +160,7 @@ async function carSimulation({ x = 0, z = 0, heading = 0, mass = 1450, torque = 
       car.grounded = [0, 1, 2, 3].filter((i) => constraint.GetWheel(i).HasContact()).length;
       // A change of speed no engine or brake could make means it struck something.
       const change = Math.hypot(now.GetX() - was[0], now.GetZ() - was[1]);
-      if (stepped && change > 1.5 + stepped * 0.2) car.hit = change * 3;
+      if (stepped && change > 1.5 + stepped * 0.2) { car.hit = change * 3; car.blow = [now.GetX() - was[0], now.GetZ() - was[1]]; }
       if (car.grounded === 4 && up[1] > 0.85 && !car.hit) safe = [car.position[0], car.position[2], car.heading];
       if (up[1] < 0.2) car.reset();
       return car;

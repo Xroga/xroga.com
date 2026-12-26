@@ -5,6 +5,7 @@
  * and scanned asphalt, paving and brick (real.js) replace the drawn ones as they arrive.
  */
 import { dice } from './play.js';
+import { crashDamage } from './damage.js';
 import { lens } from './world.js';
 import { realCar, havenModel, scannedSurface, CAR_CREDIT } from './real.js';
 import { frontages, shopPictures } from './frontages.js';
@@ -418,7 +419,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
   if (mirror) owned.add(mirror.mesh);
 
   const picture = lens(THREE, renderer, { glow: night ? 0.42 : 0.28, over: night ? 1.05 : 1.15, exposure: night ? 1.1 : 1, colour: 1.15, contrast: 1.08, ...film });
-  const driven = [], joining = [], simulations = [];
+  const driven = [], joining = [], simulations = [], wrecks = [];
   let seconds = 0;
   /* True where a circle of this radius touches no building and stays inside the city. */
   const free = (x, z, r = 1) => Math.abs(x) < half - r && Math.abs(z) < half - r && !solid.some((s) => x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r);
@@ -546,6 +547,8 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     object.position.set(lane(Math.floor(blocks / 2)) + 2.4, 0, lane(Math.floor(blocks / 2)) + ROAD);
     owned.add(object); driven.push(object); object.userData.colour = options.colour || '#d62828';
     if (garage) object.userData.real = dress(object, object.userData.colour);
+    const damage = options.damage === false ? null : crashDamage(THREE, { scene, object, seed: seed + driven.length });
+    if (damage) wrecks.push(damage);
     let beam = null;
     if (lit) {
       beam = new THREE.Mesh(new THREE.PlaneGeometry(6, 16).rotateX(-Math.PI / 2).translate(0, 0.09, 10), shine(THREE, spot(THREE, true), '#fff0cc', 0.3 * lit));
@@ -559,6 +562,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       Object.assign(state, { speed: real.speed, heading: real.heading, slide: real.drift, drift: real.drift, hit: real.hit, rpm: real.rpm, gear: real.gear });
       object.userData.roll(real.speed * dt, real.steer, 0); object.userData.real?.userData.roll(real.speed * dt, real.steer);
       object.userData.tail.emissiveIntensity = input.brake || input.throttle < 0 ? 4 : 1.6;
+      if (real.hit) damage?.hit(real.hit / 3, real.blow);
       return state;
     }
     if (physics) {
@@ -568,9 +572,11 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       joining.push(carSimulation({ x: object.position.x, z: object.position.z, walls: [...solid, ...edge, ...posted], grip: rain ? 0.72 : 1, drive: options.drive || 'rear', torque: options.torque, ...(typeof physics === 'object' ? physics : {}) })
         .then((real) => { if (gone) real.dispose(); else { state.real = real; simulations.push(real); } }, (error) => { missing.push(String(error?.message || error)); }));
     }
-    const state = { object, speed: 0, heading: 0, slide: 0, hit: 0, steer: 0, rpm: 0, gear: 0, drift: 0, real: null,
-      drive({ throttle = 0, steer = 0, brake = false, handbrake = false } = {}, dt = 0.016) {
+    const state = { object, speed: 0, heading: 0, slide: 0, hit: 0, steer: 0, rpm: 0, gear: 0, drift: 0, real: null, damage,
+      repair() { damage?.repair(); },
+      drive(wanted = {}, dt = 0.016) {
         dt = Math.max(0, Math.min(0.05, dt));
+        let { throttle = 0, steer = 0, brake = false, handbrake = false } = damage ? damage.drive(wanted, state.speed) : wanted;
         if (state.real) return simulated({ throttle, steer, brake, handbrake }, dt);
         brake = brake || handbrake;
         const top = options.top || 46;
@@ -585,6 +591,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
         const way = state.heading + state.slide, p = object.position;
         const nx = p.x + Math.sin(way) * state.speed * dt, nz = p.z + Math.cos(way) * state.speed * dt;
         state.hit = 0;
+        const was = [Math.sin(way) * state.speed, Math.cos(way) * state.speed];
         const bump = cars.find((c) => (c.thing.position.x - nx) ** 2 + (c.thing.position.z - nz) ** 2 < 11 && (c.thing.position.x - p.x) * (nx - p.x) + (c.thing.position.z - p.z) * (nz - p.z) > 0);
         if (bump) { state.hit = Math.abs(state.speed); bump.going *= 0.3; state.speed *= -0.3; }
         else if (!blocked(nx, nz, state.heading)) { p.x = nx; p.z = nz; }
@@ -592,6 +599,8 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
         else if (!blocked(p.x, nz, state.heading)) { p.z = nz; state.hit = Math.abs(state.speed) * 0.4; state.speed *= 0.92; }
         else { state.hit = Math.abs(state.speed); state.speed *= -0.25; }
         object.rotation.y = state.heading;
+        // Struck from the way it was going.
+        if (state.hit) damage?.hit(state.hit * 0.8, [-was[0], -was[1]]);
         object.userData.roll(state.speed * dt, state.steer, Math.max(-0.06, Math.min(0.06, turn * state.speed * 0.0015)));
         object.userData.real?.userData.roll(state.speed * dt, state.steer);
         object.userData.tail.emissiveIntensity = brake || throttle < 0 ? 4 : 1.6;
@@ -614,6 +623,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     get credits() { return models ? credits.join(' · ') : actors ? credits.slice(1).join(' · ') : ''; },
     /* A camera behind the car that lags on turns and widens with speed; view 'chase' or 'hood'. */
     chase(state, dt = 0.016, view = 'chase') {
+      if (state.damage?.watch(camera, dt)) { settled = false; return; }
       const p = state.object.position, f = [Math.sin(state.heading), Math.cos(state.heading)];
       if (view === 'hood') { camera.position.set(p.x + f[0] * 0.3, 1.55, p.z + f[1] * 0.3); look.set(p.x + f[0] * 20, 1.2, p.z + f[1] * 20); }
       else {
@@ -629,6 +639,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
       if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
     },
     move(dt = 0.016) {
+      for (const one of wrecks) one.update(dt);
       dt = Math.max(0, Math.min(0.1, dt));
       seconds += dt;
       woods.move(seconds);
@@ -642,7 +653,7 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     set quality(to) { lower(Math.max(0, Math.min(4, to))); },
     render() { pace(); if (arrived && garage) reflect(); if (level < 2) mirror?.render(); picture.render(scene, camera, seconds); },
     dispose() {
-      gone = true; woods.dispose(); owned.remove(woods.group); renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio); scene.remove(owned); simulations.forEach((one) => one.dispose()); picture.dispose(); mirrored?.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
+      gone = true; woods.dispose(); owned.remove(woods.group); renderer.shadowMap.autoUpdate = true; renderer.setPixelRatio(ratio); scene.remove(owned); wrecks.forEach((one) => one.dispose()); simulations.forEach((one) => one.dispose()); picture.dispose(); mirrored?.dispose(); mirror?.dispose(); around.dispose(); heaven.picture.dispose();
       owned.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
     },
   };
