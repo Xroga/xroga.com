@@ -211,6 +211,8 @@ const nextConfig = {
       { source: LOCAL_AI_SOURCE, headers: localAiHeaders },
       { source: OCR_SOURCE, headers: ocrHeaders },
       { source: NON_PREVIEW_SOURCE, headers: securityHeaders },
+      // Public CC0 game models, read by built apps that run in sealed frames and as downloaded copies.
+      { source: '/game-assets/:path*', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }, { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' }, { key: 'Cache-Control', value: 'public, max-age=86400' }] },
     ];
   },
   async redirects() {

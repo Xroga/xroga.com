@@ -4,6 +4,7 @@
  * sample assets): a game that shows it has to show that credit. Poly Haven's models and textures are public domain.
  */
 import { keepQuality } from './fidelity.js';
+import { carFleet } from './garage.js';
 
 const CONCEPT_CAR = 'https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/Models/CarConcept/glTF-Binary/CarConcept.glb';
 const HAVEN = 'https://dl.polyhaven.org/file/ph-assets';
@@ -48,7 +49,9 @@ async function havenModel(THREE, GLTFLoader, name) {
  * car.userData.roll(metres, steerRadians) turns its wheels. Copies share their shapes, so a few cost little memory,
  * but each is heavy to draw: give the near ones this and the far ones a plain car.
  */
-async function realCar(THREE, GLTFLoader, { url = CONCEPT_CAR } = {}) {
+async function realCar(THREE, GLTFLoader, { url = CONCEPT_CAR, cars = ['coupe72'] } = {}) {
+  // Xroga's own finished cars first; the sample concept car stands in where they cannot be reached.
+  if (url === CONCEPT_CAR) { try { return await carFleet(THREE, GLTFLoader, { cars }); } catch { /* use the concept car */ } }
   const { scene } = await new GLTFLoader().loadAsync(url);
   const box = new THREE.Box3().setFromObject(scene), middle = box.getCenter(new THREE.Vector3());
   scene.position.set(-middle.x, -box.min.y, -middle.z);
