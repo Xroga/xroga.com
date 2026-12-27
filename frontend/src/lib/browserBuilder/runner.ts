@@ -471,16 +471,18 @@ export const builds = createRunner(
         return import('./deviceHabits').then(async ({ habitAccount, readHabits, keepHabit }) => {
         const account = await habitAccount();
         const habits = account && (body.step === 'write' || body.step === 'repair') ? readHabits(account).map((habit) => habit.text) : [];
-        const answered = await apiFetchLines(`/api/browser-builder/step${turn?.rejoin ? '?rejoin=1' : ''}`, habits.length ? { ...body, habits } : body, signal,
+        if (habits.length) body = { ...body, habits };
+        return apiFetchLines(`/api/browser-builder/step${turn?.rejoin ? '?rejoin=1' : ''}`, body, signal,
         (line: Record<string, unknown>) => {
           if (typeof line.writing === 'string') watch.file?.(line.writing);
           else if (typeof line.text === 'string' && typeof line.add === 'string') watch.text?.(line.text, line.add);
           else if (Array.isArray(line.plan)) watch.plan?.(line.plan.filter((step): step is string => typeof step === 'string'));
           else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}) });
-        }, alive, { 'X-Xroga-Trace': trace, ...(turn ? { 'X-Xroga-Turn': turn.id } : {}) });
+        }, alive, { 'X-Xroga-Trace': trace, ...(turn ? { 'X-Xroga-Turn': turn.id } : {}) }).then((answered) => {
         const learned = (answered as { learned?: { note: string; replaces?: string } } | undefined)?.learned;
         if (account && learned) keepHabit(account, learned);
         return answered;
+        });
         }).finally(release);
       }, { stop: (id: string) => { void apiFetch('/api/browser-builder/step/stop', { method: 'POST', headers: { 'X-Xroga-Turn': id }, keepalive: true }).catch(() => undefined); } }), undefined, repository, undefined, given, undefined, undefined, ids),
       watch,
