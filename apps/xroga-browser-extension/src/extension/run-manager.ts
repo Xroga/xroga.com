@@ -49,7 +49,7 @@ import { skillFetch } from '@src/xroga/skill-fetch';
 import { withLocation } from '@src/agent/site-location';
 import { createWorkView, readAddress, readJsonInSite } from '@src/agent/site-read';
 import { parseJobs, createGate, jsonOrTab, readTextInTab, runSubagents } from '@src/agent/subagents';
-import { collectPosts, findOpportunities, placeMemory, type OpportunityDeps } from '@src/agent/opportunities';
+import { collectPosts, findOpportunities, placeMemory, type OpportunityDeps, redditSearchPages } from '@src/agent/opportunities';
 import { sayWith, widen } from '@src/agent/hunt-widen';
 import { postedOn, webHits, webPosts } from '@src/agent/hunt-web';
 import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
@@ -2421,6 +2421,7 @@ export class RunManager {
                 postedOn: url => postedOn(url, async u => (reachable(u) ? ((await fetchHtml(u, signal))?.html ?? null) : null)),
                 lookUp: lookUp(progress),
                 posts: async ask => collectPosts(ask, await opportunityDeps(new Map())),
+                standIn: (queries, sinceDays) => (sourcesRefused.has('reddit') || sourcesRefused.has('~reddit') ? redditSearchPages(queries, sinceDays) : []),
                 web: async (ask, seen, stats) => webPosts(ask, {
                   signal,
                   search: webHits(tabLayer, signal),

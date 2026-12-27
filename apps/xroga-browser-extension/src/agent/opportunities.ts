@@ -2,7 +2,7 @@
 // call. No key, no page loads, no clicks. The source adapters follow the ones in VladUZH/harken (MIT) and
 // Paul-Taiwo/openlisten (MIT), written here for the browser; the job-board sources follow those projects' public endpoints.
 // It only reads. Which of the results is a real prospect is the model's judgement, not a word list's.
-import { ACCEPT_PARAM, DIRECT_KINDS, acceptedKinds, qualifies, windowDays } from './task-spec';
+import { ACCEPT_PARAM, INDIVIDUALS_PARAM, DIRECT_KINDS, acceptedKinds, qualifies, windowDays } from './task-spec';
 import { authorKey, type AuthorContact, type AuthorPost } from './author-contacts';
 import type { AgentTool } from './tools';
 
@@ -47,6 +47,12 @@ interface Source {
 type Ask = (url: string, post?: unknown, session?: boolean) => Promise<unknown>;
 
 const TIMEOUT_MS = 12_000;
+
+/** Reddit's own search page, newest first: what a person opens when its data address refuses. */
+export function redditSearchPages(queries: string[], sinceDays: number): string[] {
+  const t = sinceDays <= 1 ? 'day' : sinceDays <= 7 ? 'week' : sinceDays <= 31 ? 'month' : 'year';
+  return queries.slice(0, 6).map(q => `https://www.reddit.com/search/?q=${encodeURIComponent(q)}&sort=new&t=${t}`);
+}
 const TEXT_CHARS = 320;
 // About 6,000 tokens: every later step of the run carries what a search returned, so a result is kept short.
 const OUTPUT_CHARS = 24_000;
@@ -340,6 +346,7 @@ export const OPPORTUNITIES_TOOL: AgentTool = {
       sources: { type: 'array', items: { type: 'string', enum: Object.keys(SOURCES) }, description: 'Which sources; leave out for all that hold what this request counts. Pick by the person\'s goal; places they name or exclude come first' },
       sinceDays: { type: 'integer', minimum: 1, description: 'How far back to look, in days. Left out, the window the person named in their request is used (45 when they named none)' },
       accept: ACCEPT_PARAM,
+      individuals: INDIVIDUALS_PARAM,
       forums: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any Discourse forums found for this business (address): searched too' },
       feeds: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Any sites or RSS/Atom feeds found for this business: their newest posts are read too' },
       perSource: { type: 'integer', minimum: 1, maximum: 100, description: 'Results asked of each source per query (default 25)' },
@@ -464,9 +471,10 @@ export interface OpportunityDeps {
 
 /** A found forum or feed reads like a client-posted source: posts are kept on one matching word and ranked by the judge. */
 /** The kinds a call accepts, with those of the places it names: naming a place asks for what it holds. */
-export function kindsFor(accept: unknown, sources?: unknown): readonly IntentKind[] {
+/** With individuals, companies recruiting or announcing are not who is wanted, whatever else was named. */
+export function kindsFor(accept: unknown, sources?: unknown, individuals?: unknown): readonly IntentKind[] {
   const named = (Array.isArray(sources) ? sources.map(String) : []).flatMap(id => SOURCES[id]?.holds ?? []);
-  return [...new Set([...acceptedKinds(accept), ...named])];
+  return [...new Set([...acceptedKinds(accept), ...named])].filter(kind => individuals !== true || (kind !== 'hiring_staff' && kind !== 'business_change'));
 }
 
 const sourceOf = (id: string): Source => SOURCES[id] ?? { about: id, clients: true, read: async () => [] };
@@ -596,7 +604,7 @@ export async function findOpportunities(input: unknown, deps: OpportunityDeps): 
   const queries = [...new Set((Array.isArray(args.queries) ? args.queries : []).map(q => str(q).trim()).filter(q => q.length >= 2))];
   if (!queries.length) return { text: 'error INVALID_ARGUMENT: give at least one query', isError: true };
   const asked = (Array.isArray(args.sources) ? args.sources.map(str) : []).filter(id => id in SOURCES);
-  const accept = kindsFor(args.accept, asked);
+  const accept = kindsFor(args.accept, asked, args.individuals);
   // Places that hold only a kind this request does not count are not read; they are named in the result with the kind that adds them.
   const unasked = asked.length ? [] : Object.keys(SOURCES).filter(id => SOURCES[id]!.holds && !accept.includes(SOURCES[id]!.holds!));
   const skipped = asked.length ? [] : [...(deps.refused ?? new Map<string, string>())].filter(([id]) => id in SOURCES);

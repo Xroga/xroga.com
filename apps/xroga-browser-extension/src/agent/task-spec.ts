@@ -82,9 +82,11 @@ export function qualifies(judged: Judged | null | undefined, accept: readonly In
   return !judged || accept.includes(judged.kind);
 }
 
+export const INDIVIDUALS_PARAM = { type: 'boolean', description: 'True when the person wants individual people, not companies or agencies: job advertisements and business announcements are then left out' } as const;
+
 export const ACCEPT_PARAM = {
   type: 'array',
   items: { type: 'string', enum: [...INTENT_KINDS] },
   description:
-    'Which kinds of post count for this request (default: people asking for the service: asks_for_service, asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing). Add hiring_staff when the person also wants job posts, business_change for businesses that just opened, launched or expanded, public_tender when public contracts suit them, marketplace_project only when the person asks for projects to bid on or names such a marketplace (most people have no profile there, so never add it on your own).',
+    'Which kinds of post count for this request (default: people asking for the service: asks_for_service, asks_recommendation, asks_quote, replacing_vendor, urgent_problem, outsourcing). Add hiring_staff when the person also wants job posts: these are companies recruiting, so leave it out when they ask for individuals or not companies. Add business_change for businesses that just opened, launched or expanded, public_tender when public contracts suit them, marketplace_project only when the person asks for projects to bid on or names such a marketplace (most people have no profile there, so never add it on your own).',
 } as const;

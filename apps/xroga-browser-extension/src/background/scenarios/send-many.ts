@@ -13,7 +13,7 @@ defineScenario({
   covers: 'batch foreach over compose, fill (To, Subject, rich body), send and its confirmation',
   async run(ctx) {
     const tabId = await ctx.open(`${FIXTURE_ORIGIN}/e-webmail.html?rich=1`);
-    const people = Array.from({ length: 20 }, (_, i) => ({ to: `p${i}@x.test`, subject: `Plan ${i}`, body: `Hello ${i}, here is what I can do for shop ${i}.` }));
+    const people = Array.from({ length: 20 }, (_, i) => ({ to: `p${i}@x.test`, subject: `Plan ${i}`, body: `Hello ${i},\n\nHere is what I can do for shop ${i}.\n\nRegards,\nSam` }));
     const box = (name: string) => ({ role: 'textbox', name });
     const started = Date.now();
     const out = await runPlan(
@@ -35,7 +35,10 @@ defineScenario({
     ).catch((e: unknown) => ({ text: String(e) }));
     const ms = Date.now() - started;
     const sent = await evaluate<string[]>(tabId, undefined, "[...document.querySelectorAll('#sent li')].map(li => li.textContent)");
-    const good = people.filter((p, i) => sent[i] === `SENT to ${p.to} | subject: ${p.subject} | ${p.body} END`).length;
+    const good = people.filter((p, i) => sent[i] === `SENT to ${p.to} | subject: ${p.subject} | ${p.body.replace(/\n+/g, ' ')} END`).length;
+    // One blank line between paragraphs arrives as one blank line.
+    const html = await evaluate<string>(tabId, undefined, "document.querySelector('#sent li')?.dataset.html ?? ''");
+    if (html !== 'Hello 0,<div><br></div><div>Here is what I can do for shop 0.</div><div><br></div><div>Regards,</div><div>Sam</div>') return outcome('the paragraphs arrive as written', html, false);
     // Correcting a draft: select all, then type, replaces the text instead of adding to it.
     await ctx.call('click', { target: { role: 'button', name: 'Compose' } });
     await ctx.call('fill_form', { fields: [{ target: box('To'), value: 'fix@x.test' }, { target: box('Subject'), value: 'Fix' }, { target: box('Message'), value: 'first draft' }] });

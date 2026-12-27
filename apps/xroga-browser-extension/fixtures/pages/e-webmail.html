@@ -38,6 +38,7 @@ f.addEventListener('submit', e => {
   if (!f.to.value.trim()) return;
   const li = document.createElement('li');
   li.textContent = 'SENT to ' + f.to.value.trim() + ' | subject: ' + f.subject.value + ' | ' + bodyText().replace(/\n+/g, ' ') + ' END';
+  li.dataset.body = bodyText(); li.dataset.html = (document.querySelector('#rich iframe')?.contentDocument.body ?? document.body).innerHTML;
   document.getElementById('sent').appendChild(li);
   f.hidden = true;
   document.getElementById('note').textContent = 'Message sent';

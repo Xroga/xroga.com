@@ -2,7 +2,7 @@
 // walks every place, reads every site for its published e-mail and saves each lead as it is found, until the count asked for is reached or nothing
 // is left to read. A 200-lead hunt was 30+ model turns of one search or one site list each (2026-12-24: 7 searches, 2 leads saved, then "not
 // reachable"); here it is one call whose progress the person watches.
-import { ACCEPT_PARAM, DIRECT_KINDS, windowDays } from './task-spec';
+import { ACCEPT_PARAM, INDIVIDUALS_PARAM, DIRECT_KINDS, windowDays } from './task-spec';
 import type { Judged } from './intent-judge';
 import type { AgentTool } from './tools';
 import type { Business } from './prospects';
@@ -51,11 +51,12 @@ export const HUNT_TOOL: AgentTool = {
         type: 'boolean',
         description: 'Only businesses with no website of their own (they keep their phone and any e-mail the map has)',
       },
-      needEmail: { type: 'boolean', description: 'Only leads with a published e-mail count (default true). Set false when the person asked for no e-mail or named a platform where buyers are reached through the site' },
+      needEmail: { type: 'boolean', description: 'Only leads with a published e-mail count (default true: keep it when the person wants to e-mail them). Set false when they asked how to reach people without asking for e-mail addresses (a post link, a reply or a message reaches them: individuals who posted a need rarely publish one), asked for no e-mail, or named a platform where buyers are reached through the site' },
       sources: { type: 'array', items: { type: 'string' }, description: 'Built-in sources of find_opportunities to use, when the person named or excluded platforms; left out, all that hold what this request counts' },
       communities: { type: 'array', items: { type: 'string', maxLength: 300 }, description: 'Addresses of forums, communities or blogs where these buyers talk, if you know some: searched from the first round' },
       sinceDays: { type: 'integer', minimum: 1, description: 'Demand posts this recent, in days. Left out, the window the person named in their request is used (30 when they named none)' },
       accept: ACCEPT_PARAM,
+      individuals: INDIVIDUALS_PARAM,
       people: { type: 'string', maxLength: 600, description: 'When the person wants to reach certain people or companies who have not asked for anything (decision makers by role, recruiters, partners, firms of a kind): who they are, with role, trade and place. Pages that list them are found and read' },
       decisionMaker: { type: 'boolean', description: 'With places and kinds: only businesses whose own site names an owner, founder, director or other person who decides count; the lead carries that name and role' },
       maxReplies: { type: 'integer', minimum: 0, description: 'When the person wants buyers few others have reached: the most replies, comments or bids a post may already have. Posts that show no number still count' },
@@ -79,6 +80,8 @@ export interface HuntDeps {
   contacts: (sites: string[]) => Promise<SiteContacts[]>;
   /** Demand posts judged as buyers, with the e-mail they hold if any. */
   posts?: (ask: HuntAsk) => Promise<Array<Opportunity & { email?: string; judged?: Judged | null }>>;
+  /** The ordinary search pages of a source that refused its data address, to be read in the person's tab like any other page. */
+  standIn?: (queries: string[], sinceDays: number) => string[];
   /** Buyers found on the open web in the person's own browser: searched, judged and read (hunt-web.ts). `seen` is this hunt's memory of pages read. */
   web?: (ask: { queries: string[]; boards?: string[]; offer: string; sinceDays: number; accept: ReturnType<typeof kindsFor> }, seen: Set<string>, stats: WebStats) => Promise<Array<Opportunity & { judged?: Judged | null }>>;
   /** Buyers on sites' own search and newest-post pages, many open at once in the person's signed-in Chrome (hunt-pages.ts). */
@@ -136,7 +139,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   const onlyAsking = args.onlyAsking === true || (args.onlyAsking !== false && queries.length > 0 && !people);
   const named = windowDays(deps.request);
   const sinceDays = Math.max(1, Math.floor(Number(args.sinceDays) || named || 30));
-  const accept = kindsFor(args.accept, sources);
+  const accept = kindsFor(args.accept, sources, args.individuals);
   const firstDay = new Date(Date.now() - sinceDays * 86_400_000).toISOString().slice(0, 10);
   if (!Number(args.target))
     return { text: 'error INVALID_ARGUMENT\ntarget (how many leads) is needed.', isError: true };
@@ -339,8 +342,8 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
   const closedSites = () => closedTo(pageInfo);
   const siteGave = () => [...pageInfo.gave].sort((a, b) => b[1].fit - a[1].fit).map(([site, g]) => `${site} ${g.fit}/${g.pages}`);
   /** The sites' own pages of one plan, read apart from everything else so none of them holds the hunt. */
-  const readPages = async (pages: string[] | undefined, about: string, read: Set<string>, who?: string): Promise<number> => {
-    if (!deps.pages || !pages?.length || sources.length) return 0;
+  const readPages = async (pages: string[] | undefined, about: string, read: Set<string>, who?: string, asked = false): Promise<number> => {
+    if (!deps.pages || !pages?.length || (sources.length && !asked)) return 0;
     usedPages.push(...pages);
     tell(`opening ${pages.length} pages on ${new Set(pages.map(p => p.split('/')[2])).size} sites`);
     const found = await deps.pages({ pages, offer: about, sinceDays, accept, ...(who ? { people: who } : {}) }, read, pageInfo);
@@ -398,7 +401,10 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
         .catch((e: unknown) => (notes.push(`round ${rounds}: ${(e as Error).message}`), [] as Post[]));
       usedQueries.push(...next.queries);
       usedPlaces.push(...next.communities);
-      reaching.push(Promise.all([reach(found).catch((e: unknown) => (notes.push(`contacts: ${(e as Error).message}`), 0)), onWeb, onBoards, onPages]).then(all => all.reduce((a, b) => a + b, 0)));
+      // A source that just refused is read as the person would read it: its own search page, newest first, in their tab.
+      const refusedPages = (deps.standIn?.(ask, sinceDays) ?? []).filter(u => !usedPages.includes(u) && !read.has(u));
+      const onRefused = readPages(refusedPages, about, read, undefined, true).catch((e: unknown) => (notes.push(`refused sources: ${(e as Error).message}`), 0));
+      reaching.push(Promise.all([reach(found).catch((e: unknown) => (notes.push(`contacts: ${(e as Error).message}`), 0)), onWeb, onBoards, onPages, onRefused]).then(all => all.reduce((a, b) => a + b, 0)));
       // The round before the last is settled by now: whether it brought anything decides if these routes still give.
       const settled = reaching.length > 1 ? await reaching[reaching.length - 2]! : 1;
       // With an address required, a round that met new buyers though none had one is only half dry: these places give, so the hunt stays with them twice
@@ -564,6 +570,7 @@ export async function huntLeads(input: unknown, deps: HuntDeps): Promise<{ text:
       saved ? `Counted: ${saved} (${savedMail} with a published e-mail), by source: ${[...bySource].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(', ')}. These counts are final: no need to list the book to count them.` : '',
       asking ? `${asking} of them asked for it in a post of the last ${sinceDays} days (${askingMail} with a published e-mail).` : '',
       saved - asking > 0 ? `${saved - asking} are businesses that fit the offer but asked for nothing: say so plainly.` : '',
+      needEmail && !done() && authorStats.read ? 'If the person did not require an e-mail address, call again with needEmail false: each of these buyers can be reached through their post.' : '',
       authorStats.read ? `Of ${authorStats.read} buyers whose posts held no address, ${authorStats.profileMail} publish one in their profile and ${authorStats.siteMail} on their own website.` : '',
       authorStats.lookedUp ? `${authorStats.lookedUp} more were looked up on the web by who they are: ${authorStats.lookedMail} have a published address there.` : '',
       webStats.searches ? `Searched the open web in the person's Chrome: ${webStats.searches} searches, ${webStats.results} results, ${webStats.opened} pages opened, ${webStats.buyers} buyers there.${webStats.blocked ? ` ${webStats.blocked}` : ''}` : '',

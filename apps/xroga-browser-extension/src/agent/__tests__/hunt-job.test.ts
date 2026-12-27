@@ -41,6 +41,13 @@ describe('hunt_leads', () => {
     expect(out.text).toMatch(/5 of 500 new leads with a published e-mail saved, 495 short/);
   });
 
+  it('reads a refused source\'s own search page in the person\'s tab', async () => {
+    const opened: string[] = [];
+    const d = deps({ posts: async () => [], standIn: q => [`https://reddit.test/search/?q=${q[0]}`], pages: async ask => (opened.push(...ask.pages), []) });
+    await huntLeads({ target: 3, offer: 'websites', queries: ['need a website'], needEmail: false }, d);
+    expect(opened).toContain('https://reddit.test/search/?q=need a website');
+  });
+
   it('saves buyers from demand posts first, with their words and date', async () => {
     const d = deps({ posts: async () => [{ source: 'reddit', title: 'Need a website for my cafe', text: 'Email me at owner@cafe.test', url: 'https://reddit.com/r/x/1', author: 'cafeowner', posted: '2026-12-22' }] });
     await huntLeads({ target: 1, queries: ['need a website'] }, d);

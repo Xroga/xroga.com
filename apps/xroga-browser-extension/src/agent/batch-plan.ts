@@ -454,6 +454,7 @@ export const BATCH_TOOL = {
   source: 'agent' as const,
   group: 'acting' as const,
   description:
+    'One form sent once per item (mail or messages to many people, records) is submit_each, not this: it writes the texts and runs far faster. ' +
     'Run several page tools as ONE call, with no model turn between steps. Use it when you already know the steps: fill several fields, dismiss a banner only if it is there ' +
     '(when/unless), click Next until it is gone (repeat with until). Each step is {tool, args} with the same arguments the tool takes alone, plus optional when / unless ' +
     '(a condition: {for:"text"|"text_gone"|"url", value} or {for:"visible"|"hidden", role, name}) and repeat (a number, or {until|while: condition, max}). ' +
@@ -500,14 +501,15 @@ export const SUBMIT_EACH_TOOL = {
   group: 'acting' as const,
   description:
     'Fill and submit one form once per item, in ONE call with no model turn between: mail or messages to many people, a contact form on many records, many entries. ' +
-    'Take open, fields and submit (role and name) from a snapshot of the form. A field takes its text from each item (from), or from one shared text with {key} filled in per item (value): ' +
-    'for more than a few, share the letter and give each item only what differs, including a sentence or two written for that one. It runs thousands of items; past 100, send in calls of 100. ' +
+    'Take open, fields and submit (role and name) from a snapshot of the form. A field takes a short value from each item (from), or is written for each item (write: your brief): give messages that way. ' +
+    'Each then gets its own full text, written from what that item says about the recipient, several at once, so put in each item everything you know about that one. ' +
+    'One same text for all (value, with {key} filled in) only when the person asked for that. It runs thousands of items; past 100, send in calls of 100. ' +
     'Upload any attachment first only if every item takes the same file.',
   parameters: {
     type: 'object',
     properties: {
       open: { type: 'object', description: '{role,name} of what opens an empty form, e.g. the Compose button. Leave out when the form stays open.' },
-      fields: { type: 'array', items: { type: 'object', properties: { role: { type: 'string' }, name: { type: 'string' }, from: { type: 'string', description: 'the item key this field takes' }, value: { type: 'string', description: 'instead of from: one text for all items, with {key} replaced by that item\'s key, e.g. "Hi {first_name},\n\n{opening}\n\n..."' } }, required: ['role', 'name'] } },
+      fields: { type: 'array', items: { type: 'object', properties: { role: { type: 'string' }, name: { type: 'string' }, from: { type: 'string', description: 'the item key this field takes' }, write: { type: 'string', description: 'instead of from: the brief for writing this field for each item: what is offered, who signs, tone, language, length, what to include' }, value: { type: 'string', description: 'instead of from: one text for all items, with {key} replaced by that item\'s key, e.g. "Hi {first_name},\n\n{opening}\n\n..."' } }, required: ['role', 'name'] } },
       submit: { type: 'object', description: '{role,name} of the Send or Submit button' },
       sent: { type: 'string', description: 'text the page shows after a submit that worked' },
       items: { type: 'array', items: { type: 'object' } },
@@ -522,7 +524,7 @@ export const blanksIn = (text: string): string[] => text.match(/\[(?:your\b[^\]\
 interface Control { role?: string; name?: string }
 
 /** The batch steps for a submit_each call, or why it cannot run. Nothing is sent when any item lacks text for a field. */
-export function submitEachSteps(args: Record<string, unknown>, alreadySent: (address: string) => boolean = () => false): { steps: Step[]; skipped?: string } | { error: string } {
+export function submitEachSteps(args: Record<string, unknown>, alreadySent: (address: string) => boolean = () => false, tryFirst = true): { steps: Step[]; skipped?: string } | { error: string } {
   const { open, submit, sent } = args as { open?: Control; submit?: Control; sent?: string };
   const given = (Array.isArray(args.fields) ? args.fields : []) as Array<Control & { from?: string; value?: string }>;
   let items = (Array.isArray(args.items) ? args.items : []) as Array<Record<string, string | number>>;
@@ -567,5 +569,6 @@ export function submitEachSteps(args: Record<string, unknown>, alreadySent: (add
     { tool: 'click', args: { target: control(submit) }, ...(sent ? { expect: { for: 'text' as const, value: sent } } : {}) },
   ];
   // The first item alone, stopping on a problem: a wrong control is found on one, not repeated on all of them. The rest go on past a failed one.
-  return { steps: [{ foreach: items.slice(0, 1), steps }, ...(items.length > 1 ? [{ foreach: items.slice(1), continueOnError: true, steps }] : [])], ...(skipped ? { skipped } : {}) };
+  const head = tryFirst ? 1 : 0;
+  return { steps: [...(head ? [{ foreach: items.slice(0, 1), steps }] : []), ...(items.length > head ? [{ foreach: items.slice(head), continueOnError: true, steps }] : [])], ...(skipped ? { skipped } : {}) };
 }

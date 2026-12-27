@@ -57,7 +57,9 @@ import { addUsage, ZERO_USAGE } from '@src/store/types';
 import type { AgentEvent, ToolRow } from '@src/ui/protocol';
 import { contextChars, elideStaleObservations, toModelMessages } from './context';
 import { BlockedQueue, challengeNote, detectChallenge } from './challenge';
-import { SentOnce } from './sent-once';
+import { SentOnce, addressesIn } from './sent-once';
+import { composeEach, WRITERS } from './compose-each';
+import { sayWith } from './hunt-widen';
 import { RepeatedForm } from './repeat-form';
 import { BATCH_TOOLS, blanksIn, readableStep, submitEachSteps, runPlan, withTarget, type Condition, type Step } from './batch-plan';
 
@@ -1083,6 +1085,14 @@ ${ledger}` : ''),
 
   /** After a call: hand-overs, guards, verification debt and the result cap. */
   async afterToolCall(given: CallOutcome): Promise<CallOutcome> {
+    // A request that itself lists several addresses: the one-call way is said with the first look at the page, before any is done one at a time.
+    if (!this.#listSaid && !given.call.toolCallId.includes('#') && this.#toolNames.has('submit_each') && PAGE_VIEWS.has(given.call.toolName) && !given.isError) {
+      const count = new Set(addressesIn(this.#askedText)).size;
+      if (count >= 3) {
+        this.#listSaid = true;
+        given = { ...given, text: `${given.text}\nThe request lists ${count} addresses. If each is to be written to from this mailbox, do it with ONE submit_each call (no trial run first, no programs, no batch): open = the button that opens a new message, fields = the form's textboxes with {role,name} (to and subject from the items, the message with write: your brief), submit = the Send button, sent = the text shown after sending, items = one per address with everything known about that one.` };
+      }
+    }
     // Only direct calls (a step inside a batch has # in its id), and only when the one-call way is on offer.
     if (!given.isError && ['fill_form', 'set'].includes(given.call.toolName) && !given.call.toolCallId.includes('#') && this.#toolNames.has('submit_each')) {
       const note = this.#forms.seen(given.call.toolName, given.text);
@@ -3021,6 +3031,51 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     this.options.emit({ type: 'tool_execution_end', messageId: this.#replyId, row: this.#row(outcome.call, outcome.isError ? 'failed' : 'done', outcome) });
   }
 
+  /**
+   * submit_each. Texts to be written are written a wave ahead while the wave before is being sent, so a long list is not held up by either.
+   * The first item goes alone and stops the call if it fails: a wrong control is found on one, not repeated on all of them.
+   */
+  async #submitEach(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
+    const all = Array.isArray(args.items) ? (args.items as Array<Record<string, string | number>>) : [];
+    const written = Array.isArray(args.fields) && args.fields.some(f => (f as { write?: unknown }).write);
+    const size = written ? WRITERS : Math.max(1, all.length);
+    const waves = Array.from({ length: Math.max(1, Math.ceil(all.length / size)) }, (_, i) => all.slice(i * size, (i + 1) * size));
+    const progress = this.#progressOf(call);
+    const say = sayWith(this.options.model, this.options.signal);
+    let sent = 0;
+    const compose = (items: typeof all) => composeEach({ ...args, items }, {
+      say,
+      request: this.#askedText,
+      signal: this.options.signal,
+      skip: item => Object.values(item).some(v => this.#sentOnce.has(String(v).trim())),
+      progress: () => progress(`${sent} of ${all.length} sent, writing the next`),
+    });
+    const notes: string[] = [];
+    let last: CallOutcome | undefined;
+    let next = compose(waves[0]!);
+    for (let i = 0; i < waves.length && !this.options.signal.aborted; i++) {
+      const composed = await next;
+      if (i + 1 < waves.length) next = compose(waves[i + 1]!);
+      if ('error' in composed) { notes.push(composed.error); continue; }
+      if (composed.note) notes.push(composed.note);
+      const plan = submitEachSteps(composed.args, address => this.#sentOnce.has(address), !last);
+      if ('error' in plan) { notes.push(plan.error); if (!last) break; continue; }
+      if (plan.skipped) notes.push(plan.skipped);
+      const outcome = await this.#runBatchTool(call, kind, { steps: plan.steps });
+      for (const [, done] of (outcome.text ?? '').matchAll(/foreach \d+: (\d+) of \d+ items/g)) sent += Number(done);
+      progress(`${sent} of ${all.length} sent`);
+      const stop = !last && outcome.isError;
+      last = outcome;
+      if (stop) break;
+    }
+    if (!last) return { call, kind, text: notes.join('\n') || 'Nothing was sent.', isError: true };
+    // Each submit was waited for by the text the page shows after it: nothing is left to check one by one.
+    if (!last.isError && args.sent) last.text = last.text?.replaceAll(' This counts finished steps, not saved items: reopen the list and confirm each one.', ' The page confirmed each one as it was submitted; do not check them one by one.');
+    if (waves.length > 1) notes.unshift(`submit_each: ${sent} of ${all.length} submitted${sent < all.length ? '; the rest are named below or in the steps that failed' : ''}.`);
+    if (notes.length) last.text = `${notes.join('\n')}\n${last.text}`;
+    return last;
+  }
+
   async #runBatchTool(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
     const { emit, signal, layer } = this.options;
     let steps = args.steps as Step[] | undefined;
@@ -3123,6 +3178,7 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
 
   readonly #forms = new RepeatedForm();
   #blanksSaid = false;
+  #listSaid = false;
   readonly #sentOnce = new SentOnce();
   readonly #pagePlaybooks = new Set<string>();
 
@@ -4146,9 +4202,7 @@ If the file was not found, tell the person you could not find it: they did not a
     } else if (call.toolName === RUN_CODE) {
       outcome = await this.#runCode(call, kind, args);
     } else if (call.toolName === 'submit_each') {
-      const plan = submitEachSteps(args, a => this.#sentOnce.has(a));
-      outcome = 'error' in plan ? { call, kind, text: plan.error, isError: true } : await this.#runBatchTool(call, kind, { steps: plan.steps });
-      if (!('error' in plan) && plan.skipped) outcome.text = `${plan.skipped}\n${outcome.text}`;
+      outcome = await this.#submitEach(call, kind, args);
     } else if (call.toolName === 'batch') {
       outcome = await this.#runBatchTool(call, kind, args);
     } else if (call.toolName === 'find_skill' || call.toolName === 'read_skill') {
