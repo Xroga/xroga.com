@@ -33,7 +33,7 @@ export interface BuildLink {
 
 /** How much of the computer's files and the lead's notes one build is given. */
 const HANDED_ROOM = 1_200_000;
-const SECRET = /(^|[\\/])\.env(\.(?!example|sample)[^\\/]*)?$|\.(pem|key)$/i;
+const SECRET = /(^|[\\/])(\.env(\.(?!example|sample)[^\\/]*)?|\.npmrc|\.pypirc|\.netrc|\.git-credentials|credentials(\.json)?|secrets?\.(json|ya?ml|toml)|service[-_]account[^\\/]*\.json|id_(rsa|dsa|ecdsa|ed25519))$|\.(pem|key|p12|pfx|keystore|jks)$/i;
 
 /** The files the lead named, whole where they fit. What could not be read or did not fit is said, never dropped silently. */
 async function handed(paths: unknown, read: BuildLink['read'], signal: AbortSignal): Promise<string> {
