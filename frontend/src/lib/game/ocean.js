@@ -1,6 +1,6 @@
 /*
  * A tropical sea to sail and fly over: waves, a baked sky with clouds, islands with cliffs, palms and jungle, sea
- * arches, a boat that floats, a great seabird to ride, rings to collect, sound and a HUD. All made here in code.
+ * arches, a sports boat with a real person at the helm, a great seabird to ride, rings to collect, sound and a HUD. All made here in code.
  *
  * const world = oceanWorld(THREE, { renderer, scene, camera, seed: 3, mood: 'golden' });
  * each frame: world.update(dt); world.render();     // W S or arrows drive, A D turn, F boat or bird, R again
@@ -12,6 +12,7 @@
 import { craft } from './craft.js';
 import { soundscape } from './sonic.js';
 import { lens } from './world.js';
+import { human } from './humans.js';
 
 const oceanClamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const oceanStep = (a, b, v) => { const t = oceanClamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -191,27 +192,37 @@ function oceanPile(THREE) {
 
 /* A curved, leaning trunk with rings, a crown of feathered fronds and coconuts: about eleven metres. */
 function oceanPalm(THREE, seed) {
-  const random = oceanRandom(seed), pile = oceanPile(THREE), high = 8.5 + random() * 3, lean = 1.6 + random() * 2.2, sides = 8, rings = 16;
+  const random = oceanRandom(seed), pile = oceanPile(THREE), high = 8.5 + random() * 3, lean = 1.6 + random() * 2.2, sides = 8, rings = 20;
   const spine = (t) => [lean * t * t, high * t, Math.sin(t * 2.4) * 0.35];
-  const ring = (i) => { const t = i / rings, c = spine(t), r = (0.34 - t * 0.17) * (1 + (i % 2) * 0.16) + (i === 0 ? 0.14 : 0); return Array.from({ length: sides }, (_, k) => { const a = (k / sides) * 6.283; return { at: [c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r], n: [Math.cos(a), 0, Math.sin(a)], s: t * t * 0.5 }; }); };
+  const ring = (i) => { const t = i / rings, c = spine(t), r = (0.3 - t * 0.14) * (1 + (i % 2) * 0.2) + 0.2 * Math.max(0, 1 - t * 9); return Array.from({ length: sides }, (_, k) => { const a = (k / sides) * 6.283; return { at: [c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r], n: [Math.cos(a), 0, Math.sin(a)], s: t * t * 0.5 }; }); };
   for (let i = 0; i < rings; i += 1) {
     const A = ring(i), B = ring(i + 1), tone = i % 2 ? [0.2, 0.15, 0.1] : [0.24, 0.185, 0.125];
     for (let k = 0; k < sides; k += 1) { const q = [A[k], B[k], B[(k + 1) % sides], A[(k + 1) % sides]]; pile.quad(...q.map((v) => v.at), tone, q.map((v) => v.n), null, q.map((v) => v.s)); }
   }
-  const top = spine(1), fronds = 13;
+  const top = spine(1), fronds = 14;
+  // The green shaft the fronds spring from.
+  for (let i = 0; i < 4; i += 1) {
+    const A = i / 4, B = (i + 1) / 4, at = (t, a) => [top[0] + Math.cos(a) * (0.2 - t * t * 0.14), top[1] - 0.15 + t * 1.1, top[2] + Math.sin(a) * (0.2 - t * t * 0.14)];
+    for (let k = 0; k < 8; k += 1) { const a = (k / 8) * 6.283, b = ((k + 1) / 8) * 6.283; pile.quad(at(A, a), at(B, a), at(B, b), at(A, b), [0.13, 0.2, 0.03], null, null, [0.5, 0.5, 0.5, 0.5]); }
+  }
   for (let f = 0; f < fronds; f += 1) {
-    const way = (f / fronds) * 6.283 + random() * 0.4, lift = f % 3 === 0 ? 1.15 : f % 3 === 1 ? 0.62 : 0.18, long = 4.3 + random() * 1.5;
+    const way = f * 2.39996 + random() * 0.3, lift = [1.2, 0.8, 0.45, 0.15, -0.15, 0.6][f % 6] + random() * 0.15, long = 4.1 + random() * 1.6;
     const along = (t) => [top[0] + Math.cos(way) * long * t * Math.cos(lift * 0.6), top[1] + Math.sin(lift) * long * t * 0.9 - t * t * long * 0.62, top[2] + Math.sin(way) * long * t * Math.cos(lift * 0.6)];
-    const side = [-Math.sin(way), 0, Math.cos(way)], dry = random() < 0.1, parts = 15;
+    const side = [-Math.sin(way), 0, Math.cos(way)], dry = lift < 0 && random() < 0.6, parts = 15;
     for (let i = 0; i < parts; i += 1) {
-      const t = i / parts, a = along(t), b = along(t + 1 / parts), wide = Math.sin(Math.min(1, t * 0.86 + 0.1) * 3.14) * 1.25 + 0.12;
+      const t = i / parts, a = along(t), b = along(t + 1 / parts), wide = Math.sin(Math.min(1, t * 0.86 + 0.1) * 3.14) * (1.15 + random() * 0.25) + 0.12;
       const green = dry ? [0.3, 0.2, 0.06] : [0.05 + t * 0.09, 0.17 + t * 0.13 + random() * 0.04, 0.025];
       const dark = green.map((v) => v * 0.6);
       pile.quad([a[0], a[1] + 0.04, a[2]], [b[0], b[1] + 0.04, b[2]], [b[0], b[1] - 0.04, b[2]], [a[0], a[1] - 0.04, a[2]], [0.22, 0.2, 0.05], null, null, [0.5 + t, 0.5 + t, 0.5 + t, 0.5 + t]);
+      // Each leaflet rises a little from the rib and then hangs, narrowing to a point.
       for (const hand of [1, -1]) {
-        const tip = [b[0] + side[0] * wide * hand + (b[0] - a[0]) * 1.5, b[1] - wide * 0.45, b[2] + side[2] * wide * hand + (b[2] - a[2]) * 1.5];
-        const up = [hand * side[0] * 0.3, 1, hand * side[2] * 0.3];
-        pile.tri(a, tip, [oceanMix(a[0], b[0], 0.8), oceanMix(a[1], b[1], 0.8), oceanMix(a[2], b[2], 0.8)], [dark, green.map((v) => v * 1.35), green], [up, up, up], null, [0.5 + t, 1.5 + t, 0.5 + t]);
+        const droop = 0.3 + random() * 0.35, on = (b[0] - a[0]) * 1.6, over = (b[2] - a[2]) * 1.6;
+        const mid = [a[0] + side[0] * wide * hand * 0.6 + on * 0.6, a[1] + 0.07 - wide * droop * 0.25, a[2] + side[2] * wide * hand * 0.6 + over * 0.6];
+        const tip = [a[0] + side[0] * wide * hand + on * 1.2, a[1] - wide * droop * 1.1, a[2] + side[2] * wide * hand + over * 1.2];
+        const back = [oceanMix(a[0], b[0], 0.85), oceanMix(a[1], b[1], 0.85), oceanMix(a[2], b[2], 0.85)];
+        const up = [hand * side[0] * 0.3, 1, hand * side[2] * 0.3], glow = green.map((v) => v * 1.4);
+        pile.tri(a, mid, back, [dark, green, dark], [up, up, up], null, [0.5 + t, 0.9 + t, 0.5 + t]);
+        pile.tri(back, mid, tip, [dark, green, glow], [up, up, up], null, [0.5 + t, 0.9 + t, 1.5 + t]);
       }
     }
   }
@@ -252,14 +263,15 @@ function oceanCrown(THREE, seed, cards, size, high) {
   return pile.made();
 }
 
-/* A lumpy rock of radius one with ledges. */
+/* A weathered rock of radius one: broad lumps, sharp creases and soft ledges. */
 function oceanRock(THREE, seed, detail = 3) {
   const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, v = new THREE.Vector3(), o = seed * 3.17;
   for (let i = 0; i < p.count; i += 1) {
     v.fromBufferAttribute(p, i).normalize();
-    const k = 1 + oceanNoise(v.x * 1.6 + o, v.y * 1.6, v.z * 1.6) * 0.42 + oceanNoise(v.x * 3.9, v.y * 3.9 + o, v.z * 3.9) * 0.2 + oceanNoise(v.x * 9, v.y * 9, v.z * 9 + o) * 0.08;
-    const y = v.y * k, ledge = Math.round(y * 4) / 4;
-    p.setXYZ(i, v.x * k, oceanMix(y, ledge, 0.45), v.z * k);
+    const crease = 1 - Math.abs(oceanNoise(v.x * 2.7 - o, v.y * 2.7, v.z * 2.7 + o));
+    const k = 0.9 + oceanNoise(v.x * 1.5 + o, v.y * 1.5, v.z * 1.5) * 0.4 + crease * crease * 0.2 + oceanNoise(v.x * 4.3, v.y * 4.3 + o, v.z * 4.3) * 0.11 + oceanNoise(v.x * 10, v.y * 10, v.z * 10 + o) * 0.045 + oceanNoise(v.x * 21 + o, v.y * 21, v.z * 21) * 0.018;
+    const y = v.y * k, step = y * 3.5, ledge = (Math.floor(step) + oceanStep(0.3, 0.7, step - Math.floor(step))) / 3.5;
+    p.setXYZ(i, v.x * k, oceanMix(y, ledge, 0.4), v.z * k);
   }
   g.computeVertexNormals();
   // Corners shared between faces are shaded as one, half way to smooth, so the stone is not all flat facets.
@@ -399,10 +411,14 @@ void main(){
 
 const OCEAN_FRAGMENT = `
 uniform sampler2D oRipple, oMirror; uniform vec3 sun, sunColour, deep, shallow, scatter; uniform float oMirrorOn;
+uniform vec4 oHull;
 varying vec3 vWorld; varying vec2 vBase; varying vec4 vMirror; varying float vDamp;
 ${OCEAN_WAVES}
 ${OCEAN_HAZE}
 void main(){
+  vec2 off = vWorld.xz - oHull.xy;
+  vec2 boat = vec2(off.x * oHull.w - off.y * oHull.z, off.x * oHull.z + off.y * oHull.w);
+  if (boat.y > -2.93 && boat.y < 1.05 && abs(boat.x) < .88) discard;
   vec3 to = cameraPosition - vWorld; float dist = length(to); vec3 V = to / dist;
   vec2 slope = vec2(0.);
   float crest = 0., high = 0.;
@@ -462,10 +478,10 @@ void main(){
 `;
 
 /* Rock, sand and turf by height and steepness, strata, a wet line, caustics below the sea, and the haze. */
-function oceanLandMaterial(THREE, shared, { turf = 1 } = {}) {
+function oceanLandMaterial(THREE, shared, { turf = 1, sandy = 1 } = {}) {
   const material = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, vertexColors: true });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, shared, { oTurf: { value: turf } });
+    Object.assign(shader.uniforms, shared, { oTurf: { value: turf }, oSandy: { value: sandy } });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec3 vUp;')
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
 vec4 oAt = vec4(transformed, 1.); vec3 oUp = objectNormal;
@@ -474,7 +490,7 @@ oAt = instanceMatrix * oAt; oUp = mat3(instanceMatrix) * oUp;
 #endif
 vAt = (modelMatrix * oAt).xyz; vUp = normalize(mat3(modelMatrix) * oUp);`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vAt; varying vec3 vUp; uniform float oTime, oClip, oTurf; uniform vec3 sun, sunColour; uniform sampler2D oRipple;
+varying vec3 vAt; varying vec3 vUp; uniform float oTime, oClip, oTurf, oSandy; uniform vec3 sun, sunColour; uniform sampler2D oRipple;
 ${OCEAN_NOISE}
 ${OCEAN_HAZE}
 float oRough;`)
@@ -494,7 +510,13 @@ float turf = smoothstep(.54, .78, flat_ + (n2 - .5) * .42) * smoothstep(2.4, 4.4
 float beach = (1. - smoothstep(2.2, 3.6, vAt.y + (n2 - .5) * 1.6)) * smoothstep(.55, .8, flat_);
 vec3 c = mix(rock, green, turf);
 c = mix(c, green * .8, smoothstep(.62, .75, n1 * .5 + n2 * .5) * smoothstep(3., 7., vAt.y) * .7 * oTurf * (1. - turf));
-c = mix(c, sand, max(beach, 1. - smoothstep(-.6, .4, vAt.y)));
+// Shells and pebbles strewn on the sand, and the dark line the tide leaves.
+float grit = smoothstep(.72, .86, oNoise(vAt * 11.)) * near_;
+sand = mix(sand, vec3(.3, .22, .15), grit * .6); sand = mix(sand, vec3(1., .95, .86), smoothstep(.76, .9, oNoise(vAt * 17. + 31.)) * near_);
+sand *= 1. - (1. - smoothstep(0., .16, abs(vAt.y - 1.15 - (n2 - .5) * .7))) * smoothstep(.45, .7, n3) * .28;
+c = mix(c, sand, max(beach, 1. - smoothstep(-.6, .4, vAt.y)) * oSandy);
+// Under the water line a rock is stained and weedy.
+c = mix(c, c * vec3(.42, .5, .36), (1. - oSandy) * (1. - smoothstep(.15, .85, vAt.y + (n3 - .5) * .6)));
 float wet = 1. - smoothstep(.1, 1.15, vAt.y + (n3 - .5) * .5);
 c *= mix(1., .62, wet * step(0., vAt.y));
 if (vAt.y < .4) {
@@ -509,6 +531,11 @@ diffuseColor.rgb = c * vColor;`)
       .replace('#include <normal_fragment_maps>', `{
   float bump = (oNoise(vAt * .9) * .55 + oNoise(vAt * 2.7) * .25 + oNoise(vec3(vAt.x * .4, vAt.y * 2.2, vAt.z * .4)) * .35);
   bump *= .55 * (1. - smoothstep(90., 380., length(vViewPosition)) * .6) * mix(.18, 1., smoothstep(1.8, 4., vAt.y));
+  float close = 1. - smoothstep(14., 55., length(vViewPosition));
+  // Wind ripples in the dry sand, and pits and grain in stone.
+  float ripples = sin((vAt.x * .83 + vAt.z * .56) * 11. + oNoise(vAt * .8) * 7.) * .5 + .5;
+  bump += oSandy * close * (1. - smoothstep(1.8, 3., vAt.y)) * smoothstep(.2, .6, vAt.y) * (ripples * .035 + oNoise(vAt * 23.) * .012);
+  bump += close * mix(1., .25, oSandy) * (oNoise(vAt * 8.) * .07 + oNoise(vAt * 24.) * .022);
   vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1);
   normal = normalize(abs(det) * normal - sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2));
 }`)
@@ -583,36 +610,425 @@ function oceanRipples(THREE, seed, size = 256) {
 
 /* ------------------------------------------------------------------ boat, bird, rings */
 
+
+/** The hull's lines at t, 0 at the transom and 1 at the stem: place along, keel, chine and sheer. The waterline is y 0. */
+function oceanLines(t) {
+  const z = -3 + t * 6.4;
+  const sheer = t < 0.45 ? oceanMix(1.05, 1.17, Math.sin((t / 0.45) * 1.5708)) : 1.17 * Math.max(0, 1 - ((t - 0.45) / 0.55) ** 2.3);
+  const top = 0.55 + 0.07 * t + 0.24 * t ** 3;
+  const keel = -0.36 + 1.22 * Math.max(0, (t - 0.66) / 0.34) ** 2.4;
+  const chine = Math.min(sheer, t < 0.4 ? 0.98 : 0.98 * Math.max(0, 1 - ((t - 0.4) / 0.6) ** 1.9));
+  const step = Math.max(keel, -0.06 + 0.92 * Math.max(0, (t - 0.5) / 0.5) ** 2.6);
+  return { z, sheer, top, keel, chine, step: Math.min(step, top) };
+}
+
+/* A curved sheet from a function of (u, v) in 0..1, smooth along both, with its own edges kept sharp. */
+function oceanSheet(THREE, nu, nv, at, flip = false, uv = null) {
+  const position = [], map = [], index = [];
+  for (let j = 0; j <= nv; j += 1) for (let i = 0; i <= nu; i += 1) {
+    const u = i / nu, v = j / nv, p = at(u, v);
+    position.push(...p); map.push(...(uv ? uv(u, v, p) : [u, v]));
+  }
+  for (let j = 0; j < nv; j += 1) for (let i = 0; i < nu; i += 1) {
+    const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+    if (flip) index.push(a, c, b, b, c, d); else index.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(map, 2)); g.setIndex(index); g.computeVertexNormals();
+  return g;
+}
+
+/* A box with rounded edges: cushions, consoles and the like. */
+function oceanSoft(THREE, w, h, d, round = 0.05) {
+  const g = new THREE.BoxGeometry(w, h, d, 8, 8, 8), p = g.attributes.position, n = g.attributes.normal, half = [w / 2, h / 2, d / 2];
+  const r = Math.min(round, Math.min(...half) * 0.98);
+  for (let i = 0; i < p.count; i += 1) {
+    // The steps are squeezed toward the edges, where the curve is.
+    const v = [p.getX(i), p.getY(i), p.getZ(i)].map((x, k) => { const s = x / half[k]; return Math.sign(s) * (1 - (1 - Math.abs(s)) ** 2) * half[k]; });
+    const inner = v.map((x, k) => oceanClamp(x, -half[k] + r, half[k] - r)), out = v.map((x, k) => x - inner[k]), long = Math.hypot(...out) || 1;
+    p.setXYZ(i, ...inner.map((x, k) => x + (out[k] / long) * r)); n.setXYZ(i, out[0] / long, out[1] / long, out[2] / long);
+  }
+  return g;
+}
+
+/* Many pieces of one finish joined into one shape. */
+function oceanWeld(THREE, pieces) {
+  const all = pieces.map((g) => (g.index ? g.toNonIndexed() : g)), out = new THREE.BufferGeometry();
+  for (const [name, wide] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+    const data = new Float32Array(all.reduce((s, g) => s + g.attributes.position.count * wide, 0));
+    let at = 0;
+    for (const g of all) { if (g.attributes[name]) data.set(g.attributes[name].array, at); at += g.attributes.position.count * wide; }
+    out.setAttribute(name, new THREE.BufferAttribute(data, wide));
+  }
+  for (const g of new Set([...pieces, ...all])) g.dispose();
+  return out;
+}
+
+const oceanCanvas = (THREE, wide, high, draw, colour = true) => {
+  const c = Object.assign(globalThis.document.createElement('canvas'), { width: wide, height: high });
+  draw(c.getContext('2d'), wide, high);
+  const t = new THREE.CanvasTexture(c);
+  if (colour) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  return t;
+};
+
+/* Laid teak: ten planks to the tile, grain along them, black seams between. */
+function oceanTeak(THREE) {
+  return oceanCanvas(THREE, 512, 512, (g, w, h) => {
+    const random = oceanRandom(61), plank = w / 8;
+    for (let i = 0; i < 8; i += 1) {
+      const tone = random() * 22 - 11;
+      g.fillStyle = `rgb(${166 + tone},${108 + tone * 0.8},${62 + tone * 0.5})`; g.fillRect(i * plank, 0, plank, h);
+      for (let k = 0; k < 90; k += 1) {
+        const x = i * plank + random() * plank, y = random() * h, long = 30 + random() * 190;
+        g.strokeStyle = random() < 0.6 ? `rgba(84,46,20,${0.12 + random() * 0.3})` : `rgba(226,176,116,${0.1 + random() * 0.25})`;
+        g.lineWidth = 0.6 + random() * 1.6; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + random() * 5 - 2.5, y + long / 3, x + random() * 5 - 2.5, y + long * 0.66, x, y + long); g.stroke();
+      }
+      g.fillStyle = '#17120e'; g.fillRect(i * plank, 0, 5, h);
+      const butt = random() * h; g.fillRect(i * plank, butt, plank, 3);
+    }
+  });
+}
+
+/* The painted topsides, the whole side on one sheet: t along, chine at the foot and sheer at the top. */
+function oceanLivery(THREE) {
+  return oceanCanvas(THREE, 2048, 256, (g, w, h) => {
+    const fill = g.createLinearGradient(0, 0, 0, h); fill.addColorStop(0, '#123f74'); fill.addColorStop(1, '#071a36');
+    g.fillStyle = fill; g.fillRect(0, 0, w, h);
+    const sweep = (from, thick, colour) => { g.fillStyle = colour; g.beginPath(); g.moveTo(0, h * from); g.bezierCurveTo(w * 0.35, h * from, w * 0.6, h * (from - 0.1), w, h * 0.05); g.lineTo(w, h * (0.05 + thick * 0.4)); g.bezierCurveTo(w * 0.6, h * (from - 0.1 + thick), w * 0.35, h * (from + thick), 0, h * (from + thick)); g.fill(); };
+    sweep(0.6, 0.17, '#f4f6f4'); sweep(0.8, 0.055, '#d8341f');
+    g.fillStyle = '#f4f6f4'; g.fillRect(0, h * 0.09, w, h * 0.035);
+    g.fillStyle = '#f4f6f4'; g.font = 'italic 800 74px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText('XR-7', w * 0.1, h * 0.36);
+    g.font = 'italic 600 30px system-ui, sans-serif'; g.fillStyle = '#e0b25a'; g.fillText('S P O R T', w * 0.205, h * 0.37);
+  });
+}
+
+function oceanDials(THREE) {
+  return oceanCanvas(THREE, 512, 160, (g, w, h) => {
+    g.fillStyle = '#0d1116'; g.fillRect(0, 0, w, h);
+    for (const [x, r, turn] of [[90, 56, -0.6], [230, 66, 0.5], [370, 56, -1.6]]) {
+      g.fillStyle = '#05070a'; g.strokeStyle = '#c9d1d8'; g.lineWidth = 7; g.beginPath(); g.arc(x, 80, r, 0, 7); g.fill(); g.stroke();
+      g.strokeStyle = '#e8eef2'; g.lineWidth = 3;
+      for (let i = 0; i <= 10; i += 1) { const a = 2.4 + i * 0.47; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.66, 80 + Math.sin(a) * r * 0.66); g.lineTo(x + Math.cos(a) * r * 0.85, 80 + Math.sin(a) * r * 0.85); g.stroke(); }
+      g.strokeStyle = '#ff5a2a'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, 80); g.lineTo(x + Math.cos(turn - 1.2) * r * 0.75, 80 + Math.sin(turn - 1.2) * r * 0.75); g.stroke();
+    }
+    g.fillStyle = '#39e0c0'; g.fillRect(440, 40, 54, 70);
+  });
+}
+
+/* Gelcoat and paint below this height are wet: darker and glassy, with an uneven upper edge. */
+function oceanWetted(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 oBoat;').replace('#include <begin_vertex>', '#include <begin_vertex>\noBoat = position;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 oBoat; float oWet;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\noWet = 1. - smoothstep(.02, .2, oBoat.y + sin(oBoat.z * 9. + sin(oBoat.z * 23.)) * .028 + sin(oBoat.z * 3.1) * .03);\ndiffuseColor.rgb *= mix(1., .7, oWet);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= mix(1., .2, oWet);');
+  };
+  material.customProgramCacheKey = () => 'ocean-wet';
+  return material;
+}
+
+/* A six metre sports boat: deep vee hull with a hard chine, sunk teak cockpit, foredeck, raked glass, and an outboard. */
 function oceanBoat(THREE) {
-  const beam = [[-3.1, 2.05, 0.95, 0.42], [-1.8, 2.4, 1.05, 0.4], [0.2, 2.45, 1.1, 0.4], [1.8, 1.95, 1.0, 0.45], [3.0, 1.05, 0.78, 0.6], [3.7, 0.12, 0.42, 0.82]];
-  const skin = (w, h, y) => [[-w / 2, y + h / 2], [-w * 0.47, y], [-w * 0.24, y - h * 0.42], [0, y - h * 0.62], [w * 0.24, y - h * 0.42], [w * 0.47, y], [w / 2, y + h / 2]];
-  const hull = { shape: 'loft', finish: 'paint', colour: '#f1efe6', sections: beam.map(([z, w, h, y]) => ({ z, outline: skin(w, h, y) })) };
-  const rail = (s) => ({ shape: 'sweep', finish: 'wood', colour: '#c98a4a', radius: 0.085, sides: 8, path: beam.map(([z, w, h, y]) => [(s * w) / 2, y + h / 2 + 0.03, z]) });
-  const stripe = (s, drop, colour) => ({ shape: 'sweep', finish: 'paint', colour, radius: 0.06, sides: 6, path: beam.map(([z, w, h, y]) => [s * w * 0.492, y + h * drop, z]) });
-  const parts = [hull, rail(1), rail(-1), stripe(1, 0.12, '#0f8f96'), stripe(-1, 0.12, '#0f8f96'), stripe(1, -0.04, '#e2572b'), stripe(-1, -0.04, '#e2572b'),
-    // Planked deck laid on the hull, with dark seams.
-    { shape: 'loft', finish: 'plastic', colour: '#b9783c', square: 0.95, sections: beam.slice(0, 5).map(([z, w, h, y]) => ({ z, w: w * 0.84, h: 0.05, y: y + h / 2 + 0.015 })) },
-    ...[-0.54, -0.27, 0, 0.27, 0.54].map((x) => ({ shape: 'sweep', finish: 'plastic', colour: '#5a3517', radius: 0.012, sides: 5, path: beam.slice(0, 5).map(([z, w, h, y]) => [x * (w / 2.45), y + h / 2 + 0.043, z]) })),
-    { shape: 'box', finish: 'paint', colour: '#f1efe6', size: [1.45, 0.5, 0.75], at: [0, 1.06, 0.75], bevel: 0.16 },
-    { shape: 'slab', finish: 'glass', outline: [[-0.72, 0], [0.72, 0], [0.55, 0.5], [-0.55, 0.5]], depth: 0.05, at: [0, 1.3, 1.12], turn: [-0.45, 0, 0] },
-    { shape: 'sweep', finish: 'chrome', radius: 0.03, path: [[-0.73, 1.3, 1.12], [-0.56, 1.75, 0.9], [0.56, 1.75, 0.9], [0.73, 1.3, 1.12]], tension: 0.1 },
-    { shape: 'turn', finish: 'wood', colour: '#7a4a22', at: [0, 1.36, 0.34], turn: [1.2, 0, 0], profile: [[0.15, -0.02], [0.21, -0.02], [0.21, 0.02], [0.15, 0.02], [0.15, -0.02]] },
-    { shape: 'box', finish: 'plastic', colour: '#e8e2d0', size: [0.6, 0.18, 0.55], at: [0, 1.02, -0.45], bevel: 0.08 },
-    { shape: 'box', finish: 'plastic', colour: '#e8e2d0', size: [1.7, 0.22, 0.5], at: [0, 1.0, -2.05], bevel: 0.1 },
-    { shape: 'box', finish: 'plastic', colour: '#1b2730', size: [0.6, 0.62, 0.55], at: [0, 0.98, -3.35], bevel: 0.2 },
-    { shape: 'box', finish: 'paint', colour: '#e2572b', size: [0.62, 0.12, 0.57], at: [0, 1.1, -3.35], bevel: 0.05 },
-    { shape: 'box', finish: 'metal', size: [0.16, 0.9, 0.22], at: [0, 0.35, -3.35], bevel: 0.05 },
-    // The helmsman: legs, a shirt, arms to the wheel, a head and a straw hat.
-    { shape: 'sweep', finish: 'plastic', colour: '#2b3a55', radius: 0.12, mirror: 'x', path: [[0.16, 1.18, -0.4], [0.2, 1.2, 0.0], [0.2, 0.86, 0.12]] },
-    { shape: 'loft', finish: 'plastic', colour: '#d8452f', sections: [{ z: -0.34, w: 0.34, h: 0.22 }, { z: 0, w: 0.46, h: 0.28 }, { z: 0.3, w: 0.54, h: 0.26 }, { z: 0.42, w: 0.2, h: 0.16 }], at: [0, 1.5, -0.45], turn: [-1.45, 0, 0] },
-    { shape: 'sweep', finish: 'skin', radius: 0.065, mirror: 'x', path: [[0.27, 1.8, -0.4], [0.32, 1.45, -0.1], [0.16, 1.4, 0.3]] },
-    { shape: 'ball', finish: 'skin', radius: 0.17, at: [0, 2.08, -0.38], squash: 1.12 },
-    { shape: 'turn', finish: 'plastic', colour: '#d9b56a', at: [0, 2.2, -0.39], profile: [[0.001, 0.14], [0.14, 0.12], [0.17, 0.02], [0.34, -0.01], [0.33, -0.035], [0.001, -0.02]] },
-    { shape: 'sweep', finish: 'chrome', radius: 0.022, mirror: 'x', path: [[0.18, 1.0, 3.35], [0.55, 1.62, 2.7], [1.0, 1.45, 1.5], [1.18, 1.35, 0.4], [1.18, 0.95, 0.3]], tension: 0.15 },
-    { shape: 'sweep', finish: 'chrome', radius: 0.02, path: [[0, 1.0, -2.7], [0, 3.3, -2.9]] },
-    { shape: 'slab', finish: 'plastic', colour: '#14a0a8', outline: [[0, 0], [0.95, 0.24], [0, 0.55]], depth: 0.02, bevel: 0, at: [0, 2.7, -2.86], turn: [0, 1.5708, 0] },
-  ];
-  return craft(THREE, { parts }, { seed: 4 });
+  const boat = new THREE.Group(), textures = [oceanTeak(THREE), oceanLivery(THREE), oceanDials(THREE)], [teakMap, livery, dials] = textures;
+  const physical = (o) => new THREE.MeshPhysicalMaterial(o), standard = (o) => new THREE.MeshStandardMaterial(o);
+  const finish = {
+    gel: oceanWetted(physical({ color: '#eef0ec', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, side: THREE.DoubleSide })),
+    paint: oceanWetted(physical({ map: livery, roughness: 0.28, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.03, side: THREE.DoubleSide })),
+    bottom: oceanWetted(physical({ color: '#7d1a14', roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.1, side: THREE.DoubleSide })),
+    teak: physical({ map: teakMap, bumpMap: teakMap, bumpScale: 1.2, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.2, side: THREE.DoubleSide }),
+    vinyl: physical({ color: '#e6dcc6', roughness: 0.52, clearcoat: 0.25, clearcoatRoughness: 0.35 }),
+    piping: physical({ color: '#a8261a', roughness: 0.4, clearcoat: 0.4 }),
+    chrome: standard({ color: '#eef2f6', metalness: 1, roughness: 0.09 }),
+    metal: standard({ color: '#8b949c', metalness: 0.85, roughness: 0.34 }),
+    black: physical({ color: '#0c0f14', roughness: 0.3, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 }),
+    rubber: standard({ color: '#16181b', roughness: 0.75 }),
+    glass: physical({ color: '#9fd4de', roughness: 0.02, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.2 }),
+    dials: standard({ map: dials, emissiveMap: dials, emissive: '#ffffff', emissiveIntensity: 0.35, roughness: 0.2 }),
+    red: standard({ color: '#ff2a1c', emissive: '#c01004', emissiveIntensity: 0.8, roughness: 0.2 }),
+    green: standard({ color: '#19e070', emissive: '#049a40', emissiveIntensity: 0.8, roughness: 0.2 }),
+  };
+  const bins = (parent) => {
+    const list = {};
+    return {
+      add(name, g, at, turn) {
+        if (turn) { if (turn[0]) g.rotateX(turn[0]); if (turn[1]) g.rotateY(turn[1]); if (turn[2]) g.rotateZ(turn[2]); }
+        if (at) g.translate(...at);
+        (list[name] ||= []).push(g);
+        return g;
+      },
+      build() {
+        for (const [name, pieces] of Object.entries(list)) {
+          const mesh = new THREE.Mesh(oceanWeld(THREE, pieces), finish[name]);
+          mesh.castShadow = name !== 'glass'; mesh.receiveShadow = true; if (name === 'glass') mesh.renderOrder = 5;
+          parent.add(mesh);
+        }
+      },
+    };
+  };
+  const b = bins(boat);
+  const V = (p) => new THREE.Vector3(...p);
+  const tube = (name, points, radius, into = b, tension = 0.4) => {
+    const curve = new THREE.CatmullRomCurve3(points.map(V), false, 'catmullrom', tension);
+    into.add(name, new THREE.TubeGeometry(curve, Math.max(8, points.length * 5), radius, 8));
+    for (const p of [points[0], points[points.length - 1]]) into.add(name, new THREE.SphereGeometry(radius, 8, 6), p);
+  };
+  const soft = (name, size, at, turn, round, into = b) => into.add(name, oceanSoft(THREE, ...size, round), at, turn);
+
+  const COCKPIT = 0.625, STERN = 0.055, FLOOR = 0.17;
+  const inner = (L) => Math.max(0, Math.min(L.sheer - 0.2, L.chine - 0.05));
+  const span = (from, to) => (u) => oceanLines(oceanMix(from, to, u));
+  for (const s of [1, -1]) {
+    const flip = s < 0;
+    // Bottom, the flat of the chine, and the flared topsides.
+    b.add('bottom', oceanSheet(THREE, 72, 8, (u, v) => { const L = oceanLines(u), w = Math.max(0, L.chine - 0.075); return [s * w * v, oceanMix(L.keel, L.step - 0.035, v) + Math.sin(v * 3.1416) * -0.022, L.z]; }, flip));
+    b.add('gel', oceanSheet(THREE, 72, 1, (u, v) => { const L = oceanLines(u), w = Math.max(0, L.chine - 0.075); return [s * oceanMix(w, L.chine, v), oceanMix(L.step - 0.035, L.step, v), L.z]; }, flip));
+    b.add('paint', oceanSheet(THREE, 72, 10, (u, v) => { const L = oceanLines(u); return [s * (oceanMix(L.chine, L.sheer, v ** 0.62) + Math.sin(v * 3.1416) * 0.012 * Math.min(1, L.sheer)), oceanMix(L.step, L.top, v), L.z]; }, flip, (u, v) => [s > 0 ? 1 - u : u, v]));
+    // Side decks: a rounded gelcoat edge, a teak cap, and the lining down into the cockpit.
+    b.add('gel', oceanSheet(THREE, 64, 8, (u, v) => { const L = span(STERN, COCKPIT)(u), w = inner(L) + 0.02; return [s * oceanMix(L.sheer, w, v), L.top + Math.sin(Math.min(1, v * 1.4) * 1.5708) * 0.045, L.z]; }, flip));
+    b.add('teak', oceanSheet(THREE, 64, 1, (u, v) => { const L = span(STERN, COCKPIT)(u), w = inner(L); return [s * (w + 0.13 - v * 0.11), L.top + 0.051, L.z]; }, flip, (u, v) => [v * 0.14, u * 4]));
+    b.add('gel', oceanSheet(THREE, 64, 8, (u, v) => { const L = span(STERN, COCKPIT)(u), w = inner(L); return [s * (w + 0.02 - Math.sin(v * 3.1416) * 0.03), oceanMix(L.top + 0.045, FLOOR, v), L.z]; }, flip));
+    tube('chrome', Array.from({ length: 30 }, (_, i) => { const L = oceanLines(i / 29); return [s * (L.sheer + 0.012), L.top + 0.005, L.z]; }), 0.022);
+    tube('rubber', Array.from({ length: 30 }, (_, i) => { const L = oceanLines(i / 29); return [s * (L.sheer + 0.004), L.top - 0.04, L.z]; }), 0.026);
+  }
+  // Cockpit floor, the after deck, both bulkheads and the transom.
+  b.add('teak', oceanSheet(THREE, 48, 8, (u, v) => { const L = span(STERN, COCKPIT)(u); return [(v * 2 - 1) * (inner(L) + 0.02), FLOOR, L.z]; }, true, (u, v, p) => [p[0] / 0.86, p[2] / 1.6]));
+  b.add('gel', oceanSheet(THREE, 3, 16, (u, v) => { const L = span(0, STERN)(u), x = v * 2 - 1; return [x * L.sheer, L.top + (1 - x * x) * 0.035, L.z]; }, true));
+  for (const t of [STERN, COCKPIT]) {
+    b.add('gel', oceanSheet(THREE, 16, 8, (u, v) => { const L = oceanLines(t), x = u * 2 - 1; return [x * (inner(L) + 0.02 + v * (L.sheer - inner(L) - 0.02)), oceanMix(FLOOR, L.top + (1 - x * x) * (t > 0.5 ? 0.1 : 0.035), v), L.z]; }, t < 0.5));
+  }
+  const T = oceanLines(0);
+  const across = [[0, T.keel], [T.chine - 0.075, T.step - 0.035], [T.chine, T.step], [T.sheer, T.top]];
+  const transom = new THREE.Shape([...across.map(([x, y]) => new THREE.Vector2(x, y)), new THREE.Vector2(0, T.top + 0.035), ...across.slice(1).reverse().map(([x, y]) => new THREE.Vector2(-x, y))]);
+  b.add('gel', new THREE.ShapeGeometry(transom), [0, 0, T.z]);
+  soft('teak', [1.7, 0.05, 0.3], [0, 0.1, T.z - 0.14], null, 0.02);
+  // Foredeck: crowned gelcoat with a teak inlay and a hatch.
+  const crown = (t, x) => { const L = oceanLines(t); return L.top + (1 - x * x) * 0.1 * Math.min(1, L.sheer * 1.3); };
+  b.add('gel', oceanSheet(THREE, 40, 20, (u, v) => { const t = oceanMix(COCKPIT, 1, u), L = oceanLines(t), x = v * 2 - 1; return [x * L.sheer, crown(t, x), L.z]; }, true));
+  b.add('teak', oceanSheet(THREE, 30, 10, (u, v) => { const t = oceanMix(0.72, 0.93, u), L = oceanLines(t), x = (v * 2 - 1) * 0.52; return [x * L.sheer, crown(t, x) + 0.008, L.z]; }, true, (u, v, p) => [p[0] / 0.86, p[2] / 1.6]));
+  soft('gel', [0.5, 0.05, 0.46], [0, crown(0.78, 0) + 0.012, oceanLines(0.78).z], [0.06, 0, 0], 0.02);
+  soft('glass', [0.4, 0.02, 0.36], [0, crown(0.78, 0) + 0.042, oceanLines(0.78).z], [0.06, 0, 0], 0.008);
+  // Windscreen: glass swept round the front of the cockpit and raked back, in a bright frame.
+  const screen = (u, v) => { const a = (u * 2 - 1), side = Math.abs(a), x = a * 0.99, z = 1.3 - side ** 2.6 * 1.05, y = crown(oceanClamp((z + 3) / 6.4, 0.45, 1), Math.min(1, side * 0.86)) + 0.02; return [x * (1 - v * 0.07), y + v * (0.46 - side ** 3 * 0.19), z - v * (0.34 - side * 0.1)]; };
+  b.add('glass', oceanSheet(THREE, 40, 4, screen));
+  for (const v of [0, 1]) tube('chrome', Array.from({ length: 25 }, (_, i) => screen(i / 24, v)), v ? 0.018 : 0.028);
+  for (const u of [0, 0.3, 0.7, 1]) tube('chrome', [screen(u, 0), screen(u, 1)], 0.015);
+  // Dash, dials, throttle, and the helm's column.
+  soft('gel', [1.72, 0.2, 0.36], [0, 0.68, 0.82], null, 0.07);
+  soft('black', [1.66, 0.05, 0.3], [0, 0.795, 0.8], [-0.14, 0, 0], 0.02);
+  b.add('dials', new THREE.PlaneGeometry(0.56, 0.175), [-0.45, 0.695, 0.634], [0, Math.PI, 0]);
+  tube('metal', [[-0.45, 0.66, 0.66], [-0.45, 0.93, 0.34]], 0.028);
+  tube('chrome', [[-0.86, 0.66, 0.2], [-0.86, 0.9, 0.3]], 0.018);
+  b.add('black', new THREE.SphereGeometry(0.045, 14, 10), [-0.86, 0.92, 0.31]);
+  soft('black', [0.08, 0.14, 0.24], [-0.89, 0.62, 0.2], null, 0.03);
+  // Two bucket seats on chrome stems, a bench aft and a sun pad on the after deck.
+  for (const x of [-0.45, 0.45]) {
+    b.add('chrome', new THREE.CylinderGeometry(0.06, 0.09, 0.3, 16), [x, FLOOR + 0.15, -0.28]);
+    soft('vinyl', [0.54, 0.15, 0.52], [x, 0.54, -0.25], [-0.06, 0, 0], 0.07);
+    soft('vinyl', [0.52, 0.56, 0.14], [x, 0.87, -0.56], [-0.2, 0, 0], 0.07);
+    for (const side of [-1, 1]) { soft('vinyl', [0.1, 0.13, 0.42], [x + side * 0.24, 0.62, -0.27], [-0.06, 0, 0], 0.05); soft('vinyl', [0.1, 0.4, 0.14], [x + side * 0.23, 0.87, -0.51], [-0.2, 0, 0], 0.05); tube('piping', [[x + side * 0.29, 0.6, -0.03], [x + side * 0.29, 0.63, -0.46], [x + side * 0.27, 1.06, -0.55]], 0.012); }
+    tube('piping', [[x - 0.23, 1.16, -0.62], [x, 1.18, -0.62], [x + 0.23, 1.16, -0.62]], 0.012);
+  }
+  soft('gel', [1.66, 0.26, 0.56], [0, FLOOR + 0.13, -2.32], null, 0.05);
+  soft('vinyl', [1.62, 0.13, 0.54], [0, 0.49, -2.31], null, 0.06);
+  soft('vinyl', [1.62, 0.34, 0.14], [0, 0.69, -2.6], [-0.16, 0, 0], 0.06);
+  for (const x of [-0.27, 0.27]) tube('piping', [[x, 0.563, -2.05], [x, 0.563, -2.55]], 0.007);
+  for (const x of [-0.45, 0.45]) soft('vinyl', [0.82, 0.075, 0.3], [x, oceanLines(0.028).top + 0.07, -2.83], null, 0.035);
+  // Bow rail on stanchions, grab rails aft, cleats, lamps and an antenna.
+  const railAt = (t, s) => { const L = oceanLines(t); return [s * Math.max(0, L.sheer - 0.07), L.top + 0.3 * oceanStep(0.6, 0.72, t) + 0.03, L.z]; };
+  tube('chrome', [...Array.from({ length: 9 }, (_, i) => railAt(0.6 + i * 0.048, 1)), [0, oceanLines(1).top + 0.34, 3.36], ...Array.from({ length: 9 }, (_, i) => railAt(0.984 - i * 0.048, -1))], 0.022);
+  for (const s of [1, -1]) {
+    for (const t of [0.69, 0.79, 0.89, 0.96]) { const L = oceanLines(t), top = railAt(t, s); tube('chrome', [[s * Math.max(0, L.sheer - 0.07), L.top, L.z], top], 0.016); }
+    tube('chrome', [[s * 0.95, 0.62, -2.72], [s * 0.95, 0.76, -2.62], [s * 0.96, 0.76, -2.1], [s * 0.97, 0.62, -2.0]], 0.018);
+    for (const t of [0.08, 0.66]) { const L = oceanLines(t), x = s * (L.sheer - 0.09); for (const d of [-0.035, 0.035]) tube('chrome', [[x, L.top + 0.03, L.z + d], [x, L.top + 0.09, L.z + d]], 0.012); tube('chrome', [[x, L.top + 0.095, L.z - 0.09], [x, L.top + 0.095, L.z + 0.09]], 0.014); }
+    b.add(s > 0 ? 'red' : 'green', new THREE.SphereGeometry(0.022, 10, 8), [s * (oceanLines(0.9).sheer - 0.04), oceanLines(0.9).top + 0.07, oceanLines(0.9).z]);
+  }
+  tube('chrome', [[0.98, 0.64, -2.5], [1.0, 1.5, -2.8], [1.02, 2.3, -3.06]], 0.008);
+  b.build();
+
+  // The wheel turns on its own.
+  const wheel = new THREE.Group(), spin = new THREE.Group(), w = bins(spin);
+  w.add('black', new THREE.TorusGeometry(0.17, 0.022, 12, 48));
+  w.add('chrome', new THREE.CylinderGeometry(0.045, 0.05, 0.05, 20), null, [1.5708, 0, 0]);
+  for (let i = 0; i < 3; i += 1) { const a = -1.5708 + (i * Math.PI * 2) / 3; tube('chrome', [[0, 0, 0], [Math.cos(a) * 0.165, Math.sin(a) * 0.165, 0]], 0.012, w); }
+  w.build(); wheel.position.set(-0.45, 0.94, 0.32); wheel.rotation.x = 0.55; wheel.add(spin); boat.add(wheel);
+
+  // The outboard: cowling, leg, plate, gearcase and propeller, turning on its bracket.
+  const motor = new THREE.Group(), m = bins(motor), prop = new THREE.Group(), q = bins(prop);
+  const cowl = [[0.4, 0.1, 0.2], [0.46, 0.2, 0.34], [0.58, 0.23, 0.4], [0.78, 0.235, 0.42], [0.92, 0.21, 0.39], [1.0, 0.15, 0.3], [1.035, 0.02, 0.04]];
+  m.add('black', oceanSheet(THREE, 40, (cowl.length - 1) * 4, (u, v) => {
+    const f = v * (cowl.length - 1), i = Math.min(cowl.length - 2, Math.floor(f)), k = f - i, at = (n) => cowl[i][n] + (cowl[i + 1][n] - cowl[i][n]) * k, a = u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    return [Math.sign(c) * Math.abs(c) ** 0.75 * at(1), at(0), Math.sign(s) * Math.abs(s) ** 0.75 * at(2) * 0.82 - 0.27];
+  }, true));
+  for (const y of [0.62, 0.665]) tube(y > 0.64 ? 'piping' : 'chrome', Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** 0.75 * 0.237, y, Math.sign(s) * Math.abs(s) ** 0.75 * 0.338 - 0.27]; }), 0.011, m);
+  soft('metal', [0.2, 0.1, 0.34], [0, 0.39, -0.24], null, 0.04, m);
+  soft('black', [0.11, 0.72, 0.24], [0, 0.04, -0.25], null, 0.05, m);
+  soft('black', [0.3, 0.025, 0.46], [0, -0.22, -0.3], null, 0.012, m);
+  soft('black', [0.05, 0.26, 0.18], [0, -0.33, -0.27], null, 0.02, m);
+  m.add('black', new THREE.CapsuleGeometry(0.075, 0.3, 8, 18), [0, -0.46, -0.27], [1.5708, 0, 0]);
+  soft('black', [0.022, 0.16, 0.14], [0, -0.59, -0.22], [-0.3, 0, 0], 0.01, m);
+  soft('metal', [0.34, 0.2, 0.1], [0, 0.38, -0.04], null, 0.03, m);
+  for (let i = 0; i < 3; i += 1) { const blade = new THREE.SphereGeometry(1, 16, 10); blade.scale(0.055, 0.1, 0.012); blade.rotateY(0.55); blade.translate(0, 0.11, 0); blade.rotateZ((i * Math.PI * 2) / 3); q.add('chrome', blade); }
+  q.add('chrome', new THREE.ConeGeometry(0.05, 0.12, 16), [0, 0, -0.06], [-1.5708, 0, 0]);
+  m.build(); q.build(); prop.position.set(0, -0.46, -0.52); motor.add(prop); motor.position.set(0, 0.16, T.z - 0.04); boat.add(motor);
+
+  boat.userData = { wheel: spin, motor, prop, textures, floor: FLOOR };
+  return boat;
+}
+
+/* ------------------------------------------------------------------ people */
+
+/** Where the middle joint goes when a two-bone limb of lengths a and b reaches from root to goal, bending toward pole. */
+function oceanElbow(root, goal, a, b, pole) {
+  const d = [0, 1, 2].map((k) => goal[k] - root[k]), long = Math.hypot(...d) || 1, way = d.map((v) => v / long), reach = oceanClamp(long, Math.abs(a - b) + 1e-4, a + b - 1e-4);
+  const cos = oceanClamp((a * a + reach * reach - b * b) / (2 * a * reach), -1, 1), sin = Math.sqrt(1 - cos * cos);
+  const p = [0, 1, 2].map((k) => pole[k] - root[k]), on = p[0] * way[0] + p[1] * way[1] + p[2] * way[2], side = p.map((v, k) => v - way[k] * on), much = Math.hypot(...side) || 1;
+  return [0, 1, 2].map((k) => root[k] + way[k] * a * cos + (side[k] / much) * a * sin);
+}
+
+/*
+ * A real person seated in something that moves. The recorded idle keeps them breathing; then the hips are put on the
+ * seat and each arm and leg is bent so hands and feet rest where asked, all in the holder's own frame.
+ */
+function oceanSeat(THREE, holder, person) {
+  const bones = {};
+  person.root.traverse((o) => { const m = /^Bip01[_ ]?(?:([LR])[_ ])?(Pelvis|Spine|Head|UpperArm|Forearm|Hand|Thigh|Calf|Foot|Toe0|Finger\d\d?)$/.exec(o.name); if (m) bones[`${m[1] || ''}${m[2]}`] ||= o; });
+  // The library's files carry a light of their own, and matte finishes: both are changed to the sea's light.
+  const lights = [], swapped = new Map();
+  person.root.traverse((o) => {
+    if (o.isLight) lights.push(o);
+    if (!o.isMesh) return;
+    o.receiveShadow = true;
+    o.material = [].concat(o.material).map((old) => {
+      if (!swapped.has(old)) { swapped.set(old, new THREE.MeshStandardMaterial({ name: old.name, map: old.map, normalMap: old.normalMap, alphaMap: old.alphaMap, transparent: old.transparent, alphaTest: old.alphaTest, side: old.side, roughness: 0.72 })); old.dispose(); }
+      return swapped.get(old);
+    });
+    if (o.material.length === 1) [o.material] = o.material;
+  });
+  lights.forEach((l) => l.parent.remove(l));
+  holder.add(person.root);
+  const here = new THREE.Vector3(), there = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), turn = new THREE.Quaternion(), world = new THREE.Quaternion(), above = new THREE.Quaternion();
+  const inWorld = (p) => holder.localToWorld(new THREE.Vector3(...p));
+  /* Turns a bone so that the joint below it lies toward a place in the world. */
+  const aim = (bone, child, goal) => {
+    bone.getWorldPosition(here); child.getWorldPosition(there);
+    turn.setFromUnitVectors(from.subVectors(there, here).normalize(), to.subVectors(goal, here).normalize());
+    bone.getWorldQuaternion(world); bone.parent.getWorldQuaternion(above);
+    bone.quaternion.copy(above.invert().multiply(turn.multiply(world)));
+    bone.updateMatrixWorld(true);
+  };
+  const limb = (upper, lower, end, goal, pole) => {
+    if (!upper || !lower || !end) return;
+    const root = upper.getWorldPosition(new THREE.Vector3()), mid = lower.getWorldPosition(new THREE.Vector3()), tip = end.getWorldPosition(new THREE.Vector3()), want = inWorld(goal);
+    const bend = new THREE.Vector3(...oceanElbow(root.toArray(), want.toArray(), root.distanceTo(mid), mid.distanceTo(tip), inWorld(pole).toArray()));
+    aim(upper, lower, bend); aim(lower, end, want);
+  };
+  const curl = Object.entries(bones).filter(([name]) => /^[LR]Finger[1-4]/.test(name)).map(([, bone]) => [bone, bone.quaternion.clone()]);
+  const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.55);
+  return {
+    person,
+    /* pose: { hip, lean, feet: [left, right], knees, toes, hands, elbows, grip } in the holder's frame; +x is the left. */
+    update(pose, dt) {
+      person.root.position.set(0, 0, 0);
+      person.move({ speed: 0 }, dt);
+      holder.updateWorldMatrix(true, true);
+      if (bones.Pelvis) {
+        const hips = holder.worldToLocal(bones.Pelvis.getWorldPosition(new THREE.Vector3()));
+        person.root.position.set(pose.hip[0] - hips.x, pose.hip[1] - hips.y, pose.hip[2] - hips.z);
+        person.root.updateWorldMatrix(true, true);
+      }
+      if (bones.Spine && bones.Head) aim(bones.Spine, bones.Head, inWorld([pose.hip[0], pose.hip[1] + 0.68, pose.hip[2] + pose.lean]));
+      [['L', 0], ['R', 1]].forEach(([s, i]) => {
+        limb(bones[`${s}Thigh`], bones[`${s}Calf`], bones[`${s}Foot`], pose.feet[i], pose.knees[i]);
+        if (bones[`${s}Foot`] && bones[`${s}Toe0`]) aim(bones[`${s}Foot`], bones[`${s}Toe0`], inWorld(pose.toes[i]));
+        limb(bones[`${s}UpperArm`], bones[`${s}Forearm`], bones[`${s}Hand`], pose.hands[i], pose.elbows[i]);
+        if (bones[`${s}Hand`] && bones[`${s}Finger2`]) aim(bones[`${s}Hand`], bones[`${s}Finger2`], inWorld(pose.grip[i]));
+      });
+      for (const [bone, rest] of curl) bone.quaternion.copy(rest).multiply(roll);
+    },
+    dispose() {
+      person.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach((m) => { m.map?.dispose(); m.normalMap?.dispose(); m.alphaMap?.dispose(); m.dispose(); }); } });
+      person.dispose();
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ foam and spray */
+
+/* A tiling sheet of foam: clumps, and bubbles of every size bitten out with bright rims. */
+function oceanFroth(THREE, seed) {
+  const t = oceanCanvas(THREE, 512, 512, (g, w) => {
+    const random = oceanRandom(seed + 311);
+    const spot = (x, y, r, draw) => { for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]) if (x + dx > -r && x + dx < w + r && y + dy > -r && y + dy < w + r) draw(x + dx, y + dy); };
+    g.fillStyle = '#808080'; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 300; i += 1) {
+      const x = random() * w, y = random() * w, r = 18 + random() * 60, tone = random() < 0.5 ? 255 : 0;
+      spot(x, y, r, (a, b) => { const soft = g.createRadialGradient(a, b, 0, a, b, r); soft.addColorStop(0, `rgba(${tone},${tone},${tone},.3)`); soft.addColorStop(1, `rgba(${tone},${tone},${tone},0)`); g.fillStyle = soft; g.fillRect(a - r, b - r, r * 2, r * 2); });
+    }
+    for (let i = 0; i < 2600; i += 1) {
+      const x = random() * w, y = random() * w, r = 2 + random() ** 3 * 22;
+      spot(x, y, r, (a, b) => { g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = `rgba(0,0,0,${0.12 + random() * 0.22})`; g.fill(); g.lineWidth = 0.8 + r * 0.09; g.strokeStyle = `rgba(255,255,255,${0.25 + random() * 0.55})`; g.stroke(); });
+    }
+  }, false);
+  return t;
+}
+
+const OCEAN_FOAM_VERTEX = 'attribute float fade; varying vec2 vUv; varying float vFade; varying vec3 vW; void main(){ vUv = uv; vFade = fade; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }';
+const OCEAN_FOAM = `uniform sampler2D oFoam, oRipple; uniform float oTime, oBright; varying vec2 vUv; varying float vFade; varying vec3 vW;
+void main(){
+  vec2 w = vW.xz; vec4 big = texture2D(oRipple, w / 13. + oTime * .012);
+  vec2 bent = w + (big.xy - .5) * 1.7;
+  float tex = texture2D(oFoam, bent / 3.7 + oTime * .006).r * .62 + texture2D(oFoam, bent / 1.35 - oTime * .02).r * .38;
+  float x = abs(vUv.x - .5) * 2. + (big.z - .5) * .3;
+  float young = smoothstep(.35, 1., vFade);
+  float core = (1. - smoothstep(.12, .72, x)) * (.35 + .65 * young);
+  float arms = smoothstep(.52, .8, x) * (1. - smoothstep(.82, 1.02, x));
+  float dense = clamp(vFade * 1.25, 0., 1.) * clamp(core * 1.05 + arms * .82 + (1. - x) * .18, 0., 1.);
+  float cut = .84 - dense * .62;
+  float a = smoothstep(cut - .07, cut + .16, tex) * smoothstep(0., .25, dense) * (1. - smoothstep(.93, 1.05, x));
+  vec3 colour = mix(vec3(.55, .74, .8), vec3(1.02, 1.04, 1.03), smoothstep(cut, cut + .34, tex)) * oBright;
+  gl_FragColor = vec4(colour, a * .93);
+}`;
+
+/* Water thrown in the air: each piece a soft knot of drops that opens, falls and thins away. */
+const OCEAN_SPRAY_VERTEX = `attribute vec4 more; uniform float oHigh; varying vec2 vMore;
+void main(){ vec4 mv = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
+  vec4 near_ = projectionMatrix * vec4(mv.xyz * (1. - min(.4, more.x * .65 / max(.5, length(mv.xyz)))), 1.); gl_Position.z = near_.z / near_.w * gl_Position.w;
+  gl_PointSize = min(190., more.x * oHigh * projectionMatrix[1][1] * .5 / max(.5, -mv.z)); vMore = more.yz; }`;
+const OCEAN_SPRAY = `uniform sampler2D map; uniform float oBright; varying vec2 vMore;
+void main(){ float c = cos(vMore.y), s = sin(vMore.y); vec2 p = mat2(c, -s, s, c) * (gl_PointCoord - .5) + .5;
+  float a = texture2D(map, p).a * vMore.x; if (a < .01) discard; gl_FragColor = vec4(vec3(.95, .98, 1.) * oBright, a); }`;
+
+function oceanSpray(THREE, count, seed, bright) {
+  const random = oceanRandom(seed + 17);
+  const map = oceanCanvas(THREE, 128, 128, (g) => {
+    const soft = g.createRadialGradient(64, 64, 0, 64, 64, 60); soft.addColorStop(0, 'rgba(255,255,255,.2)'); soft.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = soft; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 420; i += 1) { const a = random() * 6.283, d = random() ** 0.8 * 56, r = 0.5 + random() ** 3 * 2.6; g.fillStyle = `rgba(255,255,255,${(0.35 + random() * 0.65) * (1 - d / 66)})`; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r, 0, 7); g.fill(); }
+  });
+  const at = new Float32Array(count * 3).fill(-999), more = new Float32Array(count * 4), move = Array.from({ length: count }, () => ({ v: [0, 0, 0], life: 0, long: 1, size: 0, thick: 0 }));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('more', new THREE.BufferAttribute(more, 4));
+  const material = new THREE.ShaderMaterial({ vertexShader: OCEAN_SPRAY_VERTEX, fragmentShader: OCEAN_SPRAY, transparent: true, depthWrite: false, uniforms: { map: { value: map }, oHigh: { value: 720 }, oBright: { value: bright } } });
+  const mesh = new THREE.Points(g, material);
+  mesh.frustumCulled = false; mesh.renderOrder = 4;
+  let next = 0;
+  return {
+    mesh,
+    add(x, y, z, vx, vy, vz, life, size = 0.4, thick = 0.8) { at.set([x, y, z], next * 3); more[next * 4 + 2] = random() * 6.283; move[next] = { v: [vx, vy, vz], life, long: life, size, thick }; next = (next + 1) % count; },
+    step(dt, fall) {
+      move.forEach((m, i) => {
+        if (m.life <= 0) return;
+        m.life -= dt; m.v[1] -= fall * dt;
+        for (let k = 0; k < 3; k += 1) { m.v[k] *= 1 - dt * 0.9; at[i * 3 + k] += m.v[k] * dt; }
+        const age = 1 - Math.max(0, m.life) / m.long;
+        more[i * 4] = m.size * (0.5 + age * 1.5); more[i * 4 + 1] = m.thick * oceanStep(0, 0.12, age) * (1 - age * age);
+        if (m.life <= 0) { at[i * 3 + 1] = -999; more[i * 4] = 0; }
+      });
+      g.attributes.position.needsUpdate = g.attributes.more.needsUpdate = true;
+    },
+    dispose() { map.dispose(); g.dispose(); material.dispose(); },
+  };
 }
 
 /* A great white sea bird with a saddle and rider; wings of layered feathers that beat at the shoulder and wrist. */
@@ -660,12 +1076,6 @@ function oceanBird(THREE) {
     { shape: 'sweep', finish: 'paint', colour: '#c9761a', radius: 0.07, mirror: 'x', path: [[0.28, -0.4, -0.5], [0.3, -0.55, -1.15], [0.3, -0.45, -1.6]] },
     { shape: 'loft', finish: 'plastic', colour: '#8a2a1c', sections: [{ z: -0.55, w: 0.8, h: 0.14, y: 0.44 }, { z: 0.2, w: 0.95, h: 0.16, y: 0.46 }, { z: 0.6, w: 0.66, h: 0.2, y: 0.52 }] },
     { shape: 'sweep', finish: 'wood', colour: '#5a3418', radius: 0.035, path: [[-0.52, 0.0, 0.35], [-0.4, 0.45, 0.35], [0, 0.57, 0.35], [0.4, 0.45, 0.35], [0.52, 0.0, 0.35]] },
-    { shape: 'sweep', finish: 'plastic', colour: '#27354e', radius: 0.12, mirror: 'x', path: [[0.14, 0.66, -0.2], [0.45, 0.6, 0.2], [0.58, 0.12, 0.25]] },
-    { shape: 'loft', finish: 'plastic', colour: '#2f6f7a', sections: [{ z: -0.3, w: 0.32, h: 0.22 }, { z: 0.05, w: 0.44, h: 0.28 }, { z: 0.32, w: 0.52, h: 0.25 }, { z: 0.45, w: 0.18, h: 0.16 }], at: [0, 0.95, -0.12], turn: [-1.2, 0, 0] },
-    { shape: 'sweep', finish: 'skin', radius: 0.06, mirror: 'x', path: [[0.25, 1.22, 0.0], [0.32, 0.95, 0.28], [0.14, 0.86, 0.6]] },
-    { shape: 'ball', finish: 'skin', radius: 0.16, at: [0, 1.52, 0.08], squash: 1.1 },
-    { shape: 'ball', finish: 'plastic', colour: '#3a2414', radius: 0.175, at: [0, 1.57, 0.05] },
-    { shape: 'sweep', finish: 'plastic', colour: '#e2572b', radius: 0.07, taper: 0.3, path: [[0, 1.36, 0.02], [0.05, 1.42, -0.4], [-0.04, 1.33, -0.85], [0.06, 1.4, -1.25]] },
   ] }, { seed: 9 });
   group.add(body);
   group.userData.beat = (phase, strength) => {
@@ -735,9 +1145,10 @@ function oceanHud(host, title) {
  * machines; hud, sound, controls: false to do without. Each frame: world.update(dt); world.render().
  * world.state is { mode, x, y, z, heading, speed, got, total, time, done }; world.input = { forward, turn, up, boost }
  * may be set in place of keys (turn 1 is right). world.height(x, z), world.waveHeight(x, z), world.setMode(m),
- * world.restart(), world.dispose(). onRing(got, total) and onFinish(seconds) are told. world.ready resolves when built.
+ * world.restart(), world.dispose(). onRing(got, total) and onFinish(seconds) are told. world.ready resolves when the
+ * helmsman is aboard: person is a name human() knows (false for nobody), loaders are three.js's, as human() takes them.
  */
-function oceanWorld(THREE, { renderer, scene, camera, seed = 1, mood = 'golden', mode = 'boat', rings = 24, quality = 1, hud = true, sound = true, controls = true, title = 'Ring voyage', islands: howMany = 7, swell, onRing, onFinish } = {}) {
+function oceanWorld(THREE, { renderer, scene, camera, seed = 1, mood = 'golden', mode = 'boat', rings = 24, quality = 1, hud = true, sound = true, controls = true, title = 'Ring voyage', islands: howMany = 7, swell, loaders, person = 'Male_Adult_01', onRing, onFinish } = {}) {
   const look = OCEAN_MOODS[mood] || OCEAN_MOODS.golden, fine = quality > 0, random = oceanRandom(seed + 500);
   const owned = new THREE.Group(), trash = [];
   const keep = (x) => { trash.push(x); return x; };
@@ -811,7 +1222,7 @@ function oceanWorld(THREE, { renderer, scene, camera, seed = 1, mood = 'golden',
   owned.add(light, light.target, new THREE.HemisphereLight(color(look.lit), color(look.shallow).multiplyScalar(0.5), 0.55));
 
   /* ---- islands ---- */
-  const landStuff = keep(oceanLandMaterial(THREE, shared)), bare = keep(oceanLandMaterial(THREE, shared, { turf: 0.55 }));
+  const landStuff = keep(oceanLandMaterial(THREE, shared)), bare = keep(oceanLandMaterial(THREE, shared, { turf: 0.55, sandy: 0 }));
   for (const one of islands) {
     const around = fine ? 240 : 170, out = fine ? 116 : 84, reach = one.r * 1.9;
     const position = new Float32Array((out * around + 1) * 3), index = [];
@@ -863,11 +1274,13 @@ function oceanWorld(THREE, { renderer, scene, camera, seed = 1, mood = 'golden',
   const fronds = keep(oceanLeafMaterial(THREE, shared, null)), foliage = keep(oceanLeafMaterial(THREE, shared, leafMap));
   const palms = [keep(oceanPalm(THREE, seed + 1)), keep(oceanPalm(THREE, seed + 2)), keep(oceanPalm(THREE, seed + 3))];
   const crown = keep(oceanCrown(THREE, seed + 4, fine ? 64 : 34, fine ? 0.62 : 0.8, 0.5)), shrub = keep(oceanCrown(THREE, seed + 5, 22, 0.85, 0.1));
-  const rockShapes = [0, 1, 2].map((i) => {
-    const g = keep(oceanRock(THREE, seed + i * 7, i === 0 ? 5 : 4));
+  const chisel = (i, detail) => {
+    const g = keep(oceanRock(THREE, seed + i * 7, detail));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.9), 3));
     return g;
-  });
+  };
+  // Great rocks are cut finely, the many small ones less so.
+  const rockShapes = [0, 1, 2].map((i) => chisel(i, fine ? 10 : 6)), pebbles = [0, 1, 2].map((i) => chisel(i, fine ? 4 : 3));
   const small = [];
   const dummy = new THREE.Object3D(), tint = new THREE.Color();
   const sow = (geometry, material, list, { shadows = true, mirrored = true } = {}) => {
@@ -934,7 +1347,7 @@ function oceanWorld(THREE, { renderer, scene, camera, seed = 1, mood = 'golden',
     }
     trees.forEach((list, i) => sow(palms[i], fronds, list));
     sow(crown, foliage, crowns, { shadows: false }); sow(shrub, foliage, shrubs, { shadows: false, mirrored: false });
-    rocks.forEach((list, i) => sow(rockShapes[i], bare, list));
+    rocks.forEach((list, i) => { sow(rockShapes[i], bare, list.filter((o) => o.s >= 1.7)); sow(pebbles[i], bare, list.filter((o) => o.s < 1.7), { mirrored: false, shadows: false }); });
   });
   for (const a of arches) {
     const top = [], c = Math.cos(a.heading), s = Math.sin(a.heading);
@@ -952,7 +1365,7 @@ function oceanWorld(THREE, { renderer, scene, camera, seed = 1, mood = 'golden',
   const sea = keep(new THREE.ShaderMaterial({
     vertexShader: OCEAN_VERTEX, fragmentShader: OCEAN_FRAGMENT, transparent: true,
     uniforms: {
-      ...shared, oBed: { value: bedMap }, oBedSpan: { value: bedSpan }, oCentre: { value: new THREE.Vector2() },
+      ...shared, oHull: { value: new THREE.Vector4(0, 0, 0, 1) }, oBed: { value: bedMap }, oBedSpan: { value: bedSpan }, oCentre: { value: new THREE.Vector2() },
       oWave: { value: waves.map((v) => new THREE.Vector4(v.dx, v.dz, v.k, v.a)) }, oWaveMore: { value: waves.map((v) => new THREE.Vector3(v.q, v.w, v.phase)) },
       deep: { value: color(look.deep) }, shallow: { value: color(look.shallow) }, scatter: { value: color(look.scatter) },
       oMirror: { value: mirror?.texture ?? null }, oMirrorMatrix: { value: new THREE.Matrix4() }, oMirrorOn: { value: fine ? 1 : 0 },
@@ -976,25 +1389,35 @@ function oceanWorld(THREE, { renderer, scene, camera, seed = 1, mood = 'golden',
   /* ---- the boat, its wake and spray; the bird ---- */
   const boat = oceanBoat(THREE); boat.rotation.order = 'YXZ'; owned.add(boat);
   const bird = oceanBird(THREE); bird.rotation.order = 'YXZ'; bird.scale.setScalar(0.95); owned.add(bird);
-  boat.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   bird.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 
-  const wakeLength = 90, wakeAt = new Float32Array(wakeLength * 3 * 3), wakeUv = new Float32Array(wakeLength * 3 * 2), wakeAlpha = new Float32Array(wakeLength * 3), wakeIndex = [];
-  for (let i = 0; i < wakeLength - 1; i += 1) for (let k = 0; k < 2; k += 1) { const a = i * 3 + k; wakeIndex.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
-  const wakeShape = keep(new THREE.BufferGeometry());
-  wakeShape.setAttribute('position', new THREE.BufferAttribute(wakeAt, 3)); wakeShape.setAttribute('uv', new THREE.BufferAttribute(wakeUv, 2)); wakeShape.setAttribute('fade', new THREE.BufferAttribute(wakeAlpha, 1)); wakeShape.setIndex(wakeIndex);
-  const wake = new THREE.Mesh(wakeShape, keep(new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { oRipple: shared.oRipple, oTime: shared.oTime },
-    vertexShader: 'attribute float fade; varying vec2 vUv; varying float vFade; varying vec2 vW; void main(){ vUv = uv; vFade = fade; vW = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform sampler2D oRipple; uniform float oTime; varying vec2 vUv; varying float vFade; varying vec2 vW;
-void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
-  float lace = texture2D(oRipple, (vW + (big.xy - .5) * 2.4) / 4.1).a * .55 + texture2D(oRipple, vW / 1.55 - oTime * .04).a * .3 + big.z * .45;
-  float edge = abs(vUv.x - .5) * 2. + (big.z - .5) * .35;
-  float arms = smoothstep(.45, .8, edge) * (1. - smoothstep(.8, 1.02, edge)), churn = (1. - smoothstep(0., .5, edge)) * smoothstep(.55, 1., vFade);
-  float a = (arms * .8 + churn) * smoothstep(.95 - vFade * .5, 1.25 - vFade * .3, lace + vFade * .15) * vFade;
-  gl_FragColor = vec4(vec3(.82, .9, .93), clamp(a, 0., .78)); }`,
-  })));
-  wake.frustumCulled = false; wake.renderOrder = 3; owned.add(wake);
+  /* The person at the helm, and on the bird's back: the real one or nobody. */
+  const seats = { boat: null, bird: null }, asked = {};
+  const seatOn = (name, holder) => {
+    if (person === false || !globalThis.document) return Promise.resolve();
+    asked[name] ||= human(THREE, loaders || {}, person, { high: 1.74, moves: ['idle'], detail: true }).then((made) => {
+      const seat = oceanSeat(THREE, holder, made);
+      if (gone) seat.dispose(); else seats[name] = seat;
+    }).catch((why) => { globalThis.console?.warn?.('ocean: the person could not be loaded', why?.message || why); });
+    return asked[name];
+  };
+
+  const froth = keep(oceanFroth(THREE, seed)), bright = look.power < 2 ? 0.72 : mood === 'sunset' ? 0.86 : 1;
+  const foamStuff = keep(new THREE.ShaderMaterial({ vertexShader: OCEAN_FOAM_VERTEX, fragmentShader: OCEAN_FOAM, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { oFoam: { value: froth }, oRipple: shared.oRipple, oTime: shared.oTime, oBright: { value: bright } } }));
+  /* A band of foam lying on the water: rows along it, cols across. */
+  const ribbon = (rows, cols) => {
+    const at = new Float32Array(rows * cols * 3), uv = new Float32Array(rows * cols * 2), fade = new Float32Array(rows * cols), index = [];
+    for (let i = 0; i < rows - 1; i += 1) for (let k = 0; k < cols - 1; k += 1) { const a = i * cols + k; index.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1); }
+    const g = keep(new THREE.BufferGeometry());
+    g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('fade', new THREE.BufferAttribute(fade, 1)); g.setIndex(index);
+    const mesh = new THREE.Mesh(g, foamStuff); mesh.frustumCulled = false; mesh.renderOrder = 3; owned.add(mesh);
+    return {
+      mesh, rows, cols,
+      put(n, x, y, z, u, v, strength) { at[n * 3] = x; at[n * 3 + 1] = y; at[n * 3 + 2] = z; uv[n * 2] = u; uv[n * 2 + 1] = v; fade[n] = strength; },
+      done() { g.attributes.position.needsUpdate = g.attributes.uv.needsUpdate = g.attributes.fade.needsUpdate = true; },
+    };
+  };
+  const wakeLength = 78, wake = ribbon(wakeLength, 7), collar = [ribbon(16, 4), ribbon(16, 4)];
   const trail = [];
 
   const dots = (() => { const c = Object.assign(globalThis.document.createElement('canvas'), { width: 32, height: 32 }), g = c.getContext('2d'), grad = g.createRadialGradient(16, 16, 0, 16, 16, 16); grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.5, 'rgba(255,255,255,.5)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(0, 0, 32, 32); return keep(new THREE.CanvasTexture(c)); })();
@@ -1010,7 +1433,8 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
       step(dt, fall) { move.forEach((m, i) => { if (m.life <= 0) return; m.life -= dt; m.v[1] -= fall * dt; for (let k = 0; k < 3; k += 1) at[i * 3 + k] += m.v[k] * dt; if (m.life <= 0) at[i * 3 + 1] = -999; }); g.attributes.position.needsUpdate = true; },
     };
   };
-  const spray = cloudOfDots(500, 0.24, '#e8f8ff', THREE.NormalBlending), sparks = cloudOfDots(300, 1.1, '#ffd36b', THREE.AdditiveBlending);
+  const spray = keep(oceanSpray(THREE, fine ? 850 : 350, seed, bright)), sparks = cloudOfDots(300, 0.5, '#ffd36b', THREE.AdditiveBlending);
+  owned.add(spray.mesh);
 
   /* ---- rings ---- */
   let course = oceanCourse(islands, arches, rings);
@@ -1058,16 +1482,17 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
       let x = wing.x, z = wing.z;
       // Set down on water: step off the land toward open sea.
       for (let i = 0; i < 80 && ground(x, z) > -2; i += 1) { x -= (ground(x + 6, z) - ground(x - 6, z)) * 0.8 + (ground(x, z) > 2 ? 4 : 0); z -= (ground(x, z + 6) - ground(x, z - 6)) * 0.8; }
-      Object.assign(hull, { x, z, heading: wing.heading, speed: Math.min(14, wing.speed), lean: 0 }); trail.length = 0;
+      Object.assign(hull, { x, z, heading: wing.heading, speed: Math.min(14, wing.speed), lean: 0 }); trail.length = 0; heave = 0; lastSpeed = hull.speed; rideY = waterAt(x, z).y;
     }
     bird.visible = to === 'bird'; eyeSet = false;
+    if (to === 'bird') seatOn('bird', bird);
     say(to === 'bird' ? 'Take to the sky' : 'Back on the water', 1.6);
   };
   api.restart = () => {
     course.forEach((r) => { r.taken = false; }); hoops.forEach((h) => { h.gone = 0; h.hoop.visible = true; h.hoop.scale.setScalar(1); });
     Object.assign(state, { got: 0, time: 0, done: false }); sayUntil = 0;
     Object.assign(hull, { x: 0, z: 0, heading: 0, speed: 0, lean: 0 }); Object.assign(wing, { x: 0, y: 14, z: -10, heading: 0, speed: 23, climb: 0, bank: 0 });
-    trail.length = 0; eyeSet = false; bird.visible = state.mode === 'bird';
+    trail.length = 0; eyeSet = false; heave = 0; lastSpeed = 0; rideY = 0; spray.step(10, 0); bird.visible = state.mode === 'bird';
     say('Sail through the rings', 3);
   };
 
@@ -1086,7 +1511,7 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
     }
     spent = 0; counted = 0;
   };
-  let eyeSet = false, lag = 0, phase = 0, gone = false, pitch = 0, roll = 0, rideY = 0;
+  let eyeSet = false, lag = 0, phase = 0, gone = false, pitch = 0, roll = 0, rideY = 0, heave = 0, lastSpeed = 0, steer = 0;
   const view = lens(THREE, renderer, { glow: 0.28, over: 1.15, exposure: look.exposure, colour: 1.12, contrast: 1.07, warm: 0.02, edge: 0.3, grain: 0.012, samples: fine ? 2 : 0 });
   bird.visible = state.mode === 'bird';
   say('Sail through the rings', 3.5);
@@ -1100,36 +1525,80 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
     const flying = state.mode === 'bird';
     if (!flying) oceanBoatStep(hull, input, dt, ground); else oceanFlyStep(wing, input, dt, floorAt);
 
-    // The boat rides the waves: its bow, stern and sides each feel the water.
+    // The boat rides the waves: its bow, stern and sides each feel the water, and it has weight of its own.
     const c = Math.cos(hull.heading), s = Math.sin(hull.heading);
-    const bow = waterAt(hull.x + s * 2.8, hull.z + c * 2.8).y, stern = waterAt(hull.x - s * 2.8, hull.z - c * 2.8).y;
+    const bow = waterAt(hull.x + s * 2.6, hull.z + c * 2.6).y, stern = waterAt(hull.x - s * 2.6, hull.z - c * 2.6).y;
     const left = waterAt(hull.x + c * 1.1, hull.z - s * 1.1).y, right = waterAt(hull.x - c * 1.1, hull.z + s * 1.1).y;
-    const fast = oceanClamp(hull.speed / 26), ease = 1 - Math.exp(-dt * 7);
-    rideY += ((bow + stern + left + right) / 4 - rideY) * (1 - Math.exp(-dt * 10));
-    pitch += (-Math.atan2(bow - stern, 5.6) - fast * 0.09 - pitch) * ease;
+    const going = Math.abs(hull.speed), fast = oceanClamp(going / 26), ease = 1 - Math.exp(-dt * 6);
+    const surge = dt > 0 ? oceanClamp((hull.speed - lastSpeed) / dt / 14, -1, 1) : 0; lastSpeed = hull.speed;
+    // The bow climbs highest as the hull gets onto the plane, then settles to run flat and fast.
+    const lift = 0.08 * Math.exp(-(((hull.speed - 11) / 7) ** 2)) + oceanStep(4, 26, hull.speed) * 0.045 + Math.max(0, surge) * 0.04;
+    const swellAt = (bow + stern + left + right) / 4;
+    heave += ((swellAt - rideY) * 60 - heave * 9 + Math.sin(t * 13.1) * Math.sin(t * 7.3) * fast * 2.2) * dt;
+    rideY += heave * dt;
+    pitch += (-Math.atan2(bow - stern, 5.2) - lift - pitch) * ease;
     roll += (Math.atan2(left - right, 2.2) - roll) * ease;
-    boat.position.set(hull.x, rideY - 0.12 + fast * 0.22, hull.z);
-    boat.rotation.set(pitch, hull.heading, roll * 0.7 + hull.lean);
-    if (!flying && (trail.length === 0 || Math.hypot(trail[0].x - hull.x, trail[0].z - hull.z) > 0.9)) trail.unshift({ x: hull.x - s * 2.6, z: hull.z - c * 2.6, age: 0, side: [c, -s], power: oceanClamp(Math.abs(hull.speed) / 15) });
-    if (trail.length > wakeLength) trail.pop();
+    boat.position.set(hull.x, rideY - 0.08 + fast * 0.13 + Math.sin(lift) * 1.5, hull.z);
+    boat.rotation.set(pitch, hull.heading, roll * 0.7 + hull.lean * 1.05 + Math.sin(t * 1.7) * 0.012 * (1 - fast));
+    sea.uniforms.oHull.value.set(hull.x, hull.z, s, c);
+    steer += (input.turn * (flying ? 0 : 1) - steer) * (1 - Math.exp(-dt * 6));
+    const parts = boat.userData;
+    parts.wheel.rotation.z = steer * 1.25; parts.motor.rotation.y = steer * 0.34; parts.prop.rotation.z += dt * (8 + going * 3);
+
+    if (seats.boat) {
+      const grip = (a) => { const x = Math.cos(a) * 0.17, y = Math.sin(a) * 0.17; return [-0.45 - x, 0.94 + y * 0.85, 0.32 + y * 0.52]; };
+      const lh = grip(Math.PI + 0.12 + steer * 0.55), rh = grip(-0.12 + steer * 0.55), sway = -hull.lean * 0.12;
+      seats.boat.update({ hip: [-0.45, 0.72, -0.3], lean: -0.04 - surge * 0.05,
+        feet: [[-0.3, 0.27, 0.36], [-0.6, 0.27, 0.36]], knees: [[-0.27 + sway, 1.6, 0.5], [-0.63 + sway, 1.6, 0.5]], toes: [[-0.28, 0.25, 0.7], [-0.62, 0.25, 0.7]],
+        hands: [[lh[0], lh[1] - 0.01, lh[2] - 0.075], [rh[0], rh[1] - 0.01, rh[2] - 0.075]], elbows: [[0.05, 0.6, -0.3], [-0.95, 0.6, -0.3]],
+        grip: [[lh[0] - 0.02, lh[1] + 0.03, lh[2] + 0.04], [rh[0] + 0.02, rh[1] + 0.03, rh[2] + 0.04]] }, dt);
+    }
+
+    // The wake: foam left where the stern has been, spreading and breaking up.
+    const sx = hull.x - s * 3.1, sz = hull.z - c * 3.1, power = oceanClamp((going - 1.5) / 13);
+    if (!flying && (trail.length === 0 || Math.hypot(trail[0].x - sx, trail[0].z - sz) > 1.25)) trail.unshift({ x: sx, z: sz, age: 0, side: [c, -s], power });
+    if (trail.length > wakeLength - 1) trail.pop();
     for (const p of trail) p.age += dt;
-    for (let i = 0; i < wakeLength; i += 1) {
-      const p = trail[Math.min(i, trail.length - 1)];
-      for (let j = 0; j < 3; j += 1) {
-        const n = i * 3 + j;
-        if (!p) { wakeAlpha[n] = 0; continue; }
-        const wide = (1.05 + p.age * 1.7) * (j - 1), x = p.x + p.side[0] * wide, z = p.z + p.side[1] * wide;
-        wakeAt.set([x, waterAt(x, z).y + 0.07 + (j === 1 ? 0.05 : 0), z], n * 3); wakeUv.set([j / 2, i / 8], n * 2);
-        wakeAlpha[n] = i < trail.length - 1 ? p.power * oceanClamp(1 - p.age / 4.5) ** 1.3 * oceanStep(0, 0.12, p.age + 0.05) : 0;
+    const head = { x: sx, z: sz, age: 0, side: [c, -s], power: flying ? 0 : power };
+    let run = 0;
+    for (let i = 0; i < wake.rows; i += 1) {
+      const p = i === 0 ? head : trail[Math.min(i - 1, trail.length - 1)] || head;
+      const before = i === 0 ? head : i === 1 ? head : trail[Math.min(i - 2, trail.length - 1)] || head;
+      run += Math.hypot(p.x - before.x, p.z - before.z);
+      const strength = i < trail.length ? p.power * oceanClamp(1 - p.age / 6) ** 1.1 : 0, half = 0.95 + p.age * 1.5 + Math.sqrt(p.age) * 0.5;
+      for (let k = 0; k < wake.cols; k += 1) {
+        const u = k / (wake.cols - 1), wide = half * (u * 2 - 1), x = p.x + p.side[0] * wide, z = p.z + p.side[1] * wide;
+        wake.put(i * wake.cols + k, x, waterAt(x, z).y + 0.035 + (k === 3 ? 0.09 : 0) * strength * oceanClamp(1 - p.age), z, u, run, strength);
       }
     }
-    wakeShape.attributes.position.needsUpdate = wakeShape.attributes.uv.needsUpdate = wakeShape.attributes.fade.needsUpdate = true;
-    if (!flying && hull.speed > 5) for (let i = 0; i < Math.ceil(fast * 6); i += 1) {
-      const side = random() < 0.5 ? -1 : 1, along = 0.4 + random() * 1.8;
-      spray.add(hull.x + s * along + c * side * 1.2, rideY + 0.25, hull.z + c * along - s * side * 1.2, c * side * (2 + random() * 3) + s * hull.speed * 0.45, 1.2 + random() * 3.2 * fast, -s * side * (2 + random() * 3) + c * hull.speed * 0.45, 0.45 + random() * 0.4);
-      spray.add(hull.x - s * 3.6 + (random() - 0.5), rideY + 0.2, hull.z - c * 3.6 + (random() - 0.5), (random() - 0.5) * 2 - s * 3, 2 + random() * 4 * fast, (random() - 0.5) * 2 - c * 3, 0.5 + random() * 0.4);
+    wake.done();
+    // Foam and white water pushed out along both sides of the hull.
+    [1, -1].forEach((hand, n) => {
+      const band = collar[n];
+      for (let i = 0; i < band.rows; i += 1) {
+        const f = i / (band.rows - 1), L = oceanLines(0.82 - f * 0.82), strength = flying ? 0 : oceanClamp((going - 3) / 12) * oceanStep(0, 0.14, f) * (1 - f * 0.25);
+        for (let k = 0; k < band.cols; k += 1) {
+          const u = k / (band.cols - 1), out = hand * (L.chine * 0.85 + u * (0.25 + f * 1.25 * (0.3 + fast)));
+          const x = hull.x + s * L.z + c * out, z = hull.z + c * L.z - s * out;
+          band.put(i * band.cols + k, x, waterAt(x, z).y + 0.045 + (1 - u) * 0.07 * strength, z, 0.5 + u * 0.5 * hand, f * 5 * hand, strength);
+        }
+      }
+      band.done();
+    });
+    // Spray: sheets thrown off the chines where the hull meets the water, and a rooster tail behind the motor.
+    if (!flying && going > 5) {
+      const much = Math.ceil((fine ? 9 : 4) * (0.3 + fast));
+      for (let i = 0; i < much; i += 1) {
+        for (const hand of [1, -1]) {
+          const along = -0.4 + random() * 2, out = 0.92, hard = 1 + Math.max(0, hand * steer) * 0.2 + Math.max(0, -hand * steer) * 0.9;
+          const vx = c * hand, vz = -s * hand, away = (1.6 + random() * 2.6) * (0.5 + fast) * hard, on = hull.speed * (0.62 + random() * 0.2);
+          spray.add(hull.x + s * along + vx * out, swellAt + 0.08, hull.z + c * along + vz * out, vx * away + s * on, 0.8 + random() * 2.6 * fast * hard, vz * away + c * on, 0.35 + random() * 0.45, 0.24 + random() * 0.42, 0.7 + fast * 0.3);
+        }
+        const side = random() - 0.5, back = hull.speed * (0.35 + random() * 0.2);
+        spray.add(sx - s * 0.6 + c * side * 0.5, swellAt + 0.05, sz - c * 0.6 - s * side * 0.5, s * back + c * side * 2, 1.8 + random() * 3.6 * fast, c * back - s * side * 2, 0.45 + random() * 0.5, 0.35 + random() * 0.55, 0.55 * fast + 0.2);
+      }
     }
-    spray.step(dt, 11); sparks.step(dt, 5);
+    spray.step(dt, 9.8); sparks.step(dt, 5);
 
     // Wing beats: strong when climbing, a long glide when diving.
     const work = oceanClamp(0.45 + wing.climb * 0.07 + (input.boost ? 0.4 : 0), 0.1, 1);
@@ -1137,6 +1606,9 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
     bird.userData.beat(phase, work);
     bird.position.set(wing.x, wing.y - Math.sin(phase) * 0.22 * work, wing.z);
     bird.rotation.set(-Math.atan2(wing.climb, wing.speed) * 0.8, wing.heading, wing.bank);
+    if (flying && seats.bird) seats.bird.update({ hip: [0, 0.82, -0.05], lean: 0.24,
+      feet: [[0.68, 0.22, 0.3], [-0.68, 0.22, 0.3]], knees: [[1.0, 1.1, 0.8], [-1.0, 1.1, 0.8]], toes: [[0.74, 0.18, 0.7], [-0.74, 0.18, 0.7]],
+      hands: [[0.13, 0.86, 0.34], [-0.13, 0.86, 0.34]], elbows: [[0.7, 0.8, -0.3], [-0.7, 0.8, -0.3]], grip: [[0.08, 0.82, 0.6], [-0.08, 0.82, 0.6]] }, dt);
 
     // Where the traveller is, and what they pass through.
     const who = flying ? wing : hull;
@@ -1162,7 +1634,7 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
     lag += Math.atan2(Math.sin(who.heading - lag), Math.cos(who.heading - lag)) * (eyeSet ? 1 - Math.exp(-dt * 3.4) : 1);
     const hx = Math.sin(lag), hz = Math.cos(lag);
     if (flying) { goal.set(who.x - hx * 11.5, wing.y + 4.4 - wing.climb * 0.14, who.z - hz * 11.5); aim.set(who.x + hx * 12, wing.y + 0.6 + wing.climb * 0.3, who.z + hz * 12); }
-    else { const back = 11.5 + fast * 3; goal.set(who.x - hx * back, rideY + 4.7, who.z - hz * back); aim.set(who.x + hx * 9, rideY + 2.1, who.z + hz * 9); }
+    else { const back = 7.8 + fast * 2.2; goal.set(who.x - hx * back, rideY + 3.2, who.z - hz * back); aim.set(who.x + hx * 7, rideY + 1.2, who.z + hz * 7); }
     goal.y = Math.max(goal.y, ground(goal.x, goal.z) + 3, 1.6);
     if (!eyeSet) { camera.position.copy(goal); eye.copy(aim); eyeSet = true; } else { camera.position.lerp(goal, 1 - Math.exp(-dt * (flying ? 6 : 5))); eye.lerp(aim, 1 - Math.exp(-dt * 9)); }
     camera.lookAt(eye);
@@ -1202,7 +1674,7 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
     sea.uniforms.oMirrorMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(mirrorEye.projectionMatrix).multiply(mirrorEye.matrixWorldInverse);
     const w = Math.max(64, Math.round(size.x * 0.36)), h = Math.max(36, Math.round(size.y * 0.36));
     if (mirror.width !== w || mirror.height !== h) mirror.setSize(w, h);
-    const hide = [water, dome, wake, spray.mesh, sparks.mesh, ...small], seen = hide.map((o) => o.visible);
+    const hide = [water, dome, wake.mesh, collar[0].mesh, collar[1].mesh, spray.mesh, sparks.mesh, ...small], seen = hide.map((o) => o.visible);
     hide.forEach((o) => { o.visible = false; });
     renderer.getClearColor(clear); const alpha = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
@@ -1217,6 +1689,7 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
   function render() {
     if (gone) return;
     renderer.getDrawingBufferSize(size);
+    spray.mesh.material.uniforms.oHigh.value = size.y;
     if (size.y && Math.abs(camera.aspect - size.x / size.y) > 0.01) { camera.aspect = size.x / size.y; camera.updateProjectionMatrix(); }
     sea.uniforms.oCentre.value.set(Math.round(camera.position.x), Math.round(camera.position.z));
     const who = state.mode === 'bird' ? bird.position : boat.position;
@@ -1235,14 +1708,16 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
   update(0.016);
   Object.assign(api, {
     state, group: owned, islands, rings: course, boat, bird, sun: light, input: null,
-    ready: Promise.resolve([]),
+    ready: Promise.all([seatOn('boat', boat), ...(state.mode === 'bird' ? [seatOn('bird', bird)] : [])]),
     height: ground,
     waveHeight: (x, z) => waterAt(x, z).y,
     update, render,
     dispose() {
       gone = true; page?.removeEventListener('keydown', down); page?.removeEventListener('keyup', up); page?.removeEventListener('blur', blur);
       shown?.root.remove(); sonic?.dispose(); chime?.dispose(); view.dispose();
+      for (const seat of Object.values(seats)) seat?.dispose();
       for (const craftwork of [boat, bird]) craftwork.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach((m) => { m.map?.dispose(); m.dispose(); }); } });
+      boat.userData.textures.forEach((m) => m.dispose());
       for (const thing of trash) thing.dispose();
       light.shadow.map?.dispose(); scene.remove(owned);
       Object.assign(scene, { fog: was.fog, background: was.background, environment: was.environment, environmentIntensity: was.strength });
@@ -1254,4 +1729,4 @@ void main(){ vec4 big = texture2D(oRipple, vW / 11. + oTime * .012);
 
 export { oceanWorld };
 // For tests only: not part of what an app imports.
-export { oceanWaves, oceanSurface, oceanIslands, oceanHeight, oceanBoatStep, oceanFlyStep, oceanCourse, oceanCollect };
+export { oceanWaves, oceanSurface, oceanIslands, oceanHeight, oceanBoatStep, oceanFlyStep, oceanCourse, oceanCollect, oceanLines, oceanElbow };

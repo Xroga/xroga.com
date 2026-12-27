@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { oceanBoatStep, oceanCollect, oceanCourse, oceanFlyStep, oceanHeight, oceanIslands, oceanSurface, oceanWaves } from './ocean.js';
+import { oceanBoatStep, oceanCollect, oceanCourse, oceanElbow, oceanFlyStep, oceanHeight, oceanIslands, oceanLines, oceanSurface, oceanWaves } from './ocean.js';
 
 test('the surface is where the drawn Gerstner points are', () => {
   const waves = oceanWaves(3), t = 7.3;
@@ -50,4 +50,24 @@ test('rings are as many as asked and each is taken once', () => {
   assert.equal(oceanCollect(rings, rings[0]), 1);
   assert.equal(oceanCollect(rings, rings[0]), 0);
   assert.equal(oceanCollect(rings, { x: 900, y: 2, z: 900 }), 0);
+});
+
+test('the hull is a boat shape: chine inside the sheer, keel lowest, a pointed stem', () => {
+  for (let i = 0; i <= 100; i += 1) {
+    const l = oceanLines(i / 100);
+    assert.ok(l.keel <= l.step + 1e-9 && l.step <= l.top + 1e-9, `heights at ${i}`);
+    assert.ok(l.chine <= l.sheer + 1e-9 && l.sheer >= 0, `widths at ${i}`);
+  }
+  assert.ok(oceanLines(0).keel < -0.3 && oceanLines(0).sheer > 0.9, 'a deep, wide transom');
+  const stem = oceanLines(1);
+  assert.ok(stem.sheer < 1e-6 && Math.abs(stem.keel - stem.top) < 0.02, 'the lines meet at the stem');
+});
+
+test('a bent limb keeps the lengths of its bones and bends toward the pole', () => {
+  const root = [0, 1, 0], goal = [0, 0.6, 0.5], mid = oceanElbow(root, goal, 0.45, 0.42, [0, 2, 1]);
+  assert.ok(Math.abs(Math.hypot(...mid.map((v, k) => v - root[k])) - 0.45) < 1e-6);
+  assert.ok(Math.abs(Math.hypot(...mid.map((v, k) => v - goal[k])) - 0.42) < 1e-6);
+  assert.ok(mid[1] > 0.8, 'the knee is up');
+  // Too far to reach: the limb is held straight rather than broken.
+  assert.ok(oceanElbow([0, 0, 0], [0, 0, 9], 1, 1, [0, 1, 0]).every((v) => Number.isFinite(v)));
 });
