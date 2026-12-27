@@ -6,17 +6,17 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 
 ## Counts
 
-- surfaces: 2406
+- surfaces: 2712
 - routeRegistrations: 522
 - routes: 437
 - reachableRoutes: 305
-- queues: 5
+- queues: 6
 - migrations: 182
 - workflows: 21
-- testSuites: 1991
-- declaredTests: 13320
-- classifiedMarkers: 513
-- reachableMarkers: 447
+- testSuites: 2102
+- declaredTests: 13957
+- classifiedMarkers: 586
+- reachableMarkers: 493
 - absentRequiredPaths: 5
 - duplicateIds: 0
 
@@ -66,7 +66,8 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 
 ## Queue processing
 
-- **<dynamic>**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: frontend/src/lib/model3d/attached.ts:46. Producer/consumer source recorded; runtime connectivity unverified.
+- **/local-ai/worker.js**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: frontend/src/lib/local/ai.ts:52. Producer/consumer source recorded; runtime connectivity unverified.
+- **<dynamic>**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: backend/src/ai/work/run.ts:45, backend/src/services/integrations/customApi.ts:577, frontend/src/lib/model3d/attached.ts:46, frontend/src/lib/model3d/shapes.ts:30, frontend/src/lib/video/cameraWatch.ts:57. Producer/consumer source recorded; runtime connectivity unverified.
 - **email-jobs**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:36. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **notifications**: PRODUCER_CODE_PRESENT; caller activation must be verified; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:18. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **swarm-tasks**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/redis.ts:22. Queue definition is not proof of active processing; no Worker consumer found in inspected source.

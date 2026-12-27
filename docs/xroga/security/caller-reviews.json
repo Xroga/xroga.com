@@ -1251,9 +1251,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "d9f136bf9ad3ccd53854dbc135ce3577eb3c9c45e91636590917c7a04be5eff7",
+      "sourceSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
       "callIds": [
-        "a1cf50746c0fbd2cfaa8"
+        "07771adfc6321f2251bb"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -3100,13 +3100,20 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "d9f136bf9ad3ccd53854dbc135ce3577eb3c9c45e91636590917c7a04be5eff7",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "d9f136bf9ad3ccd53854dbc135ce3577eb3c9c45e91636590917c7a04be5eff7",
+      "sourceSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
       "callIds": [
-        "0996969c2e6ae04e11f8"
+        "ed628577e1b9d76c81c3"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -4953,6 +4960,13 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "d9f136bf9ad3ccd53854dbc135ce3577eb3c9c45e91636590917c7a04be5eff7",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -9843,10 +9857,10 @@
     },
     {
       "path": "backend/src/ai/runStore.ts",
-      "sourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+      "sourceSha256": "589366263bc8d29a1188708e35c865b298fbd58386ca33db78757e9b96e104a7",
       "callIds": [
-        "6ed50f9fc731b3a94f89",
-        "d6a2d0f1eafe32f09954"
+        "ebd08828e48f715a028f",
+        "8f278b61e44b6d32cf99"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Both production consumers are authMiddleware-mounted swarm history and dashboard ship-analytics handlers passing server req.userId. The sole privileged query filters that exact owner. Returned rows and hot cache entries must match owner, persisted IDs are checked and malformed statuses are excluded. Hydration never replaces an admitted local worker object. No write or external effect occurs at these two sites.",
@@ -9886,14 +9900,21 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRecheck20261227": {
+        "previousSourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The saved prompt limit rose from 8,000 to 100,000 characters.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
     },
     {
       "path": "backend/src/ai/runStore.ts",
-      "sourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+      "sourceSha256": "589366263bc8d29a1188708e35c865b298fbd58386ca33db78757e9b96e104a7",
       "callIds": [
-        "bc1c802d7afea2658481",
-        "69147b3a0b1c10adba2a"
+        "1258af4d5747829ffcfd",
+        "89c8b8187b012d7d23a5"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "Sole production polling consumer runs inside the authenticated swarm execution's asynchronous attempt scope, captures original server actor/run, checks admission before polling and aborts on missing or stale authority. Query filters exact owner/run, validates returned identities and known status, matches admitted generation/worker and rechecks the local object after await. It reads status only and never grants a new worker lease or credential.",
@@ -9933,20 +9954,27 @@
         ],
         "disposition": "REVIEWED_GAP"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRecheck20261227": {
+        "previousSourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The saved prompt limit rose from 8,000 to 100,000 characters.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
     },
     {
       "path": "backend/src/ai/runStore.ts",
-      "sourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+      "sourceSha256": "589366263bc8d29a1188708e35c865b298fbd58386ca33db78757e9b96e104a7",
       "callIds": [
-        "f280dbf81344931da30f",
-        "06708d2c84b319622b11",
-        "ac5a1c58a85da7a69076",
-        "1df986c6dad802e3813b",
-        "ae9a98ddd675f4a5288c",
-        "109b247634f32645ac05",
-        "0f4cd46668bdefa4e8e9",
-        "63358e8789c46a7bbb09"
+        "8777309ccaf34d14cf89",
+        "3dff9e68ca6c3e9ea380",
+        "1d9ddbd6c71edd26c47b",
+        "cf91403793a51b9175bf",
+        "164116a0ad5e32702d67",
+        "777dbe3d65c12cca174f",
+        "feee4643ae6ca4336322",
+        "84c97f9cac8a04889286"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Authenticated swarm route wraps both execution modes in an asynchronous attempt scope. Insert-only creation and fresh owner-scoped resume assign a random attempt fence. Worker RPC binds issued owner context, process worker and generation. Heartbeat and cancellation polling are owner/fence-bound. Conversation writes update only messages; missing persistence denies success.",
@@ -10006,14 +10034,21 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRecheck20261227": {
+        "previousSourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The saved prompt limit rose from 8,000 to 100,000 characters.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
     },
     {
       "path": "backend/src/ai/runStore.ts",
-      "sourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+      "sourceSha256": "589366263bc8d29a1188708e35c865b298fbd58386ca33db78757e9b96e104a7",
       "callIds": [
-        "613a8526c208ac2754f6",
-        "c026c348ff7a940e10e9"
+        "b8b4d5903c6e6ac28c8f",
+        "31fceba4888c2d38908f"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Sole production caller routes/swarm.ts cancel handler is mounted behind authMiddleware in index.ts. It passes verified req.userId, never body owner, and checks owner-bound run admission. This exact service-only cancel_swarm_run_owned RPC atomically updates only the supplied owner/run in running state, clears worker generation and returns database-clock receipt. The wrapper validates exact owner/run/status/output/iteration before success. Scope is this fixed database transition, not arbitrary service-role callers.",
@@ -10049,11 +10084,18 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRecheck20261227": {
+        "previousSourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The saved prompt limit rose from 8,000 to 100,000 characters.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
     },
     {
       "path": "backend/src/ai/runStore.ts",
-      "sourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+      "sourceSha256": "589366263bc8d29a1188708e35c865b298fbd58386ca33db78757e9b96e104a7",
       "callIds": [
         "e772b4943b42c4a2d452"
       ],
@@ -10097,7 +10139,14 @@
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "securityRecheck20261227": {
+        "previousSourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The saved prompt limit rose from 8,000 to 100,000 characters.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
     },
     {
       "path": "backend/src/ai/runTrace.ts",
@@ -10151,12 +10200,12 @@
     },
     {
       "path": "backend/src/ai/sessionMemory.ts",
-      "sourceSha256": "224c35daf48fdedd298805e03293543bf1fcf37548be6e877505d4b0d237879d",
+      "sourceSha256": "8ecc229073c04e48a8cae82a907bf765c2b6f28be3f5fc06a25dc1c7ef71e0bf",
       "callIds": [
-        "d30b589aad03f57a5e34",
-        "ac8f40ddd4a161a16cdb",
-        "6490d83cf96f9cca168e",
-        "78bf7f66609885faaceb"
+        "f527ee7700ab5c77c330",
+        "61b22c0f4e839880b8ef",
+        "98dd42b2f6584958bd02",
+        "e893a101af23fcf63a30"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The sole production project/session consumers are the existing pipeline, which validates the issued actor and captures opts.userId before memory operations. Each actual consumer resolves the current exact owner canonical Supabase bundle through readUserSupabaseBundle and constructs only that validated project URL/key, never a body owner or another account fallback. External queries carry xroga_user_id and full repository/branch namespace, read results revalidate the same identity, and write acknowledgement requires exact returned identity. Project snapshots and session messages are captured before awaiting account resolution. Platform fallback uses that same original owner plus repository/branch composite key and validates its exact write receipt. Missing/revoked account can only select the original owner platform fallback or report unavailable.",
@@ -10180,12 +10229,12 @@
         }
       ],
       "structuredOrigin": {
-        "id": "OB-123c73083cf8ee02",
+        "id": "OB-932d1d0243c1cc34",
         "callIds": [
-          "d30b589aad03f57a5e34",
-          "ac8f40ddd4a161a16cdb",
-          "6490d83cf96f9cca168e",
-          "78bf7f66609885faaceb"
+          "f527ee7700ab5c77c330",
+          "61b22c0f4e839880b8ef",
+          "98dd42b2f6584958bd02",
+          "e893a101af23fcf63a30"
         ],
         "disposition": "REVIEWED_GAP"
       },
@@ -10355,14 +10404,21 @@
         "review": "Up to 400 history messages instead of 12.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "224c35daf48fdedd298805e03293543bf1fcf37548be6e877505d4b0d237879d",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The saved message limit rose from 8,000 to 40,000 characters.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "path": "backend/src/ai/sessionMemory.ts",
-      "sourceSha256": "224c35daf48fdedd298805e03293543bf1fcf37548be6e877505d4b0d237879d",
+      "sourceSha256": "8ecc229073c04e48a8cae82a907bf765c2b6f28be3f5fc06a25dc1c7ef71e0bf",
       "callIds": [
-        "624de55167fdf2321f9e",
-        "1ef1d3af12bbfcd2c188"
+        "49f357ed00709c3bde37",
+        "894a3bc1b1545f84e5a3"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The only production asynchronous readers are the existing pipeline hydration and session-history steps. Both retain its original server opts.userId, which is checked against issued actor at pipeline entry, never a model-supplied owner. These selected platform fallback queries include exact owner/repository and, for project memory, branch. Returned rows revalidate their owner and complete namespace before use, clone file structures and discard invalid/control-role session content. The project cache key includes the same authenticated UUID namespace and returns clones. No selected read mutates durable memory or performs an external provider operation.",
@@ -10434,10 +10490,10 @@
         "laterPhaseTraceability": "docs/xroga/batch-1/phases/BATCH-1-FOUR-PHASE-TRACEABILITY.md"
       },
       "structuredOrigin": {
-        "id": "OB-1c22748d3746cc54",
+        "id": "OB-845ce0b99af0ff27",
         "callIds": [
-          "624de55167fdf2321f9e",
-          "1ef1d3af12bbfcd2c188"
+          "49f357ed00709c3bde37",
+          "894a3bc1b1545f84e5a3"
         ],
         "disposition": "REVIEWED_GAP"
       },
@@ -10551,6 +10607,13 @@
         "review": "Up to 400 history messages instead of 12.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "224c35daf48fdedd298805e03293543bf1fcf37548be6e877505d4b0d237879d",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The saved message limit rose from 8,000 to 40,000 characters.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -31128,13 +31191,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "4bc714ebe017b035d34134670a20ead4dec344764c37e7dd1bdacfe9c172adac",
+      "sourceSha256": "1fe07a8b1998565689001d1e7d2dc94e52869c664a6d4fa9d8c3d82c6816684f",
       "callIds": [
-        "673e68383d491dea1b8a",
-        "0c6bcb84d316ad98ab8c",
-        "450b82608c16f8b382cb",
-        "336bf03a15e98ac90851",
-        "bb5ef3bd0924fecc4c85"
+        "274121300f8373cd5669",
+        "afdefc3d3a3b41fc118a",
+        "df7e7080226f5a1623aa",
+        "a7689d576e5a13a36943",
+        "04cf9c122b7765f33501"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31143,17 +31206,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "4bc714ebe017b035d34134670a20ead4dec344764c37e7dd1bdacfe9c172adac"
+          "sha256": "1fe07a8b1998565689001d1e7d2dc94e52869c664a6d4fa9d8c3d82c6816684f"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "4bc714ebe017b035d34134670a20ead4dec344764c37e7dd1bdacfe9c172adac"
+          "sha256": "1fe07a8b1998565689001d1e7d2dc94e52869c664a6d4fa9d8c3d82c6816684f"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "4bc714ebe017b035d34134670a20ead4dec344764c37e7dd1bdacfe9c172adac"
+          "sha256": "1fe07a8b1998565689001d1e7d2dc94e52869c664a6d4fa9d8c3d82c6816684f"
         }
       ],
       "dbCallReview20261225": {
@@ -31162,25 +31225,32 @@
         "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
       },
       "securityRecheck20261226": {
-        "previousSourceSha256": "430436cba8cd4c983eca20fd804fd027017662de21e5882344197e11e697b697",
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
+        "previousSourceSha256": "4bc714ebe017b035d34134670a20ead4dec344764c37e7dd1bdacfe9c172adac",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "92ee727eb938d92a24eb72663c62831b0b7e08408740d56cddf5021208743dea",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "path": "backend/src/services/integrations/customApi.ts",
-      "sourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "sourceSha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955",
       "callIds": [
-        "f801c1fd6218e6ef48f2",
-        "837124813c4161d092f4",
-        "35a7ec82d0a61f271a9b",
-        "cd9af192d3c9fb68273f",
-        "d8f9037266d514396f60",
-        "1dc75b9d7b16fb816a3d",
-        "46049628f3669951aed8",
-        "c931c8e26b24a906df00"
+        "4e66d14899860321cb19",
+        "96b4928cafa360f59531",
+        "abd845b92e4197c89f9d",
+        "c2e349c31d869c9cdedc",
+        "3215b86cbb363ecc3099",
+        "9a1be6f77da82a91e7c3",
+        "e172a0d6e212321aedbe",
+        "f5c7bc5578ca05eb81a0"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Buffer.from allocates local bytes for an outgoing request body, a Basic authorization header, the secret-scrubbing forms of a key, or a streamed response chunk. It carries no identity, database handle or storage authority.",
@@ -31189,17 +31259,17 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "body = Buffer.from(form.toString());",
-          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "headers.Authorization = `Basic ${Buffer.from(key).toString('base64')}`",
-          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);",
-          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         }
       ],
       "dbCallReview20261225": {
@@ -31214,19 +31284,19 @@
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       },
       "securityRecheck20261226": {
-        "previousSourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Many more request and sign-in shapes (files, GraphQL, form, XML, cookies, compressed answers with a size limit); public-https address checks and owner filters remain.",
+        "previousSourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "Descriptions are read in a time and memory limited worker; action classing is stricter; the feature is now on unless XROGA_CUSTOM_API=off; token sign-ins get their own egress check.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "path": "backend/src/services/integrations/customApi.ts",
-      "sourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "sourceSha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955",
       "callIds": [
-        "261d131b31285adf5487",
-        "d888708a283526e2164e"
+        "44de586056f50d99ca60",
+        "7372f4c7ab6489fd0ec1"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "supabaseCustomApiStore takes an issued TenantContext, re-checks it with requireTenantContext and builds the only custom_api_connections handle from getTenantSupabaseAdmin(actor). list, get, revoke and reserveCall all filter user_id = actor.userId; insert refuses a row whose userId differs and writes user_id from the actor, not from the row. Every caller in this file passes requireTenantContext(context), and the routes take that context from req.tenantContext set by authMiddleware.",
@@ -31235,17 +31305,17 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "if (row.userId !== actor.userId) throw unavailable();",
-          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         },
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "db().select('*').eq('user_id', actor.userId).eq('id', id).maybeSingle()",
-          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "only the owner sees their API, and money operations are never offered",
-          "sha256": "377055e69bc302e65137aef53b0b949fac135ceb0a120aca9ede23f548187e80"
+          "sha256": "31daab755a3a9e752191509be6a52722c83c1e977ba5bf551b96b0e6294452ec"
         }
       ],
       "dbCallReview20261225": {
@@ -31260,11 +31330,11 @@
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       },
       "securityRecheck20261226": {
-        "previousSourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Many more request and sign-in shapes (files, GraphQL, form, XML, cookies, compressed answers with a size limit); public-https address checks and owner filters remain.",
+        "previousSourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "Descriptions are read in a time and memory limited worker; action classing is stricter; the feature is now on unless XROGA_CUSTOM_API=off; token sign-ins get their own egress check.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -31458,14 +31528,14 @@
     },
     {
       "path": "backend/src/ai/userMemoryStore.ts",
-      "sourceSha256": "42b631f2eb6626da5120800d71afde1fe4f968d72c4677c7aebcb3df85a27f62",
+      "sourceSha256": "0c0c6c4a9b23bea977297b1f8eff55e112f390d85d6b1550f3b95ffaa4a82142",
       "callIds": [
-        "3bd6c3d66d69d108646f",
-        "77bc8fc8001e884eefaa",
-        "c00f6cf58312bc37bb0a",
-        "2edda84fe5dbd055e4e3",
-        "443f5f32fe2d28210fa1",
-        "d1ac11c4a9640f6155c5"
+        "2b003b36c8144303f4d3",
+        "75fde49549c3e982c67e",
+        "608efcbec41835bf3129",
+        "8d804bdc701923170788",
+        "dab5497e41d8dd91e84e",
+        "d41af6ccfcf4b80629d4"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "memoryEnabled, listMemory and the last_used_at update in loadMemoryBlock each build the client from getTenantSupabaseAdmin(context) and filter user_id = context.userId. The update is further limited to the ids just listed for that person. Callers (routes/userMemory.ts, routes/computer.ts and the other mode routes) pass the TenantContext issued by authMiddleware.",
@@ -31474,12 +31544,12 @@
         {
           "path": "backend/src/ai/userMemoryStore.ts",
           "marker": ".from('user_memory_settings').select('enabled').eq('user_id', context.userId)",
-          "sha256": "42b631f2eb6626da5120800d71afde1fe4f968d72c4677c7aebcb3df85a27f62"
+          "sha256": "0c0c6c4a9b23bea977297b1f8eff55e112f390d85d6b1550f3b95ffaa4a82142"
         },
         {
           "path": "backend/src/ai/userMemoryStore.ts",
           "marker": ".eq('user_id', context.userId).in('id', notes.map((note) => note.id))",
-          "sha256": "42b631f2eb6626da5120800d71afde1fe4f968d72c4677c7aebcb3df85a27f62"
+          "sha256": "0c0c6c4a9b23bea977297b1f8eff55e112f390d85d6b1550f3b95ffaa4a82142"
         },
         {
           "path": "supabase/migrations/20261212000000_user_memory.sql",
@@ -31496,22 +31566,29 @@
         "reviewedFrom": "572d30d83",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
         "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
+      },
+      "securityRecheck20261226": {
+        "previousSourceSha256": "42b631f2eb6626da5120800d71afde1fe4f968d72c4677c7aebcb3df85a27f62",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The owner-scoped reads also select the source column.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "path": "backend/src/routes/userMemory.ts",
-      "sourceSha256": "1b2859828a92cfd293a7a41a12f0f4288df811563a0facc77c09091e7bac5dcd",
+      "sourceSha256": "b4cb84a523ebe83d954bcf21f014721989c3a4b2961b223fdc228f98a00ffe77",
       "callIds": [
-        "c1630efb5911fd4b8b44",
-        "6851655fb00ae58b7418",
-        "e8f9b779b8a0b819f757",
-        "1083969eef9a65d88470",
-        "49687ea65a23758ff339",
-        "7e1d0a4658901896c335",
-        "3272f778600af9467208",
-        "eadc13ade9d85af8b1d1",
-        "6607d3067d5dd9b7cef2",
-        "72e256934d15135cfba9"
+        "53a2eb0eb54b58029c44",
+        "51176b6d4f9abfdaec33",
+        "19a308b11b02e9cb01d2",
+        "ed3b7b5186ad65ab7d47",
+        "af62b822d5a402b397bb",
+        "7bbd770c592cf2d141d9",
+        "4f583358915cfad3df75",
+        "383ce474928d77a1b625",
+        "1d25c640ed2d976bb200",
+        "a99276ff2df736f38376"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "Mounted at /api/memory behind authMiddleware, and the router refuses with 401 any request without an issued TenantContext. Insert writes user_id from context after the strict body (patch, delete, delete all) filter user_id = context.userId; the settings upsert writes user_id from context with user_id as the primary key. memoryItemSchema and memoryPatchSchema are strict and have no user_id, source or archived_at field.",
@@ -31520,17 +31597,17 @@
         {
           "path": "backend/src/routes/userMemory.ts",
           "marker": "insert({ ...parsed.data, user_id: context.userId, source: 'user' })",
-          "sha256": "1b2859828a92cfd293a7a41a12f0f4288df811563a0facc77c09091e7bac5dcd"
+          "sha256": "b4cb84a523ebe83d954bcf21f014721989c3a4b2961b223fdc228f98a00ffe77"
         },
         {
           "path": "backend/src/routes/userMemory.ts",
           "marker": ".eq('id', id.data).eq('user_id', context.userId).is('archived_at', null)",
-          "sha256": "1b2859828a92cfd293a7a41a12f0f4288df811563a0facc77c09091e7bac5dcd"
+          "sha256": "b4cb84a523ebe83d954bcf21f014721989c3a4b2961b223fdc228f98a00ffe77"
         },
         {
           "path": "backend/src/ai/userMemory.ts",
           "marker": "export const memoryPatchSchema = memoryItemSchema.partial().strict();",
-          "sha256": "7cbd24b8d4c1ffd666ef8905dc08666c6e88943f2025c27f391a81bcd28a0f26"
+          "sha256": "19e260d78b51d852fa145344570e1c68a256883b04a2f4e5ad771d4d81d0a190"
         },
         {
           "path": "backend/src/index.ts",
@@ -31549,11 +31626,11 @@
         "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
       },
       "securityRecheck20261226": {
-        "previousSourceSha256": "93eee61a2bf7ce745d71225689e7b642cc2634e4c6a29e7d1c28f928b0b4a9cd",
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "The note count cap was removed and repeated notes are returned instead of added.",
+        "previousSourceSha256": "1b2859828a92cfd293a7a41a12f0f4288df811563a0facc77c09091e7bac5dcd",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The owner-scoped reads also select the source column.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -33423,7 +33500,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sourceSha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3",
+      "sourceSha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1",
       "callIds": [
         "04836be2b35a9c5ffe22"
       ],
@@ -33434,7 +33511,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "Array.from(crypto.getRandomValues(new Uint8Array(32)), byte",
-          "sha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3"
+          "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
         }
       ],
       "backlogReview20261225": {
@@ -33447,6 +33524,13 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The build tool can now read files the lead names (approved read tool; .env, .pem and .key files are left out) and sends them to the builder.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {

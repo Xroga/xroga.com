@@ -5476,7 +5476,7 @@
     {
       "id": "853fb080d31b94bc3e92",
       "callSha256": "a811b2bcf82f8307660b3f77986f20203195b73adab1a350d63b969513b5f2a7",
-      "sourceFileSha256": "97948e2bc6a7412785ff16dde89296cb37264afa8aa916274345bbb0b9a80523",
+      "sourceFileSha256": "9b584397a5aed404eebbec216dd108f29e56f0edc6b3b07fca91a03799ebf3d7",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
       "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
@@ -5512,12 +5512,19 @@
         "review": "The call itself changed. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "97948e2bc6a7412785ff16dde89296cb37264afa8aa916274345bbb0b9a80523",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "63f1b9000b6b62805349",
       "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3",
+      "sourceFileSha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -5553,6 +5560,13 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The build tool can now read files the lead names (approved read tool; .env, .pem and .key files are left out) and sends them to the builder.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -5945,7 +5959,7 @@
     {
       "id": "8573c2991b77b670dedc",
       "callSha256": "892c8fa934ca47bcaba5da476ea758982f09820f653944da9ce4c406a7957aae",
-      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "sourceFileSha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955",
       "disposition": "VERIFIED_GUARD",
       "trust": "USER_REGISTERED_PUBLIC_API_PINNED_PUBLIC_ADDRESS_SAME_ORIGIN_REDIRECTS_ONLY",
       "tenantAuthority": "OWNER_SCOPED_CONNECTION_AND_THE_CANONICAL_APPROVAL_BOUNDARY_FOR_WRITES",
@@ -5953,12 +5967,12 @@
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "redirects are followed on the same address only, so the key never reaches another site",
-          "sha256": "377055e69bc302e65137aef53b0b949fac135ceb0a120aca9ede23f548187e80"
+          "sha256": "31daab755a3a9e752191509be6a52722c83c1e977ba5bf551b96b0e6294452ec"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "the key is attached only by the adapter, the chosen way, and echoes of it are hidden",
-          "sha256": "377055e69bc302e65137aef53b0b949fac135ceb0a120aca9ede23f548187e80"
+          "sha256": "31daab755a3a9e752191509be6a52722c83c1e977ba5bf551b96b0e6294452ec"
         },
         {
           "path": "docs/xroga/evidence/custom-api/security-review-20261224.md",
@@ -5977,17 +5991,17 @@
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       },
       "securityRecheck20261226": {
-        "previousSourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "The call is unchanged. Many more request and sign-in shapes (files, GraphQL, form, XML, cookies, compressed answers with a size limit); public-https address checks and owner filters remain.",
+        "previousSourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. Descriptions are read in a time and memory limited worker; action classing is stricter; the feature is now on unless XROGA_CUSTOM_API=off; token sign-ins get their own egress check.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "876f159c0707d1500d34",
       "callSha256": "67fff4e301747200b131dd83d8377ba80ce227e0463809f76e377e354fcded0e",
-      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "sourceFileSha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955",
       "disposition": "VERIFIED_GUARD",
       "trust": "URL_TRANSPORT_BOUNDARY_ONLY_NOT_FULL_ACTION_OR_TENANT_CERTIFICATION",
       "tenantAuthority": "AUTHENTICATED_REGISTRATION_NO_CREDENTIAL_SENT_WITH_THE_SPEC_FETCH",
@@ -6014,11 +6028,11 @@
         "ownerApproval": "2026-12-25, in the reviewing session: \"Yes, update them\". No separate human code review is claimed."
       },
       "securityRecheck20261226": {
-        "previousSourceSha256": "020e9e3bedef689bfd2bffc4c39f44471650b8355bfe33da6bb5792709f62d3a",
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "The call is unchanged. Many more request and sign-in shapes (files, GraphQL, form, XML, cookies, compressed answers with a size limit); public-https address checks and owner filters remain.",
+        "previousSourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. Descriptions are read in a time and memory limited worker; action classing is stricter; the feature is now on unless XROGA_CUSTOM_API=off; token sign-ins get their own egress check.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -6056,7 +6070,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3"
+          "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6079,6 +6093,13 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "3260833553f7cb068f854acdb1e2d125a2ac22367d2ccefcc229b70b1f211a48",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -6092,7 +6113,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "acf2bc5cc3a20296eb64bfa3f40d541d5a5d02f324447e9bcc8bf61e09bc86f3"
+          "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6115,6 +6136,13 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "3260833553f7cb068f854acdb1e2d125a2ac22367d2ccefcc229b70b1f211a48",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -6472,7 +6500,7 @@
     {
       "id": "3b5107eb25ad794d96e7",
       "callSha256": "ef27ef99918a326fa720094992b83d652e0f41899cace80355a8e73c48e52c32",
-      "sourceFileSha256": "feb1c2725d08ba61d288b0595f5e457edd96e4b1d28f83c7cf4fa5867be2cd5e",
+      "sourceFileSha256": "0cd9d3574e3a179db56a401a921d08dfdcdb0ebd1c7bf58786259d86f856a0f9",
       "disposition": "VERIFIED_GUARD",
       "trust": "PUBLIC_ADDRESS_ONLY_200KB_6S",
       "tenantAuthority": "AUTHENTICATED_ROUTE_NO_CREDENTIAL_SENT",
@@ -6480,15 +6508,15 @@
         {
           "path": "backend/src/routes/integrations.ts",
           "marker": "await mcpAccess(chosen.data",
-          "sha256": "feb1c2725d08ba61d288b0595f5e457edd96e4b1d28f83c7cf4fa5867be2cd5e"
+          "sha256": "0cd9d3574e3a179db56a401a921d08dfdcdb0ebd1c7bf58786259d86f856a0f9"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "A person-given server address is read through the public-address fetch.",
+        "previousSourceSha256": "feb1c2725d08ba61d288b0595f5e457edd96e4b1d28f83c7cf4fa5867be2cd5e",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. Connecting a custom API is limited to 10 tries in 10 minutes per person (in process memory).",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -6604,7 +6632,7 @@
     {
       "id": "98b457bfd39c9554cdde",
       "callSha256": "fe6a22f9786247a91069c3132f8a502417efa1bbb3b950c834452ef102433ec5",
-      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "sourceFileSha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955",
       "disposition": "VERIFIED_GUARD",
       "trust": "PUBLIC_DIRECTORY_OF_API_DESCRIPTIONS_NO_KEY",
       "tenantAuthority": "NO_CREDENTIAL_SENT",
@@ -6612,21 +6640,21 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "directory: (...args) => fetch(...args)",
-          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "A fixed public directory is read; only the matching provider name from the host is sent, never a key.",
+        "previousSourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. Descriptions are read in a time and memory limited worker; action classing is stricter; the feature is now on unless XROGA_CUSTOM_API=off; token sign-ins get their own egress check.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "bb8296212f032b2bb987",
       "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
-      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "sourceFileSha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955",
       "disposition": "VERIFIED_GUARD",
       "trust": "PINNED_PUBLIC_TRANSPORT_ALREADY_REVIEWED",
       "tenantAuthority": "OWNER_CONNECTION_APPROVAL_AND_DAILY_LIMIT",
@@ -6634,21 +6662,21 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "return sendCustomApiRequest(signed.url",
-          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Each send goes through the reviewed pinned transport; a change is never sent twice by itself.",
+        "previousSourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. Descriptions are read in a time and memory limited worker; action classing is stricter; the feature is now on unless XROGA_CUSTOM_API=off; token sign-ins get their own egress check.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "ff1780fb6a7ca8662236",
       "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
-      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "sourceFileSha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955",
       "disposition": "VERIFIED_GUARD",
       "trust": "PINNED_PUBLIC_TRANSPORT_ALREADY_REVIEWED",
       "tenantAuthority": "OWNER_CONNECTION_APPROVAL_AND_DAILY_LIMIT",
@@ -6656,21 +6684,21 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "return sendCustomApiRequest(signed.url",
-          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Each send goes through the reviewed pinned transport; a change is never sent twice by itself.",
+        "previousSourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. Descriptions are read in a time and memory limited worker; action classing is stricter; the feature is now on unless XROGA_CUSTOM_API=off; token sign-ins get their own egress check.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "b23211084b2f30792043",
       "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
-      "sourceFileSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+      "sourceFileSha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955",
       "disposition": "VERIFIED_GUARD",
       "trust": "PINNED_PUBLIC_TRANSPORT_ALREADY_REVIEWED",
       "tenantAuthority": "OWNER_CONNECTION_APPROVAL_AND_DAILY_LIMIT",
@@ -6678,21 +6706,21 @@
         {
           "path": "backend/src/services/integrations/customApi.ts",
           "marker": "return sendCustomApiRequest(signed.url",
-          "sha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8"
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Each send goes through the reviewed pinned transport; a change is never sent twice by itself.",
+        "previousSourceSha256": "caf4503f66e10db15b0e9d7d3173a25bf9a801da2fb0e0d37f6e25bf16acaec8",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. Descriptions are read in a time and memory limited worker; action classing is stricter; the feature is now on unless XROGA_CUSTOM_API=off; token sign-ins get their own egress check.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "6f275be6e20d661a675c",
       "callSha256": "b3e1af2250328f491d9579c16b8fc12bc8952c8310416b5e0d58fa91fefa61a3",
-      "sourceFileSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+      "sourceFileSha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0",
       "disposition": "VERIFIED_GUARD",
       "trust": "PUBLIC_HTTPS_THROUGH_THE_PINNED_TRANSPORT",
       "tenantAuthority": "OWNER_OF_THE_CONNECTION_ONLY",
@@ -6700,21 +6728,21 @@
         {
           "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
           "marker": "await send(publicHttpsUrl(service.tokenUrl)",
-          "sha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734"
+          "sha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Sign-in discovery, registration, token and revocation use public https addresses through the pinned transport.",
+        "previousSourceSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "56e99ea510535610e5d9",
       "callSha256": "8c1301b5d54c64a54141d1f90d12da0e1b893268d71c2b78d5ee86a39dd22971",
-      "sourceFileSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+      "sourceFileSha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0",
       "disposition": "VERIFIED_GUARD",
       "trust": "PUBLIC_HTTPS_THROUGH_THE_PINNED_TRANSPORT",
       "tenantAuthority": "OWNER_OF_THE_CONNECTION_ONLY",
@@ -6722,21 +6750,21 @@
         {
           "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
           "marker": "await send(publicHttpsUrl(service.tokenUrl)",
-          "sha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734"
+          "sha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Sign-in discovery, registration, token and revocation use public https addresses through the pinned transport.",
+        "previousSourceSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "43e81911da12ed56a86f",
       "callSha256": "068e61400a8fffff9c47289134192b344a6a748b50a95c18cf9fa6314a4b4221",
-      "sourceFileSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+      "sourceFileSha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0",
       "disposition": "VERIFIED_GUARD",
       "trust": "PUBLIC_HTTPS_THROUGH_THE_PINNED_TRANSPORT",
       "tenantAuthority": "OWNER_OF_THE_CONNECTION_ONLY",
@@ -6744,21 +6772,21 @@
         {
           "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
           "marker": "await send(publicHttpsUrl(service.tokenUrl)",
-          "sha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734"
+          "sha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Sign-in discovery, registration, token and revocation use public https addresses through the pinned transport.",
+        "previousSourceSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "c0b0ae032283a6299a2b",
       "callSha256": "356c05c8bc00532ebed7071292d79a901a962475506d0f737258794732bd6c5c",
-      "sourceFileSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+      "sourceFileSha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0",
       "disposition": "VERIFIED_GUARD",
       "trust": "PUBLIC_HTTPS_THROUGH_THE_PINNED_TRANSPORT",
       "tenantAuthority": "OWNER_OF_THE_CONNECTION_ONLY",
@@ -6766,15 +6794,15 @@
         {
           "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
           "marker": "await send(publicHttpsUrl(service.tokenUrl)",
-          "sha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734"
+          "sha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Sign-in discovery, registration, token and revocation use public https addresses through the pinned transport.",
+        "previousSourceSha256": "4dc2caf09ab0f70556949e1068e85d27b0e8fef0c664208330728c7c9d61e734",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -6934,7 +6962,7 @@
     {
       "id": "cdb06c27a9af2703e05c",
       "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
-      "sourceFileSha256": "be4ce9c69a9ebb2ab0e0de6afa4231829b2fb77f9f0df4716b4c66eaed9164f8",
+      "sourceFileSha256": "eec6828b8e0da00341e8686fbfb31cea74fcfa0c584cd4a83500f78d59ed0087",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -6942,15 +6970,15 @@
         {
           "path": "frontend/src/lib/browserBuilder/engines/appMore.ts",
           "marker": "await readEpub(",
-          "sha256": "be4ce9c69a9ebb2ab0e0de6afa4231829b2fb77f9f0df4716b4c66eaed9164f8"
+          "sha256": "eec6828b8e0da00341e8686fbfb31cea74fcfa0c584cd4a83500f78d59ed0087"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "The built app reads a book the person opened.",
+        "previousSourceSha256": "be4ce9c69a9ebb2ab0e0de6afa4231829b2fb77f9f0df4716b4c66eaed9164f8",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -7110,7 +7138,7 @@
     {
       "id": "078ebf34a540721248e5",
       "callSha256": "26e9dcb23b028584b2910a2035b1c8709b60f5841d55607d531e6e2ca1e69955",
-      "sourceFileSha256": "2efc14f52d3dc8f19cfbe511834e367ce48aee592df2759630ba13858dee9fb0",
+      "sourceFileSha256": "20b554f3c68938ad5e270fd7db96c77f39f98cbca634de4fbbedefc5278581a8",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -7118,15 +7146,22 @@
         {
           "path": "frontend/src/lib/game/actors.js",
           "marker": "async function soundtrack(",
-          "sha256": "2efc14f52d3dc8f19cfbe511834e367ce48aee592df2759630ba13858dee9fb0"
+          "sha256": "20b554f3c68938ad5e270fd7db96c77f39f98cbca634de4fbbedefc5278581a8"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Loads sound for a game.",
+        "previousSourceSha256": "2efc14f52d3dc8f19cfbe511834e367ce48aee592df2759630ba13858dee9fb0",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "1b1e51321d6481c70a5351585bea28df8e7f1acc0bb25fe51130b6efe6ad32ae",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -7154,7 +7189,7 @@
     {
       "id": "08705bfd9d2277bb8355",
       "callSha256": "2c082c17b87b6596720cc723acbc33b111ad331d575660c3eed51959e0faedfa",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7162,7 +7197,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7171,12 +7206,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "110b944142fca7063271",
       "callSha256": "0451c807053f7d2aa7dbd6dd4c242bf779c8e1cabee16d1ef54083ee9cd397dd",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7184,7 +7226,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7193,12 +7235,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "9d40bbbb6e59393f7ec4",
       "callSha256": "2a6a6e4acceb70ff38fc637c6e6c5f5ea815f0a8e23931cf8a3cda93d575dcee",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7206,7 +7255,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7215,12 +7264,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "9f192f4339983fa49ccd",
       "callSha256": "5a616d2cf1e96699a5f604d7dbfffe4fceb8f3e4900acf576c0ff3568eb0d60e",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7228,7 +7284,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7237,12 +7293,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "c64fa0b2f8f58157eccd",
       "callSha256": "a8ddb033c5c56697d580c6ccd5d674e41e21ef7cb7dd916bbcbb1f964cdc7851",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7250,7 +7313,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7259,12 +7322,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "8dee4cb098bb2a5dab40",
       "callSha256": "2052b482bc66e538eb621cd99006e234a60709096031416600e97cfde79ec558",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7272,7 +7342,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7281,12 +7351,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "5c2f279d41dbfa6f5cf7",
       "callSha256": "22e772ee9eb1beb61e0ac76e716f02654d2bb75166bdcd7374b74224027e8440",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7294,7 +7371,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7303,12 +7380,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "5e562ac57e752d8d7fa3",
       "callSha256": "254e41a9e0d6aa39d29b4fa6217b96872dadd78a471cfb1fcb5fff794f065cac",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7316,7 +7400,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7325,12 +7409,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "5751dae234d061e91b17",
       "callSha256": "bddcabb4d3e7b88af20a500dda24e302e09079f82b84d907a96017df45c5a0b6",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7338,7 +7429,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7347,12 +7438,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "1494afceeb3c7171ee24",
       "callSha256": "a93a1138009ac95d4d31c0c2bbc0f361d48e200482d8233a591c0e314ccc5331",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7360,7 +7458,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7369,12 +7467,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "ae335f98e7bf9312c531",
       "callSha256": "254e41a9e0d6aa39d29b4fa6217b96872dadd78a471cfb1fcb5fff794f065cac",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7382,7 +7487,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7391,12 +7496,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "ddde52b3bab64f8e9b39",
       "callSha256": "a2bfa2a09d1d9e91802246a977c0504436130f9a538db6fb6fb3f8b88f7c126b",
-      "sourceFileSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7404,7 +7516,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ],
       "securityRecheck20261226": {
@@ -7413,12 +7525,19 @@
         "review": "Messages between players over the channel the app supplies.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261227": {
+        "previousSourceSha256": "8aa7946d0d6233ad3f40a649b7f56fec78b2cc0c38766a4c405a0d1ad7c92740",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "cb38786a4bb8813f1f52",
       "callSha256": "13d7534ad303b4ea49db82744b87a838433dcb6f0da9ae088a62f4a66c1c6944",
-      "sourceFileSha256": "7dd2bd6a8b71311aea9612d4750ba7297afcb1a9d8ddde36da89d25850ae5940",
+      "sourceFileSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
       "disposition": "VERIFIED_GUARD",
       "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
       "tenantAuthority": "NONE_GRANTED",
@@ -7426,21 +7545,21 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "7dd2bd6a8b71311aea9612d4750ba7297afcb1a9d8ddde36da89d25850ae5940"
+          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Messages to the on-device model worker.",
+        "previousSourceSha256": "7dd2bd6a8b71311aea9612d4750ba7297afcb1a9d8ddde36da89d25850ae5940",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "3d8284c06a91a705ad7c",
       "callSha256": "a37d5ee7f698c37b3bfe54c039c7c466f206d979235c892b45034fa854f5ec54",
-      "sourceFileSha256": "7dd2bd6a8b71311aea9612d4750ba7297afcb1a9d8ddde36da89d25850ae5940",
+      "sourceFileSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
       "disposition": "VERIFIED_GUARD",
       "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
       "tenantAuthority": "NONE_GRANTED",
@@ -7448,21 +7567,21 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "7dd2bd6a8b71311aea9612d4750ba7297afcb1a9d8ddde36da89d25850ae5940"
+          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Messages to the on-device model worker.",
+        "previousSourceSha256": "7dd2bd6a8b71311aea9612d4750ba7297afcb1a9d8ddde36da89d25850ae5940",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
       "id": "a4f67005bd11e7c854c1",
       "callSha256": "16ccb046d1fca548bf098459637e7056e6ce0e0acc7158fd821488355a647e71",
-      "sourceFileSha256": "7dd2bd6a8b71311aea9612d4750ba7297afcb1a9d8ddde36da89d25850ae5940",
+      "sourceFileSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
       "disposition": "VERIFIED_GUARD",
       "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
       "tenantAuthority": "NONE_GRANTED",
@@ -7470,15 +7589,15 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "7dd2bd6a8b71311aea9612d4750ba7297afcb1a9d8ddde36da89d25850ae5940"
+          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
         }
       ],
       "securityRecheck20261226": {
-        "previousSourceSha256": null,
-        "findings": "docs/xroga/evidence/security-recheck-20261226/FINDINGS.md",
-        "review": "Messages to the on-device model worker.",
+        "previousSourceSha256": "7dd2bd6a8b71311aea9612d4750ba7297afcb1a9d8ddde36da89d25850ae5940",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     },
     {
@@ -7501,6 +7620,182 @@
         "review": "Public register reads from the persons browser.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      }
+    },
+    {
+      "id": "6b0424697ede5ba19043",
+      "callSha256": "a3299080dfa7c72ecb9eba35603c2ceb683c778700f0f25a5c1276ab70abf8d4",
+      "sourceFileSha256": "0343ca7b017adc9cdfb7ff3af60b77b9f3b8ae176188de7aaf20c1be14b8e941",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_SUPABASE_CLIENT",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/engines/realtime.ts",
+          "marker": "client.removeChannel(channel)",
+          "sha256": "0343ca7b017adc9cdfb7ff3af60b77b9f3b8ae176188de7aaf20c1be14b8e941"
+        }
+      ],
+      "securityRecheck20261227": {
+        "previousSourceSha256": null,
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "Typing and pointer broadcasts on the built app's own Supabase channel; the channel is not access restricted.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
+    },
+    {
+      "id": "adb730d154f683303403",
+      "callSha256": "913862e043580a527cd583e92fd004c6ecb9f059366cc0c6571fea6d7202947b",
+      "sourceFileSha256": "0343ca7b017adc9cdfb7ff3af60b77b9f3b8ae176188de7aaf20c1be14b8e941",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_SUPABASE_CLIENT",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/engines/realtime.ts",
+          "marker": "client.removeChannel(channel)",
+          "sha256": "0343ca7b017adc9cdfb7ff3af60b77b9f3b8ae176188de7aaf20c1be14b8e941"
+        }
+      ],
+      "securityRecheck20261227": {
+        "previousSourceSha256": null,
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "Typing and pointer broadcasts on the built app's own Supabase channel; the channel is not access restricted.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
+    },
+    {
+      "id": "49e1ed4ce6ce10d45410",
+      "callSha256": "1f08e539910a647158274cb6e172b468012ef59d8de619761db1c8bf698b7c04",
+      "sourceFileSha256": "9c8c71f838e736e6d765c2c3ea22f3572e62f99f861faf23d3fad5468d6dc1a1",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/engines/testkit.ts",
+          "marker": "createImageBitmap(",
+          "sha256": "9c8c71f838e736e6d765c2c3ea22f3572e62f99f861faf23d3fad5468d6dc1a1"
+        }
+      ],
+      "securityRecheck20261227": {
+        "previousSourceSha256": null,
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The built app reads a picture it is comparing.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
+    },
+    {
+      "id": "cd752a0d0cfb5190b872",
+      "callSha256": "fd2115871e62fde1cbabf9b0cf229b4f640acdae1a5e2f461c47ddda1bbc51be",
+      "sourceFileSha256": "28bde174542485703fc09b4cc2dcb8bd5ae6d227688e38c799a9d140d8f28b3e",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/effects.js",
+          "marker": "p.send()",
+          "sha256": "28bde174542485703fc09b4cc2dcb8bd5ae6d227688e38c799a9d140d8f28b3e"
+        }
+      ],
+      "securityRecheck20261227": {
+        "previousSourceSha256": null,
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "Scanner match on a particle method; nothing leaves the page.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
+    },
+    {
+      "id": "49ac630cdddfb3193d17",
+      "callSha256": "50256a7e1f31428fc1a360c9583d145b762f18e1e4b74d2108d057dc81685fb6",
+      "sourceFileSha256": "eed1c65d7b1a73c82780cc0001f63a1bc7dd7079f5c05cec1b674e83cd633016",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/shooter.js",
+          "marker": "spawn(kind, x, z, plan)",
+          "sha256": "eed1c65d7b1a73c82780cc0001f63a1bc7dd7079f5c05cec1b674e83cd633016"
+        }
+      ],
+      "securityRecheck20261227": {
+        "previousSourceSha256": "e9365f8c8a5948ce5f058686b4f63b91b387344e07d2b2320639bb0906b67a45",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
+    },
+    {
+      "id": "013ba75b3bcf127479c4",
+      "callSha256": "3a3e5f9618ff9249575a2da12bc69ca83c2b45141cba29057eee867edcf09ec5",
+      "sourceFileSha256": "eed1c65d7b1a73c82780cc0001f63a1bc7dd7079f5c05cec1b674e83cd633016",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/shooter.js",
+          "marker": "spawn(kind, x, z, plan)",
+          "sha256": "eed1c65d7b1a73c82780cc0001f63a1bc7dd7079f5c05cec1b674e83cd633016"
+        }
+      ],
+      "securityRecheck20261227": {
+        "previousSourceSha256": "e9365f8c8a5948ce5f058686b4f63b91b387344e07d2b2320639bb0906b67a45",
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
+    },
+    {
+      "id": "06eaaf469bc86bb0bf06",
+      "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
+      "sourceFileSha256": "cb5ab148364508e4ae3c7232a6e4e3564948581447c29edcf4df8fc9d5d001bc",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "FIXED_MODEL_FILE_DOWNLOAD_CHECKSUMMED",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/papers/names.ts",
+          "marker": "did not match its checksum",
+          "sha256": "cb5ab148364508e4ae3c7232a6e4e3564948581447c29edcf4df8fc9d5d001bc"
+        }
+      ],
+      "securityRecheck20261227": {
+        "previousSourceSha256": null,
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "Fetches fixed model files and refuses one that does not match its checksum.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
+    },
+    {
+      "id": "77a37a7a90abd100e609",
+      "callSha256": "bb70bb1812141727cae7ee3ebb2c613bf83bf3b0e4f7304b755649f30e7f8c3d",
+      "sourceFileSha256": "9b584397a5aed404eebbec216dd108f29e56f0edc6b3b07fca91a03799ebf3d7",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CALLER_SUPPLIED_SIGNED_IN_SENDER",
+      "tenantAuthority": "THE_SIGNED_IN_PERSONS_OWN_BUILD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
+          "marker": "step: 'review', attempt",
+          "sha256": "9b584397a5aed404eebbec216dd108f29e56f0edc6b3b07fca91a03799ebf3d7"
+        }
+      ],
+      "securityRecheck20261227": {
+        "previousSourceSha256": null,
+        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+        "review": "Sends one look-over request, with a picture of the running game, to the builder step route.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     }
   ]
