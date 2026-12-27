@@ -1188,9 +1188,17 @@ function duel(THREE, { renderer, scene = new THREE.Scene(), camera = new THREE.P
   let film = null, gone = false;
   const size = new THREE.Vector2();
   const grade = (parts) => { if (!gone && parts.EffectComposer && parts.RenderPass && parts.ShaderPass) film = cinematicFrame(THREE, { renderer, scene, camera, ...parts, effects: fx, quality, bloom: stage === 'rooftop' ? 0.55 : 0.34, threshold: 1.05, exposure: place.exposure, blur: 0.25 }); };
-  const addon = (path) => import(/* @vite-ignore */ /* webpackIgnore: true */ `three/addons/${path}`);
+  // Each address is written out, so what can be loaded is known by reading the code.
+  const addon = {
+    composer: () => import(/* @vite-ignore */ /* webpackIgnore: true */ 'three/addons/postprocessing/EffectComposer.js'),
+    renderPass: () => import(/* @vite-ignore */ /* webpackIgnore: true */ 'three/addons/postprocessing/RenderPass.js'),
+    bloomPass: () => import(/* @vite-ignore */ /* webpackIgnore: true */ 'three/addons/postprocessing/UnrealBloomPass.js'),
+    shaderPass: () => import(/* @vite-ignore */ /* webpackIgnore: true */ 'three/addons/postprocessing/ShaderPass.js'),
+    fbx: () => import(/* @vite-ignore */ /* webpackIgnore: true */ 'three/addons/loaders/FBXLoader.js'),
+    tga: () => import(/* @vite-ignore */ /* webpackIgnore: true */ 'three/addons/loaders/TGALoader.js'),
+  };
   if (EffectComposer) grade({ EffectComposer, RenderPass, UnrealBloomPass, ShaderPass });
-  else if (quality > 0) Promise.all([addon('postprocessing/EffectComposer.js'), addon('postprocessing/RenderPass.js'), addon('postprocessing/UnrealBloomPass.js'), addon('postprocessing/ShaderPass.js')]).then(([a, b, c, d]) => grade({ EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass, ShaderPass: d.ShaderPass })).catch(() => {});
+  else if (quality > 0) Promise.all([addon.composer(), addon.renderPass(), addon.bloomPass(), addon.shaderPass()]).then(([a, b, c, d]) => grade({ EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass, ShaderPass: d.ShaderPass })).catch(() => {});
 
   // The people arrive; the built bodies hold their places until then, and stay if the download fails.
   const got = [0, 0];
@@ -1198,7 +1206,7 @@ function duel(THREE, { renderer, scene = new THREE.Scene(), camera = new THREE.P
   const ready = (async () => {
     if (!realistic) return 'built';
     try {
-      const loaders = { FBXLoader: FBXLoader || (await addon('loaders/FBXLoader.js')).FBXLoader, TGALoader: TGALoader || (await addon('loaders/TGALoader.js')).TGALoader };
+      const loaders = { FBXLoader: FBXLoader || (await addon.fbx()).FBXLoader, TGALoader: TGALoader || (await addon.tga()).TGALoader };
       const late = new Promise((_, fail) => { const t = setTimeout(() => fail(new Error('too slow')), 120000); t.unref?.(); });
       const models = await Promise.race([late, Promise.all([0, 1].map((i) => fightFetch(THREE, loaders, match.specs[i], quality, (k) => { got[i] = k; screen?.loading((got[0] + got[1]) / 2 * 0.95); })))]);
       if (gone) return 'gone';
