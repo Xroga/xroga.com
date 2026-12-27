@@ -43,7 +43,9 @@ const given = {
 };
 /** How the page looked on a phone screen, drawn by the reader's own browser. */
 const picture = z.string().regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).max(900_000).optional();
-const extra = { repository: z.boolean().optional(), outline, history, skills, notes: z.string().optional() };
+/** How the person likes work done, kept on their device and sent with the request. */
+const habits = z.array(z.string().max(500)).max(40).optional();
+const extra = { repository: z.boolean().optional(), outline, history, skills, habits, notes: z.string().optional() };
 
 // A field this version does not know is left out, never a reason to refuse the build: the page may be newer than the server.
 export const builderStepSchema = z.discriminatedUnion('step', [

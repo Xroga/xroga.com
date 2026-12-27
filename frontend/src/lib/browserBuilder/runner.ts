@@ -467,13 +467,21 @@ export const builds = createRunner(
     return timedSteps({
       ...modelSteps(Object.assign((body: Record<string, unknown>, signal?: AbortSignal, alive?: () => void, turn?: { id: string; rejoin: boolean }) => {
         const release = stopOnServerWhenAborted(body.attempt, signal, (attempt) => apiFetch('/api/browser-builder/cancel', { method: 'POST', body: JSON.stringify({ attempt }) }));
-        return apiFetchLines(`/api/browser-builder/step${turn?.rejoin ? '?rejoin=1' : ''}`, body, signal,
+        // How this person likes work done goes with each write, from their device, and what a reply learns comes back to it.
+        return import('./deviceHabits').then(async ({ habitAccount, readHabits, keepHabit }) => {
+        const account = await habitAccount();
+        const habits = account && (body.step === 'write' || body.step === 'repair') ? readHabits(account).map((habit) => habit.text) : [];
+        const answered = await apiFetchLines(`/api/browser-builder/step${turn?.rejoin ? '?rejoin=1' : ''}`, habits.length ? { ...body, habits } : body, signal,
         (line: Record<string, unknown>) => {
           if (typeof line.writing === 'string') watch.file?.(line.writing);
           else if (typeof line.text === 'string' && typeof line.add === 'string') watch.text?.(line.text, line.add);
           else if (Array.isArray(line.plan)) watch.plan?.(line.plan.filter((step): step is string => typeof step === 'string'));
           else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}) });
-        }, alive, { 'X-Xroga-Trace': trace, ...(turn ? { 'X-Xroga-Turn': turn.id } : {}) }).finally(release);
+        }, alive, { 'X-Xroga-Trace': trace, ...(turn ? { 'X-Xroga-Turn': turn.id } : {}) });
+        const learned = (answered as { learned?: { note: string; replaces?: string } } | undefined)?.learned;
+        if (account && learned) keepHabit(account, learned);
+        return answered;
+        }).finally(release);
       }, { stop: (id: string) => { void apiFetch('/api/browser-builder/step/stop', { method: 'POST', headers: { 'X-Xroga-Turn': id }, keepalive: true }).catch(() => undefined); } }), undefined, repository, undefined, given, undefined, undefined, ids),
       watch,
       report: (session, final) => recorder.record(session, final),

@@ -23,8 +23,8 @@ import { builderTables, withTables, type BuilderTable } from '../ai/builderTable
 import { hideKeys } from '../ai/builderKeys.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
-import { loadMemoryBlock } from '../ai/userMemoryStore.js';
-import { keepLearned, takeLearned, LEARN_ASK } from '../ai/learnedSkills.js';
+import { loadMemoryBlock, memoryEnabled } from '../ai/userMemoryStore.js';
+import { habitGuidance, habitToKeep, takeLearned, LEARN_ASK } from '../ai/learnedSkills.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
@@ -275,6 +275,8 @@ router.post('/step', (req, res, next) => {
     const messages: ChatMessage[] = builderStepMessages(shown, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     // A habit is learned only from the person's own words: not where a page, file or looked-up text was part of the request.
     const learns = body.data.step === 'write' && !body.data.part && !body.data.notes && !seen.text && !seen.images?.length && !seen.screenshot;
+    const mine = 'habits' in body.data && body.data.habits?.length && await memoryEnabled(context).catch(() => false) ? habitGuidance(body.data.habits) : '';
+    if (mine && messages[0]?.role === 'system') messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${mine}` };
     if (learns && messages[0]?.role === 'system') messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${LEARN_ASK}` };
     const limits = builderStepLimits(body.data);
     effort = limits.reasoningMode;
@@ -349,12 +351,11 @@ router.post('/step', (req, res, next) => {
     }
     outcome = 'ok';
     if (!('files' in read)) return answer(200, read);
-    const found = learns ? takeLearned(result.text) : undefined;
-    const habit = found?.learned;
-    const kept = habit && await keepLearned(context, habit, undefined, found?.replaces);
-    const told = kept ? { ...read, report: [read.report, `Remembered for next time: “${habit}” You can remove it in Settings, under Memory.`].filter(Boolean).join('\n\n') } : read;
+    // Kept by the person's device, not here; with memory off it is not asked to.
+    const habit = learns && await memoryEnabled(context).catch(() => false) ? habitToKeep(result.text) : undefined;
+            const told = habit ? { ...read, report: [read.report, `Remembered on this device for next time: “${habit.note}” You can remove it in Settings, under Memory.`].filter(Boolean).join('\n\n') } : read;
     const written = restore(read.files);
-    return answer(200, { ...restoreReply(told), files: seen.tables?.length ? withTables(written, seen.tables, 'files' in body.data ? body.data.files : undefined) : written });
+    return answer(200, { ...restoreReply(told), ...(habit ? { learned: habit } : {}), files: seen.tables?.length ? withTables(written, seen.tables, 'files' in body.data ? body.data.files : undefined) : written });
   } catch (error) {
     // Stopped, or given up with nobody waiting. It is not an answer, so asking again runs it again.
     if (step && signal.aborted) return step.finish(504, { error: 'The step was stopped.' });
