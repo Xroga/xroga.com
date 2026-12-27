@@ -136,7 +136,7 @@ const describeBuild = (id: string): string | undefined => {
   if (!session) return undefined;
   const names = Object.keys(session.files);
   const unfinished = session.status === 'cancelled' ? ' It was stopped before it was finished; going on with it is a change to this build.' : '';
-  return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 300)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}${unfinished}`;
+  return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 4_000)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}${unfinished}`;
 };
 /** The builds of this chat other than the one being changed, numbered as the planner sees them, with their files. */
 const otherBuildsOfChat = (ids: readonly string[], changing: string | undefined) =>
