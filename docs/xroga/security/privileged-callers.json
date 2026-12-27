@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 274,
-    "persistenceCandidates": 1603,
+    "persistenceCandidates": 1602,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 513,
+    "reviewRequired": 512,
     "reviewedCandidates": 1090,
-    "unresolvedSafetyCandidates": 562,
+    "unresolvedSafetyCandidates": 561,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 513,
+    "REVIEW_REQUIRED": 512,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 309,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1527,
+    "unresolvedCandidateBoundaries": 1526,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -4885,10 +4885,6 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "4da6f4d70ec3a70b2995"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "0056f339022a811f52c6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9753,10 +9749,6 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "4da6f4d70ec3a70b2995"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "0056f339022a811f52c6"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15505,10 +15497,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1603,
+    "currentCallers": 1602,
     "structuredVerified": 76,
-    "structuredUnproven": 1527,
-    "manualUnresolved": 562,
+    "structuredUnproven": 1526,
+    "manualUnresolved": 561,
     "manualUnsupported": 965,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -20670,17 +20662,6 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "c60a0780f7fb86cdf44804e7c33953527f8b0ea6940b5706bd40ee284b5f511b"
-    },
-    {
-      "id": "0056f339022a811f52c6",
-      "path": "backend/src/ai/wholeRepo.ts",
-      "line": 42,
-      "enclosing": "wholeRepository",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "34e6c1374f6112f12517c7bdcaa94e9b8e265140e0d96bec4552526d3e4ed1c0"
     },
     {
       "id": "762a026352086e9c6e72",

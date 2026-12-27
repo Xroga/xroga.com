@@ -22,7 +22,10 @@ No database, live provider or deployment proof was run, and no earlier acceptanc
 - Outgoing requests (19 stale, 1 new): the new one sends a picture of the running game to the builder step route for a look-over.
 - `runBuildPipeline`: the recent-conversation note keeps 6,000 characters per message instead of 500.
 
-## Should be fixed before release (does not change a record)
+## Found in the second round, fixed in `e2c81b2d3`
+
+The download is now counted as it arrives and unpacked off the main thread, and more credential file names are left out of
+the builder handover. One lookup may still ask for several repositories at once. The two points as first found:
 
 - `backend/src/ai/wholeRepo.ts`: the 60 MB download limit is checked against `content-length` and after the whole body has
   been buffered. An archive sent without that header is held in memory in full, bounded only by the 90 s timeout.
@@ -31,8 +34,8 @@ No database, live provider or deployment proof was run, and no earlier acceptanc
 
 ## Notes, not blockers
 
-- The computer agent's build tool sends files the model names to the builder. Only `.env`, `.pem` and `.key` files are
-  left out; other credential files (for example `.npmrc` or `credentials.json`) are not.
+- The computer agent's build tool sends files the model names to the builder. Only `.env`, `.pem` and `.key` files were
+  left out at `41202df85`; the fix adds the common credential file names (a name not on the list is still sent).
 - The new game code was checked for outgoing requests and unsafe evaluation, not read line by line.
 
 - The custom API feature is on unless `XROGA_CUSTOM_API=off`. The code cites an owner decision of 2026-12-25; this review
