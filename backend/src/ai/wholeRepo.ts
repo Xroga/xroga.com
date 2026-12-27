@@ -1,4 +1,5 @@
-import { gunzipSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { gunzip } from 'node:zlib';
 
 /** A whole repository read in one go: its archive is downloaded once and every text file is given to the model,
  *  the ones that say how it works first. What is beyond the room is named, so it can be opened next. */
@@ -39,9 +40,15 @@ export async function wholeRepository(get: typeof fetch, address: string, label:
     const response = await get(address, { signal: AbortSignal.timeout(90_000), headers: { 'user-agent': 'xroga' } });
     if (!response.ok) return `${label} could not be downloaded whole. Open it with "open: owner/name" instead.`;
     if (Number(response.headers.get('content-length') ?? 0) > WHOLE_ROOM.download) return `${label} is too large to download whole; open its folders one by one.`;
-    const packed = Buffer.from(await response.arrayBuffer());
-    if (packed.length > WHOLE_ROOM.download) return `${label} is too large to download whole; open its folders one by one.`;
-    tar = gunzipSync(packed, { maxOutputLength: WHOLE_ROOM.unpacked });
+    // Counted as it arrives: an archive sent without its length must not fill the server's memory first.
+    const pieces: Uint8Array[] = [];
+    let size = 0;
+    for await (const piece of response.body ?? []) {
+      if ((size += piece.length) > WHOLE_ROOM.download) return `${label} is too large to download whole; open its folders one by one.`;
+      pieces.push(piece);
+    }
+    const packed = Buffer.concat(pieces);
+    tar = await promisify(gunzip)(packed, { maxOutputLength: WHOLE_ROOM.unpacked });
   } catch {
     return `${label} could not be downloaded whole; open its folders one by one.`;
   }

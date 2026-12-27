@@ -29,6 +29,13 @@ test('a whole repository is read at once, guides first, without pictures or secr
   assert.doesNotMatch(text, /KEY=secret|logo\.png ---/);
 });
 
+test('an archive that states no length is stopped while it arrives', async () => {
+  let sent = 0;
+  const endless = (async () => new Response(new ReadableStream({ pull: (out) => { sent += 1; out.enqueue(new Uint8Array(1_000_000)); } }))) as unknown as typeof fetch;
+  assert.match(await wholeRepository(endless, 'https://github.com/a/b', 'a/b'), /too large/);
+  assert.ok(sent < 70);
+});
+
 test('what does not fit is named', async () => {
   const room = WHOLE_ROOM.text;
   WHOLE_ROOM.text = 15;
