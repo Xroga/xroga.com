@@ -130,8 +130,11 @@ function asked(step: BuilderStep): ChatMessage[] {
   const named = [...(fresh && !step.skills?.length ? ['interface-design', 'animated-sites', ...productSkills(step.request)] : []), ...(step.skills ?? [])];
   // A repository named in the request brings the method for using it, whichever other skills were picked.
   if ((step.step === 'write' || step.step === 'repair') && /\b(?:github|gitlab)\.com[/:][\w.-]+\/[\w.-]+/i.test(step.request) && !named.includes('open-source-repositories')) named.push('open-source-repositories');
-  const guidance = [skillGuidance(named), step.step === 'write' && !step.skills?.length ? answerSkillGuidance(step.request, 6, true) : '']
+  const chosen = [skillGuidance(named), step.step === 'write' && !step.skills?.length ? answerSkillGuidance(step.request, 6, true) : '']
     .filter(Boolean).join('\n\n');
+  // Whoever writes a game is told of the finished kits, whether or not the planner thought to ask for them.
+  const kits = step.step === 'write' && !step.repository && wantsGame(step.request) && !chosen.includes('## game-kits');
+  const guidance = kits ? [chosen, skillGuidance(['game-kits'])].filter(Boolean).join('\n\n') : chosen;
   // Services the request names come with their addresses, so no round is spent on looking them up.
   const services = step.step === 'write' && (!step.part || step.part.first) ? serviceNotes(step.request) : '';
   // A new project starts from its own direction, the same one for every writer of this build.
