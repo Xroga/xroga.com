@@ -41,6 +41,39 @@ Frame times are each helper's own reading while other work ran; they are not a c
 The builder now puts the kit list first in a game request. Before this the model ignored the kits and drew cones and
 blocks.
 
+## Third round: handbook and recordings
+
+The gaps taken from the handbook, the screenshots and the recordings were people, cars, creatures, cities, interiors, a
+desert journey with flowing cloth, and an endless runner.
+
+- New: `cityQuarter`, `interior`, `duneJourney` with `clothSheet`, `endlessRunner`, `supercar`. Creatures got fur and
+  better anatomy. Real people and arms replace the simple figures inside earlier games.
+- The kit list is a registry (`backend/src/ai/builderGameKits.ts`): each entry names its functions, the requests it
+  suits, how it was checked and its limit. A test checks that every named function exists. The registry does not yet
+  carry versions or the handbook's discovered/analyzed/adapted/production statuses.
+- Built with `deepseek-v4.1-flash-1214` from one sentence each: a desert journey (1 call), an escape room (2 calls),
+  a detective city (3 calls) and an endless runner (3 calls). All four opened and ran. The runner's review suggested
+  rebuilding the kit's props, the repair broke the page and the builder put the working draft back; the reviewer is now
+  told not to do that. That instruction has not had a live build since.
+- Seen in those builds: the model drew its own panels over a kit's own display (now told not to), and the detective
+  wears modern sports clothes (there are no period costumes).
+- Not done: flight over floating islands, image-to-game input, the handbook's B01-B24 benchmarks and before/after
+  comparison, the parkbound study. The helpers building this round stopped at a usage limit, so interiors, the desert
+  and the runner have no tests of their own, and frame rate was not measured for them.
+- Matching the reference recordings is not claimed. Close views still show simple cabins, painted shop interiors,
+  flat car fronts and leaf-card trees.
+
+## Handbook V2: continuing a game
+
+- A change such as "make it faster" now keeps the game recognised as a game: the kit list comes along and the model is
+  told to keep the world, rules, controls and saved data. One live change to a built runner (night, metro only) edited
+  a few lines and rebuilt nothing.
+- Saved builds now ask the browser not to clear them when the disk fills (the browser may refuse; Firefox may ask).
+- Already there before this: saving in the browser, resuming after a reload, stepping back through changes, stopping
+  repeated failures, keeping the last working version.
+- V2 asks for much more that was not built: a turn journal and project export with chat history, searchable memory
+  across long projects, a diagnostic "doctor" with scene evidence, and its benchmark suites.
+
 ## Needed on the server
 
 Self-review runs only where `ZURELAY_DEEPSEEK_VISION_VERIFIED=1` is set for the backend. Without it the step does

@@ -34,3 +34,12 @@ test('every registered capability names functions the helper really has', () => 
   assert.equal(new Set(GAME_KITS.map((kit) => kit.id)).size, GAME_KITS.length);
   for (const kit of GAME_KITS) for (const name of kit.exports) assert.match(helper, new RegExp(`function ${name}\\b`), `${kit.id}: ${name}`);
 });
+
+test('a change to a game that names no game still gets the kits, and is told to keep the game', () => {
+  const step = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'make it faster', plan: ['Faster'],
+    files: { 'script.js': "import { endlessRunner } from './xroga-game.js';" } });
+  const said = builderStepMessages(step).map((m) => String(m.content)).join('\n');
+  assert.ok(said.includes('## game-kits') && said.includes('THIS GAME ALREADY EXISTS'));
+  const plain = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'make it faster', plan: ['Faster'], files: { 'script.js': 'const a = 1;' } });
+  assert.ok(!builderStepMessages(plain).map((m) => String(m.content)).join('\n').includes('## game-kits'));
+});

@@ -453,7 +453,9 @@ function uploaded(id: string, now: Record<string, string>, words: readonly strin
 
 /** Created in the browser on first use: saved builds go to IndexedDB on the reader's computer, not into the small localStorage. */
 let saved: ReturnType<typeof createBuilderStore> | undefined;
-const kept = () => (saved ??= createBuilderStore(browserDisk, window.localStorage, otherTabs(), () => builds.refresh()));
+/** Asks the browser not to clear saved builds when the disk fills up. It may say no; a download is still the only backup. */
+const holdOn = () => { void globalThis.navigator?.storage?.persist?.().catch(() => {}); };
+const kept = () => (saved ??= (holdOn(), createBuilderStore(browserDisk, window.localStorage, otherTabs(), () => builds.refresh())));
 
 export const builds = createRunner(
   () => kept().store,
