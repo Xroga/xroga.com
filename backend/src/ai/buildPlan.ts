@@ -13,7 +13,7 @@ export function planFrom(text: string): string[] {
   if (!match) return [];
   const rest = text.slice(match[0].length);
   if (!rest.trim()) return [];
-  const steps = match[1]!.split(/\r?\n/).map(clean).filter(Boolean).map((step) => (step.length > 110 ? step.slice(0, 109).trimEnd() + '…' : step));
+  const steps = match[1]!.split(/\r?\n/).map(clean).filter(Boolean).map((step) => (step.length > 300 ? step.slice(0, 299).trimEnd() + '…' : step));
   return steps.length >= 2 ? [...new Set(steps)].slice(0, 6) : [];
 }
 

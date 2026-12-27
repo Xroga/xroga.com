@@ -66,7 +66,7 @@ export function builtNote(buildId: string | undefined, builder: Builder): string
   const files = Object.keys(session?.files ?? {}).sort();
   if (!session || !files.length) return [];
   const plan = runPlan(session.files);
-  return [`Already built in this chat, and save_build saves it: "${session.request.slice(0, 300)}" (files: ${files.join(', ').slice(0, 500)})`, ...(plan ? [runWords(plan)] : [])];
+  return [`Already built in this chat, and save_build saves it: "${session.request.slice(0, 4_000)}" (files: ${files.join(', ').slice(0, 500)})`, ...(plan ? [runWords(plan)] : [])];
 }
 
 /** The files of a build as one archive, for the computer helper to write and unpack. */

@@ -139,5 +139,5 @@ export function stoppedTask(request: string, earlier: string[], describe: (tool:
     steps.set(what, turn.result.startsWith('Failed:') ? 'failed' : 'worked');
   }
   if (!steps.size) return [];
-  return [`Fact: an earlier task of this chat was stopped before it ended: "${task.request.slice(0, 500)}". Its files are still there. What it did, so that nothing is looked for or made again (each once, latest last):\n${[...steps].slice(-20).map(([what, how]) => `- ${what} (${how})`).join('\n')}`];
+  return [`Fact: an earlier task of this chat was stopped before it ended: "${task.request.slice(0, 4_000)}". Its files are still there. What it did, so that nothing is looked for or made again (each once, latest last):\n${[...steps].slice(-20).map(([what, how]) => `- ${what} (${how})`).join('\n')}`];
 }

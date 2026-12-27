@@ -38,7 +38,7 @@ export interface PlannerDeps {
 
 export async function planBrowserTask(goal: string, job: BrowserJob, deps: PlannerDeps, opts: { allowAi?: boolean; maxOutputTokens?: number; authority?: BrowserModelAuthority; signal?: AbortSignal } = {}): Promise<{ plan: BrowserPlan; costMicros: number }> {
   requireBrowserModelAuthority(job,opts.authority);
-  const user = JSON.stringify({ goal: goal.slice(0, 2_000), startUrl: job.startUrl, allowedOrigins: job.allowedOrigins, aiStepsAllowed: !!opts.allowAi && job.limits.maxModelCostMicros > 0, maxSteps: PLAN_LIMITS.steps });
+  const user = JSON.stringify({ goal: goal.slice(0, 20_000), startUrl: job.startUrl, allowedOrigins: job.allowedOrigins, aiStepsAllowed: !!opts.allowAi && job.limits.maxModelCostMicros > 0, maxSteps: PLAN_LIMITS.steps });
   const maxOut = opts.maxOutputTokens ?? 1_500;
   const key = createHash('sha256').update(JSON.stringify(['browser-plan', job.tenantId, job.runId, job.taskId])).digest('hex');
   const completion=await dispatchBrowserModel({job,authority:opts.authority,signal:opts.signal??AbortSignal.timeout(60000),modelId:deps.modelId,

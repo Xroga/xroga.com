@@ -3419,7 +3419,7 @@ publicationReason:
     history.length
       ? `\n\nRecent conversation context:\n${history
           .slice(-6)
-          .map((h) => `${h.role}: ${h.content.slice(0, 500)}`)
+          .map((h) => `${h.role}: ${h.content.slice(0, 6_000)}`)
           .join('\n')}`
       : '';
 

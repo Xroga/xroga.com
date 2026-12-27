@@ -348,7 +348,7 @@ function createRunHot(
   const rec: SwarmRunRecord = {
     id: runId,
     userId,
-    prompt: prompt.slice(0, 8000),
+    prompt: prompt.slice(0, 100_000),
     status: 'running',
     output: null,
     created_at: new Date().toISOString(),
@@ -502,7 +502,7 @@ export async function resumeRunDurable(
 
   const canonicalPrompt = existing.prompt.trim()
     ? existing.prompt
-    : prompt.trim().slice(0, 8_000);
+    : prompt.trim().slice(0, 100_000);
 
   const canonicalOutput = isEngineeringArtifact(existing.output)
     ? existing.output

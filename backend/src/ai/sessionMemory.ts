@@ -20,7 +20,7 @@ function restoreSessionMessages(row: Record<string,unknown>, userId:string, repo
   const safeLimit = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit,40) : 12;
   return row.messages.filter((message):message is SessionMessage => !!message && typeof message === 'object' &&
     (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string')
-    .map(message=>({role:message.role,content:message.content.slice(0,8000)})).slice(-safeLimit);
+    .map(message=>({role:message.role,content:message.content.slice(0,40_000)})).slice(-safeLimit);
 }
 
 async function loadFromUserProject(
@@ -60,7 +60,7 @@ async function saveToUserProject(
     if (!client) return false;
     const trimmed = messages
       .filter((m) => m.role === 'user' || m.role === 'assistant')
-      .map((m) => ({ role: m.role, content: m.content.slice(0, 8000) }))
+      .map((m) => ({ role: m.role, content: m.content.slice(0, 40_000) }))
       .slice(-40);
     const { data, error } = await client.from('xroga_session_memory').upsert(
       {
@@ -122,7 +122,7 @@ export async function saveSessionHistory(
     const supabase = getSupabaseAdmin();
     const trimmed = messages
       .filter((m) => m.role === 'user' || m.role === 'assistant')
-      .map((m) => ({ role: m.role, content: m.content.slice(0, 8000) }))
+      .map((m) => ({ role: m.role, content: m.content.slice(0, 40_000) }))
       .slice(-40);
     const { data, error } = await supabase.from('session_memory').upsert(
       {
