@@ -9,6 +9,7 @@
  */
 import { craft } from './craft.js';
 import { controls, sounds, dice } from './play.js';
+import { peopleHand } from './humans.js';
 
 /* ---------- rules, with no drawing ---------- */
 
@@ -373,7 +374,7 @@ function shooterScreen(container, { title, help }) {
 function firstPerson(THREE, {
   renderer, scene, camera, world = null, container, waves = 4, enemies = 'mixed', title = 'CANOPY HUNT',
   help = 'WASD move, mouse aim, click fire, right button sight, R reload, Shift run, Space jump. On touch, use the left side to move and drag to look.',
-  quality = 1, sound = true, loop = true, seed = 5, onWin, onLose, onKill,
+  quality = 1, sound = true, loop = true, seed = 5, onWin, onLose, onKill, who = 'Male_Adult_03',
 } = {}) {
   const host = container || renderer.domElement.parentElement || globalThis.document.body, random = dice(seed), owned = [];
   const keep = (thing) => { owned.push(thing); return thing; };
@@ -403,6 +404,13 @@ function firstPerson(THREE, {
   for (const turn of [0, Math.PI / 2]) { const m = new THREE.Mesh(flashSheet, flashSkin); m.rotation.set(-Math.PI / 2, turn, 0, 'YXZ'); m.scale.set(0.55, 1.2, 1); m.position.z = -0.07; flash.add(m); }
   flash.visible = false; tip.add(flash);
   shooterInFront(view);
+  // Real arms take the place of the made ones once they are here.
+  let gone = false;
+  if (who && globalThis.document && globalThis.createImageBitmap) {
+    const worn = { who, top: '#4b533c', gloves: '#26292c' };
+    const grips = [[right, 1, { ...worn, curl: 1.15, trigger: 0.45, wrist: [0.047, -0.108, 0.135], from: [0.17, -0.27, 0.45], dir: [-0.12, 0.3, -0.95], palm: [-1, -0.1, -0.1] }], [left, -1, { ...worn, curl: 0.75, wrist: [-0.058, -0.09, -0.235], from: [-0.3, -0.27, 0.06], dir: [0.72, 0.12, -0.68], palm: [0.25, 1, 0.1] }]];
+    for (const [holder, side, grip] of grips) peopleHand(THREE, holder, side, grip).then((arm) => { if (!gone) shooterInFront(arm); }).catch((why) => { globalThis.console?.warn?.('shooter: the made hands stay', why?.message || why); });
+  }
   const muzzleLight = new THREE.PointLight('#7fdcff', 0, 14, 1.8); muzzleLight.position.set(0.15, -0.1, -0.9); camera.add(muzzleLight);
   const handLight = new THREE.PointLight('#ffe7c4', 0.5, 1.6, 1.5); handLight.position.set(-0.25, 0.3, -0.15); camera.add(handLight);
 
@@ -773,7 +781,7 @@ function firstPerson(THREE, {
     fire: shoot, reload: () => shooterReload(gun),
     state, player, gun, enemies: enemyList, view, spawn: (kind = 'stalker', x = 0, z = -10) => spawn(kind, x, z, shooterWave(1)),
     dispose() {
-      globalThis.cancelAnimationFrame?.(frame); page.removeEventListener('pointerlockchange', locked); host.removeEventListener('pointerdown', relock);
+      gone = true; globalThis.cancelAnimationFrame?.(frame); page.removeEventListener('pointerlockchange', locked); host.removeEventListener('pointerdown', relock);
       enemyList.forEach(remove); enemyList.length = 0; scene.remove(effects); camera.remove(view, muzzleLight, handLight, ...shells.map((s) => s.mesh));
       for (const made of [view, patterns.stalker, patterns.drone]) made.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
       owned.forEach((o) => o.dispose()); input.dispose(); screen.dispose(); sfx?.dispose();

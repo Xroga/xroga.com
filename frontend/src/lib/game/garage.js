@@ -3,6 +3,7 @@
  * from mcfletch/blender-vehicles (CC0, commit 7298506), built in Blender and compressed for the web.
  */
 import { keepQuality } from './fidelity.js';
+import { supercar, SUPERCARS } from './supercar.js';
 
 const GARAGE_CARS = {
   coupe72: '1972 fastback sports coupe', muscle68: 'late 1960s two door fastback', roadster66: '1960s open two seat sports car',
@@ -17,6 +18,9 @@ function garageBase(where = typeof location === 'object' ? location : null) {
   const own = where?.origin && /^https?:/.test(where.origin) && /^(localhost|127\.|\[::1\]|(.*\.)?xroga\.com)/.test(where.hostname || '') ? where.origin : null;
   return `${above && /^https?:/.test(above) ? above : own || 'https://xroga.com'}/game-assets/cars/`;
 }
+
+/* Whether an id names a car drawn in code (supercar.js), where that module is part of the build. */
+const garageDrawn = (id) => typeof SUPERCARS === 'object' && Object.hasOwn(SUPERCARS, id);
 
 async function garageLoader(THREE, GLTFLoader) {
   const loader = new GLTFLoader();
@@ -74,17 +78,22 @@ function garageDress(THREE, scene, colour) {
 /**
  * const garage = await carFleet(THREE, GLTFLoader, { cars: ['muscle68', 'evsedan24'] });
  * const car = garage.make('#b3121f', 'muscle68'); scene.add(car); car.userData.roll(metres, steerRadians).
- * far: true loads the light versions for traffic.
+ * far: true loads the light versions for traffic. The kinds in SUPERCARS ('supercar', 'gt', ...) may be named too:
+ * those are drawn in code and load nothing.
  */
 async function carFleet(THREE, GLTFLoader, { cars = ['coupe72'], base = garageBase(), far = false } = {}) {
-  const loader = await garageLoader(THREE, GLTFLoader);
-  const wanted = [...new Set(cars.filter((id) => GARAGE_CARS[id]))];
+  const wanted = [...new Set(cars.filter((id) => GARAGE_CARS[id] || garageDrawn(id)))];
   if (!wanted.length) throw new Error(`no such car; choose from ${Object.keys(GARAGE_CARS).join(', ')}`);
-  const loaded = new Map(await Promise.all(wanted.map(async (id) => [id, (await loader.loadAsync(`${base}${id}${far ? '-far' : ''}.glb`)).scene])));
+  const filed = wanted.filter((id) => !garageDrawn(id));
+  const loader = filed.length ? await garageLoader(THREE, GLTFLoader) : null;
+  const loaded = new Map(await Promise.all(filed.map(async (id) => [id, (await loader.loadAsync(`${base}${id}${far ? '-far' : ''}.glb`)).scene])));
   let next = 0;
   return {
-    credit: 'Cars: mcfletch/blender-vehicles (CC0)', ids: wanted,
-    make(colour, id) { return garageDress(THREE, loaded.get(id) || loaded.get(wanted[next++ % wanted.length]), colour); },
+    credit: filed.length ? 'Cars: mcfletch/blender-vehicles (CC0)' : 'Cars: drawn by Xroga', ids: wanted,
+    make(colour, id) {
+      const chosen = wanted.includes(id) ? id : wanted[next++ % wanted.length];
+      return garageDrawn(chosen) ? supercar(THREE, { kind: chosen, colour, detail: far ? 0.5 : undefined }) : garageDress(THREE, loaded.get(chosen), colour);
+    },
   };
 }
 

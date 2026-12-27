@@ -11,6 +11,7 @@
 import { effects, cinematicFrame } from './effects.js';
 import { controls, sounds, dice } from './play.js';
 import { daylight, surfacePixels } from './look.js';
+import { peoplePoser, peopleTake, peopleTint } from './humans.js';
 
 const ARENA = { radius: 15.5, hero: { hp: 220, stamina: 100, mana: 100, speed: 6.4, radius: 0.45 }, boss: { hp: 1700, radius: 1.7 } };
 
@@ -338,12 +339,13 @@ function arenaKnight(THREE) {
 
   for (const [side, s] of [['L', 1], ['R', -1]]) {
     const shoulder = joint(spine, [s * 0.27, 0.45, 0]); j[`arm${side}`] = shoulder;
+    const pad = joint(shoulder, [0, 0, 0]); j[`pad${side}`] = pad;
     for (let i = 0; i < 3; i += 1) {
       const r = 0.14 - i * 0.018;
-      part(shoulder, ball(r, 18, 9, 0, Math.PI * 2, 0, Math.PI * 0.52), i === 1 ? dark : steel, [s * (0.015 + i * 0.035), 0.03 - i * 0.055, 0], [0, 0, -s * (0.35 + i * 0.22)], [1, 0.85, 1.05]);
-      part(shoulder, ring(r * 0.99, 0.01), gold, [s * (0.015 + i * 0.035) + s * 0.001, 0.028 - i * 0.055, 0], [Math.PI / 2, s * (0.35 + i * 0.22), 0], [1, 1.05, 1]);
+      part(pad, ball(r, 18, 9, 0, Math.PI * 2, 0, Math.PI * 0.52), i === 1 ? dark : steel, [s * (0.015 + i * 0.035), 0.03 - i * 0.055, 0], [0, 0, -s * (0.35 + i * 0.22)], [1, 0.85, 1.05]);
+      part(pad, ring(r * 0.99, 0.01), gold, [s * (0.015 + i * 0.035) + s * 0.001, 0.028 - i * 0.055, 0], [Math.PI / 2, s * (0.35 + i * 0.22), 0], [1, 1.05, 1]);
     }
-    part(shoulder, spike(0.028, 0.13), gold, [s * 0.07, 0.15, 0], [0, 0, -s * 0.5]);
+    part(pad, spike(0.028, 0.13), gold, [s * 0.07, 0.15, 0], [0, 0, -s * 0.5]);
     part(shoulder, tube(0.062, 0.052, 0.27), dark, [0, -0.15, 0]);
     const elbow = joint(shoulder, [0, -0.3, 0]); j[`fore${side}`] = elbow;
     part(elbow, ball(0.065, 12, 8), gold, [0, 0, 0]);
@@ -402,6 +404,50 @@ function arenaKnight(THREE) {
 
   arenaMerge(THREE, root);
   return { ...j, tip, middle, flow, cloak, glow };
+}
+
+/*
+ * The knight as a real person: the rig above still makes every pose, and the body is fitted to its joints. Of the made
+ * armour only the pauldrons, cloak and sword stay. Gives { move(), from(vector) } once the person is here.
+ */
+function arenaBody(THREE, knight, person) {
+  peopleTint(THREE, person, { top: '#414a63', legs: '#2b2523', gloves: '#1c1612' });
+  const fit = peoplePoser(THREE, person, { sole: 0.075, curl: 0.25 });
+  fit.close('r', 1.25);
+  knight.root.add(person.root);
+  const kept = new Set([knight.cloak]);
+  for (const group of [knight.padL, knight.padR, knight.sword]) group.traverse((o) => kept.add(o));
+  knight.root.traverse((o) => { if (o.isMesh && !kept.has(o) && !o.isSkinnedMesh) o.visible = false; });
+  person.root.traverse((o) => { if (o.isMesh) { o.visible = true; o.receiveShadow = true; } });
+  const v = new THREE.Vector3(), w = new THREE.Vector3();
+  const at = (part, x = 0, y = 0, z = 0) => knight.root.worldToLocal(part.localToWorld(v.set(x, y, z))).toArray();
+  const way = (part, x, y, z) => { const a = at(part), b = at(part, x, y, z); return [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; };
+  return {
+    move() {
+      knight.root.updateMatrixWorld(true);
+      const joints = { pelvis: at(knight.hips), neck: at(knight.head, 0, -0.09, 0), head: at(knight.head, 0, 0.05, 0), facing: way(knight.hips, 0, 0, 1), look: way(knight.head, 0, 0, 1) };
+      for (const s of ['L', 'R']) {
+        const shin = knight[`shin${s}`];
+        Object.assign(joints, { [`sh${s}`]: at(knight[`arm${s}`]), [`elbow${s}`]: at(knight[`fore${s}`]), [`wrist${s}`]: at(knight[`hand${s}`]), [`hip${s}`]: at(knight[`leg${s}`]), [`knee${s}`]: at(shin), [`ankle${s}`]: at(shin, 0, -0.43, 0) });
+        const toe = way(shin, 0, 0, 1);
+        if (joints[`ankle${s}`][1] < 0.22) toe[1] = 0;
+        joints[`toe${s}`] = toe;
+      }
+      // The sword hand closes round a grip that points ahead.
+      joints.handR = { dir: way(knight.handR, 0, -1, 0), palm: way(knight.handR, 1, 0, 0) };
+      fit.pose(joints);
+      knight.root.updateMatrixWorld(true);
+      for (const s of ['L', 'R']) {
+        const arm = knight[`arm${s}`];
+        knight[`pad${s}`].position.copy(arm.worldToLocal(fit.bones.get(`${s.toLowerCase()}upperarm`).getWorldPosition(v)));
+        knight[`pad${s}`].scale.setScalar(0.82);
+      }
+      const grip = fit.hand('R', v).lerp(fit.bones.get('rfinger2').getWorldPosition(w), 0.75);
+      knight.sword.position.copy(knight.handR.worldToLocal(grip));
+      knight.root.updateMatrixWorld(true);
+    },
+    from: (out) => fit.hand('L', out).lerp(fit.bones.get('lfinger2').getWorldPosition(w), 1),
+  };
 }
 
 /* ---------- the titan: basalt plates over a molten heart ---------- */
@@ -980,6 +1026,7 @@ function arenaHud(element, names, { again, cast }) {
 async function arenaBattle(THREE, {
   element = globalThis.document.body, renderer, scene = new THREE.Scene(), camera, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass,
   quality = 1, boss = 'Vaelgrim, the Ember Titan', hero = 'The Warden', difficulty = 1, seed = 7, autostart = true, sound = true,
+  who = 'Male_Adult_08',
 } = {}) {
   const win = element.ownerDocument.defaultView, sizeOf = () => [element.clientWidth || win.innerWidth, element.clientHeight || win.innerHeight];
   if (element === element.ownerDocument.body) { element.style.margin = '0'; element.style.height = '100vh'; element.style.overflow = 'hidden'; element.style.background = '#05060a'; }
@@ -1007,6 +1054,12 @@ async function arenaBattle(THREE, {
   knight.root.scale.setScalar(1.08); titan.root.scale.setScalar(1.06);
   scene.add(knight.root, titan.root);
   const warnings = arenaWarnings(THREE, scene, fx.noise);
+  let warden = null, closed = false;
+  // The made knight fights until the person is here, or for good if the person cannot be had.
+  if (who && globalThis.document && globalThis.createImageBitmap) {
+    peopleTake(THREE, who, { high: 1.86, moves: [] }).then((person) => { if (!closed) { warden = arenaBody(THREE, knight, person); warden.move(); } }).catch((why) => { globalThis.console?.warn?.('arena: the made knight stays', why?.message || why); });
+  }
+  const castFrom = (out) => (warden ? warden.from(out) : knight.handL.getWorldPosition(out));
   const frame = cinematicFrame(THREE, { renderer, scene, camera, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, effects: fx, quality, exposure: 1.15, bloom: 0.42 });
   const audio = sound ? sounds({ volume: 0.55 }) : { play() {}, music() {}, wake() {}, dispose() {}, ready: false };
   const input = controls(element, { actions: {
@@ -1045,14 +1098,14 @@ async function arenaBattle(THREE, {
       else if (e.type === 'swing') { audio.play({ noise: 0.7, low: e.heavy ? 1800 : 4200, lowTo: 300, long: e.heavy ? 0.42 : 0.2, loud: 0.55 }); trail.clear(); }
       else if (e.type === 'dodge') { audio.play({ noise: 0.6, low: 1500, long: 0.22, loud: 0.5 }); fx.burst('puff', { at: heroAt(0.15), many: 10, colour: [0.1, 0.09, 0.09], speed: 1.6, life: 0.8, size: 0.35 }); }
       else if (e.type === 'cast') {
-        knight.handL.getWorldPosition(here);
+        castFrom(here);
         if (e.id === 'sunfire') audio.play({ noise: 0.6, wave: 'sawtooth', from: 180, to: 520, long: 0.4, low: 2400 });
         else if (e.id === 'ward') { audio.play('power'); fx.shockwave({ at: heroAt(0.1), radius: 2.6, colour: [2.6, 2, 0.8], seconds: 0.5 }); }
         else if (e.id === 'storm') { audio.play({ wave: 'triangle', from: 120, to: 900, long: 0.6, loud: 0.8 }); fx.burst('mote', { at: here, many: 60, colour: [3, 1.6, 6], speed: 4, life: 0.8, size: 0.07 }); }
         else audio.play('laser');
       }
       else if (e.type === 'shot') {
-        knight.handL.getWorldPosition(here);
+        castFrom(here);
         const side = e.side * 1.7, a = s.hero.facing;
         there.set(s.boss.x, 2.7 + Math.abs(e.side) * 0.3, s.boss.z).lerp(here, ARENA.boss.radius * 0.6 / Math.max(2, here.distanceTo(there.set(s.boss.x, 2.7, s.boss.z))));
         if (e.id === 'sunfire') fx.spell({ from: here, to: there.clone(), kind: 'fire', speed: here.distanceTo(there) / e.seconds, size: 0.34, arc: 0.35 });
@@ -1101,6 +1154,7 @@ async function arenaBattle(THREE, {
     if (h.action === 'dodge') knight.body.rotation.x = roll;
     knight.flow.time.value = time; knight.flow.speed.value += (h.speed - knight.flow.speed.value) * Math.min(1, dt * 6);
     knight.root.updateMatrixWorld(true);
+    warden?.move();
     const swinging = (h.action.startsWith('attack') && h.t > h.long * 0.2 && h.t < h.long * 0.72) || (h.action === 'heavy' && h.t > 0.4 && h.t < 0.66);
     if (swinging) { knight.tip.getWorldPosition(here); knight.middle.getWorldPosition(there); trail.push(here.lerp(there, 0.2)); }
 
@@ -1225,7 +1279,7 @@ async function arenaBattle(THREE, {
     scene, camera, renderer, fx, knight, titan, hud, step, render, restart,
     get fight() { return fight; },
     dispose() {
-      renderer.setAnimationLoop(null); win.removeEventListener('resize', resize);
+      closed = true; renderer.setAnimationLoop(null); win.removeEventListener('resize', resize);
       input.dispose(); audio.dispose(); hud.dispose(); frame.dispose(); warnings.dispose(); hall.dispose(); fx.dispose(); sky.dispose();
       for (const rigged of [knight.root, titan.root]) { rigged.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); scene.remove(rigged); }
       scene.remove(hemi, moon, rim); moon.shadow.map?.dispose();

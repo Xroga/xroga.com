@@ -9,6 +9,7 @@
  */
 import { outdoorLight } from './atmosphere.js';
 import { carFleet } from './garage.js';
+import { PEOPLE_DRESSED, peoplePoser, peopleTake, peopleTint } from './humans.js';
 
 const SKATE_LONG = 620, SKATE_PERIOD = 46, SKATE_FRONT = 15.5, SKATE_DECK = 0.11, SKATE_FALL = 11;
 const skateClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -257,7 +258,7 @@ function skatePose(state, clock = 0) {
   if (state.air) {
     const t = state.airTime, pop = skateClamp(t / 0.16, 0, 1), tuck = Math.sin(skateClamp(t / 0.7, 0, 1) * Math.PI) * 0.6 + 0.4;
     drop = 0.08 + 0.2 * tuck; bend = 0.18 + 0.25 * tuck; board.pitch = Math.sin(pop * Math.PI) * 0.45;
-    footL = [0, deck + 0.085 + 0.17 * tuck, -0.27]; footR = [0, deck + 0.085 + 0.14 * tuck, 0.27]; board.lift = 0.12 * tuck;
+    footL = [0, deck + 0.085 + 0.12 * tuck, -0.27]; footR = [0, deck + 0.085 + 0.12 * tuck, 0.27]; board.lift = 0.12 * tuck;
     handL = [0.2, 1.22, -0.58]; handR = [-0.05, 1.16, 0.58];
     if (state.flip) {
       const flip = SKATE_FLIPS[state.flip.kind], k = skateClamp(state.flip.t / flip.long, 0, 1), off = Math.sin(k * Math.PI);
@@ -265,7 +266,7 @@ function skatePose(state, clock = 0) {
       else { drop = 0.34; bend = 0.6; footL = [0, 0.5, -0.24]; footR = [0, 0.5, 0.24]; board.lift = 0.33; handL = [0.14, board.lift + 0.14, -0.3]; handR = [0.14, board.lift + 0.14, 0.12]; }
     }
     if (state.grab) {
-      drop = 0.47; bend = 0.95; footL = [0, 0.52, -0.27]; footR = [0, 0.52, 0.27]; board.lift = 0.35; board.pitch = 0;
+      drop = 0.47; bend = 0.95; footL = [0, deck + 0.435, -0.27]; footR = [0, deck + 0.435, 0.27]; board.lift = 0.35; board.pitch = 0;
       const at = state.grab === 'Nose Grab' ? -0.4 : state.grab === 'Tail Grab' ? 0.4 : 0.02;
       if (at < 0) { handL = [0.08, 0.5, at]; handR = [-0.1, 1.3, 0.62]; board.pitch = 0.18; }
       else { handR = [0.14, 0.49, at]; handL = [0.15, 1.36, -0.55]; board.pitch = at > 0.2 ? -0.18 : 0; board.roll = at < 0.2 ? -0.28 : 0; }
@@ -277,6 +278,8 @@ function skatePose(state, clock = 0) {
     handL = [0.14, 1.06 + lean * 0.3, -0.66]; handR = [0.0, 1.06 - lean * 0.3, 0.66];
     if (name === 'Nosegrind') board.pitch = -0.2; else if (name === '5-0 Grind') board.pitch = 0.22; else if (name === 'Boardslide') { board.yaw = Math.PI / 2; twist = 0.9; }
   }
+  // A tipped board takes the feet on it up and down with it.
+  if (!state.flip && !state.pushing && board.pitch) for (const foot of [footL, footR]) foot[1] -= foot[2] * Math.sin(board.pitch);
   const pelvis = [-0.06 + bend * -0.14 + sway, deck + 0.9 - drop + board.lift * 0.3, board.pitch * -0.05];
   const spine = skateUnit([bend * 0.85 + sway * 0.6, 1, -0.06 - (state.pushing ? 0.18 : 0)]);
   const chest = skateAdd(pelvis, spine, 0.3), neck = skateAdd(pelvis, spine, 0.53);
@@ -890,9 +893,12 @@ function skateLimbLine(a, joint, c) {
   return [a, skateLerp(a, joint, 0.06), skateLerp(a, joint, 0.3), skateLerp(a, joint, 0.52), inA, bend(0.25), bend(0.5), bend(0.75), outC, skateLerp(joint, c, 0.5), skateLerp(joint, c, 0.75), skateLerp(joint, c, 0.97), c];
 }
 
-/** A person with a head, face, hair or helmet, clothes, hands and shoes; pose(joints) moves them. */
+/**
+ * A skater or neighbour; pose(joints) moves them. With who (a hosted person) the real body takes over once it has arrived;
+ * until then, and if it cannot be had, a figure made in code stands in. stand: true plays recorded standing and cheering.
+ */
 function skateFigure(THREE, look = {}) {
-  const { skin = '#c98f68', top = '#e8502e', band = '#f4ead8', pants = '#35527a', shoe = '#1d2430', sole = '#f2efe6', helmet = '#1f9e8c', hair = '#3a2418', detail = true } = look;
+  const { skin = '#c98f68', top = '#e8502e', band = '#f4ead8', pants = '#35527a', shoe = '#1d2430', sole = '#f2efe6', helmet = '#1f9e8c', hair = '#3a2418', detail = true, who, stand = false, high = 1.82, tint } = look;
   const root = new THREE.Group(), owned = [];
   const mat = (color, roughness = 0.75, more) => { const m = new THREE.MeshStandardMaterial({ color, roughness, ...more }); owned.push(m); return m; };
   const cloth = mat('#ffffff', 0.86, { vertexColors: true }), flesh = mat(skin, 0.6), dark = mat('#191417', 0.6), sides = detail ? 14 : 9;
@@ -964,9 +970,17 @@ function skateFigure(THREE, look = {}) {
   const LEG_WIDE = [0.08, 0.1, 0.104, 0.092, 0.084, 0.08, 0.084, 0.078, 0.086, 0.079, 0.084, 0.072, 0.03];
   const ARM_WIDE = [0.04, 0.075, 0.067, 0.06, 0.053, 0.055, 0.05, 0.056, 0.052, 0.054, 0.046, 0.03, 0.024];
   if (!detail) root.traverse((o) => { if (o.isMesh) o.castShadow = o.material === cloth; });
-  return {
+  let real = null, last = null, gone = false;
+  const api = {
     root,
+    get real() { return real?.person || null; },
     pose(p) {
+      last = p;
+      if (real) {
+        if (real.fit) real.fit.pose(p);
+        else real.person.at(p.stand?.time || 0, p.stand?.cheer > 0.4 && real.person.has.includes('cheer') ? 'cheer' : 'idle');
+        return;
+      }
       ['L', 'R'].forEach((s, i) => {
         legs[i].shape(skateLimbLine(p[`hip${s}`], p[`knee${s}`], p[`ankle${s}`]), LEG_WIDE, LEG_WIDE, () => p.hipsAcross);
         const wrist = p[`wrist${s}`], elbow = p[`elbow${s}`];
@@ -983,8 +997,20 @@ function skateFigure(THREE, look = {}) {
       pocket.position.set(...at(0.14, 0.108)); aim(pocket, spine, p.facing);
       pack[0].position.set(...at(0.005)); aim(pack[0], spine, p.facing); pack[0].rotateX(Math.PI / 2);
     },
-    dispose() { root.parent?.remove(root); root.traverse((o) => o.geometry?.dispose()); owned.forEach((m) => m.dispose()); },
+    dispose() { gone = true; root.parent?.remove(root); root.traverse((o) => o.geometry?.dispose()); owned.forEach((m) => m.dispose()); },
   };
+  if (who && globalThis.document && globalThis.createImageBitmap) {
+    peopleTake(THREE, who, { high, moves: stand ? ['idle', 'cheer'] : [], size: stand ? 512 : 1024 }).then((person) => {
+      if (gone) return;
+      if (tint) peopleTint(THREE, person, tint);
+      const fit = stand ? null : peoplePoser(THREE, person, { sole: 0.085, curl: 0.35 });
+      for (const child of root.children) child.visible = false;
+      root.add(person.root);
+      real = { person, fit };
+      if (last) api.pose(last);
+    }).catch((why) => { globalThis.console?.warn?.('skate: the figure made in code stays', why?.message || why); });
+  }
+  return api;
 }
 
 function skateBoard(THREE) {
@@ -1040,6 +1066,7 @@ function skateBystander(p, clock, cheer) {
     [pose[`elbow${s}`], pose[`wrist${s}`]] = skateIk(pose[`sh${s}`], target, 0.3, 0.28, [x, -0.3, -0.6]);
     pose[`toe${s}`] = skateUnit([x * 0.25, 0, 1]);
   }
+  pose.stand = { time: clock + p * 1.7, cheer };
   return pose;
 }
 
@@ -1151,7 +1178,7 @@ const SKATE_KEYS = { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight:
  * adds touch or pad input. hour 6 to 20 sets the sun. quality 0 is lighter. GLTFLoader swaps in finer parked cars.
  * Gives { state, course, update, render, restart, dispose }.
  */
-function skateRun(THREE, { renderer, scene, camera, seed = 7, hour = 15, quality = 1, hud = true, sound = true, parent, GLTFLoader, carBase } = {}) {
+function skateRun(THREE, { renderer, scene, camera, seed = 7, hour = 15, quality = 1, hud = true, sound = true, parent, GLTFLoader, carBase, who: rideAs = 'Male_Adult_01' } = {}) {
   const course = skateCourse(seed), height = course.height;
   const before = renderer && { tone: renderer.toneMapping, exposure: renderer.toneMappingExposure };
   if (renderer) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02; if (quality < 1) renderer.setPixelRatio(1); }
@@ -1191,13 +1218,13 @@ function skateRun(THREE, { renderer, scene, camera, seed = 7, hour = 15, quality
   });
   const tops = ['#3d7edb', '#f2c14e', '#7b4fb0', '#2a9d8f', '#d8486a', '#efe9da', '#46505e'], skins = ['#c98f68', '#8d5a3c', '#e8b898', '#a8714c', '#5e3d2a'], hairs = ['#2a1a10', '#6a4020', '#c89850', '#16120f', '#8a8580'];
   const people = course.things.filter((t) => t.kind === 'person').map((thing) => {
-    const i = thing.tone, figure = skateFigure(THREE, { top: tops[i % 7], band: tops[(i + 3) % 7], pants: ['#35527a', '#3a3a40', '#8a7a5c', '#26303c'][i % 4], skin: skins[i % 5], hair: hairs[(i * 3) % 5], helmet: null, shoe: ['#eceae2', '#3a2a20', '#a83232'][i % 3], detail: false });
+    const i = thing.tone, figure = skateFigure(THREE, { top: tops[i % 7], band: tops[(i + 3) % 7], pants: ['#35527a', '#3a3a40', '#8a7a5c', '#26303c'][i % 4], skin: skins[i % 5], hair: hairs[(i * 3) % 5], helmet: null, shoe: ['#eceae2', '#3a2a20', '#a83232'][i % 3], detail: false, who: PEOPLE_DRESSED[i % 7], stand: true, high: 1.64 + (i % 4) * 0.05 });
     const x = skateCentre(thing.s) + thing.u; figure.root.position.set(x, height(thing.s) + (skateHalf(thing.s) < 5.6 || Math.abs(thing.u) > skateHalf(thing.s) ? 0.1 : 0), -thing.s);
-    figure.root.rotation.y = thing.u > 0 ? -1.2 : 1.2; figure.root.scale.setScalar(0.95 + (i % 4) * 0.03); figure.pose(skateBystander(i, 0, 0)); world.add(figure.root);
+    figure.root.rotation.y = thing.u > 0 ? -1.2 : 1.2; figure.pose(skateBystander(i, 0, 0)); world.add(figure.root);
     return { thing, figure, i };
   });
 
-  const rider = new THREE.Group(), tilt = new THREE.Group(), body = skateFigure(THREE), board = skateBoard(THREE);
+  const rider = new THREE.Group(), tilt = new THREE.Group(), body = skateFigure(THREE, { who: rideAs }), board = skateBoard(THREE);
   tilt.add(body.root, board.root); rider.add(tilt); scene.add(rider);
   // Sparks off the trucks while grinding, and dust on hard landings.
   const count = 90, spot = new Float32Array(count * 3), speeds = new Float32Array(count * 3), ages = new Float32Array(count).fill(9);

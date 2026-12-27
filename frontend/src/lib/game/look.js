@@ -120,8 +120,8 @@ function prop(THREE, kind = 'crate', { seed = 1, kit = {}, make } = {}) {
 function dress(THREE, person, what = 'soldier', { colour, make } = {}) {
   const tint = colour || { soldier: '#8d9268', worker: '#e59a2b', armour: '#c9ced6' }[what] || '#8d9268', k = 1;
   const cloth = matter(THREE, what === 'armour' ? 'metal' : 'fabric', { tint, size: 128, make }), dark = new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.6 });
-  const add = (part, geometry, material, at) => { const m = new THREE.Mesh(geometry, material); m.position.set(...at); m.castShadow = true; person.parts[part].add(m); return m; };
-  const vest = add('chest', new THREE.CapsuleGeometry(0.2 * k, 0.18, 4, 12), cloth, [0, 0.27, 0]); vest.scale.z = 0.8;
+  const add = (part, geometry, material, at) => { const m = new THREE.Mesh(geometry, material); m.position.set(...at); m.castShadow = true; m.userData.gear = part; person.parts[part].add(m); return m; };
+  const vest = add('chest', new THREE.CapsuleGeometry(0.2 * k, 0.18, 4, 12), cloth, [0, 0.27, 0]); vest.scale.z = 0.8; vest.userData.wear = tint;
   for (const x of [-0.09, 0, 0.09]) add('chest', new THREE.BoxGeometry(0.075, 0.11, 0.05), dark, [x, 0.17, -0.17]);
   add('chest', new THREE.BoxGeometry(0.24, 0.3, 0.12), cloth, [0, 0.28, 0.2]);
   add('head', new THREE.SphereGeometry(0.16, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), cloth, [0, 0.16, 0]);

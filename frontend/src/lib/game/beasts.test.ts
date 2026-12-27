@@ -10,13 +10,14 @@ test('names people use find a kind', () => {
   assert.equal(beastKind('T-Rex'), 'dinosaur');
   assert.equal(beastKind('troll'), 'giant');
   assert.equal(beastKind('nonsense'), 'dragon');
+  for (const [name, kind] of [['stag', 'deer'], ['hawk', 'eagle'], ['puma', 'cat'], ['grizzly', 'bear'], ['pony', 'horse']]) assert.equal(beastKind(name), kind);
 });
 
 test('every kind has a sound skeleton with feet on the ground', () => {
   for (const kind of Object.keys(BEAST_KINDS)) {
     const plan = beastPlan(kind, 4);
     assert.ok(plan.joints.every((j: any, i: number) => j.parent < i), kind);
-    assert.ok(plan.legs.length >= 2, kind);
+    assert.ok(plan.spec.fish ? plan.legs.length === 0 : plan.legs.length >= 2, kind);
     for (const leg of plan.legs) assert.ok(leg.joints[3][1] < 0.2, `${kind} foot height`);
   }
 });
@@ -63,6 +64,34 @@ test('a built creature has whole, finite, normalised skin', () => {
     assert.ok(bag.index.every((i: number) => i < n), name);
     for (let v = 0; v < n; v += 1) assert.ok(Math.abs(bag.skinWeight[v * 4] + bag.skinWeight[v * 4 + 1] + bag.skinWeight[v * 4 + 2] + bag.skinWeight[v * 4 + 3] - 1) < 1e-5);
     assert.ok(bag.skinIndex.every((i: number) => i < made.plan.joints.length), name);
+  }
+});
+
+test('sculpted bodies have no holes, even the thin small ones', () => {
+  for (const kind of ['cat', 'horse', 'eagle', 'shark', 'fish']) {
+    const plan = beastPlan(kind, 3), s = beastSculpt(plan.shapes, plan.spec.cell), edges = new Map<number, number>(), n = s.position.length / 3;
+    for (let i = 0; i < s.index.length; i += 3) for (let k = 0; k < 3; k += 1) {
+      const a = s.index[i + k], b = s.index[i + ((k + 1) % 3)], key = Math.min(a, b) * n + Math.max(a, b);
+      edges.set(key, (edges.get(key) || 0) + 1);
+    }
+    assert.equal([...edges.values()].filter((count) => count < 2).length, 0, kind);
+  }
+});
+
+test('the furred, feathered and swimming kinds build whole skin and their coats', () => {
+  const tone = [0.2, 0.1, 0.1];
+  const tones = { body: tone, back: tone, belly: tone, membrane: tone, horn: tone, eye: tone, tooth: tone, mouth: tone, gum: tone };
+  for (const kind of ['wolf', 'horse', 'eagle', 'shark']) {
+    const made = beastMeshes(kind, 2, tones, 0);
+    for (const [name, bag] of Object.entries(made.parts) as [string, any][]) {
+      const n = bag.position.length / 3;
+      assert.equal(bag.skinWeight.length, n * 4, kind + name);
+      assert.ok(bag.position.every(Number.isFinite) && bag.color.every(Number.isFinite), kind + name);
+      assert.ok(bag.index.every((i: number) => i < n), kind + name);
+      assert.ok(bag.skinIndex.every((i: number) => i < made.plan.joints.length), kind + name);
+    }
+    assert.equal(made.parts.shell.position.length > 0, kind === 'wolf', kind);
+    assert.equal(made.parts.plume.position.length > 0, kind === 'eagle' || kind === 'horse', kind);
   }
 });
 

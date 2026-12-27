@@ -3,6 +3,8 @@
  * tools in the hands, rigged character files with their own movements, and spoken lines. three.js is handed in.
  */
 
+import { peopleHand } from './humans.js';
+
 /* Each shape: [kind, size, place, paint]. Forward is -z, the grip is at the origin. */
 const HELD = {
   rifle: { tip: [0, 0.035, -0.62], parts: [['box', [0.06, 0.09, 0.42], [0, 0.02, -0.12], 'body'], ['tube', [0.017, 0.3], [0, 0.035, -0.47], 'metal'], ['box', [0.045, 0.16, 0.07], [0, -0.09, -0.17], 'metal'], ['box', [0.05, 0.11, 0.06], [0, -0.06, 0.03], 'grip'], ['box', [0.055, 0.1, 0.18], [0, -0.005, 0.18], 'grip'], ['box', [0.02, 0.035, 0.1], [0, 0.085, -0.08], 'metal']] },
@@ -28,17 +30,26 @@ function gear(THREE, kind = 'rifle', colours = {}) {
 /**
  * The weapon in the player's own hands, in front of the camera. const hands = inHands(THREE, camera, { kind: 'rifle' });
  * each picture hands.move({ speed, look: input.look, loading: gun.loading, aiming }, seconds); hands.fire() kicks and
- * flashes; hands.swap('pistol') changes it. Add the camera to the scene so the hands are drawn.
+ * flashes; hands.swap('pistol') changes it. Add the camera to the scene so the hands are drawn. Real arms take the place
+ * of the simple ones once they arrive; sleeve and gloves recolour them, real: false keeps the simple ones.
  */
-function inHands(THREE, camera, { kind = 'rifle', colours, sleeve = '#3d4a3a', skin = '#c89170' } = {}) {
+function inHands(THREE, camera, { kind = 'rifle', colours, sleeve = '#3d4a3a', skin = '#c89170', gloves, who, real = true } = {}) {
   const root = new THREE.Group(); root.scale.setScalar(0.55); camera.add(root);
   const arm = (colour, at, turn) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.26, 4, 10), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.8 })); m.position.set(...at); m.rotation.set(...turn); return m; };
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.95 }));
   let model, clock = 0, kick = 0, lit = 0, swayX = 0, swayY = 0, aim = 0, rise = 0, now = kind;
   const set = (name) => {
     now = name; if (model) root.remove(model); model = gear(THREE, name, colours); root.add(model); model.tip.add(flash); rise = 1;
-    const grip = arm(sleeve, [0.05, -0.13, 0.17], [1.1, 0, 0.3]), hand = arm(skin, [0, -0.05, 0.035], [1.3, 0, 0]); hand.scale.set(0.8, 0.3, 0.8); model.add(grip, hand);
-    if (name === 'rifle' || name === 'shotgun' || name === 'launcher') model.add(arm(sleeve, [-0.09, -0.11, -0.18], [1.1, 0, -0.55]));
+    const grip = arm(sleeve, [0.05, -0.13, 0.17], [1.1, 0, 0.3]), hand = arm(skin, [0, -0.05, 0.035], [1.3, 0, 0]); hand.scale.set(0.8, 0.3, 0.8);
+    const long = name === 'rifle' || name === 'shotgun' || name === 'launcher', fore = long ? arm(sleeve, [-0.09, -0.11, -0.18], [1.1, 0, -0.55]) : null;
+    // Each hand in a group of its own, so a real one can take its place without touching the weapon.
+    const right = new THREE.Group(), left = new THREE.Group(); right.add(grip, hand); if (fore) left.add(fore); model.add(right, left);
+    if (real && globalThis.document && globalThis.createImageBitmap) {
+      const low = name === 'pistol' ? 0.012 : 0, at = name === 'shotgun' ? -0.3 : name === 'launcher' ? -0.22 : -0.17, worn = { who, top: sleeve, gloves };
+      const kept = (why) => { globalThis.console?.warn?.('hands: the simple ones stay', why?.message || why); };
+      peopleHand(THREE, right, 1, { ...worn, curl: 1.15, trigger: name === 'blade' || name === 'torch' ? 1.15 : 0.5, wrist: [0.047, -0.1 + low, 0.1], from: [0.17, -0.27, 0.42], dir: [-0.12, 0.35, -0.93], palm: [-1, -0.1, -0.1] }).catch(kept);
+      if (long) peopleHand(THREE, left, -1, { ...worn, curl: 0.75, wrist: [-0.06, -0.075, at + 0.07], from: [-0.3, -0.27, at + 0.36], dir: [0.72, 0.12, -0.68], palm: [0.25, 1, 0.1] }).catch(kept);
+    }
   };
   set(kind); flash.visible = false;
   return {

@@ -373,11 +373,102 @@ const BEAST_KINDS = {
   },
 };
 
+/*
+ * Furred, hoofed, feathered and swimming kinds. head.mammal: mw is the muzzle's half width against the skull's, mh its
+ * depth, ear [width, height, splay], look where an eye faces. fur is the coat's length in metres (drawn as shells).
+ */
+const beastQuad = (hind, front, hr, fr, toes, toe) => [
+  { from: 'hips', joints: hind, r: hr, toes, toe, phase: 0 },
+  { from: 'chest', joints: front, r: fr, toes, toe, phase: 0.25 },
+];
+
+BEAST_KINDS.wolf = {
+  ...BEAST_KINDS.wolf,
+  colours: { body: '#77716a', back: '#2b2826', belly: '#d8d0bf', membrane: '#4a3a34', horn: '#d9d2c4', eye: '#d79a1c', nose: '#0d0b0b' },
+  fur: 0.072, density: 150, cell: 0.019, tailFur: 1.9, ruff: 1.7, gallop: true, walk: 1.4, run: 8,
+  head: { L: 0.45, W: 0.155, H: 0.275, cell: 0.0088, teeth: 7, fang: 0.75, nose: true, mammal: { mw: 0.48, mh: 0.235, ear: [0.1, 0.16, 0.3], eye: 0.07, look: [1, 0.1, 0.8], slit: 1 } },
+};
+
+BEAST_KINDS.cat = {
+  colours: { body: '#b4813f', back: '#6e4a24', belly: '#e4d3ae', membrane: '#4a3a34', horn: '#e0d9c8', eye: '#c9a21c', nose: '#4a2a26' },
+  spine: [[-1.72, 0.66, 0.04], [-1.5, 0.55, 0.048], [-1.26, 0.55, 0.055], [-1.02, 0.66, 0.072], [-0.8, 0.86, 0.1], [-0.56, 0.9, 0.21], [-0.22, 0.88, 0.21], [0.14, 0.9, 0.24], [0.44, 0.94, 0.28], [0.66, 1.05, 0.19], [0.82, 1.16, 0.165], [0.93, 1.21, 0.15]],
+  hips: 5, chest: 8, wide: 0.82, cell: 0.019, fur: 0.022, density: 260, shells: 9, gallop: true,
+  masses: [{ at: 8, o: [0, -0.07, -0.05], r: [0.23, 0.32, 0.32] }, { at: 5, o: [0, -0.02, 0.02], r: [0.22, 0.25, 0.28] }],
+  legs: beastQuad([[0.17, 0.87, -0.6], [0.25, 0.56, -0.33], [0.23, 0.28, -0.66], [0.23, 0.075, -0.54]], [[0.19, 0.88, 0.46], [0.25, 0.53, 0.34], [0.23, 0.23, 0.45], [0.23, 0.075, 0.53]], [0.21, 0.1, 0.064, 0.072], [0.19, 0.1, 0.075, 0.08], 4, 0.11),
+  head: { L: 0.275, W: 0.18, H: 0.3, cell: 0.0085, teeth: 6, fang: 0.75, nose: true, mammal: { mw: 0.76, mh: 0.27, ear: [0.125, 0.072, 0.6], eye: 0.075, look: [0.75, 0.08, 1], slit: 0.75 } },
+  walk: 1.3, run: 10,
+};
+BEAST_KINDS.lion = { ...BEAST_KINDS.cat, ruff: 6.5, maned: true, colours: { ...BEAST_KINDS.cat.colours, body: '#b98a48', mane: '#5a3416' } };
+BEAST_KINDS.tiger = { ...BEAST_KINDS.cat, stripes: 7, fur: 0.028, colours: { ...BEAST_KINDS.cat.colours, body: '#c4651a', back: '#8a3f10', belly: '#ece3d2', stripe: '#14100d' } };
+BEAST_KINDS.leopard = { ...BEAST_KINDS.cat, spots: 11, colours: { ...BEAST_KINDS.cat.colours, body: '#c08c40', stripe: '#1c130a' } };
+BEAST_KINDS.panther = { ...BEAST_KINDS.cat, colours: { ...BEAST_KINDS.cat.colours, body: '#17161a', back: '#0a0a0c', belly: '#26232a', eye: '#d8c21a', nose: '#0c0a0b' } };
+
+BEAST_KINDS.bear = {
+  colours: { body: '#7a4e2c', back: '#4a2d17', belly: '#8d6440', membrane: '#4a3a34', horn: '#b8ac92', eye: '#3a2008', nose: '#0c0908', muzzle: '#9a7650' },
+  spine: [[-1.04, 0.86, 0.06], [-0.94, 0.95, 0.16], [-0.72, 0.98, 0.35], [-0.35, 0.99, 0.38], [0.05, 1.02, 0.4], [0.42, 1.1, 0.43], [0.72, 1.1, 0.29], [0.9, 1.08, 0.23], [1.04, 1.08, 0.2]],
+  hips: 2, chest: 5, wide: 0.92, cell: 0.025, fur: 0.085, density: 130, tailFur: 1, ruff: 1.2,
+  masses: [{ at: 5, o: [0, 0.14, -0.05], r: [0.34, 0.38, 0.36] }, { at: 2, o: [0, 0, 0], r: [0.4, 0.42, 0.4] }],
+  legs: beastQuad([[0.25, 0.92, -0.68], [0.35, 0.54, -0.45], [0.33, 0.2, -0.72], [0.34, 0.09, -0.58]], [[0.28, 0.98, 0.45], [0.37, 0.56, 0.35], [0.35, 0.23, 0.47], [0.35, 0.09, 0.57]], [0.28, 0.17, 0.13, 0.13], [0.26, 0.17, 0.13, 0.13], 5, 0.15),
+  head: { L: 0.46, W: 0.215, H: 0.36, cell: 0.0105, teeth: 6, fang: 0.7, nose: true, mammal: { mw: 0.42, mh: 0.2, ear: [0.11, 0.12, 0.45], eye: 0.048, look: [0.8, 0.1, 1], slit: 1 } },
+  walk: 1.2, run: 7,
+};
+
+BEAST_KINDS.deer = {
+  colours: { body: '#8c5a30', back: '#553418', belly: '#d9c7a4', membrane: '#4a3a34', horn: '#8a6c48', eye: '#24140a', nose: '#0e0a09', muzzle: '#d8c8aa' },
+  spine: [[-0.9, 1.02, 0.03], [-0.8, 1.1, 0.075], [-0.62, 1.12, 0.21], [-0.28, 1.09, 0.21], [0.08, 1.09, 0.23], [0.38, 1.13, 0.27], [0.58, 1.34, 0.14], [0.71, 1.6, 0.098], [0.8, 1.79, 0.095]],
+  hips: 2, chest: 5, wide: 0.78, cell: 0.018, fur: 0.016, density: 260, shells: 7, gallop: true,
+  masses: [{ at: 5, o: [0, -0.05, -0.03], r: [0.2, 0.31, 0.27] }, { at: 2, o: [0, 0, 0], r: [0.22, 0.26, 0.26] }],
+  legs: beastQuad([[0.13, 1.06, -0.58], [0.2, 0.73, -0.37], [0.18, 0.43, -0.68], [0.18, 0.085, -0.6]], [[0.14, 1.02, 0.38], [0.19, 0.69, 0.3], [0.18, 0.37, 0.39], [0.18, 0.085, 0.4]], [0.17, 0.062, 0.034, 0.038], [0.13, 0.062, 0.034, 0.038], 0, 0.1),
+  head: { L: 0.36, W: 0.1, H: 0.21, cell: 0.0075, tilt: 0.42, antlers: true, mammal: { mw: 0.46, mh: 0.2, ear: [0.11, 0.15, 0.8], eye: 0.11, look: [1, 0.05, 0.3], slit: 1.6 } },
+  hoof: true, walk: 1.3, run: 9,
+};
+
+BEAST_KINDS.horse = {
+  colours: { body: '#6d3a1c', back: '#3c1f0e', belly: '#8a5530', membrane: '#4a3a34', horn: '#1a1410', eye: '#1c0f06', mane: '#140d09', nose: '#1a120e' },
+  spine: [[-1.06, 1.24, 0.04], [-0.94, 1.42, 0.09], [-0.72, 1.45, 0.3], [-0.36, 1.36, 0.31], [0.02, 1.35, 0.34], [0.38, 1.43, 0.36], [0.62, 1.66, 0.22], [0.82, 1.93, 0.16], [0.97, 2.09, 0.12]],
+  hips: 2, chest: 5, wide: 0.82, cell: 0.022, coat: true, gallop: true, mane: true,
+  look: { map: 'fur', repeat: 2.6, depth: 0.003, roughness: 0.66, grain: 0.5 },
+  masses: [{ at: 5, o: [0, -0.04, -0.02], r: [0.3, 0.43, 0.36] }, { at: 2, o: [0, -0.01, 0.02], r: [0.33, 0.37, 0.36] }, { at: 6, o: [0, -0.02, -0.04], r: [0.14, 0.28, 0.19] }, { at: 7, o: [0, -0.04, -0.01], r: [0.1, 0.19, 0.13] }],
+  legs: beastQuad([[0.2, 1.36, -0.7], [0.28, 0.92, -0.45], [0.25, 0.57, -0.82], [0.25, 0.13, -0.72]], [[0.2, 1.32, 0.42], [0.26, 0.89, 0.33], [0.24, 0.51, 0.42], [0.24, 0.13, 0.43]], [0.28, 0.1, 0.058, 0.064], [0.22, 0.1, 0.058, 0.064], 0, 0.1),
+  head: { L: 0.66, W: 0.14, H: 0.34, cell: 0.009, tilt: 0.95, mammal: { mw: 0.52, mh: 0.2, ear: [0.11, 0.15, 0.28], eye: 0.075, look: [1, 0.05, 0.25], slit: 1.6 } },
+  hoof: true, walk: 1.7, run: 12,
+};
+
+BEAST_KINDS.eagle = {
+  colours: { body: '#3a2414', back: '#1a0f08', belly: '#4a3020', membrane: '#3a2414', horn: '#e0a21c', eye: '#f0b41a', head: '#e8e4da', tail: '#e8e4da' },
+  spine: [[-0.4, 0.44, 0.025], [-0.3, 0.45, 0.055], [-0.18, 0.47, 0.11], [-0.03, 0.52, 0.155], [0.12, 0.61, 0.15], [0.21, 0.72, 0.092], [0.27, 0.81, 0.07], [0.33, 0.855, 0.068]],
+  hips: 3, chest: 4, wide: 0.92, cell: 0.0085, feathers: true, whiteFrom: 0.71,
+  look: { map: 'scales', repeat: 17, depth: 0.0025, roughness: 0.74, metalness: 0.02, plates: 0.001, grain: 0.35 },
+  masses: [{ at: 4, o: [0, -0.04, 0.02], r: [0.13, 0.15, 0.17] }],
+  legs: [{ from: 'hips', joints: [[0.075, 0.47, -0.02], [0.1, 0.33, 0.09], [0.098, 0.18, -0.02], [0.1, 0.03, 0.035]], r: [0.085, 0.042, 0.017, 0.018], toes: 3, toe: 0.11, phase: 0 }],
+  wings: { shoulder: [0.085, 0.66, 0.1], elbow: [0.38, 0.69, 0.02], wrist: [0.7, 0.68, 0.14], tips: [[1.18, 0.68, 0.06], [1.15, 0.67, -0.12], [1.05, 0.66, -0.26], [0.92, 0.65, -0.34]], flank: [0.1, 0.55, -0.12], r: 0.045 },
+  head: { L: 0.19, W: 0.062, H: 0.125, cell: 0.0042, beak: true },
+  walk: 0.5, run: 1.6,
+};
+
+BEAST_KINDS.shark = {
+  colours: { body: '#5d6c78', back: '#33424e', belly: '#dfe2dc', membrane: '#5d6c78', horn: '#2c3842', eye: '#101418' },
+  spine: [[-2.05, 0.02, 0.055], [-1.7, 0.01, 0.085], [-1.28, 0, 0.16], [-0.82, 0, 0.27], [-0.3, 0, 0.37], [0.28, 0, 0.41], [0.82, -0.01, 0.31], [1.22, -0.02, 0.2]],
+  hips: 4, chest: 6, wide: 0.82, cell: 0.026, fish: true, legs: [],
+  look: { map: 'chitin', repeat: 14, depth: 0.001, roughness: 0.38, metalness: 0.1, plates: 0.001, grain: 0.12 },
+  head: { L: 0.72, W: 0.155, H: 0.38, cell: 0.012, teeth: 15, fang: 1, mammal: { mw: 0.52, mh: 0.3, eye: 0.055, look: [1, 0.05, 0.3], slit: 1, shark: true } },
+  walk: 2, run: 9,
+};
+BEAST_KINDS.fish = {
+  ...BEAST_KINDS.shark,
+  colours: { body: '#2f8c96', back: '#163a52', belly: '#e8d9a0', membrane: '#e0902a', horn: '#d8862a', eye: '#d8a018', stripe: '#0e2234' },
+  spine: [[-0.34, 0, 0.018], [-0.27, 0, 0.026], [-0.19, 0, 0.05], [-0.1, 0, 0.082], [0, 0, 0.105], [0.09, 0, 0.102], [0.16, 0, 0.082], [0.22, 0, 0.056]],
+  wide: 0.45, cell: 0.0062, stripes: 7, small: true,
+  look: { map: 'scales', repeat: 16, depth: 0.003, roughness: 0.3, metalness: 0.35, plates: 0.001, grain: 0.45 },
+  head: { L: 0.15, W: 0.031, H: 0.11, cell: 0.0036, mammal: { mw: 0.55, mh: 0.22, eye: 0.14, look: [1, 0.05, 0.25], slit: 1, shark: true } },
+  walk: 0.6, run: 2.5,
+};
+
 /* Which names mean which kind. */
 function beastKind(kind) {
   const k = String(kind || '').toLowerCase();
   if (BEAST_KINDS[k]) return k;
-  const also = { trex: 'dinosaur', 't-rex': 'dinosaur', tyrannosaurus: 'dinosaur', dino: 'dinosaur', velociraptor: 'raptor', warg: 'wolf', direwolf: 'wolf', dog: 'wolf', troll: 'giant', golem: 'giant', ogre: 'giant', tarantula: 'spider', lizard: 'drake', serpent: 'wyvern' };
+  const also = { trex: 'dinosaur', 't-rex': 'dinosaur', tyrannosaurus: 'dinosaur', dino: 'dinosaur', velociraptor: 'raptor', warg: 'wolf', direwolf: 'wolf', dog: 'wolf', fox: 'wolf', troll: 'giant', bigcat: 'cat', 'big cat': 'cat', puma: 'cat', lioness: 'cat', cougar: 'cat', jaguar: 'leopard', pony: 'horse', stallion: 'horse', mare: 'horse', grizzly: 'bear', beast: 'bear', stag: 'deer', elk: 'deer', reindeer: 'deer', bird: 'eagle', hawk: 'eagle', falcon: 'eagle', orca: 'shark', golem: 'giant', ogre: 'giant', tarantula: 'spider', lizard: 'drake', serpent: 'wyvern' };
   return also[k] || 'dragon';
 }
 
@@ -387,7 +478,7 @@ function beastKind(kind) {
  */
 function beastPlan(kind = 'dragon', seed = 1) {
   const name = beastKind(kind), spec = BEAST_KINDS[name], random = beastDice(seed + 3);
-  const vary = () => 0.94 + random() * 0.12;
+  const vary = () => (spec.fish ? 1 : 0.94 + random() * 0.12);
   const joints = [], shapes = [];
   const joint = (label, at, parent) => { joints.push({ name: label, at, parent }); return joints.length - 1; };
   const points = spec.spine.map(([z, y, r]) => ({ at: [0, y, z], r: r * vary() }));
@@ -401,7 +492,7 @@ function beastPlan(kind = 'dragon', seed = 1) {
   for (let i = 0; i < last; i += 1) {
     // A forward segment turns with its rear joint; a tail segment with its front joint.
     const bone = i >= hips ? ids[i] : ids[i + 1];
-    shapes.push(beastLimb(points[i].at, points[i + 1].at, points[i].r, points[i + 1].r, bone, { wide: spec.spider ? 1 : spec.wide * (i < hips - 2 ? 0.85 : 1), k: Math.min(points[i].r, points[i + 1].r) * 0.5 + 0.02 }));
+    shapes.push(beastLimb(points[i].at, points[i + 1].at, points[i].r, points[i + 1].r, bone, { wide: spec.spider ? 1 : spec.wide * (i < hips - 2 ? 0.85 : 1), k: spec.fish ? Math.min(points[i].r, points[i + 1].r) * (spec.small ? 0.12 : 0.42) : Math.min(points[i].r, points[i + 1].r) * 0.5 + 0.02 }));
   }
   for (const m of spec.masses || []) for (const s of m.both ? [-1, 1] : [1]) shapes.push(beastMass(beastAdd(points[m.at].at, [m.o[0] * s, m.o[1], m.o[2]]), m.r, ids[m.at], {}));
 
@@ -473,7 +564,78 @@ function beastPlan(kind = 'dragon', seed = 1) {
 /* ---------------------------------------------------------------- the head: skull, jaws, eyes, horns */
 
 /* Shapes of the skull and lower jaw, placed at the head joint. */
+function beastMammalSkull(plan) {
+  const { spec, head } = plan, h = spec.head, m = h.mammal, { L, W, H } = h, o = plan.points[plan.points.length - 1].at, at = (x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
+  const jawAt = at(0, -H * 0.1, L * 0.18), jaw = plan.joints.push({ name: 'jaw', at: jawAt, parent: head }) - 1;
+  const up = [], low = [], k = H * 0.1, lip = -H * (m.shark ? 0.2 : 0.17), mz = H * m.mh, mw = W * m.mw;
+  // A shark's snout runs far past its mouth.
+  const tip = m.shark ? 0.62 : 0.88;
+  up.push(
+    beastMass(at(0, H * 0.07, L * 0.2), [W * 0.95, H * 0.43, L * 0.29], head, { k }),
+    beastLimb(at(0, -H * 0.02, -L * 0.12), at(0, H * 0.02, L * 0.2), H * 0.4, H * 0.4, head, { k: H * 0.2, wide: Math.max(0.6, W / H * 1.6) }),
+    beastLimb(at(0, H * 0.015, L * 0.34), at(0, -H * 0.04, L * 0.88), mz * 1.2, mz * (m.shark ? 0.34 : 0.82), head, { k, wide: mw / mz }),
+    beastLimb(at(0, H * 0.18, L * 0.36), at(0, H * 0.06, L * 0.86), H * 0.11, H * 0.07, head, { k }),
+  );
+  for (const s of [1, -1]) {
+    up.push(beastMass(at(s * W * 0.56, -H * 0.07, L * 0.24), [W * 0.42, H * 0.27, L * 0.2], head, { k }), beastMass(at(s * mw * 0.5, -H * 0.09, L * (tip - 0.08)), [mw * 0.55, H * 0.13, L * 0.11], head, { k: H * 0.06 }));
+    if (!m.shark) up.push(
+      beastLimb(at(s * W * 0.3, H * 0.27, L * 0.5), at(s * W * 0.74, H * 0.28, L * 0.3), H * 0.055, H * 0.085, head, { k: H * 0.08 }),
+      beastMass(at(s * W * 0.78, H * 0.13, L * 0.42), [H * m.eye * 1.25, H * m.eye, H * m.eye * 1.45], head, { sub: true, k: H * 0.07 }),
+    );
+    if (!m.shark) up.push(beastMass(at(s * mw * 0.45, H * 0.03, L * 0.96), [mw * 0.18, H * 0.04, L * 0.05], head, { sub: true, k: 0.008 }));
+    if (m.ear) {
+      const [ew, eh, splay] = m.ear, base = at(s * W * 0.6, H * 0.32, L * 0.08), top = beastAdd(base, [s * eh * splay, eh * 1.15, -eh * 0.1]);
+      up.push(beastLimb(base, top, ew * 0.36, ew * 0.13, head, { wide: 1.6, k: H * 0.05 }));
+      up.push(beastLimb(beastAdd(base, [0, eh * 0.3, ew * 0.38]), beastAdd(beastLerp(base, top, 0.78), [0, 0, ew * 0.28]), ew * 0.2, ew * 0.08, head, { wide: 1.6, sub: true, k: 0.008 }));
+    }
+    const jr = Math.min(H * 0.12, mw * 0.8);
+    if (spec.hoof) low.push(beastMass(at(s * W * 0.45, -H * 0.24, L * 0.27), [W * 0.42, H * 0.3, L * 0.17], jaw, { k }));
+    low.push(
+      beastLimb(at(s * W * 0.58, -H * 0.22, L * 0.18), at(s * mw * 0.52, lip - H * (spec.hoof ? 0.035 : 0.065), L * (tip - 0.11)), jr, jr * 0.7, jaw, { k }),
+      beastMass(at(s * W * 0.5, -H * 0.2, L * 0.18), [W * 0.3, H * 0.2, L * 0.13], jaw, { k }),
+    );
+  }
+  low.push(
+    beastLimb(at(0, lip - H * 0.07, L * 0.24), at(0, lip - H * (spec.hoof ? 0.02 : 0.05), L * (tip - 0.08)), H * 0.11, H * 0.08, jaw, { k, wide: Math.max(0.5, mw * 0.95 / (H * 0.1)) }),
+    beastBlock(at(0, lip + H * 0.5 - H * 0.008, L * 0.62), [W * 1.4, H * 0.5, L * 0.5], H * 0.02, jaw),
+  );
+  up.push(beastBlock(at(0, lip - H * 0.5, L * 0.78), [W * 1.5, H * 0.5, L * 0.56], H * 0.05, head));
+  return { up, low, jaw, jawAt, lip: o[1] + lip, o };
+}
+
+/* A bird: a round small skull; the beak itself is added with the other hard parts. */
+function beastBeakSkull(plan) {
+  const { spec, head } = plan, { L, W, H } = spec.head, o = plan.points[plan.points.length - 1].at, at = (x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
+  const jawAt = at(0, -H * 0.1, L * 0.2), jaw = plan.joints.push({ name: 'jaw', at: jawAt, parent: head }) - 1;
+  const up = [beastMass(at(0, H * 0.04, L * 0.14), [W * 0.98, H * 0.46, L * 0.34], head, {}), beastLimb(at(0, -H * 0.05, -L * 0.12), at(0, -H * 0.02, L * 0.44), H * 0.43, H * 0.24, head, { wide: 0.9 })];
+  for (const s of [1, -1]) {
+    up.push(beastLimb(at(s * W * 0.5, H * 0.32, L * 0.42), at(s * W * 0.9, H * 0.28, L * 0.12), H * 0.07, H * 0.09, head, {}));
+    up.push(beastMass(at(s * W * 0.95, H * 0.1, L * 0.34), [H * 0.1, H * 0.11, H * 0.13], head, { sub: true, k: H * 0.05 }));
+  }
+  const low = [beastMass(at(0, -H * 0.24, L * 0.22), [W * 0.55, H * 0.17, L * 0.2], jaw, {})];
+  return { up, low, jaw, jawAt, lip: o[1] - H * 0.12, o };
+}
+
+/* A swimmer's head runs straight on from the body: a tapering snout with the jaw slung under it. */
+function beastFishSkull(plan) {
+  const { spec, head } = plan, { L } = spec.head, last = plan.points[plan.points.length - 1], o = last.at, R = last.r, wide = spec.wide, at = (x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
+  const jawAt = at(0, -R * 0.45, L * 0.16), jaw = plan.joints.push({ name: 'jaw', at: jawAt, parent: head }) - 1, lip = -R * 0.42;
+  const up = [
+    beastLimb(at(0, 0, -L * 0.3), at(0, 0, L * 0.24), R * 1.03, R * 0.84, head, { wide, k: R * 0.4 }),
+    beastLimb(at(0, 0, L * 0.24), at(0, -R * 0.16, L * 0.95), R * 0.84, R * 0.13, head, { wide, k: R * 0.4 }),
+    beastBlock(at(0, lip - R, L * 0.86), [R * 1.6, R, L * 0.6], R * 0.1, head),
+  ];
+  const low = [
+    beastLimb(at(0, lip - R * 0.12, -L * 0.05), at(0, lip - R * 0.06, L * 0.66), R * 0.42, R * 0.12, jaw, { wide: wide * 1.25 }),
+    beastBlock(at(0, lip + R - R * 0.03, L * 0.5), [R * 1.6, R, L * 0.7], R * 0.06, jaw),
+  ];
+  return { up, low, jaw, jawAt, lip: o[1] + lip, o };
+}
+
 function beastSkull(plan) {
+  if (plan.spec.fish) return beastFishSkull(plan);
+  if (plan.spec.head.beak) return beastBeakSkull(plan);
+  if (plan.spec.head.mammal) return beastMammalSkull(plan);
   const { spec, head } = plan, h = spec.head, { L, W, H } = h, o = plan.points[plan.points.length - 1].at, at = (x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
   const jawAt = at(0, -H * 0.12, L * 0.16), jaw = plan.joints.push({ name: 'jaw', at: jawAt, parent: head }) - 1;
   const up = [], low = [], short = h.short, lip = -H * 0.16;
@@ -569,18 +731,18 @@ function beastTexture(THREE, data, size) {
  * The hide: standard lit material, plus scales wrapped on from three sides (so no seams), bands across the belly,
  * relief from the same height, a soft rim of sky light and a flash when hit.
  */
-function beastHide(THREE, map, { repeat = 3, depth = 0.014, roughness = 0.55, metalness = 0.12, plates = 6, rim = '#88a0c0' } = {}) {
+function beastHide(THREE, map, { repeat = 3, depth = 0.014, roughness = 0.55, metalness = 0.12, plates = 6, rim = '#88a0c0', grain = 1, lungs } = {}) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness });
-  const uniforms = { beastMap: { value: map }, beastRepeat: { value: repeat }, beastDepth: { value: depth }, beastPlates: { value: plates }, beastRim: { value: new THREE.Color(rim) }, beastFlash: { value: 0 } };
+  const uniforms = { beastMap: { value: map }, beastRepeat: { value: repeat }, beastDepth: { value: depth }, beastPlates: { value: plates }, beastRim: { value: new THREE.Color(rim) }, beastFlash: { value: 0 }, beastGrain: { value: grain }, ...lungs };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 beastSkin; varying vec3 vRest; varying vec3 vRestN; varying vec2 vSkin;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vRestN = normal; vSkin = beastSkin;');
+      .replace('#include <common>', `#include <common>\nattribute vec2 beastSkin; varying vec3 vRest; varying vec3 vRestN; varying vec2 vSkin;${BEAST_BREATH}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vRestN = normal; vSkin = beastSkin; transformed += normal * beastSwell(position);');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vRest; varying vec3 vRestN; varying vec2 vSkin;
-uniform sampler2D beastMap; uniform float beastRepeat, beastDepth, beastPlates, beastFlash; uniform vec3 beastRim;`)
+uniform sampler2D beastMap; uniform float beastRepeat, beastDepth, beastPlates, beastFlash, beastGrain; uniform vec3 beastRim;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 bw = pow(abs(normalize(vRestN)), vec3(4.0)); bw /= bw.x + bw.y + bw.z;
 vec3 q = vRest * beastRepeat;
@@ -591,7 +753,7 @@ float plate = smoothstep(0.0, 0.16, band) * (1.0 - 0.45 * band) * (0.9 + 0.1 * s
 float belly = clamp(vSkin.x, 0.0, 1.0);
 float relief = mix(skinS.r, plate, belly);
 relief = mix(relief, 0.6, clamp(vSkin.y, 0.0, 1.0));
-diffuseColor.rgb *= mix(0.42, 1.22, relief) * (0.82 + 0.36 * mix(skinS.g, 0.5, belly)) * (0.86 + 0.28 * wide);`)
+diffuseColor.rgb *= mix(1.0, mix(0.42, 1.22, relief) * (0.82 + 0.36 * mix(skinS.g, 0.5, belly)) * (0.86 + 0.28 * wide), beastGrain);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (1.35 - 0.6 * relief), 0.12, 1.0);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
@@ -602,6 +764,53 @@ diffuseColor.rgb *= mix(0.42, 1.22, relief) * (0.82 + 0.36 * mix(skinS.g, 0.5, b
   totalEmissiveRadiance += beastRim * edge * 0.14 + vec3(1.0, 0.25, 0.1) * beastFlash; }`);
   };
   material.customProgramCacheKey = () => 'beast-hide';
+  material.userData.uniforms = uniforms;
+  return material;
+}
+
+/* The ribs swell a little with each breath. */
+const BEAST_BREATH = `
+uniform vec4 beastLungs; uniform float beastBreath;
+float beastSwell(vec3 p) { vec3 d = p - beastLungs.xyz; return beastBreath * exp(-dot(d, d) / (beastLungs.w * beastLungs.w)); }`;
+
+/*
+ * A coat drawn as shells: the coarse skin repeated outwards, each layer keeping only the strands that reach that far,
+ * combed back and down. Tips catch the light from behind.
+ */
+function beastPelt(THREE, { length, density, shells, lungs }) {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  const uniforms = { beastLong: { value: length }, beastThick: { value: density }, beastShells: { value: shells }, beastFlash: { value: 0 }, ...lungs };
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute vec2 beastSkin; uniform float beastLong, beastShells; varying vec3 vRest; varying vec3 vRestN; varying vec2 vCoat;${BEAST_BREATH}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+// Outer layers first, so the ones beneath are mostly hidden before they are shaded.
+float up = (beastShells - float(gl_InstanceID)) / beastShells, reach = beastLong * beastSkin.x;
+vec3 comb = vec3(0.0, -0.55, -1.0); comb -= normal * dot(comb, normal);
+transformed += normal * (beastSwell(position) + reach * up * 0.72) + normalize(comb + vec3(0.0, 0.0, -0.001)) * reach * up * up * 0.9;
+vRest = position; vRestN = normal; vCoat = vec2(up, beastSkin.x);`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vRest; varying vec3 vRestN; varying vec2 vCoat; uniform float beastThick, beastFlash;
+vec2 beastHash2(vec2 p) { vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 an = abs(vRestN);
+vec2 at = an.x > max(an.y, an.z) ? vRest.zy : (an.y > an.z ? vRest.zx : vRest.xy);
+at *= beastThick * vec2(0.6, 1.0);
+vec2 cell = floor(at), one = beastHash2(cell), lock = beastHash2(floor(at * 0.17) + 7.0);
+float tall = (0.45 + 0.55 * one.x) * (0.72 + 0.28 * lock.x);
+float d = length(fract(at) - 0.5 - (one - 0.5) * 0.4);
+float strand = vCoat.x <= tall && d < 0.74 * (1.0 - 0.7 * vCoat.x / tall) ? 1.0 : 0.0;
+float away = smoothstep(0.45, 1.4, length(fwidth(vRest)) * beastThick);
+if (vCoat.y < 0.04 || mix(strand, vCoat.x < 0.55 * tall + one.y * 0.3 ? 1.0 : 0.0, away) < 0.5) discard;
+diffuseColor.rgb *= mix(0.5, 1.3, vCoat.x) * mix(0.82 + 0.36 * one.y, 1.0, away * 0.6) * (0.86 + 0.28 * lock.y);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ float edge = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.0);
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(0.5, 0.4, 0.3) * edge * vCoat.x + vec3(1.0, 0.25, 0.1) * beastFlash; }`);
+  };
+  material.customProgramCacheKey = () => 'beast-pelt';
   material.userData.uniforms = uniforms;
   return material;
 }
@@ -689,6 +898,34 @@ function beastPaint(bag, surface, plan, tones, { mouth, upper, soft = 0.07, bone
       colour = beastLerp(colour, tones.stripe, mark * 0.9);
     }
     colour = beastLerp(colour, tones.belly, belly * (spec.fur ? 0.9 : 1));
+    if (spec.spots && tones.stripe && ny > -0.45) {
+      const n = beastNoise(x * spec.spots * 1.6, y * spec.spots * 1.6, z * spec.spots * 1.6);
+      colour = beastLerp(colour, tones.stripe, beastSmooth(0.6, 0.66, n) * (1 - 0.6 * beastSmooth(0.74, 0.8, n)) * 0.92);
+    }
+    if (spec.fish) {
+      // Dark above, pale below, with gill slits behind the head.
+      belly = 0;
+      colour = beastLerp(beastLerp(tones.body, tones.back, beastSmooth(0.25, 0.85, ny)), tones.belly, beastSmooth(-0.25, 0.3, -ny + (beastNoise(x * 5, y * 5, z * 5) - 0.5) * 0.25));
+      const gill = z - plan.points[plan.chest].at[2], unit = plan.points[plan.chest].r;
+      if (!spec.small && bone === undefined && Math.abs(nx) > 0.6 && ny < 0.45 && ny > -0.5 && gill > -unit * 0.4 && gill < unit * 0.9) colour = beastMul(colour, 1 - 0.6 * beastSmooth(0.55, 0.95, Math.sin((gill + (y * y) * 1.6) / unit * 22)));
+      if (spec.stripes && tones.stripe) colour = beastLerp(colour, tones.stripe, beastSmooth(0.45, 0.8, Math.sin(z * spec.stripes * 9)) * beastSmooth(-0.2, 0.5, ny) * 0.8);
+    }
+    if (spec.feathers) colour = beastLerp(colour, tones.horn, beastSmooth(0.2, 0.15, y));
+    if (spec.whiteFrom && tones.head) colour = beastLerp(colour, tones.head, beastSmooth(spec.whiteFrom - 0.015, spec.whiteFrom + 0.015, y + (beastNoise(x * 40, y * 40, z * 40) - 0.5) * 0.06));
+    if (tones.mane && spec.maned) {
+      const neck = plan.points[plan.chest];
+      colour = beastLerp(colour, tones.mane, beastSmooth(neck.at[2] - 0.2, neck.at[2] + 0.1, z) * beastSmooth(neck.at[1] - 0.25, neck.at[1], y) * (mouth !== undefined ? beastSmooth(0.3, 0.12, (z - mouth.o[2]) / spec.head.L) : 1) * 0.9);
+    }
+    if (mouth !== undefined && spec.head.mammal && !spec.fish) {
+      const { L, W, H } = spec.head, zf = (z - mouth.o[2]) / L, high = (y - mouth.o[1]) / H;
+      if (tones.muzzle) colour = beastLerp(colour, tones.muzzle, beastSmooth(0.55, 0.75, zf));
+      colour = beastLerp(colour, tones.nose || tones.back, spec.hoof ? beastSmooth(0.72, 0.95, zf) * 0.85 : beastSmooth(0.9, 0.99, zf) * beastSmooth(-0.1, 0.02, high));
+      // Inside the ears, and the dark rim of the eyes and lips.
+      if (high > 0.45 && nz > 0.45 && Math.abs(x) > W * 0.3 && zf < 0.3) colour = beastLerp(colour, [0.07, 0.035, 0.028], beastSmooth(0.45, 0.8, nz) * 0.75);
+      const eye = Math.hypot(Math.abs(x - mouth.o[0]) - W * 0.74, y - mouth.o[1] - H * 0.13, z - mouth.o[2] - L * 0.42) / H;
+      colour = beastMul(colour, 1 - 0.7 * beastSmooth(0.17, 0.09, eye));
+      if (zf > 0.35) colour = beastMul(colour, 1 - 0.55 * beastSmooth(0.05, 0.015, Math.abs(y - mouth.lip) / H));
+    }
     // Rust bands at the spider's leg joints.
     if (plan.kind === 'spider' && tones.stripe && skin.group) {
       let band = 0;
@@ -707,7 +944,7 @@ function beastPaint(bag, surface, plan, tones, { mouth, upper, soft = 0.07, bone
       }
     }
     const t = shade * (0.78 + mottle * 0.44);
-    beastPoint(bag, [x, y, z], [nx, ny, nz], [colour[0] * t, colour[1] * t, colour[2] * t], skin, [z, y], [spec.fur || wet ? 0 : belly, wet]);
+    beastPoint(bag, [x, y, z], [nx, ny, nz], [colour[0] * t, colour[1] * t, colour[2] * t], skin, [z, y], [spec.fur || spec.coat || spec.fish || wet ? 0 : belly, wet]);
   }
   for (const i of surface.index) bag.index.push(start + i);
 }
@@ -824,29 +1061,34 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
   };
   for (const s of [1, -1]) {
     // Eyes sit in their sockets: a bright iris with a slit, and a lid over the top.
-    const er = H * 0.092, centre = at(s * W * 0.74, H * 0.165, L * 0.37), look = beastUnit([s, 0.08, 0.42]);
+    const m = h.mammal, bird = h.beak;
+    const er = H * (m ? m.eye * 0.9 : bird ? 0.085 : 0.092), centre = m ? at(s * W * 0.74, H * 0.13, L * 0.42) : bird ? at(s * W * 0.84, H * 0.1, L * 0.34) : at(s * W * 0.74, H * 0.165, L * 0.37), look = beastUnit(m ? [s * m.look[0], m.look[1], m.look[2]] : [s, 0.08, 0.42]);
     const surface = beastTouch(upSurface.field, beastAdd(centre, beastMul(look, H * 0.5)), beastMul(look, -1), H, 0.004);
-    const eye = surface ? beastAdd(surface, beastMul(look, -er * 0.28)) : centre;
-    const slit = plan.kind === 'wolf' || plan.kind === 'giant' ? 1 : 0.28;
+    const eye = surface ? beastAdd(surface, beastMul(look, -er * (m?.shark ? 0.6 : 0.28))) : centre;
+    const slit = m ? m.slit : bird || plan.kind === 'giant' ? 1 : 0.28;
     beastBall(eyes, eye, er, head, tones.eye, {
       rows: 18, cols: 24,
       paint: (n) => {
         const front = beastDot(n, look), right = beastUnit(beastCross([0, 1, 0], look)), u = beastDot(n, right), v = n[1] - look[1] * front;
         if (plan.kind === 'spider') return tones.eye;
         if (front < 0.45) return beastMul(tones.eye, 0.12);
-        const pupil = Math.hypot(u / slit, v) < (slit < 1 ? 0.5 : 0.3);
+        const pupil = Math.hypot(u / slit, v) < (slit < 1 ? 0.5 : m ? 0.34 : 0.3);
         return pupil ? [0.004, 0.003, 0.002] : beastMul(tones.eye, 0.55 + 0.75 * beastSmooth(0.55, 0.1, Math.hypot(u, v)) + (beastHash(Math.round(u * 30), Math.round(v * 30), 4) - 0.5) * 0.3);
       },
     });
     // A glint.
-    beastBall(eyes, beastAdd(eye, beastAdd(beastMul(look, er * 0.97), [0, er * 0.34, er * 0.14])), er * 0.11, head, [3, 3, 3], { rows: 4, cols: 6 });
+    beastBall(eyes, beastAdd(eye, beastAdd(beastMul(look, er * 0.97), [0, er * 0.34, er * 0.14])), er * (m ? 0.14 : 0.11), head, m ? [1.5, 1.6, 1.8] : [3, 3, 3], { rows: 4, cols: 6 });
+    if (m?.shark) continue;
     const back = beastUnit(beastCross(look, [0, 1, 0])), along = back[2] > 0 ? beastMul(back, -1) : back;
     const lid = (rise, bulge) => [-1.1, -0.5, 0.05, 0.6, 1.15].map((t) => beastAdd(eye, beastAdd(beastMul(look, er * (0.55 + bulge * (1 - t * t * 0.6))), beastAdd(beastMul(along, -t * er * 1.05), [0, er * rise * (1 - t * t * 0.55), 0]))));
-    beastTube(hard, lid(0.95, 0.42), er * 0.34, er * 0.24, head, [beastMul(tones.body, 0.55), beastMul(tones.body, 0.55)], { sides: 8, steps: 12 });
-    beastTube(hard, lid(-0.85, 0.3), er * 0.2, er * 0.16, head, [beastMul(tones.body, 0.6), beastMul(tones.body, 0.6)], { sides: 6, steps: 10 });
+    const lidTone = beastMul(bird ? tones.head || tones.body : tones.body, m ? 0.3 : 0.55), thick = m || bird ? 0.55 : 1;
+    beastTube(hard, lid(0.95, 0.42), er * 0.34 * thick, er * 0.24 * thick, head, [lidTone, lidTone], { sides: 8, steps: 12 });
+    beastTube(hard, lid(-0.85, 0.3), er * 0.2 * thick, er * 0.16 * thick, head, [lidTone, lidTone], { sides: 6, steps: 10 });
   }
   // Teeth: rooted in the gums, found on the skin along each side of the lips.
-  const fang = h.fang || 1, rows = h.short ? [0.36, 0.62] : [0.34, 0.95];
+  const m = h.mammal, fang = h.fang || 1, rows = h.short ? [0.36, 0.62] : m ? (m.shark ? [0.3, 0.6] : [0.46, 0.84]) : [0.34, 0.95];
+  // A closed mouth hides its teeth: they are rooted well inside the lips.
+  const inset = m ? H * (m.shark ? 0.05 : 0.085) : H * 0.028, toothSize = m ? 0.75 : 1, wideAt = m ? W * m.mw : W;
   for (let i = 0; i < (h.teeth || 0); i += 1) {
     const k = i / (h.teeth - 1), z = o[2] + L * beastMix(rows[0], rows[1], k);
     for (const s of [1, -1]) for (const upper of [true, false]) {
@@ -856,23 +1098,28 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
       const edge = beastTouch(surface.field, [s * W * 1.5, y, zz], [-s, 0, 0], W * 1.5, 0.003);
       if (!edge) continue;
       const big = (k > 0.66 && k < 0.86 ? 1.9 * fang : 0.75 + random() * 0.5) * (h.short && i === 0 && !upper ? 2.6 : 1);
-      const long = H * 0.13 * big, root = [edge[0] - s * H * 0.028, upper ? lip + H * 0.03 : lip - H * 0.06, zz];
+      const long = H * 0.13 * big * toothSize, root = [edge[0] - s * inset, upper ? lip + H * 0.03 : lip - H * 0.06, zz];
       const dir = upper ? -1 : 1, out = h.short && !upper && i === 0 ? s * H * 0.09 : s * H * 0.012;
-      beastTube(hard, [root, [root[0] + out, root[1] + dir * long * 0.62, root[2] + long * 0.05], [root[0] + out * 1.3, root[1] + dir * long, root[2] - long * 0.16]], H * 0.028 * (0.7 + big * 0.3), 0.0015, upper ? head : jaw, tooth, { sides: 6, steps: 7 });
+      beastTube(hard, [root, [root[0] + out, root[1] + dir * long * 0.62, root[2] + long * 0.05], [root[0] + out * 1.3, root[1] + dir * long, root[2] - long * 0.16]], H * 0.028 * (0.7 + big * 0.3) * toothSize, 0.0008, upper ? head : jaw, tooth, { sides: 6, steps: 7 });
     }
   }
   // Front teeth round the tip of the snout.
-  if (h.teeth && !h.short) for (let i = 0; i < 6; i += 1) {
+  if (h.teeth && !h.short && !m) for (let i = 0; i < 6; i += 1) {
     const x = (i - 2.5) * W * 0.11, edge = beastTouch(upSurface.field, [x, lip + H * 0.035, o[2] + L * 1.4], [0, 0, -1], L, 0.003);
     if (edge) beastTube(hard, [[x, lip + H * 0.04, edge[2] - H * 0.03], [x, lip - H * 0.05, edge[2] - H * 0.022], [x, lip - H * 0.09, edge[2] - H * 0.04]], H * 0.022, 0.0015, head, tooth, { sides: 6, steps: 5 });
   }
   // Tongue, resting on the floor of the mouth.
-  if (h.teeth) {
+  if (h.teeth && !m?.shark) {
     const red = beastLerp(tones.mouth, [0.5, 0.08, 0.07], 0.6), y = lip - H * 0.06;
     const fork = h.short ? 0.55 : 0.8;
-    beastTube(hard, [at(0, y - o[1], L * 0.22), at(0, y - o[1] + H * 0.05, L * 0.42), at(0, y - o[1] + H * 0.015, L * 0.62), at(0, y - o[1] + H * 0.02, L * fork)], W * 0.34, W * 0.06, jaw, [beastMul(red, 0.5), red], { sides: 10, steps: 14, flat: 0.32, up: [1, 0, 0] });
+    beastTube(hard, [at(0, y - o[1], L * 0.22), at(0, y - o[1] + H * 0.05, L * 0.42), at(0, y - o[1] + H * 0.015, L * 0.62), at(0, y - o[1] + H * 0.02, L * fork)], wideAt * 0.34, wideAt * 0.06, jaw, [beastMul(red, 0.5), red], { sides: 10, steps: 14, flat: 0.32, up: [1, 0, 0] });
   }
   const style = h.horns;
+  if (h.beak) {
+    const bill = [beastMul(tones.horn, 0.85), tones.horn], dark = [tones.horn, beastMul(tones.horn, 0.18)];
+    beastTube(hard, [at(0, H * 0.06, L * 0.38), at(0, H * 0.08, L * 0.72), at(0, -H * 0.04, L * 0.99), at(0, -H * 0.34, L * 1.02)], H * 0.21, H * 0.012, head, dark, { sides: 14, steps: 18, flat: 0.68 });
+    beastTube(hard, [at(0, -H * 0.15, L * 0.38), at(0, -H * 0.17, L * 0.68), at(0, -H * 0.17, L * 0.9)], H * 0.1, H * 0.018, jaw, bill, { sides: 10, steps: 10, flat: 0.7 });
+  }
   for (const s of [1, -1]) {
     if (style === 'dragon') {
       hornPath(s, [W * 0.62, H * 0.35, L * 0.12], [[0.1, H * 0.34, -L * 0.22], [0.07, H * 0.2, -L * 0.26], [0, H * 0.02, -L * 0.24], [-0.02, -H * 0.04, -L * 0.14]], H * 0.13);
@@ -903,7 +1150,142 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
     }
   }
   if (style === 'dragon') hornPath(1, [0, H * 0.22, L * 0.82], [[0, H * 0.2, -L * 0.04], [0, H * 0.1, -L * 0.1]], H * 0.07);
-  if (h.nose) beastBall(hard, at(0, H * 0.05, L * 0.99), H * 0.11, head, [0.012, 0.01, 0.01], { squash: [1.15, 0.85, 0.8] });
+  if (h.nose) beastBall(hard, at(0, H * 0.015, L * 0.955), H * 0.085, head, tones.nose || [0.012, 0.01, 0.01], { squash: [Math.min(2, W * m.mw / H * 3.6), 0.8, 0.75] });
+}
+
+/* Turns vertices added since `from` about the head joint, nose down. */
+function beastTipHead(bag, from, o, angle) {
+  const c = Math.cos(angle), sn = Math.sin(angle);
+  for (let i = from * 3; i < bag.position.length; i += 3) {
+    const y = bag.position[i + 1] - o[1], z = bag.position[i + 2] - o[2], ny = bag.normal[i + 1], nz = bag.normal[i + 2];
+    bag.position[i + 1] = o[1] + y * c - z * sn; bag.position[i + 2] = o[2] + y * sn + z * c;
+    bag.normal[i + 1] = ny * c - nz * sn; bag.normal[i + 2] = ny * sn + nz * c;
+  }
+}
+const beastTipPoint = (p, o, angle) => { const c = Math.cos(angle), sn = Math.sin(angle), y = p[1] - o[1], z = p[2] - o[2]; return [p[0], o[1] + y * c - z * sn, o[2] + y * sn + z * c]; };
+
+/* How long the coat grows at each spot, 0 to many, kept where the hide shader keeps its belly mask. */
+function beastFurLength(bag, from, plan, skull) {
+  const spec = plan.spec, neck = plan.points[plan.chest], tail = plan.points[Math.max(0, plan.hips - 1)], h = spec.head;
+  for (let v = from; v < bag.position.length / 3; v += 1) {
+    const x = bag.position[v * 3], y = bag.position[v * 3 + 1], z = bag.position[v * 3 + 2], wet = bag.skin[v * 2 + 1];
+    let long = beastSmooth(0.06, neck.at[1] * 0.62, y) * 0.75 + 0.25;
+    if (z < tail.at[2]) long = spec.tailFur || 1;
+    const mane = beastSmooth(neck.at[2] - 0.25, neck.at[2] + 0.12, z) * beastSmooth(neck.at[1] - 0.35, neck.at[1], y);
+    long *= beastMix(1, spec.ruff || 1, mane);
+    if (skull) {
+      const zf = (z - skull.o[2]) / h.L, highs = (y - skull.o[1]) / h.H;
+      if (zf > -0.1) {
+        const face = beastSmooth(0.14, 0.52, zf), eye = Math.hypot(Math.abs(x) - h.W * 0.74, y - skull.o[1] - h.H * 0.13, z - skull.o[2] - h.L * 0.42) / h.H;
+        long = beastMix(long, 0.12, face) * beastSmooth(0.1, 0.32, eye) * beastSmooth(0.99, 0.82, zf);
+        if (highs > 0.45) long = Math.min(long, 0.35);
+      }
+    }
+    bag.skin[v * 2] = wet ? 0 : long; bag.skin[v * 2 + 1] = 0;
+  }
+}
+
+/* A lock of long hair: thin ribbons falling from a root. */
+function beastLock(bag, random, root, fall, skin, tone, { wide = 0.012, spread = 0.05 } = {}) {
+  const jig = () => (random() - 0.5) * spread, bright = 0.75 + random() * 0.7;
+  const path = [root, ...fall.map((d) => [root[0] + d[0] + jig(), root[1] + d[1] + jig(), root[2] + d[2] + jig()])];
+  beastTube(bag, path, wide, 0.0008, skin, [beastMul(tone, bright * 0.8), beastMul(tone, bright * 1.3)], { sides: 3, steps: 6, flat: 0.18 });
+}
+
+/* Mane, forelock and tail of a horse. */
+function beastHorseHair(plan, body, bag, tones, seed, skull, amount) {
+  const random = beastDice(seed + 41), tone = tones.mane || tones.back, pts = plan.points, head = pts.length - 1;
+  for (let i = 0; i < 620 * amount; i += 1) {
+    const k = plan.chest - 0.35 + random() * (head - plan.chest + 0.35), at = Math.min(head - 1, Math.floor(k)), f = k - at;
+    const c = beastLerp(pts[at].at, pts[at + 1].at, f), r = beastMix(pts[at].r, pts[at + 1].r, f);
+    const p = beastTouch(body.field, [(random() - 0.5) * 0.06, c[1] + r + 0.8, c[2]], [0, -1, 0], 2, 0.008);
+    if (!p) continue;
+    const s = random() < 0.82 ? 1 : -1, long = 0.6 + random() * 0.6;
+    beastLock(bag, random, [p[0], p[1] - 0.02, p[2]], [[s * 0.07, 0.05, -0.04], [s * 0.15, -0.1 * long, -0.12 * long], [s * 0.17, -0.34 * long, -0.16 * long]], beastWeigh(body.near(...p), ...p, 0.05), tone, { wide: 0.016 });
+  }
+  const dock = pts[0].at, root = pts[1].at;
+  for (let i = 0; i < 520 * amount; i += 1) {
+    const f = random(), p = beastAdd(beastLerp(root, dock, f), [(random() - 0.5) * 0.09, (random() - 0.5) * 0.07, (random() - 0.5) * 0.08]), long = 0.7 + random() * 0.45;
+    beastLock(bag, random, p, [[0, -0.02, -0.16], [0, -0.38 * long, -0.28 * long], [0, -0.82 * long, -0.3 * long]], f > 0.5 ? plan.ids[0] : plan.ids[1], tone, { wide: 0.013, spread: 0.11 });
+  }
+  if (skull) {
+    const h = plan.spec.head, o = skull.o;
+    for (let i = 0; i < 70 * amount; i += 1) {
+      const p = [(random() - 0.5) * h.W * 0.8, o[1] + h.H * 0.46, o[2] + h.L * (0.06 + random() * 0.12)];
+      beastLock(bag, random, p, [[0, 0.04, 0.07], [0, -0.02, 0.17], [0, -0.1, 0.24]], plan.head, tone, { wide: 0.009, spread: 0.035 });
+    }
+  }
+}
+
+/* One feather: a leaf-shaped vane with a raised dark shaft. */
+function beastFeather(bag, root, tip, wide, skin, tone, lift = 0) {
+  const along = beastSub(tip, root), side = beastUnit(beastCross([0, 1, 0], along)), start = bag.position.length / 3, n = 7;
+  const skinAt = typeof skin === 'function' ? skin : () => skin;
+  for (let i = 0; i <= n; i += 1) {
+    const t = i / n, w = wide * Math.sin(Math.PI * (0.12 + t * 0.86)) ** 0.65, p = beastAdd(beastLerp(root, tip, t), [0, lift + Math.sin(t * Math.PI) * wide * 0.25, 0]);
+    const shade = beastMul(tone, 0.82 + t * 0.3 + (i % 2) * 0.06);
+    beastPoint(bag, beastAdd(p, beastMul(side, w)), [0, 1, 0], beastMul(shade, 0.9), skinAt(t), [0, t]);
+    beastPoint(bag, beastAdd(p, [0, wide * 0.16, 0]), [0, 1, 0], beastMul(tone, 0.55), skinAt(t), [0.5, t]);
+    beastPoint(bag, beastAdd(p, beastMul(side, -w)), [0, 1, 0], shade, skinAt(t), [1, t]);
+  }
+  for (let i = 0; i < n; i += 1) { const a = start + i * 3, b = a + 3; bag.index.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); }
+}
+
+/* A feathered wing: flight feathers on the hand and forearm, with two rows of coverts over them. */
+function beastFeatherWing(plan, wing, hard, plume, tones) {
+  const s = wing.side, [a, b] = wing.ids, r = wing.r, dark = tones.back, mid = tones.body, light = beastMul(tones.body, 1.5);
+  beastTube(hard, [wing.shoulder, beastLerp(wing.shoulder, wing.elbow, 0.5), wing.elbow], r, r * 0.55, a, [mid, mid], { sides: 8, steps: 6 });
+  beastTube(hard, [wing.elbow, beastLerp(wing.elbow, wing.wrist, 0.5), wing.wrist], r * 0.6, r * 0.4, b, [mid, mid], { sides: 8, steps: 6 });
+  const row = (from, to, count, bone, long, wide, tone, lift, sweep = 0) => {
+    for (let i = 0; i < count; i += 1) {
+      const u = (i + 0.5) / count, root = beastLerp(from, to, u);
+      beastFeather(plume, root, beastAdd(root, [s * long * sweep, -0.012, -long * (0.9 + 0.2 * u)]), wide, bone, tone, lift + i * 0.0006);
+    }
+  };
+  row(wing.shoulder, wing.elbow, 7, a, 0.27, 0.035, dark, -0.004);
+  row(wing.elbow, wing.wrist, 11, b, 0.33, 0.034, dark, 0, 0.05);
+  row(wing.shoulder, wing.elbow, 8, a, 0.15, 0.033, mid, 0.014);
+  row(wing.elbow, wing.wrist, 13, b, 0.17, 0.03, mid, 0.016, 0.05);
+  row(wing.shoulder, wing.elbow, 9, a, 0.08, 0.028, light, 0.03);
+  row(wing.elbow, wing.wrist, 14, b, 0.08, 0.025, light, 0.032, 0.05);
+  wing.fingers.forEach((f, n) => {
+    const [one, two] = f.ids, skin = (t) => (t < 0.45 ? one : two);
+    beastFeather(plume, wing.wrist, f.tip, 0.032, skin, dark, 0.004 + n * 0.002);
+    const next = wing.fingers[n + 1]?.tip || beastAdd(wing.wrist, [s * 0.03, 0, -0.36]);
+    for (const k of [0.34, 0.67]) beastFeather(plume, beastLerp(wing.wrist, f.mid, 0.2), beastLerp(f.tip, next, k), 0.03, skin, beastMul(dark, 1 + k * 0.3), 0.002 + n * 0.002 - k * 0.001);
+    beastFeather(plume, wing.wrist, beastLerp(wing.wrist, f.tip, 0.5), 0.028, one, mid, 0.022);
+  });
+}
+
+/* Fins of a shark or a fish: stiff thin blades. */
+function beastFins(plan, hard, tones) {
+  const pts = plan.points, len = pts[pts.length - 1].at[2] - pts[0].at[2] + plan.spec.head.L, u = len / 4;
+  const tone = plan.spec.small ? [tones.membrane, beastMul(tones.membrane, 0.55)] : [beastMul(tones.body, 0.85), beastMul(tones.back, 0.8)];
+  const fin = (path, wide, thin, bone, up) => beastTube(hard, path, wide, u * 0.006, bone, tone, { sides: 12, steps: 14, flat: thin, up });
+  const mid = plan.hips + 1, top = pts[mid].r;
+  fin([[0, top * 0.6, 0.12 * u], [0, top + 0.28 * u, -0.1 * u], [0, top + 0.5 * u, -0.42 * u]], 0.27 * u, 0.1, plan.ids[mid], [1, 0, 0]);
+  const back = Math.min(2, plan.hips - 1), bz = pts[back].at[2];
+  fin([[0, pts[back].r * 0.7, bz + 0.06 * u], [0, pts[back].r + 0.14 * u, bz - 0.14 * u]], 0.09 * u, 0.12, plan.ids[back], [1, 0, 0]);
+  const tz = pts[0].at[2], end = plan.ids[0];
+  fin([[0, 0, tz + 0.18 * u], [0, 0.34 * u, tz - 0.12 * u], [0, 0.74 * u, tz - 0.46 * u]], 0.17 * u, 0.1, end, [1, 0, 0]);
+  fin([[0, 0, tz + 0.18 * u], [0, -0.22 * u, tz - 0.08 * u], [0, -0.45 * u, tz - 0.3 * u]], 0.13 * u, 0.1, end, [1, 0, 0]);
+  for (const s of [1, -1]) {
+    const c = pts[plan.chest], x = c.r * 0.6 * plan.spec.wide;
+    fin([[s * x, -c.r * 0.55, c.at[2]], [s * (x + 0.36 * u), -c.r * 0.85, c.at[2] - 0.2 * u], [s * (x + 0.62 * u), -c.r * 1.15, c.at[2] - 0.5 * u]], 0.2 * u, 0.09, plan.ids[plan.chest], [0, 1, 0]);
+    const h = pts[plan.hips - 1];
+    fin([[s * h.r * 0.4, -h.r * 0.75, h.at[2]], [s * (h.r * 0.4 + 0.12 * u), -h.r - 0.05 * u, h.at[2] - 0.18 * u]], 0.08 * u, 0.12, plan.ids[plan.hips - 1], [0, 1, 0]);
+  }
+}
+
+/* Branching antlers, placed after the head is tipped so they stand upright. */
+function beastAntlers(plan, o, hard, tones, seed) {
+  const random = beastDice(seed + 8), h = plan.spec.head, horn = [beastMul(tones.horn, 0.3), beastMul(tones.horn, 1.15)], k = 0.9 + random() * 0.25;
+  for (const s of [1, -1]) {
+    const at = (x, y, z) => [o[0] + s * x * k, o[1] + h.H * 0.34 + y * k, o[2] + z * k];
+    const beam = [at(0.055, 0, 0.03), at(0.16, 0.19, -0.05), at(0.28, 0.36, -0.05), at(0.29, 0.53, 0.04), at(0.2, 0.68, 0.14)];
+    beastTube(hard, beam, 0.026, 0.004, plan.head, horn, { sides: 8, steps: 22, ridged: 0.6 });
+    for (const [i, x, y, z] of [[0, 0.1, 0.12, 0.22], [1, 0.16, 0.38, 0.17], [2, 0.3, 0.6, 0.18], [3, 0.4, 0.68, -0.02]]) beastTube(hard, [beam[i], beastLerp(beam[i], at(x, y, z), 0.55), at(x, y + 0.06, z)], 0.017, 0.002, plan.head, horn, { sides: 7, steps: 10 });
+  }
 }
 
 /*
@@ -912,19 +1294,41 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
  */
 function beastMeshes(kind, seed, tones, quality = 1) {
   const plan = beastPlan(kind, seed), spec = plan.spec, coarse = quality > 0 ? 1 : 1.45;
-  const hide = beastBag(), thin = beastBag(), hard = beastBag(), eyes = beastBag(), fur = beastBag();
+  const hide = beastBag(), thin = beastBag(), hard = beastBag(), eyes = beastBag(), fur = beastBag(), shell = beastBag(), plume = beastBag();
+  // A furred kind gets a second, coarser skin that the coat is grown from.
+  const coat = spec.fur && !spec.spider, rough = coarse * 2.1;
+  let shellHead = 0;
   const skull = spec.spider ? null : beastSkull(plan);
   const body = beastSculpt(plan.shapes, spec.cell * coarse);
   beastPaint(hide, body, plan, tones, { soft: spec.cell * 2 });
   const headStart = hide.position.length / 3;
+  if (coat) { beastPaint(shell, beastSculpt(plan.shapes, spec.cell * rough), plan, tones, { soft: spec.cell * 2.5 }); shellHead = shell.position.length / 3; }
   let jawBone = null, mouthAt;
   if (skull) {
     const h = spec.head, up = beastSculpt(skull.up, h.cell * coarse, 0.1), low = beastSculpt(skull.low, h.cell * coarse, 0.1);
-    beastPaint(hide, up, plan, tones, { soft: h.cell * 2.6, mouth: skull, upper: true, bone: plan.head, ground: false });
-    beastPaint(hide, low, plan, tones, { soft: h.cell * 2.6, mouth: skull, upper: false, bone: skull.jaw, ground: false });
+    const paint = (bag, a, b) => {
+      beastPaint(bag, a, plan, tones, { soft: h.cell * 2.6, mouth: h.beak ? undefined : skull, upper: true, bone: plan.head, ground: false });
+      beastPaint(bag, b, plan, tones, { soft: h.cell * 2.6, mouth: h.beak ? undefined : skull, upper: false, bone: skull.jaw, ground: false });
+    };
+    paint(hide, up, low);
+    if (coat) paint(shell, beastSculpt(skull.up, h.cell * rough, 0.1), beastSculpt(skull.low, h.cell * rough, 0.1));
+    if (coat) beastFurLength(shell, 0, plan, skull);
     jawBone = skull.jaw;
+    const hardStart = hard.position.length / 3, eyeStart = eyes.position.length / 3;
     beastFace(plan, skull, up, low, hard, eyes, tones, seed);
     mouthAt = [0, skull.lip, skull.o[2] + h.L * 0.85];
+    if (spec.mane) beastHorseHair(plan, body, plume, tones, seed, null, quality > 0 ? 1 : 0.55);
+    const hairStart = plume.position.length / 3;
+    if (spec.mane) {
+      const random = beastDice(seed + 43);
+      for (let i = 0; i < 70; i += 1) beastLock(plume, random, [(random() - 0.5) * h.W * 0.8, skull.o[1] + h.H * 0.46, skull.o[2] + h.L * (0.04 + random() * 0.14)], [[0, 0.05, 0.08], [0, 0.0, 0.19], [0, -0.07, 0.27]], plan.head, tones.mane || tones.back, { wide: 0.01, spread: 0.035 });
+    }
+    if (h.tilt) {
+      beastTipHead(hide, headStart, skull.o, h.tilt); beastTipHead(shell, shellHead, skull.o, h.tilt); beastTipHead(hard, hardStart, skull.o, h.tilt); beastTipHead(eyes, eyeStart, skull.o, h.tilt); beastTipHead(plume, hairStart, skull.o, h.tilt);
+      plan.joints[skull.jaw].at = beastTipPoint(plan.joints[skull.jaw].at, skull.o, h.tilt);
+      mouthAt = beastTipPoint(mouthAt, skull.o, h.tilt);
+    }
+    if (h.antlers) beastAntlers(plan, skull.o, hard, tones, seed);
   } else {
     // A spider: eight eyes, two hooked fangs and a pair of feelers.
     const o = plan.points[plan.points.length - 1].at, head = plan.head;
@@ -947,13 +1351,19 @@ function beastMeshes(kind, seed, tones, quality = 1) {
   const claw = [beastMul(tones.horn, 0.55), beastMul(tones.horn, 0.16)];
   for (const leg of plan.legs) {
     const foot = leg.joints[3], l = leg.leg, r3 = l.r[3];
+    if (spec.hoof) {
+      beastTube(hard, [[foot[0], foot[1] + r3 * 0.55, foot[2] - r3 * 0.1], [foot[0], foot[1] * 0.55, foot[2] + r3 * 0.2], [foot[0], 0.004, foot[2] + r3 * 0.4]], r3 * 0.95, r3 * 1.45, leg.ids[3], [beastMul(tones.horn, 0.8), beastMul(tones.horn, 0.45)], { sides: 14, steps: 8 });
+      continue;
+    }
+    if (spec.feathers) beastTube(hard, [foot, [foot[0], r3 * 0.8, foot[2] - l.toe * 0.45], [foot[0], 0.004, foot[2] - l.toe * 0.7]], r3 * 0.6, 0.002, leg.ids[3], [tones.horn, beastMul(tones.horn, 0.15)], { sides: 7 });
     if (spec.spider) { beastTube(hard, [beastLerp(leg.joints[2], foot, 0.9), foot, beastAdd(foot, [leg.side * 0.05, -0.02, 0.04])], 0.03, 0.003, leg.ids[2], claw, { sides: 6 }); continue; }
     for (let t = 0; t < l.toes; t += 1) {
       const f = l.toes > 1 ? t / (l.toes - 1) - 0.5 : 0, yaw = f * 1.25 + leg.side * 0.06, long = l.toe * (1 - Math.abs(f) * 0.35), d = [Math.sin(yaw), 0, Math.cos(yaw)];
       const sickle = l.sickle && t === (leg.side > 0 ? 0 : l.toes - 1);
       const root = beastAdd([foot[0], r3 * 0.6, foot[2]], beastMul(d, long * (sickle ? 0.6 : 0.95)));
       const size = l.toe * (sickle ? 0.75 : 0.36);
-      beastTube(hard, [root, beastAdd(root, beastAdd(beastMul(d, size * 0.6), [0, size * (sickle ? 0.8 : 0.16), 0])), beastAdd(root, beastAdd(beastMul(d, size), [0, sickle ? size * 0.45 : -root[1] * 0.9, 0]))], r3 * (sickle ? 0.36 : 0.3), 0.003, leg.ids[3], claw, { sides: 7, flat: 0.75 });
+      const hooked = spec.fur ? 0.55 : 1;
+      beastTube(hard, [root, beastAdd(root, beastAdd(beastMul(d, size * 0.6 * hooked), [0, size * (sickle ? 0.8 : 0.16), 0])), beastAdd(root, beastAdd(beastMul(d, size * hooked), [0, sickle ? size * 0.45 : -root[1] * 0.9, 0]))], r3 * (sickle ? 0.36 : spec.fur ? 0.2 : 0.3), 0.002, leg.ids[3], spec.feathers ? [tones.horn, beastMul(tones.horn, 0.15)] : claw, { sides: 7, flat: 0.75 });
     }
   }
   for (const arm of plan.arms) {
@@ -996,9 +1406,22 @@ function beastMeshes(kind, seed, tones, quality = 1) {
       for (const s of [1, -1]) beastTube(hard, [beastAdd(end, [0, 0, 0.3]), beastAdd(end, [s * 0.24, 0.02, -0.04]), beastAdd(end, [s * 0.03, 0, -0.55])], 0.11, 0.004, bone, [beastMul(tones.back, 1.4), tones.horn], { sides: 8, flat: 0.16, up: [0, 0, 1] });
     }
   }
-  for (const wing of plan.wings) beastWing(plan, wing, hard, thin, tones);
-  if (spec.fur) {
-    const count = Math.round((plan.kind === 'spider' ? 3200 : 17000) * (quality > 0 ? 1 : 0.5));
+  for (const wing of plan.wings) {
+    if (spec.feathers) beastFeatherWing(plan, wing, hard, plume, tones);
+    else beastWing(plan, wing, hard, thin, tones);
+  }
+  if (spec.feathers) {
+    // The tail fan.
+    const end = plan.points[1].at, tone = tones.tail || tones.back;
+    for (let i = 0; i < 12; i += 1) {
+      const k = (i - 5.5) / 5.5;
+      beastFeather(plume, [k * 0.03, end[1], end[2] + 0.04], [k * 0.16, end[1] - 0.04, end[2] - 0.3 + Math.abs(k) * 0.05], 0.032, plan.ids[1], beastMul(tone, 0.95), -Math.abs(k) * 0.008);
+      beastFeather(plume, [k * 0.035, end[1] + 0.03, end[2] + 0.12], [k * 0.1, end[1] + 0.012, end[2] - 0.1], 0.034, plan.ids[1], tones.body, 0.008);
+    }
+  }
+  if (spec.fish) beastFins(plan, hard, tones);
+  if (spec.fur && spec.spider) {
+    const count = Math.round(3200 * (quality > 0 ? 1 : 0.5));
     // Hair grows on the body only, not the jaws.
     const source = { position: hide.position, normal: hide.normal, color: hide.color, skinIndex: hide.skinIndex, skinWeight: hide.skinWeight, index: hide.index.filter((v) => v < headStart) };
     beastFur(fur, source, count, spec.fur * (plan.kind === 'spider' ? 0.72 : 1), seed, { spread: plan.kind === 'spider' ? 2.4 : 0.85, colour2: beastMul(tones.belly, 0.7) });
@@ -1008,7 +1431,7 @@ function beastMeshes(kind, seed, tones, quality = 1) {
       beastFur(fur, face, Math.round(count * 0.14), spec.fur * 0.55, seed + 1, { spread: 0.8, colour2: beastMul(tones.belly, 0.6) });
     }
   }
-  return { plan, parts: { hide, thin, hard, eyes, fur }, jawBone, mouthAt };
+  return { plan, parts: { hide, thin, hard, eyes, fur, shell, plume }, jawBone, mouthAt };
 }
 
 /* ---------------------------------------------------------------- fire */
@@ -1098,12 +1521,14 @@ function beastTones(THREE, spec, colours = {}) {
   out.back = c.back ? lin(c.back) : beastMul(out.body, 0.35);
   if (c.stripe) out.stripe = lin(c.stripe);
   if (c.quill) out.quill = lin(c.quill);
+  for (const extra of ['nose', 'muzzle', 'mane', 'head', 'tail']) if (c[extra]) out[extra] = lin(c[extra]);
   return out;
 }
 
 /**
- * An animated creature. kind: dragon, wyvern, drake, dinosaur, raptor, wolf, spider or giant (trex, troll and such
- * work too). seed varies its build and markings; colours: { body, back, belly, membrane, horn, eye }; scale in size.
+ * An animated creature. kind: dragon, wyvern, drake, dinosaur, raptor, wolf, spider, giant, horse, cat, lion, tiger,
+ * leopard, panther, bear, deer, eagle, shark or fish (trex, troll, stag, hawk and such work too). Sharks and fish swim:
+ * their position is the middle of the body. seed varies its build and markings; colours: { body, back, belly, membrane, horn, eye }; scale in size.
  *
  * object: add to your scene and set position and rotation.y. move(dt, { speed, ground(x, z), flying, climb, turn,
  * dive, flap }) each frame animates it (and sets height on the ground). play('attack' | 'roar' | 'hit' | 'die');
@@ -1112,6 +1537,8 @@ function beastTones(THREE, spec, colours = {}) {
 function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, quality = 1, ground, sun = [0.5, 0.35, -0.6] } = {}) {
   const name = beastKind(kind), spec = BEAST_KINDS[name];
   const tones = beastTones(THREE, spec, colours || colors);
+  if (spec.head.mammal) Object.assign(tones, { mouth: beastMul(tones.mouth, 0.35), gum: beastMul(tones.gum, 0.35) });
+  if (spec.hoof || spec.small) Object.assign(tones, { mouth: beastMul(tones.body, 0.3), gum: beastMul(tones.body, 0.3) });
   const made = beastMeshes(name, seed, tones, quality), { plan, parts } = made;
   const object = new THREE.Group(), tilt = new THREE.Group();
   object.name = `beast-${name}`; object.add(tilt); object.scale.setScalar(scale);
@@ -1128,27 +1555,44 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
 
   const size = quality > 0 ? 512 : 256;
   const skinKind = spec.fur ? (name === 'spider' ? 'chitin' : 'fur') : name === 'giant' ? 'hide' : name === 'dinosaur' ? 'hide' : 'scales';
-  const map = beastTexture(THREE, beastSkinMap(skinKind, seed, size), size);
-  const repeat = { dragon: 1.05, wyvern: 1.25, drake: 0.95, dinosaur: 1.25, raptor: 2.6, wolf: 2.2, giant: 2.1, spider: 3.2 }[name];
+  const look = spec.look || {}, map = beastTexture(THREE, beastSkinMap(look.map || skinKind, seed, size), size);
+  const repeat = look.repeat ?? ({ dragon: 1.05, wyvern: 1.25, drake: 0.95, dinosaur: 1.25, raptor: 2.6, giant: 2.1, spider: 3.2 }[name] || 3);
+  const chest = plan.points[plan.chest], lungs = { beastLungs: { value: new THREE.Vector4(0, chest.at[1], chest.at[2] - chest.r * 0.6, chest.r * 1.5) }, beastBreath: { value: 0 } };
   const materials = {
-    hide: beastHide(THREE, map, { repeat, depth: (name === 'spider' ? 0.004 : spec.fur ? 0.008 : name === 'giant' ? 0.026 : name === 'dinosaur' ? 0.018 : name === 'raptor' ? 0.012 : 0.028) * scale, roughness: spec.fur ? 0.85 : name === 'spider' ? 0.45 : name === 'giant' ? 0.85 : 0.56, metalness: spec.fur ? 0 : name === 'giant' ? 0 : 0.18, plates: { raptor: 14, giant: 0.001, wolf: 0.001, spider: 9, dragon: 4.4 }[name] ?? 5 }),
+    hide: beastHide(THREE, map, { repeat, lungs, grain: look.grain ?? (spec.fur && !spec.spider ? 0.45 : 1), depth: (look.depth ?? (name === 'spider' ? 0.004 : spec.fur ? 0.004 : name === 'giant' ? 0.026 : name === 'dinosaur' ? 0.018 : name === 'raptor' ? 0.012 : 0.028)) * scale, roughness: look.roughness ?? (spec.fur && !spec.spider ? 0.85 : name === 'spider' ? 0.45 : name === 'giant' ? 0.85 : 0.56), metalness: look.metalness ?? (spec.fur || spec.coat || name === 'giant' ? 0 : 0.18), plates: look.plates ?? (spec.fur && !spec.spider ? 0.001 : { raptor: 14, giant: 0.001, spider: 9, dragon: 4.4 }[name] ?? 5) }),
     hard: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: name === 'spider' ? 0.82 : name === 'giant' ? 0.8 : 0.48, metalness: 0.05, envMapIntensity: name === 'spider' ? 0.2 : 0.6 }),
     eyes: new THREE.MeshBasicMaterial({ vertexColors: true }),
     fur: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }),
+    plume: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }),
   };
+  const shells = Math.round((spec.shells || 14) * (quality > 0 ? 1 : 0.6));
+  if (parts.shell.position.length) materials.shell = beastPelt(THREE, { length: spec.fur, density: spec.density || 180, shells, lungs });
   let veins = null;
   if (parts.thin.position.length) { veins = beastVeins(THREE, seed); materials.thin = beastMembrane(THREE, veins, sun); }
   // Eyes glow a little past white so the film picture blooms them.
-  materials.eyes.color.setScalar(1.7);
+  const glare = spec.head.mammal || spec.head.beak ? 1.05 : 1.7;
+  materials.eyes.color.setScalar(glare);
 
-  const meshes = [];
+  const meshes = [], farA = new THREE.Vector3(), farB = new THREE.Vector3();
   for (const [key, bag] of Object.entries(parts)) {
     if (!bag.position.length) continue;
-    const geometry = beastGeometry(THREE, bag);
-    if (key === 'thin') geometry.computeVertexNormals();
+    let geometry = beastGeometry(THREE, bag);
+    if (key === 'thin' || key === 'plume') geometry.computeVertexNormals();
+    if (key === 'shell') {
+      const layered = new THREE.InstancedBufferGeometry();
+      layered.setIndex(geometry.index); for (const [n, a] of Object.entries(geometry.attributes)) layered.setAttribute(n, a);
+      layered.instanceCount = shells; geometry = layered;
+    }
     const mesh = new THREE.SkinnedMesh(geometry, materials[key]);
-    mesh.castShadow = key !== 'eyes' && key !== 'fur'; mesh.receiveShadow = key !== 'eyes' && key !== 'thin'; mesh.frustumCulled = false; mesh.name = key;
+    mesh.castShadow = key !== 'eyes' && key !== 'fur' && key !== 'shell'; mesh.receiveShadow = key !== 'eyes' && key !== 'thin'; mesh.frustumCulled = false; mesh.name = key;
     tilt.add(mesh); mesh.bind(skeleton, mesh.matrixWorld);
+    // Fewer, thicker-spaced layers of coat when the animal is small on screen.
+    if (key === 'shell') mesh.onBeforeRender = (renderer, scene, camera) => {
+      const far = farA.setFromMatrixPosition(camera.matrixWorld).distanceTo(farB.setFromMatrixPosition(object.matrixWorld));
+      const big = (chest.at[1] * scale * 2.2 * (camera.projectionMatrix.elements[5] || 2)) / Math.max(0.1, far);
+      const count = Math.max(4, Math.round(shells * beastClamp(big * 0.7, 0.25, 1)));
+      geometry.instanceCount = count; materials.shell.userData.uniforms.beastShells.value = count;
+    };
     meshes.push(mesh);
   }
 
@@ -1182,7 +1626,17 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
     put(i, turnFrom.setFromUnitVectors(vecA, vecB));
   };
 
-  const gait = plan.legs.length === 2 ? 'biped' : plan.legs.length === 8 ? 'spider' : 'quad';
+  const gait = !plan.legs.length ? 'swim' : plan.legs.length === 2 ? 'biped' : plan.legs.length === 8 ? 'spider' : 'quad';
+  const basis = (span, chord) => {
+    const x = new THREE.Vector3(...span).normalize(), z = new THREE.Vector3(...chord); z.addScaledVector(x, -z.dot(x)).normalize();
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, new THREE.Vector3().crossVectors(z, x), z));
+  };
+  // A feathered wing folds as a whole plane against the flank: shoulder back, forearm forward, hand back.
+  const folds = !spec.feathers ? [] : plan.wings.map((w) => {
+    const side = w.side, lay = (from, to, span) => basis(span, [side * 0.05, -0.93, -0.36]).multiply(basis(beastSub(to, from), [0, 0, -1]).invert());
+    const hand = [side * 0.04, -0.12, -1];
+    return { a: lay(w.shoulder, w.elbow, [side * 0.1, -0.08, -0.99]), b: lay(w.elbow, w.wrist, [side * 0.03, 0.16, 0.98]), c: lay(w.wrist, w.fingers[0].tip, hand), fingers: w.fingers.map((f, n) => [lay(w.wrist, f.mid, [side * 0.02, -0.14 - n * 0.015, -1]), lay(f.mid, f.tip, [side * (-0.05), -0.12 - n * 0.02, -1])]) };
+  });
   const legInfo = plan.legs.map((leg) => {
     const [h, k, a, f] = leg.joints;
     const bend = beastSub(k, h), line = beastUnit(beastSub(a, h));
@@ -1236,9 +1690,10 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
 
       // Stride: pick a walk or a run by speed; feet stay where they land because the phase follows the distance.
       const pace = Math.abs(s.speed) / scale, quick = run ?? beastSmooth(spec.walk * 1.1, spec.walk * 2.2, pace);
-      const duty = beastMix(gait === 'biped' ? 0.64 : 0.7, gait === 'biped' ? 0.42 : gait === 'spider' ? 0.55 : 0.46, quick);
-      const tall = gait === 'spider' ? 1.2 : plan.legs[0].joints[0][1];
-      const long = beastMix(tall * 0.62, tall * 1.15, quick) * (gait === 'spider' ? 0.55 : 1);
+      const gallop = spec.gallop ? beastSmooth(spec.run * 0.45, spec.run * 0.85, pace) : 0;
+      const duty = beastMix(beastMix(gait === 'biped' ? 0.64 : 0.7, gait === 'biped' ? 0.42 : gait === 'spider' ? 0.55 : 0.46, quick), 0.3, gallop);
+      const tall = gait === 'spider' || gait === 'swim' ? 1.2 : plan.legs[0].joints[0][1];
+      const long = beastMix(tall * 0.62, tall * 1.15, quick) * (gait === 'spider' ? 0.55 : 1) * (1 + gallop * 0.55);
       const going = beastClamp(pace / 0.35) * (1 - air) * alive;
       s.phase += (pace * duty) / long * dt * (s.speed < 0 ? -1 : 1) + Math.abs(turn) * dt * 0.5 * (1 - air);
 
@@ -1246,7 +1701,7 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
       let base = 0, lean = 0;
       const yaw = object.rotation.y, cos = Math.cos(yaw), sin = Math.sin(yaw);
       const heightAt = (x, z) => (land ? (land(object.position.x + (x * cos + z * sin) * scale, object.position.z + (z * cos - x * sin) * scale) - object.position.y) / scale : 0);
-      if (land && air < 0.5) {
+      if (land && air < 0.5 && gait !== 'swim') {
         const h = land(object.position.x, object.position.z);
         object.position.y = started ? object.position.y + (h - object.position.y) * Math.min(1, dt * 12) : h;
         const front = Math.max(...legInfo.map((l) => l.home[2])) + (gait === 'biped' ? 1 : 0), back = Math.min(...legInfo.map((l) => l.home[2])) - (gait === 'biped' ? 1 : 0);
@@ -1268,14 +1723,18 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
 
       // The body: hips rise and fall with the stride and the wing beat.
       const step = s.phase * Math.PI * 2;
-      const bob = Math.cos(step * 2) * 0.035 * going * tall / 1.6 + breath * 0.008 - swing * 0.22 * air;
+      const bob = (Math.cos(step * 2) * 0.035 * (1 - gallop) + Math.sin(step) * 0.11 * gallop) * going * tall / 1.6 + breath * 0.008 * (gait === 'swim' ? 0 : 1) - swing * 0.22 * air;
       const crouch = going * quick * 0.07 * tall + (wind * 0.16 + hit * 0.1) * tall;
-      const lieDown = dead * (tall - plan.points[plan.hips].r * 1.15);
-      const pitch = -s.pitch - wind * 0.08 + hit * 0.1 - roar * 0.1 * (gait === 'quad' ? 1 : 0.5) + (act?.name === 'attack' ? strike * 0.08 : 0);
-      tilt.rotation.z = s.roll + dead * 1.35 * (gait === 'spider' ? 2.2 : 1);
-      tilt.position.y = gait === 'spider' ? dead * 1.6 : dead * plan.points[plan.hips].r * 0.6;
+      const lieDown = gait === 'swim' ? 0 : dead * (tall - plan.points[plan.hips].r * 1.15);
+      const rock = Math.sin(step + 0.9) * 0.085 * gallop * going;
+      const pitch = rock - s.pitch - wind * 0.08 + hit * 0.1 - roar * 0.1 * (gait === 'quad' ? 1 : 0.5) + (act?.name === 'attack' ? strike * 0.08 : 0);
+      tilt.rotation.z = s.roll + dead * (gait === 'swim' ? 3.1 : 1.35 * (gait === 'spider' ? 2.2 : 1));
+      tilt.position.y = gait === 'swim' ? 0 : gait === 'spider' ? dead * 1.6 : dead * plan.points[plan.hips].r * 0.6;
+      // Swimming: a wave running down the body, quicker and wider with speed.
+      if (gait === 'swim') { s.stroke = (s.stroke || 0) + dt * (2.4 + (pace / plan.points[plan.chest].r) * 0.55 + (act?.name === 'attack' ? 6 : 0)) * alive; }
+      const surge = gait === 'swim' ? (0.075 + 0.075 * beastClamp(pace / spec.run)) * alive : 0;
       const root = plan.joints.findIndex((j) => j.parent < 0);
-      locals[root].setFromEuler(euler.set(pitch, Math.sin(step) * 0.04 * going, Math.sin(step) * 0.035 * going, 'YXZ'));
+      locals[root].setFromEuler(euler.set(pitch, Math.sin(step) * 0.04 * going * (1 - gallop) + (surge ? Math.sin(s.stroke + 0.6) * surge * 0.35 - turn * 0.1 : 0), Math.sin(step) * 0.035 * going * (1 - gallop), 'YXZ'));
       turns[root].copy(locals[root]); bones[root].quaternion.copy(turns[root]);
       places[root].set(rest[root].x, rest[root].y + (s.base + bob - crouch) * (1 - air) + bob * air - lieDown, rest[root].z + (strike * 0.45 - wind * 0.25 - hit * 0.22) * tall / 1.6);
       bones[root].position.copy(places[root]);
@@ -1298,10 +1757,12 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
           rx -= s.fire * air * 0.12 * share;
           if (isHead) { rx += roar * -0.12 - wind * 0.1 + strike * -0.35; rz += dead * 0.3; }
         }
+        rx -= rock * (isNeck ? 0.7 / Math.max(1, necks) : -0.35 / Math.max(1, neckFrom));
+        if (surge) ry = -Math.sin(s.stroke + 0.9 + n * 0.5) * surge * 0.3 + turn * 0.1;
         follow(i, rx, ry, rz);
       });
       if (made.jawBone !== null) {
-        const open = ((name === 'wolf' ? 0 : 0.04) + Math.max(0, breath) * 0.04 + roar * 0.72 + wind * 0.55 + (act?.name === 'attack' ? beastSmooth(0.25, 0.36, act.t) * (1 - beastSmooth(0.4, 0.5, act.t)) * 0.3 : 0) + (s.breathing ? 0.55 : 0) + hit * 0.3 + dead * 0.3 + going * quick * 0.12 * (name === 'wolf' ? 2 : 1)) * (name === 'spider' ? 0.5 : 1);
+        const open = ((spec.head.mammal || spec.head.beak ? 0 : 0.04) + Math.max(0, breath) * (spec.head.mammal || spec.head.beak ? 0 : 0.04) + roar * 0.72 + wind * 0.55 + (act?.name === 'attack' ? beastSmooth(0.25, 0.36, act.t) * (1 - beastSmooth(0.4, 0.5, act.t)) * 0.3 : 0) + (s.breathing ? 0.55 : 0) + hit * 0.3 + dead * 0.3 + going * quick * 0.12 * (name === 'wolf' ? 2 : 1)) * (name === 'spider' ? 0.5 : 1);
         follow(made.jawBone, open);
       }
 
@@ -1309,6 +1770,7 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
       for (let n = plan.hips - 1, k = 0; n >= 0; n -= 1, k += 1) {
         const far = (k + 1) / plan.hips;
         if (name === 'spider') { follow(plan.ids[n], breath * 0.03 + wind * 0.3); continue; }
+        if (surge) { follow(plan.ids[n], 0, Math.sin(s.stroke - k * 0.85) * surge * (0.25 + far * 1.5) + turn * 0.14 * far, 0); continue; }
         const wave = Math.sin(t * (1.5 + going * 2) - k * 0.55) * (0.07 + going * 0.04) * alive * (0.4 + far);
         const lift = Math.sin(t * 1.1 - k * 0.7) * 0.025 * alive - air * (swing * 0.07 * far + 0.035) + (s.pitch * -0.05) - dead * 0.055 + roar * 0.05 * far;
         follow(plan.ids[n], lift, wave + turn * 0.12 * far, 0);
@@ -1330,7 +1792,7 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
       legInfo.forEach((leg) => {
         const [hipId, kneeId, ankleId, footId] = leg.ids;
         let offset = leg.phase;
-        if (gait === 'quad') offset = leg.pair === 0 ? (leg.side > 0 ? 0 : 0.5) : beastMix(leg.side > 0 ? 0.25 : 0.75, leg.side > 0 ? 0.5 : 0, quick);
+        if (gait === 'quad') offset = leg.pair === 0 ? beastMix(leg.side > 0 ? 0 : 0.5, leg.side > 0 ? 0 : 0.11, gallop) : beastMix(beastMix(leg.side > 0 ? 0.25 : 0.75, leg.side > 0 ? 0.5 : 0, quick), leg.side > 0 ? 0.52 : 0.63, gallop);
         const st = beastStride(s.phase + offset, duty);
         const home = leg.home;
         const fx = home[0], fz = home[2] + st.z * long * going;
@@ -1387,6 +1849,31 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
         const glide = air * (1 - beastClamp(s.flapping)) * 0.16;
         const k = beastSmooth(0, 1, fold);
         const banner = Math.sin(t * 1.6 + side) * 0.02;
+        const shutQ = folds[plan.wings.indexOf(w)];
+        if (shutQ) {
+          // Stretch the open pose, then turn each bone towards its folded place and draw the wing out to the flank.
+          const set = (i, to, direction, folded) => {
+            spot(i);
+            aim(i, to, direction);
+            put(i, turnFrom.copy(turns[i]).slerp(locals[i].copy(chest).multiply(folded), k).clone());
+          };
+          const reach = (from, to, lift, sweep) => { const d = beastUnit(open(from, to, lift, sweep)); vecB.set(...d).applyQuaternion(chest); return [vecB.x, vecB.y, vecB.z]; };
+          bones[a].scale.setScalar(1 - 0.36 * k);
+          spot(a);
+          places[a].x += side * spec.wings.r * 1.7 * k; places[a].y -= 0.02 * k;
+          bones[a].position.set(rest[a].x - rest[plan.ids[plan.chest]].x + side * spec.wings.r * 1.7 * k, rest[a].y - rest[plan.ids[plan.chest]].y - 0.02 * k, rest[a].z - rest[plan.ids[plan.chest]].z);
+          aim(a, rest[b], reach(w.shoulder, w.elbow, flap1 * 0.75 + glide, s.dive * 0.9));
+          put(a, turnFrom.copy(turns[a]).slerp(locals[a].copy(chest).multiply(shutQ.a), k).clone());
+          set(b, rest[c], reach(w.elbow, w.wrist, flap2 * 0.7 + glide * 0.4, upstroke * 0.5 + s.dive * 0.7), shutQ.b);
+          spot(c); put(c, turnFrom.copy(chest).slerp(locals[c].copy(chest).multiply(shutQ.c), k).clone());
+          w.fingers.forEach((f, n) => {
+            const [one, two] = f.ids, late = Math.sin(s.flapPhase - 1.7 - n * 0.2) * beastClamp(s.flapping) * air;
+            const lift = late * 0.42 - dead * 0.5, sweep = upstroke * 0.45 + s.dive * 1.1;
+            set(one, rest[two], reach(w.wrist, f.mid, lift, sweep), shutQ.fingers[n][0]);
+            set(two, vecA.set(...f.tip).clone(), reach(f.mid, f.tip, lift * 1.2 + late * 0.15, sweep * 1.2), shutQ.fingers[n][1]);
+          });
+          return;
+        }
         pose(a, rest[b], open(w.shoulder, w.elbow, flap1 * 0.75 - 0.1 + glide + roar * 0.28 + banner, s.dive * 0.9), [0.2, 0.62, -0.75], k);
         pose(b, rest[c], open(w.elbow, w.wrist, flap2 * 0.7 + glide * 0.4 + roar * 0.1 - upstroke * 0.15, upstroke * 0.5 + s.dive * 0.7), [0.12, -0.1, 0.99], beastClamp(k + upstroke * 0.18));
         w.fingers.forEach((f, n) => {
@@ -1404,7 +1891,9 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
       object.updateMatrixWorld(true);
       const flash = hit * 0.35;
       materials.hide.userData.uniforms.beastFlash.value = flash;
-      materials.eyes.color.setScalar(1.7 * (1 - dead * 0.9));
+      materials.eyes.color.setScalar(glare * (1 - dead * 0.9));
+      lungs.beastBreath.value = chest.r * (0.02 + 0.015 * going) * Math.sin(t * (1.7 + 3 * beastClamp(pace / spec.run))) * alive;
+      if (materials.shell) materials.shell.userData.uniforms.beastFlash.value = flash;
 
       // Fire from the mouth.
       if (object.parent && fire.group.parent !== object.parent) object.parent.add(fire.group);

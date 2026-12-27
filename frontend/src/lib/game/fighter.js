@@ -19,7 +19,7 @@ const FIGHT_ROSTER = {
     outfit: { top: '#0f6b60', trim: '#e9c46a', legs: '#15171f', belt: '#c9952f', sash: '#c9952f', boots: '#101318', wraps: '#1c2b33', band: '#2ee6c4', open: false, sleeves: 0 } },
   tobin: { name: 'TOBIN', who: 'Sports_Male_02', power: 1.12, pace: 0.9, kind: 'poison', tone: '#8dff5a', tall: 1.86,
     outfit: { top: '#1d2a5c', trim: '#c7ced8', legs: '#4a3b2a', belt: '#7a1f16', sash: '#d8d2c4', boots: '#221a14', wraps: '#2a2a30', band: '#1d2a5c', open: false, sleeves: 1 } },
-  sable: { name: 'SABLE', who: 'Sports_Female_01', power: 0.96, pace: 1.06, kind: 'arcane', tone: '#c46bff', tall: 1.74,
+  sable: { name: 'SABLE', who: 'Female_Adult_05', power: 0.96, pace: 1.06, kind: 'arcane', tone: '#c46bff', tall: 1.74,
     outfit: { top: '#3b1a57', trim: '#ff5fa8', legs: '#1b1220', belt: '#ff5fa8', sash: '#2a1038', boots: '#140c18', wraps: '#3b1a57', band: '#ff5fa8', open: false, sleeves: 1 } },
 };
 

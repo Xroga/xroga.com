@@ -3,6 +3,7 @@
  * Loop, controls (keys, touch, controller), sound and music made from numbers, saving, levels from text or a seed, ways through a level, thinking enemies,
  * a camera, a person who walks, sparks, and playing together.
  */
+import { PEOPLE_DRESSED, peoplePoser, peopleTake, peopleTint } from './humans.js';
 const clampTo = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 /** The same numbers every time from the same seed: next(), between(a, b), whole(a, b), pick(list), mix(list). */
@@ -142,18 +143,108 @@ function camera(THREE, cam, { world, far = 6, high = 1.6, turn = 0, tilt = 0.3, 
     clock += dt; shake *= Math.exp(-dt * 5); const w = (f) => Math.sin(clock * f) * shake * 0.25; cam.position.set(at[0] + back[0] * now + w(71), at[1] + back[1] * now + w(83), at[2] + back[2] * now + w(97)); cam.lookAt(at[0] - back[0] * 0.01 + (now < 0.01 ? -back[0] : 0) + w(71), at[1] - back[1] * 0.01 + (now < 0.01 ? -back[1] : 0) + w(83), at[2] - back[2] * 0.01 + (now < 0.01 ? -back[2] : 0) + w(97)); } }; void THREE; return me;
 }
 
-/** A person made of simple parts who walks, runs, jumps, lands, waves and hits without any file: figure(THREE, { skin, top, legs, hair, high, beast }). move({ speed, grounded, up, turn }, seconds) each picture; act('wave', 'hit', 'cheer' or 'fall'). Parts are in parts, so a hat or a sword can be hung on them. */
-function figure(THREE, { skin = '#d9a27a', top = '#3b6fd4', legs = '#2c3345', hair = '#33241c', high = 1.8, wide = 1 } = {}) {
+/**
+ * A person who walks, runs, jumps, lands, waves, hits, cheers and falls: figure(THREE, { skin, top, legs, hair, high,
+ * wide, who }). A real hosted person takes over once it has arrived (a figure of simple parts stands in until then, or
+ * if it cannot be had). top and legs recolour the clothes; a skin that is no human colour (a green or grey creature) or
+ * real: false keeps the simple figure. move({ speed, grounded, up, turn }, seconds) each picture; act('wave', 'hit',
+ * 'cheer' or 'fall'). Parts are in parts, so a hat or a sword can be hung on them.
+ */
+function figure(THREE, asked = {}) {
+  const { skin = '#d9a27a', top = '#3b6fd4', legs = '#2c3345', hair = '#33241c', high = 1.8, wide = 1 } = asked;
   const root = new THREE.Group(), k = high / 1.8, parts = {}, paint = (colour) => new THREE.MeshStandardMaterial({ color: colour, roughness: 0.75 }), M = { skin: paint(skin), top: paint(top), legs: paint(legs), hair: paint(hair) }, limb = (name, on, at, r, long, m) => { const g = new THREE.Group(); g.position.set(at[0] * k * (at[0] ? wide : 1), at[1] * k, at[2] * k); const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r * k * wide, Math.max(0.01, long - 2 * r) * k, 4, 10), m); mesh.position.y = (-long / 2) * k; mesh.castShadow = true; g.add(mesh); on.add(g); parts[name] = g; return g; };
   const hips = new THREE.Group(); hips.position.y = 0.9 * k; root.add(hips); parts.hips = hips; const chest = new THREE.Group(); chest.position.y = 0.06 * k; hips.add(chest); parts.chest = chest; const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17 * k * wide, 0.28 * k, 6, 14), M.top); body.position.y = 0.24 * k; body.scale.z = 0.72; body.castShadow = true; chest.add(body);
   const head = new THREE.Group(); head.position.y = 0.58 * k; chest.add(head); parts.head = head; const ball = new THREE.Mesh(new THREE.SphereGeometry(0.13 * k, 20, 16), M.skin); ball.position.y = 0.12 * k; ball.scale.set(0.9, 1.08, 0.95); ball.castShadow = true; const cap = new THREE.Mesh(new THREE.SphereGeometry(0.138 * k, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), M.hair); cap.position.set(0, 0.14 * k, 0.012 * k); cap.rotation.x = 0.3; head.add(ball, cap); for (const x of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.016 * k, 8, 8), paint('#16181d')); eye.position.set(0.045 * k * x, 0.13 * k, -0.118 * k); head.add(eye); }
   for (const [s, x] of [['left', -1], ['right', 1]]) { const arm = limb(s + 'Arm', chest, [0.205 * x, 0.43, 0], 0.055, 0.31, M.top); limb(s + 'Hand', arm, [0, -0.27, 0], 0.042, 0.3, M.skin); const leg = limb(s + 'Leg', hips, [0.09 * x, 0, 0], 0.075, 0.46, M.legs); const shin = limb(s + 'Foot', leg, [0, -0.43, 0], 0.06, 0.45, M.legs); const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.1 * k, 0.07 * k, 0.22 * k), M.hair); shoe.position.set(0, -0.43 * k, -0.045 * k); shoe.castShadow = true; shin.add(shoe); }
+  const spots = Object.entries(parts).map(([name, part]) => [name, part, [part.position.x, part.position.y, part.position.z]]);
+  // Its own shapes, noted before a game hangs a hat or gear on the parts: only these make way for the real body.
+  const own = []; root.traverse((o) => { if (o.isMesh) own.push(o); });
+  let real = null;
   const pose = {}, go = (name, value, soft) => { pose[name] = (pose[name] ?? 0) + (value - (pose[name] ?? 0)) * soft; return pose[name]; }; let phase = 0, doing, since = 0, wasDown = true, squash = 0;
-  const me = { root, parts, materials: M, act(name) { doing = name; since = 0; }, move({ speed = 0, grounded = true, up = 0, turn }, dt) {
+  const me = { root, parts, materials: M, get real() { return real?.person || null; }, act(name) { doing = name; since = 0; real?.person.act(name); }, move({ speed = 0, grounded = true, up = 0, turn }, dt = 1 / 60) {
+    // The parts were last laid on the real body; they start each picture from their own places.
+    if (real) for (const [, part, at] of spots) { part.position.set(...at); part.rotation.y = 0; part.rotation.z = 0; part.rotation.x = 0; }
     const s = clampTo(speed / 5, 0, 1.8), soft = 1 - Math.exp(-dt * 14); since += dt; phase += dt * (speed / (0.55 + 0.35 * Math.min(1.5, s)) / k) * 1.35; if (!wasDown && grounded) squash = 0.12; wasDown = grounded; squash *= Math.exp(-dt * 10); const w = Math.sin(phase), c = Math.cos(phase), a = grounded ? Math.min(1, s * 1.2) : 0, breath = Math.sin(since * 1.6) * 0.02;
     for (const [n, x] of [['left', 1], ['right', -1]]) { parts[n + 'Leg'].rotation.x = go(n + 'l', grounded ? w * x * 0.75 * a : up > 0 ? (x > 0 ? 0.9 : -0.2) : 0.35, soft); parts[n + 'Foot'].rotation.x = -go(n + 'f', grounded ? Math.max(0, -c * x) * 1.25 * a + 0.05 : up > 0 ? 1.1 : 0.5, soft); let arm = grounded ? -w * x * 0.7 * a : -0.5, out = grounded ? 0.08 + breath : 0.7, bend = 0.25 + 0.9 * Math.min(1, s * 0.8) * a; if (doing && x < 0) { const t = since; if (doing === 'wave') { arm = 0; out = 2.6 + Math.sin(t * 11) * 0.28; bend = 0.3; if (t > 1.8) doing = undefined; } else if (doing === 'hit') { arm = t < 0.12 ? -0.8 : 1.7 * Math.max(0, 1 - (t - 0.12) * 3); bend = t < 0.12 ? 1.6 : 0.2; if (t > 0.45) doing = undefined; } } if (doing === 'cheer') { arm = 0; out = 2.7; bend = 0.2; if (since > 1.6) doing = undefined; } const fast = doing ? 1 - Math.exp(-dt * 30) : soft; parts[n + 'Arm'].rotation.x = go(n + 'a', arm, fast); parts[n + 'Arm'].rotation.z = -x * go(n + 'o', out, fast); parts[n + 'Hand'].rotation.x = go(n + 'h', bend, fast); }
-    hips.position.y = (0.9 - squash - Math.abs(w) * 0.035 * a) * k; chest.rotation.x = -go('lean', 0.05 + 0.16 * a * Math.min(1.4, s), soft); chest.rotation.y = -w * 0.12 * a; head.rotation.x = 0.1 * a; root.rotation.x = go('down', doing === 'fall' ? Math.PI / 2 : 0, 1 - Math.exp(-dt * 6)); if (turn !== undefined) { const d = Math.atan2(Math.sin(turn - root.rotation.y), Math.cos(turn - root.rotation.y)); root.rotation.y += d * (1 - Math.exp(-dt * 12)); } } };
+    hips.position.y = (0.9 - squash - Math.abs(w) * 0.035 * a) * k; chest.rotation.x = -go('lean', 0.05 + 0.16 * a * Math.min(1.4, s), soft); chest.rotation.y = -w * 0.12 * a; head.rotation.x = 0.1 * a; root.rotation.x = go('down', doing === 'fall' ? Math.PI / 2 : 0, 1 - Math.exp(-dt * 6)); if (turn !== undefined) { const d = Math.atan2(Math.sin(turn - root.rotation.y), Math.cos(turn - root.rotation.y)); root.rotation.y += d * (1 - Math.exp(-dt * 12)); }
+    real?.move(speed, grounded, doing === 'hit', dt); } };
+  if (asked.real !== false && humanSkin(THREE, skin) && globalThis.document && globalThis.createImageBitmap) {
+    const who = asked.who || PEOPLE_DRESSED[figureCount++ % 5];
+    peopleTake(THREE, who, { high, moves: ['idle', 'walk', 'run', 'wave', 'cheer'], size: 512 }).then((person) => {
+      real = figureBody(THREE, { root, parts, materials: M, own }, person, { top: asked.top, legs: asked.legs, high, wide });
+      real.move(0, true, false, 0.001);
+    }).catch((why) => { globalThis.console?.warn?.('figure: the simple figure stays', why?.message || why); });
+  }
   return me;
+}
+
+/* Whether a skin colour is a person's, not a creature's or a machine's. */
+function humanSkin(THREE, skin) {
+  const colour = new THREE.Color(skin);
+  if (!colour.getHSL) return false;
+  const hsl = colour.getHSL({}, THREE.SRGBColorSpace);
+  return hsl.h > 0.005 && hsl.h < 0.12 && hsl.s > 0.12 && hsl.l > 0.12 && hsl.l < 0.92;
+}
+let figureCount = 0;
+
+/* A figure() with a real body: recorded movements, its own poses for jumping and hitting, and the parts kept on the bones. */
+function figureBody(THREE, { root, parts, materials, own }, person, { top, legs, high, wide }) {
+  peopleTint(THREE, person, { top, legs });
+  // A figure looks along -z, a person along +z.
+  const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.scale.set(wide, 1, wide); holder.add(person.root);
+  const fit = peoplePoser(THREE, person, { keep: true });
+  root.add(holder);
+  for (const mesh of own) mesh.visible = false;
+  const lit = [];
+  // Each figure lights up on its own; a plain clone would drop the recolouring.
+  const own_ = () => { lit.length = 0; person.root.traverse((o) => { if (!o.isMesh) return; const was = o.material; o.material = was.clone(); o.material.onBeforeCompile = was.onBeforeCompile; o.material.customProgramCacheKey = was.customProgramCacheKey; lit.push(o.material); }); };
+  const wear = (colour) => { peopleTint(THREE, person, { top: colour, legs }); own_(); };
+  own_();
+  const v = new THREE.Vector3(), w = new THREE.Vector3(), turn = new THREE.Quaternion(), above = new THREE.Quaternion(), basis = new THREE.Matrix4();
+  const spot = (bone, out) => fit.bones.get(bone).getWorldPosition(out);
+  /* Which bones each part lies on: from, to, and whether the part hangs down (a limb) or stands up. */
+  const lies = [['hips', 'pelvis', 'spine', 1], ['chest', 'spine', 'neck', 1], ['head', 'neck', 'head', 1]];
+  for (const [side, b] of [['left', 'l'], ['right', 'r']]) lies.push([`${side}Arm`, `${b}upperarm`, `${b}forearm`, -1], [`${side}Hand`, `${b}forearm`, `${b}hand`, -1], [`${side}Leg`, `${b}thigh`, `${b}calf`, -1], [`${side}Foot`, `${b}calf`, `${b}foot`, -1]);
+  const follow = () => {
+    root.updateMatrixWorld(true);
+    const ahead = new THREE.Vector3(0, 0, -1).transformDirection(root.matrixWorld);
+    for (const [name, from, to, up] of lies) {
+      const part = parts[name], y = spot(to, w).sub(spot(from, v)).normalize().multiplyScalar(up), z = ahead.clone().negate().addScaledVector(y, ahead.dot(y)).normalize();
+      turn.setFromRotationMatrix(basis.makeBasis(new THREE.Vector3().crossVectors(y, z), y, z));
+      part.parent.getWorldQuaternion(above);
+      part.quaternion.copy(above.invert().multiply(turn));
+      part.position.copy(part.parent.worldToLocal(spot(from, v)));
+      // dress() is cut for the simple figure: a real head and chest are slimmer, and real feet wear their own shoes.
+      for (const gear of part.children) {
+        if (!gear.userData.gear || gear.userData.fitted) continue;
+        gear.userData.fitted = true;
+        if (name === 'head') { gear.scale.multiplyScalar(0.82); gear.position.multiplyScalar(0.82); gear.position.y += 0.082; gear.position.z -= 0.012; }
+        // No rigid vest sits well on a real chest: the clothes take its colour instead.
+        else if (name === 'chest') { gear.visible = false; if (gear.userData.wear) wear(gear.userData.wear); }
+        else if (/Foot$/.test(name)) gear.visible = false;
+      }
+      part.updateMatrixWorld(true);
+    }
+  };
+  /* The figure's own pose as joints, for what there is no recording of. */
+  const joints = () => {
+    root.updateMatrixWorld(true);
+    const at = (part, x = 0, y = 0, z = 0) => person.root.parent.worldToLocal(parts[part].localToWorld(new THREE.Vector3(x, y, z)));
+    const k = high / 1.8, j = { pelvis: at('hips'), neck: at('chest', 0, 0.55 * k), head: at('head', 0, 0.12 * k), facing: [0, 0, 1], look: [0, 0, 1] };
+    for (const [side, s] of [['left', 'L'], ['right', 'R']]) {
+      Object.assign(j, { [`sh${s}`]: at(`${side}Arm`), [`elbow${s}`]: at(`${side}Hand`), [`wrist${s}`]: at(`${side}Hand`, 0, -0.28 * k), [`hip${s}`]: at(`${side}Leg`), [`knee${s}`]: at(`${side}Foot`), [`ankle${s}`]: at(`${side}Foot`, 0, -0.42 * k), [`toe${s}`]: [0, 0, 1] });
+    }
+    return j;
+  };
+  return {
+    person,
+    move(speed, grounded, hitting, dt) {
+      if (!grounded || hitting) fit.pose(joints());
+      else person.move({ speed: (speed * 1.75) / high }, dt);
+      for (const m of lit) if (m.emissive) m.emissive.copy(materials.top.emissive).multiplyScalar(materials.top.emissiveIntensity);
+      follow();
+    },
+  };
 }
 /** Sparks, dust, smoke or snow in 3D at the cost of one object: bits(THREE, scene, { most: 400 }).burst({ at, many, colour, speed, up, fall, size, long }) and move(seconds) each picture. */
 function bits(THREE, scene, { most = 400, seed = 3 } = {}) {

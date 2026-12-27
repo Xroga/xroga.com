@@ -7,6 +7,7 @@
  * from outside instead. With GLTFLoader the cars are finished models; the hero car is "Car Concept" (CC BY 4.0).
  */
 import { carFleet } from './garage.js';
+import { supercar, SUPERCARS } from './supercar.js';
 import { realCar, CAR_CREDIT } from './real.js';
 import { cinematicFrame } from './effects.js';
 import { sceneReflections } from './fidelity.js';
@@ -900,7 +901,8 @@ function nightDrive(THREE, { renderer, scene, camera, parent, seed = 4, length =
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of [].concat(o.material)) {
-          if (m.userData.nightDone) continue;
+          // A material that asks to be left alone (a contact shadow) is.
+          if (m.userData.nightDone || m.userData.keep) continue;
           m.userData.nightDone = true;
           m.envMap = studio.texture; m.envMapIntensity = /paint/i.test(m.name) ? 1.1 : 0.9;
           if (finished && m.transparent && !/light|lens|lamp/i.test(m.name)) { m.color.set('#05080c'); m.opacity = 0.9; m.roughness = 0.12; m.metalness = 0.8; m.envMapIntensity = 2; }
@@ -922,13 +924,16 @@ function nightDrive(THREE, { renderer, scene, camera, parent, seed = 4, length =
   const credits = new Set();
   let gone = false;
   const missing = [], joining = [];
+  // hero may name a car drawn in code ('supercar', 'gt', ...); it needs no files.
+  const drawnHero = typeof SUPERCARS === 'object' && Object.hasOwn(SUPERCARS, hero);
+  if (drawnHero) player.wear(supercar(THREE, { kind: hero, colour: player.colour, detail: 1 }), true);
   if (GLTFLoader) {
     const ids = ['evsedan24', 'coupe72', 'muscle68', 'roadster66', 'saloon68'];
     joining.push(carFleet(THREE, GLTFLoader, { cars: ids.slice(0, Math.max(1, count - 1)), far: true, ...(carBase ? { base: carBase } : {}) }).then((fleet) => {
       if (gone) return;
       credits.add(fleet.credit);
       cars.slice(1).forEach((car, i) => { const model = fleet.make(car.colour, ids[i % ids.length]); model.userData.headlights?.(true); car.wear(model, true); });
-      if (!GARAGE_HERO()) { const model = fleet.make(player.colour, fleet.ids.includes(hero) ? hero : ids[1]); player.wear(model, true); }
+      if (!GARAGE_HERO() && !drawnHero) { const model = fleet.make(player.colour, fleet.ids.includes(hero) ? hero : ids[1]); player.wear(model, true); }
     }).catch((error) => missing.push(String(error?.message || error))));
     if (GARAGE_HERO()) joining.push(realCar(THREE, GLTFLoader, { url: NIGHT_HERO }).then((found) => {
       if (gone) return;

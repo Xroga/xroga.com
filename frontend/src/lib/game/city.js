@@ -579,6 +579,8 @@ function cityWorld(THREE, { renderer, scene, camera, seed = 1, blocks = 6, hour 
     return state;
   };
 
+  // Real people walk the pavements unless the game says actors: false.
+  if (actors === undefined && globalThis.document && globalThis.createImageBitmap) actors = {};
   const folk = actors && people ? realCrowd(THREE, actors, actors).then((found) => { if (gone) return; company = found; owned.add(found.group); credits.push(found.credit); return found.rest; }).catch((error) => { missing.push(String(error?.message || error)); }) : null;
   if (level) lower(level);
   const ready = Promise.all([models ? arrive() : null, folk]).then(() => missing);

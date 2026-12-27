@@ -4,6 +4,7 @@
  * move(dt, state) a frame.
  */
 import { dice } from './play.js';
+import { beast } from './beasts.js';
 
 /* Shapes gathered ring by ring, each corner tied to one or two bones, so limbs bend without breaking. */
 function flesh() {
@@ -326,23 +327,39 @@ function animeCharacter(THREE, { body = 'female', outfit = 'coat', hairStyle = '
   return me.move(0);
 }
 
-/* What tells one kind of creature from another. lengths in metres at size 1. */
+/* The old names that now have a fully sculpted body in beasts.js, with the size that matches what they were. */
+const CREATURE_SKINNED = { dragon: ['dragon', 0.42], wolf: ['wolf', 1], beast: ['bear', 0.85], bird: ['eagle', 1.1], spider: ['spider', 0.45], horse: ['horse', 1], cat: ['cat', 1], lion: ['lion', 1], tiger: ['tiger', 1], bear: ['bear', 1], deer: ['deer', 1], eagle: ['eagle', 1], shark: ['shark', 1], fish: ['fish', 1] };
+
+/* What tells one kind of creature from another, for those still built here. lengths in metres at size 1. */
 const BEASTS = {
-  dragon: { legs: 2, long: 2.6, high: 1.15, thick: 0.42, neck: 1.3, tail: 2.4, wings: 2.8, horns: 2, jaw: 0.62, colour: '#8d1f24', belly: '#e6a25c', glow: '#ffb020' },
-  wolf: { legs: 2, long: 1.15, high: 0.75, thick: 0.25, neck: 0.42, tail: 0.7, wings: 0, horns: 0, ears: true, jaw: 0.36, colour: '#4c4f57', belly: '#b7b4ac', glow: '#8fd8ff' },
-  beast: { legs: 2, long: 1.7, high: 1.0, thick: 0.45, neck: 0.4, tail: 0.6, wings: 0, horns: 2, jaw: 0.48, colour: '#4a3328', belly: '#8d6a4c', glow: '#ff5a2a' },
-  bird: { legs: 1, long: 0.8, high: 0.75, thick: 0.22, neck: 0.35, tail: 0.55, wings: 1.6, horns: 0, jaw: 0.22, colour: '#2f5f8a', belly: '#d9d2c0', glow: '#ffd23f', beak: true },
-  spider: { legs: 4, long: 0.9, high: 0.55, thick: 0.3, neck: 0.1, tail: 0.75, wings: 0, horns: 0, jaw: 0.2, colour: '#1c1a22', belly: '#3b2430', glow: '#ff2040', sprawl: 1, bulb: true },
   ant: { legs: 3, long: 0.9, high: 0.45, thick: 0.17, neck: 0.18, tail: 0.65, wings: 0, horns: 0, jaw: 0.24, colour: '#6e2b14', belly: '#8d4420', glow: '#ffae45', sprawl: 0.75, bulb: true, feelers: true },
   ray: { legs: 0, long: 1.4, high: 3, thick: 0.28, neck: 0.3, tail: 2.2, wings: 2.6, horns: 0, jaw: 0.2, colour: '#232b3d', belly: '#c9d3e0', glow: '#7fe3ff', glide: true },
 };
 
 /**
- * A creature facing +z with its feet at 0 (a ray floats). kind: dragon, wolf, beast, bird, spider, ant or ray.
- * size scales it; colour, belly and glow (eyes and markings) restyle it.
+ * A creature facing +z with its feet at 0 (rays, sharks and fish float). kind: dragon, wolf, beast, bird, spider, ant,
+ * ray, horse, cat, lion, tiger, bear, deer, eagle, shark or fish. size scales it; colour, belly and glow (eyes and
+ * markings) restyle it.
  */
 function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed = 1, saddle = false } = {}) {
-  const k = BEASTS[kind] || BEASTS.dragon, random = dice(seed).next, root = new THREE.Group(), rig = boneSet(THREE, root), mesh = flesh();
+  if (!BEASTS[kind]) {
+    const asked = CREATURE_SKINNED[kind] ? kind : 'dragon', [name, scale] = CREATURE_SKINNED[asked];
+    const colours = {};
+    if (colour) colours.body = colour;
+    if (belly) colours.belly = belly;
+    if (glow) colours.eye = glow;
+    const made = beast(THREE, { kind: name, seed, colours, scale: scale * size });
+    const jawAt = made.plan.joints.findIndex((joint) => joint.name === 'jaw');
+    const me = {
+      object: made.object, kind: asked, bones: made.bones, head: made.bones[made.plan.head], jaw: made.bones[jawAt],
+      seat: saddle ? made.seat : null,
+      play(act) { made.play(act); return me; },
+      get busy() { return made.busy; },
+      move(dt, state) { made.move(dt, state); return me; },
+    };
+    return me;
+  }
+  const k = BEASTS[kind], random = dice(seed).next, root = new THREE.Group(), rig = boneSet(THREE, root), mesh = flesh();
   const main = new THREE.Color(colour || k.colour), under = new THREE.Color(belly || k.belly), light = new THREE.Color(glow || k.glow);
   const hide = new THREE.MeshStandardMaterial({ roughness: k.sprawl ? 0.32 : 0.62, metalness: k.sprawl ? 0.35 : 0.08, vertexColors: true });
   const skinThin = new THREE.MeshStandardMaterial({ roughness: 0.55, vertexColors: true, side: THREE.DoubleSide, emissive: main.clone().multiplyScalar(0.12) });
@@ -400,7 +417,6 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
     for (let i = 0; i < 3; i += 1) mesh.loft('hide', [bonesAt[i], bonesAt[i + 1]].map((p, j) => ({ at: p.at, rx: k.thick * 0.14 * (1 - (i + j) * 0.24), rz: k.thick * 0.14 * (1 - (i + j) * 0.24), bone: p.bone, colour: mottled() })), { sides: 8, up: false });
     wingBones.push({ s, a, b, c });
   }
-  if (kind === 'dragon') for (let i = 1; i <= 5; i += 1) { const bone = tails[i], y = boneY(i) + 0.015 + k.thick * 0.75 * (1 - i / 6.3) ** 1.1, z = boneZ(i); mesh.sheet('thin', [{ at: [0, y - 0.03, z + 0.16], bone }, { at: [0, y + 0.2 * (1 - i / 8), z - 0.05], bone }, { at: [0, y - 0.03, z - 0.14], bone }], [[0, 1, 2]], light.clone().multiplyScalar(0.6).toArray()); }
   mesh.build(THREE, root, rig.skeleton(), { hide, thin: skinThin });
 
   // Head: skull, two jaws, teeth, eyes that shine, horns, ears or feelers.
@@ -440,7 +456,7 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   let seconds = random() * 10, stride = 0, pace = 0, act = null;
   const lengths = { attack: 0.8, roar: 1.6, hit: 0.45, die: 1.8 };
   const me = {
-    object: root, kind: BEASTS[kind] ? kind : 'dragon', bones: b, head, jaw,
+    object: root, kind, bones: b, head, jaw,
     /* Where a rider sits, when made with a saddle. */
     seat: root.userData.seat || null,
     play(name) { if (lengths[name] && act?.name !== 'die') act = { name, t: 0 }; return me; },

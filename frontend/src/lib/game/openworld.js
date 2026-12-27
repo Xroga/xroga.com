@@ -14,7 +14,7 @@ import { contactShadow } from './terrain.js';
 import { sceneReflections } from './fidelity.js';
 import { figureCrowd } from './figures.js';
 import { realCrowd } from './crowd3d.js';
-import { human } from './humans.js';
+import { peopleTake } from './humans.js';
 
 /* The same street measures as city.js. */
 const URBAN_ROAD = 16, URBAN_LOT = 46, URBAN_CELL = URBAN_ROAD + URBAN_LOT, URBAN_LANE = 2.4, URBAN_PARK = 6.1;
@@ -643,13 +643,14 @@ function urbanBend(THREE, bone, axis, angle) {
 /**
  * const game = openCity(THREE, { renderer, scene, camera, GLTFLoader, FBXLoader, TGALoader, clone, seed: 3, hour: 21,
  * rain: true, missions: ['collect', 'deliver', 'chase'] }); game.start();
- * FBXLoader, TGALoader and clone (SkeletonUtils.clone) bring real people. hero and who pick Rocketbox names; cars picks
+ * The hero and the people on the pavement are real (GLTFLoader serves them). hero and who pick Rocketbox names; cars picks
  * garage ids; blocks sizes the city; quality 0 is for weak machines; onEvent(name, data) reports what happens.
  * Without start(), call game.update(seconds) and game.render() each picture. Also: game.state, game.money, game.dispose().
  */
-function openCity(THREE, { renderer, scene, camera, GLTFLoader, FBXLoader, TGALoader, clone, seed = 1, hour = 21, rain = false, missions = ['collect', 'deliver', 'chase'], blocks = 5, quality = 1, cars = URBAN_CARS.slice(0, 6), hero = 'Male_Adult_08', who = ['Female_Adult_01', 'Business_Male_01', 'Female_Adult_05'], money = 0, sound = true, onEvent } = {}) {
+function openCity(THREE, { renderer, scene, camera, GLTFLoader, FBXLoader, TGALoader, clone, seed = 1, hour = 21, rain = false, missions = ['collect', 'deliver', 'chase'], blocks = 5, quality = 1, cars = URBAN_CARS.slice(0, 6), hero = 'Male_Adult_08', who = ['Female_Adult_01', 'Business_Male_01', 'Female_Adult_05', 'Male_Adult_01', 'Female_Adult_02', 'Male_Adult_03'], money = 0, sound = true, onEvent } = {}) {
   const low = quality < 1, random = dice(seed * 101 + 7).next, grid = urbanGrid(blocks), { half, lane } = grid;
-  const loaders = FBXLoader && TGALoader ? { FBXLoader, TGALoader, clone } : null;
+  // The hosted people need no loader handed in; FBXLoader and TGALoader only serve names that are not hosted.
+  const loaders = globalThis.document && globalThis.createImageBitmap ? { FBXLoader, TGALoader, GLTFLoader, clone } : null;
   const city = cityWorld(THREE, { renderer, scene, camera, seed, blocks, hour, rain, traffic: 0, people: 0, models: GLTFLoader, sound: false, quality: low ? 2 : 'auto' });
   const owned = new THREE.Group(); scene.add(owned);
   // Darker than the street alone would be, so lamps, windows and headlights carry the night.
@@ -1072,13 +1073,13 @@ function openCity(THREE, { renderer, scene, camera, GLTFLoader, FBXLoader, TGALo
     jobs.push(load('traffic', carFleet(THREE, GLTFLoader, { cars, far: true }).then((found) => { if (gone) return; farFleet = found; all.forEach((c) => dressCar(c)); detailWait = 0; })));
   }
   if (loaders) {
-    jobs.push(load('hero', human(THREE, loaders, hero, { moves: ['idle', 'walk', 'run'], size: low ? 512 : 1024, high: 1.8 }).then((person) => {
+    jobs.push(load('hero', peopleTake(THREE, hero, { moves: ['idle', 'walk', 'run'], size: low ? 512 : 1024, high: 1.8, loaders }).then((person) => {
       if (gone) return;
       actorOfMine = person; owned.add(person.root);
       const named = new Map(); person.root.traverse((n) => named.set((n.name || '').replace(/^Bip01[_ ]?/, '').replace(/ /g, '_'), n));
       bones = [['L_Thigh', -1], ['L_Calf', 1.35], ['R_Thigh', -0.35], ['R_Calf', 0.8], ['L_UpperArm', -0.5], ['R_UpperArm', -0.3]].map(([name, amount]) => [named.get(name), amount]).filter(([b]) => b);
     })));
-    if (clone) jobs.push(load('people', realCrowd(THREE, loaders, { who: low ? who.slice(0, 1) : who, count: low ? 4 : 9, reach: 45 }).then((found) => { if (gone) return; company = found; owned.add(found.group); })));
+    jobs.push(load('people', realCrowd(THREE, loaders, { who: low ? who.slice(0, 2) : who, count: low ? 5 : 12, reach: 50 }).then((found) => { if (gone) return; company = found; owned.add(found.group); })));
   }
   let waiting = jobs.length;
   hud.set('load', 'Loading cars and people...');

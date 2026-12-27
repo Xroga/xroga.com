@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- these describe plain script values of any shape */
-export function skateRun(THREE: any, options: { renderer: any; scene: any; camera: any; seed?: number; hour?: number; quality?: 0 | 1; hud?: boolean; sound?: boolean; parent?: any; GLTFLoader?: any; carBase?: string }): any;
+export function skateRun(THREE: any, options: { renderer: any; scene: any; camera: any; seed?: number; hour?: number; quality?: 0 | 1; hud?: boolean; sound?: boolean; parent?: any; GLTFLoader?: any; carBase?: string; who?: string }): any;
 export function skateCourse(seed?: number): any;
 export function skateNew(): any;
 export function skateStep(state: any, input?: any, dt?: number, course?: any): any[];
