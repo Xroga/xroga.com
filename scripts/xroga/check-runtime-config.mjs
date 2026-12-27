@@ -75,7 +75,7 @@ export function main() {
   const docker = read('Dockerfile.api'), vercel = JSON.parse(read('vercel.json'));
   const backend = JSON.parse(read('backend/package.json')), frontend = JSON.parse(read('frontend/package.json'));
   validateApiBuildContract(docker, backend);
-  if (!vercel.buildCommand.includes('build') || !vercel.buildCommand.includes('frontend') || frontend.scripts.build !== 'node ../backend/scripts/security-dependency-patches.mjs --check && next build') throw new Error('Unsupported frontend deployment build target');
+  if (!vercel.buildCommand.includes('build') || !vercel.buildCommand.includes('frontend') || frontend.scripts.build !== 'node ../backend/scripts/security-dependency-patches.mjs --check && node scripts/copy-ocr.mjs && next build') throw new Error('Unsupported frontend deployment build target');
   const actualManifests = ['Dockerfile.api', 'vercel.json', 'scripts/infrastructure/cloud-run-release-gate.mjs'];
   for (const path of actualManifests) if (!inventory.manifests.some(row => row.path === path && row.presence === 'PRESENT')) throw new Error('Active deployment manifest is missing from inventory');
   for (const [path, content] of renderRuntimeOutputs(inventory)) if (!existsSync(join(root, path)) || read(path) !== content) throw new Error(`Runtime topology/docs drift: ${path}`);

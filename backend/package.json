@@ -8,7 +8,7 @@
     "dev": "node scripts/security-dependency-patches.mjs --check && tsx watch src/index.ts",
     "build": "node scripts/cline-git-compat.mjs --check && node scripts/security-dependency-patches.mjs --check && tsc",
     "start": "node scripts/security-dependency-patches.mjs --check && node dist/index.js",
-    "test": "npm run capabilities:check && tsx --test \"src/**/*.test.ts\"",
+    "test": "npm run capabilities:check && tsx --experimental-test-module-mocks --test \"src/**/*.test.ts\"",
     "capabilities:generate": "node scripts/generate-capability-index.mjs",
     "capabilities:check": "node scripts/generate-capability-index.mjs --check",
     "test:storage-provider": "tsx --test src/storage/r2.provider.integration.test.ts"

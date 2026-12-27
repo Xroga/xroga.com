@@ -10,7 +10,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "847eb84bd90092a6f6c816cb8f832293bd76b6a39b59ae71a6f35774001b25af",
@@ -20,7 +20,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "7b761a012400f1e09fd38b4f3137e3184d8e8255cc2a766fdfdb87e7c5e5a79e",
@@ -30,7 +30,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "d0a6b213d2063aa185abbcfa0d0f58c194f02392e5dfc1951060774f99eab381",
@@ -40,7 +40,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "597fd2fbfa68de6528bd483224567d0cd8f596cd8f7977738dfdbc6985d7c867",
@@ -50,7 +50,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "d216beb9ad6f4259c29822756eba87dbd4951135cac01de15edaa8528154341c",
@@ -60,7 +60,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "a6b3531284608f6c07cd758798e8446353627317d6a7dc14b5f3bd5c5b30cc5f",
@@ -70,7 +70,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing test executes the production Linux /bin/sh sandbox command; Windows cannot execute /bin/sh. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "311a3def2cf904a4454e6220cb70d3763e8a20d4887488d034dfe4c013a20695",
@@ -80,7 +80,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing symlink/junction negative test may lack permission on Windows (EPERM); it must execute on the Linux CI host.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "e9e06469adb18471e5a2547532e950775432ad28806aca0cc2dbf679868194f1",
@@ -90,7 +90,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5ba163e2e30074348f9ac78a61e283d808d66fddcc0cedd6f72999f86e3adbfb",
@@ -100,7 +100,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5f89099c19ab090ca0d7b1601febb2b739c8909811c400006236063e88744086",
@@ -110,7 +110,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "b2f2331da0b7f612cd37555be05330d5a794db159e9314ab1e5e5ea6fdd31c84",
@@ -120,7 +120,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5ed7c8cdca585dbc07c4937fb4ee7b5a0fa09f2dba165456f5554f69a5b29b1a",
@@ -130,7 +130,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing local sandbox/browser integration requires Linux /bin/sh and installed Chromium. CI must execute it using one matching browser cache; Windows cannot exercise this boundary.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "093897ab042b8b0922223e7be0f6094d3ad0a8b8181c7859d9353ecf6ecce20e",
@@ -140,7 +140,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing shell syntax assertion requires /bin/sh; Windows limitation only. Linux baseline CI must run it.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "b61ecd2bd410e86b15ccd41de8d34195505145bfed488315d268395ba250b4d5",
@@ -150,7 +150,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "7b800d4f8542896ff332149946a674a61bdd078da8e9c2bca73a1a8b04b020d2",
@@ -160,7 +160,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "8f8b0c10a745938aa16d80ef7a95a07243ce90d0953623d8e2e39d14bf7a9cf7",
@@ -170,7 +170,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "b840d63ac2b32fc89f79ac82250ffedbb66067912b28ae1defeff96a1ebe5d0d",
@@ -180,7 +180,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "62de770bc896b0578692aaf00f4ec916f12234b3fe8107b82b3589a664769e51",
@@ -190,7 +190,7 @@
       "owner": "Xroga engineering",
       "reason": "Existing real-browser test is conditional on installed Chromium. Baseline CI installs pinned Playwright Chromium; missing browser is a reported gap, not passing browser coverage.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "aad429207d8a73e925011bc88e2cbbe8435c02781aa960fdd61e3b96ef34a8ab",
@@ -200,7 +200,7 @@
       "owner": "Xroga engineering",
       "reason": "Pre-existing helper requires an isolated TEST founder AAL2 session. Missing configuration is BLOCKED, not passing authenticated coverage. No new skip is introduced; the independent authenticated-browser CI remains failing until TEST configuration and auth-realm isolation pass.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "3beb681574bb759b8ca69ebc07000cdb375ed6481d82f716a501d66a11f0bd1b",
@@ -210,7 +210,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs the openssl binary to generate a throw-away certificate; the test runs where openssl is installed.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5a2647acb52fd618f0498bc96c3135b0eb17dab013058ef97abe5365f08a08a7",
@@ -220,7 +220,7 @@
       "owner": "Xroga engineering",
       "reason": "Opt-in real 1 GiB+ crossing; needs about 1.2 GiB of free temp disk. Run on demand with XROGA_LARGE_TEST=1.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "1a760d8f399f8653f5a538766ecd0b4bedbc6be9a59249c396c1589c9b7deaf8",
@@ -230,7 +230,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "e7ce498033b38d7f9ed446aa873e05e4552e59353f1c21b8e542de2a620010e5",
@@ -240,7 +240,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "7e60ad60ef32893de0b882d8032920034fcbfbcc149d3434206842ba50078b6d",
@@ -250,7 +250,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "5fcbb693c1e2f0ff9202a0932cc313dad1d3f608f05c295679ad3a5b6f01f134",
@@ -260,7 +260,7 @@
       "owner": "Xroga engineering",
       "reason": "Runs only against a real private Cloudflare R2 test bucket with founder-provided credentials; never in default CI.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "69f1f4fb6a0e8f1fe993af67a30f9114ac9f340cae4302d98e85bae1b2055588",
@@ -270,7 +270,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "4649230c835ca95e2d136ae12bd9b8b00d54f3251e671d4ce3582081dfdf96dc",
@@ -280,7 +280,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "ff2dface36cba8f9a6ee372716ba9b39590bbd33f70e0eb63a2a145d6b0f6c96",
@@ -290,7 +290,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a real Chromium (PHASE2_BROWSERS_PATH) and, on Windows, is skipped; run by the storage-phase1 workflow and on the browser hosts.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "69805bb35eb6f7287b53c9cd6334bc897cecf355937dadeffefafe19a4830664",
@@ -300,7 +300,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a real Chromium (PHASE2_BROWSERS_PATH) and, on Windows, is skipped; run by the storage-phase1 workflow and on the browser hosts.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "433471597699b529d41675352cae8e8cb5379e875809812da04b7f3e5fd87613",
@@ -310,7 +310,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs the openssl binary to generate a throw-away certificate; the test runs where openssl is installed.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "a892dbc2eb6cd0d5d23257f354cab6f16a59fadf4a41d79ee567ee8e6fd1e3c8",
@@ -320,7 +320,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL) or the synthetic S3 emulator; skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "9384efe760ff1fda73dcfe4a8de410bd98e85419e56b4f4eecde9348a7d41907",
@@ -330,7 +330,7 @@
       "owner": "Xroga engineering",
       "reason": "POSIX process groups only; Windows cannot run it.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "28dc1490566773beaea9dcdd1f59d6d67fa6bdffe5afec15c8980ef14bc442d1",
@@ -340,7 +340,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL); skipped without it and run by the builder-phase1 workflow, which provides one.",
       "issue_or_command": "Batch 2 Phase 1 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "64f4f4ceb9f6015e9aa7835907aec038fd578103b3fa5be88b4c1cb1cc460b96",
@@ -350,7 +350,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL); skipped without it and run by the builder-phase1 workflow, which provides one.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "c68f5d6a8b0aadced797dffcdf9fa8354f6eaa93980c0656c3a1baa6ed04854d",
@@ -360,7 +360,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a launchable Chromium; skipped where none exists and run by the builder-phase1 workflow, which installs a pinned Playwright Chromium.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "ea9eede84766022954f54185cac5eb0f88a4879098d65b2531476749a0af6952",
@@ -370,7 +370,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a launchable Chromium; skipped where none exists and run by the builder-phase1 workflow, which installs a pinned Playwright Chromium.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "bebed0ce1215c8ac2b61571e2e311fcc77f6b1091c28e9e6bb7c3c751d27492e",
@@ -380,7 +380,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL); skipped without it and run by the builder-phase1 workflow, which provides one.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "6620254db2d11441f322da8764bbf7439e615775e2009408b6489a14e696cde2",
@@ -390,7 +390,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a launchable Chromium; skipped where none exists and run by the builder-phase1 workflow, which installs a pinned Playwright Chromium.",
       "issue_or_command": "Batch 2 builder-phase1 workflow (branch push or manual dispatch)",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "0cb49b665f69e7f970ab3b616fe8dc04537b0c2e7ad9dde51d2c350bef78f4cf",
@@ -400,7 +400,7 @@
       "owner": "Xroga engineering",
       "reason": "Needs a disposable PostgreSQL (STORAGE_TEST_DATABASE_URL); skipped without it and run with REQUIRE_PHASE1_FIXTURES=1 by the storage-phase1 workflow.",
       "issue_or_command": "Batch 1.5 storage-phase1 workflow (manual dispatch) and the phase3 browser host scripts",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
     },
     {
       "id": "527a2ed434dac5f95e81def429e5bf2a0f467dd2b33f2a2302f7dede5aeb7f0d",
@@ -410,7 +410,287 @@
       "owner": "Xroga engineering",
       "reason": "The test plants a POSIX shell script and runs it with sh and chmod; Windows has neither. It runs on the Linux CI host and was verified on the sandbox worker.",
       "issue_or_command": "XB01-C003 platform/browser baseline",
-      "review_date": "2026-12-15"
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "be36b1401364d7a327ba99e192a019d1fdbc2ba2803dd048d34f4014fc8298ba",
+      "path": "frontend/src/lib/computer/autostart.test.ts",
+      "title": "Windows helper: writing where programs start by themselves needs Allow",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/autostart.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "6d1be1e9cf576aa9231f4ff549e32cb667cfdffbf44d6b0646679a42f11fd47c",
+      "path": "frontend/src/lib/computer/drivers.test.ts",
+      "title": "older catalog drivers and install results are named",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/drivers.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "dc060b00004db957fbfb239e9eb0028580c670f3652f7ebed25caa8216d1b70d",
+      "path": "frontend/src/lib/computer/elevation.test.ts",
+      "title": "on a Mac an administrator command goes to the system password window and is always approved first",
+      "condition": "!python",
+      "owner": "Xroga engineering",
+      "reason": "The test reads the Mac and Linux helper with Python and is skipped only where Python is not installed.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/elevation.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "a80d95f7bf4a926a47616eb02e2769c175065c5d2be22421f68ff97e2b1fd993",
+      "path": "frontend/src/lib/computer/map.test.ts",
+      "title": "the Windows helper maps a project and finds it by name",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/map.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "2ccc95b79b5647b0b1aa39a75964b371448522f566fa0933eb0827f8fc141182",
+      "path": "frontend/src/lib/computer/transfer.test.ts",
+      "title": "a real file goes up and comes down again with the real commands, and the address stays out of the result",
+      "condition": "'no curl here'",
+      "owner": "Xroga engineering",
+      "reason": "The test moves a file with curl and is skipped only on a Mac or Linux machine without curl.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/transfer.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "6ab86a2f9039dac19d99056f074d10c5de31d213d6841c24756d6f618176d9dd",
+      "path": "frontend/src/lib/computer/update.test.ts",
+      "title": "the real Windows helper switches to a newer version inside the same connection",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/update.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "b733274eb19a0c8cb9ec523cbf1f160aac9b2949700c78dd2c60c1e12d825561",
+      "path": "frontend/src/lib/computer/usbwatch.test.ts",
+      "title": "a copy is stopped the moment the drive vanishes and finishes normally while it is there",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/usbwatch.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "6ae3fc17945efa0531a4b0083de10df2da3bdff5770c5b44e537fc0527632197",
+      "path": "scripts/computer/windows-runtime.test.mjs",
+      "title": "the Windows connection works, asks when it must and refuses what it must",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "node --test scripts/computer/windows-runtime.test.mjs",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "e4b5a1cad1b13494d34cee8bbdbc401637dfcf122830d33d34825d903c7c4ff3",
+      "path": "backend/src/ai/zurelay1214.live.test.ts",
+      "title": "write evidence",
+      "condition": "!key",
+      "owner": "Xroga engineering",
+      "reason": "Live call to the real model route; needs ZURELAY_API_KEY, which CI does not hold.",
+      "issue_or_command": "cd backend && npx tsx --test src/ai/zurelay1214.live.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "64622f6a07aa8d37c238ed93e0393218a1c0b565eea8420a3b60c65b60bf83c5",
+      "path": "frontend/src/lib/computer/controls.test.ts",
+      "title": "\"Approve for me\" lets ordinary work through, and still asks for what runs commands or cannot be taken back",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/controls.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "0de12b29277eb2eab27b109a93bd4f2f46654829b9e0f33b3ce627017b3a8090",
+      "path": "frontend/src/lib/computer/controls.test.ts",
+      "title": "a row of a long list that is not loaded yet is found by its name",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/controls.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "70ea58dd8e9ffe08acd5cf56ef33ddef81b8064ab2d1495559a257d356ace97f",
+      "path": "frontend/src/lib/computer/find.test.ts",
+      "title": "Mac and Linux: a plain word, a choice of kinds and an age find what they mean, what was opened lately first",
+      "condition": "!hasLinux",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: !hasLinux",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/find.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "653a8155e80242673c79b09973c7091d731e6a41f22d4b1ab2da3c35950d981d",
+      "path": "frontend/src/lib/computer/find.test.ts",
+      "title": "Mac and Linux: a small project is listed with the text of its code, keys hidden; a large one with names only",
+      "condition": "!hasLinux",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: !hasLinux",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/find.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "cb7f4496716c81c454aa43ffe5dc7ad6f96c4471f9da31e9841705487a2aa718",
+      "path": "frontend/src/lib/computer/find.test.ts",
+      "title": "Windows: a small project is listed with the text of its code, keys hidden; a large one with names only",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/find.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "2eb2ad68185770998d6e3db6161e79ab78bbf787449ed26a06ac474e154f36ba",
+      "path": "frontend/src/lib/computer/find.test.ts",
+      "title": "a film is judged beside the one it was made from, the same on every system, and only encoders that work are named",
+      "condition": "!hasFfmpeg",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: !hasFfmpeg",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/find.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "5f30ae975a8d1acdfaafec8eeaa469db34f9f0349e226410ddaadb617b36c5c0",
+      "path": "frontend/src/lib/computer/leftOpen.test.ts",
+      "title": "a command is over when only a program it left open remains, and not while it still works",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/leftOpen.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "77e304481c459688508ad947062530eec49836c9d3d422f2493df0a9df7a650d",
+      "path": "frontend/src/lib/computer/leftOpen.test.ts",
+      "title": "what a command starts runs at full speed, a program begun later by its script too",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/leftOpen.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "8eec4a4d5f09e1ed0d08bb92c616854a71e50fbb252bbf3a61f2ec5010f2eb42",
+      "path": "frontend/src/lib/computer/leftOpen.test.ts",
+      "title": "Windows: a command that fails and leaves programs running says so, and kill ends them; one that went well is left alone",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/leftOpen.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "2191ff8b2d89897335e4fd42d201db6e005737acd435c359007f0c90d468e632",
+      "path": "frontend/src/lib/computer/leftOpen.test.ts",
+      "title": "Mac and Linux: the same",
+      "condition": "spawnSync(linux[0]!, [...linux.slice(1, -1), '--version']).status !== 0",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: spawnSync(linux[0]!, [...linux.slice(1, -1), '--version']).status !== 0",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/leftOpen.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "6d37270e74b6b64bfc55e0081e3e3b6b618e06d06ec34d28782852b1455e8c7a",
+      "path": "frontend/src/lib/computer/load.test.ts",
+      "title": "Windows: load is told, a second server of a project and a taken port are named, and a long job steps behind",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/load.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "cf882200fce1c2d242ace46dce3f91b32170e66102a2a8f21770dc88ecf83c64",
+      "path": "frontend/src/lib/computer/load.test.ts",
+      "title": "Linux and Mac: the same is told",
+      "condition": "!there",
+      "owner": "Xroga engineering",
+      "reason": "Needs a tool on the machine (Linux python3 or ffmpeg) that this environment may lack: !there",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/load.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "578dc1429bf034704bb65b724e8cc07db2993a35297a265c0463a7a117e44a64",
+      "path": "frontend/src/lib/computer/localsend.test.ts",
+      "title": "files of any name and kind arrive whole on a LocalSend device, and a refusal is said plainly",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/localsend.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "ba06e91a95d35f2e3277e2e2835d68556aab00b29868be7b086fb613768694ef",
+      "path": "frontend/src/lib/computer/localsend.test.ts",
+      "title": "over the encrypted way files go only to the device whose key was seen first and that names it as its own",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/localsend.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "66707f312893dac3cd412a634ee3fd7c0b6889c92014c4f293ae7dc3c8a4babd",
+      "path": "frontend/src/lib/computer/measure.test.ts",
+      "title": "the helper finds, measures and reports a file that a running command saved",
+      "condition": "!blender",
+      "owner": "Xroga engineering",
+      "reason": "Needs Blender installed on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/measure.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "9dc25968f52a8e5b757401e81565d3847efae2f26f7fc3d792a5f3b3089de775",
+      "path": "frontend/src/lib/computer/pdf.test.ts",
+      "title": "`both helpers give the bytes of ${name} whole over the edge of a piece, and refuse other files`",
+      "condition": "process.platform !== 'win32' || !python",
+      "owner": "Xroga engineering",
+      "reason": "Needs Python (and, where named, Windows) on the machine that runs the helper.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/pdf.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "ba455e12234d50dcb95d176882294ddc5692fcfd03248186ec73e1b990adfebb",
+      "path": "frontend/src/lib/computer/seeFile.test.ts",
+      "title": "see opens a picture file itself, small enough to look at, without asking or touching the screen",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/seeFile.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "cb19d823bed026134044808450c3cebb9e18242e2a61a1e13b374ebd561d6c0d",
+      "path": "frontend/src/lib/computer/shareFolder.test.ts",
+      "title": "Windows: a shared folder goes without the keys in it, and they are named",
+      "condition": "process.platform !== 'win32'",
+      "owner": "Xroga engineering",
+      "reason": "The test runs the real Windows helper code in PowerShell, which Linux and macOS cannot do. CI has no Windows job, so it must be run on a Windows PC.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/shareFolder.test.ts",
+      "review_date": "2027-01-16"
+    },
+    {
+      "id": "1dfb384900dc5dd6f7cb43c45c116e7a2a2852d30d16ada873f0989a38a2122a",
+      "path": "frontend/src/lib/computer/shareFolder.test.ts",
+      "title": "Mac and Linux: the same, and start-up places are known in any letter case",
+      "condition": "!python",
+      "owner": "Xroga engineering",
+      "reason": "Needs Python (and, where named, Windows) on the machine that runs the helper.",
+      "issue_or_command": "npx tsx --test frontend/src/lib/computer/shareFolder.test.ts",
+      "review_date": "2027-01-16"
     }
   ]
 }
