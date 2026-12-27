@@ -25334,7 +25334,7 @@
       "id": "surface:54e90fbf6b122f4f3718",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/wholeRepo.ts",
-      "sha256": "34e6c1374f6112f12517c7bdcaa94e9b8e265140e0d96bec4552526d3e4ed1c0",
+      "sha256": "bdecd23d63c5c1c7675422778352dff8f79a2ce10600a5b0f5e6c0c1ad0a95ad",
       "symbols": [
         "UNREADABLE",
         "WHOLE_ROOM",
@@ -25352,6 +25352,8 @@
         "packed",
         "part",
         "path",
+        "piece",
+        "pieces",
         "prefix",
         "readable",
         "response",
@@ -25366,6 +25368,7 @@
         "worth"
       ],
       "imports": [
+        "node:util",
         "node:zlib"
       ],
       "runtimeImports": [],
@@ -25379,6 +25382,7 @@
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
+        "node:util",
         "node:zlib"
       ],
       "authBoundary": [],
@@ -143583,7 +143587,7 @@
       "id": "surface:75bd7cd0686c394b29ba",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/buildWorker.ts",
-      "sha256": "8643a097d854010aec0502cea98aa6e27e4c286d0d6db182757b7aec8425e436",
+      "sha256": "18a6bc05a6ac7035764d09c632eed045ad87dadf78f9863918d18e99690f20a4",
       "symbols": [
         "BuildLink",
         "Builder",
@@ -236500,7 +236504,7 @@
     {
       "id": "test-suite:55104358477a042ffbd4",
       "sourcePath": "backend/src/ai/wholeRepo.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
