@@ -197114,7 +197114,7 @@
       "id": "surface:ec34a4d89889d84c0efb",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/ci/check-agent-dependencies.mjs",
-      "sha256": "486310e8fdcab92e346eebe6aa28e1d3c8e0968bf20a4068dce75d8617a0822d",
+      "sha256": "23b0b1459ea8b7bac5378b39d89ee82e656a95e514c832975fc9c6e619f68b36",
       "symbols": [
         "backendRequire",
         "backendZod",
@@ -202510,7 +202510,7 @@
       "id": "surface:40d79d4afb30fa60cebe",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/check-runtime-config.mjs",
-      "sha256": "fcb00f76cfd4ea6f40dd515467f3c2e835ba0c1db67ca2502bf4d0793005019d",
+      "sha256": "1ef34e09a2d615f8fc606d00387cbda1ce5a133c133201a02ecaa56d09031985",
       "symbols": [
         "actualManifests",
         "api",

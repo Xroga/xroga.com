@@ -27,7 +27,7 @@ const promptZod = packageVersion(promptRequire.resolve('zod'), 'zod');
 if (!promptZod.startsWith('4.')) throw new Error('SAP prompt registry must resolve its own Zod 4 dependency');
 if (!process.argv.includes('--standalone')) {
   const rootRequire = createRequire(join(root, 'package.json'));
-  if (packageVersion(rootRequire.resolve('zod'), 'zod') !== '4.6.5') throw new Error('Workspace root Zod version differs from the approved lock');
+  if (packageVersion(rootRequire.resolve('zod'), 'zod') !== '4.6.7') throw new Error('Workspace root Zod version differs from the approved lock');
 }
 await import(pathToFileURL(promptEntry).href);
 console.log(JSON.stringify({ result: 'PASS_AGENT_DEPENDENCY_RESOLUTION', cline, backendZod, promptZod, standalone: process.argv.includes('--standalone') }));
