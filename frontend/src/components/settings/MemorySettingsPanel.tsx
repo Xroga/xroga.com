@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { clearHabits, habitAccount, readHabits, removeHabit, type Habit } from '@/lib/browserBuilder/deviceHabits';
 import { Switch } from '@/components/ui/Switch';
 import { SettingsPanelHeader, SettingsRow, SettingsStack } from '@/components/settings/SettingsPrimitives';
 
@@ -15,6 +16,10 @@ export function MemorySettingsPanel() {
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [account, setAccount] = useState<string>();
+  const [habits, setHabits] = useState<Habit[]>([]);
+  useEffect(() => { void habitAccount().then((id) => { setAccount(id); if (id) setHabits(readHabits(id)); }); }, []);
+  const forget = (id: string) => { if (account) { removeHabit(account, id); setHabits(readHabits(account)); } };
 
   const load = useCallback(async () => {
     try {
@@ -52,7 +57,7 @@ export function MemorySettingsPanel() {
   };
   const clear = async () => {
     if (!window.confirm('Delete every saved note? This cannot be undone.')) return;
-    try { await apiFetch('/api/memory', { method: 'DELETE' }); setNotes([]); } catch (error) { fail(error); }
+    try { await apiFetch('/api/memory', { method: 'DELETE' }); setNotes([]); if (account) { clearHabits(account); setHabits([]); } } catch (error) { fail(error); }
   };
 
   return (
@@ -86,7 +91,17 @@ export function MemorySettingsPanel() {
           </li>
         ))}
       </ul>
-      {notes.length > 0 && <button type="button" onClick={() => void clear()} className="self-start text-sm text-[var(--text-secondary)] underline hover:text-red-500">Delete all notes</button>}
+      {habits.length > 0 && (
+        <ul className="divide-y divide-[var(--border)]">
+          {habits.map((habit) => (
+            <li key={habit.id} className="flex items-center justify-between gap-3 py-3">
+              <span className="min-w-0 flex-1 break-words text-sm text-[var(--text-primary)]">{habit.text}<span className="block text-xs text-[var(--text-secondary)]">Learned from your work, kept on this device</span></span>
+              <button type="button" onClick={() => forget(habit.id)} aria-label="Delete this habit" className="rounded-md p-1.5 text-[var(--text-secondary)] hover:text-red-500"><Trash2 size={16} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(notes.length > 0 || habits.length > 0) && <button type="button" onClick={() => void clear()} className="self-start text-sm text-[var(--text-secondary)] underline hover:text-red-500">Delete all notes</button>}
     </SettingsStack>
   );
 }

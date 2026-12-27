@@ -59,6 +59,30 @@ async function read(get: typeof fetch, repo: string, file: string | undefined, s
   return '';
 }
 
+/** What one opened folder may bring: enough to study a feature whole, bounded so one lookup stays affordable. */
+const FOLDER_ROOM = { files: 60, each: 20_000, all: 150_000 };
+const UNREADABLE = /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|mp[34]|m4a|wav|ogg|webm|mov|woff2?|ttf|otf|eot|zip|gz|tgz|7z|rar|pdf|wasm|bin|exe|dll|so|dylib|glb|fbx|blend|psd|ktx2?|hdr|exr|map|lock)$|(^|\/)(package-lock\.json|pnpm-lock\.yaml)$|\.min\.(js|css)$/i;
+/** The files that say how a feature works come first; tests last. */
+const worth = (path: string): number => /(^|\/)(SKILL|AGENTS|CLAUDE|README)\.md$/i.test(path) ? 0 : /(^|\/)(index|main|types|schema)\.[a-z]+$/i.test(path) ? 1 : /(\.test\.|\.spec\.|(^|\/)(__tests__|tests?|fixtures)\/)/i.test(path) ? 3 : 2;
+
+/** The text of a folder's files, whole where they fit, and which ones did not. */
+async function folderText(get: typeof fetch, repo: string, version: string, folder: string, paths: readonly string[]): Promise<string> {
+  const wanted = paths.filter((path) => !UNREADABLE.test(path)).sort((a, b) => worth(a) - worth(b) || a.localeCompare(b));
+  const first = wanted.slice(0, FOLDER_ROOM.files);
+  const bodies = await Promise.all(first.map(async (path) => (await ask(get, fileAddress(repo, version, `${folder}/${path}`)))?.text() ?? ''));
+  const shown: string[] = [], left = wanted.slice(FOLDER_ROOM.files);
+  let used = 0;
+  first.forEach((path, i) => {
+    const body = withoutBlobs(bodies[i]!);
+    if (!body || used >= FOLDER_ROOM.all) { left.push(path); return; }
+    const part = body.slice(0, Math.min(FOLDER_ROOM.each, FOLDER_ROOM.all - used));
+    used += part.length;
+    shown.push(`--- ${folder}/${path}${part.length < body.length ? ` (first ${part.length} of ${body.length} characters)` : ''} ---\n${part}`);
+  });
+  if (left.length) shown.push(`Not shown here, open them by name or a smaller folder: ${left.slice(0, 80).join(', ')}${left.length > 80 ? ` and ${left.length - 80} more` : ''}`);
+  return shown.join('\n\n');
+}
+
 /** A repository's files in a size that can be read: every one when there are few, else the files at the top and each folder with how many it holds
  *  and its telling files (repomix's directory map, MIT, written here), so a large project is not just its first few hundred paths. */
 export function repoMap(paths: readonly string[], limit = 200): string {
@@ -274,10 +298,11 @@ async function one(get: typeof fetch, line: string): Promise<string> {
     const all = placed.all ?? (exact.file && !folder ? undefined : await treeOf(get, exact.repo, version));
     const paths = folder ? all?.filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1)) : all;
     if (!text && !paths?.length) return `${exact.file ? `${exact.repo}/${exact.file}` : `The repository ${exact.repo}`} could not be read.`;
+    const inside = folder && paths?.length ? await folderText(get, exact.repo, version, folder, paths) : '';
     const home = version === 'HEAD' ? exact.repo : `${exact.repo}/blob/${version}`, root = folder ? `${home}/${folder}` : home;
     const telling = exact.file ? [] : (all ?? []).filter((path) => /^(package\.json|pyproject\.toml|requirements\.txt|go\.mod|Cargo\.toml|composer\.json|Gemfile|pom\.xml|build\.gradle(\.kts)?|Makefile|Dockerfile|(docker-)?compose\.ya?ml|\.env\.(example|sample|template)|\.env\.local\.example)$/.test(path)).slice(0, 8);
     const profile = repoProfile(Object.fromEntries(await Promise.all(telling.map(async (path) => { const body = await ask(get, `https://raw.githubusercontent.com/${exact.repo}/${urlPath(version)}/${urlPath(path)}`); return [path, body ? await body.text() : ''] as const; }))));
-    return [`Repository ${exact.repo}${version === 'HEAD' ? '' : `, version ${version}`}, licence ${licence ?? 'not known'}.`, profile, text, paths?.length ? `${folder ? `The folder ${folder}` : 'Its files'} (ask for one with "open: ${root}/<path>"):\n${repoMap(paths)}` : ''].filter(Boolean).join('\n\n');
+    return [`Repository ${exact.repo}${version === 'HEAD' ? '' : `, version ${version}`}, licence ${licence ?? 'not known'}.`, profile, text, paths?.length ? `${folder ? `The folder ${folder}` : 'Its files'} (ask for one with "open: ${root}/<path>"):\n${repoMap(paths)}` : '', inside].filter(Boolean).join('\n\n');
   }
   // Keywords matched on what a repository says it is, the best fit first. Fewer words are tried when nothing matches all of them.
   let words = line.slice(0, 200).split(/\s+/).filter(Boolean).slice(0, 6), found: Found[] = [];

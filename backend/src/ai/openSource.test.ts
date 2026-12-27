@@ -8,6 +8,7 @@ const get = (async (address: string) => {
   if (address.includes('/search/')) return Response.json({ items: [{ full_name: 'a/tool', stargazers_count: 5, description: 'does it', license: { spdx_id: 'MIT' }, pushed_at: '2025-02-03T00:00:00Z', archived: true }] });
   if (address.endsWith('/a/tool/HEAD/SKILL.md')) return new Response('How to do it');
   if (address.endsWith('/git/trees/HEAD?recursive=1')) return Response.json({ tree: [{ path: 'src/run.ts', type: 'blob' }] });
+  if (address.endsWith('/a/tool/HEAD/src/run.ts')) return new Response('run();');
   if (address === 'https://api.github.com/repos/a/tool') return Response.json({ license: { spdx_id: 'MIT' } });
   return new Response('', { status: 404 });
 }) as unknown as typeof fetch;
@@ -43,6 +44,7 @@ test('a large repository is shown as folders, and a folder can be opened', async
   const notes = await readOpenSource(['a/tool/src'], get);
   assert.match(notes, /The folder src/);
   assert.match(notes, /run\.ts/);
+  assert.match(notes, /--- src\//);
 });
 
 test('an api lookup also points at the OpenAPI description of a matching provider', async () => {
