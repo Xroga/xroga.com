@@ -14,6 +14,7 @@ import { outlineLines, partAsked, partsHolding, partsOf, readPart } from './symb
 import { fileBlocks, readFileChanges, relinked } from './fileMoves.js';
 import { designDirection } from './designDirection.js';
 import { GAME_ROADMAP, gameGuidance, motionGuidance, wantsGame } from './gameRoadmap.js';
+import { GAME_KITS_SKILL, gameKitsBody } from './builderGameKits.js';
 import { answerSkillGuidance, skillCatalog, skillGuidance } from './builderSkills.js';
 import { productSkills } from './completeApps.js';
 import { serviceNotes } from './serviceCatalog.js';
@@ -143,7 +144,7 @@ function asked(step: BuilderStep): ChatMessage[] {
     .filter(Boolean).join('\n\n');
   // Whoever writes or repairs a game is told of the finished kits before anything else. Listed last, after the long
   // general guides, they were passed over and the worlds and people were drawn from cones and boxes.
-  const kits = !step.repository && wantsGame(step.request) ? `${skillGuidance(['game-kits'])}\n\n` : '';
+  const kits = !step.repository && wantsGame(step.request) ? `${skillGuidance(['game-kits']).replace(GAME_KITS_SKILL.body, () => gameKitsBody(step.request))}\n\n` : '';
   const guidance = kits && chosen.includes('## game-kits') ? chosen.replace(skillGuidance(['game-kits']), '').trim() : chosen;
   // Services the request names come with their addresses, so no round is spent on looking them up.
   const services = step.step === 'write' && (!step.part || step.part.first) ? serviceNotes(step.request) : '';

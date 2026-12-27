@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { builderStepMessages, builderStepSchema } from './browserBuilderStep.js';
-import { GAME_KITS_SKILL } from './builderGameKits.js';
+import { GAME_KITS, GAME_KITS_SKILL, gameKitsBody } from './builderGameKits.js';
 
 const written = (request: string, skill: string) => builderStepMessages(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request, skills: [skill], plan: ['Write the code'] })).map((message) => String(message.content)).join('\n');
 const told = (request: string) => written(request, 'games-and-animation');
@@ -19,4 +20,17 @@ test('other work does not carry them', () => {
 
 test('the text holds no unfinished placeholder', () => {
   assert.doesNotMatch(GAME_KITS_SKILL.body, /TODO|undefined|\[object/);
+});
+
+test('the kits a request calls for are listed first, and none are lost', () => {
+  const body = gameKitsBody('a realistic supercar race on a mountain road at night');
+  assert.ok(body.indexOf('nightDrive(THREE') < body.indexOf('ALSO AVAILABLE'));
+  assert.ok(body.lastIndexOf('colonyWar') > body.indexOf('ALSO AVAILABLE'));
+  for (const kit of GAME_KITS) assert.ok(body.includes(kit.line), kit.id);
+});
+
+test('every registered capability names functions the helper really has', () => {
+  const helper = readFileSync(new URL('../../../frontend/src/lib/browserBuilder/helpersGame.ts', import.meta.url), 'utf8');
+  assert.equal(new Set(GAME_KITS.map((kit) => kit.id)).size, GAME_KITS.length);
+  for (const kit of GAME_KITS) for (const name of kit.exports) assert.match(helper, new RegExp(`function ${name}\\b`), `${kit.id}: ${name}`);
 });
