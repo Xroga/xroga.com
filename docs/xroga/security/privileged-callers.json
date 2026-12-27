@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "ffd2a0bee5f78116c6ecb04406425ca4c0c9a82796be0b0fd1a1a19ebb4fe1d5",
+  "reviewRegistrySha256": "d120ce0ded3a3f019c5f948e178d3c2cdce781854dfe24c1545ee18e570dae45",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
