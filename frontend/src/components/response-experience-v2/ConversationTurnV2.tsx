@@ -61,6 +61,17 @@ function TurnActions({ role, content, prompt, message, richResponse, onEdit, onB
 
 /** Whole-turn presentation only. Submission, approvals and task mutations remain
  * owned by the canonical Workspace and arrive as unchanged control slots. */
+/** A long pasted message is shown folded, so it does not push the answer off the screen. */
+function PersonMessage({ content }: { content: string }) {
+  const [whole, setWhole] = useState(false);
+  const lines = content.split('\n').length;
+  const folds = lines > 20;
+  return <>
+    <div className={styles.userMessage} dir="auto" data-script={readingScript(content)} style={folds && !whole ? { maxHeight: '18em', overflow: 'hidden' } : undefined}>{content}</div>
+    {folds ? <button type="button" className="xv-show-all" aria-expanded={whole} onClick={() => setWhole((value) => !value)}>{whole ? 'Show less' : `Show all · ${lines} lines`}</button> : null}
+  </>;
+}
+
 export function ConversationTurnV2({ role, content, copyContent = content, prompt, message, richResponse, streaming, activity, controls, attachedFiles, madeFiles, onEdit, onBranch, children }: {
   role: 'user' | 'assistant'; content: string; copyContent?: string; prompt?: string;
   message?: ResponseInputV2; richResponse?: string;
@@ -75,7 +86,7 @@ export function ConversationTurnV2({ role, content, copyContent = content, promp
   return <div className={styles.turn} data-conversation-turn-v2={role}>
     {role === 'user' ? <>
       <AttachedFiles files={attachedFiles} />
-      {content ? <div className={styles.userMessage} dir="auto" data-script={readingScript(content)}>{content}</div> : null}
+      {content ? <PersonMessage content={content} /> : null}
       <TurnActions role={role} content={content} onEdit={onEdit} onBranch={onBranch} />
     </> : <>
       {activity && <div className={styles.activity}>{activity}</div>}

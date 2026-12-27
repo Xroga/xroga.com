@@ -22,6 +22,8 @@ export const LIBRARIES: Readonly<Record<string, { version: string; url: string; 
   'urdf-loader': { version: '0.13.1', licence: 'Apache-2.0', url: esm('urdf-loader@0.13.1') },
   '3d-tiles-renderer': { version: '0.5.5', licence: 'Apache-2.0', url: esm('3d-tiles-renderer@0.5.5') },
   '@gltf-transform/core': { version: '4.5.1', licence: 'MIT', url: esm('@gltf-transform/core@4.5.1', '') },
+  'threejs-water-free': { version: '0.1.0', licence: 'MIT', url: 'https://cdn.jsdelivr.net/gh/baditaflorin/threejs-water-free@4a2dd82ed4391395553ca1e1c0a39ead0020ae88/src/index.js' },
+  'physx-js-webidl': { version: '2.9.1', licence: 'MIT', url: 'https://cdn.jsdelivr.net/npm/physx-js-webidl@2.9.1/physx-js-webidl.mjs' },
   'gltf-validator': { version: '2.0.0-dev.3.10', licence: 'Apache-2.0', url: esm('gltf-validator@2.0.0-dev.3.10', '') },
 };
 
@@ -50,6 +52,11 @@ export function withImportMap(files: BuildFiles): BuildFiles {
   const used = importedLibraries(files);
   const imports: Record<string, string> = { three: `${THREE}build/three.module.js`, 'three/addons/': `${THREE}examples/jsm/`, 'three/': THREE };
   for (const spec of used) if (LIBRARIES[spec]) imports[spec] = LIBRARIES[spec]!.url;
+  // A WebGPU page has one build of three for every name of it, so objects made by a library and by the page are the same kind.
+  if (used.some((spec) => spec === 'three/webgpu' || spec === 'three/tsl' || spec === 'threejs-water-free')) {
+    imports.three = imports['three/webgpu'] = `${THREE}build/three.webgpu.js`;
+    imports['three/tsl'] = `${THREE}build/three.tsl.js`;
+  }
   // n8ao draws through postprocessing, which it expects to find by name.
   if (imports.n8ao) imports.postprocessing = LIBRARIES.postprocessing!.url;
   const map = used.length ? `<script type="importmap" data-xroga>${JSON.stringify({ imports })}</script>\n` : '';

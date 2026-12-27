@@ -3301,10 +3301,12 @@ const stopRequestedRunIdRef =
             const summary = summarizeSteps(kinds);
             if (reply !== null && summary) row('completed', summary, 'computer-summary');
             work.ended(stopped);
-            const words = [built, reply ?? (stopped ? STOPPED_REPLY : ''), ...cards].filter(Boolean).join('\n\n');
-            if (!words || activityOwner.current !== workspaceIdentity.userId) return;
+            const said = [built, reply ?? (stopped ? STOPPED_REPLY : ''), ...cards].filter(Boolean).join('\n\n');
+            if (activityOwner.current !== workspaceIdentity.userId) return;
             const kept = loadTerminalHistory().find((entry) => entry.id === originatingSessionId)?.messages;
             const saved = kept?.some((message) => message.id === userMessageId) ? kept : threadForMemory;
+            if (!said && saved.find((message) => message.id === assistantId)?.content?.trim()) return;
+            const words = said || 'I could not finish that. Please send it again.';
             // Words alone, for a message the ordinary answer has meanwhile answered on the server, add nothing.
             if (!steps && saved.find((message) => message.id === assistantId)?.content?.trim()) return;
             const rows = work.frames.reduce<TerminalEvent[]>((all, [name, payload]) => [...all, ...adaptTerminalEvent(name, payload, { fromSeq: all[all.length - 1]?.seq ?? 0 })], []);

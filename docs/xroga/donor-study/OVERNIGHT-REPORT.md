@@ -1,0 +1,70 @@
+# Game work, 2026-12-27
+
+Branch `claude/batch6-overnight`. The first thirteen kit commits' work is already on `main` (put there by another
+session); everything under "Added later the same day" is on the branch only until pushed.
+
+## Kits from the overnight run
+
+Each kit is part of the built-in `xroga-game` helper and is described to the builder's model by the `game-kits` skill
+(`backend/src/ai/builderGameKits.ts`), which a game being written receives.
+
+| Kit | Call | Checked in headless Chrome | Frame time reported on Iris Xe, 720p | Known weakness |
+| --- | --- | --- | --- | --- |
+| Thirteen cars | `carFleet`, `carModels` | drive, city | not measured | city traffic not reviewed |
+| Motorbike, first person | `bikeRide` | render, HUD | not measured | hands and arms are smooth |
+| Canyon hover race | `canyonRace` | render | not measured | sand has little grain |
+| Ocean, islands, sky | `oceanWorld` | boat, rings, four moods | 43 to 91 ms with the new boat on a busy machine; re-measure | close rocks blocky |
+| Jungle shooter | `jungleWorld`, `firstPerson` | keys, reload, win, lose | about 34 ms | tree crowns clumpy |
+| Boss arena and effects | `arenaBattle`, `effects` | spells, victory, touch size | 17 ms (GPU not confirmed) | hero and boss stiff |
+| Creatures and dragon flight | `beast`, `dragonFlight` | animation, fire, flight | 29 to 41 ms | 2 to 4 s to build each creature |
+| Skateboarding | `skateRun` | push, ollie, flip, grind, bail | about 27 ms | smooth mannequin face |
+| Ant strategy | `colonyWar` | select, order, build, win | 22 to 53 ms | about 12 s first load |
+| Fighting | `duel` | keys, hits, both stages | 33 to 36 ms | large people downloads |
+| Open city | `openCity` | walk, drive, three missions | 115 ms on a busy machine | slow; people arrive late |
+| 2D platformer | `sideScroller` | movement, boss, themes | capped at 30 fps headless | no full playthrough |
+| Space combat | `spaceBattle` | keys, win, loss | 23 to 33 ms | dark cockpit |
+
+Frame times are each helper's own reading while other work ran; they are not a clean benchmark.
+
+## Added later the same day
+
+| What | Call | Note |
+| --- | --- | --- |
+| Real people hosted by Xroga | `human` | Eleven Rocketbox people; load fell from about 31 s to about 1 s. |
+| Player with recorded movement | `lifelikePlayer` | Walk, run, jump, sit, swim and more. Punches and climbing are keyframed; no weapon model; slight foot slide. |
+| Speedboat | in `oceanWorld` | Modelled hull, deck and crew position. |
+| Vegetation, sky, weather, finish | `lushLand`, `physicalSky`, `realLook` | Forest about 19 ms, or 10 ms at low quality. |
+| Terrain, roads, traffic | `landscapeWorld` | 5 to 10 s to build and the page waits; one small canyon road fault. |
+| Rainy night supercar race | `nightDrive` | Close to the reference picture; car less smooth, less spray, no distant valley. Hero car is CC BY 4.0 with credit on screen. |
+| Looking at its own game | builder | Presses Play, pictures the game, and the same DeepSeek model judges it, up to three repairs. |
+
+The builder now puts the kit list first in a game request. Before this the model ignored the kits and drew cones and
+blocks.
+
+## Needed on the server
+
+Self-review runs only where `ZURELAY_DEEPSEEK_VISION_VERIFIED=1` is set for the backend. Without it the step does
+nothing and costs nothing. The new people, motion and car files are served by the website, so they work for built
+games only after deployment.
+
+## Tested with the model
+
+Boat, jungle and street games were built by the configured DeepSeek model and finished; after the kit list moved to
+the start, all three used kits. The look-at-itself step has not yet had a live model run.
+
+## Not done
+
+- No kit is registered as a separate `game.*` capability ID; they are one builder skill plus helper functions.
+- Every full kit is a finished game of one kind. A request that mixes kinds still depends on the model writing the rest.
+- Studio AAA quality is not reached.
+- Skate, arena and jungle characters still use built bodies rather than the hosted people.
+- Sound was not listened to; no phone or Safari test.
+- Repositories were studied in part; none was read in full.
+
+## Sources and rights
+
+- Cars: `mcfletch/blender-vehicles`, CC0, commit `7298506`; its build scripts are not copied into Xroga.
+- Night race hero car: "Car Concept", Eric Chadwick / Darmstadt Graphics Group, CC BY 4.0.
+- People and their movements: Microsoft Rocketbox, MIT. Poly Haven textures and models: CC0.
+- Erosion and agent avoidance are ported from MIT and Apache-2.0 work named in the module headers; nothing is copied
+  from GPL, AGPL or unlicensed code.
