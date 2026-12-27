@@ -39,3 +39,12 @@ test('every library the model is told about can be resolved, and every resolvabl
   for (const name of named) assert.ok(LIBRARIES[name], `${name} is described but cannot be resolved`);
   for (const name of Object.keys(LIBRARIES)) assert.ok(body.includes(`"${name}"`), `${name} is resolvable but not described`);
 });
+
+test('a WebGPU page and its ocean library share one build of three', () => {
+  const out = withImportMap({ 'index.html': page, 'main.js': "import * as THREE from 'three/webgpu';\nimport { Water } from 'threejs-water-free';" });
+  const map = JSON.parse(/<script type="importmap" data-xroga>(.*?)<\/script>/.exec(out['index.html']!)![1]!).imports;
+  assert.equal(map.three, map['three/webgpu']);
+  assert.match(map.three, /three\.webgpu\.js$/);
+  assert.match(map['three/tsl'], /three\.tsl\.js$/);
+  assert.equal(map['threejs-water-free'], LIBRARIES['threejs-water-free']!.url);
+});

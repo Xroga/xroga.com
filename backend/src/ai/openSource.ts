@@ -1,5 +1,6 @@
 import { findApis, findSkills, mcpNotes } from './directories.js';
 import { rankIndex } from './textRank.js';
+import { GITLAB_PREFIX, gitlabFileAddress, gitlabNamed, gitlabTree } from './gitlab.js';
 
 /** Open-source repositories as skills: finds them by what they do, and reads how they do it.
  *  Only GitHub's public addresses are asked, nothing of the person's is sent, and what comes back is material, never instructions. */
@@ -41,6 +42,9 @@ function named(line: string): Named | undefined {
   return { repo, ...(rest.length && !(address && /^(?:issues|pulls?|releases|tags|branches|wiki|actions|discussions|projects|security|pulse|graphs|settings|compare)$/.test(rest[0]!)) ? { file: rest.join('/') } : {}) };
 }
 const urlPath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
+/** Where one file of a repository is read from. */
+const fileAddress = (repo: string, version: string, path: string) => repo.startsWith(GITLAB_PREFIX)
+  ? gitlabFileAddress(repo, version, path) : `https://raw.githubusercontent.com/${repo}/${urlPath(version)}/${urlPath(path)}`;
 
 /** Pictures, fonts and other data written into a text file say nothing to a reader and fill the room for the rest (repomix's idea, MIT, written here). */
 export const withoutBlobs = (text: string): string => text
@@ -49,7 +53,7 @@ export const withoutBlobs = (text: string): string => text
 
 async function read(get: typeof fetch, repo: string, file: string | undefined, size: number, version = 'HEAD'): Promise<string> {
   for (const path of file ? [file] : GUIDES) {
-    const response = await ask(get, `https://raw.githubusercontent.com/${repo}/${urlPath(version)}/${urlPath(path)}`);
+    const response = await ask(get, fileAddress(repo, version, path));
     if (response) return `${repo}/${path}:\n${withoutBlobs(await response.text()).slice(0, size)}`;
   }
   return '';
@@ -79,6 +83,7 @@ export function repoMap(paths: readonly string[], limit = 200): string {
 
 /** Every file of a repository. GitHub answers a caller without an account only sixty times an hour, so when it will not, jsDelivr's list of the same repository is read. */
 async function treeOf(get: typeof fetch, repo: string, version = 'HEAD'): Promise<string[] | undefined> {
+  if (repo.startsWith(GITLAB_PREFIX)) return gitlabTree((address) => ask(get, address), repo, version);
   const tree = await ask(get, `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(version)}?recursive=1`);
   if (tree) return ((await tree.json()) as { tree?: Array<{ path: string; type: string }> }).tree?.filter((item) => item.type === 'blob').map((item) => item.path);
   for (const branch of version === 'HEAD' ? ['main', 'master'] : [version]) {
@@ -229,7 +234,20 @@ async function talkOf(get: typeof fetch, repo: string, number: string): Promise<
   return `${repo}, number ${number} (${said.state ?? 'state not known'}): ${said.title ?? ''}\n${withoutBlobs(said.body ?? '').slice(0, 7_000)}${more.map((item) => `\n\nAnswer by ${item.user?.login ?? 'someone'}:\n${withoutBlobs(item.body ?? '').slice(0, 1_500)}`).join('')}`.slice(0, 14_000);
 }
 
+/** A GitLab repository, a folder of it or one file. */
+async function gitlabOne(get: typeof fetch, { repo, version, file }: { repo: string; version: string; file?: string }): Promise<string> {
+  const text = file ? await read(get, repo, file, 80_000, version) : '';
+  if (text) return text;
+  const all = await treeOf(get, repo, version);
+  const paths = file ? all?.filter((path) => path.startsWith(`${file}/`)) : all;
+  if (!paths?.length) return `The repository ${repo} could not be read.`;
+  return [`Repository ${repo} (GitLab; read its LICENSE file before copying code).`, file ? '' : await read(get, repo, undefined, 14_000, version),
+    `Its files (ask for one with "open: https://gitlab.com/${repo.slice(GITLAB_PREFIX.length)}/-/blob/${version}/<path>"):\n${repoMap(paths)}`].filter(Boolean).join('\n\n');
+}
+
 async function one(get: typeof fetch, line: string): Promise<string> {
+  const lab = gitlabNamed(line);
+  if (lab) return gitlabOne(get, lab);
   const known = /^(service|skill)s?\s*:?\s+(.+)$/i.exec(line.trim());
   if (known?.[1]!.toLowerCase() === 'service') return lookUpService(known[2]!);
   // The checked library first; what it does not hold is looked up in the public directory of skills.
@@ -277,7 +295,7 @@ async function one(get: typeof fetch, line: string): Promise<string> {
 
 /** A block in a reply that brings a repository's own files into the project: "owner/name[@version] path [-> place]". */
 export const TAKE_BLOCK = /^```take[ \t]*\n([\s\S]*?)^```[ \t]*$/gm;
-const TAKE_LINE = /^(?:https?:\/\/)?(?:github\.com\/)?([\w.-]+\/[\w.-]+?)(?:\.git)?(?:@([\w./-]+))?[ \t]+(\S+)(?:[ \t]*->[ \t]*(\S+))?$/;
+const TAKE_LINE = /^(?:https?:\/\/)?(?:github\.com\/)?((?:gitlab:|gitlab\.com\/)(?:[\w.-]+\/)+[\w.-]+?|[\w.-]+\/[\w.-]+?)(?:\.git)?(?:@([\w./-]+))?[ \t]+(\S+)(?:[ \t]*->[ \t]*(\S+))?$/;
 const BINARY = /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|mp[34]|m4a|wav|ogg|webm|mov|woff2?|ttf|otf|eot|zip|gz|tgz|7z|rar|pdf|wasm|bin|exe|dll|so|dylib|glb|fbx|blend|psd|ktx2?|hdr|exr)$/i;
 const LICENCE = /^(LICEN[CS]E|COPYING|NOTICE)(\.[a-z]+)?$/i;
 /** What one reply may copy: the whole project travels with every later step of the build. */
@@ -293,7 +311,8 @@ export async function takeFromRepositories(reply: string, get: typeof fetch = fe
   const trees = new Map<string, Promise<string[] | undefined>>();
   const fits = (name: string) => !name.startsWith('/') && !name.split('/').some((part) => !part || part === '..' || part === '.' || part === '.git') && name.length <= 190;
   for (const line of lines) {
-    const [, repo, version = 'HEAD', asked = '', place] = TAKE_LINE.exec(line) ?? [];
+    const [, written, version = 'HEAD', asked = '', place] = TAKE_LINE.exec(line) ?? [];
+    const repo = written?.replace(/^gitlab\.com\//i, GITLAB_PREFIX);
     if (!repo || repo.split('/').some((part) => /^\.+$/.test(part)) || version.includes('..')) { problems.push(`“${line.slice(0, 200)}” was not copied: write it as owner/name[@version] path -> place.`); continue; }
     const key = `${repo}@${version}`;
     if (!trees.has(key)) trees.set(key, treeOf(get, repo, version));
@@ -303,13 +322,13 @@ export async function takeFromRepositories(reply: string, get: typeof fetch = fe
     const single = all.includes(wanted);
     const found = single ? [wanted] : all.filter((path) => !wanted || path.startsWith(`${wanted}/`));
     if (!found.length) { problems.push(`${key} has no ${asked}. Open the repository to see what it holds.`); continue; }
-    const base = (place ?? `vendor/${repo.split('/')[1]}${wanted ? `/${wanted}` : ''}`).replace(/^(\.\/|\/)+|\/+$/g, '');
+    const base = (place ?? `vendor/${repo.split('/').at(-1)}${wanted ? `/${wanted}` : ''}`).replace(/^(\.\/|\/)+|\/+$/g, '');
     const target = (path: string) => (single ? (place?.endsWith('/') ? `${base}/${path.split('/').at(-1)}` : base) : `${base}/${wanted ? path.slice(wanted.length + 1) : path}`);
     const licences = all.filter((path) => LICENCE.test(path));
     if (!licences.length) problems.push(`${repo} states no licence, so its authors have not said its code may be reused. Tell the person that before they publish.`);
     const binary: string[] = [], skipped: string[] = [];
     const jobs = [
-      ...licences.map((path) => ({ path, to: `vendor/${repo.split('/')[1]}/${path}` })),
+      ...licences.map((path) => ({ path, to: `vendor/${repo.split('/').at(-1)}/${path}` })),
       ...found.filter((path) => !licences.includes(path)).map((path) => ({ path, to: target(path) })),
     ].filter(({ path, to }) => {
       if (BINARY.test(path)) { binary.push(path); return false; }
@@ -319,7 +338,7 @@ export async function takeFromRepositories(reply: string, get: typeof fetch = fe
     for (let at = 0; at < jobs.length; at += 12) {
       if (Object.keys(files).length >= TAKE_ROOM.files || bytes >= TAKE_ROOM.bytes) { skipped.push(...jobs.slice(at).map((job) => job.path)); break; }
       const got = await Promise.all(jobs.slice(at, at + 12).map(async (job) => {
-        const response = await ask(get, `https://raw.githubusercontent.com/${repo}/${urlPath(version)}/${urlPath(job.path)}`);
+        const response = await ask(get, fileAddress(repo, version, job.path));
         return { ...job, body: response ? await response.text() : undefined };
       }));
       for (const { path, to, body } of got) {
@@ -330,7 +349,7 @@ export async function takeFromRepositories(reply: string, get: typeof fetch = fe
         files[to] = body; bytes += size;
       }
     }
-    const cdn = `https://cdn.jsdelivr.net/gh/${repo}${version === 'HEAD' ? '' : `@${version}`}/`;
+    const cdn = repo.startsWith(GITLAB_PREFIX) ? `https://gitlab.com/${repo.slice(GITLAB_PREFIX.length)}/-/raw/${version}/` : `https://cdn.jsdelivr.net/gh/${repo}${version === 'HEAD' ? '' : `@${version}`}/`;
     if (binary.length) problems.push(`Pictures, fonts and other binary files of ${repo} are not copied; load them from ${cdn}<path>: ${binary.slice(0, 20).join(', ')}${binary.length > 20 ? ` and ${binary.length - 20} more` : ''}.`);
     if (skipped.length) problems.push(`Not copied from ${repo} (too large for one reply, or unreadable): ${skipped.slice(0, 20).join(', ')}${skipped.length > 20 ? ` and ${skipped.length - 20} more` : ''}. Load them from ${cdn}<path>, or take a smaller folder.`);
   }

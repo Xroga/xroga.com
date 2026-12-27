@@ -128,6 +128,8 @@ function asked(step: BuilderStep): ChatMessage[] {
   // given to every build, the rules for web pages made games, films and models look like web pages too.
   const fresh = step.step === 'write' && !step.files && !step.repository;
   const named = [...(fresh && !step.skills?.length ? ['interface-design', 'animated-sites', ...productSkills(step.request)] : []), ...(step.skills ?? [])];
+  // A repository named in the request brings the method for using it, whichever other skills were picked.
+  if ((step.step === 'write' || step.step === 'repair') && /\b(?:github|gitlab)\.com[/:][\w.-]+\/[\w.-]+/i.test(step.request) && !named.includes('open-source-repositories')) named.push('open-source-repositories');
   const guidance = [skillGuidance(named), step.step === 'write' && !step.skills?.length ? answerSkillGuidance(step.request, 6, true) : '']
     .filter(Boolean).join('\n\n');
   // Services the request names come with their addresses, so no round is spent on looking them up.
