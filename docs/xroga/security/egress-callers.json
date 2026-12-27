@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "61327742f23a5f889baa21d6f48cd03da6a3276adf55a76bbb281fefc01f4662",
+  "sourceTreeDigest": "2d5904cc8f1c57a7e80ce8db6a23db4811af4f90639b4922b50ff25955d2f5f0",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -11,7 +11,7 @@
     {
       "id": "b63cd2fbebbd56d79acd",
       "file": "backend/src/ai/answerPictures.ts",
-      "line": 94,
+      "line": 102,
       "entryPoint": "fetchPage",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -26,19 +26,19 @@
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "private and insecure page addresses are refused before any connection",
-          "sha256": "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8"
+          "sha256": "9c293704d589ce9f20428adbfe3c3406a74baec7d44ad53dfa01915b21599301"
         },
         {
           "path": "backend/src/ai/answerPictures.test.ts",
           "marker": "only offered ids become pictures; typed addresses never survive",
-          "sha256": "5cb0dc15f3daad4c0bc0047055c8fe26b325a6be289c48a600e47f6f038dbee8"
+          "sha256": "9c293704d589ce9f20428adbfe3c3406a74baec7d44ad53dfa01915b21599301"
         }
       ]
     },
     {
       "id": "0e0e3527ad05d7405c68",
       "file": "backend/src/ai/attachments.ts",
-      "line": 109,
+      "line": 116,
       "entryPoint": "fetchAsBuffer",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -73,9 +73,141 @@
       ]
     },
     {
+      "id": "829a3bc8d038da7fe69a",
+      "file": "backend/src/ai/builderTurns.ts",
+      "line": 79,
+      "entryPoint": "startStep",
+      "transport": "send",
+      "callee": "turn.send",
+      "callSha256": "c943342af2b757f5bd79ca4a2fa9bff3ef71d1742d461e188b25dbc4cec2d6d8",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "RESPONSE_STREAM_OF_THE_SAME_SIGNED_IN_STEP",
+      "tenantAuthority": "STEP_IS_KEYED_BY_OWNER_AND_ID",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/ai/builderTurns.ts",
+          "marker": "turn.send({ event: 'progress'",
+          "sha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489"
+        }
+      ]
+    },
+    {
+      "id": "d30ba481406e46fbe68f",
+      "file": "backend/src/ai/builderTurns.ts",
+      "line": 86,
+      "entryPoint": "startStep",
+      "transport": "send",
+      "callee": "turn.send",
+      "callSha256": "cbe017d3927a59ae97fb1844de0283c3f598174a2ceac078fc8bc5e2ca91feb9",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "RESPONSE_STREAM_OF_THE_SAME_SIGNED_IN_STEP",
+      "tenantAuthority": "STEP_IS_KEYED_BY_OWNER_AND_ID",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/ai/builderTurns.ts",
+          "marker": "turn.send({ event: 'progress'",
+          "sha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489"
+        }
+      ]
+    },
+    {
+      "id": "cc44c4a870c338bc90b5",
+      "file": "backend/src/ai/builderTurns.ts",
+      "line": 88,
+      "entryPoint": "alive",
+      "transport": "send",
+      "callee": "turn.send",
+      "callSha256": "06f47086e1cd66e281c75a2b2ad4ddaecec94131ae3bcba5c3d2b77230a34203",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "RESPONSE_STREAM_OF_THE_SAME_SIGNED_IN_STEP",
+      "tenantAuthority": "STEP_IS_KEYED_BY_OWNER_AND_ID",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/ai/builderTurns.ts",
+          "marker": "turn.send({ event: 'progress'",
+          "sha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489"
+        }
+      ]
+    },
+    {
+      "id": "cd32b9179c814992d1ff",
+      "file": "backend/src/ai/dataFiles.ts",
+      "line": 87,
+      "entryPoint": "start",
+      "transport": "subprocess-or-dynamic-execution",
+      "callee": "fork",
+      "callSha256": "5708254de7e3e87309ecdaa6d878754792105f7b12a5304b312da33ef74bae64",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "LOCAL_CHILD_PROCESS_FIXED_SCRIPT_AND_ARGUMENT",
+      "tenantAuthority": "CALLER_PASSES_THE_PERSONS_OWN_FILES",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/ai/dataFiles.ts",
+          "marker": "['xroga-data-engine']",
+          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+        }
+      ]
+    },
+    {
+      "id": "5c6d72c81b3ea1375224",
+      "file": "backend/src/ai/dataFiles.ts",
+      "line": 103,
+      "entryPoint": "ask",
+      "transport": "send",
+      "callee": "own.send",
+      "callSha256": "568b36089af5212ccb7ff1888984fabba6840d69bafec653a9d7b16558a133ed",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "LOCAL_CHILD_PROCESS_FIXED_SCRIPT_AND_ARGUMENT",
+      "tenantAuthority": "CALLER_PASSES_THE_PERSONS_OWN_FILES",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/ai/dataFiles.ts",
+          "marker": "['xroga-data-engine']",
+          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+        }
+      ]
+    },
+    {
+      "id": "ed13ec3af485b9a1fd36",
+      "file": "backend/src/ai/dataFiles.ts",
+      "line": 302,
+      "entryPoint": "show",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "216174a0686216409f4f9dc82ebd73c7eb2dc3f62026d9f6476ca002f3127df8",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "LOCAL_CHILD_PROCESS_FIXED_SCRIPT_AND_ARGUMENT",
+      "tenantAuthority": "CALLER_PASSES_THE_PERSONS_OWN_FILES",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/ai/dataFiles.ts",
+          "marker": "['xroga-data-engine']",
+          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+        }
+      ]
+    },
+    {
       "id": "038ced12b0f74e8d5e0f",
       "file": "backend/src/ai/openaiCompat.ts",
-      "line": 274,
+      "line": 350,
       "entryPoint": "createModelProviderClient",
       "transport": "fetch",
       "callee": "globalThis.fetch",
@@ -90,12 +222,12 @@
         {
           "path": "backend/src/ai/providerPolicy.ts",
           "marker": "assertModelProviderDestination",
-          "sha256": "4438bad4524725c5afb48a9da2ea69d0b480465038551346ed4cf1433e9cae59"
+          "sha256": "043d2db24a748e09bd572669ffc1f5dc688a28bf7679ec49a8acb262f9e4390c"
         },
         {
           "path": "backend/src/ai/openaiCompat.egress.test.ts",
           "marker": "real SDK completion and streaming use only the approved endpoint and refuse redirects",
-          "sha256": "2d090cd030ae0e5345d8826568db1f801c119d4d8233c6fb97533cf46a29619e"
+          "sha256": "51ae9f97e560059dc9530655b3aa2d46086928d4f26b2dd5960a845b08e4fa86"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -112,11 +244,11 @@
     {
       "id": "31380a8d5b9454a98a98",
       "file": "backend/src/ai/openaiCompat.ts",
-      "line": 377,
+      "line": 463,
       "entryPoint": "chatCompletion",
       "transport": "provider-sdk",
       "callee": "client.chat.completions.create",
-      "callSha256": "8e82b633686ef353d4c6db063a70a5772fcf9350245bec5da9d8d86dc9cc769a",
+      "callSha256": "a0d71e5343b7e075c2a6cc457c3529b7cd42c0e63f6f24c4ac73c42634730432",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "SHARED_JSON_SDK_DISPATCH_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_OR_EXISTING_BOUNDED_ANONYMOUS_GUEST_LEASE_EACH_WIRE_RECHECKS_CURRENT_BINDING_COMPLETION_REQUIRES_SETTLEMENT_AND_ATOMIC_RECEIPT_OR_VERIFIED_CONSERVATIVE_GUEST_BUDGET_NO_RAW_ID_OR_CALLBACK_AUTHORITY",
@@ -137,7 +269,7 @@
         {
           "path": "backend/src/ai/operationsSdkAdmission.test.ts",
           "marker": "No unauthorized retry, fallback or unaccounted publication",
-          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512"
+          "sha256": "e1f5a37acf402bdfa7c336c4c8edf602646dffdb82641f79ea64794791be3b6a"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -154,11 +286,11 @@
     {
       "id": "9c345e07b723c086440e",
       "file": "backend/src/ai/openaiCompat.ts",
-      "line": 477,
+      "line": 595,
       "entryPoint": "chatCompletionStream",
       "transport": "provider-sdk",
       "callee": "client.chat.completions.create",
-      "callSha256": "6eb08ff947aaf655cbb9fac9f4af25c6e8fcb622517fc4343327edaf39a6eca9",
+      "callSha256": "b201cd55707629944c3cc9ed885d6c704732c4f68b09d41b110d1880ebaffb85",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "SHARED_SSE_SDK_DISPATCH_AND_DEFERRED_ACCOUNTED_PUBLICATION_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_EACH_WIRE_RECHECKS_CURRENT_OWNER_PROJECT_RUN_CREDENTIAL_AUTHORITY_BINDING_NO_PUBLIC_DELTAS_UNTIL_SETTLEMENT_AND_EXACT_ATOMIC_RECEIPT_CANCELLATION_REVOCATION_AND_PUBLICATION_FAILURE_CANNOT_RETRY_MODEL",
@@ -179,7 +311,7 @@
         {
           "path": "backend/src/ai/operationsSdkAdmission.test.ts",
           "marker": "No unauthorized retry, fallback or unaccounted publication",
-          "sha256": "ced78c0b60030a167ea64de17bfd62c458128680808da196c52413b6bcac5512"
+          "sha256": "e1f5a37acf402bdfa7c336c4c8edf602646dffdb82641f79ea64794791be3b6a"
         },
         {
           "path": "docs/xroga/evidence/command-010/REAL-REDIRECT-TRANSPORT-PROOF.json",
@@ -194,9 +326,31 @@
       ]
     },
     {
+      "id": "7039d803bdd94f0b157c",
+      "file": "backend/src/ai/parallelApproval.ts",
+      "line": 129,
+      "entryPoint": "readOpen",
+      "transport": "boundedPublicGet",
+      "callee": "boundedPublicGet",
+      "callSha256": "25aebe896039d7e355e88543108ffdce93e85d63a2960a1ebd9022cbd7a39352",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_ADDRESS_OPEN_DATA_READ_NO_CREDENTIAL",
+      "tenantAuthority": "ISSUED_ACTOR_AND_PERSISTED_EGRESS_DECISION_PER_READ",
+      "currentProtection": "CENTRAL_PUBLIC_GET_CANDIDATE_NOT_SEMANTIC_CERTIFICATION",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/ai/parallelApproval.ts",
+          "marker": "purpose:'workspace-open-data'",
+          "sha256": "7d19b1ddf04bfe2ec659ad14c39ebaedeb8fdb67b2910af6bd9657fe0c4f2019"
+        }
+      ]
+    },
+    {
       "id": "5ed2120bbd7466d4c21f",
       "file": "backend/src/ai/parallelApproval.ts",
-      "line": 132,
+      "line": 165,
       "entryPoint": "executeWorkspacePublicSearch",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -211,7 +365,7 @@
         {
           "path": "backend/src/ai/parallelApproval.ts",
           "marker": "purpose: 'workspace-publisher-publication-verification'",
-          "sha256": "f2c0c8d93406cdb4c80ba56d60592a539ea902dcb83476246cc451fcae27fcb6",
+          "sha256": "7d19b1ddf04bfe2ec659ad14c39ebaedeb8fdb67b2910af6bd9657fe0c4f2019",
           "multiSearchRebinding": {
             "previousSha256": "f095255885a8740c93c4117030e99f54467850fe3ae5f8684b3277c32af6c1b0",
             "ownerApproval": "On 2026-11-29, after being told that web-search answers search only once and that searching more when a question needs it had still to be built, the repository owner asked for it to be completed end to end, having earlier written \"i gave you full authority and permissions\". The owner is told the cost (each search reserves and settles 750 micro-USD, at most eight per answer) in the report of this change; they were not asked about that figure beforehand. Recorded by the assistant that made the change; no separate human code review is claimed.",
@@ -253,7 +407,7 @@
     {
       "id": "90c62dd04b83e45e1c68",
       "file": "backend/src/ai/parallelApproval.ts",
-      "line": 211,
+      "line": 250,
       "entryPoint": "executeParallelNativeAction",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -353,7 +507,7 @@
     {
       "id": "9f8a7dff2bffc98ea38b",
       "file": "backend/src/ai/progressChannel.ts",
-      "line": 131,
+      "line": 150,
       "entryPoint": "partialReporter",
       "transport": "send",
       "callee": "send",
@@ -368,23 +522,23 @@
         {
           "path": "backend/src/ai/progressChannel.ts",
           "marker": "export function withPartialSink",
-          "sha256": "a2b8169b8fa557fbaf43e5081cf970fb8c9b786d11ec25c6404a32e4392da77e"
+          "sha256": "328a98905f614090feed53006d150893994e2ab9441794c0811222d30c4b2e3c"
         },
         {
           "path": "backend/src/ai/progressChannel.test.ts",
           "marker": "partial answer text reaches only a listening request, paced, always as the whole text so far",
-          "sha256": "a46ef85e586ca4abf85406d2d28fa2b69a4f5c986143da167bbae13ef279c227"
+          "sha256": "96892e135da6fb5a8eaec04cf6bb803e1908b6a6cf8e988b2a73509c9c65c798"
         }
       ]
     },
     {
       "id": "4c899876b9e3850af11b",
       "file": "backend/src/ai/softwareAgent/xrogaAgentModel.ts",
-      "line": 768,
+      "line": 781,
       "entryPoint": "execute",
       "transport": "provider-sdk",
       "callee": "client.chat.completions.create",
-      "callSha256": "f73b1e665829b2603dc2a44fbd587d72f327040376762250d78269cb2ac25daa",
+      "callSha256": "8ea9f2034bbb52db487c9faa624880edc7fa42445ef70e13a576193b5c13a35a",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "ACTUAL_SOFTWARE_AGENT_SDK_ISSUED_SCOPE_WIRE_AND_ATOMIC_RECEIPT_NOT_OTHER_SDK_OR_TOOL_EFFECT_CERTIFICATION",
       "tenantAuthority": "SOLE_TRACKED_PRODUCTION_IMPORTER_REQUIRES_ORIGINAL_ISSUED_OWNER_CONTEXT_CANONICAL_PROJECT_RUN_ACCOUNT_REVISION_AND_RESERVATION_RECHECK_BEFORE_EACH_WIRE_COMPLETION_EVENTS_REQUIRE_VERIFIED_ATOMIC_RECEIPT",
@@ -409,7 +563,7 @@
         {
           "path": "backend/src/ai/softwareAgent/xrogaAgentModelEgress.test.ts",
           "marker": "Each completed turn must have one verified atomic receipt",
-          "sha256": "4a856135d1d90d75eced165539cab8b8ab06d6ad8e29a6335df3e5c878341de3",
+          "sha256": "981d98789269efbab370033ec6dabfa588a3cca3ff0e9feb6a6739352dd6f845",
           "reboundOnBranch": {
             "previousSha256": "d14d602244ac9ceac7c31c2aa6c9f359eac10ff6a8aac0229d625aa8bc1cf348"
           }
@@ -432,7 +586,7 @@
     {
       "id": "18d087781cdd07fac737",
       "file": "backend/src/builder/hosting/authority.ts",
-      "line": 110,
+      "line": 116,
       "entryPoint": "transport",
       "transport": "fetch",
       "callee": "fetch",
@@ -447,7 +601,7 @@
         {
           "path": "backend/src/builder/providerBoundary.security.test.ts",
           "marker": "new Builder hosting caller preserves separate preview and typed production approval under canonical egress",
-          "sha256": "37154fb0441934498cd8440e491f4fe67ae474134fa24bcc153625085fbce8e4"
+          "sha256": "3ea478ee7464f4caa0ebd543516ae2b14c5ceee7490b5609bee3a503ba295d99"
         },
         {
           "path": "docs/xroga/evidence/command-010/integration-20261029/EGRESS-REVIEWS.json",
@@ -486,7 +640,7 @@
     {
       "id": "4680a42df5d217acf6e8",
       "file": "backend/src/builder/providerTransports.ts",
-      "line": 72,
+      "line": 73,
       "entryPoint": "supabase",
       "transport": "fetch",
       "callee": "fetch",
@@ -501,7 +655,7 @@
         {
           "path": "backend/src/builder/providerBoundary.security.test.ts",
           "marker": "production Builder Supabase selection and exact reviewed migration retain RLS and public-only configuration",
-          "sha256": "37154fb0441934498cd8440e491f4fe67ae474134fa24bcc153625085fbce8e4"
+          "sha256": "3ea478ee7464f4caa0ebd543516ae2b14c5ceee7490b5609bee3a503ba295d99"
         },
         {
           "path": "docs/xroga/evidence/command-010/integration-20261029/EGRESS-REVIEWS.json",
@@ -621,11 +775,11 @@
     {
       "id": "512f0f91c11bbb5fe617",
       "file": "backend/src/config/supabase.ts",
-      "line": 21,
+      "line": 29,
       "entryPoint": "supabaseFetchFor",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "b58590432a31d0492880a03e383b79cfb9322aa42fca51c2e27be9c5842e0073",
+      "callSha256": "463a6aa2c9e938e0c442de731fa2690ea270a34d54168c950a03a41d7fa1ec09",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "PINNED_CONFIGURED_SUPABASE_PROJECT_ONLY_NO_REDIRECT_OR_SDK_SECURITY_RETRY",
       "tenantAuthority": "SDK_TRANSPORT_ONLY_EXISTING_CALLERS_MUST_PROVIDE_CANONICAL_ROW_TENANT_AND_OPERATION_AUTHORITY",
@@ -1094,6 +1248,50 @@
       ]
     },
     {
+      "id": "613f1e451a55f9531dc1",
+      "file": "backend/src/lib/hopTrace.ts",
+      "line": 23,
+      "entryPoint": "install",
+      "transport": "fetch",
+      "callee": "realFetch",
+      "callSha256": "1874dc16c7c6eae24763c055e946aa3f6aec6835911b394ffd6b409f99b4af04",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PASS_THROUGH_TIMING_WRAPPER_CHANGES_NO_REQUEST",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/lib/hopTrace.ts",
+          "marker": "return await realFetch(input, init);",
+          "sha256": "9bf2a10e3820580ac99ac329bfa6adfa003c19dfa1caaaff55982dc8fec74b21"
+        }
+      ]
+    },
+    {
+      "id": "6902ce5cd2f0ec13569e",
+      "file": "backend/src/lib/hopTrace.ts",
+      "line": 25,
+      "entryPoint": "install",
+      "transport": "fetch",
+      "callee": "realFetch",
+      "callSha256": "1874dc16c7c6eae24763c055e946aa3f6aec6835911b394ffd6b409f99b4af04",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PASS_THROUGH_TIMING_WRAPPER_CHANGES_NO_REQUEST",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/lib/hopTrace.ts",
+          "marker": "return await realFetch(input, init);",
+          "sha256": "9bf2a10e3820580ac99ac329bfa6adfa003c19dfa1caaaff55982dc8fec74b21"
+        }
+      ]
+    },
+    {
       "id": "a5e73984a9c33257f782",
       "file": "backend/src/lib/luma.ts",
       "line": 20,
@@ -1158,121 +1356,123 @@
       ]
     },
     {
-      "id": "4fcaba4cec2a4aedc966",
+      "id": "fbd56f677d7ff732eb28",
       "file": "backend/src/lib/netlify.ts",
-      "line": 43,
-      "entryPoint": "deployToNetlify",
+      "line": 45,
+      "entryPoint": "attempt",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "c8dd9f06839f461383354106b67d736346dbff23d183abab1f216249de1be03d",
-      "destination": "https://api.netlify.com",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "callSha256": "3d398cf0137dc9966a33a7c8e45fea7024af697617c8b2aa1806d1fff4b438e4",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_NETLIFY_API_THROUGH_THE_PUBLISHING_TRANSPORT",
+      "tenantAuthority": "CALLERS_SUPPLY_THE_OWNERS_TOKEN_AND_APPROVAL",
       "currentProtection": "NOT_CERTIFIED",
-      "risk": "FIXED_ORIGIN_REVIEW",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "evidence": [
         {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "4fcaba4cec2a4aedc966",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+          "path": "backend/src/lib/netlify.ts",
+          "marker": "publishingProviderRequest as fetch",
+          "sha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc"
         }
       ]
     },
     {
-      "id": "33548b252c1dbad869cc",
+      "id": "1e2d935c92b0b0661b04",
       "file": "backend/src/lib/netlify.ts",
-      "line": 64,
+      "line": 70,
       "entryPoint": "deployToNetlify",
-      "transport": "fetch",
-      "callee": "fetch",
-      "callSha256": "b60b3701b25ed6ea27c7dff4d36ac0a5ff3af228677e774af7ddf622c06f0454",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "a8820b14ffa10df82a3cb2729160147e75171268893db42275d5450890367312",
       "destination": "https://api.netlify.com",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "trust": "FIXED_NETLIFY_API_THROUGH_THE_PUBLISHING_TRANSPORT",
+      "tenantAuthority": "CALLERS_SUPPLY_THE_OWNERS_TOKEN_AND_APPROVAL",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "evidence": [
         {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "33548b252c1dbad869cc",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+          "path": "backend/src/lib/netlify.ts",
+          "marker": "publishingProviderRequest as fetch",
+          "sha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc"
         }
       ]
     },
     {
-      "id": "82eff89a4fd63eebbe78",
+      "id": "6f7f97da1d00269f4277",
       "file": "backend/src/lib/netlify.ts",
-      "line": 85,
+      "line": 91,
       "entryPoint": "deployToNetlify",
-      "transport": "fetch",
-      "callee": "fetch",
-      "callSha256": "b1cae3eb17eeaaab1e0af636d6dd78cd152dfce269b355f045a98b51033fd8ad",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "8f396ab570c23b7cb344332b95f07b41ee750d0748a54f317157dd7c027ac4a7",
       "destination": "https://api.netlify.com",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "trust": "FIXED_NETLIFY_API_THROUGH_THE_PUBLISHING_TRANSPORT",
+      "tenantAuthority": "CALLERS_SUPPLY_THE_OWNERS_TOKEN_AND_APPROVAL",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "evidence": [
         {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "82eff89a4fd63eebbe78",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+          "path": "backend/src/lib/netlify.ts",
+          "marker": "publishingProviderRequest as fetch",
+          "sha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc"
         }
       ]
     },
     {
-      "id": "0d8500d82282dd3f4a53",
+      "id": "277c528b3f4efb1921f7",
       "file": "backend/src/lib/netlify.ts",
-      "line": 105,
+      "line": 112,
       "entryPoint": "deployToNetlify",
-      "transport": "fetch",
-      "callee": "fetch",
-      "callSha256": "76eae79b3809cba71f1d9d091aeac96dd270b86c3c6a08952e7e2655309addca",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "ac820e1063bf3f483a1b34298165b70530dd7015abd6df6822d2e0ccd63d58cb",
       "destination": "https://api.netlify.com",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "trust": "FIXED_NETLIFY_API_THROUGH_THE_PUBLISHING_TRANSPORT",
+      "tenantAuthority": "CALLERS_SUPPLY_THE_OWNERS_TOKEN_AND_APPROVAL",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "evidence": [
         {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "0d8500d82282dd3f4a53",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
+          "path": "backend/src/lib/netlify.ts",
+          "marker": "publishingProviderRequest as fetch",
+          "sha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc"
+        }
+      ]
+    },
+    {
+      "id": "70d029557cd0e392a3f5",
+      "file": "backend/src/lib/netlify.ts",
+      "line": 132,
+      "entryPoint": "upload",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "0990c2b8d074ca3a57a934fc197e47afb606fea20c5b681980e5b3bf47c3d918",
+      "destination": "https://api.netlify.com",
+      "trust": "FIXED_NETLIFY_API_THROUGH_THE_PUBLISHING_TRANSPORT",
+      "tenantAuthority": "CALLERS_SUPPLY_THE_OWNERS_TOKEN_AND_APPROVAL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "FIXED_ORIGIN_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
         {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+          "path": "backend/src/lib/netlify.ts",
+          "marker": "publishingProviderRequest as fetch",
+          "sha256": "eb652bb62de9684b760935a1a14898230f6e7dba9d6d5881bd59f1b39b634adc"
         }
       ]
     },
     {
       "id": "3aff4bdd4c202b77c1ba",
       "file": "backend/src/lib/netlify.ts",
-      "line": 141,
+      "line": 170,
       "entryPoint": "pollNetlifyDeploy",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "30e89528a7dc3b7478ed1309021a7bb7b84a43f252bfbf517190e2dff4109be2",
+      "callSha256": "58a043c73a144d5852f7e8e039e97bbf3177ec5bac6e3456c5b27124df0031d0",
       "destination": "https://api.netlify.com",
       "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
       "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
@@ -1295,7 +1495,7 @@
     {
       "id": "865f5d1bdd0d2a7e2abf",
       "file": "backend/src/lib/publishingProviderRequest.ts",
-      "line": 56,
+      "line": 65,
       "entryPoint": "publishingProviderRequest",
       "transport": "fetch",
       "callee": "fetch",
@@ -1571,7 +1771,7 @@
     {
       "id": "591d7b98b10cd9a63e53",
       "file": "backend/src/lib/vercel.ts",
-      "line": 38,
+      "line": 60,
       "entryPoint": "ensureManagedVercelProjectPublic",
       "transport": "fetch",
       "callee": "fetch",
@@ -1596,40 +1796,13 @@
       ]
     },
     {
-      "id": "e79a9f948bce169ec83a",
-      "file": "backend/src/lib/vercel.ts",
-      "line": 68,
-      "entryPoint": "resolveTeamId",
-      "transport": "fetch",
-      "callee": "fetch",
-      "callSha256": "ee6683279ab1924a4912532ce9d79975cdeb8320236c871e1a805488ea264832",
-      "destination": "https://api.vercel.com",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
-      "currentProtection": "NOT_CERTIFIED",
-      "risk": "FIXED_ORIGIN_REVIEW",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "evidence": [
-        {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "e79a9f948bce169ec83a",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
-        }
-      ]
-    },
-    {
       "id": "7c3e6bcb3300ea4ab6a6",
       "file": "backend/src/lib/vercel.ts",
-      "line": 134,
+      "line": 146,
       "entryPoint": "deployStaticSiteWithToken",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "8c3ad09d7dc86f37fa3a0277dc2ab3734e09dc65613b0fae8f8166786f634578",
+      "callSha256": "8d1a19a6c57bb0430298fe3e9a9b4321022d097de7ec91d19ac7c271d1da29df",
       "destination": "https://api.vercel.com",
       "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
       "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
@@ -1650,56 +1823,46 @@
       ]
     },
     {
-      "id": "ad134883eaba8c4c7be1",
+      "id": "3a4e669ab6ffb0f9b00b",
       "file": "backend/src/lib/vercel.ts",
-      "line": 148,
-      "entryPoint": "deployStaticSiteWithToken",
+      "line": 190,
+      "entryPoint": "findRelease",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "a6cd0fdb9cbcb9197d771816e0d27516875c24bf1db7813a6ed9698630f8526b",
+      "callSha256": "76421b80ac379b3aeb19ab4d5502906745235547f3b100890ef3ada64fe71b30",
       "destination": "https://api.vercel.com",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "trust": "FIXED_VERCEL_API_THROUGH_THE_PUBLISHING_TRANSPORT",
+      "tenantAuthority": "CALLERS_SUPPLY_THE_OWNERS_TOKEN_AND_APPROVAL",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "evidence": [
         {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "ad134883eaba8c4c7be1",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+          "path": "backend/src/lib/vercel.ts",
+          "marker": "publishingProviderRequest",
+          "sha256": "c96db74afec8f35a57423f5fc89e605d173697e5c05c61ea4168d88e93c7d6de"
         }
       ]
     },
     {
-      "id": "a6f65c7f0c198a6ab9aa",
+      "id": "dacfb6e44131611788a5",
       "file": "backend/src/lib/vercel.ts",
-      "line": 204,
-      "entryPoint": "pollDeploymentReady",
+      "line": 230,
+      "entryPoint": "check",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "e31353b1abc0ef0d27f1a049a43e9150ed06ead3f109420199395999f6c064ff",
+      "callSha256": "514c426cd711542fb966181743185e128cbb7a38072cff4a9c5be708a9ae98d9",
       "destination": "https://api.vercel.com",
-      "trust": "FINITE_OFFICIAL_PUBLISHING_PROVIDER_TRANSPORT_NO_REDIRECT_OR_UNBOUNDED_RESPONSE_NOT_AN_EXPORT_GRANT",
-      "tenantAuthority": "HIGHER_PUBLISHING_TENANT_TARGET_CREDENTIAL_REVISION_CONFIRMATION_AND_DATA_PROVENANCE_OBLIGATIONS_REMAIN_SEPARATE_NOT_AUTOMATICALLY_PROMOTED",
+      "trust": "FIXED_VERCEL_API_THROUGH_THE_PUBLISHING_TRANSPORT",
+      "tenantAuthority": "CALLERS_SUPPLY_THE_OWNERS_TOKEN_AND_APPROVAL",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "evidence": [
         {
-          "path": "docs/xroga/evidence/command-010/publishing-transport-20261027/trace.json",
-          "marker": "a6f65c7f0c198a6ab9aa",
-          "sha256": "331dab8894a08134b4934b0ddcc3fc8ff286c739ff86c443aa2310f9e6196346"
-        },
-        {
-          "path": "backend/src/lib/publishingTransport.security.test.ts",
-          "marker": "real publishing transports cannot follow a provider redirect",
-          "sha256": "df82006c961288e2fb2f0cab0d0475fb0013ab88467c6e65c9d66f8277f2773d"
+          "path": "backend/src/lib/vercel.ts",
+          "marker": "publishingProviderRequest",
+          "sha256": "c96db74afec8f35a57423f5fc89e605d173697e5c05c61ea4168d88e93c7d6de"
         }
       ]
     },
@@ -2314,9 +2477,31 @@
       ]
     },
     {
+      "id": "3b5107eb25ad794d96e7",
+      "file": "backend/src/routes/integrations.ts",
+      "line": 1995,
+      "entryPoint": "<module-or-callback>",
+      "transport": "boundedPublicGet",
+      "callee": "boundedPublicGet",
+      "callSha256": "ef27ef99918a326fa720094992b83d652e0f41899cace80355a8e73c48e52c32",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_ADDRESS_ONLY_200KB_6S",
+      "tenantAuthority": "AUTHENTICATED_ROUTE_NO_CREDENTIAL_SENT",
+      "currentProtection": "CENTRAL_PUBLIC_GET_CANDIDATE_NOT_SEMANTIC_CERTIFICATION",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/routes/integrations.ts",
+          "marker": "await mcpAccess(chosen.data",
+          "sha256": "0cd9d3574e3a179db56a401a921d08dfdcdb0ebd1c7bf58786259d86f856a0f9"
+        }
+      ]
+    },
+    {
       "id": "27bc04b09f554f8a04b0",
       "file": "backend/src/routes/localBrowser.ts",
-      "line": 690,
+      "line": 744,
       "entryPoint": "createLocalBrowserRouter",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -2331,12 +2516,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337"
+          "sha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "79d2d20279bcc503840dad2ef4197a86ae1e787f3cbf7e75b800c901c0283337"
+          "sha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
@@ -2347,6 +2532,28 @@
           "path": "backend/src/security/boundedPublicGet.test.ts",
           "marker": "public address admission rejects local, metadata, special and IPv4-in-IPv6 targets",
           "sha256": "e37ed29ee71a41bf141458e1e8588d00a82dcb5637afcfeb84597822865c854a"
+        }
+      ]
+    },
+    {
+      "id": "b23af965f35de5428854",
+      "file": "backend/src/routes/phase1ChatProgress.ts",
+      "line": 133,
+      "entryPoint": "write",
+      "transport": "send",
+      "callee": "turn?.send",
+      "callSha256": "792319b62db9f4afa863e2999c60b37c9be2837fcbba3ad7770ed7b758f1c028",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "RESPONSE_STREAM_OF_THE_SAME_TURN",
+      "tenantAuthority": "TURN_OWNER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/routes/phase1ChatProgress.ts",
+          "marker": "turn?.send({ event, data }",
+          "sha256": "9fffdf2e4a2bed243f6230b538514f3575eab8bae5144a8ef8ded248fe06a90f"
         }
       ]
     },
@@ -2412,7 +2619,7 @@
     {
       "id": "19343161fc1afbd3f2fb",
       "file": "backend/src/routes/voiceFree.ts",
-      "line": 68,
+      "line": 69,
       "entryPoint": "<module-or-callback>",
       "transport": "fetch",
       "callee": "fetch",
@@ -2779,7 +2986,7 @@
     {
       "id": "a7a8d74128349a90e3e8",
       "file": "backend/src/services/BillingService.ts",
-      "line": 888,
+      "line": 895,
       "entryPoint": "verifyConfiguredPlan",
       "transport": "fetch",
       "callee": "fetch",
@@ -2811,7 +3018,7 @@
     {
       "id": "fcad57247cfb79779f95",
       "file": "backend/src/services/BillingService.ts",
-      "line": 1079,
+      "line": 1086,
       "entryPoint": "createCheckout",
       "transport": "fetch",
       "callee": "fetch",
@@ -2831,51 +3038,124 @@
         {
           "path": "backend/src/routes/billingCheckout.security.test.ts",
           "marker": "real checkout route uses canonical owner claim",
-          "sha256": "ac4d78352d3ea9352a8b1265aebc79d9cb32bdc3631a84c272e8c0df09f43c8d"
+          "sha256": "3f795ec5f2a0c5d701cd1946e1e40cfa29ac3c35ca0c83d794f54f2eb698460e"
         }
       ]
     },
     {
-      "id": "7b6e1f490ce974fc3971",
+      "id": "d66980567533e41c564e",
+      "file": "backend/src/services/integrations/appFiles.ts",
+      "line": 51,
+      "entryPoint": "attachedFiles",
+      "transport": "boundedPublicGet",
+      "callee": "boundedPublicGet",
+      "callSha256": "c16c77e9c8dd67f53b093716f5624056c082d80dea3e6a13cc7c59e37bbb3e3b",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_HTTPS_ONLY_SIZE_AND_TIME_LIMITS",
+      "tenantAuthority": "FILES_THE_PERSON_ATTACHED_NO_CREDENTIAL_SENT",
+      "currentProtection": "CENTRAL_PUBLIC_GET_CANDIDATE_NOT_SEMANTIC_CERTIFICATION",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/appFiles.ts",
+          "marker": "boundedPublicGet(publicHttpsUrl(one.url).href",
+          "sha256": "ed29098095d57ca2e25e8f43939019186f40a0e11f2dae2f33cd10ae3ab5b054"
+        }
+      ]
+    },
+    {
+      "id": "3874de2831458e5f545e",
       "file": "backend/src/services/integrations/composioClient.ts",
-      "line": 1570,
-      "entryPoint": "composioRequest",
+      "line": 1624,
+      "entryPoint": "composioRequestOnce",
       "transport": "fetch",
       "callee": "fetch",
       "callSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "FIXED_COMPOSIO_TRANSPORT_ORIGINAL_CONTEXT_CURRENT_OWNED_SESSION_FINITE_PUBLIC_DISCOVERY_EXACT_PRIVATE_EGRESS_AND_NATIVE_CONFIGURATION_CONFIRMATION",
-      "tenantAuthority": "ISSUED_ACTOR_OWNER_SOURCE_CREDENTIAL_EPOCH_LIVE_ACCOUNT_ONE_USE_CLAIM_SECRET_FLOOR_TERMINAL_DENIAL_AND_VERIFIED_COMPLETION",
+      "trust": "FIXED_COMPOSIO_API_ORIGIN_AND_METHOD_ALLOWLIST",
+      "tenantAuthority": "ISSUED_ACTOR_AND_THE_CANONICAL_APPROVAL_BEFORE_FILES_LEAVE",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "HIGH_RISK_PENDING_REVIEW",
       "disposition": "VERIFIED_GUARD",
       "evidence": [
         {
-          "path": "docs/xroga/evidence/command-010/COMPOSIO-BOUNDARY-20261028.json",
-          "marker": "7b6e1f490ce974fc3971",
-          "sha256": "202f61ba2f41d3c8295f0b00f71fdbd454d8ceeb4df84f08c19c4eb2aba40471"
-        },
+          "path": "backend/src/services/integrations/composioClient.ts",
+          "marker": "url.origin!=='https://backend.composio.dev'",
+          "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+        }
+      ]
+    },
+    {
+      "id": "2ff3f578516e74ace1e5",
+      "file": "backend/src/services/integrations/composioClient.ts",
+      "line": 3156,
+      "entryPoint": "executeDiscoveredComposioTool",
+      "transport": "send",
+      "callee": "attached.send",
+      "callSha256": "5f51eaa8ebcee642eb61eeaeedbf1048cb8c58b4543ebe794e1d5470ea04df7a",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_COMPOSIO_API_ORIGIN_AND_METHOD_ALLOWLIST",
+      "tenantAuthority": "ISSUED_ACTOR_AND_THE_CANONICAL_APPROVAL_BEFORE_FILES_LEAVE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
         {
-          "path": "backend/src/services/integrations/composioControl.security.test.ts",
-          "marker": "native Composio control:",
-          "sha256": "01e14c837f7e216a3be14b4b27fab68383cfab31c25fdc242366d4e7c982427d"
-        },
+          "path": "backend/src/services/integrations/composioClient.ts",
+          "marker": "url.origin!=='https://backend.composio.dev'",
+          "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+        }
+      ]
+    },
+    {
+      "id": "e9ac8a87e89e7ab2a2b7",
+      "file": "backend/src/services/integrations/composioWebhookSecret.ts",
+      "line": 19,
+      "entryPoint": "call",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "2c247740689d22b6efe387c2c1c7c4dfa99529b5570ba44725d89192933abd8b",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_PLATFORM_API_NO_REDIRECT_8S",
+      "tenantAuthority": "PLATFORM_KEY_ONLY_NO_PERSON_DATA",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
         {
-          "path": "backend/src/services/integrations/composioProvenance.security.test.ts",
-          "marker": "private connected-app read uses exact existing consent",
-          "sha256": "1593499035681a2a03af17c56bcc02ceb1f2a1ae3dab1b1f552b04574f287192"
-        },
+          "path": "backend/src/services/integrations/composioWebhookSecret.ts",
+          "marker": "fetch(API + path, { method, redirect: 'manual'",
+          "sha256": "c57ba84732ffbe23b41b8d059370de0d62121fd89e35dc38cd15bd49a8b8ec7f"
+        }
+      ]
+    },
+    {
+      "id": "98b457bfd39c9554cdde",
+      "file": "backend/src/services/integrations/customApi.ts",
+      "line": 1064,
+      "entryPoint": "<module-or-callback>",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "fe6a22f9786247a91069c3132f8a502417efa1bbb3b950c834452ef102433ec5",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_DIRECTORY_OF_API_DESCRIPTIONS_NO_KEY",
+      "tenantAuthority": "NO_CREDENTIAL_SENT",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
         {
-          "path": "backend/src/services/integrations/composioAccountSelection.security.test.ts",
-          "marker": "confirmed action fails closed if disabled multi-account session has two Gmail accounts",
-          "sha256": "3795a88efd53915946650760b925509fb58e029df1bd3884204edd156e102b31"
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "directory: (...args) => fetch(...args)",
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
         }
       ]
     },
     {
       "id": "8573c2991b77b670dedc",
       "file": "backend/src/services/integrations/customApi.ts",
-      "line": 495,
+      "line": 1067,
       "entryPoint": "<module-or-callback>",
       "transport": "transport:request",
       "callee": "request",
@@ -2890,12 +3170,12 @@
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "redirects are followed on the same address only, so the key never reaches another site",
-          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+          "sha256": "31daab755a3a9e752191509be6a52722c83c1e977ba5bf551b96b0e6294452ec"
         },
         {
           "path": "backend/src/services/integrations/customApi.test.ts",
           "marker": "the key is attached only by the adapter, the chosen way, and echoes of it are hidden",
-          "sha256": "79843829220d9376bfeda93357d35044c371eab20d15a3e7041ff2d185418e38"
+          "sha256": "31daab755a3a9e752191509be6a52722c83c1e977ba5bf551b96b0e6294452ec"
         },
         {
           "path": "docs/xroga/evidence/custom-api/security-review-20261224.md",
@@ -2907,7 +3187,7 @@
     {
       "id": "876f159c0707d1500d34",
       "file": "backend/src/services/integrations/customApi.ts",
-      "line": 681,
+      "line": 1354,
       "entryPoint": "registerCustomApi",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -2932,9 +3212,185 @@
       ]
     },
     {
+      "id": "bb8296212f032b2bb987",
+      "file": "backend/src/services/integrations/customApi.ts",
+      "line": 1988,
+      "entryPoint": "executeCustomApiPlan",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PINNED_PUBLIC_TRANSPORT_ALREADY_REVIEWED",
+      "tenantAuthority": "OWNER_CONNECTION_APPROVAL_AND_DAILY_LIMIT",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "return sendCustomApiRequest(signed.url",
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
+        }
+      ]
+    },
+    {
+      "id": "ff1780fb6a7ca8662236",
+      "file": "backend/src/services/integrations/customApi.ts",
+      "line": 1990,
+      "entryPoint": "executeCustomApiPlan",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PINNED_PUBLIC_TRANSPORT_ALREADY_REVIEWED",
+      "tenantAuthority": "OWNER_CONNECTION_APPROVAL_AND_DAILY_LIMIT",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "return sendCustomApiRequest(signed.url",
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
+        }
+      ]
+    },
+    {
+      "id": "b23211084b2f30792043",
+      "file": "backend/src/services/integrations/customApi.ts",
+      "line": 1996,
+      "entryPoint": "executeCustomApiPlan",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PINNED_PUBLIC_TRANSPORT_ALREADY_REVIEWED",
+      "tenantAuthority": "OWNER_CONNECTION_APPROVAL_AND_DAILY_LIMIT",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApi.ts",
+          "marker": "return sendCustomApiRequest(signed.url",
+          "sha256": "3cef4aede572256633c897f0a414dde66cbb74d5f56421103ed1adb0882aa955"
+        }
+      ]
+    },
+    {
+      "id": "6f275be6e20d661a675c",
+      "file": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+      "line": 48,
+      "entryPoint": "get",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "b3e1af2250328f491d9579c16b8fc12bc8952c8310416b5e0d58fa91fefa61a3",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_HTTPS_THROUGH_THE_PINNED_TRANSPORT",
+      "tenantAuthority": "OWNER_OF_THE_CONNECTION_ONLY",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+          "marker": "await send(publicHttpsUrl(service.tokenUrl)",
+          "sha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0"
+        }
+      ]
+    },
+    {
+      "id": "56e99ea510535610e5d9",
+      "file": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+      "line": 77,
+      "entryPoint": "registerApp",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "8c1301b5d54c64a54141d1f90d12da0e1b893268d71c2b78d5ee86a39dd22971",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_HTTPS_THROUGH_THE_PINNED_TRANSPORT",
+      "tenantAuthority": "OWNER_OF_THE_CONNECTION_ONLY",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+          "marker": "await send(publicHttpsUrl(service.tokenUrl)",
+          "sha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0"
+        }
+      ]
+    },
+    {
+      "id": "43e81911da12ed56a86f",
+      "file": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+      "line": 102,
+      "entryPoint": "ask",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "068e61400a8fffff9c47289134192b344a6a748b50a95c18cf9fa6314a4b4221",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_HTTPS_THROUGH_THE_PINNED_TRANSPORT",
+      "tenantAuthority": "OWNER_OF_THE_CONNECTION_ONLY",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+          "marker": "await send(publicHttpsUrl(service.tokenUrl)",
+          "sha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0"
+        }
+      ]
+    },
+    {
+      "id": "c0b0ae032283a6299a2b",
+      "file": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+      "line": 119,
+      "entryPoint": "endSignIn",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "356c05c8bc00532ebed7071292d79a901a962475506d0f737258794732bd6c5c",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_HTTPS_THROUGH_THE_PINNED_TRANSPORT",
+      "tenantAuthority": "OWNER_OF_THE_CONNECTION_ONLY",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/customApiBrowserSignIn.ts",
+          "marker": "await send(publicHttpsUrl(service.tokenUrl)",
+          "sha256": "7640362662b55bfe9c2174e5e8120afec558c607b3758050e99b93dfd019faa0"
+        }
+      ]
+    },
+    {
+      "id": "e192039e5f5047de85c5",
+      "file": "backend/src/services/integrations/githubChecks.ts",
+      "line": 88,
+      "entryPoint": "readRepositoryChecks",
+      "transport": "boundedPublicGet",
+      "callee": "boundedPublicGet",
+      "callSha256": "897227fad293cba9b85b8e3fbc0149a0125bebdacebc16ea460c4f8f69703aa4",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "SIGNED_LOG_ADDRESS_FROM_GITHUB_HOST_CHECKED_NO_CREDENTIAL",
+      "tenantAuthority": "OWNER_REPOSITORY_READER",
+      "currentProtection": "CENTRAL_PUBLIC_GET_CANDIDATE_NOT_SEMANTIC_CERTIFICATION",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/githubChecks.ts",
+          "marker": "maxRedirects: 0",
+          "sha256": "715d101f63a7d23f7c391a7126f992f9688703cc339f22fed92da56ab056efb9"
+        }
+      ]
+    },
+    {
       "id": "90eeada0337da120131f",
       "file": "backend/src/services/integrations/githubDeploy.ts",
-      "line": 270,
+      "line": 271,
       "entryPoint": "ghFetch",
       "transport": "fetch",
       "callee": "fetch",
@@ -2969,29 +3425,68 @@
       ]
     },
     {
-      "id": "07a46a7b451eaf4dc307",
+      "id": "9764144fc60c6ccb916c",
       "file": "backend/src/services/integrations/githubSourceRead.ts",
       "line": 61,
-      "entryPoint": "request",
+      "entryPoint": "send",
       "transport": "fetch",
       "callee": "fetch",
       "callSha256": "6a8c3588e7c4f884944eb8eb5186e353cfb34f356723d8efb96bf62214bb0c57",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "FIXED_GITHUB_ISSUER_READ_ONLY_CANONICAL_AND_DECODED_REPOSITORY_SCOPE",
-      "tenantAuthority": "ORIGINAL_ISSUED_OWNER_AND_CURRENT_CANONICAL_CREDENTIAL_REVISION_BEFORE_AND_AFTER_READ_NO_RAW_ID_AUTHORIZATION_FALLBACK",
+      "trust": "FIXED_GITHUB_API_READ_ONLY_REPOSITORY_SCOPE",
+      "tenantAuthority": "ISSUED_OWNER_AND_CURRENT_CREDENTIAL_REVISION",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "HIGH_RISK_PENDING_REVIEW",
       "disposition": "VERIFIED_GUARD",
       "evidence": [
         {
-          "path": "docs/xroga/evidence/command-010/GITHUB-SOURCE-ACTOR-BOUNDARY-20261028.json",
-          "marker": "07a46a7b451eaf4dc307",
-          "sha256": "a221e2ac5f3b0970d0efe8e84ab1ae72d382205c39fec9a0f01b9c7c9e84b004"
-        },
+          "path": "backend/src/services/integrations/githubSourceRead.ts",
+          "marker": "const jobLogAddress = async",
+          "sha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c"
+        }
+      ]
+    },
+    {
+      "id": "c36540ae75a54074d2ba",
+      "file": "backend/src/services/integrations/githubSourceRead.ts",
+      "line": 96,
+      "entryPoint": "request",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "f3c621f592e0faed8903c016e2a83819b38cffc3d836adaef7067a3d88f4eedb",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_GITHUB_API_READ_ONLY_REPOSITORY_SCOPE",
+      "tenantAuthority": "ISSUED_OWNER_AND_CURRENT_CREDENTIAL_REVISION",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
         {
-          "path": "backend/src/services/integrations/githubSourceRead.transport.security.test.ts",
-          "marker": "only original owner context may read credentials",
-          "sha256": "ae063174023054ee6ea85204eb73919b6d01da172881538c41f5787f67750672"
+          "path": "backend/src/services/integrations/githubSourceRead.ts",
+          "marker": "const jobLogAddress = async",
+          "sha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c"
+        }
+      ]
+    },
+    {
+      "id": "e4b0fba6507454d45282",
+      "file": "backend/src/services/integrations/githubSourceRead.ts",
+      "line": 101,
+      "entryPoint": "jobLogAddress",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "b0189e5b2d67ac275c5cc8938aae3fd7d2cf8e06542a41fc117d94bd67bcefca",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_GITHUB_API_READ_ONLY_REPOSITORY_SCOPE",
+      "tenantAuthority": "ISSUED_OWNER_AND_CURRENT_CREDENTIAL_REVISION",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/githubSourceRead.ts",
+          "marker": "const jobLogAddress = async",
+          "sha256": "829601f439487c3277f0b91419ba4d47a62254acc6545119626b41e520f6ee3c"
         }
       ]
     },
@@ -3046,6 +3541,28 @@
           "path": "backend/src/services/integrations/credentialUploadBoundary.test.ts",
           "marker": "actual legacy credential upload refuses public/unknown buckets and binds both upload attempts to original owner",
           "sha256": "6562354400b3c747a1efb8257b28f70489a445e13401824699aca8836eb99cc8"
+        }
+      ]
+    },
+    {
+      "id": "f7c7b055e4cc750b2341",
+      "file": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 208,
+      "entryPoint": "open",
+      "transport": "boundedPublicGet",
+      "callee": "boundedPublicGet",
+      "callSha256": "3bf1b0421bfc49047d3ba7e0d69602b3c570119482dfdd97ede4c5597f8e6e27",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_ADDRESS_ONLY_SIZE_TIME_AND_REDIRECT_LIMITS",
+      "tenantAuthority": "THE_PERSONS_OWN_SCHEDULED_TASK",
+      "currentProtection": "CENTRAL_PUBLIC_GET_CANDIDATE_NOT_SEMANTIC_CERTIFICATION",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/services/integrations/scheduledPrompts.ts",
+          "marker": "await boundedPublicGet(address",
+          "sha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
         }
       ]
     },
@@ -3111,11 +3628,11 @@
     {
       "id": "15dcdf4bce3cfa3abf94",
       "file": "backend/src/services/integrations/supabaseProvision.ts",
-      "line": 253,
+      "line": 275,
       "entryPoint": "mgmtFetch",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "f1d2a6165fae625d112a1c6017dfd69a517fd0ab170a79e16693fb81ca2f1bc3",
+      "callSha256": "42c2274832325c0786ea92ee962d10568a09c28fdcd446087b7926e499e44063",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "FINITE_FIXED_SUPABASE_ISSUERS_ORIGINAL_ACTOR_COMPLETE_SOURCE_EPOCH_EXACT_NATIVE_SCHEMA_STORAGE_CONFIRMATION",
       "tenantAuthority": "ORIGINAL_ISSUED_ACTOR_OWNED_PROVIDER_PROJECT_NATIVE_PRODUCER_ATTESTATION_DURABLE_CLAIM_CENTRAL_EGRESS_SINGLE_EFFECT_AND_REVOCATION",
@@ -3483,34 +4000,24 @@
       ]
     },
     {
-      "id": "9982cf8a2b469fc90070",
+      "id": "f9561fae45e8a423d1f5",
       "file": "backend/src/services/whopCheckoutOwnership.ts",
-      "line": 30,
-      "entryPoint": "readWhopCheckoutOwner",
+      "line": 27,
+      "entryPoint": "readWhop",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "e23aa135cf3f3388831c04f5c291dcdc32248441739edffdda2efe78999fbce9",
+      "callSha256": "01a773acdc2694af490580d61e04f2d49698bf7db2cdaed0080b61200387d79e",
       "destination": "https://api.whop.com",
-      "trust": "FIXED_OFFICIAL_WHOP_CHECKOUT_OWNER_READ_ONLY_NO_FINANCIAL_OR_MUTATION_AUTHORITY",
-      "tenantAuthority": "EXACT_RESOURCE_ACCOUNT_PLAN_AND_CANONICAL_SERVER_OWNER_METADATA_VALIDATED_BEFORE_RETURN_NO_ENTITLEMENT_OR_ACTION_GRANT_CREATED",
+      "trust": "FIXED_WHOP_API_READ_ONLY_NO_REDIRECT_BOUNDED",
+      "tenantAuthority": "PLATFORM_KEY_OWNER_CHECKED_BY_CALLER",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "evidence": [
         {
-          "path": "docs/xroga/evidence/command-010/WHOP-READBACK-TRANSPORT-20261027.json",
-          "marker": "9982cf8a2b469fc90070",
-          "sha256": "f995393251f958dd86b86bf4390d5c7474d58edb5ad36a7caec5680505447cf2"
-        },
-        {
-          "path": "backend/src/services/whopCheckoutTransport.security.test.ts",
-          "marker": "Whop ownership lookup refuses real redirects without a second request",
-          "sha256": "2f83ba1d772ae5a5e689f07d23f80acd4f6152cd4db0f0a05df3590c5171da69"
-        },
-        {
-          "path": "docs/xroga/evidence/command-010/NATIVE-CHECKOUT-AUTHORITY-20261028.json",
-          "marker": "fcad57247cfb79779f95",
-          "sha256": "4825338b4f68e7420129d25f7a6e935f01ffde21f2a85cc7622b8be117776e54"
+          "path": "backend/src/services/whopCheckoutOwnership.ts",
+          "marker": "https://api.whop.com/api/v1/${path}",
+          "sha256": "ac8196ed5a7156a7ba26c7d74222136b5176c7479aeb3814712868b3585d0351"
         }
       ]
     },
@@ -4212,7 +4719,7 @@
     {
       "id": "06e6767d8c33bd9749a5",
       "file": "backend/src/workers/browserModelDispatch.ts",
-      "line": 63,
+      "line": 69,
       "entryPoint": "dispatchBrowserModel",
       "transport": "provider-sdk",
       "callee": "createModelProviderClient(endpoint,beforeDispatch,dispatch.beforeDispatch,input.onTiming).chat.completions.create",
@@ -4232,7 +4739,7 @@
         {
           "path": "backend/src/workers/browserSdkBoundary.security.test.ts",
           "marker": "actual SDK checks actor, current ownership, secret egress, reservation, cancellation and settlement",
-          "sha256": "b9303eefbcea14026bc24031f6770b0dcb932ce28dc317013758400ba4d15996",
+          "sha256": "cfb4d962f220278f795c5d023e51031c9ee9c2e92c1502af9e85d14237537a84",
           "reboundOnBranch": {
             "previousSha256": "b740b0523df44d8e8401d9910baa466cab7812b9e0eeff21d02bf470b849fd7f"
           }
@@ -4782,7 +5289,7 @@
     {
       "id": "5b19b5ab231e0280efc7",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 277,
+      "line": 282,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4797,19 +5304,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if (!isStart && !isResume && !isDocument && !isVoice",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ]
     },
     {
       "id": "6631f0cfac960ae10cff",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 301,
+      "line": 306,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4824,19 +5331,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const bytes = Uint8Array.from(atob(encoded)",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ]
     },
     {
       "id": "e0aa33d2494c480caeb3",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 311,
+      "line": 316,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4851,19 +5358,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "preparedPcm: true, expectedToken: pairedToken.current",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ]
     },
     {
       "id": "96c8086ac0938c5c9190",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 385,
+      "line": 390,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4878,19 +5385,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "if ((isStart || isResume) && data.runId",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ]
     },
     {
       "id": "3736829b4cae598c6292",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 398,
+      "line": 403,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4905,19 +5412,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "const connected = runtime.connect(extensionId, { name: 'xroga-browser-v1' })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "}, () => send({ type: 'result', id, ok: false })",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ]
     },
     {
       "id": "d8500d7e40e05a539e15",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 399,
+      "line": 404,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4932,14 +5439,14 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": ".catch(() => send({ type: 'result', id, ok: false }))",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ]
     },
     {
       "id": "5ad5a74f852db7524d8a",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 412,
+      "line": 417,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4954,19 +5461,19 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "send({ type: 'result', id, ok: true, value: data });",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         },
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "}, pairedToken.current).then(data => {",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ]
     },
     {
       "id": "d875c1fb0614082bd141",
       "file": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
-      "line": 413,
+      "line": 418,
       "entryPoint": "connect",
       "transport": "send",
       "callee": "send",
@@ -4981,7 +5488,7 @@
         {
           "path": "frontend/src/components/browser/WorkspaceBrowserOperator.tsx",
           "marker": "() => send({ type: 'result', id, ok: false })).finally(() => requests.delete(id));",
-          "sha256": "3ef458f52afbd58b746641e73b46e0ce26ba6ee38fcc07a32a617450045023fd"
+          "sha256": "c9559adbda71a048fed84fd5ec206c3233875b680cb5a6fdd80cb22a27128d36"
         }
       ]
     },
@@ -5224,7 +5731,7 @@
     {
       "id": "c09bb8607fa4d00f23b7",
       "file": "frontend/src/lib/api.ts",
-      "line": 1448,
+      "line": 1449,
       "entryPoint": "fetchApiResponse",
       "transport": "fetch",
       "callee": "fetch",
@@ -5311,13 +5818,145 @@
       ]
     },
     {
+      "id": "1f632d604438bb92dd2c",
+      "file": "frontend/src/lib/browserBuilder/buildRecorder.ts",
+      "line": 29,
+      "entryPoint": "flush",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "fa7361fdbc38f84dff690635b512c88851e49092943cff6baef322e1dfa1ed83",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
+      "tenantAuthority": "CALLER_SUPPLIED_SIGNED_IN_SENDER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/buildRecorder.ts",
+          "marker": "send(record)",
+          "sha256": "4b99a4076047d758860c0842e172b5b8290ba3f83cce3218c41ced2755143019"
+        }
+      ]
+    },
+    {
+      "id": "cdb06c27a9af2703e05c",
+      "file": "frontend/src/lib/browserBuilder/engines/appMore.ts",
+      "line": 152,
+      "entryPoint": "reader",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/engines/appMore.ts",
+          "marker": "await readEpub(",
+          "sha256": "eec6828b8e0da00341e8686fbfb31cea74fcfa0c584cd4a83500f78d59ed0087"
+        }
+      ]
+    },
+    {
+      "id": "16c629e6c184e420ee6b",
+      "file": "frontend/src/lib/browserBuilder/engines/offline.ts",
+      "line": 78,
+      "entryPoint": "run",
+      "transport": "send",
+      "callee": "setup.send",
+      "callSha256": "b5a9fb32826098cb15a858a66cdd851013026584ad73c40023bb055a1986939b",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_SENDER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/engines/offline.ts",
+          "marker": "await setup.send(",
+          "sha256": "3b8a587fd56800ba7ad320d7b0ceeb95237a392f8cbeefb5927d8c5ded68558c"
+        }
+      ]
+    },
+    {
+      "id": "6b0424697ede5ba19043",
+      "file": "frontend/src/lib/browserBuilder/engines/realtime.ts",
+      "line": 47,
+      "entryPoint": "createChat",
+      "transport": "send",
+      "callee": "channel.send",
+      "callSha256": "a3299080dfa7c72ecb9eba35603c2ceb683c778700f0f25a5c1276ab70abf8d4",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_SUPABASE_CLIENT",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/engines/realtime.ts",
+          "marker": "client.removeChannel(channel)",
+          "sha256": "0343ca7b017adc9cdfb7ff3af60b77b9f3b8ae176188de7aaf20c1be14b8e941"
+        }
+      ]
+    },
+    {
+      "id": "adb730d154f683303403",
+      "file": "frontend/src/lib/browserBuilder/engines/realtime.ts",
+      "line": 101,
+      "entryPoint": "move",
+      "transport": "send",
+      "callee": "channel.send",
+      "callSha256": "913862e043580a527cd583e92fd004c6ecb9f059366cc0c6571fea6d7202947b",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_SUPABASE_CLIENT",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/engines/realtime.ts",
+          "marker": "client.removeChannel(channel)",
+          "sha256": "0343ca7b017adc9cdfb7ff3af60b77b9f3b8ae176188de7aaf20c1be14b8e941"
+        }
+      ]
+    },
+    {
+      "id": "49e1ed4ce6ce10d45410",
+      "file": "frontend/src/lib/browserBuilder/engines/testkit.ts",
+      "line": 70,
+      "entryPoint": "readPicturePixels",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "1f08e539910a647158274cb6e172b468012ef59d8de619761db1c8bf698b7c04",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/engines/testkit.ts",
+          "marker": "createImageBitmap(",
+          "sha256": "9c8c71f838e736e6d765c2c3ea22f3572e62f99f861faf23d3fad5468d6dc1a1"
+        }
+      ]
+    },
+    {
       "id": "853fb080d31b94bc3e92",
       "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "line": 36,
+      "line": 119,
       "entryPoint": "ask",
       "transport": "send",
       "callee": "send",
-      "callSha256": "81003bfcaf40f103a89b1adb5e12f4571d8bb3b9f9f9b344786e38ce69974431",
+      "callSha256": "a811b2bcf82f8307660b3f77986f20203195b73adab1a350d63b969513b5f2a7",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
       "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
@@ -5328,7 +5967,139 @@
         {
           "path": "frontend/src/lib/browserBuilder/transport.test.ts",
           "marker": "builder steps leave the browser only through the signed-in Xroga API call to one fixed path",
-          "sha256": "20bf685b9a8fbb55ad1ba093c4a71bce95e076b0f737b8eb70da032352a8755c"
+          "sha256": "7f52f80287d08894c4ea44d0b3a56b0b67ea75e5ac64bec8e340a26884aa84d8"
+        }
+      ]
+    },
+    {
+      "id": "77a37a7a90abd100e609",
+      "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
+      "line": 168,
+      "entryPoint": "modelSteps",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "bb70bb1812141727cae7ee3ebb2c613bf83bf3b0e4f7304b755649f30e7f8c3d",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CALLER_SUPPLIED_SIGNED_IN_SENDER",
+      "tenantAuthority": "THE_SIGNED_IN_PERSONS_OWN_BUILD",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
+          "marker": "step: 'review', attempt",
+          "sha256": "9b584397a5aed404eebbec216dd108f29e56f0edc6b3b07fca91a03799ebf3d7"
+        }
+      ]
+    },
+    {
+      "id": "7fad55b9d07af713afcc",
+      "file": "frontend/src/lib/computer/agent.ts",
+      "line": 504,
+      "entryPoint": "perform",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "await approve(name, args)",
+          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
+        }
+      ]
+    },
+    {
+      "id": "af0abea41c40ff8c8a2f",
+      "file": "frontend/src/lib/computer/agent.ts",
+      "line": 506,
+      "entryPoint": "perform",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "await approve(name, args)",
+          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
+        }
+      ]
+    },
+    {
+      "id": "5d8ee8acf018abe6f826",
+      "file": "frontend/src/lib/computer/attached.ts",
+      "line": 20,
+      "entryPoint": "toBlob",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "4dcabf7dfcc92a8792b62ecbb487b81f82e804895e012996130097549e2982ef",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/attached.ts",
+          "marker": "const toBlob = async",
+          "sha256": "84a7d15d8232a1d6f5d9127cb099bdae834078ce7f5a04e4d7853ed4092aa68a"
+        }
+      ]
+    },
+    {
+      "id": "fd37c706fd4652b0e49f",
+      "file": "frontend/src/lib/computer/github.ts",
+      "line": 71,
+      "entryPoint": "githubTool",
+      "transport": "send",
+      "callee": "deps.send",
+      "callSha256": "ac8547f3bd35ab6e57eda0e8400ab2c0ee30b0931532cbd076f661976a55dd6a",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "SIGNED_IN_XROGA_PATH_THEN_A_REVIEW_CARD",
+      "tenantAuthority": "SERVER_CHECKS_OWNER_AND_APPROVAL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/github.ts",
+          "marker": "await deps.send(",
+          "sha256": "88a100d5e0bf72bf2009ebb5ec8fdd5240d5c27dabccbd9c9158d4ad0f809497"
+        }
+      ]
+    },
+    {
+      "id": "ca5f10bd9d1e847f7e11",
+      "file": "frontend/src/lib/computer/history.ts",
+      "line": 29,
+      "entryPoint": "flush",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "d0af6ff3751fee3399c510c8c3a68f3a4b2d173cfe0b6d276712f64d87f73a4a",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
+      "tenantAuthority": "CALLER_SUPPLIED_SIGNED_IN_SENDER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/history.ts",
+          "marker": "await send({ run, operations: some })",
+          "sha256": "305400763183e130a269f6732ede899c71c616e742133d29cb392b4f3a5bbbbf"
         }
       ]
     },
@@ -5349,8 +6120,8 @@
       "evidence": [
         {
           "path": "frontend/src/lib/computer/store.ts",
-          "marker": "inParts(name, args, sent => helper('/tool'",
-          "sha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -5381,8 +6152,8 @@
       "evidence": [
         {
           "path": "frontend/src/lib/computer/store.ts",
-          "marker": "inParts(name, args, sent => helper('/tool'",
-          "sha256": "247c37758adaf89ff214c94d4b968dc3d1258bc7a3e7f11f05e23feec02b5799"
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -5399,7 +6170,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "file": "frontend/src/lib/computer/store.ts",
-      "line": 80,
+      "line": 99,
       "entryPoint": "helper",
       "transport": "fetch",
       "callee": "fetch",
@@ -5469,6 +6240,402 @@
           "path": "docs/xroga/evidence/command-010/integration-20261029/EGRESS-REVIEWS.json",
           "marker": "811d45a99740e2ecccba",
           "sha256": "56179d982c91be56551bcfcea3f4c9fc6c658ab80f07e9153d96e3de840037a0"
+        }
+      ]
+    },
+    {
+      "id": "5800fc4b17cb5c7a1e28",
+      "file": "frontend/src/lib/film/film.js",
+      "line": 303,
+      "entryPoint": "load",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "c911ace2bb1b047bd86aef22b9e58f7e9c2248af386abfb2e67c3b737a743c98",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/film/film.js",
+          "marker": "await (await fetch(src)).arrayBuffer()",
+          "sha256": "33f8cc9a60b36f6cc12f948597fdb96e1016aacbbd5b3041a3a803a8653760e0"
+        }
+      ]
+    },
+    {
+      "id": "078ebf34a540721248e5",
+      "file": "frontend/src/lib/game/actors.js",
+      "line": 163,
+      "entryPoint": "soundtrack",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "26e9dcb23b028584b2910a2035b1c8709b60f5841d55607d531e6e2ca1e69955",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/actors.js",
+          "marker": "async function soundtrack(",
+          "sha256": "20b554f3c68938ad5e270fd7db96c77f39f98cbca634de4fbbedefc5278581a8"
+        }
+      ]
+    },
+    {
+      "id": "b3c4bb036e6c35ed4a3f",
+      "file": "frontend/src/lib/game/combat.js",
+      "line": 170,
+      "entryPoint": "step",
+      "transport": "subprocess-or-dynamic-execution",
+      "callee": "spawn",
+      "callSha256": "8b8a4b4b269323fea6dbf67de4966600f3b2a0c517b22ad7225e3df2827b90b6",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/combat.js",
+          "marker": "spawn(me.wave, i)",
+          "sha256": "fd79438ef6a5075a1c685e455ce0012bea7e5d0af36c0ed9c48746c789b36c37"
+        }
+      ]
+    },
+    {
+      "id": "cd752a0d0cfb5190b872",
+      "file": "frontend/src/lib/game/effects.js",
+      "line": 752,
+      "entryPoint": "update",
+      "transport": "send",
+      "callee": "p.send",
+      "callSha256": "fd2115871e62fde1cbabf9b0cf229b4f640acdae1a5e2f461c47ddda1bbc51be",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/effects.js",
+          "marker": "p.send()",
+          "sha256": "28bde174542485703fc09b4cc2dcb8bd5ae6d227688e38c799a9d140d8f28b3e"
+        }
+      ]
+    },
+    {
+      "id": "08705bfd9d2277bb8355",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 261,
+      "entryPoint": "send",
+      "transport": "send",
+      "callee": "channel.send",
+      "callSha256": "2c082c17b87b6596720cc723acbc33b111ad331d575660c3eed51959e0faedfa",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "110b944142fca7063271",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 262,
+      "entryPoint": "viaSocket",
+      "transport": "send",
+      "callee": "socket.send",
+      "callSha256": "0451c807053f7d2aa7dbd6dd4c242bf779c8e1cabee16d1ef54083ee9cd397dd",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "9d40bbbb6e59393f7ec4",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 262,
+      "entryPoint": "viaSocket",
+      "transport": "send",
+      "callee": "socket.send",
+      "callSha256": "2a6a6e4acceb70ff38fc637c6e6c5f5ea815f0a8e23931cf8a3cda93d575dcee",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "9f192f4339983fa49ccd",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 269,
+      "entryPoint": "send",
+      "transport": "send",
+      "callee": "link.send",
+      "callSha256": "5a616d2cf1e96699a5f604d7dbfffe4fceb8f3e4900acf576c0ff3568eb0d60e",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "c64fa0b2f8f58157eccd",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 270,
+      "entryPoint": "tell",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "a8ddb033c5c56697d580c6ccd5d674e41e21ef7cb7dd916bbcbb1f964cdc7851",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "8dee4cb098bb2a5dab40",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 270,
+      "entryPoint": "share",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "2052b482bc66e538eb621cd99006e234a60709096031416600e97cfde79ec558",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "5c2f279d41dbfa6f5cf7",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 272,
+      "entryPoint": "close",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "22e772ee9eb1beb61e0ac76e716f02654d2bb75166bdcd7374b74224027e8440",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "5e562ac57e752d8d7fa3",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 273,
+      "entryPoint": "together",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "254e41a9e0d6aa39d29b4fa6217b96872dadd78a471cfb1fcb5fff794f065cac",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "5751dae234d061e91b17",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 273,
+      "entryPoint": "together",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "bddcabb4d3e7b88af20a500dda24e302e09079f82b84d907a96017df45c5a0b6",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "1494afceeb3c7171ee24",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 275,
+      "entryPoint": "beat",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "a93a1138009ac95d4d31c0c2bbc0f361d48e200482d8233a591c0e314ccc5331",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "ae335f98e7bf9312c531",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 275,
+      "entryPoint": "beat",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "254e41a9e0d6aa39d29b4fa6217b96872dadd78a471cfb1fcb5fff794f065cac",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "ddde52b3bab64f8e9b39",
+      "file": "frontend/src/lib/game/play.js",
+      "line": 275,
+      "entryPoint": "together",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "a2bfa2a09d1d9e91802246a977c0504436130f9a538db6fb6fb3f8b88f7c126b",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "THE_APPS_OWN_CHANNEL",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/play.js",
+          "marker": "const viaSocket = (socket)",
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+        }
+      ]
+    },
+    {
+      "id": "49ac630cdddfb3193d17",
+      "file": "frontend/src/lib/game/shooter.js",
+      "line": 507,
+      "entryPoint": "newWave",
+      "transport": "subprocess-or-dynamic-execution",
+      "callee": "spawn",
+      "callSha256": "50256a7e1f31428fc1a360c9583d145b762f18e1e4b74d2108d057dc81685fb6",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/shooter.js",
+          "marker": "spawn(kind, x, z, plan)",
+          "sha256": "eed1c65d7b1a73c82780cc0001f63a1bc7dd7079f5c05cec1b674e83cd633016"
+        }
+      ]
+    },
+    {
+      "id": "013ba75b3bcf127479c4",
+      "file": "frontend/src/lib/game/shooter.js",
+      "line": 782,
+      "entryPoint": "firstPerson",
+      "transport": "subprocess-or-dynamic-execution",
+      "callee": "spawn",
+      "callSha256": "3a3e5f9618ff9249575a2da12bc69ca83c2b45141cba29057eee867edcf09ec5",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/shooter.js",
+          "marker": "spawn(kind, x, z, plan)",
+          "sha256": "eed1c65d7b1a73c82780cc0001f63a1bc7dd7079f5c05cec1b674e83cd633016"
         }
       ]
     },
@@ -5594,6 +6761,116 @@
           "path": "frontend/src/app/api/image-fetch/route.ts",
           "marker": "boundedPublicGet",
           "sha256": "51467588b07c73bb6b06bd1434fe2d126388635b053cecc681587a3c11588be1"
+        }
+      ]
+    },
+    {
+      "id": "cb38786a4bb8813f1f52",
+      "file": "frontend/src/lib/local/ai.ts",
+      "line": 99,
+      "entryPoint": "askLocal",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "13d7534ad303b4ea49db82744b87a838433dcb6f0da9ae088a62f4a66c1c6944",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/local/ai.ts",
+          "marker": "send('forget', {})",
+          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+        }
+      ]
+    },
+    {
+      "id": "3d8284c06a91a705ad7c",
+      "file": "frontend/src/lib/local/ai.ts",
+      "line": 108,
+      "entryPoint": "run",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "a37d5ee7f698c37b3bfe54c039c7c466f206d979235c892b45034fa854f5ec54",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/local/ai.ts",
+          "marker": "send('forget', {})",
+          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+        }
+      ]
+    },
+    {
+      "id": "a4f67005bd11e7c854c1",
+      "file": "frontend/src/lib/local/ai.ts",
+      "line": 117,
+      "entryPoint": "forgetModels",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "16ccb046d1fca548bf098459637e7056e6ce0e0acc7158fd821488355a647e71",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/local/ai.ts",
+          "marker": "send('forget', {})",
+          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+        }
+      ]
+    },
+    {
+      "id": "06eaaf469bc86bb0bf06",
+      "file": "frontend/src/lib/papers/names.ts",
+      "line": 26,
+      "entryPoint": "fromSource",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_MODEL_FILE_DOWNLOAD_CHECKSUMMED",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/papers/names.ts",
+          "marker": "did not match its checksum",
+          "sha256": "cb5ab148364508e4ae3c7232a6e4e3564948581447c29edcf4df8fc9d5d001bc"
+        }
+      ]
+    },
+    {
+      "id": "fb80a284ecae4e5e236b",
+      "file": "frontend/src/lib/papers/references.ts",
+      "line": 57,
+      "entryPoint": "browserGet",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "d63d7e7859dd948dde37d841b07811706477c05d9f036a08cda913d68fcdba8f",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "PUBLIC_REFERENCE_LOOKUP_NO_COOKIES_NO_REFERRER",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/papers/references.ts",
+          "marker": "credentials: 'omit'",
+          "sha256": "21e042c93844cad1c822c61cf18ebb5610811080156afe290ae6e7b78adea548"
         }
       ]
     },
@@ -5769,6 +7046,7 @@
       "callerIds": [
         "b63cd2fbebbd56d79acd",
         "0e0e3527ad05d7405c68",
+        "7039d803bdd94f0b157c",
         "5ed2120bbd7466d4c21f",
         "90c62dd04b83e45e1c68",
         "42b94382bd37c3f50c6c",
@@ -5776,118 +7054,17 @@
         "cd9013aa3fb869fdac91",
         "83834d34bdcfc0b016bb",
         "7415b9c13ced3db60b0a",
+        "3b5107eb25ad794d96e7",
         "27bc04b09f554f8a04b0",
         "f7aa2007f50742984f8d",
         "cc40611e19d1a7f81e4b",
+        "d66980567533e41c564e",
         "876f159c0707d1500d34",
+        "e192039e5f5047de85c5",
+        "f7c7b055e4cc750b2341",
         "be1e785f2ee1037bb1c0",
         "651ba21f8a976701efbf",
         "4f66984cbd60464e857e"
-      ]
-    },
-    {
-      "id": "EGRESS-PACKET-f85e227272791fb2",
-      "transport": "fetch",
-      "consequenceCandidate": "HTTP_TRANSPORT",
-      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
-      "callerIds": [
-        "038ced12b0f74e8d5e0f",
-        "5baa649b7c2c9b6b6f30",
-        "18d087781cdd07fac737",
-        "4680a42df5d217acf6e8",
-        "f35703dda1fec9d30cc6",
-        "512f0f91c11bbb5fe617",
-        "176750c88ee667a2d5f8",
-        "80fae4b604b9d9b5fa55",
-        "3e5ba31676d5e5da80fb",
-        "74b0e180358c36df8c42",
-        "5054ec0f719be61dc2ec",
-        "175fba77feea7132d8a5",
-        "2a5c726393fdb280bf65",
-        "e9dc57ffb85d97538903",
-        "106b94d3512761440fc9",
-        "58bda0b6092997792af2",
-        "a1701f06f690596fd2c0",
-        "b2ed8e79cb82506d4aca",
-        "f03cf7691ce072b34cea",
-        "a5e73984a9c33257f782",
-        "7e4752b5c0bc6bcc4090",
-        "4fcaba4cec2a4aedc966",
-        "33548b252c1dbad869cc",
-        "82eff89a4fd63eebbe78",
-        "0d8500d82282dd3f4a53",
-        "3aff4bdd4c202b77c1ba",
-        "865f5d1bdd0d2a7e2abf",
-        "070d93e290588232cf16",
-        "258abf65c43a04c704a9",
-        "591d7b98b10cd9a63e53",
-        "e79a9f948bce169ec83a",
-        "7c3e6bcb3300ea4ab6a6",
-        "ad134883eaba8c4c7be1",
-        "a6f65c7f0c198a6ab9aa",
-        "dede8f3022025df5f24c",
-        "079f0855d96c9a73d7df",
-        "fef60d164163d324a7db",
-        "2a84b7de8d20c21b5df3",
-        "fed574c91a57418df745",
-        "8f1dd7f3b8ac27f83181",
-        "263e1a0fbf52023499b0",
-        "35923d1b52d197c378e1",
-        "807c2948cdfa16e19b84",
-        "fcbe4c75dea0e59bcb3a",
-        "19343161fc1afbd3f2fb",
-        "e166bef56274bbddc0ad",
-        "a7a8d74128349a90e3e8",
-        "fcad57247cfb79779f95",
-        "7b6e1f490ce974fc3971",
-        "90eeada0337da120131f",
-        "07a46a7b451eaf4dc307",
-        "beac062acc9e64531d14",
-        "0b86177865b1789b9b67",
-        "15dcdf4bce3cfa3abf94",
-        "c92d966d391d0a57a8ae",
-        "d9708e60456bb2d7e538",
-        "42cc7885da84d7295699",
-        "602637659fcacb16c1ef",
-        "cf71505267ebcf357a5c",
-        "7cd9f7585381cfe94c57",
-        "99ec2dc4769b5eced6a5",
-        "094a251245ce9b6ab659",
-        "07ca232e98dcc1720801",
-        "af32a0c4970ae3e8f71e",
-        "9982cf8a2b469fc90070",
-        "f6a75877b1bf49789cea",
-        "9187c5480b950d1fad4d",
-        "4d6615378bab39e757f0",
-        "fe9ce5d32d8c52cdd3c3",
-        "52851686fc818e0e4c5f",
-        "d836bcd400bd13ddac6c",
-        "17eb7688177f87ad219b",
-        "c09bb8607fa4d00f23b7",
-        "63f1b9000b6b62805349",
-        "9bcbd89af61af9d9c2e7",
-        "49a49569b55d144f7a6d",
-        "a609adccda5421076aa0",
-        "e88275f663bb87ce2556",
-        "3b970c32a8efb294a7fd",
-        "e079c51ab00e88b88aa7",
-        "20618341b2f95ca0ba5e",
-        "805931ff0dc022677403",
-        "195e486260bf940789dd",
-        "eb39e5759b146603faf0",
-        "e1ddea7115498d92341b"
-      ]
-    },
-    {
-      "id": "EGRESS-PACKET-d5b0a8f62bc32b4e",
-      "transport": "provider-sdk",
-      "consequenceCandidate": "PROVIDER_SDK_DATA_EGRESS",
-      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
-      "callerIds": [
-        "31380a8d5b9454a98a98",
-        "9c345e07b723c086440e",
-        "4c899876b9e3850af11b",
-        "06e6767d8c33bd9749a5"
       ]
     },
     {
@@ -5896,13 +7073,33 @@
       "consequenceCandidate": "MESSAGE_OR_WEBSOCKET",
       "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
       "callerIds": [
+        "829a3bc8d038da7fe69a",
+        "d30ba481406e46fbe68f",
+        "cc44c4a870c338bc90b5",
+        "5c6d72c81b3ea1375224",
+        "ed13ec3af485b9a1fd36",
         "9f8a7dff2bffc98ea38b",
+        "1e2d935c92b0b0661b04",
+        "6f7f97da1d00269f4277",
+        "277c528b3f4efb1921f7",
+        "70d029557cd0e392a3f5",
         "4c398e61442e0e188cef",
         "46ef206b2d43bf7d4d7a",
         "be024131e70fac48283e",
         "165aca6677bb45e4a237",
         "716a373b546de2ebcbd5",
         "44f081144b3e1b3d20cb",
+        "b23af965f35de5428854",
+        "2ff3f578516e74ace1e5",
+        "bb8296212f032b2bb987",
+        "ff1780fb6a7ca8662236",
+        "b23211084b2f30792043",
+        "6f275be6e20d661a675c",
+        "56e99ea510535610e5d9",
+        "43e81911da12ed56a86f",
+        "c0b0ae032283a6299a2b",
+        "c36540ae75a54074d2ba",
+        "e4b0fba6507454d45282",
         "ff5705ad221b1e6169e6",
         "0ea8c09563919a601d87",
         "929b90c450fdeb68c7a3",
@@ -5934,11 +7131,171 @@
         "d875c1fb0614082bd141",
         "f9cea4897b39781b679b",
         "e8a0d676ee1d532a3be6",
+        "1f632d604438bb92dd2c",
+        "16c629e6c184e420ee6b",
+        "6b0424697ede5ba19043",
+        "adb730d154f683303403",
         "853fb080d31b94bc3e92",
+        "77a37a7a90abd100e609",
+        "7fad55b9d07af713afcc",
+        "af0abea41c40ff8c8a2f",
+        "fd37c706fd4652b0e49f",
+        "ca5f10bd9d1e847f7e11",
         "ef4a0d1d88abf3f8dabd",
         "dc6534ceb63bd4c0d75c",
         "13608654d27d029cbf04",
-        "811d45a99740e2ecccba"
+        "811d45a99740e2ecccba",
+        "cd752a0d0cfb5190b872",
+        "08705bfd9d2277bb8355",
+        "110b944142fca7063271",
+        "9d40bbbb6e59393f7ec4",
+        "9f192f4339983fa49ccd",
+        "c64fa0b2f8f58157eccd",
+        "8dee4cb098bb2a5dab40",
+        "5c2f279d41dbfa6f5cf7",
+        "5e562ac57e752d8d7fa3",
+        "5751dae234d061e91b17",
+        "1494afceeb3c7171ee24",
+        "ae335f98e7bf9312c531",
+        "ddde52b3bab64f8e9b39",
+        "cb38786a4bb8813f1f52",
+        "3d8284c06a91a705ad7c",
+        "a4f67005bd11e7c854c1"
+      ]
+    },
+    {
+      "id": "EGRESS-PACKET-0e4564e7339efd79",
+      "transport": "subprocess-or-dynamic-execution",
+      "consequenceCandidate": "PROCESS_EXECUTION",
+      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
+      "callerIds": [
+        "cd32b9179c814992d1ff",
+        "b7515cbdbc7be27b60a8",
+        "f0eab43244d6d3c88de8",
+        "5e931ac391ece81659aa",
+        "151aa103d929fb10c020",
+        "c332b8bc426cca8b9d28",
+        "909db275f450794ebea4",
+        "0549e3d62328bdeee9fc",
+        "1d79a3dee4b57945a6d6",
+        "610040b13d22a92ecb61",
+        "f0b2c5745ae0de95cf2c",
+        "89220f199b9f996c1aa6",
+        "b3c4bb036e6c35ed4a3f",
+        "49ac630cdddfb3193d17",
+        "013ba75b3bcf127479c4"
+      ]
+    },
+    {
+      "id": "EGRESS-PACKET-f85e227272791fb2",
+      "transport": "fetch",
+      "consequenceCandidate": "HTTP_TRANSPORT",
+      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
+      "callerIds": [
+        "038ced12b0f74e8d5e0f",
+        "5baa649b7c2c9b6b6f30",
+        "18d087781cdd07fac737",
+        "4680a42df5d217acf6e8",
+        "f35703dda1fec9d30cc6",
+        "512f0f91c11bbb5fe617",
+        "176750c88ee667a2d5f8",
+        "80fae4b604b9d9b5fa55",
+        "3e5ba31676d5e5da80fb",
+        "74b0e180358c36df8c42",
+        "5054ec0f719be61dc2ec",
+        "175fba77feea7132d8a5",
+        "2a5c726393fdb280bf65",
+        "e9dc57ffb85d97538903",
+        "106b94d3512761440fc9",
+        "58bda0b6092997792af2",
+        "a1701f06f690596fd2c0",
+        "b2ed8e79cb82506d4aca",
+        "f03cf7691ce072b34cea",
+        "613f1e451a55f9531dc1",
+        "6902ce5cd2f0ec13569e",
+        "a5e73984a9c33257f782",
+        "7e4752b5c0bc6bcc4090",
+        "fbd56f677d7ff732eb28",
+        "3aff4bdd4c202b77c1ba",
+        "865f5d1bdd0d2a7e2abf",
+        "070d93e290588232cf16",
+        "258abf65c43a04c704a9",
+        "591d7b98b10cd9a63e53",
+        "7c3e6bcb3300ea4ab6a6",
+        "3a4e669ab6ffb0f9b00b",
+        "dacfb6e44131611788a5",
+        "dede8f3022025df5f24c",
+        "079f0855d96c9a73d7df",
+        "fef60d164163d324a7db",
+        "2a84b7de8d20c21b5df3",
+        "fed574c91a57418df745",
+        "8f1dd7f3b8ac27f83181",
+        "263e1a0fbf52023499b0",
+        "35923d1b52d197c378e1",
+        "807c2948cdfa16e19b84",
+        "fcbe4c75dea0e59bcb3a",
+        "19343161fc1afbd3f2fb",
+        "e166bef56274bbddc0ad",
+        "a7a8d74128349a90e3e8",
+        "fcad57247cfb79779f95",
+        "3874de2831458e5f545e",
+        "e9ac8a87e89e7ab2a2b7",
+        "98b457bfd39c9554cdde",
+        "90eeada0337da120131f",
+        "9764144fc60c6ccb916c",
+        "beac062acc9e64531d14",
+        "0b86177865b1789b9b67",
+        "15dcdf4bce3cfa3abf94",
+        "c92d966d391d0a57a8ae",
+        "d9708e60456bb2d7e538",
+        "42cc7885da84d7295699",
+        "602637659fcacb16c1ef",
+        "cf71505267ebcf357a5c",
+        "7cd9f7585381cfe94c57",
+        "99ec2dc4769b5eced6a5",
+        "094a251245ce9b6ab659",
+        "07ca232e98dcc1720801",
+        "af32a0c4970ae3e8f71e",
+        "f9561fae45e8a423d1f5",
+        "f6a75877b1bf49789cea",
+        "9187c5480b950d1fad4d",
+        "4d6615378bab39e757f0",
+        "fe9ce5d32d8c52cdd3c3",
+        "52851686fc818e0e4c5f",
+        "d836bcd400bd13ddac6c",
+        "17eb7688177f87ad219b",
+        "c09bb8607fa4d00f23b7",
+        "cdb06c27a9af2703e05c",
+        "49e1ed4ce6ce10d45410",
+        "5d8ee8acf018abe6f826",
+        "63f1b9000b6b62805349",
+        "5800fc4b17cb5c7a1e28",
+        "078ebf34a540721248e5",
+        "9bcbd89af61af9d9c2e7",
+        "49a49569b55d144f7a6d",
+        "a609adccda5421076aa0",
+        "e88275f663bb87ce2556",
+        "3b970c32a8efb294a7fd",
+        "06eaaf469bc86bb0bf06",
+        "fb80a284ecae4e5e236b",
+        "e079c51ab00e88b88aa7",
+        "20618341b2f95ca0ba5e",
+        "805931ff0dc022677403",
+        "195e486260bf940789dd",
+        "eb39e5759b146603faf0",
+        "e1ddea7115498d92341b"
+      ]
+    },
+    {
+      "id": "EGRESS-PACKET-d5b0a8f62bc32b4e",
+      "transport": "provider-sdk",
+      "consequenceCandidate": "PROVIDER_SDK_DATA_EGRESS",
+      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
+      "callerIds": [
+        "31380a8d5b9454a98a98",
+        "9c345e07b723c086440e",
+        "4c899876b9e3850af11b",
+        "06e6767d8c33bd9749a5"
       ]
     },
     {
@@ -5976,25 +7333,6 @@
       ]
     },
     {
-      "id": "EGRESS-PACKET-0e4564e7339efd79",
-      "transport": "subprocess-or-dynamic-execution",
-      "consequenceCandidate": "PROCESS_EXECUTION",
-      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
-      "callerIds": [
-        "b7515cbdbc7be27b60a8",
-        "f0eab43244d6d3c88de8",
-        "5e931ac391ece81659aa",
-        "151aa103d929fb10c020",
-        "c332b8bc426cca8b9d28",
-        "909db275f450794ebea4",
-        "0549e3d62328bdeee9fc",
-        "1d79a3dee4b57945a6d6",
-        "610040b13d22a92ecb61",
-        "f0b2c5745ae0de95cf2c",
-        "89220f199b9f996c1aa6"
-      ]
-    },
-    {
       "id": "EGRESS-PACKET-266a5168364268ec",
       "transport": "boundedPublicPost",
       "consequenceCandidate": "HTTP_TRANSPORT",
@@ -6027,8 +7365,8 @@
     }
   ],
   "counts": {
-    "total": 176,
-    "reviewed": 176,
+    "total": 237,
+    "reviewed": 237,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }
