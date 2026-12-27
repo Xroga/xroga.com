@@ -1,0 +1,21 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- these describe plain script values of any shape */
+export function spaceBattle(THREE: any, options: { renderer: any; scene: any; camera: any; seed?: number; waves?: number; quality?: 0 | 1; view?: 'chase' | 'cockpit'; hud?: boolean; sound?: boolean; parent?: any; EffectComposer?: any; RenderPass?: any; UnrealBloomPass?: any; ShaderPass?: any }): any;
+export function spaceNew(options?: { seed?: number; waves?: number }): any;
+export function spaceStep(state: any, input?: any, dt?: number): any[];
+export function spaceBrain(enemy: any, player: any, dt: number, next?: () => number): { want: number[]; speed: number; shoot: boolean };
+export function spaceWave(n: number, seed?: number): { at: number[]; skill: number; delay: number; ace: boolean }[];
+export function spaceLead(from: number[], to: number[], velocity: number[], speed: number): number[];
+export function spaceCrosses(a: number[], b: number[], middle: number[], radius: number): boolean;
+export function spaceHurt(who: { shield?: number; hull: number; calm?: number }, amount: number): boolean;
+export function spaceLock(held: number, onTarget: any, dt: number): number;
+export function spaceTurn(q: number[], v: number[]): number[];
+export function spaceSpin(axis: number[], angle: number): number[];
+export function spaceSteer(from: number[], to: number[], step: number): number[];
+export function spaceField(seed?: number, count?: number): { at: number[]; size: number; turn: number[]; spin: number; kind: number }[];
+export function spaceInHull(point: number[], margin?: number): number[] | null;
+export function spaceFromShip(point: number[]): number[];
+export function spaceTargets(state: any): any[];
+export function spaceAutopilot(state: any): any;
+export const SPACE_CAPITAL: { at: number[]; yaw: number };
+export const SPACE_TURRETS: number[][];
+export const SPACE_CORES: number[][];
