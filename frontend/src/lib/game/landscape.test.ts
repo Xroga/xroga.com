@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- the module under test is a plain script */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LANDSCAPE_LOOKS, landscapeWorld } from './landscape.js';

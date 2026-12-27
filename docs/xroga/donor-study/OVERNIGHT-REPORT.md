@@ -49,8 +49,19 @@ games only after deployment.
 
 ## Tested with the model
 
-Boat, jungle and street games were built by the configured DeepSeek model and finished; after the kit list moved to
-the start, all three used kits. The look-at-itself step has not yet had a live model run.
+Boat, jungle, street, race and forest games were built by the configured DeepSeek model from one-sentence requests
+(the harness calls the model directly and stands in for the product's page check, picture and budget ledger).
+
+- The look-at-itself step ran live. In the race it made three rounds of changes; in the forest games, one.
+- The race used `nightDrive` and played with no errors.
+- The forest used `lifelikePlayer` and the dense vegetation kits. Its first builds misused the player and sound
+  functions (a missing `hero.move`, reversed walking, `audio.play` on the wrong sound object); the instructions now
+  spell those functions out. The last wording change has not had a fresh model build.
+- A broken self-review change is undone by the loop; a mistake already in the first draft is only caught if the page
+  check reaches it.
+
+Website build (201 pages), 111 backend builder tests, 644 frontend game and builder tests, both type checks and the
+mission check passed on this branch.
 
 ## Not done
 

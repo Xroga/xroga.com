@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export declare const MOTION_NAMES: string[];
 export declare function motionBase(): string;
 export interface MotionPack { fps: number; bones: string[]; quat: number; metre: number; rests: Record<string, Record<string, number[]>>; clips: Record<string, { rest: string; frames: number; at: number; loop: boolean; travel: number; seconds: number }>; data: Int16Array }
