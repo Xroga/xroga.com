@@ -45,6 +45,9 @@ export interface CheckResult {
   picture?: string;
 }
 
+/** The last picture taken of each build while it was checked, to show the person. In memory only, never saved. */
+export const shots = new Map<string, string>();
+
 export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'done' | 'needs_reader' | 'cancelled';
 
 export interface BuildSession {
@@ -558,7 +561,8 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const media = await deps.assets?.(session.files, signal, (name) => { if (!stopped()) void keep({ writing: [name] }); });
         if (stopped()) continue;
         if (media && (media.files !== session.files || session.writing)) await keep({ files: media.files, writing: undefined });
-        const { picture: _picture, ...ran } = await deps.check(session.files, signal);
+        const { picture, ...ran } = await deps.check(session.files, signal);
+        if (picture) shots.set(session.id, picture);
         if (stopped()) continue;
         if (media?.failures.length) ran.failures = [...media.failures, ...ran.failures];
         // A change that is not in the files is a failure even when what is there runs.
