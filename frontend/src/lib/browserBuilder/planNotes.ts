@@ -36,6 +36,11 @@ export function noteRepair(plan: PlanStep[], failures: string[], round: number):
   return put(settled, [{ id: NOTE + 'repair-' + round, title: `Fixing: ${short(first)}${shown.length > 1 ? ` (+${shown.length - 1} more)` : ''}`, status: 'active' }]);
 }
 
+/** The one look at the finished game, and what came of it. */
+export function noteLook(plan: PlanStep[], title: string, status: PlanStep['status']): PlanStep[] {
+  return put(plan, [{ id: NOTE + 'look', title, status }]);
+}
+
 export function noteChecked(plan: PlanStep[], checked: string[]): PlanStep[] {
   const settled = plan.map((step) => (step.id.startsWith(NOTE + 'repair-') ? { ...step, status: 'done' as const } : step));
   return put(settled, checked.map((line, index) => ({ id: NOTE + 'checked-' + index, title: line, status: 'done' as const })));

@@ -72,7 +72,7 @@ test('a review is given the picture of the page, and only a real small JPEG is a
   const good = 'data:image/jpeg;base64,/9j/4AAQ';
   const step = builderStepSchema.parse({ ...base, picture: good });
   const messages = builderStepMessages(step, { screenshot: good });
-  assert.match(JSON.stringify(messages[1]!.content), /phone screen/);
+  assert.match(messages[0]!.content as string, /art director/);
   assert.match(JSON.stringify(messages[1]!.content), /image_url/);
   assert.equal(builderStepSchema.safeParse({ ...base, picture: 'data:text/html;base64,AAAA' }).success, false);
   assert.equal(builderStepSchema.safeParse({ ...base, picture: 'https://example.test/a.jpg' }).success, false);

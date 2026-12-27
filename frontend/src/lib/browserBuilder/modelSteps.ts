@@ -45,8 +45,12 @@ const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filt
 /** An attached table that Xroga put into the app. Its rows are the person's own and stay here: the model sees what it holds. */
 /** Attached tables, 3D models, pictures, sound and video that Xroga put in whole. */
 export const TABLE_FILE = /(?:^|\/)xroga-(?:table|model|asset)-[a-z0-9_-]+\.js$/;
-export const withoutRows = (files: BuildFiles): BuildFiles => (Object.keys(files).some((path) => TABLE_FILE.test(path))
-  ? Object.fromEntries(Object.entries(files).map(([path, body]) => [path, TABLE_FILE.test(path) ? body.slice(0, body.indexOf('\n') + 1) || body.slice(0, 2_000) : body])) : files);
+/** A library Xroga wrote into the app. It is large and never changed by a step, so only the names it exports are sent. */
+const HELPER = /^\/\/ Written by Xroga\./;
+const namesOf = (body: string) => `// Written by Xroga. A ready library: import from it, never write or change this file. Only its exports are shown.\n${body.trimEnd().slice(body.trimEnd().lastIndexOf('\n') + 1)}\n`;
+const held_ = (path: string, body: string) => TABLE_FILE.test(path) || HELPER.test(body);
+export const withoutRows = (files: BuildFiles): BuildFiles => (Object.entries(files).some(([path, body]) => held_(path, body))
+  ? Object.fromEntries(Object.entries(files).map(([path, body]) => [path, TABLE_FILE.test(path) ? body.slice(0, body.indexOf('\n') + 1) || body.slice(0, 2_000) : HELPER.test(body) ? namesOf(body) : body])) : files);
 
 /** A long error keeps its start and its end, where the cause usually is, within what the server accepts. */
 const shorten = (text: string) => (text.length <= 12_000 ? text : text.slice(0, 5_900) + '\n…\n' + text.slice(-5_900));
@@ -88,7 +92,9 @@ export function backOnline(signal?: AbortSignal, view: Pick<Window, 'addEventLis
   });
 }
 
-export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit?: number, online = backOnline, ids: StepIds = inMemory()): Pick<BuilderDeps, 'plan' | 'write' | 'repair'> {
+const REVIEW_MS = 120_000;
+
+export function modelSteps(send: SendStep, newAttempt: () => string = () => crypto.randomUUID(), repository = false, wait = pause, given: Given = {}, limit?: number, online = backOnline, ids: StepIds = inMemory()): Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'review'> {
   const kind = repository ? { repository: true } : {};
   // The chat's other builds stay here: their files are read in this browser when the model asks for one. Sent along, they had every
   // step of a chat with a second product refused. Read at each step, because the material can change while the build runs.
@@ -139,7 +145,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
   };
   const files = (reply: Reply, held: BuildFiles = {}): Written => {
     // The model saw one line of an attached table, so whatever it writes there would lose the rows.
-    if (isFiles(reply.files)) reply = { ...reply, files: Object.fromEntries(Object.entries(reply.files).filter(([path]) => !(TABLE_FILE.test(path) && held[path] !== undefined))) };
+    if (isFiles(reply.files)) reply = { ...reply, files: Object.fromEntries(Object.entries(reply.files).filter(([path]) => !(held[path] !== undefined && held_(path, held[path]!)))) };
     if (typeof reply.question === 'string' && reply.question && !reply.files) return { question: reply.question };
     if ((reply.project === 'new' || typeof reply.project === 'number') && !reply.files) return { project: reply.project, ...(reply.use === true ? { use: true } : {}) };
     if (reply.need) return { need: { read: strings(reply.need.read), search: strings(reply.need.search), web: strings(reply.need.web), ...(strings(reply.need.app).length ? { app: strings(reply.need.app) } : {}), ...(strings(reply.need.docs).length ? { docs: strings(reply.need.docs) } : {}), ...(strings(reply.need.skill).length ? { skill: strings(reply.need.skill) } : {}), ...(strings(reply.need.open).length ? { open: strings(reply.need.open) } : {}), ...(strings(reply.need.database).length ? { database: strings(reply.need.database) } : {}), ...(strings(reply.need.over).length ? { over: strings(reply.need.over) } : {}) } };
@@ -152,6 +158,20 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
     return missed.length || removed.length || reply.partial || told.report || told.buildPlan || reply.everywhere ? { files: reply.files, ...gone, unapplied: missed, ...(reply.partial ? { partial: true } : {}), ...told, ...far } : reply.files;
   };
   return {
+    // Sent once and never again: a look-over that gets no answer is left out, so it costs one call at most.
+    review: async (request, current, picture, signal, history) => {
+      const own = new AbortController();
+      const stop = () => own.abort();
+      signal?.addEventListener('abort', stop, { once: true });
+      const timer = setTimeout(stop, limit ?? REVIEW_MS);
+      try {
+        const reply = (await send({ step: 'review', attempt: newAttempt(), request, files: withoutRows(current), picture, ...(history?.length ? { history } : {}) }, own.signal, () => {}, { id: crypto.randomUUID(), rejoin: false })) as Reply;
+        return strings(reply.findings).slice(0, 5);
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', stop);
+      }
+    },
     plan: async (request, _effort, signal, history) => {
       const { plan, skills, question, parts, agreement } = await ask({ step: 'plan', request, ...(history?.length ? { history } : {}), ...sent() }, signal);
       if (typeof question === 'string' && question) return { plan: [], question };

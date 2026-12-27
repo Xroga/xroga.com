@@ -85,13 +85,23 @@ const PRESS = 'window.__press=async function(note){if(window.__covered)__covered
   // Saving a file changes nothing on the page, but the button did its work.
   + 'var __click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute("download"))window.__saved=1;return __click.apply(this,arguments)};';
 
+/** A WebGL drawing is cleared once shown, so a frame that will be photographed keeps it. Never put in the preview. */
+export const KEEP_DRAWING = 'var __context=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,a){if(/webgl/.test(t))a=Object.assign({},a,{preserveDrawingBuffer:true});return __context.call(this,t,a)};';
+/** A copy of a page holds its canvases empty, so each is put into the copy as a picture, at its place and size. */
+const CANVASES = 'var copies=clone.querySelectorAll("canvas");[].forEach.call(document.querySelectorAll("canvas"),function(c,i){try{var cw=c.offsetWidth,ch=c.offsetHeight;if(!cw||!ch||!c.width||!c.height||!copies[i])return;'
+  + 'var flat=document.createElement("canvas");flat.width=Math.min(cw,1600);flat.height=Math.min(ch,1600);flat.getContext("2d").drawImage(c,0,0,flat.width,flat.height);'
+  + 'var shown=document.createElement("img"),look=getComputedStyle(c);["id","class","style"].forEach(function(n){if(c.hasAttribute(n))shown.setAttribute(n,c.getAttribute(n))});'
+  + '["display","position","top","left","right","bottom","margin","transform","transform-origin","z-index","opacity","visibility","filter","float","object-fit","background-color"].forEach(function(n){shown.style.setProperty(n,look.getPropertyValue(n))});'
+  + 'shown.style.boxSizing="border-box";shown.style.width=cw+"px";shown.style.height=ch+"px";shown.style.maxWidth="none";shown.style.maxHeight="none";shown.setAttribute("src",flat.toDataURL());copies[i].replaceWith(shown)}catch(e){}});';
+
 /** The page as it looks on this screen, drawn by the page itself: the document is copied into a picture and drawn on a canvas. */
-const SHOT = 'window.__shot=function(){return new Promise(function(resolve){try{var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
+const SHOT = 'window.__shot=function(){return Promise.resolve(window.__before&&window.__before()).catch(function(){}).then(function(){return new Promise(function(resolve){try{var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
   + 'var css="";[].forEach.call(document.styleSheets,function(s){try{[].forEach.call(s.cssRules,function(r){css+=r.cssText+" "})}catch(e){}});'
   + 'var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll("script,iframe,link"),function(e){e.remove()});'
+  + CANVASES
   + 'var svg=\'<svg xmlns="http://www.w3.org/2000/svg" width="\'+w+\'" height="\'+h+\'"><foreignObject width="100%" height="100%"><style>\'+css.replace(/</g,"&lt;")+\'</style>\'+new XMLSerializer().serializeToString(clone)+\'</foreignObject></svg>\';'
-  + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",window.__wide?0.9:0.7))}catch(e){resolve("")}};'
-  + 'img.onerror=function(){clearTimeout(late);resolve("")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}catch(e){resolve("")}})};';
+  + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",window.__quality||(window.__wide?0.9:0.7)))}catch(e){resolve("")}};'
+  + 'img.onerror=function(){clearTimeout(late);resolve("")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}catch(e){resolve("")}})})};';
 
 /** A plain page with its checks, which reports what failed to the page that opened it. */
 /** A sealed page would load something else when a link is pressed, and the checks would never report. */
@@ -103,8 +113,10 @@ export function checksDocument(page: string, tests: string, nonce: string, name 
 var ran=false;function go(){if(ran)return;ran=true;__layout(note);__runChecks(note).then(finish)}
 window.addEventListener("load",function(){setTimeout(go,300)});setTimeout(go,5000);`;
   const added = script(`window.__page=${data(name)};window.__only=${data(only)};${STAY}`) + script(FORMS) + script(LAYOUT) + harness(tests) + script(SHOT) + script(run);
-  const end = page.lastIndexOf('</body>');
-  return end < 0 ? page + added : page.slice(0, end) + added + page.slice(end);
+  const head = /<head[^>]*>/i.exec(page), at = head ? head.index + head[0].length : 0;
+  const kept = page.slice(0, at) + script(KEEP_DRAWING) + page.slice(at);
+  const end = kept.lastIndexOf('</body>');
+  return end < 0 ? kept + added : kept.slice(0, end) + added + kept.slice(end);
 }
 
 /** Reports once: problems found, and whether the engine itself could be loaded. */
@@ -169,7 +181,7 @@ setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!doc
     return files[file] !== undefined ? `<style>${files[file]!.replace(/<\/style/gi, '<\\/style')}</style>` : '';
   }).join('');
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + PLACES + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style>' + linked + '</head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(STAY) + script(COVERED) + script(PRESS) + script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
+    + (nonce !== 'preview' ? script(KEEP_DRAWING) : '') + PLACES + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style>' + linked + '</head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(STAY) + script(COVERED) + script(PRESS) + script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
     + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
 }
 
@@ -251,7 +263,7 @@ function servedDocument(files: BuildFiles, nonce: string, loader: string, run: s
   const preview = nonce === 'preview';
   const tools = script(FORMS) + (preview ? '' : script(COVERED) + script(PRESS) + script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') + script(SHOT));
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + PLACES + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body><div id="app"></div>' + tools + loader + script(run) + '</body></html>';
+    + (preview ? '' : script(KEEP_DRAWING)) + PLACES + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body><div id="app"></div>' + tools + loader + script(run) + '</body></html>';
 }
 
 /** An Express app: its server runs in the frame, and the page it serves is opened with its requests answered by it. */

@@ -11,8 +11,10 @@ import { stepTraceRecord, traceIdFrom } from '../ai/taskTrace.js';
 import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
+import { resolveModelSpec } from '../ai/models.js';
+import { getSecret } from '../config/envSecrets.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepositoryWithNotes, APP_WORDS, LOOKUP_ROOM, lookupGaps, readFinished, readParts, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { ART_FINDINGS, builderStepLimits, builderStepMessages, builderStepSchema, judgedByEye, instructionRank, lookInRepositoryWithNotes, APP_WORDS, LOOKUP_ROOM, lookupGaps, readFinished, readParts, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { partAsked } from '../ai/symbolParts.js';
 import { acrossRepository, usesOfRemoved } from '../ai/acrossRepository.js';
 import { dependentNotes, unusedNotes } from '../ai/codeMap.js';
@@ -28,6 +30,8 @@ import { keepLearned, takeLearned, LEARN_ASK } from '../ai/learnedSkills.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
+/** The same model looks at a picture, once its image input is verified for this endpoint (ZURELAY_DEEPSEEK_VISION_VERIFIED). */
+const canSee = () => Boolean(getSecret('ZURELAY_API_KEY') && resolveModelSpec(modelId)?.supportsImages);
 /** The most often a sign of life is sent to a caller that reads lines, so a busy reply is not a flood of lines. */
 /** Reasoning that has produced none of its answer after this long is not progress; the step is asked again with thinking off. */
 const REASONING_WITHOUT_OUTPUT_MS = 120_000;
@@ -263,6 +267,9 @@ router.post('/step', (req, res, next) => {
   };
   try {
     const context = requireTenantContext(req.tenantContext);
+    // With nothing that can see, a picture is not looked at: no findings, nothing spent.
+    const byEye = judgedByEye(body.data);
+    if (byEye && !canSee()) return answer(200, { findings: [] });
     // Budget is checked first, so nothing is fetched for an account that may not use the model.
     await assertCanUseModel(context.userId, modelId);
     // The person's saved notes are read beside the pages and files, so they add no wait.
@@ -287,7 +294,8 @@ router.post('/step', (req, res, next) => {
     // has shown no sign of life by then gets one identical second request; the first to show life is used, the other is
     // cancelled at once. A failure is never retried here, and an uncertain-cost failure ends the race.
     const hedgeAfterMs = answerHedgeAfterMs(Math.ceil(Buffer.byteLength(JSON.stringify(messages), 'utf8') / 4));
-    const callModel = (mode: typeof limits.reasoningMode, key: string, giveUp?: AbortSignal) => firstWordRace((index, raced, claim) =>
+    // A look at a picture is one call: no second copy is sent to race it.
+    const callModel = (mode: typeof limits.reasoningMode, key: string, giveUp?: AbortSignal) => byEye ? callLane(mode, key, signal, () => true) : firstWordRace((index, raced, claim) =>
       callLane(mode, index ? builderLaneKey(key, 'second') : key, AbortSignal.any([raced, ...(giveUp ? [giveUp] : [])]), claim),
       signal, hedgeAfterMs, isTerminalModelFailure);
     const callLane = (mode: typeof limits.reasoningMode, key: string, laneSignal: AbortSignal, claim: () => boolean) => { modelCalls += 1; return trace.run(() => whileWriting(() => gatePartial(claim, async () => await withTenantModelReservation({
@@ -342,6 +350,8 @@ router.post('/step', (req, res, next) => {
     console.log('[builder-step]', JSON.stringify({ step: body.data.step, skills: 'skills' in body.data ? body.data.skills : undefined, thinking: effort ?? limits.reasoningMode, ms: Date.now() - startedAt, firstMs: firstAt ? firstAt - startedAt : null, characters: result.text.length, finish: String(result.finishReason), usage: (result as { usage?: unknown }).usage ?? null }));
     usage = { inputTokens: result.inputTokens, outputTokens: result.outputTokens, reasoningTokens: result.reasoningTokens };
     const read = await readWithTaken(body.data, result.text, result.finishReason, 'files' in shown ? shown.files : undefined);
+    // A look-over that says nothing readable is no findings, never an error that would be asked, and paid for, again.
+    if (byEye) { outcome = 'ok'; return answer(200, { findings: read && 'findings' in read ? read.findings.slice(0, ART_FINDINGS) : [] }); }
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });

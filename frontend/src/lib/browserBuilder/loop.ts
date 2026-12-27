@@ -4,7 +4,7 @@
  * requires.
  */
 import { lineBroke } from '../chatRunControl';
-import { applyModelPlan, isModelStep, noteRepair, requestTitle } from './planNotes';
+import { applyModelPlan, isModelStep, noteLook, noteRepair, requestTitle } from './planNotes';
 import { withHelpers } from './helpers';
 import { withModels } from '../model3d/modelModule';
 import { messageOf } from './places';
@@ -109,6 +109,8 @@ export interface BuildSession {
   future?: BuildFiles[];
   /** The state with the fewest problems so far: a repair that only adds problems to it is taken back. */
   best?: { files: BuildFiles; removed?: string[]; failures: string[] };
+  /** Set once the finished game has been looked at: `looks` counts the reviews bought, `good` is the best working state so far. */
+  art?: { looks: number; good?: { files: BuildFiles; removed?: string[]; failures: string[]; check: CheckResult; size: number } };
   /** Problems the project had before this change, found out once something still fails after a repair. */
   already?: string[];
   /** Errors the finished preview raised that were already sent back for repair. */
@@ -137,6 +139,10 @@ export interface BuilderDeps {
   /** Makes the pictures, sound and video the code asks for and puts them into the files (assets.ts). */
   assets?(files: BuildFiles, signal?: AbortSignal, onMaking?: (name: string) => void): Promise<{ files: BuildFiles; failures: string[] }>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
+  /** The running game on a desktop screen, as a JPEG data address; undefined when it cannot be pictured. */
+  picture?(files: BuildFiles, signal?: AbortSignal): Promise<string | undefined>;
+  /** What looks wrong in that picture, as code changes; [] when it looks right or nothing can judge it. */
+  review?(request: string, files: BuildFiles, picture: string, signal?: AbortSignal, history?: string[]): Promise<string[]>;
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
   /** The loop sets `file` to hear each file's name as the model starts writing it. */
@@ -348,6 +354,13 @@ async function atOnce<T, R>(items: readonly T[], run: (item: T) => Promise<R>): 
   return Promise.allSettled(items.map((item) => run(item)));
 }
 
+/** The most times one request's game is looked at, each look followed by at most one repair. */
+export const ART_PASSES = 3;
+const seenOnScreen = (findings: string[]) => findings.map((finding) => 'How it looks on screen: ' + finding);
+
+/** A request for something whose worth is partly in how it looks while it runs. */
+const SCENE = /\b(?:game|games|gameplay|shooter|fps|rpg|platformer|roguelike|racer|racing|arcade|playable|open[ -]world|simulator|3d|three\.?js|webgl)\b|گیم|गेम/i;
+
 /**
  * Runs a session until it is done or needs the reader. Giving it a saved session continues from the step that was
  * saved: finished steps are not paid for again.
@@ -482,8 +495,49 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     return { files: gone.length ? Object.fromEntries(Object.entries(files).filter(([name]) => !gone.includes(name))) : files, removed: all.length ? all : undefined };
   };
 
+  /** What looks wrong in a picture of these files; nothing when the looking itself fails. */
+  const judge = async (files: BuildFiles, picture: string): Promise<string[]> => {
+    try { return (await deps.review!(session.request, files, picture, signal, session.history)).slice(0, 5); } catch { return []; }
+  };
+
+  /** Ends the look-over: with the improved files when `better` says how they ran, else with the best version that worked. */
+  const finishArt = async (better?: CheckResult) => {
+    const good = session.art!.good!;
+    await keep({
+      status: 'done', art: { looks: session.art!.looks }, best: undefined, already: undefined, unapplied: undefined,
+      ...(better ? { check: { ...better, failures: [], unchecked: good.check.unchecked } } : { files: good.files, removed: good.removed, check: good.check }),
+      plan: mark(noteLook(session.plan, better ? 'Looked at it and improved how it looks' : session.art!.looks > 1 ? 'Looked at it and kept the best version' : 'Looked at it and kept the version that works', 'done'), 'done'),
+    });
+  };
+
+  /**
+   * A game that passed its check is looked at as it runs. True when there is something to improve; whatever goes
+   * wrong with the looking itself, the build is finished as it stands.
+   */
+  const lookOver = async (finished: { files: BuildFiles; removed?: string[]; check: CheckResult; left: string[] }): Promise<boolean> => {
+    if (!deps.picture || !deps.review || session.art || session.repo || session.upload
+      || !finished.left.every((failure) => DEAD.test(failure) || OWN_CHECK.test(failure))
+      || !SCENE.test([session.request, ...(session.history ?? [])].join('\n'))) return false;
+    // Counted before anything is spent, so a reload never buys more looks than are allowed.
+    await keep({ art: { looks: 1 }, files: finished.files, removed: finished.removed, plan: noteLook(session.plan, 'Looking at it while it runs', 'active') });
+    const picture = await deps.picture(finished.files, signal).catch(() => undefined);
+    const size = picture?.length ?? 0;
+    const findings = picture && !stopped() ? await judge(finished.files, picture) : [];
+    if (!findings.length || stopped()) {
+      await keep({ plan: noteLook(session.plan, size ? 'Looked at it while it runs' : 'It could not be looked at while running', 'done') });
+      return false;
+    }
+    await keep({
+      status: 'repairing', art: { looks: 1, good: { files: session.files, removed: session.removed, failures: finished.left, check: finished.check, size } },
+      check: { ...finished.check, failures: seenOnScreen(findings) },
+      plan: noteLook(session.plan, 'Improving how it looks', 'active'),
+    });
+    return true;
+  };
+
   try {
     while (true) {
+      if (stopped() && session.art?.good) { await finishArt(); return session; }
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
       if (session.status === 'planning') {
         // No call is spent on a plan: the first reply writes the work, or asks its one question when the request names
@@ -564,6 +618,28 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         if (session.reach?.length) check.unchecked = [...session.reach, ...check.unchecked];
+        // The improved game has to run as well as the one it replaces, and must still show something.
+        const good = session.art?.good;
+        if (good) {
+          const now = check.failures.every(among(good.failures)) ? await deps.picture?.(session.files, signal).catch(() => undefined) : undefined;
+          if (stopped()) continue;
+          // A blank or black frame packs far smaller than a scene.
+          if (!now || now.length <= good.size * 0.35) { await finishArt(); return session; }
+          const kept = { ...check, failures: [], unchecked: good.check.unchecked };
+          const looks = session.art!.looks;
+          if (looks < ART_PASSES) {
+            // This is now the version to fall back to.
+            await keep({ art: { looks: looks + 1, good: { files: session.files, removed: session.removed, failures: good.failures, check: kept, size: now.length } }, plan: noteLook(session.plan, 'Looking at it again', 'active') });
+            const findings = await judge(session.files, now);
+            if (stopped()) continue;
+            if (findings.length) {
+              await keep({ status: 'repairing', check: { ...kept, failures: seenOnScreen(findings) }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
+              continue;
+            }
+          }
+          await finishArt(kept);
+          return session;
+        }
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.
         // A project that came with faults of its own: a repair has tried them, and what it could not remove is told, not
         // held against the change that was asked for. The project as it was is run once to know which those are.
@@ -578,15 +654,18 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const best = session.best && { ...session.best, files: { ...Object.fromEntries(Object.entries(session.base ?? {}).filter(([name]) => !session.best!.removed?.includes(name))), ...session.best.files } };
         const worse = best && session.repairs > 0 && check.failures.length > best.failures.length && best.failures.every(among(check.failures));
         // The build is shown in its best state, with what is left told as a note instead of as a task for the reader.
-        const settle = async () => {
+        // True when the finished game is to be improved first, so the loop goes on.
+        const settle = async (): Promise<boolean> => {
           const left = worse ? best.failures : check.failures;
+          const shown = { ...check, failures: [], unchecked: [...left.map((failure) => (old(failure) ? 'This was already so before the change: ' : '') + messageOf(failure)), ...check.unchecked] };
+          if (await lookOver({ files: worse ? best.files : session.files, removed: worse ? best.removed : session.removed, check: shown, left })) return true;
           await keep({ status: 'done', ...(worse ? { files: best.files, removed: best.removed } : {}), best: undefined, already: undefined,
-            check: { ...check, failures: [], unchecked: [...left.map((failure) => (old(failure) ? 'This was already so before the change: ' : '') + messageOf(failure)), ...check.unchecked] }, plan: mark(session.plan, 'done') });
-          return session;
+            check: shown, plan: mark(session.plan, 'done') });
+          return false;
         };
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.
         if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure) || old(failure))) || (session.repairs >= 2 && check.failures.every((failure) => OWN_CHECK.test(failure) || DEAD.test(failure) || old(failure)))) {
-          return settle();
+          if (await settle()) continue;
           return session;
         }
         const met = fingerprint(check.failures.map(messageOf).sort()) + '|' + fingerprint(sorted(session.files));
@@ -596,16 +675,18 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // already opens and runs, so it is shown with the problem noted instead of the reader waiting on it for an hour.
         const same = fingerprint(check.failures.map(messageOf).sort()) + '|';
         if (session.repairs >= 3 && session.seen.slice(-3).every((earlier) => earlier.startsWith(same))) {
-          return settle();
+          if (await settle()) continue;
+          return session;
         }
         // Repairs that swap between two problems (fixing A brings back B, fixing B brings back A) are going round, as the OpenHands
         // stuck detector finds by an alternating pattern: after three such swings the build is shown with both problems noted.
         const problems = [...session.seen, met].map((earlier) => earlier.slice(0, earlier.indexOf('|') + 1)).slice(-6);
         if (problems.length === 6 && problems[0] !== problems[1] && problems.every((one, index) => one === problems[index % 2])) {
-          return settle();
+          if (await settle()) continue;
+          return session;
         }
         if (session.seen.filter((earlier) => earlier === met).length >= 2 * METHODS.length) {
-          return settle();
+          if (await settle()) continue;
           return session;
         }
         if (worse) {
@@ -615,6 +696,13 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           continue;
         }
         await keep({ status: 'repairing', check, already, seen: [...session.seen, met], plan: noteRepair(session.plan, check.failures, session.repairs + 1), best: { files: session.files, removed: session.removed, failures: check.failures } });
+      } else if (session.art?.good) {
+        // One ordinary repair for what was seen in this look. It is not asked twice: a look-up or a question ends it.
+        const skills = [...new Set([...(session.skills ?? []), 'game-kits'])];
+        const { files: fixed, removed, unapplied, need, question } = read(await deps.repair(session.request, session.files, session.check?.failures ?? [], 'none', signal, { ...more(session), skills }));
+        if (stopped()) continue;
+        if (need || question || (!Object.keys(fixed).length && !removed.length)) { await finishArt(); return session; }
+        await keep({ status: 'checking', ...taken({ ...session.files, ...fixed }, removed, fixed), unapplied, notes: undefined, looked: undefined });
       } else {
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
@@ -631,6 +719,8 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       }
     }
   } catch (error) {
+    // The build already worked before the look-over, so nothing that goes wrong in it fails the build.
+    if (session.art?.good) { await finishArt(); return session; }
     if (stopped()) { await keep({ status: 'cancelled' }); return session; }
     // A broken line is no ending and nothing for the person to answer: the build keeps its place, and the page goes on with it later.
     if (lineBroke(error)) throw error;

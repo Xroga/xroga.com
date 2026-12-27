@@ -321,14 +321,49 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   return { ...opened, unchecked: [...notes, ...opened.unchecked], ...(picture ? { picture } : {}), failures: [...opened.failures, ...failures], checked: [...opened.checked, 'Checked the layout at phone width', 'Looked for missing names, pale text and controls the keyboard cannot reach', ...(tests ? ['Ran the checks written for it'] : [])] };
 }
 
-/** How a finished build looks on a computer screen, for a video or poster about it. A page drawn by WebGL or video shows without that part. */
+/** How a finished build looks on a computer screen, for a video or poster about it. */
 export async function pictureOfBuild(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
+  return shoot(files, '', signal, page);
+}
+
+/**
+ * Plays a little before the picture: through the title menu, then the usual movement keys, so what is judged is the
+ * running game and not its menu or loading screen. Escape and P are left out, since they pause. Only a button of the
+ * page is ever pressed, never a link or a download.
+ */
+export const PLAY = 'var __frame=window.requestAnimationFrame.bind(window),__stopped={};'
+  // Off screen the browser draws no frames for a sealed page, so a timer gives them and the game still runs.
+  + 'window.requestAnimationFrame=function(cb){var done=false,id;var run=function(){if(done||__stopped[id])return;done=true;clearTimeout(id);cb(performance.now())};id=setTimeout(run,50);__frame(run);return id};'
+  + 'window.cancelAnimationFrame=function(id){__stopped[id]=1;clearTimeout(id)};'
+  + 'window.__before=async function(){var wait=function(ms){return new Promise(function(done){setTimeout(function(){window.__beat&&__beat();done()},ms)})};'
+  + 'var at=function(){return document.querySelector("canvas")||document.body};'
+  + 'var send=function(type,key,code,n){var e=new KeyboardEvent(type,{key:key,code:code,bubbles:true,cancelable:true});Object.defineProperty(e,"keyCode",{get:function(){return n}});Object.defineProperty(e,"which",{get:function(){return n}});at().dispatchEvent(e)};'
+  + 'var hold=async function(key,code,n,ms){send("keydown",key,code,n);await wait(ms);send("keyup",key,code,n)};'
+  + 'var pressed=[],starter=function(){return [].filter.call(document.querySelectorAll("button,[role=button],input[type=button],input[type=submit]"),function(b){'
+  + 'if(pressed.indexOf(b)>=0||b.disabled||!b.getClientRects().length||(b.closest&&b.closest("a,[download]")))return false;var look=getComputedStyle(b);if(look.visibility==="hidden"||look.pointerEvents==="none"||look.opacity==="0")return false;'
+  + 'var t=String(b.textContent||b.value||"").replace(/\\s+/g," ").trim();return t.length<30&&/\\b(play|start|begin|go|sail|hunt|drive|fight|enter|race|new game)\\b/i.test(t)&&!/how|help|setting|option|download|share|full ?screen/i.test(t)})[0]};'
+  + 'await wait(2500);'
+  // A game still loading shows its button late, and a menu is often followed by a second one.
+  + 'for(var round=0;round<3;round++){var start=starter();for(var i=0;!start&&!round&&i<12;i++){await wait(500);start=starter()}if(!start)break;pressed.push(start);start.click();await wait(1200)}'
+  + 'var c=document.querySelector("canvas");if(c){var r=c.getBoundingClientRect(),o={bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};["pointerdown","mousedown","pointerup","mouseup","click"].forEach(function(t){c.dispatchEvent(new(t.charAt(0)==="p"?PointerEvent:MouseEvent)(t,o))})}'
+  + 'await hold("Enter","Enter",13,100);await hold(" ","Space",32,100);await wait(500);'
+  + 'await hold("w","KeyW",87,900);await hold("ArrowUp","ArrowUp",38,900);await hold("d","KeyD",68,300);await hold("ArrowRight","ArrowRight",39,300);'
+  + 'await hold("a","KeyA",65,300);await hold("ArrowLeft","ArrowLeft",37,300);await hold(" ","Space",32,150);await wait(1200)};';
+
+/** A game on a desktop screen after it has run and been played a moment, for the look-over. */
+export async function lookAtGame(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
+  const picture = await shoot(files, PLAY + 'window.__quality=0.8;', signal, page);
+  // The server takes no larger a picture than this.
+  return picture && picture.length < 900_000 ? picture : undefined;
+}
+
+async function shoot(files: BuildFiles, before: string, signal: AbortSignal | undefined, page: Document): Promise<string | undefined> {
   const kind = projectKind(files), wide = 1280, nonce = Math.random().toString(36).slice(2), home = kind === 'site' ? sitePage(files) : undefined;
   const document = home ? checksDocument(withMemoryStorage(home), '', nonce) : kind === 'react' ? programDocument({ ...files, [CHECKS_FILE]: ' ' }, nonce) : undefined;
   if (!document) return;
-  // The page is only looked at here: nothing on it is pressed, and its own checks are not run.
-  const looked = document.replace(/<head[^>]*>/i, (tag) => `${tag}<script>window.__wide=${wide};Object.defineProperty(window,'__press',{get:function(){},set:function(){}})</script>`);
-  return (await runSealed(files, looked, nonce, kind === 'react', signal, page, undefined, undefined, wide)).picture;
+  // The page is only looked at here: its controls are not all tried, and its own checks are not run.
+  const looked = document.replace(/<head[^>]*>/i, (tag) => `${tag}<script>window.__wide=${wide};Object.defineProperty(window,'__press',{get:function(){},set:function(){}});${before}</script>`);
+  return (await runSealed(files, looked, nonce, kind === 'react' || needsEngineFrame(home!), signal, page, undefined, undefined, wide)).picture;
 }
 
 /** How many pages of one site are opened and tried. */

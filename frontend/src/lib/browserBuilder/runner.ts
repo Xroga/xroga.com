@@ -8,7 +8,7 @@ import { stayAwake } from '../computer/awake';
 import { lineBroke } from '../chatRunControl';
 import { pullMerge, switchMerge } from './gitSync';
 import { turnTiming } from '../turnTiming';
-import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
+import { checkDatabase, checkInBrowser, checkSyntax, lookAtGame, NOT_RUN } from './browserCheck';
 import { dataWarnings, missingImports, staticProblems } from './guards';
 import { lookUpPackages, type AskPackages } from './packages';
 import { MODEL_FILE } from '../model3d/kinds';
@@ -52,7 +52,7 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch' | 'assets'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; /** Tells the server how the build is going; never waited on. */ report?: (session: BuildSession, final?: boolean) => void; packages?: AskPackages; uses?: (removed: RemovedName[], repo: BuildSession['repo'], now: Record<string, string>, signal?: AbortSignal, upload?: string) => Promise<StillUsed[]> };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch' | 'assets' | 'picture' | 'review'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; /** Tells the server how the build is going; never waited on. */ report?: (session: BuildSession, final?: boolean) => void; packages?: AskPackages; uses?: (removed: RemovedName[], repo: BuildSession['repo'], now: Record<string, string>, signal?: AbortSignal, upload?: string) => Promise<StillUsed[]> };
 /** Files that still use a name a change took away. */
 export interface StillUsed { path: string; name: string; files: string[] }
 
@@ -505,6 +505,7 @@ export const builds = createRunner(
         return assetPlaces(files).size ? withAssets(files, async (...args) => (await import('./assetMaker')).makeAssets(...args), signal, onMaking) : { files, failures: [] };
       },
       check: checkInBrowser,
+      picture: lookAtGame,
       packages: (packages, signal) => apiFetch('/api/browser-builder/packages', { method: 'POST', body: JSON.stringify({ packages }), signal }),
       syntax: checkSyntax,
       database: checkDatabase,
