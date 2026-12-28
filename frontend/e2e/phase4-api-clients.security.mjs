@@ -25,9 +25,10 @@ function loadClients(origin){
     const path=new URL('../src/lib/'+name+'.ts',import.meta.url),source=readFileSync(path,'utf8');
     const text=ts.transpileModule(source+(name==='api'?'\nexport {waitForPersistedSwarmRun};':''),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
     const exports={};cache.set(name,exports);
-    const context={exports,require:id=>id==='@/lib/api'?load('api'):id==='@/lib/builderApi'?load('builderApi'):id==='./voiceRequestPolicy'?load('voiceRequestPolicy'):(stubs[id]??(()=>{throw Error('Unexpected fixture dependency '+id);})()),
+    const context={exports,require:id=>id==='@/lib/api'?load('api'):id==='@/lib/builderApi'?load('builderApi'):(stubs[id]??(/^\.\/\w+$/.test(id)?load(id.slice(2)):null)??(()=>{throw Error('Unexpected fixture dependency '+id);})()),
       process:{env:{NEXT_PUBLIC_API_URL:origin,NODE_ENV:'test'}},fetch,URL,URLSearchParams,Headers,Response,Request,Blob,AbortSignal,AbortController,DOMException,TextDecoder,TextEncoder,crypto:globalThis.crypto,console,
-      setTimeout:(fn,ms)=>setTimeout(fn,Math.min(ms,5)),clearTimeout,
+      // Waits between polls are shortened; a request deadline (10 s or more) keeps its length, or it would cancel the request it guards.
+      setTimeout:(fn,ms)=>ms>=10000?setTimeout(fn,ms).unref():setTimeout(fn,Math.min(ms,5)),clearTimeout,
       window:{setTimeout:fn=>fn(),dispatchEvent(){}},CustomEvent:class{},
       document:{createElement:()=>({style:{},click(){},remove(){}}),body:{appendChild(){}}}};
     vm.runInNewContext(text,context,{filename:path.pathname,timeout:1000});return exports;

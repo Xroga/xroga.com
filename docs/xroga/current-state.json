@@ -192734,7 +192734,8 @@
         "frontend/src/components/workspace/BuildDelivery.tsx:14",
         "frontend/src/lib/browserBuilder/runner.ts:6",
         "frontend/src/lib/computer/store.ts:5",
-        "frontend/src/lib/work/leases.test.ts:3"
+        "frontend/src/lib/work/leases.test.ts:3",
+        "frontend/src/lib/work/leasesReload.test.ts:9"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -192745,7 +192746,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "frontend/src/lib/work/leases.test.ts"
+        "frontend/src/lib/work/leases.test.ts",
+        "frontend/src/lib/work/leasesReload.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -200179,7 +200181,7 @@
       "id": "surface:a741178549139c6d7626",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/security/schema-catalog.mjs",
-      "sha256": "4baa8dff9aa2838adc25db114b189f01699ed53ba8d60dc18078235dfa089c48",
+      "sha256": "cab489ccd95f22fb879481ae3f7eea0ea0f58729db5b090639981b176522f963",
       "symbols": [
         "assertDisposableSource",
         "collectSchemaCatalog",
@@ -201504,7 +201506,7 @@
       "id": "surface:c54ca7bd5629fb92c4ae",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/verify-native-diagram-lifecycle.mjs",
-      "sha256": "fdbfdfbc1acb87a4fd76b4cc1b7b936ab1b97f903590b2dc594179bf967097e7",
+      "sha256": "5e1c86de10591f24edcc93c2e8422f721a7750da118a6b5f04aa9bfa1e4b0d93",
       "symbols": [
         "Observer",
         "assets",
@@ -221322,7 +221324,7 @@
     {
       "id": "workflow:ca8597762ef09a8667e8",
       "sourcePath": ".github/workflows/agent-v2-dependency-lock.yml",
-      "sha256": "1941e6f8d6779364be3a240b436c94e4ecd10decc14e009cd8e96e92619c275d",
+      "sha256": "08081e531de235e4d2264bc3e96dc691b1f7d14202abedc3e6381da3e2dc398a",
       "sourceEntrypoints": [
         "backend/scripts/cline-git-compat.mjs",
         "backend/scripts/security-dependency-patches.mjs",
@@ -227393,296 +227395,296 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:7a3e88dfab9e525c764c",
+      "id": "frontend-call:5c65db4098bd2b642be4",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1062,
+      "line": 1050,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:e7d9ee8c118ee9f2170a",
+      "id": "frontend-call:626bd41289c281f5cf8e",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1065,
+      "line": 1053,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:534a4bad52f68f4a8c52",
+      "id": "frontend-call:0407fc3a6e7fa7945fbc",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1834,
+      "line": 1824,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:136e37378510951dec23",
+      "id": "frontend-call:d82138be3ddc6a28ff14",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1835,
+      "line": 1825,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:8c469c9be57659316478",
+      "id": "frontend-call:3405bca3ea7ffc2afb9a",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1840,
+      "line": 1830,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:96a14ec3d127425c6e5b",
+      "id": "frontend-call:0ae7daaf64fe91be37f9",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1841,
+      "line": 1831,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:570007b210d5dfd42d77",
+      "id": "frontend-call:64aa670fb0b39a58bf70",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1847,
+      "line": 1837,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:49b28d779649beb530db",
+      "id": "frontend-call:0dbbfda721ecc7509bfb",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1852,
+      "line": 1842,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:4dd8da0a9afe4700e4e0",
+      "id": "frontend-call:b9fd0ea4d430f9c99011",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1909,
+      "line": 1899,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:1ed1639212226bb5eeda",
+      "id": "frontend-call:1d63b37503f5b115f361",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1910,
+      "line": 1900,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:ca7635dfe6441aa23e55",
+      "id": "frontend-call:d4e264e3d76c76182566",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1917,
+      "line": 1907,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:8d4849940b10f3de46b7",
+      "id": "frontend-call:7638e6a62eb2cdb1ff06",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1931,
+      "line": 1921,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:b92d4ec6794e9998d034",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 100,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:6834c4ccfb3ed0ce309c",
+      "id": "frontend-call:6d819938cbf7fc9ce937",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
       "line": 102,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:55a5716375daf10cc394",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 107,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:db136be32db6ab94b15f",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 107,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:7dd40b51e69b03ca768e",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 119,
       "callee": "api.listen",
       "reachable": false
     },
     {
-      "id": "frontend-call:7ab63630e455c3634d82",
+      "id": "frontend-call:c0b27a320dc9efcde52a",
       "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 121,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:2d815bd041b32045e99b",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 129,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:da9a139384876cb202fa",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 129,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:76668b842efea282d6da",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 138,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:107f866d9417ce49b6fb",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 140,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:5328e7d28d1e463e69ac",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 160,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:9e316975e9283ec18331",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 160,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:7b709d63b70d197ae48b",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 173,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:2bcb89266e33811ba282",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 175,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:b8c603b3b5c90f841990",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 205,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:e89012a220a3350f6bb7",
-      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
-      "line": 205,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:690ce669fd05adf9be8f",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 41,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:09d7c7f230cfa3f528e9",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 43,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:f619e027335a4a6ca535",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 55,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:cac2b03f8716d2aa857f",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 55,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:ec10e9df97c74db845f9",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 68,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:508aa3f41fc2778a16a8",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 70,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:bc196cb4652069fa61f0",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 85,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:5fac3d0dd5f1a900fb56",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 85,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:a10700ac29128b7e7c98",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 87,
-      "callee": "api.closeAllConnections",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:f76cc30a5bd5208e5955",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 87,
-      "callee": "api.close",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:8f5eb5dae6a827802204",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 94,
-      "callee": "api.listen",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:cec126455d25eaede2c4",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 98,
-      "callee": "api.address",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:201a20a97af0df564a29",
-      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
       "line": 104,
       "callee": "api.address",
       "reachable": false
     },
     {
-      "id": "frontend-call:95f62d1d1ded57eb7379",
+      "id": "frontend-call:456461e5823f82b9e350",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 109,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:695466d03cb5f85c4b71",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 109,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:58f6b6b610f97682bb94",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 121,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:32e03f1c2be4ae47c558",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 123,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:a45c113250d97e549101",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 131,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:218ec227ab4d3ff8fe5d",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 131,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:a09add47c72c94a6171f",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 140,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:93403e6b7acd3691427a",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 142,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:3de55f64c58695b6b1c5",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 162,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:f19332e275e26f817583",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 162,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:615ee504732d0a747e0f",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 175,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:a69d30cf132979391f18",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 177,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:e995e250d12ad204939e",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 207,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:886176f3274c50f91361",
+      "sourcePath": "frontend/e2e/phase4-admin-share.security.mjs",
+      "line": 207,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:bd737eafca6778784f32",
       "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
-      "line": 106,
+      "line": 42,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:043db3efaed1e68d176f",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 44,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:31d0441ca47c86813129",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 56,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:bd3208a72b625bda0668",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 56,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:ff0397071a6e85015005",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 69,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:659392ed6afb4eeccb3f",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 71,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:e04ec5274ce6b8cb9c15",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 86,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:2f1569ee72c9dc5c2283",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 86,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:7b0687d4d6605ad4ced7",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 88,
+      "callee": "api.closeAllConnections",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:73888736eb2fa62129f7",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 88,
+      "callee": "api.close",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:06dcbe27677edaba9305",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 95,
+      "callee": "api.listen",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:fc84ce7b2153d722c948",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 99,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:d574ecc158eb09a899d3",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 105,
+      "callee": "api.address",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:0812fa8025babbd8f673",
+      "sourcePath": "frontend/e2e/phase4-api-clients.security.mjs",
+      "line": 107,
       "callee": "api.closeAllConnections",
       "reachable": false
     },
@@ -245711,7 +245713,14 @@
     {
       "id": "test-suite:458cd02ac74685710491",
       "sourcePath": "frontend/src/lib/work/leases.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:cee808c1b51c48e6c09a",
+      "sourcePath": "frontend/src/lib/work/leasesReload.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "3b1eccd3666e7e7d74726be9aeefe235576ebaa020becbeac65a5675c15b0f31",
+  "sourceTreeDigest": "18f353e66824380308b84138d2c2646c02ed38c99aca35694fe822107b22271f",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -5781,7 +5781,7 @@
         {
           "path": "frontend/e2e/phase4-api-clients.security.mjs",
           "marker": "actual Chromium opaque redirects are terminal before any outside request",
-          "sha256": "954f8ebae9fda01e6675124cdbd6910ed96660136f425bb1f15ac459d49f4481"
+          "sha256": "94efea1ec199624048744248c6cf0249706532a0ee7b96de6a5e70d396e69a82"
         }
       ]
     },

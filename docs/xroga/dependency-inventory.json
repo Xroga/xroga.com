@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "48e12fdcb17797c1d40cb635ec1e4457a0a00555",
+  "source_sha": "f06d9197a04c5582e0f0affa47f03a63bbea797e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20487,7 +20487,7 @@
   "source_hashes": [
     {
       "path": ".github/workflows/agent-v2-dependency-lock.yml",
-      "sha256": "1941e6f8d6779364be3a240b436c94e4ecd10decc14e009cd8e96e92619c275d"
+      "sha256": "08081e531de235e4d2264bc3e96dc691b1f7d14202abedc3e6381da3e2dc398a"
     },
     {
       "path": ".github/workflows/api-build-check.yml",
@@ -23351,7 +23351,7 @@
     },
     {
       "path": "backend/src/security/frontendScope.local.integration.ts",
-      "sha256": "26dc7f6fe14bb2c84a827c90138e902061210b0559ee9f64436c45121b8f4155"
+      "sha256": "111b5a6f631c56051fc6eeda8138aa5a8e8b62b503bb0c67e483daebbb2c3206"
     },
     {
       "path": "backend/src/security/genericSdk.local.integration.ts",
