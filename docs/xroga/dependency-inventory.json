@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "fe72ca27f1fb4f081c20bc239ee61f0e9a47ee6b",
+  "source_sha": "0b6fa152b210c11188b5341f4b2522a44b696338",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -22991,7 +22991,7 @@
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "sha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16"
+      "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c"
     },
     {
       "path": "backend/src/routes/localBrowserDevice.ts",
