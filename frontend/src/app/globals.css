@@ -15079,3 +15079,18 @@ section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdo
 
 /* Every scroll bar is thin and takes the theme's own ink, so a dark screen never shows a white one. */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--foreground, #0a0a0a) 24%, transparent) transparent; }
+
+/* Composer buttons fit the composer's own width, not the screen's: a chat column squeezed by the preview or a side panel is narrow
+   on a wide screen too. The left group may shrink and wrap, so it can never slide under the voice and send buttons. */
+.xv-chatbar-tools { container: composer-tools / inline-size; }
+.xv-chatbar-tools .xv-chatbar-primary-tools { display:flex; flex-wrap:wrap!important; align-items:center; flex:0 1 auto; min-width:0; }
+.xv-chatbar-tools > .xv-chatbar-actions,
+.xv-chatbar-tools > :last-child { flex-shrink:0; }
+@container composer-tools (max-width: 480px) {
+  .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button:is([aria-label="Projects"],[aria-label="Connect Apps"]) { width:32px!important; min-width:32px!important; padding:5px!important; justify-content:center!important; }
+  .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button:is([aria-label="Projects"],[aria-label="Connect Apps"]) > span { display:none!important; }
+}
+@container composer-tools (max-width: 340px) {
+  .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button { width:32px!important; min-width:32px!important; padding:5px!important; justify-content:center!important; }
+  .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button > span { display:none!important; }
+}
