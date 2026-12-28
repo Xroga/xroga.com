@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "64fdf5b69910fb1c89e9402fa2fad577445de6379c8091f29c0199079fd88408",
+  "reviewRegistrySha256": "7fab7b35da5d3bd956ce95aa6e839a1cf777800a32a62bf93169163f4e1d3194",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -27120,7 +27120,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16",
+      "sourceSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -27141,7 +27141,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16",
+      "sourceSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -27162,7 +27162,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16",
+      "sourceSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -27183,7 +27183,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16",
+      "sourceSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
