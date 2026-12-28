@@ -158,6 +158,8 @@ export interface ONode {
   sessionId: SessionId;
   loaderId: string;
   url?: string;
+  /** The exact time the page's markup gives for this text ("3d" on the screen), as "2026-12-22 04:33" in UTC. */
+  when?: string;
   /** Shown after the line, for example why a frame was not captured. */
   note?: string;
   /** An iframe whose document is on another site than the page's. */
@@ -277,6 +279,9 @@ export function completeFieldFacts(frame: FrameCapture, doc: LayoutDocument | un
  */
 const NATIVE_COMPOSITE_INPUTS = new Set(['date', 'time', 'inputtime', 'datetime', 'datetimelocal', 'inputdatetimelocal', 'month', 'week', 'inputmonth', 'inputweek']);
 export function isNativeCompositeInput(rawRole: string): boolean {
+  // A page's own <time> text ("3d", "Mar 6") has the role "time"; the time picker's is "InputTime". Read as one, the text was dropped and every date a site
+  // writes in <time> was missing from what the agent saw (live run, 2026-12-25: it answered a post three months old for one of this week).
+  if (rawRole === 'time') return false;
   return NATIVE_COMPOSITE_INPUTS.has(rawRole.toLowerCase().replace(/[^a-z]/g, ''));
 }
 

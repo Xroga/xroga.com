@@ -269,7 +269,7 @@ export async function canvas(ctx: ToolContext, args: CanvasArgs): Promise<ToolOu
     }
   }
   if (!args.at) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs at, px, mark, color or label.`);
-  if ((args.action === 'drag' || args.action === 'move' || args.action === 'scan' || args.action === 'pan') && !args.to) throw new LayerError('INVALID_ARGUMENT', 'A drag needs `to`, the place where it ends.');
+  if ((args.action === 'drag' || args.action === 'move' || args.action === 'scan' || args.action === 'pan') && !args.to) throw new LayerError('INVALID_ARGUMENT', `canvas ${args.action} needs \`to\`, the place where it ends.`);
   const viewport = await viewportOf(ctx);
   // A place read off a screenshot is only good while the page still looks like it: refuse one taken before a scroll or resize, and say so.
   const was = shotOf(ctx.tab());

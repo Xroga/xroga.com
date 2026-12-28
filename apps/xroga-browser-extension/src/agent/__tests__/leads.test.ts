@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvSave, manageLeads, type Lead, type LeadStore } from '../leads';
+import { csvSave, manageLeads, type Lead, type LeadStore, addressesFromPerson } from '../leads';
 import { checkSave } from '../save-file';
 
 function memory(): LeadStore & { data: Lead[] } {
@@ -106,5 +106,14 @@ describe('leads', () => {
     const missed = await run(store, { action: 'csv', query: 'zzz-no-such-lead' });
     expect(missed.text).toMatch(/none of the 1 saved leads match/);
     expect(csvSave({ action: 'csv' }, missed)).toBeNull();
+  });
+});
+
+describe('an address the person wrote themselves', () => {
+  it('is saved as coming from them; any other address without a source stays unverified', () => {
+    const input = { action: 'save', leads: [{ name: 'Ann', email: 'Ann@Northwind.example' }, { name: 'Eve', email: 'eve@guess.example' }, { name: 'Bo', email: 'bo@tailspin.example', email_source: 'https://tailspin.example' }] };
+    const out = addressesFromPerson(input, 'Track Ann Lee (ann@northwind.example), and bo@tailspin.example.') as typeof input;
+    expect(out.leads.map(l => l.email_source)).toEqual(['given by the person', undefined, 'https://tailspin.example']);
+    expect(addressesFromPerson({ action: 'list' }, 'ann@northwind.example')).toEqual({ action: 'list' });
   });
 });

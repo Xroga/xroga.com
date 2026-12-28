@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ModelRef, PermissionMode } from '@src/store/types';
 import type { AttachmentRef } from '@src/ui/protocol';
 import { Recorder, toWav, WORKSPACE_SAMPLE_RATE } from '@src/ui/voice';
-import { Dictation, dictationSupported } from '@src/ui/dictation';
+import { Dictation, dictationSupported, steadyLanguage } from '@src/ui/dictation';
+import type { Heard } from '@src/ui/dictation';
 import { VoiceWave } from './VoiceWave';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 import { t } from '@src/ui/i18n';
@@ -220,7 +221,7 @@ export function Composer({
    * Voice input: turns a recording into text with the voice model chosen in Settings, or null when none is chosen.
    * Without it, no microphone button.
    */
-  transcribe?: ((audio: Uint8Array) => Promise<string>) | null;
+  transcribe?: ((audio: Uint8Array, language?: string) => Promise<Heard>) | null;
   /** Opens Settings at Providers (where the voice model is chosen) or Permissions (the microphone). */
   onOpenSettings?: (section: 'providers' | 'permissions') => void;
   /** Selections to send with the next message, as quote chips. */
@@ -310,7 +311,8 @@ export function Composer({
         const audio = await toWav(await current.stop(), XROGA_PRODUCT ? WORKSPACE_SAMPLE_RATE : undefined);
         const send = latest.current.transcribe;
         if (!send) return needsModel();
-        said = await send(audio);
+        const heard = await send(audio);
+        said = typeof heard === 'string' ? heard : heard.text;
       }
       if (!alive.current) return;
       if (said) add(said);
@@ -341,7 +343,10 @@ export function Composer({
     const send = latest.current.transcribe;
     const result =
       XROGA_PRODUCT && dictationSupported()
-        ? await Dictation.start(audio => send(audio), () => void latest.current.finish())
+        ? await Dictation.start(
+            steadyLanguage(send, navigator.languages),
+            () => void latest.current.finish(),
+          )
         : await Recorder.start(() => void latest.current.finish());
     if (!alive.current) {
       if (result instanceof Recorder || result instanceof Dictation) result.cancel();
@@ -405,8 +410,8 @@ export function Composer({
   // current then.
   const latest = useRef({ transcribe, finish: finishRecording, start: startRecording });
   latest.current = { transcribe, finish: finishRecording, start: startRecording };
-  // Files go with a new message; a queued message carries text only.
-  const canAttach = !!onAttach && !active && !noModel;
+  // Files can be added at any time, a running task included: they go with the message into that task.
+  const canAttach = !!onAttach && !noModel;
   // A full message takes no more files until one is removed; a drop or paste then says so.
   const full = files.length >= MAX_FILES;
 
@@ -434,7 +439,7 @@ export function Composer({
       return;
     }
     const value = text.trim();
-    if ((!value && !((files.length || quotes.length) && !active)) || !model) return;
+    if ((!value && !(files.length || quotes.length)) || !model) return;
     onSend(value);
     setText('');
     setRecall(null);

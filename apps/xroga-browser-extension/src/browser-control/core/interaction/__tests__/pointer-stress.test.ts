@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 
 vi.mock('../../controller', () => ({ checkCancelled: vi.fn() }));
 
@@ -35,7 +35,15 @@ describe('pointer stress', () => {
 
   it('runs 25 drags, each pressed once at the start, released once at the end, with the button held in between', async () => {
     const { ctx, sent } = fake();
-    for (let i = 0; i < 25; i++) await dispatchDrag(ctx, { x: 100 + i, y: 100 }, { x: 300 + i, y: 260 });
+    // On a simulated clock: with real waits the length depended on the PC's timer (8 ms took 22 ms on 2026-12-25) and passed the test's own time limit.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });
+    try {
+      const drags = (async () => { for (let i = 0; i < 25; i++) await dispatchDrag(ctx, { x: 100 + i, y: 100 }, { x: 300 + i, y: 260 }); })();
+      await vi.runAllTimersAsync();
+      await drags;
+    } finally {
+      vi.useRealTimers();
+    }
     const m = mouse(sent);
     expect(m.filter(p => p.type === 'mousePressed')).toHaveLength(25);
     expect(m.filter(p => p.type === 'mouseReleased')).toHaveLength(25);
@@ -68,5 +76,27 @@ describe('pointer stress', () => {
     const held = mouse(sent).filter(p => p.type === 'mouseMoved' && p.buttons === 1);
     held.forEach(p => expect(p.y).toBeCloseTo((p.x as number) / 2, 5));
     expect(held[held.length - 1]).toMatchObject({ x: 120, y: 60 });
+  });
+
+  it('waits for the browser to report a drag only where one can start', async () => {
+    const timed = async (native: boolean) => {
+      const { ctx, sent } = fake();
+      const { cdp } = await (ctx as unknown as { attach: () => Promise<{ cdp: { send: Mock<(s: unknown, method: string, params: Record<string, unknown>) => Promise<object>> } }> }).attach();
+      const plain = cdp.send.getMockImplementation()!;
+      cdp.send.mockImplementation(async (a: unknown, m: string, p: Record<string, unknown>) => (m === 'Runtime.evaluate' ? { result: { value: native } } : plain(a, m, p)));
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });
+      try {
+        const began = performance.now();
+        let took = 0;
+        const drag = dispatchDrag(ctx, { x: 0, y: 0 }, { x: 90, y: 90 }).then(() => { took = performance.now() - began; });
+        await vi.runAllTimersAsync();
+        await drag;
+        expect(mouse(sent).filter(m => m.buttons === 1 && m.type === 'mouseMoved')).toHaveLength(12);
+        return took;
+      } finally { vi.useRealTimers(); }
+    };
+    const plain = await timed(false);
+    expect(plain).toBeLessThan(200);
+    expect(await timed(true)).toBeGreaterThan(plain + 200);
   });
 });

@@ -3158,7 +3158,7 @@
         {
           "path": "frontend/e2e/phase4-api-clients.security.mjs",
           "marker": "actual Chromium opaque redirects are terminal before any outside request",
-          "sha256": "954f8ebae9fda01e6675124cdbd6910ed96660136f425bb1f15ac459d49f4481"
+          "sha256": "94efea1ec199624048744248c6cf0249706532a0ee7b96de6a5e70d396e69a82"
         }
       ],
       "nativeCheckoutPriorReview": {
@@ -3331,7 +3331,7 @@
           "5f03c9501cb27d1c95aa08e44652d072e8d59a0a26027bdecee6a3dbd62eda6d",
           "9fb422a7a7194cd138f0a004650e1426f374ade514982f00e7ce17209a591c7e",
           "56179d982c91be56551bcfcea3f4c9fc6c658ab80f07e9153d96e3de840037a0",
-          "954f8ebae9fda01e6675124cdbd6910ed96660136f425bb1f15ac459d49f4481"
+          "94efea1ec199624048744248c6cf0249706532a0ee7b96de6a5e70d396e69a82"
         ],
         "review": "Read ad71ecb6d..HEAD (efaa7e027, f3e46143f, 82b34eb83, aa2fdb956, 8f298eb68): device and computer-connected fields are display hints only (the server re-checks device keys), and GitHub status uses one shared in-flight promise. fetchApiResponse still sends only to the configured Xroga API base with the session token. No new destination.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
@@ -5869,7 +5869,7 @@
     {
       "id": "27bc04b09f554f8a04b0",
       "callSha256": "2d047443c3c5bafdd084a80cbfdec45cf557cd25b97153387e890adc9ec2a392",
-      "sourceFileSha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16",
+      "sourceFileSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "PUBLIC_HTTPS_ONLY_CREDENTIAL_FREE_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "The route needs a live lease on the run, a device that is still authorised and a verified tenant context. Nothing of the user is attached to the request: the address must be public https (publicHttpsUrl), and the shared guard admits public addresses only with bounded bytes, time and redirects.",
@@ -5877,12 +5877,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16"
+          "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "0d90f895ec14452cb14b552ba562c29c0f175f2768fdc3ba6cd616c523e1fc16"
+          "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",

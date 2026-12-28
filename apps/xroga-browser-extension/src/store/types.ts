@@ -129,7 +129,7 @@ export type EntryBody =
       appOwned?: { kind: 'notice' | 'header' };
       meta?: MessageMeta;
     }
-  | { type: 'ui'; kind: 'write-card' | 'handover' | 'notice' | 'download'; data: unknown }
+  | { type: 'ui'; kind: 'write-card' | 'handover' | 'notice' | 'download' | 'lead-file'; data: unknown }
   | { type: 'intent'; toolCallId: string; tool: string; args: unknown }
   | { type: 'context_edit'; targetId: string; replacement: string | null }
   | {
@@ -177,7 +177,8 @@ export interface Conversation {
 export interface QueuedMessage {
   id: string;
   text: string;
-  attachments: string[];
+  /** Files sent while a task ran: they join that task with the message. */
+  attachments: Array<{ id: string; name: string; mimeType: string; size: number }>;
   at: string;
 }
 

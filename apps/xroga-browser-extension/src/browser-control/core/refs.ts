@@ -259,6 +259,14 @@ export class KnownSet {
     if (set) for (const ref of refs) set.delete(ref);
   }
 
+  /** The session itself wrote in a field of this row: what it was shown there now includes its own text. Refs shown with other content are left as they are. */
+  ownEdit(tabId: number, row: number, before: string, after: string): void {
+    for (const [ref, what] of this.#byTab.get(tabId) ?? []) {
+      if (what.print.context?.backendNodeId !== row || what.print.context.digest !== before) continue;
+      this.#byTab.get(tabId)!.set(ref, { ...what, print: { ...what.print, context: { backendNodeId: row, digest: after } } });
+    }
+  }
+
   forget(tabId: number): void {
     this.#byTab.delete(tabId);
   }

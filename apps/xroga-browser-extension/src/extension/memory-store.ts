@@ -1,4 +1,5 @@
 // Storage side of memory (agent/memory.ts): the list lives in this browser profile, keyed to the paired Xroga account; with no account nothing is stored or shown.
+import { earlierChats, listPastChats, readPastChat } from '@src/agent/past-chats';
 import { add, approve, forget, listText, section, tidy } from '@src/agent/memory';
 import type { Fact, Scope } from '@src/agent/memory';
 import { savedDevice } from '@src/xroga/device';
@@ -26,13 +27,17 @@ async function save(list: Fact[]): Promise<void> {
 /** The prompt section for this run (empty when there is nothing, or no paired account). */
 export async function memoryForRun(conversationId: string): Promise<string> {
   const owner = (await savedDevice())?.account;
-  if (!owner) return '';
+  // The chats are on this device whether or not an account is paired.
+  const chats = await earlierChats(conversationId).catch(() => '');
+  if (!owner) return chats;
   const list = tidy(await load(), Date.now());
-  return section(list, owner, conversationId);
+  return section(list, owner, conversationId) + chats;
 }
 
 export async function runMemoryTool(conversationId: string, input: unknown): Promise<{ text: string; isError: boolean }> {
   const args = (input ?? {}) as { action?: string; text?: string; id?: string; scope?: string };
+  if (args.action === 'past_chats') return { text: await listPastChats(conversationId, args.text), isError: false };
+  if (args.action === 'read_chat') return { text: await readPastChat(String(args.id ?? '')), isError: false };
   const owner = (await savedDevice())?.account;
   if (!owner) return { text: 'error: memory needs a signed-in Xroga account; nothing was saved.', isError: true };
   const now = Date.now();

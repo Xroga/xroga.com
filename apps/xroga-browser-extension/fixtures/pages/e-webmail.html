@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Webmail</title>
+<style>body{font:14px sans-serif;padding:16px;max-width:640px}label{display:block;margin:8px 0}input,textarea{width:100%}textarea{height:140px}li{white-space:pre-wrap;margin:8px 0}</style></head>
+<body>
+<h1>Mail</h1>
+<button type="button" id="compose">Compose</button>
+<form id="draft" hidden aria-label="New message">
+  <label>To <input aria-label="To" name="to"></label>
+  <label>Subject <input aria-label="Subject" name="subject"></label>
+  <label id="plain">Message <textarea aria-label="Message" name="body"></textarea></label>
+  <div id="rich"></div>
+  <button type="submit">Send</button>
+</form>
+<p role="status" id="note"></p>
+<h2>Sent</h2>
+<ol id="sent"></ol>
+<script>
+const f = document.getElementById('draft');
+// ?rich: the message is written in an editor inside a frame that appears a moment after Compose, as webmail editors do.
+const rich = new URLSearchParams(location.search).has('rich');
+let frame = null;
+if (rich) document.getElementById('plain').remove();
+const bodyText = () => (rich ? frame?.contentDocument.body.innerText ?? '' : f.body.value).trim();
+function editor() {
+  const host = document.getElementById('rich');
+  host.textContent = '';
+  setTimeout(() => {
+    frame = document.createElement('iframe');
+    frame.title = 'Message editor';
+    frame.style.cssText = 'width:100%;height:150px';
+    frame.srcdoc = '<!doctype html><body contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message" style="min-height:120px"></body>';
+    host.appendChild(frame);
+  }, 300);
+}
+document.getElementById('compose').addEventListener('click', () => { f.hidden = false; f.reset(); document.getElementById('note').textContent = ''; if (rich) editor(); });
+f.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!f.to.value.trim()) return;
+  const li = document.createElement('li');
+  li.textContent = 'SENT to ' + f.to.value.trim() + ' | subject: ' + f.subject.value + ' | ' + bodyText().replace(/\n+/g, ' ') + ' END';
+  li.dataset.body = bodyText(); li.dataset.html = (document.querySelector('#rich iframe')?.contentDocument.body ?? document.body).innerHTML;
+  document.getElementById('sent').appendChild(li);
+  f.hidden = true;
+  document.getElementById('note').textContent = 'Message sent';
+});
+</script>
+</body></html>

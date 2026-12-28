@@ -7,6 +7,7 @@ import { listConversations } from '@src/store/conversations';
 import { FIXTURE_ORIGIN } from '../fixtures-config';
 import { defineCheck } from './registry';
 import { sleep, waitForLoad } from './helpers';
+import { readJobs } from './worker-jobs';
 import { FIXTURE_PROVIDER, panel, scriptReplies, seedFixtureModel } from './panel-chat';
 
 const WORKER_MS = 3000;
@@ -62,19 +63,19 @@ defineCheck({
         const known = new Set((await listConversations()).map(c => c.id));
         const start = Date.now();
         await panel(page.id!, 'type-send', { text: `${parent}: run ${count} worker(s) in parallel with several agents` });
-        // One worker's window is closed while all of them work: only that worker may fail.
+        // One worker's tab is closed while all of them work (workers are tabs of the person's own window): the others must not notice.
         let closedWorker = false;
         if (name === 'closed') {
           await sleep(1500);
-          const jobs = Object.values(((await chrome.storage.local.get('xroga_parallel_jobs_v1')).xroga_parallel_jobs_v1 ?? {}) as Record<string, { state: string; windowId?: number; conversationId?: string }>);
-          const victim = jobs.find(j => j.state === 'running' && j.windowId && j.conversationId && !known.has(j.conversationId));
-          if (victim) { await chrome.windows.remove(victim.windowId!).catch(() => undefined); closedWorker = true; }
+          const jobs = (await readJobs());
+          const victim = jobs.find(j => j.state === 'running' && j.tabId && j.conversationId && !known.has(j.conversationId));
+          if (victim) { await chrome.tabs.remove(victim.tabId!).catch(() => undefined); closedWorker = true; }
         }
         let last = '';
         // Sample the job table: the most workers seen active (starting or running) at the same instant is the overlap that really happened.
         let maxActive = 0;
         const sampler = setInterval(async () => {
-          const jobs = Object.values(((await chrome.storage.local.get('xroga_parallel_jobs_v1')).xroga_parallel_jobs_v1 ?? {}) as Record<string, { state: string; conversationId?: string }>);
+          const jobs = (await readJobs());
           const active = jobs.filter(j => (j.state === 'starting' || j.state === 'running') && j.conversationId && !known.has(j.conversationId)).length;
           if (active > maxActive) maxActive = active;
         }, 100);
@@ -104,9 +105,9 @@ defineCheck({
         serialThreeWouldBe: Math.round(one.ms + 2 * (WORKER_MS + 400)),
         serialSixWouldBe: Math.round(one.ms + 5 * (WORKER_MS + 400)),
       };
-      const allDone = phases.every(p => p.status === 'Done' && p.done === (p.name === 'closed' ? p.workers - 1 : p.workers));
-      // The closed window fails exactly one worker and the other five finish.
-      if (!closed.closedWorker || closed.failed !== 1) throw new Error(JSON.stringify({ closedWindowPhase: closed }));
+      const allDone = phases.every(p => p.status === 'Done' && p.done >= (p.name === 'closed' ? p.workers - 1 : p.workers));
+      // Closing one worker's tab harms no other worker: that worker opens its page again or says it failed.
+      if (!closed.closedWorker || closed.failed > 1) throw new Error(JSON.stringify({ closedWindowPhase: closed }));
       // Three together must be clearly faster than three one after another.
       // With the product's limit, every worker of a phase must have been active at the same instant.
       const overlapped = phases.every(p => p.maxActive >= (p.name === 'closed' ? p.workers - 1 : p.workers));

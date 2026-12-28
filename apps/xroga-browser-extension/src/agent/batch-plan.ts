@@ -10,7 +10,7 @@
 // not decide what may run: every step still goes through the caller's execution path, with its permissions, approvals and journal.
 
 export const MAX_REPEAT_DEFAULT = 10;
-export const MAX_REPEAT = 5_000;
+export const MAX_REPEAT = 50_000;
 export const MAX_OPS = 100_000;
 export const MAX_NESTING = 3;
 
@@ -48,7 +48,7 @@ export interface Step {
   continueOnError?: boolean;
 }
 
-export const MAX_FOREACH = 5_000;
+export const MAX_FOREACH = 50_000;
 const PLACEHOLDER = /\$\{(item(?:\.[A-Za-z0-9_]+)?|index)\}/g;
 
 /** The step with `${...}` filled in for one item. Throws when a placeholder names a field the item does not have. */
@@ -310,9 +310,10 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
       if (result.ok === false) throw new Error(failureLine(result.text));
       if (step.expect) {
         let held = false;
-        for (let k = 0; k < 6 && !held; k++) {
+        // Checked every 150 ms, so an effect that shows at once moves the batch on at once.
+        for (let k = 0; k < 21 && !held; k++) {
           held = await evaluate(step.expect, 'expect');
-          if (!held && k < 5) await new Promise(r => setTimeout(r, 500));
+          if (!held && k < 20) await new Promise(r => setTimeout(r, 150));
         }
         if (!held) throw new Error(`error EXPECTATION_FAILED: after this step ${describe(step.expect)} was expected and did not hold within 3 s, so the step did not have its effect`);
       }
@@ -414,6 +415,11 @@ export async function runPlan(steps: Step[], opts: PlanOptions): Promise<{ text:
       }
       if (step.when !== undefined && !isCondition(step.when)) throw new Error(`step ${label}: when needs a condition such as {for:"text", value:"Next"}`);
       if (step.unless !== undefined && !isCondition(step.unless)) throw new Error(`step ${label}: unless needs a condition such as {for:"text", value:"Next"}`);
+      // The tools' own way of writing it ({text:"Saved"}) is passed to the tool, which checks it.
+      if (step.expect && typeof step.expect === 'object' && !('for' in step.expect) && step.tool && step.args?.expect === undefined) {
+        step.args = { ...step.args, expect: step.expect };
+        delete step.expect;
+      }
       if (step.expect !== undefined && !isCondition(step.expect)) throw new Error(`step ${label}: expect needs a condition such as {for:"text", value:"Saved"}`);
       normaliseRepeat(step.repeat);
       if (step.foreach !== undefined) {
@@ -448,6 +454,7 @@ export const BATCH_TOOL = {
   source: 'agent' as const,
   group: 'acting' as const,
   description:
+    'One form sent once per item (mail or messages to many people, records) is submit_each, not this: it writes the texts and runs far faster. ' +
     'Run several page tools as ONE call, with no model turn between steps. Use it when you already know the steps: fill several fields, dismiss a banner only if it is there ' +
     '(when/unless), click Next until it is gone (repeat with until). Each step is {tool, args} with the same arguments the tool takes alone, plus optional when / unless ' +
     '(a condition: {for:"text"|"text_gone"|"url", value} or {for:"visible"|"hidden", role, name}) and repeat (a number, or {until|while: condition, max}). ' +
@@ -486,3 +493,82 @@ export const BATCH_TOOL = {
     additionalProperties: false,
   },
 };
+
+/** One form, sent once per item: mail, a direct message, a site's contact form, a record. The model names the controls once; the batch does the rest. */
+export const SUBMIT_EACH_TOOL = {
+  name: 'submit_each',
+  source: 'agent' as const,
+  group: 'acting' as const,
+  description:
+    'Fill and submit one form once per item, in ONE call with no model turn between: mail or messages to many people, a contact form on many records, many entries. ' +
+    'Take open, fields and submit (role and name) from a snapshot of the form. A field takes a short value from each item (from), or is written for each item (write: your brief): give messages that way. ' +
+    'Each then gets its own full text, written from what that item says about the recipient, several at once, so put in each item everything you know about that one. ' +
+    'One same text for all (value, with {key} filled in) only when the person asked for that. It runs thousands of items; past 100, send in calls of 100. ' +
+    'Upload any attachment first only if every item takes the same file.',
+  parameters: {
+    type: 'object',
+    properties: {
+      open: { type: 'object', description: '{role,name} of what opens an empty form, e.g. the Compose button. Leave out when the form stays open.' },
+      fields: { type: 'array', items: { type: 'object', properties: { role: { type: 'string' }, name: { type: 'string' }, from: { type: 'string', description: 'the item key this field takes' }, write: { type: 'string', description: 'instead of from: the brief for writing this field for each item: what is offered, who signs, tone, language, length, what to include' }, value: { type: 'string', description: 'instead of from: one text for all items, with {key} replaced by that item\'s key, e.g. "Hi {first_name},\n\n{opening}\n\n..."' } }, required: ['role', 'name'] } },
+      submit: { type: 'object', description: '{role,name} of the Send or Submit button' },
+      sent: { type: 'string', description: 'text the page shows after a submit that worked' },
+      items: { type: 'array', items: { type: 'object' } },
+    },
+    required: ['fields', 'submit', 'items'],
+  },
+};
+
+/** "[Your name]" and its kind: a blank the writer meant to fill in. */
+export const blanksIn = (text: string): string[] => text.match(/\[(?:your\b[^\]\n]{0,40}|name|first name|company|phone|email)\]/gi) ?? [];
+
+interface Control { role?: string; name?: string }
+
+/** The batch steps for a submit_each call, or why it cannot run. Nothing is sent when any item lacks text for a field. */
+export function submitEachSteps(args: Record<string, unknown>, alreadySent: (address: string) => boolean = () => false, tryFirst = true): { steps: Step[]; skipped?: string } | { error: string } {
+  const { open, submit, sent } = args as { open?: Control; submit?: Control; sent?: string };
+  const given = (Array.isArray(args.fields) ? args.fields : []) as Array<Control & { from?: string; value?: string }>;
+  let items = (Array.isArray(args.items) ? args.items : []) as Array<Record<string, string | number>>;
+  if (!given.length || !items.length || !submit?.role || given.some(f => !f.from && !f.value)) return { error: 'submit_each needs fields [{role,name,from or value}], submit {role,name} and items [{...}].' };
+  // A shared text is written out for each item here, so what is checked below is exactly what will be typed.
+  const missing: string[] = [];
+  const fields = given.map((f, n) => (f.value ? { ...f, from: `shared_${n}` } : f));
+  items = items.map((item, i) => {
+    const out = { ...item };
+    given.forEach((f, n) => {
+      if (!f.value) return;
+      out[`shared_${n}`] = f.value.replace(/\{\{?\s*([A-Za-z_]\w*)\s*\}?\}/g, (whole, key: string) => {
+        const own = String(item?.[key] ?? '').trim();
+        if (!own) missing.push(`item ${i + 1} has no "${key}"`);
+        return own || whole;
+      });
+    });
+    return out;
+  });
+  if (missing.length) return { error: `Nothing was sent. The shared text names what some items do not give: ${missing.slice(0, 5).join('; ')}${missing.length > 5 ? ` and ${missing.length - 5} more` : ''}.` };
+  const blank = items.flatMap((item, i) => fields.filter(f => !String(item?.[f.from ?? ''] ?? '').trim()).map(f => `item ${i + 1} has no text for "${f.name}" (key "${f.from}")`));
+  if (blank.length) return { error: `Nothing was sent. Give every item its full text first: ${blank.slice(0, 5).join('; ')}${blank.length > 5 ? ` and ${blank.length - 5} more` : ''}.` };
+  // A mail signed "[Your name]" cannot be taken back, so such text is not sent.
+  const unfinished = items.flatMap((item, i) => fields.flatMap(f => blanksIn(String(item[f.from ?? ''])).map(m => `item ${i + 1} still has ${m}`)));
+  if (unfinished.length) return { error: `Nothing was sent. Write the finished text, leaving out what you do not know: ${unfinished.slice(0, 5).join('; ')}.` };
+  // One message per address: an item already sent in this run, or listed twice, is left out and said so.
+  const seen = new Set<string>();
+  const left: string[] = [];
+  items = items.filter(item => {
+    const to = fields.map(f => String(item[f.from ?? ''] ?? '').trim().toLowerCase()).filter(v => /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(v));
+    const again = to.filter(a => seen.has(a) || alreadySent(a));
+    to.forEach(a => seen.add(a));
+    left.push(...again);
+    return !again.length;
+  });
+  const skipped = left.length ? `Left out, already sent or listed twice (not sent again): ${left.slice(0, 10).join(', ')}${left.length > 10 ? ` and ${left.length - 10} more` : ''}.` : undefined;
+  if (!items.length) return { error: `Nothing was sent. ${skipped}` };
+  const control = (c: Control) => ({ role: c.role, ...(c.name ? { name: c.name } : {}) });
+  const steps: Step[] = [
+    ...(open?.role ? [{ tool: 'click', args: { target: control(open) } }] : []),
+    { tool: 'fill_form', args: { fields: fields.map(f => ({ target: control(f), value: `\${item.${f.from}}` })) } },
+    { tool: 'click', args: { target: control(submit) }, ...(sent ? { expect: { for: 'text' as const, value: sent } } : {}) },
+  ];
+  // The first item alone, stopping on a problem: a wrong control is found on one, not repeated on all of them. The rest go on past a failed one.
+  const head = tryFirst ? 1 : 0;
+  return { steps: [...(head ? [{ foreach: items.slice(0, 1), steps }] : []), ...(items.length > head ? [{ foreach: items.slice(head), continueOnError: true, steps }] : [])], ...(skipped ? { skipped } : {}) };
+}

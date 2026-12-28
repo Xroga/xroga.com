@@ -7,7 +7,9 @@ describe('checkUserSkill', () => {
     expect(r.ok && r.skill.name).toBe('weekly-report');
   });
   it('refuses a bad name, an empty body, a missing description and anything that looks like a secret', () => {
-    expect(checkUserSkill({ name: 'bad_name', description: 'x', body: 'y' }).ok).toBe(false);
+    expect(checkUserSkill({ name: '!!', description: 'x', body: 'y' }).ok).toBe(false);
+    const spoken = checkUserSkill({ name: 'Send the Weekly_report!', description: 'x', body: 'y' });
+    expect(spoken.ok && spoken.skill.name).toBe('send-the-weekly-report');
     expect(checkUserSkill({ name: 'ok', description: 'x', body: '   ' }).ok).toBe(false);
     expect(checkUserSkill({ name: 'ok', description: '', body: 'steps' }).ok).toBe(false);
     expect(checkUserSkill({ name: 'ok', description: 'x', body: 'log in with password: hunter2hunter2' }).ok).toBe(false);

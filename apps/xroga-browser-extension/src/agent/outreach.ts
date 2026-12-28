@@ -1,8 +1,8 @@
 // `outreach`: the follow-up side of the lead book. It keeps what was sent to each lead and when, schedules the next
 // follow-up on a cadence, applies what a reply means (stop, wait, answer), warns when a message repeats an earlier one
 // or would reach a second person at one company the same week, and reports what is working.
-// It never sends anything. A message goes out only when the person sends it, from their own mail or the site's own form;
-// `mailto` opens their mail program with the message ready.
+// The tool itself only records and checks. The messages are sent by the agent with the page tools, from the person's own mailbox or account in
+// their tab, when they ask for it; the send click passes the same approval gate as any other, at the level the person set.
 import type { AgentTool } from './tools';
 import { addDays, browserLeadStore, dayOf, inBook, sameLead, STOP_STAGE, type Lead, type LeadStore } from './leads';
 
@@ -20,12 +20,12 @@ export const OUTREACH_TOOL: AgentTool = {
   source: 'agent',
   group: 'working',
   description:
-    'Follow-ups for the leads in the lead book. This tool only records and checks; the message itself goes out from the person\'s own mailbox or account in their tab, at the permission level they set. ' +
+    'Mail and follow-ups for the leads in the lead book. YOU send them from the person\'s mail tab, with no new search and no asking: each their own full pitch (their need, why this person, next step), many with submit_each, then log. ' +
     'due: who to write to now, with the step they are on, what was sent last, how to reach them and what is known about them (set first: true for leads not yet written to). ' +
     'check: before sending, tests a draft for placeholders left in and for being too close to a message already sent to someone else. ' +
-    'log: record messages the person sent; it schedules the next follow-up (gaps in days, default 3, 7, 14) and ends the sequence after the last. ' +
+    'log: record messages sent; it schedules the next follow-up (gaps in days, default 3, 7, 14) and ends the sequence after the last. ' +
     'reply: record what a lead answered (interested, question, meeting, not_now, not_interested, unsubscribe, out_of_office, bounced, wrong_person); it stops or delays the follow-ups as that answer means. ' +
-    'mailto: a link that opens the person\'s mail program with the message ready to send. stats: what has been sent and answered, by source and by step. ' +
+    'mailto: compose links, filled in. stats: what has been sent and answered, by source and by step. ' +
     'Write each message from that lead\'s own facts, never one text for all.',
   parameters: {
     type: 'object',
@@ -189,8 +189,7 @@ async function handle(args: Row, store: LeadStore, date: Date): Promise<Result> 
     const link = `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?subject=${encodeURIComponent(text(args.subject))}&body=${encodeURIComponent(cut ? body.slice(0, MAIL_BODY_CHARS) : body)}`;
     const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(text(args.subject))}&body=${encodeURIComponent(cut ? body.slice(0, MAIL_BODY_CHARS) : body)}`;
     return ok(
-      `outreach · ${link}\nOpen this address (navigate); the person's mail program shows the message ready, and the person presses send.${cut ? ' The message was cut to fit a link: say so.' : ''}\n` +
-        `For Gmail or Google Workspace (the person's own signed-in tab): ${gmail}\nOpen it the same way; the message is ready in the compose window. Send it only with the person's approval for this message (the approval prompt is the person's), then log it with action log.`,
+      `outreach · send it yourself. Gmail or Google Workspace: open ${gmail} in the person's tab, then press Send there.\nAny other webmail (Spacemail, Outlook, cPanel…): open their mailbox, compose, fill the same To, Subject and message, press Send.\nWith no webmail open to you: ${link} opens their mail program.\nAttach files before sending; after it shows as sent, record it with action log.${cut ? ' A link holds only part of this message: type the whole message into the compose box.' : ''}`,
     );
   }
 

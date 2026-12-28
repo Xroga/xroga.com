@@ -117,12 +117,12 @@ export async function diagnostics(ctx: ToolContext, args: DiagnosticsArgs): Prom
   if (args.kind === 'fetch') {
     const target = (args.urlPattern ?? '').trim();
     if (!target) return { data: { fetched: false }, pageText: 'fetch · give the address in urlPattern: a path such as /api/orders?page=2, or a full address on the own site of this page' };
-    const expr = `(async () => { try { const u = new URL(${JSON.stringify(target)}, location.href); if (u.origin !== location.origin) return JSON.stringify({ refused: 'not the own site of the page: ' + u.origin }); const r = await fetch(u.href, { credentials: 'include', headers: { accept: 'application/json, text/plain, */*' } }); const text = await r.text(); return JSON.stringify({ status: r.status, type: r.headers.get('content-type') || '', length: text.length, body: text.slice(0, 200000) }); } catch (e) { return JSON.stringify({ error: String(e && e.message || e) }); } })()`;
+    const expr = `(async () => { try { const u = new URL(${JSON.stringify(target)}, location.href); if (u.origin !== location.origin) return JSON.stringify({ refused: 'not the own site of the page: ' + u.origin }); const r = await fetch(u.href, { credentials: 'include', headers: { accept: 'application/json, text/plain, */*' } }); const text = await r.text(); return JSON.stringify({ status: r.status, type: r.headers.get('content-type') || '', length: text.length, body: text.slice(0, 1000000) }); } catch (e) { return JSON.stringify({ error: String(e && e.message || e) }); } })()`;
     const got = (await attachment.cdp.send(undefined, 'Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }).catch(() => undefined)) as { result?: { value?: string } } | undefined;
     let r: { status?: number; type?: string; length?: number; body?: string; refused?: string; error?: string } = {};
     try { r = JSON.parse(got?.result?.value ?? '{}'); } catch { /* the page held it back */ }
     if (r.refused || r.error || r.status === undefined) return { data: { fetched: false }, pageText: `fetch · not done: ${r.refused ?? r.error ?? 'the page gave no answer'}` };
-    return { data: { fetched: true, status: r.status }, pageText: [`fetch · GET ${stripUrl(new URL(target, 'http://x/').pathname)} → ${r.status} (${r.type || 'no type'}, ${r.length} characters)`, 'body (secrets hidden):', redactBody(r.body ?? '', r.type)].join(String.fromCharCode(10)) };
+    return { data: { fetched: true, status: r.status }, pageText: [`fetch · GET ${stripUrl(new URL(target, 'http://x/').pathname)} → ${r.status} (${r.type || 'no type'}, ${r.length} characters)`, 'body (secrets hidden):', redactBody(r.body ?? '', r.type, args.reader ? 1_000_000 : undefined, args.reader)].join(String.fromCharCode(10)) };
   }
   // What the page is built with, read from the page itself; answers at once and starts no recording.
   if (args.kind === 'stack') {

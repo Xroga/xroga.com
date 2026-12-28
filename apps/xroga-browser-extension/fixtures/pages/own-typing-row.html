@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Posts with rich comment boxes</title></head><body>
+<h1>Posts</h1>
+<div role="list">
+  <div role="listitem" id="one"><p class="who">Ann Lee needs a website</p><div role="textbox" contenteditable="true" aria-label="Comment for Ann"></div><button onclick="posted.push('ann:' + this.parentElement.querySelector('[contenteditable]').textContent)">Post for Ann</button></div>
+  <div role="listitem" id="two"><p class="who">Bo Chan needs a logo</p><div role="textbox" contenteditable="true" aria-label="Comment for Bo"></div><button onclick="posted.push('bo:' + this.parentElement.querySelector('[contenteditable]').textContent)">Post reply</button></div>
+</div>
+<script>
+window.posted = [];
+// The second row is given to another person as soon as something is typed in it, as a recycled list row would be.
+document.querySelector('#two [contenteditable]').addEventListener('input', () => { document.querySelector('#two .who').textContent = 'Cy Dorn sells logos'; });
+</script></body></html>

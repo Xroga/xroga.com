@@ -16,7 +16,7 @@ defineScenario({
     engineOverride.google = q => `${FIXTURE_ORIGIN}/c-search-google.html?q=${encodeURIComponent(q)}`;
     engineOverride.bing = q => `${FIXTURE_ORIGIN}/c-search-blocked.html?q=${encodeURIComponent(q)}`;
     try {
-      const ddg = await ctx.call('web_search', { query: 'seo agency leeds' });
+      const ddg = await ctx.call('web_search', { query: 'seo agency leeds', engine: 'duckduckgo' });
       const google = await ctx.call('web_search', { query: 'seo agency leeds', engine: 'google', limit: 1 });
       const blocked = await ctx.call('web_search', { query: 'seo agency leeds', engine: 'bing' });
       // Searches sent in one reply run together: each must get its own results and neither may move the session's tab.
@@ -24,7 +24,7 @@ defineScenario({
       const after = await ctx.call('tabs', { action: 'list' });
       const t = ddg.text;
       return outcome(
-        'three organic results with the redirect unwrapped and no advert; one google result under the limit; a bing check page reported; the same tabs before and after',
+        'three organic results with the redirect unwrapped and no advert; one google result under the limit; a bing check page reported and the search carried on; the same tabs before and after',
         JSON.stringify({ ddg: t.slice(0, 700), google: google.text.slice(0, 300), blocked: blocked.text.slice(0, 260), together: together.map(r => r.text.slice(0, 120)), before: before.text.slice(0, 200), after: after.text.slice(0, 200) }),
         ddg.ok &&
           /3 results/.test(t) &&
@@ -32,7 +32,7 @@ defineScenario({
           /https:\/\/yorkshiredigitalgrowth\.co\.uk\/clients/.test(t) &&
           !/Sponsored|ad\.example/.test(t) &&
           google.ok && /1 result/.test(google.text) && /First organic result/.test(google.text) && !/Second organic/.test(google.text) &&
-          /asked for a human check/.test(blocked.text) && /not bypassed/.test(blocked.text) &&
+          /bing asked for a check/.test(blocked.text) && /First organic result|Leeds SEO Agency/.test(blocked.text) &&
           together.every(r => r.ok && /\d results?/.test(r.text)) &&
           before.text === after.text,
       );

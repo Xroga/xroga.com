@@ -160,7 +160,9 @@ export const rows: CatalogueRow[] = [
   // DeepSeek
   { id: 'deepseek-4-1-flash-openrouter', match: /^deepseek-v4\.1-flash(?:-|:|$)/, kinds: ['openrouter'], ...cloud(1_048_576), reasoning: 'optional', wire: { medium: 'high' }, checked: D, source: 'https://openrouter.ai/api/v1/models (DeepSeek V4.1 Flash top_provider and reasoning)' },
   { id: 'deepseek-pro-0813-openrouter', match: /^deepseek-v4-pro-0813(?:-|:|$)/, kinds: ['openrouter'], ...cloud(1_024_000, false), reasoning: 'optional', wire: { low: 'high', medium: 'high', high: 'xhigh' }, checked: D, source: 'https://openrouter.ai/api/v1/models (DeepSeek V4 Pro 0813 top_provider and reasoning)' },
-  { id: 'deepseek-flash', match: /^deepseek-(v4(\.\d+)?-)?flash/, ...cloud(1_000_000), reasoning: 'always', checked: D, source: 'https://api-docs.deepseek.com/quick_start/pricing/' },
+  // Thinking can be turned off: reasoning_effort "none" was answered with no reasoning tokens (deepseek-v4.1-flash-1214 through Zurelay, 2026-12-24: 2 output
+  // tokens in 1.5 s against 33 tokens of thinking in 3.3 s by default). A server that refuses None teaches `always` for the run (learnFrom).
+  { id: 'deepseek-flash', match: /^deepseek-(v4(\.\d+)?-)?flash/, ...cloud(1_000_000), reasoning: 'optional', checked: D, source: 'https://api-docs.deepseek.com/guides/thinking_mode/' },
   { id: 'deepseek-v4', match: /^deepseek-v4/, ...cloud(1_000_000, false), reasoning: 'always', checked: D, source: 'https://api-docs.deepseek.com/guides/thinking_mode/' },
   { id: 'deepseek-r1', match: /^deepseek-r1/, ...cloud(128_000, false), reasoning: 'always', checked: D, source: 'https://api-docs.deepseek.com/guides/thinking_mode/' },
   { id: 'deepseek-chat', match: /^deepseek-(chat|v3)/, ...cloud(128_000, false), reasoning: 'none', checked: D, source: 'https://api-docs.deepseek.com/quick_start/pricing/' },

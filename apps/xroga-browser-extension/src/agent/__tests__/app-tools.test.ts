@@ -135,6 +135,8 @@ describe('the tool list a model request carries', () => {
 describe('planning without executing', () => {
   it('lets a plain answer with no plan words end the run at once', async () => {
     const { scripted } = await appRun('What is two plus two?', { text: 'none' }, [{ text: 'Four.', toolCalls: [] } as never]);
-    expect(scripted.calls.length).toBe(1);
+    // One model turn; the only other call is the tool-less read of whether the request needed work (loop.ts, nothing done yet), which a plain answer passes.
+    const { WORK_SYSTEM } = await import('../task-judge');
+    expect(scripted.calls.filter(c => !JSON.stringify(c.prompt).includes(WORK_SYSTEM.slice(0, 60))).length).toBe(1);
   });
 });

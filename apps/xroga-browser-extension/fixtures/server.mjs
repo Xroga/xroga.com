@@ -305,14 +305,7 @@ async function handleLlm(req, res, path) {
       error: { message: 'Unrecognized request argument supplied: reasoning_effort', type: 'invalid_request_error' },
     });
   }
-  // A reply with `when` is for the run whose first user message contains that text, so several runs at once each get their own script.
-  // Replies without it are taken in order, as before.
-  const firstUser = (body.messages ?? []).find(m => m.role === 'user');
-  const firstText = Array.isArray(firstUser?.content)
-    ? firstUser.content.map(p => p.text ?? '').join(' ')
-    : String(firstUser?.content ?? '');
-  const at = llm.replies.findIndex(r => !r.when || firstText.includes(r.when));
-  const reply = (at >= 0 ? llm.replies.splice(at, 1)[0] : undefined) ?? { text: `You said: ${userText}` };
+  // A refused request takes no reply: the script is for the requests this server accepts.
   const asked = body.max_tokens ?? body.max_completion_tokens;
   if (llm.maxTokens && asked > llm.maxTokens) {
     return send(res, 400, {
@@ -333,6 +326,17 @@ async function handleLlm(req, res, path) {
       });
     }
   }
+  // A reply with `when` is for the run whose first user message contains that text, so several runs at once each get their own script.
+  // Replies without it are taken in order, as before.
+  const firstUser = (body.messages ?? []).find(m => m.role === 'user');
+  const firstText = Array.isArray(firstUser?.content)
+    ? firstUser.content.map(p => p.text ?? '').join(' ')
+    : String(firstUser?.content ?? '');
+  const at = llm.replies.findIndex(r => !r.when || firstText.includes(r.when));
+  // The loop asks short questions of its own (a first plan, a second opinion after the first change) and offers no tools with them: such a request never takes a reply
+  // that calls a tool, which is meant for the run itself, nor one marked `run`.
+  const aside = !body.tools?.length && (llm.replies[at]?.toolCalls || llm.replies[at]?.run);
+  const reply = aside ? { text: 'OK' } : ((at >= 0 ? llm.replies.splice(at, 1)[0] : undefined) ?? { text: `You said: ${userText.slice(0, 400)}` });
   if (reply.delayMs) await new Promise(r => setTimeout(r, reply.delayMs));
   if (reply.status) return send(res, reply.status, { error: { message: reply.error ?? `HTTP ${reply.status}` } });
   res.writeHead(200, {
@@ -387,8 +391,33 @@ function escapeHtml(s) {
   return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 }
 
+/** A proxy that asks for a name and a password and stands for a server in the United States (location-switch check). */
+let proxyVisits = [];
+function startUsProxy() {
+  const proxy = createServer((req, res) => {
+    if (req.headers['proxy-authorization'] !== `Basic ${Buffer.from('ann:right').toString('base64')}`) {
+      res.writeHead(407, { 'proxy-authenticate': 'Basic realm="us"' });
+      return res.end();
+    }
+    const url = new URL(req.url, 'http://none.test');
+    proxyVisits.push(url.href);
+    if (url.pathname === '/cdn-cgi/trace') return res.end('h=echo.test\nloc=US\n');
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(`<title>Closed Shop</title><main><h1>Closed Shop</h1><p>Welcome. The price is 42 dollars. ${'Our shop sells lamps of every kind. '.repeat(20)}</p></main>`);
+  });
+  proxy.on('error', () => undefined);
+  proxy.listen(8790, '127.0.0.1');
+  proxy.unref();
+}
+
 export function startServer(port = PORT) {
+  startUsProxy();
   const server = createServer((req, res) => {
+    if (req.url === '/__proxy/visits') { res.setHeader('access-control-allow-origin', '*'); return void res.end(JSON.stringify(proxyVisits)); }
+    if (/^closed-shop\.test(?::|$)/.test(req.headers.host ?? '')) {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      return void res.end('<title>Closed Shop</title><main><h1>Sorry</h1><p>This shop is not available in your country.</p></main>');
+    }
     handle(req, res).catch(error => {
       console.error(error);
       if (!res.headersSent) send(res, 500, String(error));

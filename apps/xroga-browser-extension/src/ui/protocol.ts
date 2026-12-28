@@ -93,6 +93,8 @@ export interface ToolRow {
   allowedBy?: 'user' | 'site-rule' | 'auto';
   /** A screenshot's thumbnail, as a data URL. */
   thumbnail?: string;
+  /** While the tool runs: what it has done so far, from its own events ("6 of 14 sources answered · 212 posts"). */
+  progress?: string;
   /**
    * The causal identity of the action, the same in the panel, the stored record and the layer's receipt: `actionId` (run and call), `seq` (rises with every event of a run,
    * so a late or replayed event can be told from the current one), the tab it ran on and the page revision it was decided on (`epoch`). Absent on rows stored before this.
@@ -147,7 +149,9 @@ export type DisplayEntry =
     }
   | { kind: 'notice'; id: string; text: string; tone: 'info' | 'warn' | 'error'; at: string }
   /** A file the agent saved, with Open and Show in folder. */
-  | { kind: 'download'; id: string; name: string; downloadId: number; bytes: number; at: string };
+  | { kind: 'download'; id: string; name: string; downloadId: number; bytes: number; at: string }
+  /** The lead list a run delivered: one click puts it in a new Google Sheet, another downloads it. */
+  | { kind: 'lead-file'; id: string; name: string; ids: string[]; at: string };
 
 export interface OpenPrompt {
   id: string;
@@ -202,7 +206,7 @@ export type AgentEvent =
 export type PanelEventBody =
   | AgentEvent
   /** `startedAt`: when the conversation's latest run began, for the activity block's elapsed time. */
-  | { type: 'run_status'; status: RunStatus; reason?: string; startedAt?: string }
+  | { type: 'run_status'; status: RunStatus; reason?: string; startedAt?: string; outcome?: 'success' | 'partial' | 'failed' }
   /** The conversation's record changed: title, mode. */
   | { type: 'conversation'; conversation: Conversation }
   /** The conversation's live model and effort changed. */
@@ -215,6 +219,8 @@ export type PanelEventBody =
       entries: DisplayEntry[];
       status: RunStatus;
       reason?: string;
+      /** How the latest run ended. */
+      outcome?: 'success' | 'partial' | 'failed';
       /** When the latest run began. */
       startedAt?: string;
       queue: QueuedMessage[];

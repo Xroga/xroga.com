@@ -31,7 +31,7 @@ test('current-main native conversion reviews bind source without waiving adjacen
   for(const path of paths){
     const source=read(path),hash=createHash('sha256').update(source).digest('hex');
     const candidates=discoverPersistenceCalls(path,source);
-    for(const record of registry.reviews.filter(row=>row.path===path)){
+    for(const record of registry.reviews.filter(row=>row.path===path&&row.disposition!=='SCOPED_BOUNDARY')){
       assert.equal(record.disposition,'NOT_PERSISTENCE');
       assert.equal(record.sourceSha256,hash);
       for(const id of record.callIds){
@@ -42,7 +42,7 @@ test('current-main native conversion reviews bind source without waiving adjacen
       }
     }
     for(const candidate of candidates.filter(row=>['projects','xroga_sidebar_items'].includes(row.target))){
-      assert.ok(!registry.reviews.some(row=>row.callIds.includes(candidate.id)), 'New DML remains an unreviewed obligation');
+      assert.ok(!registry.reviews.some(row=>row.disposition==='NOT_PERSISTENCE'&&row.callIds.includes(candidate.id)), 'New DML is never waived as non-persistence');
       assert.equal(candidate.ownerPredicateCandidate,true);
     }
   }

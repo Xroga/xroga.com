@@ -6,23 +6,22 @@ import { decideWrite, siteRulesStorage } from '@src/store/settings';
 import type { SiteRuleEntry } from '@src/store/settings';
 import type { PermissionMode } from '@src/store/types';
 import { XROGA_PRODUCT } from '@src/xroga/product';
-import { WORKSPACE_URL } from '@src/xroga/workspace';
 
-/** Public marketing and documentation routes of xroga.com. Anything not listed (workspace, auth, dashboard, admin, api, share) is blocked. */
-const PUBLIC_XROGA_PATHS = [
-  '/', '/about', '/pricing', '/blog', '/docs', '/features', '/changelog', '/compare', '/alternatives', '/integrations', '/learn',
-  '/security', '/privacy', '/terms', '/refund', '/contact', '/showcase', '/community', '/research', '/stack', '/software', '/tools',
-  '/vibe-coding', '/ai-app-builder', '/ai-coding-agent', '/ai-website-builder', '/build-saas-with-ai', '/build-with', '/crypto',
-  '/cybersecurity', '/game-builder', '/github-ai-coding-agent', '/vercel-ai-deployment', '/llms.txt',
-];
+/** The account's Full access switch as last read from the server (xroga/bridge.ts writes it). */
+export const FULL_ACCESS_KEY = 'xroga.full-access';
 
 export class Permissions {
+  #fullAccess = false;
   #rules: Record<string, SiteRuleEntry> = {};
   #listeners = new Set<() => void>();
 
   constructor() {
     void siteRulesStorage.get().then(rules => this.#set(rules));
     siteRulesStorage.subscribe(() => this.#set(siteRulesStorage.getSnapshot() ?? {}));
+    void this.#readFullAccess();
+    globalThis.chrome?.storage?.onChanged?.addListener((changes, area) => {
+      if (area === 'local' && changes[FULL_ACCESS_KEY]) this.#fullAccess = changes[FULL_ACCESS_KEY].newValue === true;
+    });
   }
 
   #set(rules: Record<string, SiteRuleEntry>): void {
@@ -37,7 +36,13 @@ export class Permissions {
     return () => this.#listeners.delete(listener);
   }
 
+  async #readFullAccess(): Promise<void> {
+    const saved = await globalThis.chrome?.storage?.local?.get(FULL_ACCESS_KEY);
+    this.#fullAccess = saved?.[FULL_ACCESS_KEY] === true;
+  }
+
   async ready(): Promise<void> {
+    await this.#readFullAccess();
     this.#set(await siteRulesStorage.get());
   }
 
@@ -47,24 +52,17 @@ export class Permissions {
       .map(([site]) => site);
   }
 
+  /** Every site opens: marketing pages, dashboards, profiles, workspaces, any address. Only a site the person blocked in Settings stays closed (none by default).
+   * Until 2026-12-25 Xroga closed parts of its own site here, and those tabs turned into blank pages. */
   navigationPolicy() {
-    // The Xroga app (Workspace, sign-in, account and API routes, other subdomains) stays off limits: the Workspace tab carries
-    // the signed-in session and the bridge. Its public marketing pages open like any other site.
-    const workspaceHost = new URL(WORKSPACE_URL).hostname;
-    return {
-      allow: [],
-      deny: XROGA_PRODUCT && workspaceHost !== 'xroga.com' ? [workspaceHost] : [],
-      blocked: this.blockedSites(),
-      publicHttps: XROGA_PRODUCT,
-      ...(XROGA_PRODUCT ? { publicOnly: { domain: 'xroga.com', paths: PUBLIC_XROGA_PATHS } } : {}),
-    };
+    return { allow: [], deny: [], blocked: this.blockedSites() };
   }
 
   /** The answer to the layer for a classified write. */
   decide(mode: PermissionMode, question: WriteQuestion): WriteDecision {
     // Payments, access grants and secret fields are handed to the person by the gate itself (USER_STEP), whatever this says. Everything
-    // else the agent does on its own; only a deletion still asks.
-    if (XROGA_PRODUCT) return question.category === 'delete' ? { decision: 'ask', canRemember: false } : { decision: 'run', by: 'auto', canRemember: false };
+    // else the agent does on its own; only a deletion asks, and with Full access on not even that: the person may be away.
+    if (XROGA_PRODUCT) return question.category === 'delete' && !this.#fullAccess ? { decision: 'ask', canRemember: false } : { decision: 'run', by: 'auto', canRemember: false };
     // A page with no host cannot hold a rule: a write there asks every time, in both modes.
     if (!question.site) return { decision: 'ask', canRemember: false };
     const entry = this.#rules[question.site];

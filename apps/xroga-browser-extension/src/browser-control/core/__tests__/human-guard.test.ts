@@ -34,3 +34,25 @@ describe('unexplained (one agent input explains at most one page event)', () => 
     expect(unexplained([{ t: 700, kind: 'key' }], agent, true)).toHaveLength(1);
   });
 });
+
+import { refuseIfPersonMovedFocus } from '../human-guard';
+import { logAgentInput } from '../../host/cdp-session';
+
+describe('typing after the person clicked in the tab', () => {
+  const ctxWith = (tabId: number, seen: () => Array<{ t: number; kind: 'mouse' | 'key' | 'wheel' | 'touch'; x?: number; y?: number }>) =>
+    ({ tab: () => ({ tabId, attachment: { topology: { frames: async () => [{}] } }, probe: { callGlobal: async () => seen() } }) }) as never;
+
+  it('refuses once, then lets the next typing go', async () => {
+    logAgentInput(901, 'Input.dispatchKeyEvent', { type: 'keyDown' });
+    const click = Date.now() + 2_000;
+    const ctx = ctxWith(901, () => [{ t: click, kind: 'mouse', x: 10, y: 10 }]);
+    await expect(refuseIfPersonMovedFocus(ctx)).rejects.toThrow(/clicked or typed/);
+    await expect(refuseIfPersonMovedFocus(ctx)).resolves.toBeUndefined();
+  });
+  it('ignores scrolling, and input from before the agent began in the tab', async () => {
+    const before = Date.now() - 5_000;
+    logAgentInput(902, 'Input.dispatchKeyEvent', { type: 'keyDown' });
+    const ctx = ctxWith(902, () => [{ t: before, kind: 'mouse', x: 1, y: 1 }, { t: Date.now() + 2_000, kind: 'wheel' }]);
+    await expect(refuseIfPersonMovedFocus(ctx)).resolves.toBeUndefined();
+  });
+});

@@ -8,10 +8,10 @@ const BODY_CHARS = 6000;
 
 export interface SearchDoc { id: string; title: string; body: string; updatedAt: string }
 
-const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+export const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Whether a and b differ by at most one inserted, deleted or changed letter. */
-function withinOne(a: string, b: string): boolean {
+export function withinOne(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 1) return false;
   let i = 0, j = 0, edits = 0;
   while (i < a.length && j < b.length) {
@@ -23,7 +23,7 @@ function withinOne(a: string, b: string): boolean {
 }
 
 /** How well one query word matches a field's words: whole word 3, start of a word 2, inside a word 1, a typo of a word 0.8, none 0. */
-function wordScore(q: string, field: string[]): number {
+export function wordScore(q: string, field: string[]): number {
   let best = 0;
   for (const w of field) {
     if (w === q) return 3;

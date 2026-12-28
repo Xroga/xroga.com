@@ -142,4 +142,12 @@ describe('find_contacts gaps', () => {
     expect(withGaps.text).toContain('home page shows');
     expect(withGaps.text).toContain('online booking: none detected');
   });
+
+  it('reads an address kept in schema.org data or split across two attributes, never one the page does not publish', () => {
+    const html = `<html><head><script type="application/ld+json">{"@type":"LocalBusiness","email":"mailto:Hello@Ivory.co.uk"}</script></head>
+      <body><a class="mail-link" data-user="jane" data-domain="ivory.co.uk" href="#">email</a><div data-name="bob" data-website="bob.com"></div></body></html>`;
+    const f = readHtml(html, new URL('https://ivory.co.uk/'));
+    expect(f.emails).toEqual(expect.arrayContaining(['hello@ivory.co.uk', 'jane@ivory.co.uk']));
+    expect(f.emails.some(e => e.startsWith('bob@'))).toBe(false);
+  });
 });

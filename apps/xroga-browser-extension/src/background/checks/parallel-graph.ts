@@ -70,7 +70,8 @@ defineCheck({
         return typeof m?.content === 'string' ? m.content : JSON.stringify(m?.content ?? '');
       };
       const firstIndex = (tag: string) => requests.findIndex(r => firstUser(r).includes(tag));
-      const lastIndex = (tag: string) => requests.map(r => firstUser(r).includes(tag)).lastIndexOf(true);
+      // The assemble worker is told what the others were asked, so its own requests name them too: they are not theirs.
+      const lastIndex = (tag: string) => requests.map(r => firstUser(r).includes(tag) && !firstUser(r).includes('STEP-ASSEMBLE') && !firstUser(r).includes('GRAPH-PARENT')).lastIndexOf(true);
       const assembleFirst = requests[firstIndex('STEP-ASSEMBLE')];
       const told = assembleFirst ? firstUser(assembleFirst) : '';
       report.order = { logo: firstIndex('STEP-LOGO'), colors: firstIndex('STEP-COLORS'), assemble: firstIndex('STEP-ASSEMBLE'), logoEnd: lastIndex('STEP-LOGO'), colorsEnd: lastIndex('STEP-COLORS') };

@@ -4,6 +4,7 @@
 // - `panel-save`: the agent's save_file in Ask mode (the Save card, then Save) and in Auto mode (no card, a second
 //   file of the same name gets a number rather than overwrite).
 // Every file a check saves is removed from disk afterwards.
+import { browserLeadStore } from '@src/agent/leads';
 import { blobUrl } from '@src/extension/downloads';
 import { FIXTURE_ORIGIN } from '../fixtures-config';
 import { defineCheck } from './registry';
@@ -73,7 +74,7 @@ defineCheck({
   title: 'save_file in Ask and Auto mode',
   description: 'The Save card in Ask mode; no card in Auto mode; a second file of the same name gets a number.',
   async run() {
-    await seedFixtureModel();
+    await seedFixtureModel(200_000);
     const page = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
     await waitForLoad(page.id!);
     const view = await chrome.tabs.create({
@@ -93,7 +94,7 @@ defineCheck({
     });
     try {
       // Ask mode: the card shows the file, and Save saves it.
-      await scriptReplies([save('nb-check-prices.csv'), { text: 'Saved the prices.' }]);
+      await scriptReplies([save('nb-check-prices.csv'), { text: 'Saved the prices.', run: true }]);
       await panel(id, 'type-send', { text: 'Save the prices as CSV' });
       let card = '';
       for (let i = 0; i < 40 && !card.includes('Save this file?'); i++) {
@@ -105,7 +106,7 @@ defineCheck({
       const ask = await waitForText(id, 'Saved the prices.');
       // Auto mode: no card; the same name again gets a number.
       await panel(id, 'select', { label: 'Mode', value: 'auto' }).catch(() => undefined);
-      await scriptReplies([save('nb-check-prices.csv'), { text: 'Saved again.' }]);
+      await scriptReplies([save('nb-check-prices.csv'), { text: 'Saved again.', run: true }]);
       await panel(id, 'type-send', { text: 'Save them again' });
       const auto = await waitForText(id, 'Saved again.');
       const modeButton = (await panel(id, 'read')).buttons ?? [];
@@ -125,7 +126,7 @@ defineCheck({
         image,
       };
       const failed = Object.entries(report).filter(([, v]) => v === false);
-      if (failed.length) throw new Error(JSON.stringify({ ...report, image: undefined, card: card.slice(0, 500) }));
+      if (failed.length) throw new Error(JSON.stringify({ ...report, image: undefined, after: auto.transcript.slice(-700) }));
       return report;
     } finally {
       chrome.downloads.onCreated.removeListener(listener);
@@ -141,7 +142,7 @@ defineCheck({
   title: 'leads csv saved as a file',
   description: 'The lead book exported with the leads tool: the Save card names leads.csv and a file with the leads lands in Downloads.',
   async run() {
-    await seedFixtureModel();
+    await seedFixtureModel(200_000);
     const page = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
     await waitForLoad(page.id!);
     const view = await chrome.tabs.create({ url: chrome.runtime.getURL(`/sidepanel.html#tab=${page.id}`), active: true });
@@ -151,9 +152,9 @@ defineCheck({
     const saved: number[] = [];
     const listener = (item: chrome.downloads.DownloadItem) => saved.push(item.id);
     chrome.downloads.onCreated.addListener(listener);
-    const before = (await chrome.storage.local.get('xroga-leads'))['xroga-leads'];
+    const before = await browserLeadStore.get();
     try {
-      await chrome.storage.local.remove('xroga-leads');
+      await browserLeadStore.set([]);
       await scriptReplies([
         { toolCalls: [{ name: 'leads', input: { action: 'save', leads: [{ name: 'Ann Lee', company: 'Northwind', email: 'ann@northwind.example', note: '=SUM(1,1)' }] } }] },
         { toolCalls: [{ name: 'leads', input: { action: 'csv' } }] },
@@ -181,8 +182,7 @@ defineCheck({
     } finally {
       chrome.downloads.onCreated.removeListener(listener);
       for (const d of saved) await remove(d);
-      if (before === undefined) await chrome.storage.local.remove('xroga-leads');
-      else await chrome.storage.local.set({ 'xroga-leads': before });
+      await browserLeadStore.set(before);
       await chrome.tabs.remove(view.id!).catch(() => undefined);
       await chrome.tabs.remove(page.id!).catch(() => undefined);
     }
@@ -194,7 +194,7 @@ defineCheck({
   title: 'save_page_pdf in Ask mode, through the Save card',
   description: 'The agent prints the open page: the Save card shows, Save is clicked, a real PDF (%PDF, A4) lands in Downloads.',
   async run() {
-    await seedFixtureModel();
+    await seedFixtureModel(200_000);
     const page = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
     await waitForLoad(page.id!);
     const view = await chrome.tabs.create({ url: chrome.runtime.getURL(`/sidepanel.html#tab=${page.id}`), active: true });

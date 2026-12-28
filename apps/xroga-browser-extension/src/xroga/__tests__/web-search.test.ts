@@ -20,8 +20,8 @@ describe('serverSearch', () => {
     expect(asked).toHaveBeenCalledTimes(1);
   });
 
-  it('answers nothing on failure and stops asking a server without the route', async () => {
-    asked.mockRejectedValue(Object.assign(new Error('missing'), { status: 404 }));
+  it.each([404, 403, 401])('answers nothing on failure and stops asking a server that refuses the route (%i)', async status => {
+    asked.mockRejectedValue(Object.assign(new Error('missing'), { status }));
     expect(await serverSearch('run', 'q')).toBeUndefined();
     expect(await serverSearch('run', 'other')).toBeUndefined();
     expect(asked).toHaveBeenCalledTimes(1);
