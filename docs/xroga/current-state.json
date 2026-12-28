@@ -200181,7 +200181,7 @@
       "id": "surface:a741178549139c6d7626",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/security/schema-catalog.mjs",
-      "sha256": "cab489ccd95f22fb879481ae3f7eea0ea0f58729db5b090639981b176522f963",
+      "sha256": "521091e9bf01c80c2755db728eeea7f1ea77c61497bf855efa3c06a5500c522b",
       "symbols": [
         "assertDisposableSource",
         "collectSchemaCatalog",

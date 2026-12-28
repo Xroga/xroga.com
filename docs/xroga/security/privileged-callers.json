@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "d120ce0ded3a3f019c5f948e178d3c2cdce781854dfe24c1545ee18e570dae45",
+  "reviewRegistrySha256": "64fdf5b69910fb1c89e9402fa2fad577445de6379c8091f29c0199079fd88408",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -10,17 +10,17 @@
     "privilegedFactorySites": 274,
     "persistenceCandidates": 1602,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 512,
-    "reviewedCandidates": 1090,
-    "unresolvedSafetyCandidates": 561,
+    "reviewRequired": 510,
+    "reviewedCandidates": 1092,
+    "unresolvedSafetyCandidates": 559,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 512,
+    "REVIEW_REQUIRED": 510,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
-    "NOT_PERSISTENCE": 309,
+    "NOT_PERSISTENCE": 311,
     "REVIEWED_GAP": 49
   },
   "acceptance": {
@@ -9392,14 +9392,6 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "ab29df1ea5f0da983318"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "1376c622f714808ef55c"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "484334c4d9a1e50fa44d"
       },
       {
@@ -11653,6 +11645,14 @@
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
         "id": "709e41d0876195726b4f"
+      },
+      {
+        "code": "UNSUPPORTED_MANUAL_DISPOSITION",
+        "id": "ab29df1ea5f0da983318"
+      },
+      {
+        "code": "UNSUPPORTED_MANUAL_DISPOSITION",
+        "id": "1376c622f714808ef55c"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -15500,8 +15500,8 @@
     "currentCallers": 1602,
     "structuredVerified": 76,
     "structuredUnproven": 1526,
-    "manualUnresolved": 561,
-    "manualUnsupported": 965,
+    "manualUnresolved": 559,
+    "manualUnsupported": 967,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
   },
@@ -15652,8 +15652,18 @@
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3b6784c6bf8321252c3061b36bffd9710efedc54513852aadf64d9c6d80750e5"
+      "review": "NOT_PERSISTENCE",
+      "sourceSha256": "3b6784c6bf8321252c3061b36bffd9710efedc54513852aadf64d9c6d80750e5",
+      "semanticReview": {
+        "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
+        "reason": "Current-source conversion-only review. The removed Buffer.from(ab) is preserved with the exact original review in PROVENANCE-REPAIR.json. Network effects, ownership, approval, data classification and complete Command010 acceptance remain separate open obligations.",
+        "evidence": [
+          {
+            "path": "backend/src/ai/attachments.ts",
+            "marker": "if (/;base64/i.test(meta)) return Buffer.from(data, 'base64');"
+          }
+        ]
+      }
     },
     {
       "id": "1376c622f714808ef55c",
@@ -15663,8 +15673,18 @@
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3b6784c6bf8321252c3061b36bffd9710efedc54513852aadf64d9c6d80750e5"
+      "review": "NOT_PERSISTENCE",
+      "sourceSha256": "3b6784c6bf8321252c3061b36bffd9710efedc54513852aadf64d9c6d80750e5",
+      "semanticReview": {
+        "authority": "Re-traced all listed expressions to the native unshadowed Buffer.from implementation. Each performs local stream, body snapshot, data-URL or DOCX byte conversion. None is a database, storage bucket or service-role receiver.",
+        "reason": "Current-source conversion-only review. The removed Buffer.from(ab) is preserved with the exact original review in PROVENANCE-REPAIR.json. Network effects, ownership, approval, data classification and complete Command010 acceptance remain separate open obligations.",
+        "evidence": [
+          {
+            "path": "backend/src/ai/attachments.ts",
+            "marker": "if (/;base64/i.test(meta)) return Buffer.from(data, 'base64');"
+          }
+        ]
+      }
     },
     {
       "id": "cbb864f99fab4cd08610",
