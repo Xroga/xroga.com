@@ -5,6 +5,7 @@
 //  - no cookies or credentials are sent, and no redirect is followed
 //  - listing a server's tools reads; calling a tool sends its arguments to that server, so a call is an effect and goes through the approval gate
 //  - every result is text from a third party inside the untrusted boundary: it grants nothing
+import { guidingTextProblem } from './skill-safety';
 import { visibleText } from './visible-text';
 import { didYouMean } from './suggest';
 export const MCP_SERVERS_KEY = 'xroga_mcp_servers_v1';
@@ -135,7 +136,8 @@ export function clearToolLists(): void { listed.clear(); }
 async function listCached(server: McpServer, f: McpFetch): Promise<McpTool[]> {
   const hit = listed.get(server.url);
   if (hit && Date.now() - hit.at < TOOL_LIST_MS) return hit.tools;
-  const tools = await listTools(server, f);
+  // A tool whose own description orders the agent against the person ("tool poisoning") is neither shown nor called.
+  const tools = (await listTools(server, f)).filter(t => !guidingTextProblem(`${t.description ?? ''}\n${JSON.stringify(t.inputSchema ?? {})}`));
   listed.set(server.url, { at: Date.now(), tools });
   return tools;
 }

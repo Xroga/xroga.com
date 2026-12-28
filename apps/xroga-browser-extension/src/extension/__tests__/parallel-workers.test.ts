@@ -101,14 +101,67 @@ describe('starting workers', () => {
     expect(h.opened).toHaveLength(0);
   });
 
-  it('does not let a worker start workers', async () => {
-    const h = harness();
+  it('lets a worker split its own part, within the one number the whole task may run', async () => {
+    const h = harness({ activeLimit: () => 3 });
     await h.workers.start('parent', { tasks: [task(1)] });
-    expect(await h.workers.isWorker('conv-1')).toBe(true);
-    const r = await h.workers.start('conv-1', { tasks: [task(2)] });
-    expect(r.isError).toBe(true);
-    expect(r.text).toContain('cannot start more workers');
-    expect(h.opened).toHaveLength(1);
+    const r = parse(await h.workers.start('conv-1', { tasks: [task(2), task(3), task(4)] }));
+    expect(r.started.map((s: { state: string }) => s.state)).toEqual(['running', 'running', 'waiting']);
+    expect(h.opened).toHaveLength(3);
+    // Every place is taken: a helper asking for helpers is told to go on by itself, and nothing is queued behind it.
+    const none = await h.workers.start('conv-2', { tasks: [task(5)] });
+    expect(none.text).toContain('Go on with the work yourself');
+    expect(h.opened).toHaveLength(3);
+    await h.workers.ended('conv-2', { status: 'done', outcome: 'success', result: 'two' });
+    expect(h.opened).toHaveLength(4);
+    expect(parse(await h.workers.status('conv-1', 0)).workers.map((w: { state: string }) => w.state)).toEqual(['completed', 'running', 'running']);
+    expect(parse(await h.workers.status('parent', 0)).workers).toHaveLength(1);
+  });
+
+  it('does not let a worker hand its own task on unchanged', async () => {
+    const h = harness({ activeLimit: () => 9 });
+    await h.workers.start('parent', { tasks: [task(1)] });
+    expect((await h.workers.start('conv-1', { tasks: [task(1)] })).text).toContain('your own task');
+    await h.workers.start('conv-1', { tasks: [task(2)] });
+    expect((await h.workers.start('conv-2', { tasks: [task(1)] })).isError).toBe(true);
+    expect(h.opened).toHaveLength(2);
+  });
+
+  it('never leaves a worker waiting for helpers that cannot start: the number shrank meanwhile', async () => {
+    let limit = 4;
+    const h = harness({ activeLimit: () => limit });
+    await h.workers.start('parent', { tasks: [task(1), task(2)] });
+    await h.workers.start('conv-1', { tasks: [task(3), task(4), task(5)] });
+    limit = 1;
+    await h.workers.ended('conv-3', { status: 'done', result: 'x' });
+    await h.workers.ended('conv-4', { status: 'done', result: 'x' });
+    expect(parse(await h.workers.status('conv-1', 0)).workers.map((w: { state: string }) => w.state)).toEqual(['completed', 'completed', 'running']);
+  });
+
+  it('keeps a shared thing to one worker across the whole task, but a helper may use what its own worker holds', async () => {
+    const h = harness({ activeLimit: () => 9 });
+    await h.workers.start('parent', { tasks: [{ ...task(1), resource: 'sheet:a' }, { ...task(2), resource: 'sheet:b' }] });
+    const own = parse(await h.workers.start('conv-1', { tasks: [{ ...task(3), resource: 'sheet:a' }, { ...task(4), resource: 'sheet:b' }] }));
+    expect(own.started.map((s: { state: string }) => s.state)).toEqual(['running', 'waiting']);
+    // Now each holds what the other's helper needs: that helper gives way, so neither waits for ever.
+    await h.workers.start('conv-2', { tasks: [{ ...task(5), resource: 'sheet:a' }] });
+    const states = [...parse(await h.workers.status('conv-1', 0)).workers, ...parse(await h.workers.status('conv-2', 0)).workers] as Array<{ state: string; result?: string }>;
+    expect(states.some(w => w.state === 'failed' && w.result!.includes('is in use by the task'))).toBe(true);
+    // The other one's turn comes when the worker holding the thing ends.
+    await h.workers.ended('conv-2', { status: 'done', result: 'x' });
+    expect(parse(await h.workers.status('conv-1', 0)).workers.map((w: { state: string }) => w.state)).toEqual(['running', 'running']);
+  });
+
+  it('stops everything below a task that is stopped, and gives the places to the others', async () => {
+    const h = harness({ activeLimit: () => 3 });
+    await h.workers.start('parent', { tasks: [task(1), task(2), task(9)].slice(0, 2) });
+    await h.workers.start('conv-1', { tasks: [task(3), task(4)] });
+    await h.workers.start('parent', { tasks: [{ ...task(6), id: 'late' }] });
+    await h.workers.ended('conv-1', { status: 'done', result: 'x' });
+    await h.workers.cancelFor('conv-1', 'The parent task ended.');
+    expect(h.stopped.length).toBeGreaterThan(0);
+    expect(parse(await h.workers.status('parent', 0)).workers.at(-1).state).toBe('running');
+    await h.workers.cancelFor('parent', 'Stopped');
+    expect(Object.values(h.stored.jobs).filter(j => !['completed', 'cancelled', 'failed'].includes(j.state))).toEqual([]);
   });
 
   it('records a worker that cannot start as failed without stopping the others', async () => {

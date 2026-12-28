@@ -19,6 +19,8 @@ const PAUSE_FRAME_SECONDS = 0.02;
 const FRAME_SECONDS = 0.05;
 const SILENCE_MEAN_SQUARE = 2.5e-7;
 const MIN_SEGMENT_SECONDS = 0.25;
+const MAX_GAIN = 10;
+const STRAY_SECONDS = 6;
 const MAX_CONCURRENT = 2;
 
 export function dictationSupported(): boolean {
@@ -43,7 +45,56 @@ export function toDictationWav(samples: Float32Array, rate: number): Uint8Array 
     const fraction = position - left;
     out[i] = samples[left] * (1 - fraction) + samples[right] * fraction;
   }
+  // A quiet microphone is turned up before it is sent: faint speech is what gets misheard.
+  let peak = 0;
+  for (const value of out) peak = Math.max(peak, Math.abs(value));
+  if (peak > 0.001 && peak < 0.5) {
+    const gain = Math.min(MAX_GAIN, 0.9 / peak);
+    for (let i = 0; i < out.length; i++) out[i] *= gain;
+  }
   return encodeWav(out, DICTATION_RATE);
+}
+
+/** What the speech server says it heard: the words, and the language it took them for. */
+export type Heard = string | { text: string; language?: string };
+
+/** The languages the speech server can be asked to write in. */
+const WRITABLE = ['ur', 'hi', 'en', 'ar', 'pa', 'bn', 'fa', 'tr', 'es', 'fr', 'de', 'pt', 'ru', 'zh'];
+
+/** Urdu and Hindi sound the same; only the writing differs. */
+const SOUND_ALIKE = ['ur', 'hi'];
+
+/**
+ * Automatic detection judges every piece alone, so one recording can come back in two scripts, or a short piece in a
+ * language nobody spoke. Such a piece is written again in the language of the rest; for Urdu and Hindi the browser's
+ * own languages say which script this person reads. Nobody picks anything.
+ */
+export function steadyLanguage(
+  transcribe: (wav: Uint8Array, language?: string) => Promise<Heard>,
+  reads: readonly string[] = [],
+): (wav: Uint8Array) => Promise<string> {
+  let spoken: string | undefined;
+  const readers = new Set(reads.map(tag => tag.split('-')[0].toLowerCase()));
+  const open = (heard: Heard) => (typeof heard === 'string' ? { text: heard, language: undefined } : heard);
+  return async wav => {
+    const first = open(await transcribe(wav));
+    const heard = first.language;
+    if (!heard || !WRITABLE.includes(heard)) return first.text;
+    const seconds = (wav.length - 44) / 2 / DICTATION_RATE;
+    let wanted = heard;
+    if (heard === 'hi' && readers.has('ur') && !readers.has('hi')) wanted = 'ur';
+    if (heard === 'ur' && readers.has('hi') && !readers.has('ur')) wanted = 'hi';
+    const alike = !!spoken && SOUND_ALIKE.includes(spoken) && SOUND_ALIKE.includes(wanted);
+    const stray = !!spoken && wanted !== 'en' && seconds <= STRAY_SECONDS;
+    if (spoken && wanted !== spoken && (alike || stray)) wanted = spoken;
+    else if (!spoken && seconds >= PAUSE_CUT_MIN_SECONDS) spoken = wanted;
+    if (wanted === heard) return first.text;
+    try {
+      return open(await transcribe(wav, wanted)).text || first.text;
+    } catch {
+      return first.text;
+    }
+  };
 }
 
 export function quietCutIndex(samples: Float32Array, rate: number): number {

@@ -23,6 +23,8 @@ async function run(taskText: string, script: ScriptedReply[]) {
   const layer = new FakeLayer();
   const fetched: string[] = [];
   const loop = new AgentLoop({
+    // What the model's playbook pick returns for an audit request (live runs read it from the request in any language).
+    pickPlaybooks: async (task: string) => new Set(task === TASK ? ['seo'] : []),
     conversationId: c.id, runId: 'r1',
     model: { ref: { providerId: 'p', model: 'm' }, chat: scripted.chat(), profile: resolveProfile({ kind: 'openai-compatible', modelName: 'm' }), reasoning: 'none' },
     system: 'sys', tools: [...toolsForRun({ disabled: [], vision: false }), { name: 'http_get', source: 'agent', group: 'working', description: 'fetch', parameters: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'], additionalProperties: true } } as never],

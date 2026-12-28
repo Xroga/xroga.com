@@ -1,21 +1,15 @@
 // Real-model measurement of the worker path against doing the same job in one agent: four independent three-step pages, each giving a code after a short load.
 //   NB_LIVE=1 node fixtures/autorun.mjs parallel-real --args '{"model":"deepseek-v4.1-flash-1214","baseUrl":"https://api.zurelay.com/v1","arms":["parallel","single"]}'
 // Grading is by the answer containing the four codes (the page decides them); wall time, workers seen at once and the codes found are reported per arm.
-import { openDB } from 'idb';
 import { runManager } from '@src/extension/index';
 import { activeBranch, listConversations } from '@src/store/conversations';
 import { FIXTURE_ORIGIN } from '../fixtures-config';
 import { defineCheck } from './registry';
 import { sleep, waitForLoad } from './helpers';
+import { readJobs, type Job } from './worker-jobs';
 import { panel } from './panel-chat';
 
 const ALL_CODES = ['K7Q2-41', 'M3X9-86', 'R5T8-20', 'V1B6-73', 'H4N7-15', 'W9C3-62', 'D2F8-37', 'P6L1-94', 'S8J5-08', 'T3Y7-51', 'B9G2-46', 'Z5M4-29', 'C6R3-18', 'N2K9-74', 'F8H5-33', 'Q4D7-69', 'J1W6-82', 'X9T2-05', 'L5P8-47', 'Y3V1-90'];
-type Job = { id: string; label: string; state: string; after?: string[]; windowId?: number; result?: string; outcome?: string; conversationId?: string; createdAt?: number; startedAt?: number; endedAt?: number };
-// The worker job table lives in IndexedDB (local/job-table.ts); this reads the same store the product writes.
-const readJobs = async (): Promise<Job[]> => {
-  const db = await openDB('xroga-worker-jobs', 1, { upgrade(d) { if (!d.objectStoreNames.contains('jobs')) d.createObjectStore('jobs', { keyPath: 'id' }); } });
-  try { return (await db.getAll('jobs')) as Job[]; } finally { db.close(); }
-};
 const urlsFor = (n: number) => Array.from({ length: n }, (_, i) => `${FIXTURE_ORIGIN}/par-${i + 1}.html`);
 const job = (n: number) => `Each of these ${n} pages has a three-step account check (choose a region, confirm, then a confirmation code appears after a short load). Get the confirmation code from every page and list all ${n}.`;
 

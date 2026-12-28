@@ -45,6 +45,7 @@ const RULES: Rule[] = [
   // The main document's own status, from the navigate line (browser-control navigate.ts): the codes crawlers treat as a block (Crawlee's blockedStatusCodes: 401, 403, 429).
   { vendor: 'the site (HTTP status)', kind: 'block', text: /· http (?:401|403|429) \(/ },
   { vendor: 'Imperva', kind: 'block', text: /request unsuccessful\. incapsula incident id/, short: true },
+  { vendor: 'the site', kind: 'block', text: /you(?:'|’)?(?:ve| have) been blocked by|your (?:ip(?: address)?|request|access|network) has been blocked/, short: true },
   { vendor: 'a bot check', kind: 'person', text: /verify you are (?:a )?human|are you a robot|complete the captcha|prove you'?re not a robot/, short: true },
 ];
 
@@ -71,6 +72,8 @@ export function detectChallenge(page: { title?: string; text?: string }): Challe
  */
 export class BlockedQueue {
   readonly #sites = new Map<string, { vendor: string; kind: ChallengeKind; url: string }>();
+  /** Sites that asked for a person or limited the visits: never a matter of country (site_location refuses them). */
+  readonly #checks = new Set<string>();
 
   /** True the first time a site is added (the agent is told the queue grew), false for one already listed or a clearing interstitial. */
   add(url: string | undefined, challenge: Challenge): boolean {
@@ -81,9 +84,15 @@ export class BlockedQueue {
     } catch {
       return false;
     }
+    if (host && (challenge.kind === 'person' || /http 429/.test(challenge.signal))) this.#checks.add(host);
     if (!host || this.#sites.has(host)) return false;
     this.#sites.set(host, { vendor: challenge.vendor, kind: challenge.kind, url: `${new URL(url).origin}${new URL(url).pathname}` });
     return true;
+  }
+
+  /** Whether the site, or a part of it, asked for a person or limited the visits in this run. */
+  isCheck(site: string): boolean {
+    return [...this.#checks].some(h => h === site || h.endsWith(`.${site}`));
   }
 
   get size(): number {

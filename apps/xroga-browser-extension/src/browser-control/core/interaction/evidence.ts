@@ -15,6 +15,9 @@ import { observeTab } from '../tools/observe';
 import { countMatching, describeQuery } from './count';
 import { captureBlob } from '../blob-capture';
 
+/** Files a computer runs when they are opened. */
+export const RUNS_AS_PROGRAM = /\.(?:exe|msi|msix|appx|scr|com|bat|cmd|ps1|vbs|vbe|jse?|wsf|hta|lnk|reg|jar|iso|img|dmg|pkg|apk|xapk|deb|rpm|sh|command|crx)$/i;
+
 /** Settle: poll 100 ms; cap 1.5 s; 500 ms with no evidence and no request. */
 const POLL_MS = 100;
 const CAP_MS = 1_500;
@@ -250,6 +253,7 @@ export class Evidence {
       const from = d.url.startsWith('blob:') || d.url.startsWith('data:') ? 'the page' : siteOf(d.url) || d.url;
       // Only the start is seen: the browser may still be waiting in its save dialog, or the download may fail.
       signals.push(`download started ${quote(d.name, 120)} from ${quote(from, 120)}; whether it finished is not known`);
+      if (RUNS_AS_PROGRAM.test(d.name)) signals.push('that file is a program: never open or install it; if the person did not ask for it, tell them to delete it unopened');
     }
     if (this.target) {
       if (now.removed && !base.removed) signals.push('target removed');

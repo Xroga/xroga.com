@@ -5,7 +5,7 @@ import type { PressArgs, SetArgs, TypeArgs } from '../../protocol/schemas';
 import type { ActionReceipt, Mechanism } from '../../protocol/results';
 import type { OptionResult, ProbeState, SelectedOption } from '../../probe';
 import type { ToolContext, ToolOutcome } from '../controller';
-import { axIdentity } from '../interaction/resolve';
+import { axIdentity, writingInRow } from '../interaction/resolve';
 import type { ResolvedTarget } from '../interaction/resolve';
 import { waitForActionable } from '../interaction/actionability';
 import { actionPoint, dispatchClick } from '../interaction/pointer';
@@ -80,7 +80,10 @@ function readBack(wanted: string, got: string | null, masked: boolean): ActionRe
 async function focusForText(ctx: ToolContext, target: ResolvedTarget, timeoutMs?: number) {
   const actionable = await waitForActionable(ctx, target, { pointer: true, editable: true, budgetMs: timeoutMs });
   const state = await stateOf(ctx, target);
-  if (!state.focused) {
+  // Inside a frame, or on a frame's body (how most mail editors are built), "focused" is the frame's own view: the keyboard can still be on the
+  // page outside it, and the text then never arrives (a mail went out with no body, 2026-12-27). A click brings the keyboard in.
+  // Only when the keyboard is not there yet: a click would drop a selection (select all, then type, has to replace).
+  if (!state.focused || ((state.tag === 'body' || target.frame.parentFrameId) && !state.keyboard)) {
     const click = await dispatchClick(ctx, target, actionable.point, { feedback: 'type' });
     if (click.dialog) {
       recordDialog(ctx, click.dialog);
@@ -759,7 +762,7 @@ export async function set(ctx: ToolContext, args: SetArgs): Promise<ToolOutcome>
         ctx,
         target,
         gated.target,
-        () => setText(ctx, gated.target, value, args, gated.gate),
+        () => writingInRow(ctx, gated.target, () => setText(ctx, gated.target, value, args, gated.gate)),
         gated.gate,
       );
     }
@@ -846,7 +849,8 @@ export async function type(ctx: ToolContext, args: TypeArgs): Promise<ToolOutcom
           'releasing Space',
         ));
     // One character at a time, each checked by the guard before it is sent.
-    const { evidence } = await withEvidence(ctx, target, args.expect, { masked }, () =>
+    const written = <T>(work: () => Promise<T>) => (target ? writingInRow(ctx, target, work) : work());
+    const { evidence } = await written(() => withEvidence(ctx, target, args.expect, { masked }, () =>
       withKeyGuard(ctx, arm, judgeRelease, async keys => {
         ctx.tab().actionSeq++;
         for (let i = 0; i < chars.length; i++) {
@@ -878,7 +882,7 @@ export async function type(ctx: ToolContext, args: TypeArgs): Promise<ToolOutcom
         }
         return { dialog: await keys.press('Enter') };
       }),
-    );
+    ));
     const receipt: ActionReceipt = {
       ...sensitivity(gate),
       action: 'type',

@@ -1,6 +1,7 @@
 // Cards. Titles and fixed lines are the extension's own strings; page and agent text is shown as plain text with
 // control, zero-width and bidirectional characters removed. A card never takes focus when it appears, and its keys work
 // only while it has focus.
+import { XROGA_PRODUCT } from '@src/xroga/product';
 import { useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { OpenPrompt } from '@src/ui/protocol';
@@ -103,7 +104,7 @@ function WriteCard({ prompt, answer }: { prompt: OpenPrompt; answer: (a: unknown
       {d.destinationHost ? <Line muted>{t('card.destinationHost', { host: plain(d.destinationHost) })}</Line> : null}
       {d.intent ? <Line muted>{t('card.agentPurpose', { purpose: plain(d.intent) })}</Line> : null}
       <Line muted>{t('card.reason', { reason: plain(d.reason) })}</Line>
-      {!canRemember && site ? <Line muted>{t('card.siteAsks')}</Line> : null}
+      {!XROGA_PRODUCT && !canRemember && site ? <Line muted>{t('card.siteAsks')}</Line> : null}
       <Buttons>
         <button type="button" className={primary} onClick={() => answer('approve')}>
           {t('card.allowOnce')}

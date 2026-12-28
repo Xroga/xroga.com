@@ -18,7 +18,7 @@ import { voiceLanguage, voiceSetup, workspaceVoiceSegments } from '@src/ui/voice
 import { transcribeAudio } from '@src/llm/transcribe';
 import { newId, putBlob } from '@src/store/conversations';
 import { INITIAL, isActive, reduce } from './state';
-import { Transcript } from './Transcript';
+import { Transcript, finishKind } from './Transcript';
 import { HistoryDrawer } from './History';
 import { Cards, containsCardNumber } from './Cards';
 import { NoticeCard } from './NoticeCard';
@@ -51,27 +51,28 @@ const PAIR_ERRORS: Record<string, string> = {
   timeout: 'Workspace didn’t respond. Check the Workspace tab for a message.',
 };
 
-async function transcribeWorkspaceSegment(audio: Uint8Array): Promise<string> {
+async function transcribeWorkspaceSegment(audio: Uint8Array, language?: string): Promise<{ text: string; language?: string }> {
   let bytes = '';
   for (let offset = 0; offset < audio.length; offset += 32_768) {
     bytes += String.fromCharCode(...audio.subarray(offset, offset + 32_768));
   }
-  const result: { text?: unknown } | null = await chrome.runtime.sendMessage({
+  const result: { text?: unknown; language?: unknown } | null = await chrome.runtime.sendMessage({
     type: 'xroga.browser.voice.v1',
     base64: btoa(bytes),
+    ...(language ? { language } : {}),
   });
   if (typeof result?.text !== 'string' || result.text.length > 16_000) {
     throw new Error('Xroga could not transcribe this recording. Check your Workspace connection.');
   }
-  return result.text;
+  return { text: result.text, language: typeof result.language === 'string' ? result.language : undefined };
 }
 
-async function transcribeInWorkspace(audio: Uint8Array): Promise<string> {
-  const transcript: string[] = [];
+async function transcribeInWorkspace(audio: Uint8Array, language?: string): Promise<{ text: string; language?: string }> {
+  const parts: Array<{ text: string; language?: string }> = [];
   for (const segment of workspaceVoiceSegments(audio)) {
-    transcript.push(await transcribeWorkspaceSegment(segment));
+    parts.push(await transcribeWorkspaceSegment(segment, language));
   }
-  return transcript.filter(Boolean).join(' ');
+  return { text: parts.map(part => part.text).filter(Boolean).join(' '), language: parts.find(part => part.text)?.language };
 }
 
 /** The starters a new conversation offers when no shortcut is pinned: a short label and the text it sends. */
@@ -284,7 +285,10 @@ export function App() {
     }
   };
   useEffect(() => {
-    if (state.returned.length) setDraft(state.returned.map(q => q.text).join('\n'));
+    if (!state.returned.length) return;
+    setDraft(state.returned.map(q => q.text).join('\n'));
+    const back = state.returned.flatMap(q => q.attachments);
+    if (back.length) setFiles(current => [...current, ...back.filter(ref => !current.some(f => f.ref.id === ref.id)).map(ref => ({ ref }))]);
   }, [state.returned]);
   const queryHistory = useCallback((query: string) => client?.send({ type: 'history', query }), [client]);
 
@@ -438,18 +442,15 @@ export function App() {
     }
     if (text.trim() === '/new') return newChat();
     if (active && state.conversationId) {
-      if (XROGA_PRODUCT && files.length) {
-        setAttachError('Wait for this task to pause or finish before adding more files.');
-        return;
-      }
       client.send({
         type: 'queue',
         conversationId: state.conversationId,
         id: crypto.randomUUID(),
         text,
-        attachments: [],
+        attachments: files.map(f => f.ref),
         context: [],
       });
+      clearFiles();
       return;
     }
     if (held !== text && containsCardNumber(text)) {
@@ -623,6 +624,7 @@ export function App() {
         <Transcript
           entries={state.entries}
           streaming={state.streaming}
+          finished={finishKind(state.status, state.outcome)}
           live={
             state.status === 'running' || state.status === 'awaiting_user'
               ? { startedAt: state.startedAt, waiting: state.status === 'awaiting_user' }
@@ -636,6 +638,8 @@ export function App() {
                     startRun({ type: 'edit', conversationId: state.conversationId!, entryId, text }),
                   restart: entryId => startRun({ type: 'restart', conversationId: state.conversationId!, entryId }),
                   retry: () => startRun({ type: 'retry', conversationId: state.conversationId! }),
+                  say: text =>
+                    startRun({ type: 'send', tabId: client.tabId, conversationId: state.conversationId, text, attachments: [], context: [], mode, model, reasoning }),
                 }
               : undefined
           }

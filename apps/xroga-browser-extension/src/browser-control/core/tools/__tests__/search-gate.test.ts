@@ -42,3 +42,17 @@ describe('SearchGate', () => {
     expect(g.wait('bing')).toBe(0);
   });
 });
+
+describe('an engine that keeps answering nothing', () => {
+  it('is asked after the others until it answers again', async () => {
+    const { SearchGate } = await import('../search-gate');
+    const g = new SearchGate<string>(() => 1_000_000);
+    const all = ['duckduckgo', 'bing', 'brave'];
+    expect(g.pick('duckduckgo', all)).toBe('duckduckgo');
+    g.record('duckduckgo', 'a', { hits: [] });
+    g.record('duckduckgo', 'b', { hits: [] });
+    expect(g.pick('duckduckgo', all)).toBe('bing');
+    g.record('duckduckgo', 'c', { hits: ['x'] });
+    expect(g.pick('duckduckgo', all)).toBe('duckduckgo');
+  });
+});

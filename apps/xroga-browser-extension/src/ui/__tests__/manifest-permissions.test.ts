@@ -38,6 +38,10 @@ describe('manifest permission lists', () => {
     }
   });
 
+  it('location switching has what Chrome does not let an extension ask for later', () => {
+    for (const p of ['proxy', 'webRequest', 'webRequestAuthProvider']) expect(permissionLists('xroga').permissions).toContain(p);
+  });
+
   it('both builds require the same other permissions', () => {
     const others = (list: string[]) => list.filter(p => !FOUR.includes(p) && !DATA.includes(p)).sort();
     expect(others(permissionLists('product').permissions)).toEqual(others(permissionLists('autorun').permissions));

@@ -327,21 +327,23 @@ export function weightReport(log: DiagnosticsLog): string[] {
   ];
 }
 
-const SECRET_KEY = /token|secret|passw|authoriz|cookie|session|api[-_]?key|apikey|auth|jwt|csrf|xsrf|otp|signature|bearer|credential|ssn|card|cvv|iban/i;
+const SECRET_KEY = /token|secret|passw|authoriz|cookie|session|api[-_]?key|apikey|auth(?!or(?!iz))|jwt|csrf|xsrf|otp|signature|bearer|credential|ssn|card|cvv|iban/i;
 
 /** One response body for the model: JSON with secret-looking keys and opaque long strings hidden, anything else as flat text; cut at `limit`. Never the raw body (it can hold a login). */
-export function redactBody(body: string, mime = '', limit = 6000): string {
+export function redactBody(body: string, mime = '', limit = 6000, whole = false): string {
   let out: string;
   const looksJson = /json/i.test(mime) || /^\s*[[{]/.test(body);
   if (looksJson) {
     try {
       const walk = (v: unknown, key = ''): unknown => {
         if (v && typeof v === 'object') {
-          if (Array.isArray(v)) return v.slice(0, 50).map(x => walk(x, key));
-          return Object.fromEntries(Object.entries(v as Record<string, unknown>).slice(0, 80).map(([k, x]) => [k, walk(x, k)]));
+          if (Array.isArray(v)) return (whole ? v : v.slice(0, 50)).map(x => walk(x, key));
+          return Object.fromEntries(Object.entries(v as Record<string, unknown>).slice(0, whole ? undefined : 80).map(([k, x]) => [k, walk(x, k)]));
         }
         if (typeof v === 'string') {
           if (SECRET_KEY.test(key)) return '[hidden]';
+          // Rows for a tool keep their links (a post's address is a long string too); a value that is nothing but one opaque token is still hidden.
+          if (whole) return /^[A-Za-z0-9_\-+=.]{40,}$/.test(v) ? '…' : v;
           return v.replace(/\b[A-Za-z0-9_\-+/=.]{32,}\b/g, '…');
         }
         return SECRET_KEY.test(key) && v !== null && v !== undefined ? '[hidden]' : v;
@@ -350,7 +352,8 @@ export function redactBody(body: string, mime = '', limit = 6000): string {
     } catch {
       out = body.replace(/\b[A-Za-z0-9_\-+/=.]{32,}\b/g, '…');
     }
-  } else out = body.replace(/\s+/g, ' ').replace(/\b[A-Za-z0-9_\-+/=.]{32,}\b/g, '…');
+  } else if (whole) out = body;
+  else out = body.replace(/\s+/g, ' ').replace(/\b[A-Za-z0-9_\-+/=.]{32,}\b/g, '…');
   return out.length > limit ? `${out.slice(0, limit)}\n… [${out.length} characters]` : out;
 }
 

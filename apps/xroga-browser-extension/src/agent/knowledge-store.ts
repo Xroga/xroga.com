@@ -178,6 +178,44 @@ export async function saveKnowledge(map: KnowledgeMap): Promise<void> {
   else await chrome.storage.local.remove(KNOWLEDGE_KEY);
 }
 
+// One change at a time: a save that started from an older copy must not undo another one.
+let lastChange: Promise<unknown> = Promise.resolve();
+export function changeKnowledge<T>(change: (map: KnowledgeMap) => Promise<{ value: T; changed: boolean }>): Promise<T> {
+  const run = lastChange.then(async () => {
+    const map = await loadKnowledge();
+    const { value, changed } = await change(map);
+    if (changed) await saveKnowledge(map);
+    return value;
+  });
+  lastChange = run.catch(() => undefined);
+  return run;
+}
+
+let indexing: Promise<void> | undefined;
+/**
+ * Gives every kept document without meaning vectors its own, after the tool has answered: loading the on-device model takes 13 to 33 s the first time (measured 2026-12-25), and the run
+ * waited for it although the passages were already kept and searchable by words. What a closed browser leaves undone is picked up by the next call.
+ */
+export function indexKnowledge(embed: (texts: string[]) => Promise<string[]>): Promise<void> {
+  indexing ??= (async () => {
+    for (;;) {
+      const doc = Object.values(await loadKnowledge()).flat().find(d => d.chunks.length && !d.vecs);
+      if (!doc) return;
+      const vecs: string[] = [];
+      for (let i = 0; i < doc.chunks.length; i += 32) vecs.push(...(await embed(doc.chunks.slice(i, i + 32))));
+      if (vecs.length !== doc.chunks.length) return;
+      await changeKnowledge(async map => {
+        const kept = Object.values(map).flat().find(d => d.id === doc.id);
+        if (kept) kept.vecs = vecs;
+        return { value: undefined, changed: !!kept };
+      });
+    }
+  })()
+    .catch(() => undefined) // the words still find it
+    .finally(() => { indexing = undefined; });
+  return indexing;
+}
+
 const REPO = /^[a-z0-9][a-z0-9 _-]{0,39}$/;
 export const repoName = (s: unknown): string => String(s ?? '').trim().toLowerCase().replace(/\s+/g, '-');
 
@@ -250,7 +288,7 @@ export async function runKnowledge(args: Record<string, unknown>, ctx: Knowledge
       hits,
     };
   }
-  const repo = repoName(args.repo);
+  const repo = action === 'add' && !args.repo ? 'notes' : repoName(args.repo);
   if (!REPO.test(repo)) return fail('repo is a short name: letters, digits, spaces and dashes');
   if (action === 'remove') {
     const docs = map[repo];

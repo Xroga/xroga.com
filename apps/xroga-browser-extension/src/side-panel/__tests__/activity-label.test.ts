@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityLine, maskArgs } from '../activity-label';
+import { activityLine, liveToolLabel, maskArgs } from '../activity-label';
 import type { ToolRow } from '@src/ui/protocol';
 import { runRows } from '@src/ui/protocol';
 
@@ -12,6 +12,12 @@ const row = (tool: string, args: unknown, result?: unknown): ToolRow => ({
 });
 
 describe('activity rows', () => {
+  it('shows a running tool\'s own live line with its name', () => {
+    const row: ToolRow = { toolCallId: 'c', tool: 'find_opportunities', args: {}, status: 'running', progress: '6 of 14 searches answered · 212 posts' };
+    expect(liveToolLabel(row)).toMatch(/· 6 of 14 searches answered · 212 posts$/);
+    expect(liveToolLabel({ ...row, progress: undefined })).not.toContain('searches answered');
+  });
+
   it('names the target without its ref, with the effect and how a write was allowed', () => {
     const line = activityLine(
       row(

@@ -244,3 +244,17 @@ describe('hosted payment pages', () => {
     expect(at('Continue', 'https://shop.test/cart', { submitter: false })).toBeNull();
   });
 });
+
+describe('a whole block is not a button', () => {
+  const sidebar = 'Compose Inbox Unread Favorites Drafts 1 Sent Show more Archive Spam 1 Trash All mail Create folder';
+  const facts = { money: '', textEntry: false, searchField: false, submitter: false, drawingSurface: false, classes: '' } as never;
+
+  it('does not call a click on a mail sidebar a deletion', () => {
+    expect(classify({ mode: 'activate', name: sidebar, role: 'generic', facts }).category).toBeNull();
+  });
+
+  it('still asks for a delete control, whatever the length of its name', () => {
+    expect(classify({ mode: 'activate', name: 'Delete', role: 'generic', facts }).category).toBe('delete');
+    expect(classify({ mode: 'activate', name: `Delete ${sidebar}`, role: 'button', facts }).category).toBe('delete');
+  });
+});

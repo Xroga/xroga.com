@@ -173,7 +173,7 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: 'web_search',
-    description: 'Search the web in one call: results (title, address, snippet) from a background tab that is closed again. Several at once with more. A human check is reported, not bypassed.',
+    description: 'Search the web in one call: results (title, address, snippet) from a background tab that is closed again. More searches at once in more. Human checks are never bypassed.',
     args: WebSearchArgsSchema,
     readOnly: true,
     capability: 'core',
@@ -181,7 +181,7 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: 'extract_rows',
-    description: 'Tables, grids and lists of the page as rows with column names and links. data_ops then dedupes, filters, sorts them.',
+    description: 'Tables, grids, lists and threads of the page as rows with column names and links; data_ops dedupes, sorts them.',
     args: ExtractRowsArgsSchema,
     readOnly: true,
     capability: 'core',

@@ -1,6 +1,7 @@
 import { createModel, resolveProfile } from '@src/llm';
 import { diagnoseSecretShape, scrubDeep } from '@src/browser-control';
 import type { ResolvedModel } from '@src/agent/run';
+import { XROGA_MODEL_URL } from '@src/agent/side-turn';
 import { contentApi, workspaceRequest } from './bridge';
 import { fitRequest, MAX_TEXT, type RequestLimits } from './fit-request';
 import { offloadLargeText } from './content-offload';
@@ -10,7 +11,7 @@ import { EffortControl, outputRoom } from './effort';
 // The Browser Operator's one model: DeepSeek V4.1 Flash 1214 through Zurelay (set by the server; the id here is only what the extension asks for and checks).
 export const XROGA_MODEL = 'deepseek_v4_1_flash_1214';
 export const XROGA_REF = { providerId: 'xroga-workspace', model: XROGA_MODEL };
-const MODEL_URL = 'https://xroga.com/extension-model/v1';
+const MODEL_URL = XROGA_MODEL_URL;
 
 type Completion = {
   id: string;
@@ -94,6 +95,10 @@ export async function startXrogaModelRun(
   const runId = start.runId;
   let turn = start.turns ?? 0;
   let requestInterrupted = false;
+  // Requests go one after the other, and each takes its number only when its turn comes: the server accepts nothing but the next number.
+  let before: Promise<void> = Promise.resolve();
+  // A request dropped on its way (the person wrote something, or the reply was given up): the server may or may not have counted it.
+  let unsure = false;
   const contentCache = new Map<string, string>();
   let lastErrorCode: string | undefined;
   // An older Xroga server lists at most 32 tools per request; once it says so the cap is kept for the rest of the run.
@@ -120,10 +125,22 @@ export async function startXrogaModelRun(
         }
         // Text over the inline limit is stored on the server in verified chunks and sent as a reference, so nothing is cut. Without the store
         // (an older server, no sign-in here) the same text is fitted as before. Either way the request below never exceeds what the server takes inline.
+        // Dropped by the loop, this one request ends here and on the server; without this it went on and the next request waited behind it.
+        const stop = init.signal ? AbortSignal.any([signal, init.signal]) : signal;
         const inlineLimit = start.limits?.textChars ?? MAX_TEXT;
         const store = await contentApi(runId, signal).catch(() => undefined);
         const request = fitRequest(JSON.parse(init.body), store ? { ...(start.limits ?? {}), textChars: Number.MAX_SAFE_INTEGER } : start.limits ?? {});
+        const earlier = before;
+        let done!: () => void;
+        const mine = new Promise<void>(resolve => { done = resolve; });
+        before = earlier.then(() => mine);
         try {
+          await new Promise<void>((resolve, reject) => {
+            const quit = () => reject(stop.reason ?? new Error('Stopped'));
+            if (stop.aborted) return quit();
+            stop.addEventListener('abort', quit, { once: true });
+            void earlier.then(() => { stop.removeEventListener('abort', quit); resolve(); });
+          });
           // Compaction's summary call is a model request too, and the server counts it. The loop's own turn count does not, so a
           // request can reach the end of the segment before the loop asks for the next one: renew it here, before it is refused.
           if (turn + 1 > maxTurns) await renew(false);
@@ -131,8 +148,11 @@ export async function startXrogaModelRun(
           // the task simply waits its turn. It waits, with a growing pause, for as long as the person lets the task run: no deadline of our own.
           // Set after the server refused a request for looking like it carried a secret: the retry is cleaned more strictly.
           let strict = false;
+          let recounted = false;
+          let sending = false;
           for (let wait = 2_000; ; wait = Math.min(15_000, Math.round(wait * 1.5))) {
             try {
+              sending = true;
               const value = await workspaceRequest(
                 'turn',
                 {
@@ -150,13 +170,24 @@ export async function startXrogaModelRun(
                     max_tokens: Math.min(outputRoom(effort.level), request.max_tokens ?? request.max_completion_tokens ?? outputRoom(effort.level)),
                   },
                 },
-                signal,
+                stop,
               );
+              unsure = false;
               return completionStream(value as Completion);
             } catch (busy) {
+              if (stop.aborted && sending) unsure = true;
+              sending = false;
+              if (stop.aborted) throw busy;
               // A model request that stalled or got a temporary server error (the provider did not answer in time) is asked again, up to
               // three times, under the next turn number: it is a model call only, so no browser action or app change is ever repeated.
               const code = (busy as { code?: unknown } | null)?.code;
+              // Refused before anything was charged, because the count here and there differ after a dropped request: the server says where it stands.
+              if (code === 'BROWSER_TURN_REPLAY' && unsure && !recounted) {
+                recounted = true;
+                const now = (await resumeRun(runId, stop)) as { turns?: unknown };
+                if (Number.isSafeInteger(now?.turns)) turn = now.turns as number;
+                continue;
+              }
               // Refused before anything was reserved or charged: asked once more, cleaned strictly, under the same turn number.
               if (code === 'BROWSER_DATA_DENIED') {
                 const local = diagnoseSecretShape(scrubDeep(request.messages, strict)) ?? 'no local match (a value held on the server, or a rule not copied here)';
@@ -177,12 +208,13 @@ export async function startXrogaModelRun(
               if (code === 'BROWSER_RUN_BUSY') turn--;
               await new Promise<void>((resolve, reject) => {
                 const timer = setTimeout(resolve, wait);
-                signal.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
+                stop.addEventListener('abort', () => { clearTimeout(timer); reject(stop.reason); }, { once: true });
               });
               if (turn + 1 > maxTurns) await renew(false);
             }
           }
         } catch (error) {
+          if (stop.aborted && !signal.aborted) throw error;
           // The owner's entitlement ledger refused the turn: nothing was charged and the run's progress is kept, so it can resume.
           if ((error as { code?: unknown } | null)?.code === 'BROWSER_ALLOWANCE_EXHAUSTED') {
             allowance = {};
@@ -222,6 +254,8 @@ export async function startXrogaModelRun(
             },
             { status: 400 },
           );
+        } finally {
+          done();
         }
       },
     },

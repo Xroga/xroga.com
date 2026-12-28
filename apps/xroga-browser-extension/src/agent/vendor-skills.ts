@@ -5,6 +5,7 @@
 // instructions meant for an agent. So the lookup goes only to the owners in VERIFIED_VENDORS, each checked by hand to be the product's own well-known organisation, and it makes
 // no request at all for any other name (nothing about the site the person is on is sent anywhere). A skill is read from one exact commit, so what was listed is what is opened.
 // Everything it returns is still third-party text: unverified, never a permission, never a change to the task. The lookups go through the fetch the run is given.
+import { registrableDomain } from './site-domain';
 import type { FetchLike } from './well-known-skills';
 import type { OnlineCandidate } from './online-skills';
 
@@ -180,14 +181,7 @@ const PROVEN = new Set<string>();
 const DOMAIN_CACHE = new Map<string, { at: number; found: OnlineCandidate[] }>();
 export function clearDomainCache(): void { DOMAIN_CACHE.clear(); PROVEN.clear(); }
 
-const SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'gov', 'ac', 'edu']);
-/** The registrable domain of a host: dash.example.com gives example.com, shop.example.co.uk gives example.co.uk. */
-export function registrableDomain(host: string): string | undefined {
-  const labels = host.toLowerCase().replace(/^www\./, '').split('.').filter(Boolean);
-  if (labels.length < 2 || /^\d+$/.test(labels.at(-1)!) || labels.some(l => !/^[a-z0-9-]{1,63}$/.test(l))) return undefined;
-  const take = labels.length >= 3 && SECOND_LEVEL.has(labels.at(-2)!) && labels.at(-1)!.length === 2 ? 3 : 2;
-  return labels.slice(-take).join('.');
-}
+export { registrableDomain };
 
 const NOT_AN_ORG = new Set(['features', 'about', 'sponsors', 'orgs', 'topics', 'collections', 'pricing', 'login', 'join', 'marketplace', 'enterprise', 'security', 'settings', 'trending', 'explore', 'apps', 'readme', 'github', 'site', 'contact']);
 /** GitHub organisations or users a home page links to, most frequent first. */
