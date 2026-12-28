@@ -15094,3 +15094,16 @@ section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdo
   .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button { width:32px!important; min-width:32px!important; padding:5px!important; justify-content:center!important; }
   .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button > span { display:none!important; }
 }
+
+/* The three tools beside the plus carry their own colour, and so does Speak; the plus and Send stay as they were. */
+.xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button[aria-label="Projects"] > svg { color:#f5a524!important; }
+.xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button[aria-label="Connect Apps"] > svg { color:#a78bfa!important; }
+.xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button[aria-label^="Permission"]:not([class*="warnTool"]) > svg { color:#34d399!important; }
+.xv-chatbar-tools.xv-chatbar-tools .xv-voice-icon-only, .xv-chatbar-tools.xv-chatbar-tools .xv-voice-icon-only svg { color:#38bdf8!important; }
+
+/* Small fading words under Speak and Send, for someone who has not used them yet. */
+.xv-hinted { position:relative; display:inline-flex; flex-shrink:0; }
+.xv-button-hint { position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); font:9px/1.1 Arial,sans-serif; text-align:center; white-space:nowrap; color:var(--foreground); pointer-events:none; animation:xv-hint-fade 2.4s ease-in-out infinite; }
+.xv-chatbar-tools:has(.xv-button-hint) { margin-bottom:17px!important; }
+@keyframes xv-hint-fade { 0%,100% { opacity:.2; } 50% { opacity:.75; } }
+@media (prefers-reduced-motion: reduce) { .xv-button-hint { animation:none; opacity:.6; } }

@@ -92,6 +92,7 @@ export function ChatBarInputRow({
   trailingExtras,
   onTranscript,
   compactGo = false,
+  hints,
   children,
 }: {
   arrowSend?: boolean;
@@ -109,6 +110,8 @@ export function ChatBarInputRow({
   trailingExtras?: ReactNode;
   onTranscript?: (transcript: string) => void;
   compactGo?: boolean;
+  /** Words under Speak and Send until each has been used. */
+  hints?: { show: { speak: boolean; send: boolean }; dismiss: (hint: 'speak' | 'send') => void };
   children: ReactNode;
 }) {
   return (
@@ -126,12 +129,20 @@ export function ChatBarInputRow({
           <ChatBarUploadButton onClick={onUploadClick} active={uploading} surface={surface} />
         )}
         <div className="flex-1 min-w-[4px]" />
-        {trailingExtras}
+        {hints ? (
+          <span className="xv-hinted" onClickCapture={() => hints.dismiss('speak')}>
+            {trailingExtras}
+            {hints.show.speak ? <span className="xv-button-hint" aria-hidden="true">Speak</span> : null}
+          </span>
+        ) : trailingExtras}
         <div className="xv-chatbar-actions flex items-center gap-1.5 shrink-0">
           {!hideMicrophone && onTranscript ? (
             <ChatBarMicrophoneButton onTranscript={onTranscript} surface={surface} />
           ) : null}
-          <ChatBarSendButton arrowIcon={arrowSend} stopping={stopping} onStop={onStop} state={sendState} surface={surface} compact={compactGo} />
+          <span className="xv-hinted" onClickCapture={() => hints?.dismiss('send')}>
+            <ChatBarSendButton arrowIcon={arrowSend} stopping={stopping} onStop={onStop} state={sendState} surface={surface} compact={compactGo} />
+            {hints?.show.send ? <span className="xv-button-hint" aria-hidden="true">Send<br />prompt</span> : null}
+          </span>
         </div>
       </div>
     </div>

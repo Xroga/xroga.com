@@ -40,7 +40,9 @@ import { autocorrectText } from '@/lib/chatSuggestions';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { dispatchCompanionEvent } from '@/lib/companion';
-import { UsageMeter } from './UsageMeter';
+import { UsageMeter, USAGE_CHANGED } from './UsageMeter';
+import { useTypingPlaceholder } from './useTypingPlaceholder';
+import { useButtonHints } from './useButtonHints';
 import toast from 'react-hot-toast';
 import { ensureSelectedRepoFolder } from '@/lib/repoSessionsIndex';
 import { composerMaxHeightForViewport } from '@/lib/chatComposerSizing';
@@ -58,6 +60,9 @@ import { nativeWorkSkillById, buildNativeWorkSkillPrompt } from '@/lib/nativeWor
 const MIN_INPUT_H = 32;
 const COMPOSER_PLACEHOLDERS = [
   'Ask Xroga anything…',
+  'Want to build something? Build it…',
+  'Have a question? Just ask…',
+  'Build a website or an app…',
 ] as const;
 const SLASH_ACTIONS = [
   { key: 'research', label: 'Research the web', text: 'Research this topic using current sources and cite the evidence: ' },
@@ -119,7 +124,6 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
    */
   const [draft, setDraft] = useState(prompt);
   const [voiceEpoch, setVoiceEpoch] = useState(0);
-  const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [shortcutIndex, setShortcutIndex] = useState(0);
   // After a reload, new files do not take the ids this conversation already uses for earlier ones.
   useEffect(() => {
@@ -128,15 +132,13 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       if (file.pictureId) reservePicture(file.pictureId);
     }
   }, [messages]);
-  useEffect(() => {
-    if (COMPOSER_PLACEHOLDERS.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setPlaceholderIndex(index => (index + 1) % COMPOSER_PLACEHOLDERS.length); }, 4500);
-    return () => window.clearInterval(timer);
-  }, []);
   const [selectedTool, setSelectedTool] = useState<({ scaffold: string } & ComposerInsertOptions) | null>(null);
   const enabledSkills = useComposerToolsStore((state) => state.enabledSkills);
   const draftRef = useRef(draft);
   draftRef.current = draft;
+  useTypingPlaceholder(textareaRef, COMPOSER_PLACEHOLDERS, !incognito && !draft);
+  const hints = useButtonHints();
+  useEffect(() => { if (!loading) window.dispatchEvent(new Event(USAGE_CHANGED)); }, [loading]);
   const composingRef = useRef(false);
   const lastExternalPrompt = useRef(prompt);
 
@@ -295,6 +297,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     // With a computer connected a path or a command may be meant, so the words are left as typed.
     const text = computer.state().connected || computer.state().folder ? raw : autocorrectText(raw);
     if (!text && files.length === 0 && videoIds.length === 0) return;
+    hints.dismiss('send');
     if (!incognito && !isGuest && isLocalChromeRequest(raw)) {
       setBrowserPrompted(true);
       const goal = raw.replace(/^\s*\/chrome\s*/i, '').trim();
@@ -820,6 +823,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                 ) : null
               }
               hideMicrophone
+              hints={hints}
               trailingExtras={
                 <XrogaVoiceControl
                   key={`${workspaceIdentity.status}:${workspaceIdentity.userId}:${sessionId}:${projectId}:${incognito}:${voiceEpoch}`}
@@ -884,7 +888,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                     void handleSubmit(e, false);
                   }
                 }}
-                placeholder={incognito ? 'Type a private message…' : COMPOSER_PLACEHOLDERS[placeholderIndex]}
+                placeholder={incognito ? 'Type a private message…' : COMPOSER_PLACEHOLDERS[0]}
                 aria-label="Message Xroga"
                 rows={1}
                 spellCheck={false}

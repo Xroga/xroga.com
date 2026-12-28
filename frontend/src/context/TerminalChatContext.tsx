@@ -1,5 +1,6 @@
 'use client';
 
+import { OUT_OF_CREDITS } from '@/components/terminal/usageGauge';
 import { connectionLost, leaveRun, ReplyStillComing, replyStillRunning, serverStillWriting, stopRun } from '@/lib/chatRunControl';
 import { summarizeSteps, type StepEvidence, type StepKind } from '@/lib/computer/narration';
 import {
@@ -5246,7 +5247,7 @@ active.applyBuild({
                     ...msg,
                     content:
                       msg.content?.trim() ||
-                      '**Token quota reached.** Upgrade your plan to continue building.',
+                      `**${OUT_OF_CREDITS}** ${/More opens on [^.]*UTC\./.exec(err.message)?.[0] ?? 'Wait for the next reset.'} You can also [upgrade to add more](/dashboard/upgrade).`,
                   }
                 : msg
             )
