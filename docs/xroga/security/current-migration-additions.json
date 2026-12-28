@@ -493,6 +493,102 @@
       "tests": "scripts/security/full-supabase-history.mjs",
       "evidence": "Access rules reviewed from the migration SQL. The disposable full-history run for 229e7d49f observed this installed table. Not production parity and not a per-user isolation test.",
       "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "run_content",
+      "migration": "20261219120000_run_content.sql",
+      "migrationSha256": "9354cc8a4634927b05308ad57ace5dc57c37035c9f30d9797615558766819ec7",
+      "authorizationMigration": "20261219120000_run_content.sql",
+      "authorizationSha256": "9354cc8a4634927b05308ad57ace5dc57c37035c9f30d9797615558766819ec7",
+      "boundary": "RLS enabled. All privileges revoked from PUBLIC, anon and authenticated; only the server service role reads or writes.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "Access rules reviewed from the migration SQL on 2026-12-29. Table observed installed by the disposable full-history run for f897b5c1d. Not a per-user isolation test.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "run_content_chunks",
+      "migration": "20261219120000_run_content.sql",
+      "migrationSha256": "9354cc8a4634927b05308ad57ace5dc57c37035c9f30d9797615558766819ec7",
+      "authorizationMigration": "20261219120000_run_content.sql",
+      "authorizationSha256": "9354cc8a4634927b05308ad57ace5dc57c37035c9f30d9797615558766819ec7",
+      "boundary": "RLS enabled. All privileges revoked from PUBLIC, anon and authenticated; only the server service role reads or writes.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "Access rules reviewed from the migration SQL on 2026-12-29. Table observed installed by the disposable full-history run for f897b5c1d. Not a per-user isolation test.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "run_operations",
+      "migration": "20261218180000_run_operations.sql",
+      "migrationSha256": "7cbda4a95c551d46f6bd6e2ef10407a14c095aac72d7ce69696d7e77fd4a4e9e",
+      "authorizationMigration": "20261218180000_run_operations.sql",
+      "authorizationSha256": "7cbda4a95c551d46f6bd6e2ef10407a14c095aac72d7ce69696d7e77fd4a4e9e",
+      "boundary": "RLS enabled. All privileges revoked from PUBLIC, anon and authenticated; only the server service role reads or writes.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "Access rules reviewed from the migration SQL on 2026-12-29. Table observed installed by the disposable full-history run for f897b5c1d. Not a per-user isolation test.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "run_operation_events",
+      "migration": "20261218180000_run_operations.sql",
+      "migrationSha256": "7cbda4a95c551d46f6bd6e2ef10407a14c095aac72d7ce69696d7e77fd4a4e9e",
+      "authorizationMigration": "20261218180000_run_operations.sql",
+      "authorizationSha256": "7cbda4a95c551d46f6bd6e2ef10407a14c095aac72d7ce69696d7e77fd4a4e9e",
+      "boundary": "RLS enabled. All privileges revoked from PUBLIC, anon and authenticated; only the server service role reads or writes.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "Access rules reviewed from the migration SQL on 2026-12-29. Table observed installed by the disposable full-history run for f897b5c1d. Not a per-user isolation test.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "sub_agent_runs",
+      "migration": "20261219000000_sub_agent_runs.sql",
+      "migrationSha256": "370a9725b0c49355b83e8f34e993eb6a95e61cfcaa60c0f88f4ea60a817926be",
+      "authorizationMigration": "20261219000000_sub_agent_runs.sql",
+      "authorizationSha256": "370a9725b0c49355b83e8f34e993eb6a95e61cfcaa60c0f88f4ea60a817926be",
+      "boundary": "RLS enabled with no policy, so anon and authenticated see no rows and can change none; the server service role reads and writes. Default table grants to anon and authenticated are not explicitly revoked.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "Access rules reviewed from the migration SQL on 2026-12-29. Table observed installed by the disposable full-history run for f897b5c1d. Not a per-user isolation test.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "xroga_build_runs",
+      "migration": "20261219170000_build_runs.sql",
+      "migrationSha256": "c96a88ba2b845c5951e2bf09743b75ef8e3fa36b3b482e588f0d1fa3ea8520ad",
+      "authorizationMigration": "20261219170000_build_runs.sql",
+      "authorizationSha256": "c96a88ba2b845c5951e2bf09743b75ef8e3fa36b3b482e588f0d1fa3ea8520ad",
+      "boundary": "RLS enabled. An authenticated user may only SELECT rows whose user_id is their own; no browser INSERT, UPDATE or DELETE; the server service role manages rows.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "Access rules reviewed from the migration SQL on 2026-12-29. Table observed installed by the disposable full-history run for f897b5c1d. Not a per-user isolation test.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "xroga_chat_turns",
+      "migration": "20261222120000_chat_turns.sql",
+      "migrationSha256": "ee8df891b2364f0c85bb3025b7fc7ebf3c8b4215bf2184f77c81103948630d2f",
+      "authorizationMigration": "20261222120000_chat_turns.sql",
+      "authorizationSha256": "ee8df891b2364f0c85bb3025b7fc7ebf3c8b4215bf2184f77c81103948630d2f",
+      "boundary": "RLS enabled. All privileges revoked from PUBLIC, anon and authenticated; only the server service role reads or writes.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "Access rules reviewed from the migration SQL on 2026-12-29. Table observed installed by the disposable full-history run for f897b5c1d. Not a per-user isolation test.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "xroga_computer_operations",
+      "migration": "20261224150000_computer_operations.sql",
+      "migrationSha256": "952a2d99fa40d0ecb03f889e1e5cb4255cabcbfac3cebfbfd801f149340b3bf0",
+      "authorizationMigration": "20261224150000_computer_operations.sql",
+      "authorizationSha256": "952a2d99fa40d0ecb03f889e1e5cb4255cabcbfac3cebfbfd801f149340b3bf0",
+      "boundary": "RLS enabled. All privileges revoked from PUBLIC, anon and authenticated; only the server service role reads or writes.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "Access rules reviewed from the migration SQL on 2026-12-29. Table observed installed by the disposable full-history run for f897b5c1d. Not a per-user isolation test.",
+      "productionChanges": false
     }
   ]
 }
