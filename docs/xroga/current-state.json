@@ -4902,7 +4902,7 @@
         "backend/src/ai/chatEffort.test.ts:3",
         "backend/src/ai/computerWork.ts:8",
         "backend/src/ai/pipeline.ts:48",
-        "backend/src/ai/work/run.ts:9"
+        "backend/src/ai/work/run.ts:10"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -4926,7 +4926,7 @@
       "id": "surface:a1374eef1eb649d30f1f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/chatSkills.ts",
-      "sha256": "247a4cf2de044f4e60ac84db4c7db85c32f241c3f471311a0ad143a3b8fa5f90",
+      "sha256": "b1c000eaf2282285d0fe8028c0a3a9f8b5c7602f8bcb7e330cc695b821f240c4",
       "symbols": [
         "OPEN",
         "SKILL_WORK_RULE",
@@ -5842,7 +5842,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "c43146aa0243aa8e0ecd759f8be1f6141b0a474080627068b2ded4c872731271",
+      "sha256": "d5731466c2ba31a773a2c5d3873e98e4430cf873a835aec79cbb7729c1a1a31e",
       "symbols": [
         "ACTION",
         "CALCULATE",
@@ -7006,7 +7006,8 @@
         "backend/src/security/egress/urlPolicy.ts"
       ],
       "entryPoints": [
-        "backend/src/index.ts"
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
         "backend/src/ai/directories.test.ts:3",
@@ -8102,7 +8103,8 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "backend/src/index.ts"
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
         "backend/src/ai/gitlab.test.ts:3",
@@ -11832,7 +11834,8 @@
         "backend/src/ai/wholeRepo.ts"
       ],
       "entryPoints": [
-        "backend/src/index.ts"
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
         "backend/src/ai/computerLookUp.ts:3",
@@ -11845,6 +11848,7 @@
         "backend/src/ai/repoSafety.test.ts:4",
         "backend/src/ai/serviceCatalog.test.ts:5",
         "backend/src/ai/wholeRepo.test.ts:5",
+        "backend/src/ai/work/run.ts:9",
         "backend/src/routes/browserBuilder.ts:60"
       ],
       "reachable": true,
@@ -17041,7 +17045,8 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "backend/src/index.ts"
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
         "backend/src/ai/openSource.ts:2",
@@ -25633,7 +25638,8 @@
       ],
       "runtimeImports": [],
       "entryPoints": [
-        "backend/src/index.ts"
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
         "backend/src/ai/openSource.ts:12",
@@ -28157,11 +28163,12 @@
       "id": "surface:c9010d967459e11f9ec8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/work/run.ts",
-      "sha256": "ad87f92b42ef5016df565488f6fdb6006d21bb04ef61726394732656bd2b1c01",
+      "sha256": "1468c49c593ccb850623e5b47a85e2241da88bfadbc58a550df6b3341f4cad9c",
       "symbols": [
         "AT_ONCE",
         "MOST_JOBS",
         "MOST_ROWS",
+        "MOST_SOURCES",
         "PAGE",
         "WorkAccess",
         "WorkJob",
@@ -28182,10 +28189,12 @@
         "inThread",
         "jobs",
         "last",
+        "lines",
         "next",
         "notes",
         "one",
         "open",
+        "openedSource",
         "out",
         "own",
         "queue",
@@ -28200,12 +28209,14 @@
         "runWork",
         "running",
         "sql",
+        "step",
         "steps",
         "stop",
         "timer",
         "url",
         "wanted",
         "wantsRules",
+        "wantsSource",
         "workTiming",
         "worker"
       ],
@@ -28214,6 +28225,7 @@
         "../chatEffort.js",
         "../chatSkills.js",
         "../dataFiles.js",
+        "../openSource.js",
         "../progressChannel.js",
         "./moneyFiles.js",
         "./tools.js",
@@ -28224,6 +28236,7 @@
         "backend/src/ai/chatEffort.ts",
         "backend/src/ai/chatSkills.ts",
         "backend/src/ai/dataFiles.ts",
+        "backend/src/ai/openSource.ts",
         "backend/src/ai/progressChannel.ts",
         "backend/src/ai/work/moneyFiles.ts",
         "backend/src/ai/work/tools.ts"
@@ -28901,7 +28914,7 @@
         "backend/src/ai/pipeline.ts:46",
         "backend/src/ai/work/chat.test.ts:6",
         "backend/src/ai/work/round3.test.ts:16",
-        "backend/src/ai/work/run.ts:10",
+        "backend/src/ai/work/run.ts:11",
         "backend/src/ai/work/wider.test.ts:14",
         "backend/src/ai/work/worker.ts:3"
       ],
@@ -220346,7 +220359,7 @@
       "id": "queue:c12d8d268dbfcec8e934",
       "name": "<dynamic>",
       "definitions": [
-        "backend/src/ai/work/run.ts:48",
+        "backend/src/ai/work/run.ts:49",
         "backend/src/services/integrations/customApi.ts:577",
         "frontend/src/lib/model3d/attached.ts:46",
         "frontend/src/lib/model3d/shapes.ts:30",
@@ -220355,7 +220368,7 @@
       "factorySymbols": [],
       "producers": [],
       "consumers": [
-        "backend/src/ai/work/run.ts:48",
+        "backend/src/ai/work/run.ts:49",
         "backend/src/services/integrations/customApi.ts:577",
         "frontend/src/lib/model3d/attached.ts:46",
         "frontend/src/lib/model3d/shapes.ts:30",
@@ -235859,7 +235872,7 @@
     {
       "id": "test-suite:e2411936612fe369ad7f",
       "sourcePath": "backend/src/ai/chatSkills.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
