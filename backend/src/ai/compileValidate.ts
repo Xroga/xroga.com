@@ -53,9 +53,9 @@ export interface CompileValidateResult {
 // Cold Fly machines frequently need more than 90 seconds to download a real
 // framework dependency tree. Keep the validation bounded, but do not turn a
 // normal cold install into a false code failure.
-const INSTALL_MS = 180_000;
-const TSC_MS = 60_000;
-const BUILD_MS = 180_000;
+const INSTALL_MS = 600_000;
+const TSC_MS = 300_000;
+const BUILD_MS = 600_000;
 
 /**
  * A cache directory shared by every validation on this machine.

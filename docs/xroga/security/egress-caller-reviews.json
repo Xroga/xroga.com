@@ -6566,7 +6566,7 @@
     {
       "id": "3874de2831458e5f545e",
       "callSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
-      "sourceFileSha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5",
+      "sourceFileSha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_COMPOSIO_API_ORIGIN_AND_METHOD_ALLOWLIST",
       "tenantAuthority": "ISSUED_ACTOR_AND_THE_CANONICAL_APPROVAL_BEFORE_FILES_LEAVE",
@@ -6574,7 +6574,7 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
         }
       ],
       "securityRecheck20261226": {
@@ -6588,7 +6588,7 @@
     {
       "id": "2ff3f578516e74ace1e5",
       "callSha256": "5f51eaa8ebcee642eb61eeaeedbf1048cb8c58b4543ebe794e1d5470ea04df7a",
-      "sourceFileSha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5",
+      "sourceFileSha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_COMPOSIO_API_ORIGIN_AND_METHOD_ALLOWLIST",
       "tenantAuthority": "ISSUED_ACTOR_AND_THE_CANONICAL_APPROVAL_BEFORE_FILES_LEAVE",
@@ -6596,7 +6596,7 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
         }
       ],
       "securityRecheck20261226": {

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "b7e782afb9be729625435c2514852198dd428596",
+  "source_sha": "d0d9e190b76eb7451a89d86adb6dbb1d3487875b",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20815,7 +20815,7 @@
     },
     {
       "path": "backend/src/ai/compileValidate.ts",
-      "sha256": "e48f8d6107d9136eae97c5a5534f61ed54ed09b6e0da4b676a4b577001c7d014"
+      "sha256": "70c15ec9e165a1a1aeea0f9d171191e713f92e8b4fb5c4f35840203f0fd3f736"
     },
     {
       "path": "backend/src/ai/completeApps.ts",
@@ -21139,11 +21139,11 @@
     },
     {
       "path": "backend/src/ai/pageLook.ts",
-      "sha256": "a8210a3965942d21c771746a8c826a6cb101acaed9fd95a873176a5d8ce54ed3"
+      "sha256": "d5a40df6c1c1770dab773f301471a01db1c2fe180ffd6e2c73c73ba42c60261b"
     },
     {
       "path": "backend/src/ai/pageOffers.ts",
-      "sha256": "77b4a1f2c1fe268f652147e175033bae3c4594b5290c7026adf819fad179d4d1"
+      "sha256": "b898b85aff20c5e0a1518d6c11802655ea991df36d18de22029645acdb1e590e"
     },
     {
       "path": "backend/src/ai/pagePassages.ts",
@@ -21151,7 +21151,7 @@
     },
     {
       "path": "backend/src/ai/pageText.ts",
-      "sha256": "9298f219b3f988979ce0a522e51ce23d53cb8082264fd44029b1a3184e53e044"
+      "sha256": "087d57e010bd0f8d620a138974379bec2c9d07d12e7bf66f93dcd9bfb79f8e18"
     },
     {
       "path": "backend/src/ai/paperSkill.ts",
@@ -23647,7 +23647,7 @@
     },
     {
       "path": "backend/src/services/integrations/composioClient.ts",
-      "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+      "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
     },
     {
       "path": "backend/src/services/integrations/composioControl.ts",
@@ -49554,28 +49554,28 @@
     },
     {
       "path": "backend/src/services/integrations/composioClient.ts",
-      "line": 3248,
+      "line": 3250,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/services/integrations/composioClient.ts",
-      "line": 3402,
+      "line": 3404,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/services/integrations/composioClient.ts",
-      "line": 3429,
+      "line": 3431,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/services/integrations/composioClient.ts",
-      "line": 3441,
+      "line": 3443,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

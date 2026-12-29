@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "c6f8f6d15b88202d0704669b27482ee7e267f741eae5bfe2ed7a124c4cf86d0d",
+  "sourceTreeDigest": "0f4897c85156559d90f53ee6958a0fb0b0c46118dcca5ced760a3588287aaf07",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -3082,14 +3082,14 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
         }
       ]
     },
     {
       "id": "2ff3f578516e74ace1e5",
       "file": "backend/src/services/integrations/composioClient.ts",
-      "line": 3156,
+      "line": 3158,
       "entryPoint": "executeDiscoveredComposioTool",
       "transport": "send",
       "callee": "attached.send",
@@ -3104,7 +3104,7 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
         }
       ]
     },

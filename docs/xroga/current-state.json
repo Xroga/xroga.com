@@ -5127,7 +5127,7 @@
       "id": "surface:6dc87aa8fe56de32535b",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/compileValidate.ts",
-      "sha256": "e48f8d6107d9136eae97c5a5534f61ed54ed09b6e0da4b676a4b577001c7d014",
+      "sha256": "70c15ec9e165a1a1aeea0f9d171191e713f92e8b4fb5c4f35840203f0fd3f736",
       "symbols": [
         "BUILD_MS",
         "CompileValidateResult",
@@ -12592,7 +12592,7 @@
       "id": "surface:c6318669c2ba3af17dbc",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pageLook.ts",
-      "sha256": "a8210a3965942d21c771746a8c826a6cb101acaed9fd95a873176a5d8ce54ed3",
+      "sha256": "d5a40df6c1c1770dab773f301471a01db1c2fe180ffd6e2c73c73ba42c60261b",
       "symbols": [
         "COLOUR",
         "FAMILY",
@@ -12661,7 +12661,7 @@
       "id": "surface:978baa26edea22eb918b",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pageOffers.ts",
-      "sha256": "77b4a1f2c1fe268f652147e175033bae3c4594b5290c7026adf819fad179d4d1",
+      "sha256": "b898b85aff20c5e0a1518d6c11802655ea991df36d18de22029645acdb1e590e",
       "symbols": [
         "BLOCKS",
         "BLOCK_CHARACTERS",
@@ -12837,7 +12837,7 @@
       "id": "surface:62af793d5adba2b66094",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pageText.ts",
-      "sha256": "9298f219b3f988979ce0a522e51ce23d53cb8082264fd44029b1a3184e53e044",
+      "sha256": "087d57e010bd0f8d620a138974379bec2c9d07d12e7bf66f93dcd9bfb79f8e18",
       "symbols": [
         "ENOUGH",
         "GRACE_MS",
@@ -55169,7 +55169,7 @@
         "backend/src/services/integrations/businessWorkflowRuns.ts:7",
         "backend/src/services/integrations/composioClient.ts:3009",
         "backend/src/services/integrations/composioClient.ts:3021",
-        "backend/src/services/integrations/composioClient.ts:3221",
+        "backend/src/services/integrations/composioClient.ts:3223",
         "backend/src/services/integrations/customApi.ts:31",
         "backend/src/services/integrations/customApiFiles.test.ts:12",
         "backend/src/services/integrations/customMailbox.test.ts:2",
@@ -55859,7 +55859,7 @@
         "backend/src/services/integrations/businessModelEgress.test.ts:7",
         "backend/src/services/integrations/businessWorkflowRuns.ts:3",
         "backend/src/services/integrations/composioAccountSelection.security.test.ts:5",
-        "backend/src/services/integrations/composioClient.ts:3107",
+        "backend/src/services/integrations/composioClient.ts:3109",
         "backend/src/services/integrations/composioControl.ts:13",
         "backend/src/services/integrations/connectedAppsUngated.test.ts:5",
         "backend/src/services/integrations/customApi.test.ts:16",
@@ -56050,7 +56050,7 @@
         "backend/src/services/integrations/businessWorkflowRuns.ts:139",
         "backend/src/services/integrations/businessWorkflowRuns.ts:4",
         "backend/src/services/integrations/composioAccountSelection.security.test.ts:6",
-        "backend/src/services/integrations/composioClient.ts:3107",
+        "backend/src/services/integrations/composioClient.ts:3109",
         "backend/src/services/integrations/composioControl.security.test.ts:9",
         "backend/src/services/integrations/composioControl.ts:12",
         "backend/src/services/integrations/composioProvenance.security.test.ts:5",
@@ -56847,7 +56847,7 @@
       "id": "surface:8c25c7e0b5b0dd66676d",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "backend/src/services/integrations/composioClient.ts",
-      "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5",
+      "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62",
       "symbols": [
         "BLOCKED_CUSTOM_CLASSES",
         "COMPOSIO_API_BASE",
@@ -61385,7 +61385,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/services/integrations/composioClient.ts:3222",
+        "backend/src/services/integrations/composioClient.ts:3224",
         "backend/src/services/integrations/mcpAnswer.test.ts:3"
       ],
       "reachable": true,
