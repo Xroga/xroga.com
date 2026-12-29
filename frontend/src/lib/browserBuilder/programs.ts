@@ -103,6 +103,12 @@ const SHOT = 'window.__shot=function(){return Promise.resolve(window.__before&&w
   + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",window.__quality||(window.__wide?0.9:0.7)))}catch(e){resolve("")}};'
   + 'img.onerror=function(){clearTimeout(late);resolve("")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}catch(e){resolve("")}})})};';
 
+/**
+ * Words drawn over other words above a game's picture: a kit's score panel with a second one laid on top of it. Each
+ * label still reads as present to every other check. A screen that covers the game (a menu, an ending) is left alone.
+ */
+export const STACKED = 'window.__stacked=function(note){if(!document.querySelector("canvas"))return;var found=[],walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),node,looked=0;while((node=walk.nextNode())&&looked<300){var words=node.nodeValue.trim(),e=node.parentElement;if(!words||!e||/^(SCRIPT|STYLE|OPTION)$/.test(e.tagName))continue;looked++;var faint=1,hidden=false,covered=false,panel=null;for(var a=e;a&&a!==document.documentElement;a=a.parentElement){var s=getComputedStyle(a);faint*=Number(s.opacity);if(s.visibility!=="visible"||s.display==="none")hidden=true;if(!panel&&/absolute|fixed/.test(s.position))panel=a;var b=a.getBoundingClientRect();if(a!==document.body&&b.width>innerWidth*0.8&&b.height>innerHeight*0.8&&(s.backgroundImage!=="none"||!/^(transparent|rgba\\(.*, 0\\))$/.test(s.backgroundColor)))covered=true}if(hidden||covered||faint<0.3||!panel)continue;var range=document.createRange();range.selectNodeContents(node);var r=range.getBoundingClientRect();if(r.width<4||r.height<4||r.right<=0||r.bottom<=0||r.left>=innerWidth||r.top>=innerHeight)continue;found.push({r:r,p:panel,t:words.slice(0,40)})}for(var i=0;i<found.length;i++)for(var j=i+1;j<found.length;j++){var x=found[i],y=found[j];if(x.p===y.p||x.p.contains(y.p)||y.p.contains(x.p)||x.t===y.t)continue;var w=Math.min(x.r.right,y.r.right)-Math.max(x.r.left,y.r.left),h=Math.min(x.r.bottom,y.r.bottom)-Math.max(x.r.top,y.r.top);if(w<=0||h<=0||w*h<0.3*Math.min(x.r.width*x.r.height,y.r.width*y.r.height))continue;note("\\u201c"+x.t+"\\u201d and \\u201c"+y.t+"\\u201d are drawn on top of each other over the game. Keep one display: a kit that draws its own panels needs no second set from the page (or pass it hud: false), and panels of your own need their own space at this screen width.");return}};';
+
 /** A plain page with its checks, which reports what failed to the page that opened it. */
 /** A sealed page would load something else when a link is pressed, and the checks would never report. */
 const STAY = 'document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(!a||e.defaultPrevented)return;var to=a.getAttribute("href");if(to.charAt(0)==="#"){e.preventDefault();location.hash=to}else if(!/^(mailto|tel):/i.test(to)){e.preventDefault();window.__left=to}});';
@@ -112,7 +118,7 @@ export function checksDocument(page: string, tests: string, nonce: string, name 
   const run = `${report(nonce)}
 var ran=false;function go(){if(ran)return;ran=true;__layout(note);__runChecks(note).then(finish)}
 window.addEventListener("load",function(){setTimeout(go,300)});setTimeout(go,5000);`;
-  const added = script(`window.__page=${data(name)};window.__only=${data(only)};${STAY}`) + script(FORMS) + script(LAYOUT) + harness(tests) + script(SHOT) + script(run);
+  const added = script(`window.__page=${data(name)};window.__only=${data(only)};${STAY}`) + script(FORMS) + script(LAYOUT) + script(STACKED) + harness(tests) + script(SHOT) + script(run);
   const head = /<head[^>]*>/i.exec(page), at = head ? head.index + head[0].length : 0;
   const kept = page.slice(0, at) + script(KEEP_DRAWING) + page.slice(at);
   const end = kept.lastIndexOf('</body>');
@@ -123,7 +129,7 @@ window.addEventListener("load",function(){setTimeout(go,300)});setTimeout(go,500
 const report = (nonce: string) => `var problems=[],sent=false,shot="";function finish(){if(!window.__shot)return done(true);window.__shot().then(function(s){if(s.indexOf("data:image/jpeg")===0)shot=s;done(true)},function(){done(true)})}window.__beat=function(){parent.postMessage({xrogaProgram:${data(nonce)},beat:1},"*")};function note(t){t=String(t);var cut=t.indexOf("\\nWhere: "),said=(cut<0?t:t.slice(0,cut)).slice(0,600);t=said+(cut<0?"":t.slice(cut,cut+708));
 // The same problem heard twice is told once, with its place if either knew it.
 var plain=function(a){return a.replace(/^(?:Uncaught )?(?:\\w*Error: )?/,"")};for(var i=0;i<problems.length;i++){if(plain(problems[i])===plain(t)||cut<0&&problems[i].indexOf(said+"\\nWhere: ")===0)return;if(problems[i]===said){problems[i]=t;return}}if(problems.length<12)problems.push(t)}
-function done(engine){var looked=window.__looked||{serious:[],notes:[]};looked.serious.forEach(note);problems=problems.filter(function(t){return!/Failed to fetch|NetworkError|__SUPABASE|Invalid supabaseUrl/i.test(t.split("\\nWhere: ")[0])});if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,notes:looked.notes.slice(0,5),engine:engine,shot:shot},"*")}`;
+function done(engine){var looked=window.__looked||{serious:[],notes:[]};looked.serious.forEach(note);try{window.__stacked&&__stacked(note)}catch(e){}problems=problems.filter(function(t){return!/Failed to fetch|NetworkError|__SUPABASE|Invalid supabaseUrl/i.test(t.split("\\nWhere: ")[0])});if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,notes:looked.notes.slice(0,5),engine:engine,shot:shot},"*")}`;
 
 /** What the compiler wrote, with its map kept so a line of it can be followed back. */
 const TRACED = 'function traced(name,out){try{__maps[name]=JSON.parse(out.sourceMapText).mappings}catch(e){}return out.outputText.replace(/\\n?\\/\\/# sourceMappingURL=.*\\s*$/,"")}';
