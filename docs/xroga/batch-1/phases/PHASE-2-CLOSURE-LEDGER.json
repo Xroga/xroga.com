@@ -6973,7 +6973,7 @@
       "id": "B1-P2-c10dcba465926510",
       "family": "projects-files-runtime",
       "sourcePath": "backend/src/ai/projectMemory.ts",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "baselineCallerIds": [
         "278f199f6ac90620ad7f",
         "f4b4398d7c1562f69f44",
@@ -6983,53 +6983,53 @@
         "014baaf3ebb696f48dd4"
       ],
       "currentCallerIds": [
-        "278f199f6ac90620ad7f",
-        "f4b4398d7c1562f69f44",
-        "2ee02eb3c8608df30614",
-        "b321103d0cf501326d72",
-        "046abf28f9d69dee5112",
-        "1828007517113aa44702"
+        "d25a1ab1cb101c2e3179",
+        "5878e29320c9df2c38af",
+        "27f877cb5cbd5284fb40",
+        "47bc1ac3228790b2e38a",
+        "b75fe9c5dfd7c0171062",
+        "15d2d7ac758f305c82ff"
       ],
       "mapping": [
         {
           "baselineCallerId": "278f199f6ac90620ad7f",
           "currentCallerIds": [
-            "278f199f6ac90620ad7f"
+            "d25a1ab1cb101c2e3179"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "f4b4398d7c1562f69f44",
           "currentCallerIds": [
-            "f4b4398d7c1562f69f44"
+            "5878e29320c9df2c38af"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "2ee02eb3c8608df30614",
           "currentCallerIds": [
-            "2ee02eb3c8608df30614"
+            "27f877cb5cbd5284fb40"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "162926698a1e1b553196",
           "currentCallerIds": [
-            "b321103d0cf501326d72"
+            "47bc1ac3228790b2e38a"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "3dae213a685f6a044dad",
           "currentCallerIds": [
-            "046abf28f9d69dee5112"
+            "b75fe9c5dfd7c0171062"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "014baaf3ebb696f48dd4",
           "currentCallerIds": [
-            "1828007517113aa44702"
+            "15d2d7ac758f305c82ff"
           ],
           "change": "RETAINED"
         }
@@ -7058,7 +7058,7 @@
         {
           "path": "backend/src/ai/projectMemory.ts",
           "marker": "onConflict: 'xroga_user_id,repo,branch'",
-          "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+          "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },

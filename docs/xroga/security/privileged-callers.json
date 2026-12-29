@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "7fab7b35da5d3bd956ce95aa6e839a1cf777800a32a62bf93169163f4e1d3194",
+  "reviewRegistrySha256": "5213341c1a84c68b944f7a823f49b8f8439f53c82cc09d16de149e94218d77e5",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -2607,6 +2607,54 @@
         "id": "OB-9a16bc7d34216aa8"
       },
       {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "STALE_CALLER_BINDING",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
+        "code": "CHANGED_CALLER_SOURCE",
+        "id": "OB-7c2f132fe54be33a"
+      },
+      {
         "code": "OPEN_EVIDENCE_GAP",
         "id": "OB-7c2f132fe54be33a"
       },
@@ -4389,6 +4437,30 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "ed628577e1b9d76c81c3"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "d25a1ab1cb101c2e3179"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "5878e29320c9df2c38af"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "27f877cb5cbd5284fb40"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "47bc1ac3228790b2e38a"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "b75fe9c5dfd7c0171062"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "15d2d7ac758f305c82ff"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7904,7 +7976,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f76b464d8b620c0a1cb5"
+        "id": "c31d772a72335a1c1aec"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -11800,27 +11872,27 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "278f199f6ac90620ad7f"
+        "id": "d25a1ab1cb101c2e3179"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "f4b4398d7c1562f69f44"
+        "id": "5878e29320c9df2c38af"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "2ee02eb3c8608df30614"
+        "id": "27f877cb5cbd5284fb40"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "b321103d0cf501326d72"
+        "id": "47bc1ac3228790b2e38a"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "046abf28f9d69dee5112"
+        "id": "b75fe9c5dfd7c0171062"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1828007517113aa44702"
+        "id": "15d2d7ac758f305c82ff"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -15284,7 +15356,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "f76b464d8b620c0a1cb5"
+        "id": "c31d772a72335a1c1aec"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -17305,15 +17377,15 @@
       }
     },
     {
-      "id": "278f199f6ac90620ad7f",
+      "id": "d25a1ab1cb101c2e3179",
       "path": "backend/src/ai/projectMemory.ts",
-      "line": 124,
+      "line": 132,
       "enclosing": "loadFromDb",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_project_memory",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "semanticReview": {
         "authority": "The sole production project/session consumers are the existing pipeline, which validates the issued actor and captures opts.userId before memory operations. Each actual consumer resolves the current exact owner canonical Supabase bundle through readUserSupabaseBundle and constructs only that validated project URL/key, never a body owner or another account fallback. External queries carry xroga_user_id and full repository/branch namespace, read results revalidate the same identity, and write acknowledgement requires exact returned identity. Project snapshots and session messages are captured before awaiting account resolution. Platform fallback uses that same original owner plus repository/branch composite key and validates its exact write receipt. Missing/revoked account can only select the original owner platform fallback or report unavailable.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Eight exact connected read/write and platform write/factory sites. Actual canonical Auth/database credentials for two owners select distinct synthetic external accounts with exact SDK headers and predicates. The refusing transport checks namespace, foreign read results are discarded, same-owner writes return exact scope, foreign/empty receipts use only the original owner platform rows, held canonical lookup cannot mutate captured session payload and substituted platform receipt is not acknowledged. Actual project/session reads and writes after revoked/outage authority reach no external project and retain exact own fallback rows, not merely a neighboring readiness helper assertion. Foreign canonical rows remain byte-identical. External responses are synthetic and never forwarded, so live customer Supabase schema/provider success, already-dispatched operation revocation, encryption and full009 lifecycle remain separate. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -17338,15 +17410,15 @@
       }
     },
     {
-      "id": "f4b4398d7c1562f69f44",
+      "id": "5878e29320c9df2c38af",
       "path": "backend/src/ai/projectMemory.ts",
-      "line": 139,
+      "line": 147,
       "enclosing": "loadFromDb",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "semanticReview": {
         "authority": "The only production asynchronous readers are the existing pipeline hydration and session-history steps. Both retain its original server opts.userId, which is checked against issued actor at pipeline entry, never a model-supplied owner. These selected platform fallback queries include exact owner/repository and, for project memory, branch. Returned rows revalidate their owner and complete namespace before use, clone file structures and discard invalid/control-role session content. The project cache key includes the same authenticated UUID namespace and returns clones. No selected read mutates durable memory or performs an external provider operation.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact platform memory read/factory sites across the two files, not their writers or external connected-project branches. Existing actual isolated users with identical repository keys, distinct branch, malformed file data, control roles, missing keys and clone mutation prove own recovery plus negative isolation. The customer-Supabase query/account, write receipts, append ordering and external-provider acceptance remain open, with their original obligations preserved. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries.",
@@ -17367,15 +17439,15 @@
       }
     },
     {
-      "id": "2ee02eb3c8608df30614",
+      "id": "27f877cb5cbd5284fb40",
       "path": "backend/src/ai/projectMemory.ts",
-      "line": 140,
+      "line": 148,
       "enclosing": "loadFromDb",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "project_memory",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "semanticReview": {
         "authority": "The only production asynchronous readers are the existing pipeline hydration and session-history steps. Both retain its original server opts.userId, which is checked against issued actor at pipeline entry, never a model-supplied owner. These selected platform fallback queries include exact owner/repository and, for project memory, branch. Returned rows revalidate their owner and complete namespace before use, clone file structures and discard invalid/control-role session content. The project cache key includes the same authenticated UUID namespace and returns clones. No selected read mutates durable memory or performs an external provider operation.",
         "reason": "Original Command007 scope for exactly these source-bound caller IDs is verified at 7be4403096a3c782520a52464f544e36212c587e, disposable39263765525 and aggregate39263765626. Four exact platform memory read/factory sites across the two files, not their writers or external connected-project branches. Existing actual isolated users with identical repository keys, distinct branch, malformed file data, control roles, missing keys and clone mutation prove own recovery plus negative isolation. The customer-Supabase query/account, write receipts, append ordering and external-provider acceptance remain open, with their original obligations preserved. The complete earlier review is retained as historicalReview. Its independent authority, credential custody, provider/production acceptance, egress and other unverified lifecycle/reliability concerns are not certified by this tenant-boundary disposition. Other callers in the same file retain their own unresolved entries.",
@@ -17396,15 +17468,15 @@
       }
     },
     {
-      "id": "b321103d0cf501326d72",
+      "id": "47bc1ac3228790b2e38a",
       "path": "backend/src/ai/projectMemory.ts",
-      "line": 160,
+      "line": 168,
       "enclosing": "saveToDb",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "xroga_project_memory",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "semanticReview": {
         "authority": "The sole production project/session consumers are the existing pipeline, which validates the issued actor and captures opts.userId before memory operations. Each actual consumer resolves the current exact owner canonical Supabase bundle through readUserSupabaseBundle and constructs only that validated project URL/key, never a body owner or another account fallback. External queries carry xroga_user_id and full repository/branch namespace, read results revalidate the same identity, and write acknowledgement requires exact returned identity. Project snapshots and session messages are captured before awaiting account resolution. Platform fallback uses that same original owner plus repository/branch composite key and validates its exact write receipt. Missing/revoked account can only select the original owner platform fallback or report unavailable.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Eight exact connected read/write and platform write/factory sites. Actual canonical Auth/database credentials for two owners select distinct synthetic external accounts with exact SDK headers and predicates. The refusing transport checks namespace, foreign read results are discarded, same-owner writes return exact scope, foreign/empty receipts use only the original owner platform rows, held canonical lookup cannot mutate captured session payload and substituted platform receipt is not acknowledged. Actual project/session reads and writes after revoked/outage authority reach no external project and retain exact own fallback rows, not merely a neighboring readiness helper assertion. Foreign canonical rows remain byte-identical. External responses are synthetic and never forwarded, so live customer Supabase schema/provider success, already-dispatched operation revocation, encryption and full009 lifecycle remain separate. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -17429,15 +17501,15 @@
       }
     },
     {
-      "id": "046abf28f9d69dee5112",
+      "id": "b75fe9c5dfd7c0171062",
       "path": "backend/src/ai/projectMemory.ts",
-      "line": 185,
+      "line": 193,
       "enclosing": "saveToDb",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "semanticReview": {
         "authority": "The sole production project/session consumers are the existing pipeline, which validates the issued actor and captures opts.userId before memory operations. Each actual consumer resolves the current exact owner canonical Supabase bundle through readUserSupabaseBundle and constructs only that validated project URL/key, never a body owner or another account fallback. External queries carry xroga_user_id and full repository/branch namespace, read results revalidate the same identity, and write acknowledgement requires exact returned identity. Project snapshots and session messages are captured before awaiting account resolution. Platform fallback uses that same original owner plus repository/branch composite key and validates its exact write receipt. Missing/revoked account can only select the original owner platform fallback or report unavailable.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Eight exact connected read/write and platform write/factory sites. Actual canonical Auth/database credentials for two owners select distinct synthetic external accounts with exact SDK headers and predicates. The refusing transport checks namespace, foreign read results are discarded, same-owner writes return exact scope, foreign/empty receipts use only the original owner platform rows, held canonical lookup cannot mutate captured session payload and substituted platform receipt is not acknowledged. Actual project/session reads and writes after revoked/outage authority reach no external project and retain exact own fallback rows, not merely a neighboring readiness helper assertion. Foreign canonical rows remain byte-identical. External responses are synthetic and never forwarded, so live customer Supabase schema/provider success, already-dispatched operation revocation, encryption and full009 lifecycle remain separate. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -17462,15 +17534,15 @@
       }
     },
     {
-      "id": "1828007517113aa44702",
+      "id": "15d2d7ac758f305c82ff",
       "path": "backend/src/ai/projectMemory.ts",
-      "line": 186,
+      "line": 194,
       "enclosing": "saveToDb",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "project_memory",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "semanticReview": {
         "authority": "The sole production project/session consumers are the existing pipeline, which validates the issued actor and captures opts.userId before memory operations. Each actual consumer resolves the current exact owner canonical Supabase bundle through readUserSupabaseBundle and constructs only that validated project URL/key, never a body owner or another account fallback. External queries carry xroga_user_id and full repository/branch namespace, read results revalidate the same identity, and write acknowledgement requires exact returned identity. Project snapshots and session messages are captured before awaiting account resolution. Platform fallback uses that same original owner plus repository/branch composite key and validates its exact write receipt. Missing/revoked account can only select the original owner platform fallback or report unavailable.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Eight exact connected read/write and platform write/factory sites. Actual canonical Auth/database credentials for two owners select distinct synthetic external accounts with exact SDK headers and predicates. The refusing transport checks namespace, foreign read results are discarded, same-owner writes return exact scope, foreign/empty receipts use only the original owner platform rows, held canonical lookup cannot mutate captured session payload and substituted platform receipt is not acknowledged. Actual project/session reads and writes after revoked/outage authority reach no external project and retain exact own fallback rows, not merely a neighboring readiness helper assertion. Foreign canonical rows remain byte-identical. External responses are synthetic and never forwarded, so live customer Supabase schema/provider success, already-dispatched operation revocation, encryption and full009 lifecycle remain separate. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -27120,7 +27192,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
+      "sourceSha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -27141,7 +27213,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
+      "sourceSha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -27162,7 +27234,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
+      "sourceSha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -27183,7 +27255,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
+      "sourceSha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3",
       "semanticReview": {
         "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
         "reason": "Decodes the already bounded document body into a local byte buffer. The scanner matches the built-in Buffer method name.",
@@ -43485,15 +43557,15 @@
       }
     },
     {
-      "id": "f76b464d8b620c0a1cb5",
+      "id": "c31d772a72335a1c1aec",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 444,
+      "line": 447,
       "enclosing": "TerminalChatBar",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "746b2d4807a45663c747d3c0c9bb5e8b1db0154e26f7f6a4e32eb760b6abfb6a",
+      "sourceSha256": "b05a62d81e27e9dbd52d99bfdd00bf3c644f4a3292956d4f4d9ffc6cd8dce592",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",

@@ -49,6 +49,14 @@ interface SetProjectMemoryInput {
 const store = new Map<string, ProjectMemory>();
 const TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7d hot cache
 const MAX_FILE_CHARS = 120_000;
+/** Projects kept in this server's memory. The oldest is read from the database again when it is next asked for. */
+const MAX_HOT_PROJECTS = 100;
+
+function keepHot(id: string, memory: ProjectMemory): void {
+  store.delete(id);
+  store.set(id, memory);
+  while (store.size > MAX_HOT_PROJECTS) store.delete(store.keys().next().value!);
+}
 
 function normalizeRepo(repo: string | null | undefined): string {
   return repo?.includes('/') ? repo : LOCAL_REPO;
@@ -237,7 +245,7 @@ export async function getProjectMemoryAsync(
   const current = getProjectMemory(userId, repo, b);
   if (current && store.get(key(userId, repo ?? null, b)) !== observed) return current;
   if (!db?.files?.length) return null;
-  store.set(key(userId, repo ?? null, b), db);
+  keepHot(key(userId, repo ?? null, b), db);
   return structuredClone(db);
 }
 
@@ -272,7 +280,7 @@ function setProjectMemoryHot(input: SetProjectMemoryInput): ProjectMemory {
     updatedAt: Date.now(),
     hits: (prev?.hits ?? 0) + 1,
   };
-  store.set(key(input.userId, repo, branch), mem);
+  keepHot(key(input.userId, repo, branch), mem);
   return structuredClone(mem);
 }
 

@@ -38,11 +38,11 @@
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
       "beforeSha256": "79f9f075440d2165e320bdf3d3aced9d5d09cdbded5216d0b1b2f54a5caf777d",
-      "currentSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
+      "currentSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
       "matches": [
         {
           "beforeId": "b4b2b91f3280a140691a",
-          "afterId": "6517de08d7faf2996d41",
+          "afterId": "34e51ab2d9e2a448ebd4",
           "enclosing": "getIntegration",
           "kind": "PRIVILEGED_FACTORY",
           "target": "getSupabaseAdmin",
@@ -50,7 +50,7 @@
         },
         {
           "beforeId": "48c115e3fcc79a824240",
-          "afterId": "d1dae1934b42415b2c82",
+          "afterId": "390986eaa87f9be6634b",
           "enclosing": "getIntegration",
           "kind": "TABLE_OR_BUCKET_CANDIDATE",
           "target": "github_integrations",
@@ -58,7 +58,7 @@
         },
         {
           "beforeId": "a6b38f59fd65dcf93b63",
-          "afterId": "1db4c67b7232d276b41d",
+          "afterId": "4f26fb8165a479e27e6a",
           "enclosing": "fetchRepoTextFile",
           "kind": "TABLE_OR_BUCKET_CANDIDATE",
           "target": "<dynamic>",
@@ -66,7 +66,7 @@
         },
         {
           "beforeId": "ff18538f080dddb2c506",
-          "afterId": "6e76d073d4f2f18d87cf",
+          "afterId": "8100096c24f9a2b3e977",
           "enclosing": "decodeRepositoryTextBlob",
           "kind": "TABLE_OR_BUCKET_CANDIDATE",
           "target": "<dynamic>",
