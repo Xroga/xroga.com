@@ -65,4 +65,8 @@ Built, committed locally, not released:
 - `record(..., { mediabunny, audio: await track.mix() })`: 3D films saved frame by frame with sound; checked
   in Chromium (2 s MP4, all 60 frames).
 
-Not yet done: any-body rigging beyond people, repo-by-repo capability table, a real Workspace build with any of this.
+- `modelFromPicture`: a 3D figure or relief from one picture (Xroga's own answer to TRELLIS for one view; depth
+  from Depth Anything V2 Small, Apache-2.0, in the browser). Checked on a drawing, about 30 s including download.
+- `autoRig(..., { legs: 4 })`: bones, walk and gallop for four-legged models; checked on a model of plain solids.
+
+Not yet done: any-body rigging beyond two and four legs, repo-by-repo capability table, a real Workspace build with any of this.

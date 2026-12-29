@@ -93,13 +93,76 @@ function movements(THREE, bones, pose) {
   ];
 }
 
+/* A four-legged body from its box: long the way it lies, the head at the end that stands higher. Places are [along,
+ * up, across] shares: along from the tail (-1) to the nose (1), up of the height, across of half the width. */
+const FOUR = {
+  hips: [null, -0.45, 0.66, 0], spine: ['hips', 0, 0.66, 0], chest: ['spine', 0.42, 0.66, 0], neck: ['chest', 0.62, 0.74, 0], head: ['neck', 0.78, 0.86, 0], nose: ['head', 1, 0.82, 0],
+  tail: ['hips', -0.68, 0.68, 0], tailTip: ['tail', -1, 0.55, 0],
+  ...Object.fromEntries([['frontLeft', 'chest', 0.42, 1], ['frontRight', 'chest', 0.42, -1], ['backLeft', 'hips', -0.45, 1], ['backRight', 'hips', -0.45, -1]].flatMap(([leg, on, along, side]) => [
+    [leg + 'Leg', [on, along, 0.5, 0.55 * side]], [leg + 'Shin', [leg + 'Leg', along, 0.27, 0.55 * side]], [leg + 'Foot', [leg + 'Shin', along, 0.04, 0.55 * side]]])),
+};
+
+function fourRig(THREE, model) {
+  const meshes = []; model.traverse((n) => { if (n.isMesh) meshes.push(n); });
+  const all = meshes.map((mesh) => mesh.geometry.clone().applyMatrix4(mesh.matrixWorld));
+  const box = new THREE.Box3().setFromObject(model), min = box.min.toArray(), max = box.max.toArray();
+  const long = max[0] - min[0] > max[2] - min[2] ? 0 : 2, wide = 2 - long, mid = (min[long] + max[long]) / 2, half = (max[long] - min[long]) / 2 || 1, high = max[1] - min[1] || 1, centre = (min[wide] + max[wide]) / 2, side = (max[wide] - min[wide]) / 2 || 1;
+  const top = [min[1], min[1]];
+  for (const g of all) { const pos = g.attributes.position; for (let i = 0; i < pos.count; i += 1) { const v = [pos.getX(i), pos.getY(i), pos.getZ(i)], along = (v[long] - mid) / half; if (Math.abs(along) > 0.6) { const end = along > 0 ? 1 : 0; top[end] = Math.max(top[end], v[1]); } } }
+  const ahead = top[1] >= top[0] ? 1 : -1;
+  /* The animal's left, seen from where its nose points. */
+  const left = long === 2 ? ahead : -ahead;
+  const names = Object.keys(FOUR), places = {}, bones = {};
+  for (const name of names) {
+    const [, along, up, across] = FOUR[name], at = [0, min[1] + up * high, 0];
+    at[long] = mid + along * ahead * half; at[wide] = centre + across * left * side; places[name] = at;
+    bones[name] = new THREE.Bone(); bones[name].name = name;
+  }
+  for (const name of names) { const [parent] = FOUR[name], at = places[name], from = parent ? places[parent] : [0, 0, 0]; bones[name].position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]); if (parent) bones[parent].add(bones[name]); }
+  const scene = new THREE.Group(); scene.add(bones.hips); scene.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(names.map((n) => bones[n]));
+  const ends = new Set(['nose', 'tailTip']), spans = names.filter((n) => !ends.has(n)).map((name) => ({ name, at: names.indexOf(name), from: places[name], to: places[names.find((c) => FOUR[c][0] === name && !(name === 'hips' && c !== 'spine') && !(name === 'chest' && c !== 'neck')) || name] }));
+  meshes.forEach((mesh, m) => {
+    const geometry = all[m], pos = geometry.attributes.position, index = [], weight = [];
+    for (let i = 0; i < pos.count; i += 1) {
+      const p = [pos.getX(i), pos.getY(i), pos.getZ(i)], up = (p[1] - min[1]) / high, forward = ((p[long] - mid) * ahead) / half, toLeft = ((p[wide] - centre) * left) / side;
+      // Below the belly a point belongs to the one leg in its quarter; above it, to the body.
+      const leg = up < 0.45 ? (forward > 0 ? 'front' : 'back') + (toLeft > 0 ? 'Left' : 'Right') : '';
+      const near = spans.filter((sp) => (leg ? sp.name.startsWith(leg) : !/^(front|back)/.test(sp.name) || (up < 0.58 && /Leg$/.test(sp.name) && (sp.name.startsWith('front') === forward > 0) && (sp.name.includes('Left') === toLeft > 0))))
+        .map((sp) => [sp.at, 1 / (fromSegment(p, sp.from, sp.to) ** 4 + 1e-8)]).sort((a, b) => b[1] - a[1]).slice(0, 2);
+      const total = near.reduce((sum, [, w]) => sum + w, 0);
+      index.push(near[0][0], near[1]?.[0] ?? 0, 0, 0); weight.push(near[0][1] / total, near[1] ? near[1][1] / total : 0, 0, 0);
+    }
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+    const skin = new THREE.SkinnedMesh(geometry, mesh.material); skin.castShadow = true; scene.add(skin); skin.bind(skeleton);
+  });
+  /* A leg swings about the line across the body; a positive turn about it takes a hanging leg backwards. */
+  const axis = new THREE.Vector3(); axis.setComponent(wide, left);
+  const make = (name, seconds, swings) => {
+    const times = Array.from({ length: 17 }, (_, i) => (i / 16) * seconds);
+    return new THREE.AnimationClip(name, seconds, swings.map(([bone, swing, at = 0, lean = 0, round = 'side']) => new THREE.QuaternionKeyframeTrack(`${bone}.quaternion`, times, times.flatMap((t) => new THREE.Quaternion().setFromAxisAngle(round === 'up' ? new THREE.Vector3(0, 1, 0) : axis, lean + swing * Math.sin((t / seconds + at) * Math.PI * 2)).toArray()))));
+  };
+  /* at: where in the stride each foot is, as shares of it. */
+  const stride = (swing, bend, at) => Object.entries(at).flatMap(([leg, when]) => [[leg + 'Leg', swing, when], [leg + 'Shin', bend, when + 0.25, /^front/.test(leg) ? bend : -bend]]);
+  const animations = [
+    make('idle', 3.2, [['neck', 0.05], ['head', 0.06, 0.3], ['tail', 0.35, 0, 0, 'up']]),
+    make('walk', 1.2, [...stride(0.34, 0.28, { backLeft: 0, frontLeft: 0.75, backRight: 0.5, frontRight: 0.25 }), ['neck', 0.05, 0.1], ['tail', 0.2, 0, 0, 'up']]),
+    make('run', 0.6, [...stride(0.7, 0.5, { backLeft: 0, backRight: 0.1, frontLeft: 0.5, frontRight: 0.6 }), ['spine', 0.14, 0.2], ['neck', 0.12, 0.5], ['tail', 0.25, 0.3]]),
+  ];
+  return { scene, bones, pose: 'four', ahead: [long === 0 ? ahead : 0, 0, long === 2 ? ahead : 0], animations };
+}
+
 /**
  * Gives a model a skeleton and movements: const rigged = autoRig(THREE, meshOrGroup, { pose: 'T' or 'down' }). The
  * result is what actor() takes: const hero = actor(THREE, rigged, { high: 1.8 }); hero.move(...). Also usable with
  * followPose() for camera motion capture. bones holds them by name.
+ * For a four-legged model (horse, dog, cat, cow, a beast) give { legs: 4 }: it gets idle, walk and a gallop, and
+ * ahead says which way its nose points.
  */
-function autoRig(THREE, model, { pose } = {}) {
+function autoRig(THREE, model, { pose, legs = 2 } = {}) {
   model.updateMatrixWorld(true);
+  if (legs === 4) return fourRig(THREE, model);
   const meshes = []; model.traverse((n) => { if (n.isMesh) meshes.push(n); });
   if (!meshes.length) throw new Error('There is no mesh in this model to give bones to');
   const box = new THREE.Box3().setFromObject(model), min = box.min.toArray(), max = box.max.toArray();
