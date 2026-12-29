@@ -322,6 +322,8 @@
 .xroga-native-openui .iui-markdown > * + .iui-md-h { margin-block-start: 1.5rem; }
 .xroga-native-openui .iui-markdown > .iui-md-h + * { margin-block-start: .5rem; }
 .xroga-native-openui .iui-md-h { letter-spacing: -.01em; font-weight: 600; }
+/* A heading is a flex row, which drops the space between a badge and the words beside it. */
+.xroga-native-openui .iui-md-h { white-space: pre-wrap; }
 .xroga-native-openui .iui-md-h1 { font-size: 1.25rem; }
 .xroga-native-openui .iui-md-h2 { font-size: 1.125rem; }
 .xroga-native-openui :is(.iui-md-h3, .iui-md-h4) { font-size: 1rem; }

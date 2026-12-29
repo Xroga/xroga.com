@@ -762,6 +762,10 @@ export async function hydratePriorFiles(
  * backstop that guards a stream that has already started). It is not a first-word deadline. */
 const NORMAL_CHAT_SILENCE_MS = DEFAULT_BUILDER_BUDGET.stallMs;
 
+/** A chat answer waits this long for its first word before a second identical request joins it. How long the provider takes
+ * to start does not depend on the length of the request (161 live calls: a median of 4 s from 1,000 to 30,000 tokens). */
+export const CHAT_HEDGE_AFTER_MS = 4_000;
+
 /** How long a streamed answer may stay silent before an identical second request is sent: what a request of this size
  * ordinarily needs to start writing (about 4 s, plus about 1 s for every 10,000 tokens read), with room to spare. */
 export function answerHedgeAfterMs(inputTokens: number): number {
@@ -1201,7 +1205,7 @@ async function answerChat(
         // The native program is presentation data. Send only settled prose as a text event.
         // Nor is a request to calculate, which the stream leaves out.
         onDelta: native ? undefined : stream?.delta ?? opts.onDelta,
-        reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, opts.mayHandOn), budget,
+        reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(work)), budget,
       },
       ).then(reply => { stream?.end(); return reply; });
     };
@@ -1501,7 +1505,7 @@ async function answerChat(
         : opts.approvedResearch ? 4096 : route.kind === 'research'
         ? researchAnswerMaxTokens(opts.prompt)
         : presentedAnswerMaxTokens(answerContract.plan),
-      reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, opts.mayHandOn),
+      reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(mayWork)),
       responseFormat: format,
       tenantContext:opts.tenantContext,
       databaseProjectId:opts.modelScope?.projectId,modelRunAttempt:opts.modelScope?.runAttempt,modelRepository:opts.modelScope?.repository,
@@ -1515,10 +1519,10 @@ async function answerChat(
       // The provider can take a long time to start writing a long answer. It is waited for; only a provider that stays
       // completely silent is given up on, and that is the stall backstop, not a first-word deadline.
       budget: { firstTokenMs: NORMAL_CHAT_SILENCE_MS },
-      // An answer normally starts in 3-5 s; a held request waited 20-40 s (live, 2026-12-19 to 12-22). Past what this request
-      // ordinarily needs to start (more for a longer one), an identical second request is sent and the first to write is shown.
+      // An answer normally starts in about 4 s whatever its length, and one in ten took 7 to 20 s (live, 2026-12-27 to 12-29).
+      // Past that, an identical second request is sent and the first to write is shown.
       // Thinking writes nothing for a while, so a second copy would be sent, and paid for, every time.
-      hedgeAfterMs: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, opts.mayHandOn) !== 'none' ? undefined : answerHedgeAfterMs(estimateMessageTokens([{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: typeof askedContent === 'string' ? askedContent : JSON.stringify(askedContent) }])),
+      hedgeAfterMs: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(mayWork)) !== 'none' ? undefined : CHAT_HEDGE_AFTER_MS,
       // A plain question's quota was read moments ago, for this same request. Files, repositories and research are
       // checked again here, after what they prepared.
       quotaCheck: !looked.length && !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch

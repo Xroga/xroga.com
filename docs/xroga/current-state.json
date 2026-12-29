@@ -4269,7 +4269,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "3a76777b5de6bddc9e0c9b5be006400b2b6bd9bfcb8d0e01370b074d1f8e3de1",
+      "sha256": "19a599b03f8e2d226d1c8601f9fd48bef7e444ab46774c2200bc5e1d88c86ea7",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -4877,7 +4877,7 @@
       "id": "surface:e06c134cb754eb24026f",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/chatEffort.ts",
-      "sha256": "45a5e0d2afee838b4b704a74dbc1e29f6857c9a75198fec15bbeb056703525e6",
+      "sha256": "1ad1f9c821e9327b5136b84d5da0c690d78368a5ce71bb43df9e05d85817212e",
       "symbols": [
         "THINK_WORK_RULE",
         "asked",
@@ -6710,6 +6710,7 @@
         "backend/src/ai/pipeline.ts:107",
         "backend/src/ai/work/chat.test.ts:3",
         "backend/src/ai/work/round3.test.ts:3",
+        "backend/src/ai/work/run.ts:5",
         "backend/src/routes/browserBuilder.ts:23"
       ],
       "reachable": true,
@@ -14333,12 +14334,13 @@
       "id": "surface:90932fa247bf4ae28450",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/pipeline.ts",
-      "sha256": "fa0b3b574c21e994fd69603b190cc2efc7ac1905c53a38907462eff8fa5b413d",
+      "sha256": "d67d1ca05446cce4a86bfbcb50ba11eda8bfe5b51c5675404780a94ed80c6161",
       "symbols": [
         "BUILDER_FALLBACKS",
         "BuildClientMeta",
         "BuildPipelineResult",
         "BuildTodoStatus",
+        "CHAT_HEDGE_AFTER_MS",
         "ChatPipelineResult",
         "DeltaFn",
         "HAND_ON_RULE",
@@ -15686,7 +15688,7 @@
       "id": "surface:087b17b9e17fc86ddade",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/prompts.ts",
-      "sha256": "ba00a15425d48a45f812b5bd811f6b8044f686a6e8651f2a9c1f1b4839664300",
+      "sha256": "684c4a21b3c416055dda27da41394ec94783590e23efcd631401f423942f5401",
       "symbols": [
         "BRIEF_RESEARCH_RESPONSE_RE",
         "BUILDER_SYSTEM",
@@ -28132,7 +28134,7 @@
       "id": "surface:c9010d967459e11f9ec8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/work/run.ts",
-      "sha256": "a09ce74f725224209b2985e05d6fc06325bdb877e3524ef84e766478f1681156",
+      "sha256": "ad87f92b42ef5016df565488f6fdb6006d21bb04ef61726394732656bd2b1c01",
       "symbols": [
         "AT_ONCE",
         "MOST_JOBS",
@@ -28147,6 +28149,7 @@
         "beforeBlocks",
         "block",
         "error",
+        "exactQuery",
         "extra",
         "fill",
         "found",
@@ -28161,6 +28164,7 @@
         "one",
         "open",
         "out",
+        "own",
         "queue",
         "read",
         "readSite",
@@ -28189,20 +28193,24 @@
         "../dataFiles.js",
         "../progressChannel.js",
         "./moneyFiles.js",
+        "./tools.js",
         "node:os",
         "node:worker_threads"
       ],
       "runtimeImports": [
         "backend/src/ai/chatEffort.ts",
         "backend/src/ai/chatSkills.ts",
+        "backend/src/ai/dataFiles.ts",
         "backend/src/ai/progressChannel.ts",
-        "backend/src/ai/work/moneyFiles.ts"
+        "backend/src/ai/work/moneyFiles.ts",
+        "backend/src/ai/work/tools.ts"
       ],
       "entryPoints": [
         "backend/src/index.ts",
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
+        "backend/src/ai/chatEffort.test.ts:50",
         "backend/src/ai/chatEffort.ts:6",
         "backend/src/ai/computerWork.ts:8",
         "backend/src/ai/dataFiles.ts:10",
@@ -28212,7 +28220,9 @@
         "backend/src/ai/work/wider.test.ts:11"
       ],
       "reachable": true,
-      "persistenceDependencies": [],
+      "persistenceDependencies": [
+        "n\n1\n"
+      ],
       "externalProviderDependencies": [
         "node:os",
         "node:worker_threads"
@@ -28223,6 +28233,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "backend/src/ai/chatEffort.test.ts",
         "backend/src/ai/work/chat.test.ts",
         "backend/src/ai/work/round3.test.ts",
         "backend/src/ai/work/wider.test.ts"
@@ -28777,7 +28788,7 @@
       "id": "surface:7f105f4dc078e96a6008",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/work/tools.ts",
-      "sha256": "35fbfa94fadeff47422668a178dd250d8c6e19bf47aab0e8c1f2d269e177420c",
+      "sha256": "5eec9cf8925ba2f63f6c87069ee37df8e1c0e6bc29ff673259131843c7e48635",
       "symbols": [
         "Args",
         "LIMIT",
@@ -28867,6 +28878,7 @@
         "backend/src/ai/pipeline.ts:46",
         "backend/src/ai/work/chat.test.ts:6",
         "backend/src/ai/work/round3.test.ts:16",
+        "backend/src/ai/work/run.ts:10",
         "backend/src/ai/work/wider.test.ts:14",
         "backend/src/ai/work/worker.ts:3"
       ],
@@ -63564,8 +63576,8 @@
       "callers": [
         "backend/src/ai/databaseLook.ts:128",
         "backend/src/ai/databaseReads.test.ts:5",
-        "backend/src/ai/pipeline.ts:4350",
-        "backend/src/ai/pipeline.ts:4353",
+        "backend/src/ai/pipeline.ts:4354",
+        "backend/src/ai/pipeline.ts:4357",
         "backend/src/ai/projectMemory.ts:7",
         "backend/src/ai/sessionMemory.ts:7",
         "backend/src/builder/providerTransports.ts:10",
@@ -64018,7 +64030,7 @@
       "callers": [
         "backend/src/ai/databaseLook.ts:126",
         "backend/src/ai/pipeline.ts:170",
-        "backend/src/ai/pipeline.ts:4349",
+        "backend/src/ai/pipeline.ts:4353",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
         "backend/src/routes/browserBuilder.ts:599",
@@ -220171,7 +220183,7 @@
       "id": "queue:c12d8d268dbfcec8e934",
       "name": "<dynamic>",
       "definitions": [
-        "backend/src/ai/work/run.ts:47",
+        "backend/src/ai/work/run.ts:48",
         "backend/src/services/integrations/customApi.ts:577",
         "frontend/src/lib/model3d/attached.ts:46",
         "frontend/src/lib/model3d/shapes.ts:30",
@@ -220180,7 +220192,7 @@
       "factorySymbols": [],
       "producers": [],
       "consumers": [
-        "backend/src/ai/work/run.ts:47",
+        "backend/src/ai/work/run.ts:48",
         "backend/src/services/integrations/customApi.ts:577",
         "frontend/src/lib/model3d/attached.ts:46",
         "frontend/src/lib/model3d/shapes.ts:30",
@@ -235677,7 +235689,7 @@
     {
       "id": "test-suite:07d8a33cae747f057835",
       "sourcePath": "backend/src/ai/chatEffort.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -236545,7 +236557,7 @@
     {
       "id": "test-suite:dd88a5c540273ff6039e",
       "sourcePath": "backend/src/ai/prompts.test.ts",
-      "declaredTests": 8,
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },
