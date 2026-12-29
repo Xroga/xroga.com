@@ -229,7 +229,7 @@ export const REPO_RUN_TOOL: AgentTool = {
       packages: { type: 'array', maxItems: 40, items: { type: 'object', properties: { name: { type: 'string', maxLength: 120 }, version: { type: 'string', maxLength: 40 } }, required: ['name', 'version'], additionalProperties: false } },
       acknowledgedLicences: { type: 'array', maxItems: 40, items: { type: 'string', maxLength: 120 } },
     }, required: ['ecosystem', 'packages'], additionalProperties: false },
-    repositories: { type: 'array', maxItems: 3, description: 'More public repositories placed in their own subdirectories of the same run, each at its own exact version.', items: { type: 'object', properties: { url: { type: 'string', maxLength: 300 }, ref: { type: 'string', maxLength: 200 }, directory: { type: 'string', maxLength: 200 } }, required: ['url', 'directory'], additionalProperties: false } },
+    repositories: { type: 'array', maxItems: 20, description: 'More public repositories placed in their own subdirectories of the same run, each at its own exact version.', items: { type: 'object', properties: { url: { type: 'string', maxLength: 300 }, ref: { type: 'string', maxLength: 200 }, directory: { type: 'string', maxLength: 200 } }, required: ['url', 'directory'], additionalProperties: false } },
     inspectSkill: { type: 'string', maxLength: 200, description: 'A directory containing an Agent Skill (SKILL.md): its declared name, description, bundled scripts and what they appear to do are reported without running anything.' },
   }, required: ['url', 'command'], additionalProperties: false },
 };
