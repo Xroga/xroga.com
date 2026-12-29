@@ -15,12 +15,15 @@ test('a game gets a roadmap and the guides of its genre, and other work does not
   assert.equal(wantsGame('A website for a gardening service'), false);
 });
 
-test('the plan and the first write of a game carry it; the writers of linked files do not', () => {
+test('the plan and the first write of a game carry it, and so does every writer of a part', () => {
   const base = { attempt: '3f2b8c1e-9d4a-4e6b-8a1c-5d7e9f0a1b2c', request: 'Build a tower defense game', plan: ['Write the code'] };
   const text = (more: object) => String(builderStepMessages(builderStepSchema.parse({ ...base, ...more }))[1]!.content);
   assert.match(String(builderStepMessages(builderStepSchema.parse({ step: 'plan', attempt: base.attempt, request: base.request }))[1]!.content), /## game roadmap/);
   assert.match(text({ step: 'write' }), /## guide: tower-defense/);
-  assert.doesNotMatch(text({ step: 'write', part: { files: ['a.js'], others: ['index.html'], agreement: 'The page', first: false } }), /## guide:/);
+  // A writer of linked files is a specialist too and builds from the same guides.
+  assert.match(text({ step: 'write', part: { files: ['a.js'], others: ['index.html'], agreement: 'The page', first: false } }), /## guide: tower-defense/);
+  // Any genre the planner names by meaning brings its sheet.
+  assert.match(text({ step: 'write', skills: ['guide:genre-fighting', 'guide:threejs-scene-setup'] }), /## guide: genre-fighting[\s\S]*## guide: threejs-scene-setup/);
 });
 
 test('films and moving pages get direction rules; games and still tools do not', () => {
