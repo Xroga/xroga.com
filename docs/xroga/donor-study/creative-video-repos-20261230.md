@@ -45,3 +45,19 @@ were not read line by line. What was added is written for Xroga from what these 
 1. Real builds in Chromium with the DeepSeek model, on very different games and films.
 2. Rigging of any body plan and motion made from words: still open without a graphics card.
 3. Volumetric smoke and light shafts for films.
+
+## Third pass (30 December)
+
+All 36 listed repositories are now cloned in full (shallow). Cloning is not reading: most have not been read in depth.
+
+Built, committed locally, not released:
+- Look-over takes a third frame in the middle of the action (mouse and action keys held).
+- Canvas-drawn words that overlap or are under 9 px are reported (from the studio's playtest driver).
+- The studio's coding rules for gameplay, AI, shaders, networking, UI, engine and narrative are Builder guides.
+- Shafts of sunlight in realLook (`rays`), checked in headless Chromium.
+- `poseClip`: new character moves written as key poses, fitted to any humanoid skeleton (Xroga's own answer to
+  text-to-motion without a graphics card). Checked on two skeleton layouts outside the repo (no three.js installed here);
+  not yet seen on a scanned person in a build.
+- `matter(..., { wear })`: scratches and grime, checked as pictures.
+
+Not yet done: any-body rigging beyond people, repo-by-repo capability table, a real Workspace build with any of this.
