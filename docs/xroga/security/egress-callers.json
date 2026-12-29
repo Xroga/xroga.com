@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "0f4897c85156559d90f53ee6958a0fb0b0c46118dcca5ced760a3588287aaf07",
+  "sourceTreeDigest": "0e644871eacb6c5ccddce8ce9e84f3baff0abe089390e6a0141939d6be1ee3ac",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -156,7 +156,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
         }
       ]
     },
@@ -178,7 +178,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
         }
       ]
     },
@@ -200,7 +200,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
         }
       ]
     },
@@ -2501,7 +2501,7 @@
     {
       "id": "27bc04b09f554f8a04b0",
       "file": "backend/src/routes/localBrowser.ts",
-      "line": 744,
+      "line": 751,
       "entryPoint": "createLocalBrowserRouter",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -2516,12 +2516,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
+          "sha256": "a10e5e52e059f2b0bcafa1861a549746865fb644e099eb7098fa58309a67f1c6"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
+          "sha256": "a10e5e52e059f2b0bcafa1861a549746865fb644e099eb7098fa58309a67f1c6"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
@@ -2740,12 +2740,12 @@
         {
           "path": "backend/src/sandbox/repoRun.ts",
           "marker": "export function parseRepositoryUrl",
-          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+          "sha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d"
         },
         {
           "path": "backend/src/sandbox/repoRun.ts",
           "marker": "https://codeload.github.com/${owner}/${repo}/tar.gz/${encodeURIComponent(ref)}",
-          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+          "sha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d"
         },
         {
           "path": "backend/src/sandbox/repoRun.test.ts",
@@ -5974,7 +5974,7 @@
     {
       "id": "77a37a7a90abd100e609",
       "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "line": 168,
+      "line": 169,
       "entryPoint": "modelSteps",
       "transport": "send",
       "callee": "send",
@@ -5989,7 +5989,7 @@
         {
           "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
           "marker": "step: 'review', attempt",
-          "sha256": "2228043f3179ce93b2d0a0cb8393be8682282247797a9c747d63eb9321f0decd"
+          "sha256": "6923c03f5afbd54461477e94526531e3993e7aabcfaaf5ce8e6e25c6e53ba6f5"
         }
       ]
     },

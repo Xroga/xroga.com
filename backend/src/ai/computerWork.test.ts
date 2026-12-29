@@ -23,8 +23,8 @@ test('ordinary actions are left alone, and calculating cannot go on for ever', a
     assert.equal(readCalculation(text), undefined, text);
   const model = replies(loan);
   const { result } = await askCalculating([{ role: 'user', content: 'x' }], 'k', model.ask, { person: 'x' });
-  assert.equal(model.asked.length, 5);
-  assert.match(model.asked[4]!.last, /Do not calculate again/);
+  assert.equal(model.asked.length, 3, 'the same work again is a loop');
+  assert.match(model.asked[2]!.last, /Do not calculate again/);
   assert.equal(readComputerStep(result.text), undefined);
 });
 

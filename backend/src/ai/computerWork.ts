@@ -7,8 +7,8 @@ import { fetchPage } from './answerPictures.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readWork, runWork, type WorkAccess, type WorkJob } from './work/run.js';
 
-/** How many times in one step the model may calculate before it has to act or answer. */
-const ROUNDS = 4;
+/** A stop for a model that never acts. Different work goes on until then; the same work asked for again ends sooner. */
+const ROUNDS = 20;
 
 /** The jobs a reply asks for, when its first action is `calculate`. */
 export function readCalculation(text: string): WorkJob[] | undefined {
@@ -37,13 +37,17 @@ export async function askCalculating<R extends { text: string; finishReason?: st
   access: Pick<WorkAccess, 'person' | 'signal'> & { read?: WorkAccess['read'] },
 ): Promise<{ result: R; messages: ChatMessage[] }> {
   let turn = messages, result = await ask(turn, key);
+  const met = new Map<string, number>();
   for (let round = 1; round <= ROUNDS; round += 1) {
     const jobs = result.finishReason === 'stop' ? readCalculation(result.text) : undefined;
     if (!jobs) break;
+    const same = JSON.stringify(jobs), times = (met.get(same) ?? 0) + 1;
+    met.set(same, times);
+    if (times > 2) break;
     const found = await runWork(jobs, { read: fetchPage, ...access });
     turn = [...turn, { role: 'assistant', content: result.text }, {
       role: 'user',
-      content: `${withoutCredentialLines(found)}\n\nUse these figures as they are. ${round === ROUNDS ? 'Do not calculate again: ' : ''}Now reply with the next action or the finished answer.`,
+      content: `${withoutCredentialLines(found)}\n\nUse these figures as they are. ${round === ROUNDS || times === 2 ? 'Do not calculate again: ' : ''}Now reply with the next action or the finished answer.`,
     }];
     result = await ask(turn, `${key}:work${round}`);
   }

@@ -1253,9 +1253,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
+      "sourceSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
       "callIds": [
-        "07771adfc6321f2251bb"
+        "3a81c5db783f68cb989f"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -3113,9 +3113,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
+      "sourceSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
       "callIds": [
-        "ed628577e1b9d76c81c3"
+        "367fb42b41db461d1557"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -20824,7 +20824,7 @@
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "sourceSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+      "sourceSha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
       "callIds": [
         "34e51ab2d9e2a448ebd4",
         "390986eaa87f9be6634b"
@@ -21098,7 +21098,7 @@
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "sourceSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+      "sourceSha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
       "callIds": [
         "4f26fb8165a479e27e6a"
       ],
@@ -21215,7 +21215,7 @@
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "sourceSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+      "sourceSha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
       "callIds": [
         "8100096c24f9a2b3e977"
       ],
@@ -31080,12 +31080,12 @@
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "sourceSha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3",
+      "sourceSha256": "a10e5e52e059f2b0bcafa1861a549746865fb644e099eb7098fa58309a67f1c6",
       "callIds": [
         "f7846fd8777f1db2c162",
         "86b532a88f0692885d3a",
         "919d1d167a41c45bad07",
-        "6a770849a24f4b3512c8"
+        "8ab92b63de777dccdb52"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the exact receiver and complete expression. It is a built-in JavaScript data conversion with no persistence client or privilege transfer.",
@@ -31193,13 +31193,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154",
+      "sourceSha256": "cd6630d709028ac98a36ae02bd3d937809cf7b592bfe14fcaf15f86a509f4eea",
       "callIds": [
-        "3d5977220421284637e7",
-        "075c99278915b0be8301",
-        "e75ab1e6d26a3f8dfc08",
-        "53002e894090bdb681a8",
-        "61092651ca354e58a7d5"
+        "606a7f8f65d42aa9c4cc",
+        "05e77b19a350fb4c418d",
+        "5bbe29ee7e982ede0c5d",
+        "db5bf1a92d20551da441",
+        "38ec4421d012befd82d0"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31208,17 +31208,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
+          "sha256": "cd6630d709028ac98a36ae02bd3d937809cf7b592bfe14fcaf15f86a509f4eea"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
+          "sha256": "cd6630d709028ac98a36ae02bd3d937809cf7b592bfe14fcaf15f86a509f4eea"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
+          "sha256": "cd6630d709028ac98a36ae02bd3d937809cf7b592bfe14fcaf15f86a509f4eea"
         }
       ],
       "dbCallReview20261225": {
@@ -32841,7 +32841,7 @@
     },
     {
       "path": "backend/src/sandbox/repoRun.ts",
-      "sourceSha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00",
+      "sourceSha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d",
       "callIds": [
         "827947d788037cc47e27"
       ],
@@ -32852,7 +32852,7 @@
         {
           "path": "backend/src/sandbox/repoRun.ts",
           "marker": "Buffer.from(body) });",
-          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+          "sha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d"
         }
       ],
       "backlogReview20261225": {

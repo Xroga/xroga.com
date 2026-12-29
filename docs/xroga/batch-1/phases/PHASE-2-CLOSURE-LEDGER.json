@@ -756,7 +756,7 @@
       "id": "B1-P2-812abbd1d9e8178e",
       "family": "credentials-oauth",
       "sourcePath": "backend/src/services/integrations/githubDeploy.ts",
-      "sourceSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+      "sourceSha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
       "baselineCallerIds": [
         "b4b2b91f3280a140691a",
         "48c115e3fcc79a824240"
@@ -801,7 +801,7 @@
         {
           "path": "backend/src/services/integrations/githubDeploy.ts",
           "marker": "async function getIntegration",
-          "sourceSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+          "sourceSha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -6938,7 +6938,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "loadSessionHistory(opts.userId",
-          "sourceSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
+          "sourceSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -7065,7 +7065,7 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "const saved = await setProjectMemoryDurable({",
-          "sourceSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
+          "sourceSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -8640,7 +8640,7 @@
         "relatedSourceBindings": [
           {
             "path": "backend/src/ai/pipeline.ts",
-            "sha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
+            "sha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
             "plainReasoningSourceBinding": {
               "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
               "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -8927,6 +8927,11 @@
             "recheck20261227": {
               "previousSha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
               "finding": "Inside runBuildPipeline one line changed since the previously bound source: the recent-conversation note in the prompt keeps 6,000 characters of each of the last six messages instead of 500. Admission, project ownership, checkpoint and worker proof are unchanged. Other changes are in answerChat and imports; earlier database proof was not rerun."
+            },
+            "capabilityReachRebinding": {
+              "previousSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
+              "ownerApproval": "On 2026-12-29 the repository owner asked in chat, in Hindi and English, for every existing skill and capability to be usable by the model with no fixed count, for cached data not to be used in place of current data, and for all of it to be completed and released with full authority. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+              "finding": "Only instruction text sent to the model changed: the chat rules now also name the skills it may open, and the router may name any number of skills. Authority, tenant, approval, destination, reservation and persistence calls are unchanged."
             }
           },
           {

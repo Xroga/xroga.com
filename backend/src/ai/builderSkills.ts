@@ -1,4 +1,5 @@
 import { GAME_KITS_SKILL } from './builderGameKits.js';
+import { growthSkills } from './growthSkills.js';
 import { creativeSkill, mediaEditingSkill } from './videoInspectionSkill.js';
 /**
  * The builder's own skills, written for Xroga. Following the Agent Skills pattern (progressive disclosure), the
@@ -11,6 +12,7 @@ export interface BuilderSkill { name: string; description: string; body: string;
 
 export const BUILDER_SKILLS: readonly BuilderSkill[] = [
   completeAppsSkill,
+  ...growthSkills,
   { name: 'open-source-repositories', description: 'The person gives repositories (GitHub or GitLab), or asks for open-source ones to be found, whose abilities, skills or features they want used in what you build.',
     body: 'A repository the person gives is parts to build with, not reading matter. If they asked you to find repositories, or gave none, your first reply is only a need block that searches with "open: <keywords>" and then opens the best ones: never write from memory what you were asked to take from a repository. For each one: (1) open it and read what it says, its manifest and its licence; (2) open the files that show real use, its examples, demos and entry source file ("open: owner/name/path"), and never write a call its source does not show; (3) pick how to use it: import its published package ("https://esm.sh/name") or its own ES modules ("https://cdn.jsdelivr.net/gh/owner/name@commit/path") where they run in a browser; or copy the files you need exactly with a take block; or, for C++, Rust, a native engine or a specification, write its method yourself in this project\'s language and say that is what you did; (4) note what each one gives and where it will show, and wire every one this request can use into one working result, not a demo for each; (5) copy code only under MIT, Apache or BSD and keep the notice; with no clear licence use only the idea; (6) work at the level of an expert in that library, not a first try: use its advanced features where they serve the request, and put checks in xroga.test.js that call what you used; (7) check the result runs, and tell the person which repository gave which feature, and which could not be used and why.' },
   { name: 'interface-design', description: 'Anything a person looks at: a website, landing page, app screen or dashboard that should look finished and distinctive.',
@@ -165,7 +167,7 @@ const words = (text: string): string[] => [...new Set((text.toLowerCase().match(
 
 const CHAT_SKILLS = BUILDER_SKILLS.filter((skill) => !skill.building);
 /** Engineering guidance for a chat question, chosen by how rare the words it shares with a skill are. One shared word is never enough. */
-export function answerSkillGuidance(question: string, limit = 2, building = false): string {
+export function answerSkillGuidance(question: string, limit = Infinity, building = false): string {
   const asked = words(question.slice(0, 4_000));
   const docs = CHAT_SKILLS.map((skill) => new Set(words(`${skill.name.replace(/-/g, ' ')} ${skill.description}`)));
   const rarity = (word: string) => Math.log(1 + docs.length / (1 + docs.filter((doc) => doc.has(word)).length));

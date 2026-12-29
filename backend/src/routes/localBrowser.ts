@@ -691,16 +691,23 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     return res.json({ outcome: await runs.requestCancel(ctx.userId, row.runId) });
   }));
 
-  const withLease = (handler: (req: BrowserDeviceRequest, res: Response, rt: Runtime, record: BrowserRunRecord, lease: Lease) => Promise<unknown>) =>
+  const withLease = (handler: (req: BrowserDeviceRequest, res: Response, rt: Runtime, record: BrowserRunRecord, lease: Lease) => Promise<unknown>, ending = false) =>
     route(async (req, res, rt) => {
       const ctx = requireTenantContext(req.tenantContext);
       const runId = id.parse(req.params.runId);
       // The lease and the first look at the run start together: the database is far from this server, and a run that fails the look
       // gives its lease straight back.
-      const leasing = rt.leases.acquire({ tenantId: ctx.tenantId, runId, taskId: 'execute' }, `chrome-api-${randomUUID()}`, 100_000);
+      const take = () => rt.leases.acquire({ tenantId: ctx.tenantId, runId, taskId: 'execute' }, `chrome-api-${randomUUID()}`, 100_000);
+      const leasing = take();
       try { localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId); }
       catch (error) { void leasing.then(held => held && rt.leases.release(held)).catch(() => undefined); throw error; }
-      const lease = await leasing;
+      let lease = await leasing;
+      // Ending a run while a model turn of it is still being answered: a Stop is recorded first, which ends that turn within a second,
+      // and this request waits for it. Answering "busy" made the browser ask again for up to half a minute.
+      if (!lease && ending) {
+        if ((req.body as { status?: unknown } | undefined)?.status === 'cancelled') await rt.runs.requestCancel(ctx.userId, runId);
+        for (const until = Date.now() + 25_000; !lease && Date.now() < until && !res.destroyed;) { await new Promise(resolve => setTimeout(resolve, 300)); lease = await take(); }
+      }
       if (!lease) throw new BrowserRequestError(409, 'BROWSER_RUN_BUSY');
       try {
         return await handler(req, res, rt, localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId), lease);
@@ -770,7 +777,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         packages: z.array(z.object({ name: z.string().min(1).max(120), version: z.string().min(1).max(40) }).strict()).min(1).max(40),
         acknowledgedLicences: z.array(z.string().max(120)).max(40).optional(),
       }).strict().optional(),
-      repositories: z.array(z.object({ url: z.string().trim().min(10).max(300), ref: z.string().trim().max(200).optional(), directory: z.string().min(1).max(200) }).strict()).max(3).optional(),
+      repositories: z.array(z.object({ url: z.string().trim().min(10).max(300), ref: z.string().trim().max(200).optional(), directory: z.string().min(1).max(200) }).strict()).max(20).optional(),
       inspectSkill: z.string().max(200).optional(),
     }).strict().parse(req.body);
     checkData(data);
@@ -1472,7 +1479,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     await runs.stateStore(row.userId, () => lease).save(row.state);
     purge();
     return res.json({ status: task.status });
-  }));
+  }, true));
 
   return router;
 }

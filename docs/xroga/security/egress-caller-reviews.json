@@ -4566,7 +4566,7 @@
     {
       "id": "90eeada0337da120131f",
       "callSha256": "5f4f9964feea1ce9bb203819ca02b6e77eb2d4aa018626a775fceb77c445e164",
-      "sourceFileSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+      "sourceFileSha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_GITHUB_TRANSPORT_ORIGINAL_ACTOR_CURRENT_KEY_EXACT_NATIVE_PUBLICATION_APPROVAL_AT_EACH_MUTATION",
       "tenantAuthority": "OWNED_IMMUTABLE_SOURCE_CURRENT_PROJECT_CREDENTIAL_EPOCH_DURABLE_CLAIM_CANONICAL_EGRESS_ONE_USE_APPROVAL_VERIFIED_RECEIPTS_NO_FORCE_OR_FALSE_COMPLETION",
@@ -5476,7 +5476,7 @@
     {
       "id": "853fb080d31b94bc3e92",
       "callSha256": "a811b2bcf82f8307660b3f77986f20203195b73adab1a350d63b969513b5f2a7",
-      "sourceFileSha256": "2228043f3179ce93b2d0a0cb8393be8682282247797a9c747d63eb9321f0decd",
+      "sourceFileSha256": "6923c03f5afbd54461477e94526531e3993e7aabcfaaf5ce8e6e25c6e53ba6f5",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
       "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
@@ -5710,7 +5710,7 @@
     {
       "id": "cc40611e19d1a7f81e4b",
       "callSha256": "011359d58187d86e604252e627e43a4a65ae8286cb822216582bbb5cc123b6e0",
-      "sourceFileSha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00",
+      "sourceFileSha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_ORIGIN_CODELOAD_GITHUB_COM_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "No tenant data is sent: a credential-free GET of a public repository archive. Owner and repository come from parseRepositoryUrl, which accepts only https://github.com/OWNER/REPO with a restricted character set and rejects dot segments; the version is limited to a name without slashes and is URL-encoded. The host in the address is fixed.",
@@ -5718,12 +5718,12 @@
         {
           "path": "backend/src/sandbox/repoRun.ts",
           "marker": "export function parseRepositoryUrl",
-          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+          "sha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d"
         },
         {
           "path": "backend/src/sandbox/repoRun.ts",
           "marker": "https://codeload.github.com/${owner}/${repo}/tar.gz/${encodeURIComponent(ref)}",
-          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+          "sha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d"
         },
         {
           "path": "backend/src/sandbox/repoRun.test.ts",
@@ -5748,7 +5748,7 @@
       ],
       "reviewedOnBranch": "Re-inspected 2026-11-26: the archive is read into memory with a byte cap and a gunzip output cap, directories, links and .git entries are never extracted, and the exact commit is read from the archive header. The shared guard admits public addresses only, no credentials, bounded bytes, time and redirects with independent admission of each redirect. This certifies the destination and bounds, not the safety of the repository content, which is only ever run inside the isolated sandbox worker.",
       "liveMergeRebind": {
-        "priorSourceSha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00",
+        "priorSourceSha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d",
         "note": "Rebound 2026-12-10 after merging PR 1099 (browser backend) into the live release line; the file diff was read again. Not an independent security acceptance."
       }
     },
@@ -5869,7 +5869,7 @@
     {
       "id": "27bc04b09f554f8a04b0",
       "callSha256": "2d047443c3c5bafdd084a80cbfdec45cf557cd25b97153387e890adc9ec2a392",
-      "sourceFileSha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3",
+      "sourceFileSha256": "a10e5e52e059f2b0bcafa1861a549746865fb644e099eb7098fa58309a67f1c6",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "PUBLIC_HTTPS_ONLY_CREDENTIAL_FREE_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "The route needs a live lease on the run, a device that is still authorised and a verified tenant context. Nothing of the user is attached to the request: the address must be public https (publicHttpsUrl), and the shared guard admits public addresses only with bounded bytes, time and redirects.",
@@ -5877,12 +5877,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
+          "sha256": "a10e5e52e059f2b0bcafa1861a549746865fb644e099eb7098fa58309a67f1c6"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
+          "sha256": "a10e5e52e059f2b0bcafa1861a549746865fb644e099eb7098fa58309a67f1c6"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
@@ -6214,7 +6214,7 @@
     {
       "id": "cd32b9179c814992d1ff",
       "callSha256": "5708254de7e3e87309ecdaa6d878754792105f7b12a5304b312da33ef74bae64",
-      "sourceFileSha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c",
+      "sourceFileSha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOCAL_CHILD_PROCESS_FIXED_SCRIPT_AND_ARGUMENT",
       "tenantAuthority": "CALLER_PASSES_THE_PERSONS_OWN_FILES",
@@ -6222,7 +6222,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
         }
       ],
       "securityRecheck20261226": {
@@ -6236,7 +6236,7 @@
     {
       "id": "5c6d72c81b3ea1375224",
       "callSha256": "568b36089af5212ccb7ff1888984fabba6840d69bafec653a9d7b16558a133ed",
-      "sourceFileSha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c",
+      "sourceFileSha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOCAL_CHILD_PROCESS_FIXED_SCRIPT_AND_ARGUMENT",
       "tenantAuthority": "CALLER_PASSES_THE_PERSONS_OWN_FILES",
@@ -6244,7 +6244,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
         }
       ],
       "securityRecheck20261226": {
@@ -6258,7 +6258,7 @@
     {
       "id": "ed13ec3af485b9a1fd36",
       "callSha256": "216174a0686216409f4f9dc82ebd73c7eb2dc3f62026d9f6476ca002f3127df8",
-      "sourceFileSha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c",
+      "sourceFileSha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOCAL_CHILD_PROCESS_FIXED_SCRIPT_AND_ARGUMENT",
       "tenantAuthority": "CALLER_PASSES_THE_PERSONS_OWN_FILES",
@@ -6266,7 +6266,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
         }
       ],
       "securityRecheck20261226": {
@@ -7779,7 +7779,7 @@
     {
       "id": "77a37a7a90abd100e609",
       "callSha256": "bb70bb1812141727cae7ee3ebb2c613bf83bf3b0e4f7304b755649f30e7f8c3d",
-      "sourceFileSha256": "2228043f3179ce93b2d0a0cb8393be8682282247797a9c747d63eb9321f0decd",
+      "sourceFileSha256": "6923c03f5afbd54461477e94526531e3993e7aabcfaaf5ce8e6e25c6e53ba6f5",
       "disposition": "VERIFIED_GUARD",
       "trust": "CALLER_SUPPLIED_SIGNED_IN_SENDER",
       "tenantAuthority": "THE_SIGNED_IN_PERSONS_OWN_BUILD",
@@ -7787,7 +7787,7 @@
         {
           "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
           "marker": "step: 'review', attempt",
-          "sha256": "2228043f3179ce93b2d0a0cb8393be8682282247797a9c747d63eb9321f0decd"
+          "sha256": "6923c03f5afbd54461477e94526531e3993e7aabcfaaf5ce8e6e25c6e53ba6f5"
         }
       ],
       "securityRecheck20261227": {

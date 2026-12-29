@@ -38,7 +38,7 @@
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
       "beforeSha256": "79f9f075440d2165e320bdf3d3aced9d5d09cdbded5216d0b1b2f54a5caf777d",
-      "currentSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+      "currentSha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
       "matches": [
         {
           "beforeId": "b4b2b91f3280a140691a",
@@ -351,6 +351,11 @@
         "previousSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
+      },
+      "capabilityReachRebinding": {
+        "previousSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+        "ownerApproval": "On 2026-12-29 the repository owner asked in chat, in Hindi and English, for every existing skill and capability to be usable by the model with no fixed count, for cached data not to be used in place of current data, and for all of it to be completed and released with full authority. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+        "finding": "The in-memory repository analysis is looked up after the branch is read and only for the same Git tree; the languages request moved below it unchanged. Credentials, destinations, ownership checks and persistence calls are unchanged."
       }
     },
     {

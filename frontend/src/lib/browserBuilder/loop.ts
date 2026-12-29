@@ -13,7 +13,7 @@ export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
 export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
-export type Written = BuildFiles | { files: BuildFiles; removed?: string[]; unapplied?: string[]; partial?: boolean; report?: string; buildPlan?: string[]; everywhere?: Everywhere } | { need: Need } | { question: string } | Turn;
+export type Written = BuildFiles | { files: BuildFiles; removed?: string[]; unapplied?: string[]; partial?: boolean; report?: string; buildPlan?: string[]; everywhere?: Everywhere } | { need: Need } | { question: string } | { planFirst: true } | Turn;
 /** The request is about another project of this chat, or a new one; "use" asks to see that project's files as well. */
 export interface Turn { project: number | 'new'; use?: boolean }
 /** What the model asked to see before writing. */
@@ -25,14 +25,16 @@ export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<
 /** What it changed there: each file before and after, what could not be done, and what is worth knowing. */
 export interface Across { before: BuildFiles; after: BuildFiles; problems: string[]; notes: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
-export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; shell?: boolean; projects?: string[] }
+export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; shell?: boolean; projects?: string[]; /** This change may ask to be planned before it is written. */ mayPlan?: boolean }
 /** One share of a large build, written at the same time as the others. */
 export interface Share { files: string[]; others: string[]; agreement: string; first: boolean }
 /** Files the person attached and the chat before the request. Kept in memory only. */
 export interface Given { attachments?: Array<{ url: string; name?: string; mimeType?: string }>; material?: string; others?: OtherBuild[] }
 /** Another build made in the same chat, which this one may read from (to combine them) but never writes over. */
 export interface OtherBuild { name: string; files: BuildFiles }
-export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string; depth?: 'max' };
+export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string; depth?: 'high' | 'max' };
+/** What the planner is shown when the project already exists. */
+export interface PlanFor { files?: BuildFiles; outline?: string; notes?: string; repository?: boolean }
 
 export interface CheckResult {
   /** Problems that stop the build from being called done, each a plain sentence. */
@@ -104,7 +106,9 @@ export interface BuildSession {
   parts?: string[][];
   agreement?: string;
   /** Set by the plan when the work asked for is large or demanding: it is written and repaired at this effort. */
-  depth?: 'max';
+  depth?: 'high' | 'max';
+  /** This change was planned before it was written, so it is not asked about again. */
+  designed?: boolean;
   /** The page of a new build is written and the files it links are still to be written, at the same time. */
   shelled?: boolean;
   /** What the model wrote to the person about what it made. */
@@ -131,7 +135,7 @@ export interface BuildSession {
 }
 
 export interface BuilderDeps {
-  plan(request: string, effort: Effort, signal?: AbortSignal, history?: string[]): Promise<Planned>;
+  plan(request: string, effort: Effort, signal?: AbortSignal, history?: string[], about?: PlanFor): Promise<Planned>;
   write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles, more?: More): Promise<Written>;
   /** Returns only the files it changes. */
   repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal, more?: More): Promise<Written>;
@@ -171,11 +175,12 @@ const sorted = (files: BuildFiles) => Object.keys(files).sort().map((path) => [p
 const CHECK_STEP = 'check';
 
 const none = { files: {}, removed: [], unapplied: [], partial: false };
-const read = (written: Written): { files: BuildFiles; removed: string[]; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string; buildPlan?: string[]; turn?: Turn; everywhere?: Everywhere } => {
-  const reply = written as { files?: unknown; removed?: string[]; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string; buildPlan?: string[]; project?: unknown; use?: unknown; everywhere?: Everywhere };
+const read = (written: Written): { files: BuildFiles; removed: string[]; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string; buildPlan?: string[]; turn?: Turn; planFirst?: boolean; everywhere?: Everywhere } => {
+  const reply = written as { files?: unknown; removed?: string[]; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string; buildPlan?: string[]; project?: unknown; use?: unknown; planFirst?: unknown; everywhere?: Everywhere };
   if (typeof reply.question === 'string' && !reply.files) return { ...none, question: reply.question };
   if ((reply.project === 'new' || typeof reply.project === 'number') && !reply.files) return { ...none, turn: { project: reply.project, use: reply.use === true } };
   if (reply.need && typeof reply.need === 'object') return { ...none, need: reply.need };
+  if (reply.planFirst === true && !reply.files) return { ...none, planFirst: true };
   return reply.files && typeof reply.files === 'object'
     ? { files: reply.files as BuildFiles, removed: reply.removed ?? [], unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial), report: reply.report, buildPlan: reply.buildPlan, everywhere: reply.everywhere }
     : { ...none, files: written as BuildFiles };
@@ -186,7 +191,7 @@ const more = (session: BuildSession): More => Object.fromEntries(Object.entries(
 }).filter(([, value]) => value && value.length));
 
 /** What one lookup runs of each kind, as the server allows. */
-const ROOM = { read: 100, search: 20, web: 9, app: 6, docs: 12, open: 6, database: 1, skill: 6 } as const;
+const ROOM = { read: 100, search: 20, web: 9, app: 12, docs: 24, open: 20, database: 1, skill: 30 } as const;
 type Kind = keyof typeof ROOM;
 const KINDS = Object.keys(ROOM) as Kind[];
 /** The most text of files that one step's lookups bring in without the model asking again. */
@@ -548,16 +553,17 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
       if (session.status === 'planning') {
         // Something new is planned first: the plan picks the skills in any language, says how hard to think, and splits
-        // large work into shares that are written at the same time. A change to what exists starts writing at once.
+        // large work into shares that are written at the same time. A change to what exists starts writing at once, and the
+        // writer may answer that it needs a plan first (below), so a large one is designed and a small one never waits.
         const changing = Boolean(session.base && Object.keys(session.base).length);
         // A planning call that fails never holds the build back: the work is then written without one.
-        const planned = changing || session.repo || session.upload ? undefined : await deps.plan(session.request, 'none', signal, session.history).catch(() => undefined);
+        const planned = changing || session.repo || session.upload ? undefined : await deps.plan(session.request, 'high', signal, session.history).catch(() => undefined);
         if (stopped()) continue;
         const { plan: steps, skills, question, parts, agreement, depth } = Array.isArray(planned) ? { plan: planned, skills: undefined, question: undefined, parts: undefined, agreement: undefined, depth: undefined } : planned ?? { plan: [] as string[], skills: undefined, question: undefined, parts: undefined, agreement: undefined, depth: undefined };
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         const titles = steps.map((title) => title.trim()).filter(Boolean);
         const plan: PlanStep[] = (titles.length ? titles : [requestTitle(session.request, changing)]).map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
-        await keep({ status: 'writing', skills: skills ?? session.skills, depth, ...(parts ? { parts, agreement } : {}), plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
+        await keep({ status: 'writing', skills: skills ? [...new Set([...skills, ...(session.skills ?? [])])] : session.skills, depth, ...(parts ? { parts, agreement } : {}), plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing' && session.parts) {
         const { files, report, whole, need } = await writeShares(session, deps, signal, (share) => keep({ files: { ...session.files, ...share } }));
         if (stopped()) continue;
@@ -583,9 +589,19 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const whole = session.written?.length ? session.files : session.base;
         const base = whole && near(whole);
         const others = session.base && !session.repo && !session.routed && !session.written?.length ? deps.projects?.() : undefined;
-        const { files: wrote, removed, unapplied: left, partial, need, question, report, buildPlan, turn, everywhere } = read(await deps.write(session.request, session.plan.filter(isModelStep).map((step) => step.title), 'none', signal, base, { ...more(session), ...(fresh ? { shell: true } : {}), ...(others ? { projects: others } : {}) }));
+        const { files: wrote, removed, unapplied: left, partial, need, question, report, buildPlan, turn, planFirst, everywhere } = read(await deps.write(session.request, session.plan.filter(isModelStep).map((step) => step.title), 'none', signal, base, { ...more(session), ...(fresh ? { shell: true } : {}), ...(others ? { projects: others } : {}), ...(!fresh && !session.designed && !session.written?.length ? { mayPlan: true } : {}) }));
         // Nothing was written: the same request goes on with the right files, and the project first shown is untouched.
         if (turn) { await keep(await deps.turnTo?.(turn) ?? { routed: true }); continue; }
+        // A large change is designed first, with everything read so far, and then written at that depth. A plan that fails holds nothing back.
+        if (planFirst) {
+          const made = await deps.plan(session.request, 'high', signal, session.history, { files: base, outline: session.repo?.outline ?? session.upload?.outline, notes: session.notes, ...(session.repo ? { repository: true } : {}) }).catch(() => undefined);
+          if (stopped()) continue;
+          const design = Array.isArray(made) ? { plan: made } as Exclude<Planned, string[]> : made;
+          if (design?.question) { await keep({ status: 'needs_reader', question: design.question }); return session; }
+          const steps = (design?.plan ?? []).map((title) => title.trim()).filter(Boolean);
+          await keep({ designed: true, depth: design?.depth ?? 'high', skills: design?.skills ? [...new Set([...design.skills, ...(session.skills ?? [])])] : session.skills, ...(steps.length ? { plan: applyModelPlan(session.plan, steps) } : {}) });
+          continue;
+        }
         // The plan normally arrives while the files are written; a reply that carried it only at the end sets it here.
         if (buildPlan?.length) await keep({ plan: applyModelPlan(session.plan, buildPlan) });
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
