@@ -24,6 +24,20 @@ for (const file of files) {
   guides[name] = read(join(skills, file)).split(/\n## (?:References?|Further reading)\b/)[0].trim();
 }
 
+// The longer notes beside a skill, each picked by its own name when a build needs that depth.
+for (const file of execFileSync('git', ['-C', skills, 'ls-files', 'skills/*/references/*.md']).toString().split('\n').filter(Boolean)) {
+  const parts = file.split('/'), name = `${parts.at(-3)}/${parts.at(-1).slice(0, -3)}`;
+  if (guides[parts.at(-3)]) guides[name] = read(join(skills, file));
+}
+
+// What each specialist of the studio looks after, without its way of working with a team that a build does not have.
+const NOT_A_BUILDER = new Set(['producer', 'release-manager', 'community-manager', 'devops-engineer']);
+const agents = join(studio, '.claude', 'agents');
+for (const file of readdirSync(agents).filter((name) => name.endsWith('.md') && !NOT_A_BUILDER.has(name.slice(0, -3)))) {
+  const sections = read(join(agents, file)).split(/\n(?=##+ )/).filter((part) => /^##+ (?:Key Responsibilities|.*(?:Standard|Principles|Guidelines|Best Practices|Performance|Patterns|Rules))\b/.test(part));
+  if (sections.length) guides[`role-${file.slice(0, -3)}`] = `# What a ${file.slice(0, -3).replace(/-/g, ' ')} looks after\n\n${sections.join('\n\n').trim()}`;
+}
+
 const IDEAS = 'These are ideas to draw on. The person\'s words come first, and none of this limits what the game may be or how large it is.';
 const genres = join(studio, '.claude', 'genres');
 for (const file of readdirSync(join(genres, 'chipsets')).filter((name) => name.endsWith('.md'))) {
