@@ -1,3 +1,4 @@
+import { sfx } from './sfx.js';
 /**
  * The parts a game needs besides its bodies: Xroga's own code, plain JavaScript, no download. Every part works alone and none decides what the game is.
  * Loop, controls (keys, touch, controller), sound and music made from numbers, saving, levels from text or a seed, ways through a level, thinking enemies,
@@ -60,7 +61,8 @@ function controls(element, { actions = {}, stick = true, look = true, dead = 0.1
 
 const SOUNDS = { jump: { wave: 'square', from: 220, to: 520, long: 0.16 }, land: { noise: 1, low: 500, long: 0.09, loud: 0.5 }, step: { noise: 1, low: 900, long: 0.05, loud: 0.25 }, coin: { wave: 'square', notes: [988, 1319], long: 0.32, loud: 0.5 }, hit: { noise: 0.7, wave: 'sawtooth', from: 200, to: 60, low: 2200, long: 0.18 }, blast: { noise: 1, from: 120, to: 30, low: 1200, lowTo: 80, long: 0.9 }, shot: { noise: 0.5, wave: 'sawtooth', from: 900, to: 120, long: 0.14 }, laser: { wave: 'sawtooth', from: 1400, to: 180, long: 0.22 }, power: { wave: 'triangle', notes: [523, 659, 784, 1047], long: 0.5 }, lose: { wave: 'triangle', notes: [392, 330, 262, 196], long: 0.9 }, win: { wave: 'triangle', notes: [523, 659, 784, 1047, 784, 1047], long: 1 }, tap: { wave: 'sine', from: 700, to: 500, long: 0.05, loud: 0.5 }, door: { noise: 0.4, wave: 'sine', from: 110, to: 70, low: 400, long: 0.5 }, splash: { noise: 1, low: 3000, lowTo: 400, long: 0.5, loud: 0.7 } };
 /**
- * Sounds and music from numbers, no files. sounds() starts silent and wakes at the first tap or key. play('coin') or play({ wave, from, to, notes, noise, low, long, loud }, { side: -1 to 1, far: metres, loud, pitch });
+ * Sounds and music from numbers, no files. sounds() starts silent and wakes at the first tap or key. play({ sfx: 'laser',
+ * seed: 3 }) is a richly synthesised effect (coin, laser, explosion, powerup, hit, jump, blip, synth, click); play('coin') or play({ wave, from, to, notes, noise, low, long, loud }, { side: -1 to 1, far: metres, loud, pitch });
  * hum({ from, low, noise }) is a sound that goes on (motor, wind): set({ pitch, loud }) and stop(); music({ beat: 110, lines: [{ wave, loud, notes: 'C4 - E4 G4' }, { drums: 'k h s h' }] }) loops until stop();
  * notes are letters, - holds the last one, . is a rest; k, s, h, c are kick, snare, hat, clap. volume and quiet are settings to keep with the save.
  */
@@ -77,7 +79,19 @@ function sounds({ volume = 0.6, make = () => new (globalThis.AudioContext || glo
   const pitchOf = (name) => { const m = /^([A-G])([#b]?)(-?\d)$/.exec(name); if (!m) return 0; const n = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (Number(m[3]) - 4) * 12; return 440 * 2 ** ((n - 9) / 12); }, DRUMS = { k: { wave: 'sine', from: 150, to: 40, long: 0.22, loud: 1.2 }, s: { noise: 0.8, wave: 'triangle', from: 190, to: 120, low: 6000, long: 0.16 }, h: { noise: 0.6, low: 14000, long: 0.05, loud: 0.35 }, c: { noise: 1, low: 5000, long: 0.12, loud: 0.6 } };
   return {
     names: Object.keys(SOUNDS), pitchOf, wake, get ready() { return Boolean(ctx); }, get volume() { return level; }, set volume(v) { level = clampTo(v, 0, 1); if (out && !quiet) out.gain.value = level; }, get quiet() { return quiet; }, set quiet(v) { quiet = Boolean(v); if (out) out.gain.value = quiet ? 0 : level; },
-    play(what, how) { if (!ctx) return; const o = typeof what === 'string' ? SOUNDS[what] : what; if (o) voice(o, ctx.currentTime, how); },
+    play(what, how = {}) {
+      if (!ctx) return;
+      // A synthesised effect: { sfx: 'laser', seed: 3 }.
+      if (what?.sfx) {
+        const made = sfx(what.sfx, what.seed, what.changes), source = ctx.createBufferSource(), gain = ctx.createGain();
+        source.buffer = ctx.createBuffer(1, Math.max(1, made.samples.length), made.rate); source.buffer.getChannelData(0).set(made.samples);
+        source.playbackRate.value = how.pitch ?? 1; gain.gain.value = ((what.loud ?? 0.8) * (how.loud ?? 1)) / (1 + (how.far || 0) * 0.12);
+        source.connect(gain);
+        if (how.side && ctx.createStereoPanner) { const pan = ctx.createStereoPanner(); pan.pan.value = clampTo(how.side, -1, 1); gain.connect(pan); pan.connect(out); } else gain.connect(out);
+        source.start(); return;
+      }
+      const o = typeof what === 'string' ? SOUNDS[what] : what; if (o) voice(o, ctx.currentTime, how);
+    },
     hum(o = {}) { if (!ctx) return { set() {}, stop() {} }; const osc = ctx.createOscillator(), n = ctx.createBufferSource(), ng = ctx.createGain(), low = ctx.createBiquadFilter(), g = ctx.createGain(); osc.type = o.wave || 'sawtooth'; osc.frequency.value = o.from || 60; n.buffer = white; n.loop = true; ng.gain.value = o.noise ?? 0.2; low.type = 'lowpass'; low.frequency.value = o.low || 500; g.gain.value = (o.loud ?? 0.2) * 0.5; osc.connect(low); n.connect(ng); ng.connect(low); low.connect(g); g.connect(out); osc.start(); n.start(); return { set({ pitch = 1, loud = 1 }) { osc.frequency.setTargetAtTime((o.from || 60) * pitch, ctx.currentTime, 0.05); low.frequency.setTargetAtTime((o.low || 500) * pitch, ctx.currentTime, 0.05); g.gain.setTargetAtTime((o.loud ?? 0.2) * 0.5 * loud, ctx.currentTime, 0.05); }, stop() { g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); osc.stop(ctx.currentTime + 0.4); n.stop(ctx.currentTime + 0.4); } }; },
     music({ beat = 110, lines = [], loud = 0.5 }) {
       tune?.stop(); const read = lines.map((l) => ({ ...l, list: String(l.drums ?? l.notes).trim().split(/\s+/) })), each = 60 / beat / 2; let at = 0, i = 0, g, id;
