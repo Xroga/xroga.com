@@ -350,13 +350,28 @@ export const PLAY = 'var __frame=window.requestAnimationFrame.bind(window),__sto
   + 'await hold("w","KeyW",87,900);await hold("ArrowUp","ArrowUp",38,900);await hold("d","KeyD",68,300);await hold("ArrowRight","ArrowRight",39,300);'
   + 'await hold("a","KeyA",65,300);await hold("ArrowLeft","ArrowLeft",37,300);await hold(" ","Space",32,150);await wait(1200)};';
 
-/** Two moments of a build on a desktop screen, how it opens above how it is after being played, for the look-over. */
+/** After PLAY, what a player does in the thick of it, so the picture shows the fighting, shooting and abilities: the mouse
+ * pressed in the view, the usual action keys, and running while doing it. */
+export const ACT = 'var __played=window.__before;window.__before=async function(){await __played();'
+  + 'var wait=function(ms){return new Promise(function(done){setTimeout(function(){window.__beat&&__beat();done()},ms)})};'
+  + 'var at=document.querySelector("canvas")||document.body,r=at.getBoundingClientRect(),o={bubbles:true,clientX:r.left+r.width*0.55,clientY:r.top+r.height/2,button:0};'
+  + 'var mouse=function(t){at.dispatchEvent(new(t.charAt(0)==="p"?PointerEvent:MouseEvent)(t,o))};'
+  + 'var send=function(type,key,code,n){var e=new KeyboardEvent(type,{key:key,code:code,bubbles:true,cancelable:true});Object.defineProperty(e,"keyCode",{get:function(){return n}});Object.defineProperty(e,"which",{get:function(){return n}});at.dispatchEvent(e)};'
+  + 'send("keydown","w","KeyW",87);send("keydown","Shift","ShiftLeft",16);'
+  + 'var keys=[["j","KeyJ",74],["e","KeyE",69],["f","KeyF",70],["q","KeyQ",81],[" ","Space",32]];'
+  + 'for(var i=0;i<keys.length;i++){mouse("pointerdown");mouse("mousedown");send("keydown",keys[i][0],keys[i][1],keys[i][2]);await wait(220);send("keyup",keys[i][0],keys[i][1],keys[i][2]);mouse("pointerup");mouse("mouseup");mouse("click");await wait(160)}'
+  + 'send("keydown","j","KeyJ",74);mouse("pointerdown");mouse("mousedown");await wait(120)};';
+
+/** Three moments of a build on a desktop screen, one under the other: how it opens, how it is after being played, and in
+ * the middle of its action, for the look-over. */
 export async function lookAtGame(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
-  const [opened, played] = await Promise.all([
+  const [opened, played, acting] = await Promise.all([
     shoot(files, 'window.__before=function(){return new Promise(function(done){setTimeout(done,3000)})};window.__quality=0.8;', signal, page),
     shoot(files, PLAY + 'window.__quality=0.8;', signal, page),
+    shoot(files, PLAY + ACT + 'window.__quality=0.8;', signal, page),
   ]);
-  const both = opened && played ? await stacked([opened, played], page).catch(() => undefined) : undefined;
+  const moments = [opened, played, acting].filter((picture): picture is string => Boolean(picture));
+  const both = moments.length > 1 ? await stacked(moments, page).catch(() => undefined) : undefined;
   // The server takes no larger a picture than this.
   return [both, played, opened].find((picture) => picture && picture.length < MOST_PICTURE);
 }
