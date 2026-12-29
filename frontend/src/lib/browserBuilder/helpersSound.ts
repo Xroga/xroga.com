@@ -3,7 +3,8 @@
  * device. Effects and music are worked out sample by sample, so the same sound plays live and is saved inside a video.
  * The voice is Kokoro (Apache-2.0) through kokoro-js (Apache-2.0), fetched the first time a page speaks.
  */
-const SOUND = String.raw`
+import { PHONEMES } from './helpersPhonemes';
+const SOUND = PHONEMES + String.raw`
 const RATE = 44100;
 function chance(seed) { let a = (seed || 9) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function wave(shape, phase) { const p = phase - Math.floor(phase); return shape === 'square' ? (p < 0.5 ? 0.7 : -0.7) : shape === 'saw' ? p * 1.4 - 0.7 : shape === 'triangle' ? 1 - 4 * Math.abs(p - 0.5) : Math.sin(p * Math.PI * 2); }
@@ -144,7 +145,9 @@ async function narrate(text, options) {
     const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
     return KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm', progress_callback: o.onProgress });
   })().catch((error) => { speaking = undefined; throw error; });
-  const voice = await speaking, said = await voice.generate(text, { voice: o.voice || 'af_heart', speed: o.speed || 1 });
+  const voice = await speaking, who = o.voice || 'af_heart', speed = o.speed || 1;
+  // Kokoro reads English itself; for Hindi, Spanish and Italian it is given the sounds.
+  const said = /^[hei]/.test(who) ? await voice.generate_from_ids(voice.tokenizer(spoken(text, who[0]), { truncation: true }).input_ids, { voice: who, speed }) : await voice.generate(text, { voice: who, speed });
   return { samples: said.audio, rate: said.sampling_rate };
 }
 /**
