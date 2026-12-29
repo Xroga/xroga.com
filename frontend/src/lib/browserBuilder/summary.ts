@@ -97,6 +97,8 @@ export function buildSummary(session: BuildSession): string {
   const code = Object.values(session.files).join('\n');
   const made = [...MADE_WITH.filter(([kind]) => changed.some((name) => kind.test(name))).map(([, name]) => name),
     ...USES.filter(([kind]) => kind.test(code)).map(([, name]) => name)].filter((name, at, all) => all.indexOf(name) === at);
+  // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
+  const untried = (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code));
   return [
     opening,
     made.length ? `Made with ${made.map(logoed).join(', ')}` : '',
@@ -106,9 +108,8 @@ export function buildSummary(session: BuildSession): string {
     // A finished build's steps are already shown ticked in the plan above; listing them again was a second copy of the same story.
     own || finished ? '' : part('hammer blue', 'Done so far', steps.filter((step) => step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
-    // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
-    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code))),
+    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), untried),
     finished || failures.length ? '' : `### {arrow-right-circle blue} What to do next\nSend **continue** and I will finish the remaining steps from these files.`,
-    !finished ? '' : unresolved ? `**Built, with ${unresolved} ${unresolved === 1 ? 'check' : 'checks'} still not passing.** Ask me to fix ${unresolved === 1 ? 'it' : 'them'} and I will try another way.` : '**Complete.**',
+    !finished ? '' : unresolved ? `**Built, with ${unresolved} ${unresolved === 1 ? 'check' : 'checks'} still not passing.** Ask me to fix ${unresolved === 1 ? 'it' : 'them'} and I will try another way.` : untried.length ? '**Built, and it passed every check that could be run.** What was not checked is listed above.' : '**Complete.**',
   ].filter(Boolean).join('\n\n');
 }

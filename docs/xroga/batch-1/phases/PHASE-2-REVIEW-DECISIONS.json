@@ -2835,7 +2835,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
+          "sha256": "fa0b3b574c21e994fd69603b190cc2efc7ac1905c53a38907462eff8fa5b413d",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -3127,6 +3127,11 @@
             "previousSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
             "ownerApproval": "On 2026-12-29 the repository owner asked in chat, in Hindi and English, for every existing skill and capability to be usable by the model with no fixed count, for cached data not to be used in place of current data, and for all of it to be completed and released with full authority. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
             "finding": "Only instruction text sent to the model changed: the chat rules now also name the skills it may open, and the router may name any number of skills. Authority, tenant, approval, destination, reservation and persistence calls are unchanged."
+          },
+          "chatThinkingRebinding": {
+            "previousSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
+            "ownerApproval": "On 2026-12-29 the repository owner attached directives in chat requiring Normal Chat to reason at high or max effort for complex questions without a mode switch, and asked for all of it to be completed and released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+            "finding": "The two Normal Chat answer calls take their reasoning effort from what the model asked for earlier in the same answer instead of a fixed none, and a thinking call is not raced by a second copy. Authority, tenant, approval, destination, reservation, settlement and persistence calls are unchanged."
           }
         },
         {

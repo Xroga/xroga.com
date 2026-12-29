@@ -46,9 +46,10 @@ test('the repositories code came from are remembered in one note that grows', as
   assert.equal(repositoryNote([], [first.note]), undefined);
 });
 
-test('a new product is told to start from several open-source projects, an edit is not', async () => {
+test('a new product uses the Xroga libraries first and searches open source as far as it needs, an edit does not', async () => {
   const { builderStepMessages } = await import('./browserBuilderStep.js');
   const text = (files?: Record<string, string>) => JSON.stringify(builderStepMessages({ step: 'write', request: 'Build a CRM', plan: ['build'], ...(files ? { files } : {}) } as never));
-  assert.match(text(), /five or six/);
-  assert.doesNotMatch(text({ 'index.html': '<p>' }), /five or six/);
+  assert.match(text(), /as many or as few as this product really needs/);
+  assert.doesNotMatch(text(), /five or six/, 'no fixed number of projects');
+  assert.doesNotMatch(text({ 'index.html': '<p>' }), /as many or as few as this product/);
 });

@@ -45,6 +45,7 @@ import { itemPrefetch } from './itemPrefetch.js';
 import { beforeBlocks } from './work/run.js';
 import { WORK_DATA_RULE, WORK_RULE } from './work/tools.js';
 import { SKILL_WORK_RULE } from './chatSkills.js';
+import { chatEffort, THINK_WORK_RULE } from './chatEffort.js';
 import { cutPartial, gatePartial, observePartial, partialReporter, showDraft } from './progressChannel.js';
 import { firstWordRace } from '../workers/stallRace.js';
 import { OWN_PAGE_SEARCHES, confirmNamedPages, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
@@ -1159,7 +1160,7 @@ async function answerChat(
     const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
     const videoInstruction = mediaSkillFor(opts.attachments) + paperSkillFor(opts.attachments);
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
-      + downloadInstruction : attachmentSystem) + videoInstruction + shapeRules + (prepared.data ? DATA_RULES : '') + (work ? '\n' + WORK_RULE + (prepared.data ? WORK_DATA_RULE : '') + SKILL_WORK_RULE : '') + readerHint;
+      + downloadInstruction : attachmentSystem) + videoInstruction + shapeRules + (prepared.data ? DATA_RULES : '') + (work ? '\n' + WORK_RULE + (prepared.data ? WORK_DATA_RULE : '') + SKILL_WORK_RULE + THINK_WORK_RULE : '') + readerHint;
 
     let userText = prompt;
     // The first call may name another worker for a message with files too.
@@ -1200,7 +1201,7 @@ async function answerChat(
         // The native program is presentation data. Send only settled prose as a text event.
         // Nor is a request to calculate, which the stream leaves out.
         onDelta: native ? undefined : stream?.delta ?? opts.onDelta,
-        reasoningMode: 'none', budget,
+        reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, opts.mayHandOn), budget,
       },
       ).then(reply => { stream?.end(); return reply; });
     };
@@ -1474,7 +1475,7 @@ async function answerChat(
   // How a service the question names is called, when the question is about building with it.
   const serviceText = workingRules ? serviceNotes(opts.workspaceSearch!.prompt!) : '';
   const mayWork = native && !directPublicLookup ? work : undefined;
-  const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions + (mayWork ? '\n' + WORK_RULE + SKILL_WORK_RULE : '')
+  const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions + (mayWork ? '\n' + WORK_RULE + SKILL_WORK_RULE + THINK_WORK_RULE : '')
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + (searchWithFiles ? mediaSkillFor(opts.attachments) : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
@@ -1500,7 +1501,7 @@ async function answerChat(
         : opts.approvedResearch ? 4096 : route.kind === 'research'
         ? researchAnswerMaxTokens(opts.prompt)
         : presentedAnswerMaxTokens(answerContract.plan),
-      reasoningMode: 'none',
+      reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, opts.mayHandOn),
       responseFormat: format,
       tenantContext:opts.tenantContext,
       databaseProjectId:opts.modelScope?.projectId,modelRunAttempt:opts.modelScope?.runAttempt,modelRepository:opts.modelScope?.repository,
@@ -1516,7 +1517,8 @@ async function answerChat(
       budget: { firstTokenMs: NORMAL_CHAT_SILENCE_MS },
       // An answer normally starts in 3-5 s; a held request waited 20-40 s (live, 2026-12-19 to 12-22). Past what this request
       // ordinarily needs to start (more for a longer one), an identical second request is sent and the first to write is shown.
-      hedgeAfterMs: answerHedgeAfterMs(estimateMessageTokens([{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: typeof askedContent === 'string' ? askedContent : JSON.stringify(askedContent) }])),
+      // Thinking writes nothing for a while, so a second copy would be sent, and paid for, every time.
+      hedgeAfterMs: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, opts.mayHandOn) !== 'none' ? undefined : answerHedgeAfterMs(estimateMessageTokens([{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: typeof askedContent === 'string' ? askedContent : JSON.stringify(askedContent) }])),
       // A plain question's quota was read moments ago, for this same request. Files, repositories and research are
       // checked again here, after what they prepared.
       quotaCheck: !looked.length && !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch

@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "97f68166870e63a101c34792fbe8b9bbe404d620796cec0aadb8f69cdb6a64f8",
+  "reviewRegistrySha256": "9986cf5a1902ac9efb667e80e2a98b8e68e5be9188bbdde8c07164ef09b8b320",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -4428,15 +4428,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "55eb49ad511832008714"
+        "id": "abeee24c2dc53b0284f9"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "3a81c5db783f68cb989f"
+        "id": "f3e4e904506262176d15"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "367fb42b41db461d1557"
+        "id": "9b4460e454007614e99a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -5024,11 +5024,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "36489df3ad42b4838ae9"
+        "id": "d3f563f4656b702a8b15"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a45d2c8185a9a79286d5"
+        "id": "c83e378104ffa8d83730"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9656,7 +9656,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "55eb49ad511832008714"
+        "id": "abeee24c2dc53b0284f9"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -9880,11 +9880,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "36489df3ad42b4838ae9"
+        "id": "d3f563f4656b702a8b15"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "a45d2c8185a9a79286d5"
+        "id": "c83e378104ffa8d83730"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11864,11 +11864,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "3a81c5db783f68cb989f"
+        "id": "f3e4e904506262176d15"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "367fb42b41db461d1557"
+        "id": "9b4460e454007614e99a"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -17324,26 +17324,26 @@
       "sourceSha256": "de4010d2303668a054309b454e9d23c988143bf7889a8e9eb4d9c678f1645a6c"
     },
     {
-      "id": "55eb49ad511832008714",
+      "id": "abeee24c2dc53b0284f9",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1413,
+      "line": 1414,
       "enclosing": "answerChat",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4"
+      "sourceSha256": "fa0b3b574c21e994fd69603b190cc2efc7ac1905c53a38907462eff8fa5b413d"
     },
     {
-      "id": "3a81c5db783f68cb989f",
+      "id": "f3e4e904506262176d15",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4339,
+      "line": 4341,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
+      "sourceSha256": "fa0b3b574c21e994fd69603b190cc2efc7ac1905c53a38907462eff8fa5b413d",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -17356,15 +17356,15 @@
       }
     },
     {
-      "id": "367fb42b41db461d1557",
+      "id": "9b4460e454007614e99a",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4523,
+      "line": 4525,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
+      "sourceSha256": "fa0b3b574c21e994fd69603b190cc2efc7ac1905c53a38907462eff8fa5b413d",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -20932,26 +20932,26 @@
       "sourceSha256": "21d6cf47cd7e84bce47c2dd85786ee3c78aa022eba8c648f0aa2c6f62cbe5042"
     },
     {
-      "id": "36489df3ad42b4838ae9",
+      "id": "d3f563f4656b702a8b15",
       "path": "backend/src/ai/work/run.ts",
-      "line": 15,
+      "line": 16,
       "enclosing": "readWork",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "751320a82ac407f4329d523fc8a191b2288b0e36d40e9403a601e20798832b87"
+      "sourceSha256": "a09ce74f725224209b2985e05d6fc06325bdb877e3524ef84e766478f1681156"
     },
     {
-      "id": "a45d2c8185a9a79286d5",
+      "id": "c83e378104ffa8d83730",
       "path": "backend/src/ai/work/run.ts",
-      "line": 91,
+      "line": 92,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "751320a82ac407f4329d523fc8a191b2288b0e36d40e9403a601e20798832b87"
+      "sourceSha256": "a09ce74f725224209b2985e05d6fc06325bdb877e3524ef84e766478f1681156"
     },
     {
       "id": "fc0ae44905947289c254",

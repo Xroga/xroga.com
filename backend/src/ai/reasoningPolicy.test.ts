@@ -232,8 +232,8 @@ test('V15-8/9/10: explicit effort survives rounds, resume and parallel build sha
   // An explicit High task is escalated by its own failures, never forced down.
   assert.equal(effortForRequest(request, 2), 'max');
   assert.equal(effortForRequest(request, 1), 'max');
-  // Plan and review hold no code and stay quick.
-  assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'plan', attempt: '11111111-1111-4111-8111-111111111111', request })).reasoningMode, 'none');
+  // A plan decides everything after it, so it is never made below high; with explicit wording it follows that.
+  assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'plan', attempt: '11111111-1111-4111-8111-111111111111', request })).reasoningMode, 'high');
 });
 
 test('V15-17: completion resets only the next independent task: a new prompt without wording starts at none', () => {
