@@ -3,7 +3,8 @@
  *
  *   NEW TASK -> none -> (1 genuine failed attempt) -> high -> (1 genuine failed attempt) -> max
  *   verified completion -> the next independent task starts again at none.
- *   Exception (owner decision 2026-12-29): Builder writes a new product at high; changes to it follow the ladder.
+ *   Auto (owner decisions 2026-12-29): the model that reads the work may start or go higher, in any language and without being
+ *   asked. Builder's plan judges how hard its writer thinks; a chat answer or a computer step asks to think before a hard part.
  *
  * Effort belongs to one task/run. Nothing here is global, and nothing here makes a model call: the start level is read
  * from the request text (explicit wording and structural complexity) and the level after that only moves on recorded
@@ -234,8 +235,8 @@ export function describeEffort(state: Pick<TaskReasoningState, 'currentEffort' |
     case 'explicit_capability': return `${name} — full capability requested`;
     case 'explicit_complexity': return `${name} — advanced task detected`;
     case 'repeated_refinement': return `${name} — escalated after repeated refinement`;
-    case 'high_failure_threshold': return 'Max — escalated after 2 High failures';
-    case 'non_failure_threshold': return 'High — escalated after 2 failed attempts';
+    case 'high_failure_threshold': return 'Max — escalated after a failed attempt at High';
+    case 'non_failure_threshold': return 'High — escalated after a failed attempt';
     default: return name;
   }
 }

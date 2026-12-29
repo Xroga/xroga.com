@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "0f4897c85156559d90f53ee6958a0fb0b0c46118dcca5ced760a3588287aaf07",
+  "sourceTreeDigest": "ed0f82a5851e248529ff3608ec348d9d5f922ad4133720348b6b94131d12f31d",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -156,7 +156,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
         }
       ]
     },
@@ -178,7 +178,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
         }
       ]
     },
@@ -200,7 +200,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "40e9adbad7b8b5bfd27f5b7b37cf420d1985946e8963e911bf94845132c5b54c"
+          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
         }
       ]
     },
@@ -2501,7 +2501,7 @@
     {
       "id": "27bc04b09f554f8a04b0",
       "file": "backend/src/routes/localBrowser.ts",
-      "line": 744,
+      "line": 751,
       "entryPoint": "createLocalBrowserRouter",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -2516,12 +2516,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
+          "sha256": "a10e5e52e059f2b0bcafa1861a549746865fb644e099eb7098fa58309a67f1c6"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
+          "sha256": "a10e5e52e059f2b0bcafa1861a549746865fb644e099eb7098fa58309a67f1c6"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
@@ -2740,12 +2740,12 @@
         {
           "path": "backend/src/sandbox/repoRun.ts",
           "marker": "export function parseRepositoryUrl",
-          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+          "sha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d"
         },
         {
           "path": "backend/src/sandbox/repoRun.ts",
           "marker": "https://codeload.github.com/${owner}/${repo}/tar.gz/${encodeURIComponent(ref)}",
-          "sha256": "bdd29aa5d0b9f6f964a818538382259eb5098bdcf3da8a91efaa2b60242eac00"
+          "sha256": "b76b6335016be5381cbb135d0854934b79603d62a0e22549b6c9255ece91082d"
         },
         {
           "path": "backend/src/sandbox/repoRun.test.ts",
@@ -3045,7 +3045,7 @@
     {
       "id": "d66980567533e41c564e",
       "file": "backend/src/services/integrations/appFiles.ts",
-      "line": 51,
+      "line": 52,
       "entryPoint": "attachedFiles",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -3060,14 +3060,14 @@
         {
           "path": "backend/src/services/integrations/appFiles.ts",
           "marker": "boundedPublicGet(publicHttpsUrl(one.url).href",
-          "sha256": "ed29098095d57ca2e25e8f43939019186f40a0e11f2dae2f33cd10ae3ab5b054"
+          "sha256": "4cc0040212d463ba09f15e58f3355fffc180ea7484ab8ba233f59013c194d39f"
         }
       ]
     },
     {
       "id": "3874de2831458e5f545e",
       "file": "backend/src/services/integrations/composioClient.ts",
-      "line": 1624,
+      "line": 1626,
       "entryPoint": "composioRequestOnce",
       "transport": "fetch",
       "callee": "fetch",
@@ -3082,14 +3082,14 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
+          "sha256": "122ca4ce9a5ad026835afd9927fe41217350545649d8b7dd703d782024cbbddd"
         }
       ]
     },
     {
       "id": "2ff3f578516e74ace1e5",
       "file": "backend/src/services/integrations/composioClient.ts",
-      "line": 3158,
+      "line": 3160,
       "entryPoint": "executeDiscoveredComposioTool",
       "transport": "send",
       "callee": "attached.send",
@@ -3104,7 +3104,7 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
+          "sha256": "122ca4ce9a5ad026835afd9927fe41217350545649d8b7dd703d782024cbbddd"
         }
       ]
     },
@@ -5952,7 +5952,7 @@
     {
       "id": "853fb080d31b94bc3e92",
       "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "line": 119,
+      "line": 118,
       "entryPoint": "ask",
       "transport": "send",
       "callee": "send",
@@ -5967,7 +5967,7 @@
         {
           "path": "frontend/src/lib/browserBuilder/transport.test.ts",
           "marker": "builder steps leave the browser only through the signed-in Xroga API call to one fixed path",
-          "sha256": "7f52f80287d08894c4ea44d0b3a56b0b67ea75e5ac64bec8e340a26884aa84d8"
+          "sha256": "ea0425ae411a4d4ae6ce6d564336066737bd06bf9cd333235f28c7a35a99833e"
         }
       ]
     },
@@ -5989,7 +5989,7 @@
         {
           "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
           "marker": "step: 'review', attempt",
-          "sha256": "2228043f3179ce93b2d0a0cb8393be8682282247797a9c747d63eb9321f0decd"
+          "sha256": "7d4ecfedfc92bca556ab3fa4e058c49a64e5a74bfe79b4897629ca395ce0cad6"
         }
       ]
     },

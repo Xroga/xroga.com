@@ -18,7 +18,7 @@ export function dataKind(name: string, mimeType = ''): DataKind | undefined {
 }
 
 /** At most this many addresses of one message are read as data. */
-const MOST_LINKS = 3;
+const MOST_LINKS = 25;
 /**
  * Data the person points at instead of attaching: a CSV, Excel or JSON address, a file shown on GitHub, or a Google Sheet
  * shared with everyone who has its link. Read through the same guarded public fetch as an attachment.
@@ -290,7 +290,7 @@ export async function runQueries(session: DataSession, queries: readonly DataQue
 }
 
 /** A question is rarely more than two or three looks; this only ends a model that never stops asking. */
-export const MOST_ROUNDS = 8;
+export const MOST_ROUNDS = 40;
 
 /**
  * Asks, runs what was asked for, and asks again with the results, until the reply is the answer. `call` makes one model
@@ -316,13 +316,17 @@ export function streamWithoutBlocks(send: (text: string) => void): { delta(text:
 
 export async function answerFromData<T extends { text: string }>(session: DataSession | undefined, call: (turns: Array<{ role: 'assistant' | 'user'; content: string }>) => Promise<T>, clean: (text: string) => string = (text) => text, ask?: Ask, work?: Omit<WorkAccess, 'session'>): Promise<T> {
   const turns: Array<{ role: 'assistant' | 'user'; content: string }> = [];
+  // Work goes on for as long as each request is a new one. The same request made again is told so, and a third time ends it.
+  const met = new Map<string, number>();
   for (let round = 1; ; round += 1) {
     const reply = await call(turns);
     const queries = session ? readQueries(reply.text) : [], labels = session && ask ? readLabels(reply.text) : [], jobs = work ? readWork(reply.text) : [];
     if (!queries.length && !labels.length && !jobs.length) return reply;
-    if (round > MOST_ROUNDS) return { ...reply, text: 'I could not finish the calculation for this question. Please ask for one figure at a time.' };
+    const same = JSON.stringify([queries, labels, jobs]), times = (met.get(same) ?? 0) + 1;
+    met.set(same, times);
+    if (round > MOST_ROUNDS || times > 2) return { ...reply, text: 'I could not finish the calculation for this question. Please ask for one figure at a time.' };
     turns.push({ role: 'assistant', content: reply.text }, { role: 'user', content: clean([labels.length ? await runLabels(session!, labels, ask!) : '', queries.length ? await runQueries(session!, queries) : '', jobs.length ? await runWork(jobs, { ...work!, session }) : ''].filter(Boolean).join('\n\n'))
-      + (round === MOST_ROUNDS ? '\n\nAnswer the reader now from these results. Nothing more can be calculated; say what could not be calculated.' : '\n\nAnswer the reader now, or ask for more in the same way when something is still missing or failed.') });
+      + (round === MOST_ROUNDS || times === 2 ? '\n\nAnswer the reader now from these results. Nothing more can be calculated; say what could not be calculated.' : '\n\nAnswer the reader now, or ask for more in the same way when something is still missing or failed.') });
   }
 }
 

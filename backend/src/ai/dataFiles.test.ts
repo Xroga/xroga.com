@@ -148,7 +148,10 @@ test('no calculation means one model call, and asking for ever ends with a plain
   assert.equal(calls, 1);
   calls = 0;
   const stuck = await answerFromData(data, async () => { calls += 1; return { text: '```query\nSELECT 1\n```' }; });
-  assert.equal(calls, 9);
+  assert.equal(calls, 3, 'the same request again is a loop');
+  calls = 0;
+  const long = await answerFromData(data, async () => { calls += 1; return { text: calls < 20 ? '```query\nSELECT ' + calls + '\n```' : 'Done.' }; });
+  assert.equal(long.text, 'Done.', 'many different steps are work, not a loop');
   assert.match(stuck.text, /could not finish the calculation/);
   assert.deepEqual(readQueries('Use this:\n```sql\nSELECT 1\n```'), [], 'code shown to the reader is not a request to calculate');
 });

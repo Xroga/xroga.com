@@ -101,3 +101,14 @@ test('direct current lookup is compact without overriding a broader request or o
   assert.match(prompt, /Omit the inventory of conflicting or discarded values unless the user asks to compare them/);
   assert.doesNotMatch(prompt, /Choose a comparison table or diagram/);
 });
+
+test('a researched answer fills what the pages leave out from settled knowledge, and never guesses what changes', () => {
+  const full = researchSynthesisPrompt('Compare solar, wind and nuclear power: cost and emissions', '[1] evidence');
+  assert.match(full, /does not replace it/);
+  assert.match(full, /Never leave a requested part empty/);
+  assert.match(full, /never guess it/);
+  assert.match(full, /never text and a table alone/);
+  const price = researchSynthesisPrompt('price of btc now', '[1] evidence', true);
+  assert.match(price, /marked unknown rather than guessed/);
+  assert.doesNotMatch(price, /settled knowledge/);
+});

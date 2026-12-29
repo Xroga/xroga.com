@@ -5,10 +5,12 @@
 import type { ChatMessage } from './openaiCompat.js';
 import { fetchPage } from './answerPictures.js';
 import { withoutCredentialLines } from './safeContext.js';
+import { isThink, levelOf } from './chatEffort.js';
+import { higherEffort, type ReasoningEffort } from './reasoningPolicy.js';
 import { readWork, runWork, type WorkAccess, type WorkJob } from './work/run.js';
 
-/** How many times in one step the model may calculate before it has to act or answer. */
-const ROUNDS = 4;
+/** A stop for a model that never acts. Different work goes on until then; the same work asked for again ends sooner. */
+const ROUNDS = 20;
 
 /** The jobs a reply asks for, when its first action is `calculate`. */
 export function readCalculation(text: string): WorkJob[] | undefined {
@@ -33,19 +35,26 @@ export function readCalculation(text: string): WorkJob[] | undefined {
 
 /** Asks the model, and while it asks for calculations, gives it the results and asks again. Returns its last reply. */
 export async function askCalculating<R extends { text: string; finishReason?: string | null }>(
-  messages: ChatMessage[], key: string, ask: (turn: ChatMessage[], key: string) => Promise<R>,
+  messages: ChatMessage[], key: string, ask: (turn: ChatMessage[], key: string, level: ReasoningEffort) => Promise<R>,
   access: Pick<WorkAccess, 'person' | 'signal'> & { read?: WorkAccess['read'] },
 ): Promise<{ result: R; messages: ChatMessage[] }> {
-  let turn = messages, result = await ask(turn, key);
+  // A step whose next move is hard to get right may ask to think first; it holds for this step only.
+  let level: ReasoningEffort = 'none';
+  let turn = messages, result = await ask(turn, key, level);
+  const met = new Map<string, number>();
   for (let round = 1; round <= ROUNDS; round += 1) {
     const jobs = result.finishReason === 'stop' ? readCalculation(result.text) : undefined;
     if (!jobs) break;
+    const same = JSON.stringify(jobs), times = (met.get(same) ?? 0) + 1;
+    met.set(same, times);
+    if (times > 2) break;
+    level = jobs.filter(isThink).map(levelOf).reduce(higherEffort, level);
     const found = await runWork(jobs, { read: fetchPage, ...access });
     turn = [...turn, { role: 'assistant', content: result.text }, {
       role: 'user',
-      content: `${withoutCredentialLines(found)}\n\nUse these figures as they are. ${round === ROUNDS ? 'Do not calculate again: ' : ''}Now reply with the next action or the finished answer.`,
+      content: `${withoutCredentialLines(found)}\n\nUse these figures as they are. ${round === ROUNDS || times === 2 ? 'Do not calculate again: ' : ''}Now reply with the next action or the finished answer.`,
     }];
-    result = await ask(turn, `${key}:work${round}`);
+    result = await ask(turn, `${key}:work${round}`, level);
   }
   return { result, messages: turn };
 }

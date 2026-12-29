@@ -157,7 +157,7 @@
     },
     {
       "path": "backend/src/services/integrations/githubDeploy.ts",
-      "sha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+      "sha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
       "beforeCurrentMetadataReconciliation": {
         "path": "backend/src/services/integrations/githubDeploy.ts",
         "sha256": "d9d0ce7b7cc135cc925421677ef444ea9345cabfc1222306f598185595699706"
@@ -174,6 +174,11 @@
         "previousSha256": "ed8c8d84fc3c030970bc7f98121b84d4cff12748cab4aafd8ff76d60b0242d5e",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "New browser builder (owner asked 2026-12-08 to release)."
+      },
+      "capabilityReachRebinding": {
+        "previousSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+        "ownerApproval": "On 2026-12-29 the repository owner asked in chat, in Hindi and English, for every existing skill and capability to be usable by the model with no fixed count, for cached data not to be used in place of current data, and for all of it to be completed and released with full authority. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+        "finding": "The in-memory repository analysis is looked up after the branch is read and only for the same Git tree; the languages request moved below it unchanged. Credentials, destinations, ownership checks and persistence calls are unchanged."
       }
     },
     {
@@ -359,7 +364,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
+      "sha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -869,6 +874,26 @@
         "previousSha256": "d05b77df06a005e3b3b94c60ba12e72519bc4718bd23dd61e879851cb3369737",
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "Answer presentation fixes: language that lasts, figure and writing card instructions, plain black dark skin."
+      },
+      "capabilityReachRebinding": {
+        "previousSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
+        "ownerApproval": "On 2026-12-29 the repository owner asked in chat, in Hindi and English, for every existing skill and capability to be usable by the model with no fixed count, for cached data not to be used in place of current data, and for all of it to be completed and released with full authority. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+        "finding": "Only instruction text sent to the model changed: the chat rules now also name the skills it may open, and the router may name any number of skills. Authority, tenant, approval, destination, reservation and persistence calls are unchanged."
+      },
+      "chatThinkingRebinding": {
+        "previousSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
+        "ownerApproval": "On 2026-12-29 the repository owner attached directives in chat requiring Normal Chat to reason at high or max effort for complex questions without a mode switch, and asked for all of it to be completed and released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+        "finding": "The two Normal Chat answer calls take their reasoning effort from what the model asked for earlier in the same answer instead of a fixed none, and a thinking call is not raced by a second copy. Authority, tenant, approval, destination, reservation, settlement and persistence calls are unchanged."
+      },
+      "chatSpeedRebinding": {
+        "previousSha256": "fa0b3b574c21e994fd69603b190cc2efc7ac1905c53a38907462eff8fa5b413d",
+        "ownerApproval": "On 2026-12-29 the repository owner attached directives in chat and then a recording asking that Normal Chat answer quickly, correctly and without rough work, and asked for all of it to be completed and released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+        "finding": "Normal Chat answers start without thinking and may ask for it, and a stalled answer is joined by its backup request after four seconds. Authority, tenant, approval, destination, reservation, settlement and persistence calls are unchanged."
+      },
+      "chatPaceRebinding": {
+        "previousSha256": "d67d1ca05446cce4a86bfbcb50ba11eda8bfe5b51c5675404780a94ed80c6161",
+        "ownerApproval": "On 2026-12-29 the repository owner attached a directive in chat requiring the backup request to follow measured provider behaviour instead of a universal four seconds, and asked for all of it to be completed and released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+        "finding": "A plain chat answer whose first word is late is joined by a second request at the provider's own recent pace instead of a fixed four seconds. Both requests keep their own admission, reservation and settlement. Authority, tenant, approval, destination and persistence calls are unchanged."
       }
     },
     {

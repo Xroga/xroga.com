@@ -15,7 +15,7 @@ test('builder steps leave the browser only through the signed-in Xroga API call 
   assert.doesNotMatch(screen + steps, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|https?:\/\//);
 });
 
-test('a repair that thinks hard and does not answer in four minutes is asked again as a plain patch', async () => {
+test('a repair that goes silent is asked again at the same effort, never at a lower one', async () => {
   const efforts: unknown[] = [];
   let calls = 0;
   const send = (body: Record<string, unknown>, signal?: AbortSignal) => new Promise<unknown>((resolve, reject) => {
@@ -25,9 +25,9 @@ test('a repair that thinks hard and does not answer in four minutes is asked aga
   });
   const { modelSteps } = await import('./modelSteps');
   const asked = modelSteps(send, () => 'id', false, async () => undefined, {}, 20);
-  // The limit here is 20 ms, below the four minutes, so the first call is given up on at the limit and asked again plainly.
+  // The limit here is 20 ms, below the four minutes, so the first call is given up on at the limit and asked again.
   const out = await asked.repair('r', { 'a.js': 'y' }, ['f'], 'high');
-  assert.deepEqual(efforts, ['high', 'none']);
+  assert.deepEqual(efforts, ['high', 'high']);
   assert.deepEqual(out, { 'a.js': 'x' });
 });
 
@@ -60,4 +60,22 @@ test('a reply that keeps showing signs of life is never cut off, however long it
     () => 'id', false, async () => undefined, {}, 30);
   await assert.rejects(silent.plan('x', 'none'), /took too long/);
   assert.equal(calls, 3);
+});
+
+test('a repair is made at the higher of what its failures call for and what the plan judged', async () => {
+  const { modelSteps } = await import('./modelSteps');
+  const efforts: unknown[] = [];
+  const steps = modelSteps(async (body: Record<string, unknown>) => { efforts.push(body.effort); return { files: { 'a.js': 'x' } }; }, () => 'id', false, async () => undefined);
+  await steps.repair('r', { 'a.js': 'y' }, ['f'], 'high', undefined, { effort: 'none' });
+  await steps.repair('r', { 'a.js': 'y' }, ['f'], 'high', undefined, { effort: 'max' });
+  await steps.repair('r', { 'a.js': 'y' }, ['f'], 'max', undefined, { effort: 'high' });
+  assert.deepEqual(efforts, ['high', 'max', 'max']);
+});
+
+test('the plan’s judgement of how hard to think reaches the writer, also when it is none', async () => {
+  const { modelSteps } = await import('./modelSteps');
+  const plan = (depth?: string) => modelSteps(async () => ({ plan: ['a'], ...(depth ? { depth } : {}) }), () => 'id', false, async () => undefined).plan('r', 'high');
+  assert.deepEqual(await plan('none'), { plan: ['a'], depth: 'none' });
+  assert.deepEqual(await plan('max'), { plan: ['a'], depth: 'max' });
+  assert.deepEqual(await plan(), ['a']);
 });

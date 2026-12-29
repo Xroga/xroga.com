@@ -202,7 +202,7 @@ export function workerIn(reply: string): Worker | false | undefined {
       const which = first === 'new' || first === 'earlier' ? first : undefined;
       const ref = Number(parts[1]);
       const numbered = which === 'earlier' && Number.isInteger(ref) && ref >= 1;
-      return { kind: 'build', skills: parts.slice(which ? (Number.isInteger(ref) && parts[1] ? 2 : 1) : 0).slice(0, 3), ...(which ? { target: { target: which, ...(numbered ? { ref } : {}) } } : {}) };
+      return { kind: 'build', skills: parts.slice(which ? (Number.isInteger(ref) && parts[1] ? 2 : 1) : 0), ...(which ? { target: { target: which, ...(numbered ? { ref } : {}) } } : {}) };
     }
     // Now and then the name is left out and only the searches are written.
     default: { const search = searchesIn(marker[1]!); return search.length ? { kind: 'search', search } : false; }

@@ -8,8 +8,8 @@ test('a game gets a roadmap and the guides of its genre, and other work does not
   assert.match(shooter, /## game roadmap/);
   assert.match(shooter, /## guide: fps-shooter/);
   assert.match(shooter, /## guide: game-ai/);
-  assert.equal(shooter.match(/## guide: /g)!.length, 4);
-  assert.ok(shooter.length < 34_000);
+  // Every part the request names brings its guide, not only the first few.
+  for (const name of ['rpg', 'camera-systems', 'level-design', 'procedural-gen', 'performance-optimization']) assert.ok(shooter.includes(`## guide: ${name}`), name);
   assert.match(gameGuidance('ایک کار ریسنگ گیم بناؤ'), /## game roadmap/);
   assert.equal(gameGuidance('Build an invoice app for my shop'), '');
   assert.equal(wantsGame('A website for a gardening service'), false);

@@ -16,6 +16,7 @@ import { firstWordRace, lost } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, STEP_COPIES, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 import { askCalculating } from '../ai/computerWork.js';
+import { higherEffort } from '../ai/reasoningPolicy.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
 import { lookUpForComputer } from '../ai/computerLookUp.js';
@@ -72,7 +73,7 @@ router.post('/step', (_req, res, next) => {
     const checked = Date.now() - began;
     const messages: ChatMessage[] = computerStepMessages(body.data, notes);
     const pictures = pictureBytes(body.data);
-    const effort = computerStepEffort(body.data);
+    let effort = computerStepEffort(body.data);
     // Thinking is billed as output, so a hard step gets room for it.
     const maxTokens = MAX_TOKENS;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
@@ -110,7 +111,7 @@ router.post('/step', (_req, res, next) => {
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
     // A step may first ask for exact figures; only the person's own words name a web page a job may read.
     const read = await takeComputerStep(messages, async (turn, again) => {
-      const { result } = await askCalculating(turn, '', (told, work) => ask(told, again, work), { person: body.data.request, signal: controller.signal });
+      const { result } = await askCalculating(turn, '', (told, work, level) => { effort = higherEffort(effort, level); return ask(told, again, work); }, { person: body.data.request, signal: controller.signal });
       answers.push(result);
       return result;
     }, body.data.turns);

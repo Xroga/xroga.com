@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {firstWordRace, stallRace} from './stallRace.js';
+import {firstWordRace, ownPace, pacedRace, stallRace} from './stallRace.js';
 
 const later = <T>(ms: number, value: T, signal: AbortSignal) => new Promise<T>((resolve, reject) => {
   const timer = setTimeout(() => resolve(value), ms);
@@ -115,4 +115,29 @@ test('when the second copy is held too, a third one is sent, never a fourth, and
   assert.equal(signals.length, 3);
   assert.deepEqual(shown, ['2']);
   assert.deepEqual(signals.map(signal => signal.aborted), [true, true, false]);
+});
+
+test('the wait before a backup request follows what the provider needs now, within limits', () => {
+  const pace = ownPace();
+  assert.equal(pace.after(), 6_000, 'nothing is known yet');
+  for (const ms of [7_000, 7_500, 6_800, 7_200, 7_100, 6_900, 40_000]) pace.note(ms);
+  assert.equal(pace.after(), 6_000, 'a few calls prove nothing');
+  pace.note(7_300);
+  assert.equal(pace.after(), 7_200, 'the middle one: a single held call does not move it');
+  for (let i = 0; i < 40; i++) pace.note(500);
+  assert.equal(pace.after(), 3_000, 'a fast provider is still given a moment');
+  for (let i = 0; i < 40; i++) pace.note(30_000);
+  assert.equal(pace.after(), 10_000, 'a slow one never makes the reader wait longer than this for a second try');
+});
+
+test('only the first request teaches the pace, and one that was overtaken counts for as long as it was silent', async () => {
+  const seen: number[] = [], pace = { note: (ms: number) => { seen.push(ms); }, after: () => 20 };
+  const answer = await pacedRace((index, signal, claim) => writer(index ? 5 : 5000, 10, String(index), signal, claim, []), undefined, pace);
+  assert.equal(answer, '1');
+  assert.equal(seen.length, 1);
+  assert.ok(seen[0]! >= 20 && seen[0]! < 2_000, String(seen[0]));
+  const stop = new AbortController(), stopped = pacedRace((_index, signal, claim) => writer(5000, 10, 'x', signal, claim, []), stop.signal, pace);
+  stop.abort();
+  await assert.rejects(stopped);
+  assert.equal(seen.length, 1, 'a person pressing Stop says nothing about the provider');
 });

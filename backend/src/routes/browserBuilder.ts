@@ -35,6 +35,7 @@ const canSee = () => Boolean(getSecret('ZURELAY_API_KEY') && resolveModelSpec(mo
 /** The most often a sign of life is sent to a caller that reads lines, so a busy reply is not a flood of lines. */
 /** High and max thinking often take several minutes before the first line. Only thinking far past that is stopped. */
 const REASONING_WITHOUT_OUTPUT_MS = 600_000;
+const BEGIN_WRITING = 'Your last attempt thought for a long time and wrote nothing. Settle the open decisions quickly, then write the answer in the form asked for above.';
 const BEAT_EVERY_MS = 2_000;
 /** All attached documents together, about a quarter of what the model can read; the rest is for the build's own files. When they
  * are longer, every one keeps a share with the parts about the request. Files after the eighth used to be left out unsaid. */
@@ -290,8 +291,8 @@ router.post('/step', (req, res, next) => {
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     trace.mark('handler');
     // Reasoning is not progress: a step that has thought for a long time and written none of its answer is not producing a
-    // file, so it is stopped and asked again with the thinking off (the answer is then written directly). Work already
-    // written is kept; nothing is discarded but the unproductive thinking. Only a step that is thinking can be stopped this way.
+    // file, so it is stopped and asked once more, at the same effort and told to begin writing. The effort the step was given is
+    // never lowered: an answer without thinking is the weaker one. Only a step that is thinking can be stopped this way.
     // The model relay sometimes holds one request for tens of seconds while an identical one answers in a few. A step that
     // has shown no sign of life by then gets one identical second request; the first to show life is used, the other is
     // cancelled at once. A failure is never retried here, and an uncertain-cost failure ends the race.
@@ -344,8 +345,9 @@ router.post('/step', (req, res, next) => {
         if (!reasoningStopped || signal.aborted || received) throw error;
         console.warn('[builder-step-reasoning-only]', { step: body.data.step, effort, thoughtCharacters: thought, ms: Date.now() - startedAt });
         reasoningOnlyStops += 1;
-        effort = 'none'; thought = 0; firstAt = 0; answeredAt = 0;
-        result = await callModel('none', builderLaneKey(body.data.attempt, 'direct'));
+        thought = 0; firstAt = 0; answeredAt = 0;
+        messages.push({ role: 'user', content: BEGIN_WRITING });
+        result = await callModel(limits.reasoningMode, builderLaneKey(body.data.attempt, 'direct'));
       }
     } finally { if (watchThinking) clearInterval(watchThinking); quiet.done(); }
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.

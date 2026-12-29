@@ -5,7 +5,7 @@ import {
   effortForRequest, recordFailedAttempt, recordRefinement, resolveStartEffort, settleEffort, NEXT_TASK_DEFAULT, type TaskReasoningState,
 } from './reasoningPolicy.js';
 import { providerReasoningControls, assertProviderControls, taskReasoningMode } from './openaiCompat.js';
-import { builderStepLimits, builderStepSchema } from './browserBuilderStep.js';
+import { builderStepLimits, builderStepSchema, readBuilderStep } from './browserBuilderStep.js';
 import { computerStepEffort, type ComputerStep } from './computerStep.js';
 import { buildEffort } from './buildEffort.js';
 
@@ -232,8 +232,8 @@ test('V15-8/9/10: explicit effort survives rounds, resume and parallel build sha
   // An explicit High task is escalated by its own failures, never forced down.
   assert.equal(effortForRequest(request, 2), 'max');
   assert.equal(effortForRequest(request, 1), 'max');
-  // Plan and review hold no code and stay quick.
-  assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'plan', attempt: '11111111-1111-4111-8111-111111111111', request })).reasoningMode, 'none');
+  // A plan decides everything after it, so it is never made below high; with explicit wording it follows that.
+  assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'plan', attempt: '11111111-1111-4111-8111-111111111111', request })).reasoningMode, 'high');
 });
 
 test('V15-17: completion resets only the next independent task: a new prompt without wording starts at none', () => {
@@ -245,3 +245,18 @@ test('V15-17: completion resets only the next independent task: a new prompt wit
   assert.equal(describeEffort(second), undefined);
 });
 
+test('Auto: the plan’s own judgement decides how hard the writer thinks, in any language and without the person naming a level', () => {
+  const attempt = '11111115-1111-4111-8111-111111111111';
+  const written = (request: string, effort?: string) => builderStepLimits(builderStepSchema.parse({ step: 'write', attempt, request, plan: ['a'], ...(effort ? { effort } : {}) })).reasoningMode;
+  assert.equal(written('میری بیکری کے لیے ایک سادہ صفحہ بنا دو', 'none'), 'none');
+  assert.equal(written('एक ओपन वर्ल्ड गेम बनाओ', 'max'), 'max');
+  assert.equal(written('A booking system with roles and payments', 'high'), 'high');
+  assert.equal(written('A booking system'), 'high', 'without a judgement something new is thought about');
+  assert.equal(written('Use maximum effort. A simple page', 'none'), 'max', 'what the person asked for is never lowered');
+  for (const depth of ['none', 'max']) assert.equal((readBuilderStep('plan', JSON.stringify({ steps: ['a'], depth })) as { depth?: string }).depth, depth);
+});
+
+test('Auto: a provider, network or permission problem never raises the effort', () => {
+  for (const kind of ['provider', 'network', 'permission', 'credential', 'running'] as const) assert.equal(effortAfterFailures('none', [{ id: 'a', kind }, { id: 'b', kind }]), 'none', kind);
+  assert.equal(effortAfterFailures('none', [{ id: 'a', kind: 'reasoning' }]), 'high');
+});

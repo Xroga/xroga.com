@@ -7,7 +7,7 @@ import { goalContractSchema } from '../ai/universal/goalContract.js';
 
 import { requireTenantContext } from '../security/tenantContext.js';
 import { canUserAccessComposioToolkit, createReadOnlyComposioSession, getComposioCatalogToolkit, isComposioConfigured, listComposioCatalog, listConnectedComposioToolkits } from '../services/integrations/composioClient.js';
-import { connectionSearchTerms } from '../services/integrations/businessConnectionIntent.js';
+import { connectionNamedApps, connectionSearchTerms } from '../services/integrations/businessConnectionIntent.js';
 import { connectionCardMarkdown } from '../services/integrations/businessConnectionUi.js';
 
 const router = Router();
@@ -89,7 +89,7 @@ async function connectionStatusResponse(userId: string, target: string,tenantCon
 }
 
 /** Connection requests must not require an already-authorized action tool. */
-async function connectionRequestResponse(userId: string, message: string, terms: string[],tenantContext:TenantContext): Promise<string> {
+async function connectionRequestResponse(userId: string, message: string, terms: string[],tenantContext:TenantContext,named: readonly string[] = []): Promise<string> {
   if (!isComposioConfigured()) {
     return 'Xroga Connect is not configured on this server, so I cannot start app authorization yet. [Browse Plugins](/dashboard/integrations) once it is available.';
   }
@@ -99,10 +99,20 @@ async function connectionRequestResponse(userId: string, message: string, terms:
 
   const possible = new Map<string, { toolkit: string; name: string; description?: string; logo?: string; recommended: boolean }>();
   let exact: string | null = null;
+  // Several apps named in one request are all looked up, together: stopping at the first left the others out.
+  const several = (await Promise.all(named.map(async (name) => {
+    for (const slug of new Set([name.replace(/[^a-z0-9]/g, ''), name.replace(/[^a-z0-9]+/g, '_')])) {
+      try {
+        const item = await getComposioCatalogToolkit(slug,tenantContext);
+        if (!item.deprecated && canUserAccessComposioToolkit(userId, item.slug)) return { toolkit: item.slug, name: item.name, description: item.description, logo: item.logo, recommended: true };
+      } catch(error) { if(isTerminalModelFailure(error))throw error; }
+    }
+    return undefined;
+  }))).filter((item) => item !== undefined).filter((item, at, all) => all.findIndex((other) => other.toolkit === item.toolkit) === at);
   // A named app should be resolved by its verified toolkit slug first. The
   // provider's free-text catalog search can return an empty page even while
   // direct toolkit lookup and the marketplace both know the app exists.
-  for (const term of terms) {
+  if (several.length < 2) for (const term of terms) {
     if (!/^[a-z][a-z0-9_-]{1,59}$/.test(term)) continue;
     try {
       const item = await getComposioCatalogToolkit(term,tenantContext);
@@ -117,7 +127,7 @@ async function connectionRequestResponse(userId: string, message: string, terms:
       // search; do not present an unverified catalog candidate.
     }
   }
-  if (!exact) {
+  if (!exact && several.length < 2) {
     for (const term of terms) {
       const page = await listComposioCatalog({ search: term, limit: 100 },tenantContext);
       const normalized = term.replace(/[^a-z0-9]/g, '');
@@ -133,7 +143,7 @@ async function connectionRequestResponse(userId: string, message: string, terms:
       if (exact) break;
     }
   }
-  const candidates = exact
+  let candidates = several.length > 1 ? several : exact
     ? [possible.get(exact)!]
     : [...possible.values()].slice(0, 4);
   if (!candidates.length) {
@@ -144,6 +154,12 @@ async function connectionRequestResponse(userId: string, message: string, terms:
   try {
     const session = await createReadOnlyComposioSession(userId,tenantContext);
     const connected = await listConnectedComposioToolkits(userId, { sessionId: session.session_id, mode: 'read', toolkits: candidates.map((item) => item.toolkit) },tenantContext);
+    const joined = new Set(connected.filter((item) => item.connected).map((item) => item.toolkit.toLowerCase()));
+    if (several.length > 1) {
+      const left = candidates.filter((item) => !joined.has(item.toolkit.toLowerCase()));
+      if (!left.length) return `${candidates.map((item) => item.name).join(', ')} are already connected. Tell Xroga what to read or do in them.`;
+      candidates = left;
+    }
     if (candidates.length === 1 && connected.some((item) => item.connected && item.toolkit.toLowerCase() === candidates[0]!.toolkit)) {
       return `${candidates[0]!.name} is already connected. Tell Xroga what to read or do in it, or [set up a connected-app automation](/dashboard/automations#scheduled-tasks).`;
     }
@@ -157,7 +173,7 @@ async function connectionRequestResponse(userId: string, message: string, terms:
     mode: 'action', task: message,
     message: candidates.length === 1
       ? `Connect ${candidates[0]!.name} to Xroga first. After you connect it, Xroga can carry on with your request.`
-      : 'Choose the app you want to connect to Xroga.',
+      : several.length > 1 ? `Connect these apps to Xroga: ${candidates.map((item) => item.name).join(', ')}.` : 'Choose the app you want to connect to Xroga.',
     candidates,
   });
 }
@@ -208,7 +224,7 @@ router.post('/plan', async (req: AuthRequest, res, next) => {
     if (actor.userId !== req.userId) return res.status(403).json({ error: 'Connection scope is unavailable.' });
     const response = statusTarget
       ? await connectionStatusResponse(actor.userId, statusTarget,actor)
-      : await connectionRequestResponse(actor.userId, message, connectTerms!,actor);
+      : await connectionRequestResponse(actor.userId, message, connectTerms!,actor,connectionNamedApps(message));
     return res.json(await makeConnectionStatusPlan(actor.userId, message, response));
   } catch {
     return res.status(503).json({ error: 'Xroga could not verify or prepare this app connection. No action was executed.' });

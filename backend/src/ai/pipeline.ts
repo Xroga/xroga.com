@@ -44,8 +44,10 @@ import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
 import { beforeBlocks } from './work/run.js';
 import { WORK_DATA_RULE, WORK_RULE } from './work/tools.js';
+import { SKILL_WORK_RULE } from './chatSkills.js';
+import { chatEffort, THINK_WORK_RULE } from './chatEffort.js';
 import { cutPartial, gatePartial, observePartial, partialReporter, showDraft } from './progressChannel.js';
-import { firstWordRace } from '../workers/stallRace.js';
+import { ownPace, pacedRace } from '../workers/stallRace.js';
 import { OWN_PAGE_SEARCHES, confirmNamedPages, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
@@ -760,6 +762,9 @@ export async function hydratePriorFiles(
  * backstop that guards a stream that has already started). It is not a first-word deadline. */
 const NORMAL_CHAT_SILENCE_MS = DEFAULT_BUILDER_BUDGET.stallMs;
 
+/** When a chat answer without its first word is joined by a second identical request: at the pace the provider really has now. */
+const chatPace = ownPace();
+
 /** How long a streamed answer may stay silent before an identical second request is sent: what a request of this size
  * ordinarily needs to start writing (about 4 s, plus about 1 s for every 10,000 tokens read), with room to spare. */
 export function answerHedgeAfterMs(inputTokens: number): number {
@@ -815,7 +820,7 @@ export async function callBuilderStream(
     onProviderDelta?: (delta: string) => void;
     /** The provider now and then holds one request while an identical one answers at once: when nothing has been
      * written after this long, an identical second request is sent and whichever writes first is used (firstWordRace). */
-    hedgeAfterMs?: number;
+    pace?: ReturnType<typeof ownPace>;
   },
 ): Promise<Awaited<ReturnType<typeof chatCompletionStream>>> {
   const context=requireTenantContext(opts.tenantContext);requireResourceOwner(context,opts.userId);
@@ -895,8 +900,8 @@ export async function callBuilderStream(
         return reserveAndRun(lane);
       });
       // Each raced request is its own admitted, reserved call; the one cancelled is given back.
-      const runAttempt = () => opts.hedgeAfterMs
-        ? firstWordRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.hedgeAfterMs, isTerminalModelFailure)
+      const runAttempt = () => opts.pace
+        ? pacedRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.pace, isTerminalModelFailure)
         : runOnce();
       return opts.onWaiting
         ? await withProgressHeartbeat(
@@ -1059,7 +1064,7 @@ export const HAND_ON_RULE = `You are the first to read this message, and you dec
 - You answer: conversation, explaining, translating, rewriting, ideas, creative writing, planning, code to read or copy, general ideas and concepts, and everything you can draw in the answer itself: calculators, converters, tables, charts and diagrams, whatever word they use for making it. A document or file to download (Word, PDF, Excel, slides, text) from what you know or were given is also yours: write its full content and Xroga attaches the file.
 - [[more:search, first search | second search]] when any part of the answer is a fact about something real in the world: what it is and its story, who, where, how big, how much, which one is best, what a law, office or programme asks for, a place, person, organisation, product, business, price, rate, event, news, security notice, a map or a photo of something real. You may know the answer already; it is still this, because it is checked on the web first and shown with pictures and sources. Write one to four short searches, in the language that finds the best sources, each finding what the others will not, with the place and the month or year when they matter, and never any private detail of theirs. ${OPEN_DATA_RULE}
 - [[more:report, first search | second search]] for the same, when they want a long piece whose several parts each need their own research.
-- [[more:build new]] when Xroga itself has to make software that runs in this chat: an app, website, web tool, browser extension, game or script project, and a 3D model or scene, or a film, motion graphic or video made from words. Its builder makes its own animation, drawn or in 3D, with sound and camera work, and saves films as video files; it can also use real photographs and footage when those are asked for, so real animals, people or places in a film are no reason to refuse, to offer drawings instead or to ask first. [[more:build earlier 2]] only when the message points at, changes or corrects something built earlier in this conversation (the number only when numbered builds are listed); a different thing asked for is new, whatever was built or is still being built before it. A correction of what they got (not that, I mean this) asks for the same kind of thing made right. You may add up to three of these where they would help, after a comma: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.
+- [[more:build new]] when Xroga itself has to make software that runs in this chat: an app, website, web tool, browser extension, game or script project, and a 3D model or scene, or a film, motion graphic or video made from words. Its builder makes its own animation, drawn or in 3D, with sound and camera work, and saves films as video files; it can also use real photographs and footage when those are asked for, so real animals, people or places in a film are no reason to refuse, to offer drawings instead or to ask first. [[more:build earlier 2]] only when the message points at, changes or corrects something built earlier in this conversation (the number only when numbered builds are listed); a different thing asked for is new, whatever was built or is still being built before it. A correction of what they got (not that, I mean this) asks for the same kind of thing made right. Add every one of these that would make the result better, after a comma: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.
 - [[more:computer]] when the work or the result belongs on their own computer: in, with or by any program installed there, with files, folders, settings or devices there, or something to be installed, opened, saved, repaired or watched there. A thing to be made in a program of theirs is this, never a build, and so is any change to something made on their computer earlier in this conversation.
 - [[more:browser]] when someone must go to a website and act there for them: signed in as them, filling in, ordering, posting, booking, changing something in an account or dashboard.
 - [[more:app read]] when one look into one of their connected online apps (mail, calendar, drive, chat, sheets, shop, accounts and any other) answers it, and [[more:app do]] when one action in one such app finishes it, and this message alone says everything needed. [[more:apps]] when it takes more than that: several steps or apps, or details from earlier in the conversation. [[more:team]] when it needs an app together with something to build. Only when a fact from the public web has to be found first, write its search in it: [[more:apps, gold price Dubai today]]. What is inside their own apps (their invoices, events, products, contacts, issues) is never on the web and never a search: that is [[more:apps]] alone.
@@ -1158,7 +1163,7 @@ async function answerChat(
     const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
     const videoInstruction = mediaSkillFor(opts.attachments) + paperSkillFor(opts.attachments);
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
-      + downloadInstruction : attachmentSystem) + videoInstruction + shapeRules + (prepared.data ? DATA_RULES : '') + (work ? '\n' + WORK_RULE + (prepared.data ? WORK_DATA_RULE : '') : '') + readerHint;
+      + downloadInstruction : attachmentSystem) + videoInstruction + shapeRules + (prepared.data ? DATA_RULES : '') + (work ? '\n' + WORK_RULE + (prepared.data ? WORK_DATA_RULE : '') + SKILL_WORK_RULE + THINK_WORK_RULE : '') + readerHint;
 
     let userText = prompt;
     // The first call may name another worker for a message with files too.
@@ -1199,7 +1204,7 @@ async function answerChat(
         // The native program is presentation data. Send only settled prose as a text event.
         // Nor is a request to calculate, which the stream leaves out.
         onDelta: native ? undefined : stream?.delta ?? opts.onDelta,
-        reasoningMode: 'none', budget,
+        reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(work)), budget,
       },
       ).then(reply => { stream?.end(); return reply; });
     };
@@ -1473,7 +1478,7 @@ async function answerChat(
   // How a service the question names is called, when the question is about building with it.
   const serviceText = workingRules ? serviceNotes(opts.workspaceSearch!.prompt!) : '';
   const mayWork = native && !directPublicLookup ? work : undefined;
-  const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions + (mayWork ? '\n' + WORK_RULE : '')
+  const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions + (mayWork ? '\n' + WORK_RULE + SKILL_WORK_RULE + THINK_WORK_RULE : '')
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + (searchWithFiles ? mediaSkillFor(opts.attachments) : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
@@ -1499,7 +1504,7 @@ async function answerChat(
         : opts.approvedResearch ? 4096 : route.kind === 'research'
         ? researchAnswerMaxTokens(opts.prompt)
         : presentedAnswerMaxTokens(answerContract.plan),
-      reasoningMode: 'none',
+      reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(mayWork)),
       responseFormat: format,
       tenantContext:opts.tenantContext,
       databaseProjectId:opts.modelScope?.projectId,modelRunAttempt:opts.modelScope?.runAttempt,modelRepository:opts.modelScope?.repository,
@@ -1513,9 +1518,10 @@ async function answerChat(
       // The provider can take a long time to start writing a long answer. It is waited for; only a provider that stays
       // completely silent is given up on, and that is the stall backstop, not a first-word deadline.
       budget: { firstTokenMs: NORMAL_CHAT_SILENCE_MS },
-      // An answer normally starts in 3-5 s; a held request waited 20-40 s (live, 2026-12-19 to 12-22). Past what this request
-      // ordinarily needs to start (more for a longer one), an identical second request is sent and the first to write is shown.
-      hedgeAfterMs: answerHedgeAfterMs(estimateMessageTokens([{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: typeof askedContent === 'string' ? askedContent : JSON.stringify(askedContent) }])),
+      // An answer normally starts in about 4 s whatever its length, and one in ten took 7 to 20 s (live, 2026-12-27 to 12-29).
+      // Past that, an identical second request is sent and the first to write is shown.
+      // Thinking writes nothing for a while, so a second copy would be sent, and paid for, every time.
+      pace: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(mayWork)) !== 'none' ? undefined : chatPace,
       // A plain question's quota was read moments ago, for this same request. Files, repositories and research are
       // checked again here, after what they prepared.
       quotaCheck: !looked.length && !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch
