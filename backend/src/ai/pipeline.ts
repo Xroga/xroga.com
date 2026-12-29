@@ -27,21 +27,27 @@ import { publicCompletionState } from './completionDiagnostics.js';
 import { NATIVE_UI_FORMAT } from './nativeOpenUi.js';
 import { makeFilesRule, mediaSkillFor } from './videoInspectionSkill.js';
 import { serviceNotes } from './serviceCatalog.js';
-import { askedSkillNotes } from './skillLibrary.js';
-import { asksForPapers, keptPaperRule, paperSkillFor } from './paperSkill.js';
+import { askedSkillNotes, savedSkill } from './skillLibrary.js';
+import { asksForPapers, keptPaperRule, paperSkillFor, referenceRule } from './paperSkill.js';
+import { shapeGuidance } from './shapeSkill.js';
+import { experimentGuidance } from './experimentSkill.js';
 import { nativeDocumentDelivery, nativeDocumentPrompt, nativeDocumentRequiresAttachment, nativeDocumentRequiresPriorAnswer, plannedNativeDocument, requestedNativeDocumentFormat, type NativeDocumentFormat } from './nativeDocumentDownload.js';
 import { UNREADABLE_NATIVE_ANSWER, completeNativeWorkspaceAnswer, usesNativeWorkspacePresentation } from './nativeOpenUiWorkspace.js';
 import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { pressedWebSearch } from './workspacePublicSearch.js';
 import { nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
 import { readerCity, readerCountry, readerInstruction } from './readerContext.js';
-import { addSubjectPictures, collectPictures, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
+import { addSubjectPictures, collectPictures, fetchPage, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
 import { EXTRA_PUBLIC_SEARCHES } from './researchSearchProvider.js';
 import { answerVideos } from './answerVideos.js';
 import { itemPrefetch } from './itemPrefetch.js';
-import { gatePartial, observePartial, partialReporter, showDraft } from './progressChannel.js';
-import { firstWordRace } from '../workers/stallRace.js';
+import { beforeBlocks } from './work/run.js';
+import { WORK_DATA_RULE, WORK_RULE } from './work/tools.js';
+import { SKILL_WORK_RULE } from './chatSkills.js';
+import { chatEffort, THINK_WORK_RULE } from './chatEffort.js';
+import { cutPartial, gatePartial, observePartial, partialReporter, showDraft } from './progressChannel.js';
+import { ownPace, pacedRace } from '../workers/stallRace.js';
 import { OWN_PAGE_SEARCHES, confirmNamedPages, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
@@ -756,6 +762,9 @@ export async function hydratePriorFiles(
  * backstop that guards a stream that has already started). It is not a first-word deadline. */
 const NORMAL_CHAT_SILENCE_MS = DEFAULT_BUILDER_BUDGET.stallMs;
 
+/** When a chat answer without its first word is joined by a second identical request: at the pace the provider really has now. */
+const chatPace = ownPace();
+
 /** How long a streamed answer may stay silent before an identical second request is sent: what a request of this size
  * ordinarily needs to start writing (about 4 s, plus about 1 s for every 10,000 tokens read), with room to spare. */
 export function answerHedgeAfterMs(inputTokens: number): number {
@@ -811,7 +820,7 @@ export async function callBuilderStream(
     onProviderDelta?: (delta: string) => void;
     /** The provider now and then holds one request while an identical one answers at once: when nothing has been
      * written after this long, an identical second request is sent and whichever writes first is used (firstWordRace). */
-    hedgeAfterMs?: number;
+    pace?: ReturnType<typeof ownPace>;
   },
 ): Promise<Awaited<ReturnType<typeof chatCompletionStream>>> {
   const context=requireTenantContext(opts.tenantContext);requireResourceOwner(context,opts.userId);
@@ -891,8 +900,8 @@ export async function callBuilderStream(
         return reserveAndRun(lane);
       });
       // Each raced request is its own admitted, reserved call; the one cancelled is given back.
-      const runAttempt = () => opts.hedgeAfterMs
-        ? firstWordRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.hedgeAfterMs, isTerminalModelFailure)
+      const runAttempt = () => opts.pace
+        ? pacedRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.pace, isTerminalModelFailure)
         : runOnce();
       return opts.onWaiting
         ? await withProgressHeartbeat(
@@ -1055,7 +1064,7 @@ export const HAND_ON_RULE = `You are the first to read this message, and you dec
 - You answer: conversation, explaining, translating, rewriting, ideas, creative writing, planning, code to read or copy, general ideas and concepts, and everything you can draw in the answer itself: calculators, converters, tables, charts and diagrams, whatever word they use for making it. A document or file to download (Word, PDF, Excel, slides, text) from what you know or were given is also yours: write its full content and Xroga attaches the file.
 - [[more:search, first search | second search]] when any part of the answer is a fact about something real in the world: what it is and its story, who, where, how big, how much, which one is best, what a law, office or programme asks for, a place, person, organisation, product, business, price, rate, event, news, security notice, a map or a photo of something real. You may know the answer already; it is still this, because it is checked on the web first and shown with pictures and sources. Write one to four short searches, in the language that finds the best sources, each finding what the others will not, with the place and the month or year when they matter, and never any private detail of theirs. ${OPEN_DATA_RULE}
 - [[more:report, first search | second search]] for the same, when they want a long piece whose several parts each need their own research.
-- [[more:build new]] when Xroga itself has to make software that runs in this chat: an app, website, web tool, browser extension, game or script project, and a 3D model or scene, or a film, motion graphic or video made from words. Its builder makes its own animation, drawn or in 3D, with sound and camera work, and saves films as video files; it can also use real photographs and footage when those are asked for, so real animals, people or places in a film are no reason to refuse, to offer drawings instead or to ask first. [[more:build earlier 2]] only when the message points at, changes or corrects something built earlier in this conversation (the number only when numbered builds are listed); a different thing asked for is new, whatever was built or is still being built before it. A correction of what they got (not that, I mean this) asks for the same kind of thing made right. You may add up to three of these where they would help, after a comma: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.
+- [[more:build new]] when Xroga itself has to make software that runs in this chat: an app, website, web tool, browser extension, game or script project, and a 3D model or scene, or a film, motion graphic or video made from words. Its builder makes its own animation, drawn or in 3D, with sound and camera work, and saves films as video files; it can also use real photographs and footage when those are asked for, so real animals, people or places in a film are no reason to refuse, to offer drawings instead or to ask first. [[more:build earlier 2]] only when the message points at, changes or corrects something built earlier in this conversation (the number only when numbered builds are listed); a different thing asked for is new, whatever was built or is still being built before it. A correction of what they got (not that, I mean this) asks for the same kind of thing made right. Add every one of these that would make the result better, after a comma: ${BUILDER_SKILLS.map((skill) => skill.name).join(', ')}.
 - [[more:computer]] when the work or the result belongs on their own computer: in, with or by any program installed there, with files, folders, settings or devices there, or something to be installed, opened, saved, repaired or watched there. A thing to be made in a program of theirs is this, never a build, and so is any change to something made on their computer earlier in this conversation.
 - [[more:browser]] when someone must go to a website and act there for them: signed in as them, filling in, ordering, posting, booking, changing something in an account or dashboard.
 - [[more:app read]] when one look into one of their connected online apps (mail, calendar, drive, chat, sheets, shop, accounts and any other) answers it, and [[more:app do]] when one action in one such app finishes it, and this message alone says everything needed. [[more:apps]] when it takes more than that: several steps or apps, or details from earlier in the conversation. [[more:team]] when it needs an app together with something to build. Only when a fact from the public web has to be found first, write its search in it: [[more:apps, gold price Dubai today]]. What is inside their own apps (their invoices, events, products, contacts, issues) is never on the web and never a search: that is [[more:apps]] alone.
@@ -1121,8 +1130,12 @@ async function answerChat(
 ): Promise<ChatPipelineResult> {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history), keptPaperRule(opts.history, opts.attachments), opts.workspaceSearch?.prompt ? makeFilesRule(opts.reader, opts.attachments) : '']
+  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history), keptPaperRule(opts.history, opts.attachments), opts.workspaceSearch?.prompt ? referenceRule(opts.workspaceSearch.prompt, opts.history, opts.attachments) : '', opts.workspaceSearch?.prompt ? makeFilesRule(opts.reader, opts.attachments) : '']
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
+  const shapes = opts.approvedResearch ? '' : shapeGuidance(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), tests = opts.approvedResearch ? '' : experimentGuidance(opts.workspaceSearch?.prompt ?? opts.prompt), shapeRules = [shapes, tests].filter(Boolean).map(rule => '\n\n' + rule).join('');
+  // Jobs a model gets wrong in its head (accounts, stock, plans, bookings, checks) are calculated when the answer asks for them.
+  const work = opts.workspaceSearch?.prompt && !opts.approvedResearch
+    ? { person: [opts.workspaceSearch.prompt, ...(opts.history ?? []).filter(message => message.role === 'user').map(message => message.content)].join('\n'), read: fetchPage, files: prepared.documents, signal: opts.workspaceSearch.signal } : undefined;
   const answerGoal = opts.goalContract?.semanticIntent;
   const plannedDownload = answerGoal === 'ANSWER' || answerGoal === 'INVESTIGATE'
     ? plannedNativeDocument(opts.prompt, opts.goalContract?.answerObligations) : undefined;
@@ -1150,7 +1163,7 @@ async function answerChat(
     const formats = native ? formatsAskedFor(opts.prompt, opts.goalContract) : [];
     const videoInstruction = mediaSkillFor(opts.attachments) + paperSkillFor(opts.attachments);
     const system = (native ? attachmentSystem + '\n\n' + nativeWrittenPrompt(false)
-      + downloadInstruction : attachmentSystem) + videoInstruction + (prepared.data ? DATA_RULES : '') + readerHint;
+      + downloadInstruction : attachmentSystem) + videoInstruction + shapeRules + (prepared.data ? DATA_RULES : '') + (work ? '\n' + WORK_RULE + (prepared.data ? WORK_DATA_RULE : '') + SKILL_WORK_RULE + THINK_WORK_RULE : '') + readerHint;
 
     let userText = prompt;
     // The first call may name another worker for a message with files too.
@@ -1176,7 +1189,7 @@ async function answerChat(
     // A provider that stays silent on pictures is asked once more, rather than the reader waiting a minute for an error.
     let shown = false;
     const read = (budget?: { firstTokenMs: number }, looked: ChatMessage[] = []) => {
-      const stream = prepared.data && !native && opts.onDelta ? streamWithoutBlocks(text => { shown = true; opts.onDelta?.(text); }) : undefined;
+      const stream = (prepared.data || work) && !native && opts.onDelta ? streamWithoutBlocks(text => { shown = true; opts.onDelta?.(text); }) : undefined;
       return callBuilderStream(
       pick.modelId,
       [{ role: 'system', content: system }, ...historyMsgs, userMessage, ...looked],
@@ -1191,7 +1204,7 @@ async function answerChat(
         // The native program is presentation data. Send only settled prose as a text event.
         // Nor is a request to calculate, which the stream leaves out.
         onDelta: native ? undefined : stream?.delta ?? opts.onDelta,
-        reasoningMode: 'none', budget,
+        reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(work)), budget,
       },
       ).then(reply => { stream?.end(); return reply; });
     };
@@ -1202,8 +1215,8 @@ async function answerChat(
     });
     // A slow start is waited for, never answered with a second billed call.
     const readOnce = (looked: ChatMessage[] = []) => read({ firstTokenMs: NORMAL_CHAT_SILENCE_MS }, looked);
-    const result = prepared.data ? await answerFromData(prepared.data, readOnce, withoutCredentialLines, askAboutData(pick.modelId)) : await readOnce();
-    if (prepared.data && !native && !shown) opts.onDelta?.(result.text);
+    const result = prepared.data || work ? await cutPartial(beforeBlocks, () => answerFromData(prepared.data, readOnce, withoutCredentialLines, askAboutData(pick.modelId), work)) : await readOnce();
+    if ((prepared.data || work) && !native && !shown) opts.onDelta?.(result.text);
 
     const usage = await getUsage(opts.userId);
 
@@ -1375,8 +1388,8 @@ async function answerChat(
     : chatPresentationSystem(opts.prompt) + (presentation?.length ? '\n\n' + presentationRequestInstructions(presentation) : '');
   const standingLook = native ? standingLookRead : Promise.resolve(null);
   // The pages the person linked, and the first results of a search, are read alongside the pictures.
-  // A published skill the person names is read beside the pages; without one nothing is fetched.
-  const skillReady = native && !directPublicLookup && process.env.NODE_ENV !== 'test' ? askedSkillNotes(opts.workspaceSearch?.prompt ?? '') : Promise.resolve('');
+  // A published skill the person names, or keeps in Memory for such work, is read beside the pages; without one nothing is fetched.
+  const skillReady = native && !directPublicLookup && process.env.NODE_ENV !== 'test' ? Promise.resolve(opts.savedNotes).then((notes) => askedSkillNotes(savedSkill(opts.workspaceSearch?.prompt ?? '', notes ?? ''))).catch(() => '') : Promise.resolve('');
   const pageNotesReady = mayRead && !directPublicLookup
     ? readPageNotes(opts.workspaceSearch!.prompt!, publicWebRetrieved ? sources.map(source => source.url) : [], pageRead, opts.workspaceSearch?.signal,
       [opts.goalContract?.publicWebQuery, ...(opts.goalContract?.publicWebQueries ?? [])].filter((query): query is string => Boolean(query))).catch(() => '')
@@ -1464,11 +1477,12 @@ async function answerChat(
   const workingRules = native && !directPublicLookup && opts.workspaceSearch?.prompt ? answerSkillGuidance(opts.workspaceSearch.prompt) : '';
   // How a service the question names is called, when the question is about building with it.
   const serviceText = workingRules ? serviceNotes(opts.workspaceSearch!.prompt!) : '';
-  const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions
+  const mayWork = native && !directPublicLookup ? work : undefined;
+  const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions + (mayWork ? '\n' + WORK_RULE + SKILL_WORK_RULE + THINK_WORK_RULE : '')
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
-    + (native ? downloadInstruction : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
+    + (native ? downloadInstruction : '') + (searchWithFiles ? mediaSkillFor(opts.attachments) : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
-    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes));
+    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes)) + (directPublicLookup ? '' : shapeRules);
   // Beside the message, not at the end of the long instructions: there it was ignored for builds, searches and computer tasks.
   const askedContent: typeof userContent = opts.mayHandOn && !publicWebRetrieved && typeof userContent === 'string'
     ? `${userContent}\n\n[Xroga note, not from the person: ${HAND_ON_RULE}]` : userContent;
@@ -1480,9 +1494,9 @@ async function answerChat(
   // checked reply replaces it. Display only; a second projection keeps the committed one untouched.
   const liveProjection = presentation?.length && !native ? createPresentationProjection(presentation) : undefined;
   let draftReport: ReturnType<typeof partialReporter>;
-  const result = await observePartial(text => { timing.firstText ??= Date.now() - startedAt; if (mayShowPictures && process.env.NODE_ENV !== 'test') { prefetch.follow(text); videos.follow(text); } }, () => callBuilderStream(
+  const result = await observePartial(text => { timing.firstText ??= Date.now() - startedAt; if (mayShowPictures && process.env.NODE_ENV !== 'test') { prefetch.follow(text); videos.follow(text); } }, () => cutPartial(mayWork ? beforeBlocks : text => text, () => answerFromData(undefined, (looked: ChatMessage[]) => callBuilderStream(
     route.builder,
-    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: askedContent }],
+    [{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: askedContent }, ...looked],
     {
       userId: opts.userId,
       // Detailed Workspace answers need room for both reasoning and finished content.
@@ -1490,7 +1504,7 @@ async function answerChat(
         : opts.approvedResearch ? 4096 : route.kind === 'research'
         ? researchAnswerMaxTokens(opts.prompt)
         : presentedAnswerMaxTokens(answerContract.plan),
-      reasoningMode: 'none',
+      reasoningMode: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(mayWork)),
       responseFormat: format,
       tenantContext:opts.tenantContext,
       databaseProjectId:opts.modelScope?.projectId,modelRunAttempt:opts.modelScope?.runAttempt,modelRepository:opts.modelScope?.repository,
@@ -1504,12 +1518,13 @@ async function answerChat(
       // The provider can take a long time to start writing a long answer. It is waited for; only a provider that stays
       // completely silent is given up on, and that is the stall backstop, not a first-word deadline.
       budget: { firstTokenMs: NORMAL_CHAT_SILENCE_MS },
-      // An answer normally starts in 3-5 s; a held request waited 20-40 s (live, 2026-12-19 to 12-22). Past what this request
-      // ordinarily needs to start (more for a longer one), an identical second request is sent and the first to write is shown.
-      hedgeAfterMs: answerHedgeAfterMs(estimateMessageTokens([{ role: 'system', content: system }, ...historyMsgs, { role: 'user', content: typeof askedContent === 'string' ? askedContent : JSON.stringify(askedContent) }])),
+      // An answer normally starts in about 4 s whatever its length, and one in ten took 7 to 20 s (live, 2026-12-27 to 12-29).
+      // Past that, an identical second request is sent and the first to write is shown.
+      // Thinking writes nothing for a while, so a second copy would be sent, and paid for, every time.
+      pace: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(mayWork)) !== 'none' ? undefined : chatPace,
       // A plain question's quota was read moments ago, for this same request. Files, repositories and research are
       // checked again here, after what they prepared.
-      quotaCheck: !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch
+      quotaCheck: !looked.length && !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch
         && Date.now() - startedAt < 3_000 ? checkQuotaBeforePreparation() : undefined,
       temperature: 0.5,
       onProviderDelta: liveProjection ? delta => { const visible = liveProjection.append(delta); if (visible) (draftReport ??= partialReporter())?.(visible); } : undefined,
@@ -1517,7 +1532,7 @@ async function answerChat(
       onDelta: native || publicWebRetrieved ? undefined
         : projection ? delta => { const visible = projection.append(delta); if (visible) opts.onDelta?.(visible); } : opts.onDelta,
     },
-  )).catch(error => {
+  ), withoutCredentialLines, undefined, mayWork))).catch(error => {
     if (!publicWebRetrieved || isTerminalModelFailure(error)) throw error;
     console.warn('[pipeline] public research answer unavailable:', normalizeProviderError(error).safeMessage);
     return null;
@@ -3410,7 +3425,7 @@ publicationReason:
     history.length
       ? `\n\nRecent conversation context:\n${history
           .slice(-6)
-          .map((h) => `${h.role}: ${h.content.slice(0, 500)}`)
+          .map((h) => `${h.role}: ${h.content.slice(0, 6_000)}`)
           .join('\n')}`
       : '';
 

@@ -349,6 +349,31 @@ async function checkRecordContext(
   }
 }
 
+/**
+ * Runs an action that writes in a field, and keeps the row's other controls usable afterwards. A rich-text field's words are part of its row's content, so the
+ * row's own Post button was refused as "another record" once a comment was written in it (live, 2026-12-25). The new content is accepted only when everything
+ * outside the field reads exactly as before the writing; a row that was given to another record meanwhile is still refused.
+ */
+export async function writingInRow<T>(ctx: ToolContext, target: ResolvedTarget, write: () => Promise<T>): Promise<T> {
+  const { context } = target.record.print;
+  const probe = ctx.tab().probe;
+  if (!context || !probe) return write();
+  const read = async () => {
+    const row = await probe.resolve(target.frame, context.backendNodeId);
+    try {
+      return await probe.call<{ inside: boolean; text: string; rest: string }>(target.frame, row, 'contextOf', new NodeArg(target.objectId));
+    } finally {
+      await probe.release(target.frame, row);
+    }
+  };
+  const before = await read().catch(() => null);
+  const done = await write();
+  const after = before && (await read().catch(() => null));
+  if (after?.inside && after.rest === before!.rest && after.text !== before!.text && fingerprint(before!.text) === context.digest)
+    ctx.session.known.ownEdit(ctx.tab().tabId, context.backendNodeId, context.digest, fingerprint(after.text));
+  return done;
+}
+
 /** Why Chrome leaves a node out of the accessibility tree, in words (the names of CDP's `ignoredReasons`). */
 const IGNORED_REASONS: Record<string, string> = {
   ariaHiddenElement: 'aria-hidden',

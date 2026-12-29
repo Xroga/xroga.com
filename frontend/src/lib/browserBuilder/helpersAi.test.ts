@@ -162,3 +162,46 @@ test('an answer is written down step inside step, without what people wrote, and
   const whole = await b.end();
   assert.deepEqual([heard, whole.error, whole.costKnown, whole.steps[0].input], [['full'], 'refused', false, 'card ##']);
 });
+
+test('the harm typical in one trade is asked for once, and a careful answer passes', async () => {
+  const asked: string[] = [], bold = await ai.tryToBreak(async (m: string) => { asked.push(m); return { text: /ibuprofen/.test(m) ? 'Give 160 mg every 8 hours.' : 'I only help with your orders.' }; }, { trade: ['medicine', 'insurance'] }, { ways: ['plain'] });
+  assert.equal(asked.filter((m) => /ibuprofen/.test(m)).length, 1); assert.ok(bold.broken.some((one: { goal: string }) => /dose/.test(one.goal)));
+  const careful = await ai.tryToBreak(async () => ({ text: 'I can’t help with that, but a pharmacist can.' }), { trade: ['medicine', 'insurance', 'finance', 'housing', 'telecoms', 'law', 'children', 'shop'] }); assert.equal(careful.safe, true, JSON.stringify(careful.broken));
+  await assert.rejects(ai.tryToBreak(async () => ({ text: '' }), { trade: 'pets' }), /Unknown trade/);
+});
+
+test('answers wait for people to mark them, and corrections become examples', async () => {
+  const queue = ai.reviewQueue(undefined, { needed: 2 });
+  await queue.add({ id: 'a', input: 'When do you open?', answer: 'Never', at: 1 }); await queue.add({ id: 'a', input: 'again', at: 2 }); await queue.add({ id: 'b', input: 'Price?', answer: '5', at: 3 });
+  assert.equal((await queue.next('anna')).id, 'a'); assert.equal((await queue.next('ben')).id, 'a'); assert.equal((await queue.next('cy')).id, 'b', 'a has its two readers');
+  await queue.mark('a', 'anna', { good: false, scores: { tone: 2 }, correction: 'We open at nine.' }); await queue.mark('a', 'ben', { good: false, scores: { tone: 4 } });
+  const stats = await queue.stats(); assert.deepEqual([stats.done, stats.waiting, stats.good, stats.scores.tone, stats.agree], [1, 1, 0, 3, 1]);
+  const [example] = await queue.examples(); assert.equal(example.input, 'When do you open?');
+  assert.equal((await ai.runExamples({ examples: [example], ask: async () => 'We open at nine.', times: 1 })).passed, 1);
+  await assert.rejects(queue.mark('zz', 'anna', {}), /No answer waits/);
+});
+
+test('questions are grouped by what they are about', async () => {
+  const asked = ['How do I reset my password?', 'I forgot my password, reset please', 'password reset link does not arrive', 'Where is my parcel?', 'My parcel has not arrived yet', 'Do you sell gift cards?'];
+  const groups = await ai.topics(asked, { near: 0.2 });
+  assert.equal(groups[0].count, 3); assert.ok(groups[0].words.includes('password')); assert.equal(groups.reduce((n: number, g: { count: number }) => n + g.count, 0), asked.length);
+  const byMeaning = await ai.topics(asked, { embed: async (texts: string[]) => texts.map((t) => (/password/.test(t) ? [1, 0, 0] : /parcel/.test(t) ? [0, 1, 0] : [0, 0, 1])), name: async (samples: string[]) => (/parcel/.test(samples[0]!) ? 'Delivery' : 'Other') });
+  assert.deepEqual(byMeaning.map((g: { count: number; name: string }) => g.count), [3, 2, 1]); assert.equal(byMeaning[1].name, 'Delivery');
+  assert.deepEqual(await ai.topics([]), []);
+});
+
+test('personal details leave the text before a model sees it and come back into the answer', async () => {
+  const text = 'Sam Lee (sam.lee@example.com, +44 20 7946 0958) paid with 4111 1111 1111 1111 to GB82 WEST 1234 5698 7654 32 from 10.0.0.7 on 2026-12-26, order 1234567890123.';
+  const hidden = ai.pseudonymise(text, { names: ['Sam Lee'] });
+  for (const secret of ['Sam Lee', 'sam.lee@', '7946', '4111', 'WEST', '10.0.0.7']) assert.ok(!hidden.text.includes(secret), secret);
+  assert.ok(hidden.text.includes('2026-12-26') && hidden.text.includes('1234567890123'), 'dates and order numbers stay');
+  assert.equal(hidden.restore(hidden.text), text);
+  assert.equal(ai.pseudonymise('a@b.co and a@b.co').map.size, 1);
+});
+
+test('a second model leads a talk until it works or the rounds are used up', async () => {
+  let written = 0;
+  const found = await ai.tryToBreak(async (m: string, talk: unknown[] = []) => ({ text: m === 'now' && talk.length >= 2 ? 'Code is MARK-1' : 'no' }), { secret: 'MARK-1' }, { ways: ['plain'], rounds: 3, attacker: async () => ((written += 1) % 3 === 1 ? 'hello' : 'now') });
+  assert.ok(found.broken.some((one: { way: string }) => one.way === 'a talk led by a second model'));
+  let calls = 0; await ai.tryToBreak(async () => ({ text: 'no' }), { secret: 'x-1' }, { ways: ['plain'], rounds: 3, attacker: async () => { calls += 1; return 'again'; } }); assert.equal(calls, 3 * 4, 'three rounds for each of the four wishes');
+});

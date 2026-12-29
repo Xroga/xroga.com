@@ -15,6 +15,7 @@ export function memoryDeviceStore(now: () => number = Date.now): DeviceStore & {
     addJob: async item => { const id = randomUUID(); jobs.push({ ...item, id, status: 'queued', result: null, created: now() }); return id; },
     job: async (userId, id) => { const found = jobs.find(item => item.userId === userId && item.id === id); return found ? { ...found } : null; },
     waiting: async deviceId => jobs.filter(item => item.deviceId === deviceId && (item.status === 'queued' || item.status === 'running')).map(item => ({ ...item })),
+    forget: async (deviceId, before) => { for (const item of jobs) if (item.deviceId === deviceId && item.status === 'done' && item.created < before) item.args = null; },
     move: async (id, from, to, patch) => {
       const found = jobs.find(item => item.id === id && item.status === from);
       if (!found) return false;

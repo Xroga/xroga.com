@@ -8,28 +8,57 @@
  *  xroga-flow  work in steps that survives a restart, asks a person and never pays twice (flowHelper.ts)
  *  xroga-media pictures, sound and video made in steps, again only where something changed (mediaHelper.ts)
  *  xroga-documents  joins, changes, fills, signs, blacks out and reads PDFs (paperHelper.ts, from papers/engine.js)
+ *  xroga-code  QR codes drawn by the app itself, and reading them (codeHelper.ts)
+ *  xroga-shape solid 3D objects from measures, with cuts, joints, words and movement, saved as GLB, STL, OBJ or 3MF
+ *  xroga-game  bodies that fall and collide, controls, sound, saving, levels, characters and playing together (lib/game)
+ *  xroga-engines  the same level as a Godot or Unity project (lib/game/engines.js)
+ *  xroga-site  moving backgrounds and the other effects of an expensive website (lib/site)
+ *  xroga-parts  working tabs, liquid shapes, lit cards and a scroll that tells a story (lib/site)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
- *  xroga-cad   exact 3D models made from a short script, saved as glb, stl, obj, step or 3mf (helpersCad.ts)
+ *  xroga-film  original 2D and 3D animated films from a description, and one object to turn around (lib/film)
+ *  xroga-charts  animated charts and counting figures for ordinary pages (lib/film)
  *  xroga-motion  timelines that can be scrubbed, tied to scrolling or saved frame by frame
  *  xroga-product  fair experiments, switches, error groups and survey scores
  *  xroga-widget  the app's assistant on any listed website, by one script tag (widgetHelper.ts)
+ *  xroga-books, -stock, -booking, -plan, -crm, -team, -formula, -orders, -learn, -checks, -offline, -design  the work engines, packed by
+ *              scripts/xroga/pack-libraries.mjs from backend/src/ai/work and ./engines, so chat and built apps count alike
  *  xroga-ai    tests, attacks, spending limits, caching and fallback for AI features
  */
 import { SEARCH, SEARCH_NAMES } from './searchHelper';
 import { WIDGET, WIDGET_NAMES } from './widgetHelper';
+import { CODE, CODE_NAMES } from './codeHelper';
+import { XROGA_CHARTS, XROGA_CLOTHING, XROGA_FILM } from './helpersFilm';
 import { FLOW, FLOW_NAMES } from './flowHelper';
 import { FLOW_PLANS, FLOW_PLAN_NAMES } from './flowPlans';
 import type { BuildFiles } from './loop';
 import { MEDIA, MEDIA_NAMES } from './mediaHelper';
 import { PAPERS, PAPER_NAMES, PAPER_NEEDS } from './paperHelper';
+import { SHOP_DESK, SHOP_DESK_NAMES } from './shopDesk';
 import { SHOP, SHOP3D, SHOP3D_NAMES, SHOP_NAMES } from './shopHelper';
 import { XROGA_3D, XROGA_MOTION } from './helpers3d';
 import { XROGA_WORLD } from './helpersWorld';
-import { XROGA_CAD } from './helpersCad';
 import { XROGA_SOUND } from './helpersSound';
 import { XROGA_ASSETS } from './helpersAssets';
 import { XROGA_AI } from './helpersAi';
+import { APP, APP_NAMES } from './appHelper';
+import { SPLAT, SPLAT_NAMES } from './splatHelper';
+import { VIDEO, VIDEO_NAMES } from './videoHelper';
+import { EFFECTS, EFFECT_NAMES } from './effectsHelper';
+import { GRAPH, GRAPH_NAMES } from './graphHelper';
+import { MESH, MESH_NAMES } from './meshHelper';
+import { IMAGE, IMAGE_NAMES } from './imageHelper';
+import { SOUND, SOUND_NAMES } from './soundHelper';
+import { TOOLS, TOOLS_NAMES } from './toolsHelper';
 import { XROGA_PRODUCT } from './helpersProduct';
+import { XROGA_SHAPE } from './helpersShape';
+import { XROGA_GAME } from './helpersGame';
+import { withImportMap } from './libraries';
+import { XROGA_ENGINES } from './helpersEngines';
+import { XROGA_SITE } from './helpersSite';
+import { XROGA_PARTS } from './helpersParts';
+import { XROGA_MAGIC } from './helpersMagic';
+import { XROGA_AUDIT } from './helpersAudit';
+import { WORK_LIBRARIES } from './workLibraries';
 
 const DATA = `
 async function fetchAll(url, options) {
@@ -1024,12 +1053,21 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-keys': { body: KEYS, names: ['keyProxy', 'proxyRequest'], global: 'xrogaKeys' },
   'xroga-3d': XROGA_3D,
   'xroga-motion': XROGA_MOTION,
-  'xroga-cad': XROGA_CAD,
   'xroga-world': { ...XROGA_WORLD, global: 'xrogaWorld' },
   'xroga-sound': { ...XROGA_SOUND, global: 'xrogaSound' },
   'xroga-assets': { ...XROGA_ASSETS, global: 'xrogaAssets' },
   'xroga-product': XROGA_PRODUCT,
   'xroga-ai': XROGA_AI,
+  'xroga-shape': XROGA_SHAPE,
+  'xroga-game': XROGA_GAME,
+  'xroga-film': XROGA_FILM,
+  'xroga-engines': XROGA_ENGINES,
+  'xroga-site': XROGA_SITE,
+  'xroga-charts': XROGA_CHARTS,
+  'xroga-clothing': XROGA_CLOTHING,
+  'xroga-parts': XROGA_PARTS,
+  'xroga-magic': XROGA_MAGIC,
+  'xroga-audit': XROGA_AUDIT,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
   'xroga-store': { body: STORE, names: ['createStore'], global: 'xrogaStore' },
   'xroga-safe': { body: SAFE, names: ['safeFetch', 'checkAddress', 'privateAddress', 'redact', 'stripSecrets', 'needsReconnect'], global: 'xrogaSafe' },
@@ -1040,7 +1078,19 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-shop3d': { body: SHOP3D, names: SHOP3D_NAMES, global: 'xrogaShop3d' },
   'xroga-widget': { body: WIDGET, names: WIDGET_NAMES, global: 'xrogaWidget' },
   'xroga-search': { body: SEARCH, names: SEARCH_NAMES, global: 'xrogaSearch' },
+  'xroga-shopdesk': { body: SHOP_DESK, names: SHOP_DESK_NAMES, global: 'xrogaShopDesk' },
+  'xroga-code': { body: CODE, names: CODE_NAMES, global: 'xrogaCode' },
   'xroga-media': { body: MEDIA, names: MEDIA_NAMES, global: 'xrogaMedia' },
+  ...WORK_LIBRARIES,
+  'xroga-splat': { body: SPLAT, names: SPLAT_NAMES, global: 'xrogaSplat' },
+  'xroga-app': { body: APP, names: APP_NAMES, global: 'xrogaApp' },
+  'xroga-video': { body: VIDEO, names: VIDEO_NAMES, global: 'xrogaVideo' },
+  'xroga-effects': { body: EFFECTS, names: EFFECT_NAMES, global: 'xrogaEffects' },
+  'xroga-graph': { body: GRAPH, names: GRAPH_NAMES, global: 'xrogaGraph' },
+  'xroga-mesh': { body: MESH, names: MESH_NAMES, global: 'xrogaMesh' },
+  'xroga-image': { body: IMAGE, names: IMAGE_NAMES, global: 'xrogaImage' },
+  'xroga-soundlab': { body: SOUND, names: SOUND_NAMES, global: 'xrogaSoundLab' },
+  'xroga-tools': { body: TOOLS, names: TOOLS_NAMES, global: 'xrogaTools' },
 };
 
 /** Every library by name, longest first, so a new one is found without being listed a second time. */
@@ -1083,6 +1133,6 @@ export function withHelpers(files: BuildFiles): BuildFiles {
       if (helper.needs && out['package.json'] !== undefined) out = { ...out, 'package.json': withDependencies(out['package.json'], helper.needs) };
     }
   }
-  return out;
+  return withImportMap(out);
 }
 

@@ -132,9 +132,9 @@ const MATRIX: Array<[ProviderKind, string, string | null, ReasoningSupport | und
   ['openrouter', 'x-ai/grok-4.7', 'grok-4-7-openrouter', 'always', ALWAYS],
   ['openai-compatible', 'grok-code-fast', 'grok-family', 'always', ALWAYS],
   // DeepSeek
-  ['openai-compatible', 'deepseek-v4-flash', 'deepseek-flash', 'always', ALWAYS],
-  ['openai-compatible', 'deepseek-flash', 'deepseek-flash', 'always', ALWAYS],
-  ['openai-compatible', 'deepseek-v4.1-flash', 'deepseek-flash', 'always', ALWAYS],
+  ['openai-compatible', 'deepseek-v4-flash', 'deepseek-flash', 'optional', ALL],
+  ['openai-compatible', 'deepseek-flash', 'deepseek-flash', 'optional', ALL],
+  ['openai-compatible', 'deepseek-v4.1-flash', 'deepseek-flash', 'optional', ALL],
   ['openai-compatible', 'deepseek-v4', 'deepseek-v4', 'always', ALWAYS],
   ['openai-compatible', 'deepseek-v4-pro-0813', 'deepseek-v4', 'always', ALWAYS],
   ['openrouter', 'deepseek/deepseek-r1', 'deepseek-r1', 'always', ALWAYS],

@@ -42,3 +42,12 @@ test('the version that would be installed is found, an invented name is missing,
   assert.ok(asked.some((one) => one.includes('"ecosystem":"Go"') && one.includes('"version":"1.0.0"')));
   forgetPackages();
 });
+
+test('the packages of a Dart app and an Elixir app are read, and what lies in a folder or repository is not looked up', async () => {
+  const pubspec = 'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  http: ^0.13.0 # calls\n  dio: ">=4.0.0 <5.0.0"\n  mine:\n    path: ../mine\n  path: any\n\ndev_dependencies:\n  test: 1.2.0\nflutter:\n  uses-material-design: true\n';
+  assert.deepEqual(packagesOf({ 'pubspec.yaml': pubspec }), [{ kind: 'pub', name: 'http', wants: '^0.13.0' }, { kind: 'pub', name: 'dio', wants: '>=4.0.0 <5.0.0' }, { kind: 'pub', name: 'path', wants: '' }, { kind: 'pub', name: 'test', wants: '1.2.0', dev: true }]);
+  assert.deepEqual(packagesOf({ 'mix.exs': 'defp deps do\n [\n  {:plug, "~> 1.3"},\n  {:jason, ">= 1.0.0 and < 2.0.0"},\n  # {:old, "~> 1.0"},\n  {:credo, "~> 1.7", only: [:dev, :test], runtime: false},\n  {:own, "~> 1.0", path: "../own"},\n  {:fork, github: "a/b"}\n ]\nend' }), [{ kind: 'hex', name: 'plug', wants: '~> 1.3' }, { kind: 'hex', name: 'jason', wants: '>= 1.0.0, < 2.0.0' }, { kind: 'hex', name: 'credo', wants: '~> 1.7', dev: true }]);
+  const gives = (body: unknown) => async () => new Response(JSON.stringify(body));
+  assert.deepEqual(await resolveVersion({ kind: 'pub', name: 'http', wants: '^0.13.0' }, gives({ versions: [{ version: '0.13.0' }, { version: '0.13.6' }, { version: '0.13.7', retracted: true }, { version: '1.2.0' }] })), { state: 'found', version: '0.13.6' });
+  assert.deepEqual(await resolveVersion({ kind: 'hex', name: 'plug', wants: '~> 1.3' }, gives({ releases: [{ version: '2.0.0' }, { version: '1.9.0' }, { version: '1.8.0' }, { version: '1.10.0-rc.1' }], retirements: { '1.9.0': { reason: 'security' } } })), { state: 'found', version: '1.8.0' });
+});

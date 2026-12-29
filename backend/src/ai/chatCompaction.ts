@@ -7,9 +7,11 @@ export interface HistoryTurn { role: 'user' | 'assistant'; content: string }
 // earlier made "as I said above" lose what was said (studied: mini-swe-agent keeps everything until the window is 90% full).
 const RECENT_BUDGET = 120_000;
 const START_TURNS = 2;
-const START_CHARS = 4_000;
+const START_CHARS = 20_000;
 const DIGEST_LINE = 400;
-const DIGEST_BUDGET = 24_000;
+// What the person asked is kept longer than what was answered: their words are what a later turn points back to.
+const DIGEST_ASKED = 2_000;
+const DIGEST_BUDGET = 30_000;
 
 /**
  * A chat can run for as long as the person likes. The newest turns always go to the model word for word, up to a size
@@ -32,7 +34,7 @@ export function condenseHistory(history: readonly HistoryTurn[], recentBudget = 
 
   const older = turns.slice(0, from);
   const start = older.slice(0, START_TURNS).map(turn => `${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.slice(0, START_CHARS)}`);
-  const middle = older.slice(START_TURNS).map(turn => `- ${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.replace(/\s+/g, ' ').slice(0, DIGEST_LINE)}`);
+  const middle = older.slice(START_TURNS).map(turn => `- ${turn.role === 'user' ? 'Person' : 'You'}: ${turn.content.replace(/\s+/g, ' ').slice(0, turn.role === 'user' ? DIGEST_ASKED : DIGEST_LINE)}`);
   let digest = middle.join('\n');
   if (digest.length > DIGEST_BUDGET) digest = `${digest.slice(0, DIGEST_BUDGET / 2)}\n…\n${digest.slice(-DIGEST_BUDGET / 2)}`;
   const rules = standingRules(older.filter(turn => turn.role === 'user').map(turn => turn.content));

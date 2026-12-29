@@ -171,7 +171,8 @@ test('sidebar search finds saved projects and chat previews without crossing acc
   await expect(page.getByText(conversations.first.reply, { exact: true })).toBeVisible();
 });
 
-test('setup remains retryable after a failed save and exits only after a durable skip', async ({ page }) => {
+// Setup was removed: an account that never finished it works like any other, and old links still land in the Workspace.
+test('an account with unfinished setup goes straight to the Workspace, also from the old setup link', async ({ page }) => {
   const previous = { status: 'completed', current_step: 'complete', backfilled: true };
   const reset = await admin.from('profiles').update({ onboarding: { status: 'not_started' } }).eq('id', outsiderId);
   expect(reset.error).toBeNull();
@@ -181,24 +182,11 @@ test('setup remains retryable after a failed save and exits only after a durable
     await form.locator('#login-email').fill(outsiderEmail);
     await form.locator('#login-password').fill(password);
     await form.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/onboarding$/, { timeout: AUTH_TRANSITION_TIMEOUT_MS });
-
-    await page.route('**/api/profile', async route => {
-      if (route.request().method() === 'PATCH') await route.abort('failed');
-      else await route.continue();
-    });
-    await page.getByRole('button', { name: 'Skip setup', exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Setup could not be saved. Please try again.' })).toBeVisible();
-    await expect(page).toHaveURL(/\/onboarding$/);
-    await page.unroute('**/api/profile');
-
-    await page.getByRole('button', { name: 'Skip setup', exact: true }).click();
     await expect(page).toHaveURL(/\/workspace$/, { timeout: AUTH_TRANSITION_TIMEOUT_MS });
-    const saved = await admin.from('profiles').select('onboarding').eq('id', outsiderId).single();
-    expect(saved.error).toBeNull();
-    expect(saved.data?.onboarding).toMatchObject({ status: 'skipped', current_step: 'complete' });
-    await page.reload();
-    await expect(page).toHaveURL(/\/workspace$/);
+    await page.goto('/onboarding');
+    await expect(page).toHaveURL(/\/workspace$/, { timeout: AUTH_TRANSITION_TIMEOUT_MS });
+    await expect(page.locator('[data-terminal-composer]')).toHaveAttribute('data-draft-owner', outsiderId);
+    await expect(page.getByRole('button', { name: 'Skip setup', exact: true })).toHaveCount(0);
   } finally {
     expect((await admin.from('profiles').update({ onboarding: previous }).eq('id', outsiderId)).error).toBeNull();
   }
@@ -467,7 +455,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   const turn = page.locator('[data-turn-id]').filter({ has: answer });
   await expect(turn.getByRole('link', { name: /Workshop source fixture/ })).toHaveCount(1);
   await expect(turn.getByRole('region', { name: 'Sources', exact: true })).toHaveCount(0);
-  await turn.getByRole('button', { name: 'Copy', exact: true }).click();
+  await turn.getByRole('button', { name: 'Copy message', exact: true }).click();
   await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n')))
     .toBe(`${fullReply}\n\nSources\n[1] ${source.title} (${source.url})`);
   expect(chatCalls).toBe(1);
@@ -509,7 +497,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await turn.getByRole('button', { name: 'Share', exact: true }).click();
+  await turn.getByRole('button', { name: 'Share message', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Share this answer' });
   const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/message-shares' && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Create owner-only link' }).click();
@@ -587,7 +575,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     await expect(followUpAnswer.getByText(/Accessibility needs:/)).toBeVisible();
   };
   await expectFormattedDraft();
-  await page.locator('[data-turn-id]').filter({ has: followUpAnswer }).getByRole('button', { name: 'Copy', exact: true }).click();
+  await page.locator('[data-turn-id]').filter({ has: followUpAnswer }).getByRole('button', { name: 'Copy message', exact: true }).click();
   const followUpClipboard = [
     followUpIntro,
     'Email draft',
@@ -600,7 +588,8 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   try {
     await send(cancellation);
     await expect.poll(() => chatCalls).toBe(3);
-    const waitingForReply = page.getByTestId('terminal-live-activity').getByRole('button', { name: /Black Hole is working.*Waiting for a reply/ });
+    // The one working line. Its words follow the latest stage the run reports, so they are not fixed here.
+    const waitingForReply = page.getByTestId('terminal-live-activity').getByTestId('live-line');
     await expect(waitingForReply).toBeVisible();
     const aborted = page.waitForEvent('requestfailed', {
       predicate: request => new URL(request.url()).pathname === '/api/phase1/chat' && request.postDataJSON()?.message === cancellation,
@@ -625,19 +614,16 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     await expect(page.locator('body')).toHaveClass(new RegExp('theme-' + theme));
     for (const width of [320, 390, 768, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await fallbackTurn.getByRole('link', { name: 'Report a bug', exact: true }).focus();
-      const timestamp = fallbackTurn.locator('.xv-response-meta time');
-      await timestamp.scrollIntoViewIfNeeded();
-      await expect(timestamp).toHaveCSS('opacity', '1');
+      await fallbackTurn.scrollIntoViewIfNeeded();
       const contrast = await new AxeBuilder({ page }).include('[data-turn-id]').withRules(['color-contrast']).analyze();
       expect(contrast.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([]);
       await page.screenshot({ path: `test-results/native-workspace/plain-footer-${width}-${theme}.png` });
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await fallbackTurn.getByRole('button', { name: 'Copy', exact: true }).click();
+  await fallbackTurn.getByRole('button', { name: 'Copy message', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(fallback);
-  await fallbackTurn.getByRole('button', { name: 'Share', exact: true }).click();
+  await fallbackTurn.getByRole('button', { name: 'Share message', exact: true }).click();
   const fallbackShare = page.waitForResponse(response => new URL(response.url()).pathname === '/api/message-shares' && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Create owner-only link' }).click();
   const fallbackLink = await fallbackShare;
@@ -670,7 +656,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await expect(recoveredAnswer.getByText(recoveryGuidance, { exact: true })).toBeVisible();
   await expect(recoveredTable.getByRole('cell', { name: '25', exact: true })).toBeVisible();
   const recoveryTurn = page.locator('[data-turn-id]').filter({ has: recoveredAnswer });
-  await recoveryTurn.getByRole('button', { name: 'Copy', exact: true }).click();
+  await recoveryTurn.getByRole('button', { name: 'Copy message', exact: true }).click();
   const recoveryClipboard = [recoveryGuidance, recoveryProse, 'Item\tUSD\nPrinting\t25'].join('\n\n');
   await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n'))).toBe(recoveryClipboard);
   await expect.poll(async () => ((await readSaved())?.messages as Array<{ featureOutput?: { responseSource?: { text?: string } } }> | undefined)
@@ -725,7 +711,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await expect(researched.getByRole('link', { name: /Official policy fixture/ })).toHaveAttribute('href', researchSource.url);
   expect(confirmations).toBe(1);
   await send(publicLookup);
-  const pendingLookup = page.getByTestId('terminal-live-activity').getByRole('button', { name: /Black Hole is working.*Waiting for a source-backed reply/ });
+  const pendingLookup = page.getByTestId('terminal-live-activity').getByTestId('live-line');
   try {
     await expect(pendingLookup).toBeVisible();
     const pendingTurn = page.locator('[data-turn-id]', { has: pendingLookup });
@@ -744,10 +730,10 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   };
   await checkPublicAnswer();
   await expect(pendingLookup).toHaveCount(0);
-  await publicTurn.getByRole('button', { name: 'Copy', exact: true }).click();
+  await publicTurn.getByRole('button', { name: 'Copy message', exact: true }).click();
   await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n')))
     .toBe(`${publicLookupReply}\n\nSources\n[1] ${publicLookupSource.title} (${publicLookupSource.url})`);
-  await publicTurn.getByRole('button', { name: 'Share', exact: true }).click();
+  await publicTurn.getByRole('button', { name: 'Share message', exact: true }).click();
   const publicShareCreated = page.waitForResponse(response => new URL(response.url()).pathname === '/api/message-shares'
     && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Create owner-only link' }).click();
@@ -789,14 +775,14 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await expect(architectureTable.getByRole('button')).toHaveCount(1);
   await architectureTable.getByRole('button', { name: 'Role', exact: true }).press('Enter');
   await expect(architectureTable.getByRole('columnheader', { name: 'Role' })).toHaveAttribute('aria-sort', 'ascending');
-  await expect(renderedArchitecture.locator('.react-flow__edge')).toHaveCount(1);
+  await expect(renderedArchitecture.locator('.native-diagram-stack .native-diagram-arrow')).toHaveCount(1);
   await expect(renderedArchitecture.getByText(architectureCaption, { exact: true })).toHaveCount(1);
   await expect(renderedArchitecture.locator('pre code')).toHaveText('const boundary = "tenant_id";');
   await expect(renderedArchitecture).not.toContainText(/root\s*=\s*Col/);
   await expect.poll(async () => ((await readSaved(architectureSession))?.messages as Array<{ featureOutput?: { responseSource?: { text?: string } } }> | undefined)
     ?.some(message => message.featureOutput?.responseSource?.text === architectureProgram), { timeout: 20_000 }).toBe(true);
   const architectureTurn = page.locator('[data-turn-id]', { has: renderedArchitecture });
-  await architectureTurn.getByRole('button', { name: 'Share', exact: true }).click();
+  await architectureTurn.getByRole('button', { name: 'Share message', exact: true }).click();
   const architectureShareCreated = page.waitForResponse(response => new URL(response.url()).pathname === '/api/message-shares'
     && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Create owner-only link' }).click();
@@ -812,13 +798,12 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     const sharedArchitecture = architectureSharePage.getByRole('region', { name: 'Answer', exact: true });
     await expect(sharedArchitecture.getByRole('region', { name: 'Answer table', exact: true })).toBeVisible();
     const sharedDiagram = sharedArchitecture.getByRole('figure', { name: 'Request path', exact: true });
-    await expect(sharedDiagram.getByText('Next.js → PostgreSQL · User access token')).toBeVisible();
+    await expect(sharedDiagram.locator('.native-diagram-arrow')).toContainText('User access token');
     await expect(sharedArchitecture.getByText(architectureCaption, { exact: true })).toHaveCount(1);
     for (const name of ['Next.js', 'PostgreSQL']) {
       await expect(sharedDiagram.locator('.native-diagram-node-title').getByText(name, { exact: true })).toBeVisible();
     }
-    await expect(sharedDiagram.locator('.react-flow__edge-path')).toHaveCount(1);
-    expect(await sharedDiagram.locator('.react-flow__edge-path').evaluate((path: SVGPathElement) => path.getTotalLength())).toBeGreaterThan(0);
+    await expect(sharedDiagram.locator('.native-diagram-arrow')).toHaveCount(1);
     await expect(sharedArchitecture.locator('pre code')).toHaveText('const boundary = "tenant_id";');
     const shareRevoked = page.waitForResponse(response => response.request().method() === 'DELETE'
       && new URL(response.url()).pathname === '/api/message-shares/' + savedArchitectureShare.token);
@@ -843,42 +828,15 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     await architectureSharePage.close();
     await dialog.getByRole('button', { name: 'Close share dialog' }).click();
   }
-  const installDisclosure = page.locator('summary[data-xroga-extension-trigger]');
-  await expect(installDisclosure).toBeVisible();
-  await expect(installDisclosure).toHaveText('Extension');
-  const installNotice = installDisclosure.locator('..').getByText('Coming soon', { exact: true });
-  const workspaceUrl = page.url();
-  await expect(installNotice).toBeHidden();
-  await installDisclosure.focus();
-  await installDisclosure.press('Enter');
-  await expect(installNotice).toBeVisible();
-  const noticeBounds = (await installNotice.boundingBox())!;
-  const scrollBounds = (await page.getByTestId('terminal-scroll').boundingBox())!;
-  expect(noticeBounds.y + noticeBounds.height).toBeLessThanOrEqual(scrollBounds.y + 1);
-  await expect(installDisclosure.locator('..').getByRole('link')).toHaveCount(0);
-  await expect(page).toHaveURL(workspaceUrl);
-  await installDisclosure.press('Enter');
-  await expect(installNotice).toBeHidden();
-
-  const pairingWorkspace = new URL('/workspace', page.url());
-  pairingWorkspace.searchParams.set('conversation', architectureSession);
-  pairingWorkspace.searchParams.set('browserExtension', 'abcdefghijklmnopabcdefghijklmnop');
-  pairingWorkspace.searchParams.set('browserPair', '11111111-1111-4111-8111-111111111111');
-  await page.goto(pairingWorkspace.href);
-  const browserOperator = page.locator('summary[data-xroga-extension-trigger]');
-  await expect(browserOperator).toBeVisible();
-  await expect(renderedArchitecture.locator('.react-flow__edge')).toHaveCount(1, { timeout: 20_000 });
+  await page.goto(new URL('/workspace?conversation=' + architectureSession, page.url()).href);
+  await expect(renderedArchitecture.locator('.native-diagram-stack .native-diagram-arrow')).toHaveCount(1, { timeout: 20_000 });
   await page.mouse.move(0, 0);
   await expect(page.getByText('Conversation restored', { exact: true })).toHaveCount(0, { timeout: 10_000 });
   const transcript = page.getByTestId('terminal-scroll');
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(browserOperator).toHaveCount(1);
-    const panel = browserOperator.locator('..');
-    await expect(panel).toHaveJSProperty('open', true);
-    const expanded = (await panel.boundingBox())!;
     const transcriptTop = (await transcript.boundingBox())!.y;
-    const header = browserOperator.locator('xpath=ancestor::header[1]');
+    const header = page.getByTestId('terminal-identity-header');
     const headerBounds = (await header.boundingBox())!;
     await expect(header).not.toHaveAttribute('data-scrolled');
     const fade = transcript.locator('..').getByTestId('workspace-transcript-fade');
@@ -904,22 +862,6 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     await expect.poll(() => transcript.evaluate(element => element.scrollTop)).toBeLessThan(end);
     await page.mouse.wheel(0, 1000);
     await expect.poll(() => transcript.evaluate(element => Math.ceil(element.scrollTop))).toBeGreaterThanOrEqual(Math.floor(end));
-    expect(expanded.y).toBeGreaterThanOrEqual(headerBounds.y - 1);
-    expect(expanded.y + expanded.height).toBeLessThanOrEqual(transcriptTop + 1);
-    expect(expanded.x).toBeGreaterThanOrEqual(headerBounds.x - 1);
-    expect(expanded.x + expanded.width).toBeLessThanOrEqual(width + 1);
-    await browserOperator.click();
-    await expect(panel).toHaveJSProperty('open', false);
-    const collapsed = (await panel.boundingBox())!;
-    const collapsedHeader = (await header.boundingBox())!;
-    const collapsedTranscript = (await transcript.boundingBox())!;
-    expect(collapsed.width).toBeLessThan(expanded.width);
-    expect(collapsed.y + collapsed.height).toBeLessThanOrEqual(collapsedTranscript.y + 1);
-    expect(Math.abs((collapsedTranscript.y - collapsedHeader.y - collapsedHeader.height)
-      - (transcriptTop - headerBounds.y - headerBounds.height))).toBeLessThanOrEqual(1);
-    await browserOperator.press('Enter');
-    await expect(panel).toHaveJSProperty('open', true);
-    await expect.poll(async () => Math.abs((await transcript.boundingBox())!.y - transcriptTop)).toBeLessThanOrEqual(1);
   }
   expect(chatCalls).toBe(9);
   await page.goto('/workspace?conversation=' + architectureSession);
@@ -984,7 +926,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await writeFile('test-results/native-workspace/evidence.json', JSON.stringify({
     source: expectedRelease, route: '/workspace', auth: 'isolated Supabase ordinary accounts',
     model: 'deterministic transport fixtures, zero provider calls', nativeActions: ['file handoff', 'citation link', 'keyboard calculator', 'copy readback', 'database save and reopen', 'private share owner/guest/other account', 'continuation', 'browser cancellation', 'client validation fallback', 'partial native recovery, copy and reopen', 'reviewed partial chart', 'legacy research receipt without refocus or redispatch', 'automatic public lookup, citation and source count after Copy, Share and Reopen', 'connected diagram, nested table and code in one persisted answer'],
-    viewports: [320, 390, 768, 1280, 1440], themes: ['black', 'white'], browserOperator: 'one compact header control expands within the viewport without shifting the saved answer',
+    viewports: [320, 390, 768, 1280, 1440], themes: ['black', 'white'], transcript: 'scrolls under a narrow fade above the composer at desktop and phone widths',
   }, null, 2));
 });
 
@@ -1026,7 +968,7 @@ test('saved native answers hide transport syntax during a lazy renderer failure 
     await expect(answer.getByText(conversations.second.reply, { exact: true })).toBeVisible();
     await expect(answer.getByRole('slider')).toHaveCount(0);
     await expect(answer).not.toContainText(/UnknownInternalWidget|root\s*=\s*Col/);
-    await saved.locator('[data-turn-id]').filter({ has: answer }).getByRole('button', { name: 'Copy', exact: true }).click();
+    await saved.locator('[data-turn-id]').filter({ has: answer }).getByRole('button', { name: 'Copy message', exact: true }).click();
     await expect.poll(() => saved.evaluate(() => navigator.clipboard.readText())).toBe(conversations.second.reply);
     await saved.unrouteAll({ behavior: 'wait' });
     await saved.goto(workspace.href);
@@ -1797,12 +1739,15 @@ test('real Supabase login persists, Operations works, cross-tenant access is den
   // Main removed the global floating companion. Usage is owned by the current
   // workspace model control, while durable skin preferences remain in Settings.
   await page.goto('/workspace');
-  const modelUsage = page.getByRole('button', { name: /^Plan usage/ });
+  // The gauge sits under the chat bar and beside the account name; both open the same figures.
+  const modelUsage = page.getByRole('button', { name: /^Plan usage/ }).first();
   await expect(modelUsage).toBeVisible();
   await modelUsage.click();
   const modelPanel = page.getByTestId('usage-panel');
   await expect(modelPanel).toBeVisible();
-  await expect(modelPanel.getByRole('link', { name: 'View plan and usage', exact: true })).toHaveAttribute('href', '/dashboard#plan-usage');
+  await expect(modelPanel.getByText('Available now', { exact: true })).toBeVisible();
+  await expect(modelPanel.getByText('Whole plan', { exact: true })).toBeVisible();
+  await expect(modelPanel.getByRole('link')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start voice input', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Open .*Xroga companion/ })).toHaveCount(0);
   await expect(page.getByRole('region', { name: /companion panel/ })).toHaveCount(0);

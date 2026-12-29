@@ -29,7 +29,7 @@ import { PostgresLeaseStore } from '../workers/postgresLeaseStore.js';
 import { assertActiveModelId, type ModelId } from '../ai/models.js';
 
 const body = z.object({
-  goal: z.string().min(1).max(2_000),
+  goal: z.string().min(1).max(20_000),
   startUrl: z.string().min(1).max(2_048),
   allowedOrigins: z.array(z.string().min(1).max(300)).min(1).max(20),
   plan: z.record(z.string(), z.unknown()).optional(),

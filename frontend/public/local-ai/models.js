@@ -67,7 +67,6 @@ export const MODELS = {
   ] },
   objects: { repo: 'onnx-community/rfdetr_nano-ONNX', revision: 'eae21cee0687a91bcf9fa071605c48d7705d2d91', licence: 'Apache-2.0', use: 'naming things', files: [
     ['config.json', 3213],
-    ['onnx/model_fp16.onnx', 54356067, '6f1d349e72a484c86d419347ea1ebdc8d52da9bfa4edfe9df4d7e42bf97ad1aa'],
     ['onnx/model_quantized.onnx', 28826010, '2981aa0a57781c0f1a5be171c3fded504c38fe8611326bc5e3d0f8a2e9a57085'],
     ['preprocessor_config.json', 444],
   ] },
@@ -77,8 +76,8 @@ export const MODELS = {
     ['preprocessor_config.json', 363],
     ['quantize_config.json', 283],
   ] },
-  matte: { repo: 'onnx-community/BiRefNet_lite-ONNX', revision: 'de15b22ba131738a16dff04aab8bdf8dc32e3ac1', licence: 'MIT', use: 'cutting out', files: [
-    ['onnx/model_fp16.onnx', 114538221, 'd39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402'],
+  matte: { repo: 'imgly/isnet-general-onnx', revision: '440dea96dd4a3b06bbbf5abec3e26569dd7ec49f', licence: 'MIT', use: 'cutting out', files: [
+    ['onnx/model_fp16.onnx', 88152708, '2eb4b5dda7ec41c617e59706e5aafa1f978c9a5f983d2518d9f0ae4d6eb04f20'],
   ] },
   pick: { repo: 'Xenova/slimsam-77-uniform', revision: '5850ab45f587c112167512ffef949107115e26a0', licence: 'Apache-2.0', use: 'finding outlines', files: [
     ['config.json', 379],
@@ -93,11 +92,47 @@ export const MODELS = {
   enlarge: { repo: 'CoderViking/realesr-general-x4v3-onnx', revision: 'c6a971706797c7502945a2b4c4274fce4900d4ab', licence: 'BSD-3-Clause', use: 'enlarging', files: [
     ['realesr-general-x4v3.onnx', 4866417, '1940a93ee08283a0a7286183186357b1688fe9fa8ede74604b424586aaddf112'],
   ] },
+  glance: { repo: 'Xenova/clip-vit-base-patch32', revision: '6b7c523703ae26e39be4b03774966f8571c7f523', licence: 'MIT', use: 'finding photos', files: [
+    ['onnx/vision_model_quantized.onnx', 89117001, '583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299'],
+  ] },
+  phrase: { repo: 'Xenova/clip-vit-base-patch32', revision: '6b7c523703ae26e39be4b03774966f8571c7f523', licence: 'MIT', use: 'finding photos', files: [
+    ['onnx/text_model_quantized.onnx', 64504507, '73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a'],
+    ['tokenizer.json', 2224119],
+    ['tokenizer_config.json', 775],
+  ] },
+  // The converter of OpenVoice V1 (myshell-ai/OpenVoice, MIT) in the format this engine reads; its layers were compared with the original.
+  tone: { repo: 'seasonstudio/openvoice_tone_clone_onnx', revision: 'abb763f5399bed4a70b79f65915259f285b1956b', licence: 'MIT', use: 'reading aloud in your own voice', files: [
+    ['tone_clone_model.onnx', 127891564, 'ea01c404712bc208694f79613488212e8cb7ad171c58361c22b645ca8b380197'],
+    ['tone_color_extract_model.onnx', 3257992, 'a90ce9048c8ad43ef3ebeb15ea5a1837ffa28669d61d78f749ccc2a648710747'],
+  ] },
   depth: { repo: 'onnx-community/depth-anything-v2-small', revision: '4472b7362082ad9968fee890ca0f1e5aca36b93d', licence: 'Apache-2.0', use: 'near and far', files: [
     ['config.json', 38],
     ['onnx/model_fp16.onnx', 49642442, '2df6223f206b5164e21f664ace61dabeb9bb6a49b8b5a3e00510b4807d0f5b04'],
     ['onnx/model_quantized.onnx', 27258801, 'fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d'],
     ['preprocessor_config.json', 461],
     ['quantize_config.json', 3154],
+  ] },
+  tablefind: { repo: 'Xenova/table-transformer-detection', revision: '187ac355617c8fee3d69c00d461ecf8eb8a4a5b7', licence: 'MIT (microsoft/table-transformer)', use: 'finding tables', files: [
+    ['config.json', 1316],
+    ['preprocessor_config.json', 402],
+    ['onnx/model_quantized.onnx', 30044711, 'ffb22794497a7092ad949bca248f22ff860fb457e6402986e09f6023b6e91c88'],
+  ] },
+  tablecells: { repo: 'Xenova/table-transformer-structure-recognition-v1.1-all', revision: '76c3afa174a0f36bafa9438934f57dcdb6e486a5', licence: 'MIT (microsoft/table-transformer)', use: 'reading the structure of a table', files: [
+    ['config.json', 76814],
+    ['preprocessor_config.json', 376],
+    ['onnx/model_quantized.onnx', 30178496, '83841e84bedb3af591a07888cf518333c88055ae0ab7bbd936c9289c5d8da82b'],
+  ] },
+  layout: { repo: 'docling-project/docling-layout-heron-onnx', revision: '40bde044036bb181c130ddf6c51792187268748f', licence: 'Apache-2.0', use: 'telling apart the parts of a page', files: [
+    ['config.json', 878],
+    ['preprocessor_config.json', 445],
+    ['model.onnx', 171220471, '59c81a3a2923042d85034ffc487f8f47e4854117e879aef89b2b9f728fb4922a'],
+  ] },
+  formula: { repo: 'breezedeus/pix2text-mfr', revision: 'bea257edb2653f2ae413b084f2ac0e8299d08df0', licence: 'MIT', use: 'writing formulas as LaTeX', files: [
+    ['encoder_model.onnx', 87496990, 'bd8d5c322792e9ec45793af5569e9748f82a3d728a9e00213dbfc56c1486f37d'],
+    ['decoder_model.onnx', 30114937, 'fd0f92d7a012f3dae41e1ac79421aea0ea888b5a66cb3f9a004e424f82f3daed'],
+    ['tokenizer.json', 39161],
+    ['tokenizer_config.json', 1181],
+    ['preprocessor_config.json', 450],
+    ['config.json', 4556],
   ] },
 };

@@ -35,7 +35,9 @@ export function repairingPluginCaller<T extends PluginResultLike>(run: PluginRun
         return via.isError ? first : via;
       }
     }
-    const words = name === 'plugin_read' ? last.read : last.action;
+    // No change search has run in this task (a follow-up message starts a new one): the tool's own name says what to look for.
+    const slug = (body as { slug?: unknown } | null)?.slug;
+    const words = name === 'plugin_read' ? last.read : last.action ?? (typeof slug === 'string' ? slug.toLowerCase().replace(/_/g, ' ') : undefined);
     if (!words) return first;
     // The server refuses an identical query twice, so the repeat is worded slightly differently.
     const again = await run(name === 'plugin_read' ? 'plugin_search' : 'plugin_action_search', { query: words.slice(0, 112) + ' (retry)' });

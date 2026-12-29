@@ -33,17 +33,17 @@ test('results are given as untrusted data and the model cannot name an approval'
   assert.equal('approved' in (readComputerStep('{"tool":"delete","args":{"path":"a"},"approved":true}') as object), false);
 });
 
-test('actions sent together are read, unknown ones dropped, and two failures in a row make the model think harder', () => {
+test('actions sent together are read, unknown ones dropped, and a failed action makes the model think harder', () => {
   const reply = readComputerStep('{"tool":"mkdir","args":{"path":"a"},"next":[{"tool":"mkdir","args":{"path":"b"}},{"tool":"approve"}]}') as { next: unknown[] };
   assert.deepEqual(reply.next, [{ tool: 'mkdir', args: { path: 'b' } }]);
   assert.deepEqual(readComputerStep('{"next":[{"tool":"list","args":{"path":"a"}}]}'), { tool: 'list', args: { path: 'a' }, say: '' });
   assert.deepEqual(readComputerStep('{"tool":"mkdir","args":{"path":"a}"}}\n{"tool":"mkdir","args":{"path":"b"}}'), { tool: 'mkdir', args: { path: 'a}' }, say: '', next: [{ tool: 'mkdir', args: { path: 'b' } }] });
   const turn = (result: string) => ({ tool: 'run' as const, args: {}, result });
   const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'x', computer: '{}', earlier: [] };
-  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), turn('Failed: no')] }), 'none');
-  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":1}'), turn('Failed: no')] }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), turn('Failed: no')] }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":1}'), turn('Failed: no')] }), 'max');
   const same = turn('{}\n[This picture looks the same as the last time: what was changed since then had no visible effect.]');
-  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), same, turn('Failed: no')] }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), same, turn('Failed: no')] }), 'max');
 });
 
 test('a correction followed by nothing but new tests has missed: the agent thinks and is told where to look', async () => {
@@ -586,7 +586,7 @@ test('only a correction that did not help raises the effort: a first look that f
   const open = (count: number, file = 'chair.blend') => JSON.stringify({ measured: `CHECK 22 parts\nCHECK LOOSE: "Back" hangs\nCHECK RESULT ${file}: ${count ? `${count} open (0.2 s)` : 'nothing open'}`, output: 'CHECK RESULT x: 3 open' });
   assert.equal(computerStepEffort(step(open(7), open(2), open(1), open(0))), 'none');
   assert.equal(computerStepEffort(step(open(7), open(3, 'table.blend'), open(4, 'lamp.blend'))), 'none');
-  assert.equal(computerStepEffort(step(open(7), open(7))), 'none');
+  assert.equal(computerStepEffort(step(open(7), open(7))), 'high');
   assert.equal(computerStepEffort(step(open(7), open(7), open(8))), 'high');
 });
 
@@ -646,12 +646,12 @@ test('the effort goes back down as soon as what failed works', () => {
   const bad = '{"exitCode":1}', good = '{"exitCode":0}';
   assert.equal(computerStepEffort({ ...base, turns: [run(open(7)), run(open(7)), run(open(8))] }), 'high');
   assert.equal(computerStepEffort({ ...base, turns: [run(open(7)), run(open(7)), run(open(8)), run(open(2))] }), 'none');
-  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad)] }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad)] }), 'max');
   assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good)] }), 'none');
   // Findings that stay, however often, never take the highest level: four small ones once cost minutes on every step (2026-12-26).
   assert.equal(computerStepEffort({ ...base, turns: Array.from({ length: 9 }, () => run(open(4))) }), 'high');
   // Something else that works does not settle it.
-  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good, 'dir')] }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good, 'dir')] }), 'max');
 });
 
 test('a summary of the conversation is never shown as the answer, and the work goes on', async () => {
@@ -901,4 +901,13 @@ test('a reply that only makes the changes already made is asked for again once, 
   const once = [edit];
   const made = await takeComputerStep([], async () => ({ text: once.shift()!, finishReason: 'stop' }) as never, []);
   assert.equal(made && 'tool' in made && made.tool, 'edit');
+});
+
+test('a finished answer with a lone backslash is read, not asked for again; a call still is', () => {
+  const answer = String.raw`{"done":"There are \(88\) ways: \frac{8}{2} \times 22, saved in C:\Users\temp.","status":"complete"}`;
+  const read = readComputerStep(answer) as { done?: string } | undefined;
+  assert.equal(read?.done, String.raw`There are \(88\) ways: \frac{8}{2} \times 22, saved in C:\Users\temp.`);
+  const call = String.raw`{"tool":"run","args":{"command":"dir C:\Users\me"}}`;
+  assert.equal(readComputerStep(call), undefined);
+  assert.equal(whyUnusable(call), 'backslash');
 });

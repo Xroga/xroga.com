@@ -6,13 +6,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { ModelRef, PermissionMode } from '@src/store/types';
 import type { AttachmentRef } from '@src/ui/protocol';
 import { Recorder, toWav, WORKSPACE_SAMPLE_RATE } from '@src/ui/voice';
-import { Dictation, dictationSupported } from '@src/ui/dictation';
+import { Dictation, dictationSupported, steadyLanguage } from '@src/ui/dictation';
+import type { Heard } from '@src/ui/dictation';
 import { VoiceWave } from './VoiceWave';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 import { t } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
 import type { SavedShortcut } from '@src/store/shortcuts';
 import { MAX_FILES } from '@src/store/attachments';
+import { getBlob } from '@src/store/conversations';
 import { TabPicker } from './TabBar';
 import { NoticeCard } from './NoticeCard';
 import { ModeMenu } from '@src/ui/mode-menu';
@@ -40,6 +42,38 @@ function size(bytes: number): string {
       : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** The picture or video itself, so a file is recognised by what it shows. A sent one is read back from this device. */
+function Preview({ file }: { file: PendingFile }) {
+  const { id, mimeType } = file.ref;
+  const video = mimeType.startsWith('video/');
+  const [stored, setStored] = useState<string>();
+  const needed = !file.preview && (video || mimeType.startsWith('image/'));
+  useEffect(() => {
+    if (!needed) return;
+    let url = '';
+    let gone = false;
+    getBlob(id).then(
+      blob => {
+        if (gone || !blob) return;
+        url = URL.createObjectURL(blob.data);
+        setStored(url);
+      },
+      () => undefined,
+    );
+    return () => {
+      gone = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, needed]);
+  const url = file.preview ?? stored;
+  if (!url) return <FileIcon size={14} className="text-nb-link" />;
+  return video ? (
+    <video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="size-12 rounded object-cover" />
+  ) : (
+    <img src={url} alt={file.ref.name} className="size-12 rounded object-cover" />
+  );
+}
+
 /** The chips of the files to send, each with a preview and a remove button. */
 export function AttachmentChips({ files, onRemove }: { files: PendingFile[]; onRemove?: (id: string) => void }) {
   if (!files.length) return null;
@@ -49,12 +83,8 @@ export function AttachmentChips({ files, onRemove }: { files: PendingFile[]; onR
         <li
           key={f.ref.id}
           className="flex max-w-56 items-center gap-1.5 rounded-lg border border-nb-border bg-nb-bg px-1.5 py-1 text-xs shadow-sm">
-          {f.preview ? (
-            <img src={f.preview} alt="" className="size-6 rounded object-cover" />
-          ) : (
-            <FileIcon size={14} className="text-nb-link" />
-          )}
-          <span className="truncate">{f.ref.name}</span>
+          <Preview file={f} />
+          <span className="truncate" title={f.ref.name}>{f.ref.name}</span>
           <span className="whitespace-nowrap text-nb-muted">{size(f.ref.size)}</span>
           {onRemove ? (
             <button
@@ -220,7 +250,7 @@ export function Composer({
    * Voice input: turns a recording into text with the voice model chosen in Settings, or null when none is chosen.
    * Without it, no microphone button.
    */
-  transcribe?: ((audio: Uint8Array) => Promise<string>) | null;
+  transcribe?: ((audio: Uint8Array, language?: string) => Promise<Heard>) | null;
   /** Opens Settings at Providers (where the voice model is chosen) or Permissions (the microphone). */
   onOpenSettings?: (section: 'providers' | 'permissions') => void;
   /** Selections to send with the next message, as quote chips. */
@@ -310,7 +340,8 @@ export function Composer({
         const audio = await toWav(await current.stop(), XROGA_PRODUCT ? WORKSPACE_SAMPLE_RATE : undefined);
         const send = latest.current.transcribe;
         if (!send) return needsModel();
-        said = await send(audio);
+        const heard = await send(audio);
+        said = typeof heard === 'string' ? heard : heard.text;
       }
       if (!alive.current) return;
       if (said) add(said);
@@ -341,7 +372,10 @@ export function Composer({
     const send = latest.current.transcribe;
     const result =
       XROGA_PRODUCT && dictationSupported()
-        ? await Dictation.start(audio => send(audio), () => void latest.current.finish())
+        ? await Dictation.start(
+            steadyLanguage(send, navigator.languages),
+            () => void latest.current.finish(),
+          )
         : await Recorder.start(() => void latest.current.finish());
     if (!alive.current) {
       if (result instanceof Recorder || result instanceof Dictation) result.cancel();
@@ -405,8 +439,8 @@ export function Composer({
   // current then.
   const latest = useRef({ transcribe, finish: finishRecording, start: startRecording });
   latest.current = { transcribe, finish: finishRecording, start: startRecording };
-  // Files go with a new message; a queued message carries text only.
-  const canAttach = !!onAttach && !active && !noModel;
+  // Files can be added at any time, a running task included: they go with the message into that task.
+  const canAttach = !!onAttach && !noModel;
   // A full message takes no more files until one is removed; a drop or paste then says so.
   const full = files.length >= MAX_FILES;
 
@@ -434,7 +468,7 @@ export function Composer({
       return;
     }
     const value = text.trim();
-    if ((!value && !((files.length || quotes.length) && !active)) || !model) return;
+    if ((!value && !(files.length || quotes.length)) || !model) return;
     onSend(value);
     setText('');
     setRecall(null);
@@ -605,7 +639,7 @@ export function Composer({
           }}
         />
         {dictationBar}
-        <div className="flex items-center gap-1.5 px-2 pb-2 max-[279px]:gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 px-2 pb-2 max-[419px]:gap-1">
           {onAttach ? (
             <>
               <div className="relative shrink-0">
@@ -674,7 +708,7 @@ export function Composer({
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M15.4 5.6a2 2 0 1 0-3.4-1.4V6H8a2 2 0 0 0-2 2v3h-1a2 2 0 0 0 0 4h1v3a2 2 0 0 0 2 2h4v-1a2 2 0 0 1 4 0v1h2a2 2 0 0 0 2-2v-4h-1a2 2 0 0 1 0-4h1V8a2 2 0 0 0-2-2h-2.6Z" />
               </svg>
-              <span className="max-[279px]:sr-only">Plugins</span>
+              <span className="max-[419px]:sr-only">Plugins</span>
             </button>
           ) : null}
           {onPlugins ? <FullAccessToggle /> : null}

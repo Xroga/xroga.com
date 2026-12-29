@@ -16,6 +16,11 @@ export function readHardware(): Hardware {
   return { cores: nav?.hardwareConcurrency ?? 4, memoryGb: nav?.deviceMemory ?? 4 };
 }
 
+/** Background pages open side by side: 12 on a PC that carries them, fewer on a small one, where 12 make every page slower than a few would be. */
+export function tabsAtOnce(h: Hardware = { ...readHardware(), memoryGb: (globalThis as { navigator?: { deviceMemory?: number } }).navigator?.deviceMemory ?? 8 }): number {
+  return Math.max(4, Math.min(12, h.cores * 2, h.memoryGb * 2));
+}
+
 export class AdaptiveCapacity {
   #limit: number;
   readonly #hardware: () => Hardware;

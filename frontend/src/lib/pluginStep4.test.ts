@@ -87,10 +87,11 @@ test('every Plugin detail can load full live actions, triggers and Composio skil
   assert.match(detail, /Skills & task planning/);
   assert.match(detail, /recommendedPlanSteps/);
   assert.match(detail, /knownPitfalls/);
-  assert.match(detail, /Advanced · all raw actions/);
+  assert.match(detail, /All actions \(/);
   assert.match(detail, /toolDetails/);
-  assert.match(detail, /Input schema/);
-  assert.match(detail, /Output schema/);
+  assert.match(detail, /What it needs/);
+  assert.doesNotMatch(detail, /JSON\.stringify\(details/, 'no raw schema is shown to a person');
+  assert.match(detail, /What it gives back/);
 });
 
 test('Composio runtime remains server-authoritative and does not preload every tool', () => {

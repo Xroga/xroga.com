@@ -12,7 +12,8 @@ rest are unchecked and must be checked before any code is copied. Code written f
 | Sound effects and original music made on the device | `xroga-sound.js` | the idea of jsfxr (Unlicense); no code copied |
 | Spoken narration that goes into a saved film (English) | `xroga-sound.js` | kokoro-js and Kokoro-82M (Apache-2.0), fetched at run time |
 | Photographed surfaces and skies | `xroga-assets.js` | Poly Haven assets (CC0), fetched at run time |
-| Animated stylised characters (9) | `xroga-assets.js` | KayKit packs (CC0, licence files read), fetched at run time |
+| Scanned realistic objects (furniture, rocks, plants, props) | `xroga-assets.js` | Poly Haven models (CC0), fetched at run time |
+| Animated cartoon characters (9) | `xroga-assets.js` | KayKit packs (CC0, licence files read), fetched at run time |
 
 ## Already possible before this pass
 

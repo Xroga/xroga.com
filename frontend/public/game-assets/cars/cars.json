@@ -1,0 +1,85 @@
+{
+ "licence": "CC0-1.0",
+ "source": "https://github.com/mcfletch/blender-vehicles",
+ "commit": "729850699941bc641c798d1437df8554d34609e1",
+ "cars": [
+  {
+   "id": "cargovan75",
+   "length": 3.9424,
+   "wheelbase": 2.4156,
+   "track": 1.64
+  },
+  {
+   "id": "compact84",
+   "length": 4.1076,
+   "wheelbase": 2.581,
+   "track": 1.4383
+  },
+  {
+   "id": "coupe50",
+   "length": 3.9508,
+   "wheelbase": 2.407,
+   "track": 1.24
+  },
+  {
+   "id": "coupe72",
+   "length": 4.111,
+   "wheelbase": 2.4975,
+   "track": 1.4389
+  },
+  {
+   "id": "evsedan24",
+   "length": 4.2585,
+   "wheelbase": 2.7785,
+   "track": 1.5139
+  },
+  {
+   "id": "fullvan75",
+   "length": 4.755,
+   "wheelbase": 3.14,
+   "track": 1.72
+  },
+  {
+   "id": "hatch79",
+   "length": 3.4722,
+   "wheelbase": 2.3502,
+   "track": 1.3303
+  },
+  {
+   "id": "muscle68",
+   "length": 4.78,
+   "wheelbase": 2.74,
+   "track": 1.52
+  },
+  {
+   "id": "roadster66",
+   "length": 3.5112,
+   "wheelbase": 2.2382,
+   "track": 1.33
+  },
+  {
+   "id": "saloon68",
+   "length": 4.6485,
+   "wheelbase": 2.8714,
+   "track": 1.51
+  },
+  {
+   "id": "sedan76",
+   "length": 4.8969,
+   "wheelbase": 2.9456,
+   "track": 1.5725
+  },
+  {
+   "id": "suv90",
+   "length": 4.4697,
+   "wheelbase": 2.793,
+   "track": 1.5548
+  },
+  {
+   "id": "wagon79",
+   "length": 4.8573,
+   "wheelbase": 2.9504,
+   "track": 1.6
+  }
+ ]
+}

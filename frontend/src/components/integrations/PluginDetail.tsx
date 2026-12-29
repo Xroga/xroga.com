@@ -51,6 +51,7 @@ import {
   type XrogaConnectToolDetails,
   type XrogaConnectTriggerType,
 } from '@/lib/xrogaConnect';
+import { plainFields, type PlainField } from '@/lib/plainData';
 import { useAppStore } from '@/store/useAppStore';
 
 type NativeSnapshot = {
@@ -150,6 +151,26 @@ function CapabilityGroup({
   );
 }
 
+/** What an action needs or gives back, in words. */
+function FieldList({ title, fields }: { title: string; fields: PlainField[] }) {
+  if (!fields.length) return null;
+  return (
+    <div>
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">{title}</p>
+      <ul className="mt-2 max-h-72 space-y-2 overflow-auto">
+        {fields.map((field, index) => (
+          <li key={index} className="text-xs leading-5 text-[var(--text-secondary)]">
+            <span className="font-medium text-[var(--text-primary)]">{field.name}</span>
+            {` · ${field.kind}${field.required ? ' · Needed' : ''}`}
+            {field.about ? <span className="block">{field.about}</span> : null}
+            {field.choices ? <span className="block">Choices: {field.choices.join(', ')}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function RawActionRow({
   tool,
 }: {
@@ -176,7 +197,7 @@ function RawActionRow({
       setError(
         cause instanceof Error
           ? cause.message
-          : 'Could not load full action metadata.',
+          : 'The details of this action could not be loaded. Try again.',
       );
     } finally {
       setLoading(false);
@@ -202,9 +223,9 @@ function RawActionRow({
           <p className="text-xs font-medium text-[var(--text-primary)]">
             {tool.name || prettyToolName(tool)}
           </p>
-          <code className="mt-0.5 block break-all text-[10px] text-[var(--text-muted)]">
-            {tool.slug}
-          </code>
+          {tool.description ? (
+            <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--text-muted)]">{tool.description}</p>
+          ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span className="text-[10px] font-semibold text-[var(--text-muted)]">
@@ -252,7 +273,7 @@ function RawActionRow({
                     Authorization
                   </p>
                   <p className="mt-1 text-[var(--text-primary)]">
-                    {details.noAuth ? 'No auth' : 'Connected provider account'}
+                    {details.noAuth ? 'None needed' : 'Your connected account'}
                   </p>
                 </div>
               </div>
@@ -260,7 +281,7 @@ function RawActionRow({
               {details.scopes.length ? (
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                    Scopes
+                    Access it uses
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {details.scopes.map((scope) => (
@@ -275,30 +296,11 @@ function RawActionRow({
                 </div>
               ) : null}
 
-              {details.inputSchema ? (
-                <details className="rounded-token-sm border border-[var(--border-subtle)] bg-[var(--surface-raised)]">
-                  <summary className="cursor-pointer px-3 py-2 text-[11px] font-semibold text-[var(--text-primary)]">
-                    Input schema
-                  </summary>
-                  <pre className="max-h-72 overflow-auto border-t border-[var(--border-subtle)] p-3 text-[10px] leading-4 text-[var(--text-secondary)]">
-                    {JSON.stringify(details.inputSchema, null, 2)}
-                  </pre>
-                </details>
-              ) : null}
-
-              {details.outputSchema ? (
-                <details className="rounded-token-sm border border-[var(--border-subtle)] bg-[var(--surface-raised)]">
-                  <summary className="cursor-pointer px-3 py-2 text-[11px] font-semibold text-[var(--text-primary)]">
-                    Output schema
-                  </summary>
-                  <pre className="max-h-72 overflow-auto border-t border-[var(--border-subtle)] p-3 text-[10px] leading-4 text-[var(--text-secondary)]">
-                    {JSON.stringify(details.outputSchema, null, 2)}
-                  </pre>
-                </details>
-              ) : null}
+              <FieldList title="What it needs" fields={plainFields(details.inputSchema)} />
+              <FieldList title="What it gives back" fields={plainFields(details.outputSchema)} />
             </div>
           ) : (
-            <p className="text-xs text-[var(--text-secondary)]">Loading full action metadata…</p>
+            <p className="text-xs text-[var(--text-secondary)]">Loading the details…</p>
           )}
         </div>
       ) : null}
@@ -1359,7 +1361,7 @@ export function PluginDetail({ pluginId }: { pluginId: string }) {
           {tools.length ? (
             <details className="rounded-token-lg border border-[var(--border-subtle)] bg-[var(--surface-raised)]">
               <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[var(--text-primary)]">
-                Advanced · all raw actions ({tools.length.toLocaleString()})
+                All actions ({tools.length.toLocaleString()})
               </summary>
               <div className="max-h-[520px] overflow-y-auto border-t border-[var(--border-subtle)]">
                 {tools.map((tool) => (

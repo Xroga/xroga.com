@@ -359,5 +359,33 @@ async function readRecipe(file) {
   var found = {}; ['prompt', 'workflow', 'parameters'].forEach(function (name) { if (Object.prototype.hasOwnProperty.call(texts, name)) found[name] = read(texts[name]); });
   return Object.keys(found).length ? found : null;
 }
+/**
+ * Where a picture of a document shows what points at a person. words are what a text reader gave, each with its place: [{ text, bbox: { x0, y0, x1, y1 } }] as tesseract.js returns in data.words.
+ * Gives boxes { x, y, width, height, what }. Mail addresses, phone, card, bank and US social security numbers, and the names you pass; a reader that misses a word leaves it in the picture, so show the result before it is shared.
+ */
+function privateBoxes(words, options) {
+  const o = options || {}, list = words.filter((w) => w.bbox && String(w.text).trim()).slice().sort((a, b) => a.bbox.y0 - b.bbox.y0), lines = [];
+  list.forEach((w) => { const mid = (w.bbox.y0 + w.bbox.y1) / 2, line = lines.find((l) => mid >= l.top && mid <= l.bottom); if (line) line.words.push(w); else lines.push({ top: w.bbox.y0, bottom: w.bbox.y1, words: [w] }); });
+  const luhn = (v) => v.split('').reverse().reduce((n, d, i) => n + (i % 2 ? (d > 4 ? d * 2 - 9 : d * 2) : Number(d)), 0) % 10 === 0;
+  const finds = [[/[\p{L}\p{N}._%+-]{1,64}@[\p{L}\p{N}.-]{1,190}\.\p{L}{2,24}/gu, 'mail address'], [/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b/g, 'account number'], [/(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/g, 'card number', (hit) => luhn(hit.replace(/\D/g, ''))], [/\b\d{3}-\d{2}-\d{4}\b/g, 'identity number'], [/(?<![\w.])(?:\+\d{1,3}[ .-]?)?(?:\(\d{1,4}\)[ .-]?)?\d{2,5}(?:[ .-]\d{2,5}){1,4}(?![\w.])|(?<![\w.])\+\d{8,15}(?!\w)/g, 'phone number', (hit) => { const n = hit.replace(/\D/g, '').length; return n >= 8 && n <= 15 && !/^\d{4}-\d{2}-\d{2}/.test(hit) && !/^\d{1,2}[.-]\d{1,2}[.-]\d{4}$/.test(hit); }]];
+  (o.names || []).filter((n) => String(n).trim().length > 1).forEach((name) => finds.push([new RegExp('(?<![\\p{L}\\p{N}])' + String(name).replace(/[.*+?^$()|[\]{}\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'giu'), 'name']));
+  const boxes = [];
+  lines.forEach((line) => {
+    line.words.sort((a, b) => a.bbox.x0 - b.bbox.x0); let text = ''; const at = line.words.map((w) => { const from = text.length + (text ? 1 : 0); text += (text ? ' ' : '') + w.text; return [from, text.length]; });
+    finds.forEach(([pattern, what, keep]) => { for (const hit of text.matchAll(pattern)) { if (keep && !keep(hit[0])) continue; const parts = line.words.filter((w, i) => at[i][0] < hit.index + hit[0].length && at[i][1] > hit.index).map((w) => w.bbox); const x = Math.min(...parts.map((b) => b.x0)), y = Math.min(...parts.map((b) => b.y0)), pad = o.pad === undefined ? 2 : o.pad; boxes.push({ x: x - pad, y: y - pad, width: Math.max(...parts.map((b) => b.x1)) - x + 2 * pad, height: Math.max(...parts.map((b) => b.y1)) - y + 2 * pad, what }); } });
+  });
+  return boxes;
+}
+
+/** A copy of a picture with the boxes painted over for good (blur and pixels can be undone). Saving it anew also drops the camera's notes, such as the place. source: File, Blob or anything a canvas can draw. */
+async function blackOut(source, boxes, options) {
+  const o = options || {}, made = source instanceof Blob, picture = made ? await createImageBitmap(source) : source, width = picture.width, height = picture.height;
+  const canvas = new OffscreenCanvas(width, height), pen = canvas.getContext('2d');
+  pen.drawImage(picture, 0, 0); pen.fillStyle = o.color || '#000';
+  (boxes || []).forEach((b) => pen.fillRect(Math.floor(b.x), Math.floor(b.y), Math.ceil(b.width) + 1, Math.ceil(b.height) + 1));
+  if (made) picture.close();
+  return canvas.convertToBlob({ type: o.type || 'image/png', quality: o.quality || 0.92 });
+}
 `;
-export const MEDIA_NAMES = ['makeAll', 'memoryCache', 'browserCache', 'createJobs', 'deviceRoom', 'eachTile', 'editPart', 'withRecipe', 'readRecipe'] as const;
+
+export const MEDIA_NAMES = ['privateBoxes', 'blackOut', 'makeAll', 'memoryCache', 'browserCache', 'createJobs', 'deviceRoom', 'eachTile', 'editPart', 'withRecipe', 'readRecipe'] as const;

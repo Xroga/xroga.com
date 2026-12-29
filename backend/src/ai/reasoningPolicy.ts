@@ -1,8 +1,10 @@
 /**
  * The one reasoning-effort policy for Normal Chat, Builder and Computer Agent (owner policy V14 + V15).
  *
- *   NEW TASK -> none -> (2 genuine failed attempts) -> high -> (2 genuine failed attempts) -> max
+ *   NEW TASK -> none -> (1 genuine failed attempt) -> high -> (1 genuine failed attempt) -> max
  *   verified completion -> the next independent task starts again at none.
+ *   Auto (owner decisions 2026-12-29): the model that reads the work may start or go higher, in any language and without being
+ *   asked. Builder's plan judges how hard its writer thinks; a chat answer or a computer step asks to think before a hard part.
  *
  * Effort belongs to one task/run. Nothing here is global, and nothing here makes a model call: the start level is read
  * from the request text (explicit wording and structural complexity) and the level after that only moves on recorded
@@ -18,8 +20,8 @@ export type ReasoningEffort = 'none' | 'high' | 'max';
 const ORDER: Record<ReasoningEffort, number> = { none: 0, high: 1, max: 2 };
 export const higherEffort = (a: ReasoningEffort, b: ReasoningEffort): ReasoningEffort => (ORDER[a] >= ORDER[b] ? a : b);
 
-/** Two genuine failed attempts at a level move the task to the next one. */
-export const FAILURES_PER_LEVEL = 2;
+/** One genuine failed attempt moves the task to the next level (owner decision 2026-12-29). */
+export const FAILURES_PER_LEVEL = 1;
 
 export type StartReason =
   | 'default'
@@ -233,8 +235,8 @@ export function describeEffort(state: Pick<TaskReasoningState, 'currentEffort' |
     case 'explicit_capability': return `${name} — full capability requested`;
     case 'explicit_complexity': return `${name} — advanced task detected`;
     case 'repeated_refinement': return `${name} — escalated after repeated refinement`;
-    case 'high_failure_threshold': return 'Max — escalated after 2 High failures';
-    case 'non_failure_threshold': return 'High — escalated after 2 failed attempts';
+    case 'high_failure_threshold': return 'Max — escalated after a failed attempt at High';
+    case 'non_failure_threshold': return 'High — escalated after a failed attempt';
     default: return name;
   }
 }

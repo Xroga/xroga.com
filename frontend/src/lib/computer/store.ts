@@ -333,7 +333,20 @@ export const computer = {
           : name === 'app'
           ? runAppTool(args, link, toolSignal, apps)
           : name === 'build'
-          ? runBuildTool(args, link, toolSignal, builds)
+          ? runBuildTool(args, Object.assign(link, { read: async (path: string) => {
+            // Read in the pieces the helper gives, as a folder sent to GitHub is.
+            let text = '', at = 0, more = true;
+            while (more && text.length <= 1_200_000) {
+              const from = { path, from: at };
+              const read = await (inFolder ? folderTool(inFolder, state.mode, 'read', from, approved, toolSignal) : helper('/tool', { tool: 'read', args: from, approved }, toolSignal));
+              if (!read.ok) return undefined;
+              const piece = read.result as { text?: string; more?: boolean; next?: number; characters?: number };
+              text += piece.text ?? '';
+              at = piece.next ?? at + (piece.text ?? '').length;
+              more = Boolean(piece.text) && (piece.more ?? at < (piece.characters ?? 0));
+            }
+            return text;
+          } }), toolSignal, builds)
           : name === 'computers'
           ? computersTool(args, approved, toolSignal, reach(toolSignal, state.connected))
           : name === 'save_attached' && (inFolder || !(state.connected || overInternet(args)))

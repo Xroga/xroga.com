@@ -14,6 +14,8 @@ export interface DataStep {
   by?: string | string[];
   /** dedupe: also ignore case, punctuation, a leading www. or protocol, a trailing slash and +tags in an email. */
   loose?: boolean;
+  /** dedupe / group: rows are one entity when ANY of the `by` fields match (compared loosely), directly or through another row. */
+  any?: boolean;
   /** filter: the field, test and value. */
   field?: string;
   test?: 'eq' | 'ne' | 'contains' | 'notcontains' | 'gt' | 'gte' | 'lt' | 'lte' | 'empty' | 'notempty' | 'matches' | 'in' | 'between';
@@ -110,6 +112,28 @@ function passes(row: Row, s: DataStep): boolean {
 
 export interface DataResult { rows: Row[]; notes: string[]; groups?: Array<Record<string, string | number>>; csv?: string }
 
+/**
+ * For each row, the first row that is the same entity: rows are joined when any of the fields holds the same value, compared loosely, and a chain counts
+ * (row 1 and row 3 are one when row 2 shares the website of one and the e-mail of the other). An empty field joins nothing.
+ */
+function entities(rows: Row[], by: string[]): number[] {
+  const parent = rows.map((_, i) => i);
+  const root = (i: number): number => { while (parent[i] !== i) { parent[i] = parent[parent[i]!]!; i = parent[i]!; } return i; };
+  const first = new Map<string, number>();
+  rows.forEach((r, i) => {
+    for (const f of by) {
+      const v = normalise(r[f], true);
+      if (!v) continue;
+      const key = `${f}\u0001${v}`;
+      const at = first.get(key);
+      if (at === undefined) { first.set(key, i); continue; }
+      const [a, b] = [root(at), root(i)];
+      if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
+    }
+  });
+  return rows.map((_, i) => root(i));
+}
+
 export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
   if (!Array.isArray(input) || !input.length) throw new Error('rows is a non-empty list of objects');
   if (input.length > MAX_ROWS) throw new Error(`rows holds at most ${MAX_ROWS} items; split the list`);
@@ -131,18 +155,30 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
       }
     }
     if (s.op === 'dedupe') {
-      const by = keysOf(s.by);
-      if (!by.length) throw new Error(`${at}: by names the field or fields that identify a duplicate`);
+      const uniteBy = Array.isArray(s.by) ? s.by : [];
+      // With no field named, a duplicate is a row whose every column is the same.
+      const by = keysOf(s.by).length ? keysOf(s.by) : [...new Set(rows.flatMap(r => Object.keys(r)))];
       const seen = new Map<string, number>();
       const dropped: string[] = [];
+      const same = s.any ? entities(rows, by) : null;
       rows = rows.filter((r, k) => {
+        if (same) {
+          if (same[k] === k) return true;
+          dropped.push(`row ${k + 1} (${by.map(f => text(r[f])).join(' / ').slice(0, 50)}) is row ${same[k]! + 1}`);
+          return false;
+        }
         if (by.every(f => text(r[f]).trim() === '')) return true; // a row with no key cannot be called a duplicate
         const key = by.map(f => normalise(r[f], !!s.loose)).join('\u0001');
         if (seen.has(key)) { dropped.push(`row ${k + 1} (${by.map(f => text(r[f])).join(' / ').slice(0, 50)}) repeats row ${seen.get(key)! + 1}`); return false; }
         seen.set(key, k);
         return true;
       });
-      notes.push(`${at}: kept ${rows.length}, dropped ${before - rows.length} duplicate(s) by ${by.join('+')}${s.loose ? ' (loose)' : ''}${dropped.length ? `: ${dropped.slice(0, 15).join('; ')}${dropped.length > 15 ? '; ...' : ''}` : ''}`);
+      notes.push(`${at}: kept ${rows.length}, dropped ${before - rows.length} duplicate(s) by ${by.join(s.any ? ' or ' : '+')}${s.loose && !s.any ? ' (loose)' : ''}${dropped.length ? `: ${dropped.slice(0, 15).join('; ')}${dropped.length > 15 ? '; ...' : ''}` : ''}`);
+      // Matching on every field at once leaves the same company written differently apart, silently: the reader then guessed the count (live, 2026-12-24).
+      if (!s.any && uniteBy.length > 1) {
+        const apart = new Set(entities(rows, uniteBy)).size;
+        if (apart < rows.length) notes.push(`note: these ${rows.length} rows differ in at least one of ${uniteBy.join(', ')}, but matched on ANY of them they are ${apart} distinct ones. For the same company or person written differently, use "any": true.`);
+      }
     } else if (s.op === 'filter') {
       if (!s.field) throw new Error(`${at}: field is required`);
       rows = rows.filter(r => passes(r, s));
@@ -175,23 +211,24 @@ export function runDataOps(input: Row[], steps: DataStep[]): DataResult {
     } else if (s.op === 'group') {
       const by = keysOf(s.by);
       if (!by.length) throw new Error(`${at}: by names the field or fields to group on`);
-      const counts = new Map<string, { key: Row; n: number }>();
-      for (const r of rows) {
-        const k = by.map(f => text(r[f])).join('\u0001');
+      const counts = new Map<string, { key: Row; n: number; rows: Row[] }>();
+      const same = s.any ? entities(rows, by) : null;
+      for (const [i, r] of rows.entries()) {
+        const k = same ? String(same[i]) : by.map(f => (s.loose ? normalise(r[f], true) : text(r[f]))).join('\u0001');
         const hit = counts.get(k);
-        if (hit) hit.n++; else counts.set(k, { key: Object.fromEntries(by.map(f => [f, r[f] ?? ''])) as Row, n: 1 });
+        if (hit) hit.n++, hit.rows.push(r); else counts.set(k, { key: Object.fromEntries(by.map(f => [f, r[f] ?? ''])) as Row, n: 1, rows: [r] });
       }
       // Numbers in the named fields are totalled per group, so no sum is ever added up by the model.
       const totals = keysOf(s.fields);
       for (const g of counts.values()) {
-        const members = totals.length ? rows.filter(r => by.every(f => text(r[f]) === text((g.key as Row)[f]))) : [];
+        const members = g.rows;
         for (const f of totals) {
           const ns = members.filter(r => text(r[f]).trim() !== '').map(r => num(r[f])).filter(Number.isFinite).sort((a, b) => a - b);
           Object.assign(g.key, ns.length ? { [`${f}_sum`]: round(ns.reduce((a, b) => a + b, 0)), [`${f}_avg`]: round(ns.reduce((a, b) => a + b, 0) / ns.length), [`${f}_median`]: round((ns[(ns.length - 1) >> 1]! + ns[ns.length >> 1]!) / 2), [`${f}_min`]: ns[0]!, [`${f}_max`]: ns[ns.length - 1]! } : {});
         }
       }
       groups = [...counts.values()].sort((a, b) => b.n - a.n).map(g => ({ ...(g.key as Record<string, string | number>), count: g.n }));
-      notes.push(`${at}: ${groups.length} group(s) by ${by.join('+')}`);
+      notes.push(`${at}: ${groups.length} group(s) by ${by.join(s.any ? ' or ' : '+')}`);
     } else if (s.op === 'validate') {
       const fields = [...keysOf(s.fields), ...(s.field ? [s.field] : [])];
       if (!fields.length || !s.kind || !SHAPES[s.kind]) throw new Error(`${at}: field (or fields) and kind (email, url, phone, number or notempty) are required`);
@@ -379,7 +416,7 @@ export const DATA_OPS_TOOL = {
   source: 'agent' as const,
   group: 'working' as const,
   description:
-    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), check (field: empties and repeats; values: the accepted ones; with and by: every value must exist in the other list), profile (each column type, empties, distinct values and range: run it first on data you have not seen), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); filter tests include in (value list) and between ([low, high]), and dates written year first compare as dates; group (by, optional fields to total) counts and gives sum, avg, median, min and max; derive (as, kind add|subtract|multiply|divide|percent, fields) makes a computed column; window (field, kind running|rank|share|change, optional by) works over the sorted rows; pivot (by, field: becomes columns, fields: number to total); append (with: more rows); limit n with by keeps n per group; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
+    'Exact list work on rows you collected: dedupe, filter, sort, pick, template, group, limit, validate (field, kind email|url|phone|number|notempty, optional drop), check (field: empties and repeats; values: the accepted ones; with and by: every value must exist in the other list), profile (each column type, empties, distinct values and range: run it first on data you have not seen), pay (field: the pay text of a job or price list becomes pay_min, pay_max, pay_interval, pay_currency and the yearly equivalents; as: column prefix); filter tests include in (value list) and between ([low, high]), and dates written year first compare as dates; group (by, optional fields to total) counts and gives sum, avg, median, min and max; for lists where one company or person is written in different ways, dedupe or group with by set to every identifying column and any true: rows sharing any one of them (website or email or name, spelling differences ignored) are one; derive (as, kind add|subtract|multiply|divide|percent, fields) makes a computed column; window (field, kind running|rank|share|change, optional by) works over the sorted rows; pivot (by, field: becomes columns, fields: number to total); append (with: more rows); limit n with by keeps n per group; join (by: key, with: the other rows) adds their columns; reconcile (by: key, with: the other rows, optional fields) marks each row match, differs, only_here, only_other or ambiguous; it reports every row it drops. steps run in order, e.g. [{"op":"dedupe","by":"email","loose":true},{"op":"filter","field":"country","test":"eq","value":"UK"},{"op":"sort","by":"score","order":"desc"}]; template needs as and text with {field}; csv (optional fields) ends the steps with the rows as CSV text to paste in your answer or save_file.',
   parameters: {
     type: 'object',
     properties: {

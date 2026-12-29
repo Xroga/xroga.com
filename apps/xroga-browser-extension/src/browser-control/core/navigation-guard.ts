@@ -158,7 +158,9 @@ export class NavigationGuard {
   }
 
   async #onCommitted(url: string): Promise<void> {
-    if (!url || url === SAFE_URL || this.allowed(url)) return;
+    // Chrome's own error page stands for a load that failed, not for a place the tab went to: blanking it hid the real reason and called a site that did
+    // not answer "not allowed" (found live, 2026-12-25).
+    if (!url || url === SAFE_URL || url.startsWith('chrome-error:') || this.allowed(url)) return;
     this.#events.push({
       layer: 4,
       url,

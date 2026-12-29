@@ -11,8 +11,10 @@ import { stepTraceRecord, traceIdFrom } from '../ai/taskTrace.js';
 import { createTurnTrace, finishedTrace } from '../ai/turnTrace.js';
 import { withTenantModelReservation } from '../ai/tenantModelDispatch.js';
 import { assertCanUseModel } from '../ai/quota.js';
+import { resolveModelSpec } from '../ai/models.js';
+import { getSecret } from '../config/envSecrets.js';
 import { publicRuntimeFailure } from '../ai/universal/runtimeFailure.js';
-import { builderStepLimits, builderStepMessages, builderStepSchema, instructionRank, lookInRepositoryWithNotes, APP_WORDS, LOOKUP_ROOM, lookupGaps, readFinished, readParts, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
+import { ART_FINDINGS, builderStepLimits, builderStepMessages, builderStepSchema, judgedByEye, instructionRank, lookInRepositoryWithNotes, APP_WORDS, LOOKUP_ROOM, lookupGaps, readFinished, readParts, SECRET_FILE, repositoryForBuilder, type BuilderSeen, type BuilderStep } from '../ai/browserBuilderStep.js';
 import { partAsked } from '../ai/symbolParts.js';
 import { acrossRepository, usesOfRemoved } from '../ai/acrossRepository.js';
 import { dependentNotes, unusedNotes } from '../ai/codeMap.js';
@@ -23,13 +25,17 @@ import { builderTables, withTables, type BuilderTable } from '../ai/builderTable
 import { hideKeys } from '../ai/builderKeys.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
-import { loadMemoryBlock } from '../ai/userMemoryStore.js';
+import { loadMemoryBlock, memoryEnabled } from '../ai/userMemoryStore.js';
+import { habitGuidance, habitToKeep, takeLearned, LEARN_ASK, repositoryNote } from '../ai/learnedSkills.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
+/** The same model looks at a picture, once its image input is verified for this endpoint (ZURELAY_DEEPSEEK_VISION_VERIFIED). */
+const canSee = () => Boolean(getSecret('ZURELAY_API_KEY') && resolveModelSpec(modelId)?.supportsImages);
 /** The most often a sign of life is sent to a caller that reads lines, so a busy reply is not a flood of lines. */
-/** Reasoning that has produced none of its answer after this long is not progress; the step is asked again with thinking off. */
-const REASONING_WITHOUT_OUTPUT_MS = 120_000;
+/** High and max thinking often take several minutes before the first line. Only thinking far past that is stopped. */
+const REASONING_WITHOUT_OUTPUT_MS = 600_000;
+const BEGIN_WRITING = 'Your last attempt thought for a long time and wrote nothing. Settle the open decisions quickly, then write the answer in the form asked for above.';
 const BEAT_EVERY_MS = 2_000;
 /** All attached documents together, about a quarter of what the model can read; the rest is for the build's own files. When they
  * are longer, every one keeps a share with the parts about the request. Files after the eighth used to be left out unsaid. */
@@ -51,15 +57,28 @@ import { answerHedgeAfterMs } from '../ai/pipeline.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { askedFor, joinStep, startStep, stepStores, stopStep, type StepWatcher } from '../ai/builderTurns.js';
 import { turnId } from '../ai/turnRelay.js';
-import { readOpenSource } from '../ai/openSource.js';
+import { copiedFrom, readOpenSource, takeFromRepositories, TAKE_BLOCK } from '../ai/openSource.js';
 import { withoutHiddenText } from '../ai/hiddenText.js';
 import { withoutCredentialLines } from '../ai/safeContext.js';
-import { askedSkillNotes } from '../ai/skillLibrary.js';
+import { askedSkillNotes, savedSkill } from '../ai/skillLibrary.js';
 import { readPackageDocs } from '../ai/packageDocs.js';
 import { isApiLine, readApiSpecs } from '../ai/apiSpecs.js';
 import { isDatabaseLine, readDatabase } from '../ai/databaseLook.js';
 import { isChecksLine, readRepositoryChecks } from '../services/integrations/githubChecks.js';
 import { packageReport } from '../ai/packageAdvisories.js';
+
+/** A reply as files. Files it takes from a repository are copied in first, so edits in the same reply apply to them. */
+async function readWithTaken(step: BuilderStep, reply: string, finishReason: string | null | undefined, current: Record<string, string> | undefined) {
+  const { text } = takeLearned(reply);
+  const taken = step.step === 'write' || step.step === 'repair' ? await takeFromRepositories(text) : { files: {}, problems: [] as string[] };
+  const took = Object.keys(taken.files).length || taken.problems.length;
+  const read = readFinished(step.step, took ? text.replace(TAKE_BLOCK, '') : text, finishReason, took ? { ...current, ...taken.files } : current,
+    'outline' in step ? step.outline : undefined, 'repository' in step && step.repository === true);
+  if (!took) return read;
+  const got = read && 'files' in read ? read : { files: {}, ...(read && 'question' in read ? { report: read.question } : {}) };
+  const unapplied = [...('unapplied' in got ? got.unapplied ?? [] : []), ...taken.problems].slice(0, 20).map((item) => item.slice(0, 900));
+  return { ...got, files: { ...taken.files, ...got.files }, ...(unapplied.length ? { unapplied } : {}) };
+}
 
 const router = Router();
 
@@ -249,26 +268,37 @@ router.post('/step', (req, res, next) => {
   };
   try {
     const context = requireTenantContext(req.tenantContext);
+    // With nothing that can see, a picture is not looked at: no findings, nothing spent.
+    const byEye = judgedByEye(body.data);
+    if (byEye && !canSee()) return answer(200, { findings: [] });
     // Budget is checked first, so nothing is fetched for an account that may not use the model.
     await assertCanUseModel(context.userId, modelId);
     // The person's saved notes are read beside the pages and files, so they add no wait.
     // A published skill the person names is read at the same time too.
-    const [given, skill, remembered] = await Promise.all([seenBy(body.data, signal, context), body.data.step === 'plan' || body.data.step === 'write' ? askedSkillNotes(body.data.request) : '', body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', body.data.request) : '']);
+    const request = body.data.request;
+    const notes = body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', request) : Promise.resolve('');
+    const [given, skill, remembered] = await Promise.all([seenBy(body.data, signal, context), body.data.step === 'plan' || body.data.step === 'write' ? notes.then((said) => askedSkillNotes(savedSkill(request, said, true))) : '', notes]);
     const seen = skill ? { ...given, skill } : given;
     const { step: shown, restore, restoreReply } = hidden;
     const messages: ChatMessage[] = builderStepMessages(shown, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
+    // A habit is learned only from the person's own words: not where a page, file or looked-up text was part of the request.
+    const learns = body.data.step === 'write' && !body.data.part && !body.data.notes && !seen.text && !seen.images?.length && !seen.screenshot;
+    const mine = 'habits' in body.data && body.data.habits?.length && await memoryEnabled(context).catch(() => false) ? habitGuidance(body.data.habits) : '';
+    if (mine && messages[0]?.role === 'system') messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${mine}` };
+    if (learns && messages[0]?.role === 'system') messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${LEARN_ASK}` };
     const limits = builderStepLimits(body.data);
     effort = limits.reasoningMode;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     trace.mark('handler');
     // Reasoning is not progress: a step that has thought for a long time and written none of its answer is not producing a
-    // file, so it is stopped and asked again with the thinking off (the answer is then written directly). Work already
-    // written is kept; nothing is discarded but the unproductive thinking. Only a step that is thinking can be stopped this way.
+    // file, so it is stopped and asked once more, at the same effort and told to begin writing. The effort the step was given is
+    // never lowered: an answer without thinking is the weaker one. Only a step that is thinking can be stopped this way.
     // The model relay sometimes holds one request for tens of seconds while an identical one answers in a few. A step that
     // has shown no sign of life by then gets one identical second request; the first to show life is used, the other is
     // cancelled at once. A failure is never retried here, and an uncertain-cost failure ends the race.
     const hedgeAfterMs = answerHedgeAfterMs(Math.ceil(Buffer.byteLength(JSON.stringify(messages), 'utf8') / 4));
-    const callModel = (mode: typeof limits.reasoningMode, key: string, giveUp?: AbortSignal) => firstWordRace((index, raced, claim) =>
+    // A look at a picture is one call: no second copy is sent to race it.
+    const callModel = (mode: typeof limits.reasoningMode, key: string, giveUp?: AbortSignal) => byEye ? callLane(mode, key, signal, () => true) : firstWordRace((index, raced, claim) =>
       callLane(mode, index ? builderLaneKey(key, 'second') : key, AbortSignal.any([raced, ...(giveUp ? [giveUp] : [])]), claim),
       signal, hedgeAfterMs, isTerminalModelFailure);
     const callLane = (mode: typeof limits.reasoningMode, key: string, laneSignal: AbortSignal, claim: () => boolean) => { modelCalls += 1; return trace.run(() => whileWriting(() => gatePartial(claim, async () => await withTenantModelReservation({
@@ -315,14 +345,17 @@ router.post('/step', (req, res, next) => {
         if (!reasoningStopped || signal.aborted || received) throw error;
         console.warn('[builder-step-reasoning-only]', { step: body.data.step, effort, thoughtCharacters: thought, ms: Date.now() - startedAt });
         reasoningOnlyStops += 1;
-        effort = 'none'; thought = 0; firstAt = 0; answeredAt = 0;
-        result = await callModel('none', builderLaneKey(body.data.attempt, 'direct'));
+        thought = 0; firstAt = 0; answeredAt = 0;
+        messages.push({ role: 'user', content: BEGIN_WRITING });
+        result = await callModel(limits.reasoningMode, builderLaneKey(body.data.attempt, 'direct'));
       }
     } finally { if (watchThinking) clearInterval(watchThinking); quiet.done(); }
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.
     console.log('[builder-step]', JSON.stringify({ step: body.data.step, skills: 'skills' in body.data ? body.data.skills : undefined, thinking: effort ?? limits.reasoningMode, ms: Date.now() - startedAt, firstMs: firstAt ? firstAt - startedAt : null, characters: result.text.length, finish: String(result.finishReason), usage: (result as { usage?: unknown }).usage ?? null }));
     usage = { inputTokens: result.inputTokens, outputTokens: result.outputTokens, reasoningTokens: result.reasoningTokens };
-    const read = readFinished(body.data.step, result.text, result.finishReason, 'files' in shown ? shown.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
+    const read = await readWithTaken(body.data, result.text, result.finishReason, 'files' in shown ? shown.files : undefined);
+    // A look-over that says nothing readable is no findings, never an error that would be asked, and paid for, again.
+    if (byEye) { outcome = 'ok'; return answer(200, { findings: read && 'findings' in read ? read.findings.slice(0, ART_FINDINGS) : [] }); }
     if (!read) {
       // How the reply ended and how long it was say which fault this is; its text is not written.
       console.warn('[builder-step-unusable]', { step: body.data.step, finishReason: String(result.finishReason), characters: result.text.length });
@@ -330,8 +363,13 @@ router.post('/step', (req, res, next) => {
     }
     outcome = 'ok';
     if (!('files' in read)) return answer(200, read);
+    // Kept by the person's device, not here; with memory off it is not asked to.
+    const used = body.data.step === 'write' ? copiedFrom(result.text, read.files) : [];
+    const remembers = (learns || used.length > 0) && await memoryEnabled(context).catch(() => false);
+    const habit = remembers ? (learns ? habitToKeep(result.text) : undefined) ?? repositoryNote(used, 'habits' in body.data ? body.data.habits : []) : undefined;
+            const told = habit ? { ...read, report: [read.report, `Remembered on this device for next time: “${habit.note}” You can remove it in Settings, under Memory.`].filter(Boolean).join('\n\n') } : read;
     const written = restore(read.files);
-    return answer(200, { ...restoreReply(read), files: seen.tables?.length ? withTables(written, seen.tables, 'files' in body.data ? body.data.files : undefined) : written });
+    return answer(200, { ...restoreReply(told), ...(habit ? { learned: habit } : {}), files: seen.tables?.length ? withTables(written, seen.tables, 'files' in body.data ? body.data.files : undefined) : written });
   } catch (error) {
     // Stopped, or given up with nobody waiting. It is not an answer, so asking again runs it again.
     if (step && signal.aborted) return step.finish(504, { error: 'The step was stopped.' });
@@ -341,7 +379,7 @@ router.post('/step', (req, res, next) => {
     outcome = quiet.stalled ? 'stalled' : 'failed';
     // A reply stopped by the time or quiet limit keeps the files it finished; only the rest is asked for again.
     if (received && (quiet.stalled || (error as { name?: unknown }).name === 'TimeoutError')) {
-      const kept = readFinished(body.data.step, received, 'length', 'files' in hidden.step ? hidden.step.files : undefined, 'outline' in body.data ? body.data.outline : undefined, 'repository' in body.data && body.data.repository === true);
+      const kept = await readWithTaken(body.data, received, 'length', 'files' in hidden.step ? hidden.step.files : undefined);
       if (kept) {
         console.warn('[builder-step-kept]', { step: body.data.step, characters: received.length, ms: Date.now() - startedAt });
         return answer(200, 'files' in kept ? { ...hidden.restoreReply(kept), files: hidden.restore(kept.files) } : kept);
@@ -574,7 +612,7 @@ async function readConnectedDatabase(context: ReturnType<typeof requireTenantCon
 
 const newRepository = z.object({
   name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{2,60}$/),
-  files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(400_000) })).min(1).max(400),
+  files: z.array(z.object({ path: z.string().min(1).max(200), content: z.string().max(2_000_000) })).min(1).max(2_000),
 }).strict();
 
 /** Prepares a new private repository for a build. Nothing is written until the account approves the exact action. */

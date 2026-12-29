@@ -15,7 +15,7 @@ export { wordText } from './officeText.js';
 import { paperNotes } from './paperStructure.js';
 import { linesOf, pagesText, type Item, type Line } from './pdfLayout.js';
 
-interface Page { pageNumber: number; getTextContent(options: object): Promise<{ items: Item[] }> }
+interface Page { pageNumber: number; view?: number[]; getTextContent(options: object): Promise<{ items: Item[] }> }
 type Parse = (data: Uint8Array, options: { max: number; pagerender: (page: Page) => Promise<string> }) => Promise<{ numpages: number }>;
 // The package root runs demo code when loaded, so its reader is loaded directly.
 const parse = createRequire(import.meta.url)('pdf-parse/lib/pdf-parse.js') as Parse;
@@ -28,7 +28,7 @@ export async function pdfText(bytes: Uint8Array, max = 0): Promise<string> {
     // Reading is heavy work on the thread every request shares, so other people's requests go in between pages.
     await othersFirst();
     // One page that cannot be read does not lose the others.
-    found.set(page.pageNumber, await page.getTextContent({ normalizeWhitespace: false, disableCombineTextItems: false }).then((content) => linesOf(content.items), () => []));
+    found.set(page.pageNumber, await page.getTextContent({ normalizeWhitespace: false, disableCombineTextItems: false }).then((content) => linesOf(content.items, page.view), () => []));
     return '';
   } });
   const read = max > 0 ? Math.min(max, numpages) : numpages;

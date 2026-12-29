@@ -2,7 +2,7 @@ import { getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import type { TenantContext } from '../security/tenantContext.js';
 import { memoryBlock, selectNotes, type MemoryItem, type MemoryScope } from './userMemory.js';
 
-const COLUMNS = 'id,text,kind,importance,scope,updated_at';
+const COLUMNS = 'id,text,kind,importance,scope,source,updated_at';
 
 /** No row means the default, which is on. */
 export async function memoryEnabled(context: TenantContext): Promise<boolean> {

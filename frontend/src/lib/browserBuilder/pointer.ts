@@ -16,8 +16,8 @@ img.onerror=function(){send({imageFailed:true})};img.src='data:image/svg+xml;cha
 /** What reports a raised error or a failed request to the page that holds the preview. */
 const WATCH = (nonce: string) => `var N=${JSON.stringify(nonce)};
 function send(m){m.xrogaPointer=N;parent.postMessage(m,'*')}
-addEventListener('error',function(e){if(e.message)send({error:String(e.message),at:window.__at?__at(e.error,e.filename):""})});
-addEventListener('unhandledrejection',function(e){send({error:String((e.reason&&e.reason.message)||e.reason),at:window.__where?__where(e.reason):""})});
+addEventListener('error',function(e){if(/-extension:/.test(e.filename+' '+(e.error&&e.error.stack)))return;if(e.message)send({error:String(e.message),at:window.__at?__at(e.error,e.filename):""})});
+addEventListener('unhandledrejection',function(e){if(/-extension:/.test(e.reason&&e.reason.stack))return;send({error:String((e.reason&&e.reason.message)||e.reason),at:window.__where?__where(e.reason):""})});
 // A request that fails (the service is unreachable, has moved, or refuses pages from other sites) or is answered with a server error is
 // heard even when the page catches it and shows its own message, so the builder repairs it without the person asking. A refused or
 // missing item (4xx) is an ordinary answer and is not reported.

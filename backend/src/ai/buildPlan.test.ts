@@ -15,3 +15,9 @@ test('an unfinished list, a single step or a reply with no plan gives none', () 
   assert.deepEqual(planFrom('Here is the page.'), []);
   assert.equal(withoutPlan('Here is the page.'), 'Here is the page.');
 });
+
+test('a plan as long as the work needs is read whole, and none of its lines leak into the answer', () => {
+  const lines = Array.from({ length: 14 }, (_, at) => `- Part ${at + 1}`), long = `PLAN:\n${lines.join('\n')}\n\nHere it is.`;
+  assert.equal(planFrom(long).length, 14);
+  assert.equal(withoutPlan(long), 'Here it is.');
+});

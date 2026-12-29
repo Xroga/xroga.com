@@ -60,6 +60,35 @@ export function stallRace<T>(attempt: (index: 0 | 1, signal: AbortSignal) => Pro
   });
 }
 
+/**
+ * How long to wait before a backup request, learned from the provider's own recent answers: the middle one of the last `keep`. A fixed
+ * wait is wrong in both directions. Over 998 live calls on 2026-12-28/29 (half began within 6.9 s, one in ten took 16 s or more) a
+ * fixed 4 s would have paid for a second request on nine calls in ten and left the ordinary wait as it was.
+ */
+export function ownPace({ start = 6_000, least = 3_000, most = 10_000, keep = 40, enough = 8 } = {}) {
+  const seen: number[] = [];
+  return {
+    note(ms: number): void { if (Number.isFinite(ms) && ms >= 0) { seen.push(ms); if (seen.length > keep) seen.shift(); } },
+    after(): number {
+      if (seen.length < enough) return start;
+      return Math.min(most, Math.max(least, [...seen].sort((a, b) => a - b)[Math.floor(seen.length / 2)]!));
+    },
+  };
+}
+
+/** firstWordRace at the pace the provider has now. Only the first request teaches it; one that was overtaken counts for as long as it was silent. */
+export function pacedRace<T>(attempt: (index: number, signal: AbortSignal, claim: () => boolean) => Promise<T>, signal: AbortSignal | undefined,
+  pace: ReturnType<typeof ownPace>, final?: (error: unknown) => boolean): Promise<T> {
+  return firstWordRace((index, raced, claim) => {
+    if (index) return attempt(index, raced, claim);
+    const began = Date.now();
+    let noted = false;
+    const note = () => { if (!noted) { noted = true; pace.note(Date.now() - began); } };
+    raced.addEventListener('abort', () => { if (wasSuperseded(raced)) note(); }, { once: true });
+    return attempt(index, raced, () => { note(); return claim(); });
+  }, signal, pace.after(), final);
+}
+
 /** The same held-request cure for a streamed answer, where the first words arrive long before the end. The first attempt
  * to write anything is the one the reader sees; the other is cancelled at once. `claim` is called by an attempt on each
  * piece it produces and says whether that attempt is the one being shown. When the first attempt has written nothing after

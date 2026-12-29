@@ -1,22 +1,22 @@
 # Xroga repository truth map
 
-Source SHA: `972c98cc1930b493dad3d0f6d5f56810e9900dde`. Branch observed: `claude/workspace-batch4-20261215`. Audit started: 2026-12-26T12:37:17.817Z.
+Source SHA: `19d1d1ad02675b13402f1e9db1e57fc577be7f9b`. Branch observed: `claude/workspace-batch4-20261215`. Audit started: 2026-12-26T12:52:28.955Z.
 
 This inventory records static source and call-path evidence. A mounted endpoint is reachable in source; that does not certify live success, tenant safety, approval enforcement, or completion. All implementation surfaces retain an unverified/partial/placeholder state until their own acceptance tests establish behavior. No architecture was replaced and no production operations were performed.
 
 ## Counts
 
-- surfaces: 2398
-- routeRegistrations: 522
-- routes: 437
+- surfaces: 2724
+- routeRegistrations: 523
+- routes: 438
 - reachableRoutes: 305
-- queues: 5
+- queues: 6
 - migrations: 182
 - workflows: 21
-- testSuites: 1987
-- declaredTests: 13308
-- classifiedMarkers: 513
-- reachableMarkers: 447
+- testSuites: 2162
+- declaredTests: 14358
+- classifiedMarkers: 590
+- reachableMarkers: 497
 - absentRequiredPaths: 5
 - duplicateIds: 0
 
@@ -66,7 +66,8 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 
 ## Queue processing
 
-- **<dynamic>**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: frontend/src/lib/model3d/attached.ts:46. Producer/consumer source recorded; runtime connectivity unverified.
+- **/local-ai/worker.js**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: frontend/src/lib/local/ai.ts:52. Producer/consumer source recorded; runtime connectivity unverified.
+- **<dynamic>**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: backend/src/ai/work/run.ts:48, backend/src/services/integrations/customApi.ts:577, frontend/src/lib/model3d/attached.ts:46, frontend/src/lib/model3d/shapes.ts:30, frontend/src/lib/video/cameraWatch.ts:57. Producer/consumer source recorded; runtime connectivity unverified.
 - **email-jobs**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:36. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **notifications**: PRODUCER_CODE_PRESENT; caller activation must be verified; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:18. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **swarm-tasks**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/redis.ts:22. Queue definition is not proof of active processing; no Worker consumer found in inspected source.

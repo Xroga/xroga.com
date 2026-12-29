@@ -52,6 +52,7 @@ import { BookTextIcon as LucideBookTextIcon } from '@/components/icons/animated/
 import { HardDriveDownloadIcon as LucideHardDriveIcon } from '@/components/icons/animated/lucide-animated/hard-drive-download';
 import { Logo } from './Logo';
 import { SidebarSearchModal } from './SidebarSearchModal';
+import { UsageMeter } from '@/components/terminal/UsageMeter';
 import { SidebarProjectHistory } from './SidebarProjectHistory';
 import { SidebarHistoryErrorBoundary } from './SidebarHistoryErrorBoundary';
 import { HoverTip } from '@/components/ui/HoverTip';
@@ -631,6 +632,7 @@ export function Sidebar({ displayName, email }: SidebarProps) {
             />
           )}
           <ProfileQuickMenu onLogout={handleLogout} anchorRef={profileRowRef} displayName={userName} email={email} />
+          <UsageMeter beside />
         </div>
       ) : null}
     </div>
@@ -694,6 +696,7 @@ export function Sidebar({ displayName, email }: SidebarProps) {
             </span>
             <span className="xv-profile-menu-caret" aria-hidden="true">›</span>
           </ProfileQuickMenu>
+          <UsageMeter beside />
         </div>
       ) : null}
     </div>

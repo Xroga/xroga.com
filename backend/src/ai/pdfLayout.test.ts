@@ -11,7 +11,7 @@ const page = (...rows: Array<string | string[] | [string, number][]>): Item[] =>
   if (Array.isArray(row[0])) return (row as [string, number][]).map(([text, size]) => item(text, 50, y, size));
   return (row as string[]).map((cell, index) => item(cell, 50 + index * 150, y));
 });
-const read = (...pages: Item[][]) => pagesText(pages.map(linesOf));
+const read = (...pages: Item[][]) => pagesText(pages.map((items) => linesOf(items)));
 
 test('a raised number stays with its word, and the line goes on after it', () => {
   const lines = linesOf([item('about 10', 50, 700), item('6', 90.5, 704, 6), item('cells were seen', 96, 700), item('H', 50, 680), item('2', 55.2, 677, 6), item('O', 58.5, 680)]);

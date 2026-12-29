@@ -73,7 +73,7 @@ export class RunWriter {
   }
 
   userMessage(text: string, attached: MessagePart[] = []) {
-    return this.message({ role: 'user', parts: [{ type: 'text', text }, ...attached] });
+    return this.message({ role: 'user', parts: [...(text || !attached.length ? [{ type: 'text' as const, text }] : []), ...attached] });
   }
 
   /** A note with no tool result to carry it: an app-owned user message, flagged so it is never the user's. */

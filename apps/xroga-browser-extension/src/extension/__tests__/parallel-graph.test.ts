@@ -147,3 +147,34 @@ describe('exclusive control of a shared thing', () => {
     expect(h.opened).toHaveLength(0);
   });
 });
+
+describe('a pipeline: one task works on the items of another while it runs', () => {
+  it('starts both at once, tells each its part, and passes items over as they are handed', async () => {
+    const h = harness();
+    const r = parse(await h.workers.start('parent', { tasks: [t('find'), t('add', undefined, { takes: ['find'] })] }));
+    expect(r.started.map((s: { id: string; state: string }) => `${s.id}:${s.state}`)).toEqual(['find:running', 'add:running']);
+    expect(h.opened[0]!.instruction).toContain('hand_items');
+    expect(h.opened[1]!.instruction).toContain('take_items');
+    expect((await h.workers.takeItems('conv-2', 0)).text).toContain('nothing new yet; find still working');
+    expect((await h.workers.handItems('conv-1', { items: ['seo audit tool', { keyword: 'cheap seo' }] })).text).toContain('2 handed to add');
+    const first = await h.workers.takeItems('conv-2', 0);
+    expect(first.text).toContain('[find] seo audit tool');
+    expect(first.text).toContain('[find] {"keyword":"cheap seo"}');
+    expect(first.text).toContain('call take_items again');
+    // Taken items are not given twice; a waiting take returns as soon as new ones are handed.
+    await h.workers.handItems('conv-1', { items: ['local seo'] });
+    const second = await h.workers.takeItems('conv-2', 30);
+    expect(second.text).toContain('[find] local seo');
+    expect(second.text).not.toContain('seo audit tool');
+    await h.workers.ended('conv-1', { status: 'done', outcome: 'success', result: 'Found 3 keywords' });
+    expect((await h.workers.takeItems('conv-2', 30)).text).toContain('nothing more will come');
+  });
+
+  it('refuses taking from an unknown task or from itself, and hand_items from a task nobody takes from', async () => {
+    const h = harness();
+    expect((await h.workers.start('parent', { tasks: [t('a', undefined, { takes: ['ghost'] })] })).text).toContain('which is not a task');
+    expect((await h.workers.start('parent', { tasks: [t('a', undefined, { takes: ['a'] })] })).text).toContain('from itself');
+    await h.workers.start('parent', { tasks: [t('solo')] });
+    expect((await h.workers.handItems('conv-1', { items: ['x'] })).isError).toBe(true);
+  });
+});

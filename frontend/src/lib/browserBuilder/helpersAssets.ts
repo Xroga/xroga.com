@@ -8,10 +8,33 @@ const HAVEN = 'https://dl.polyhaven.org/file/ph-assets';
 const KAYKIT = 'https://cdn.jsdelivr.net/gh/KayKit-Game-Assets/KayKit-Character-Pack-';
 const SKIES = { day: 'kloofendal_48d_partly_cloudy_puresky', clear: 'qwantani_puresky', golden: 'kloppenheim_06_puresky', sunset: 'industrial_sunset_puresky', dawn: 'kiara_1_dawn', fiery: 'the_sky_is_on_fire', overcast: 'overcast_soil_puresky', night: 'satara_night_no_lamps', moon: 'moonless_golf', studio: 'studio_small_09' };
 const SURFACES = { forest: 'forrest_ground_01', leaves: 'brown_mud_leaves_01', grassrock: 'aerial_grass_rock', rock: 'rock_face', rocky: 'rocky_terrain_02', sand: 'coast_sand_01', snow: 'snow_02', asphalt: 'asphalt_02', concrete: 'concrete_wall_008', brick: 'red_brick_03', cobble: 'cobblestone_floor_08', deck: 'wood_floor_deck', wood: 'wood_table_001', metal: 'metal_plate', leather: 'leather_white', marble: 'marble_01', bark: 'bark_brown_02', denim: 'denim_fabric', roof: 'roof_tiles_14' };
+/* Photographed, modelled objects with their real sizes in metres; the number is the folder that holds each one’s shape. */
+const PROPS = { grass_medium_01: 8, fern_02: 8, shrub_sorrel_01: 8, nettle_plant: 8, rock_moss_set_01: 8, rock_moss_set_02: 8, boulder_01: 8, namaqualand_boulder_02: 8, dead_tree_trunk_02: 8, sofa_02: 4, sofa_03: 8, modern_arm_chair_01: 8, ArmChair_01: 4, GreenChair_01: 4, wooden_table_02: 4, round_wooden_table_01: 8, coffee_table_round_01: 8, SchoolChair_01: 4, Ottoman_01: 4, GothicBed_01: 4, GothicCabinet_01: 4, steel_frame_shelves_01: 8, Chandelier_01: 4, modern_ceiling_lamp_01: 8, potted_plant_01: 8, potted_plant_02: 8, potted_plant_04: 8, Television_01: 4, Camera_01: 8, marble_bust_01: 8, horse_statue_01: 8, treasure_chest: 8, Lantern_01: 4, Barrel_01: 8, wooden_crate_01: 8, cannon_01: 8, ship_pinnace: 4, modular_fort_01: 8, antique_katana_01: 8, covered_car: 8, street_lamp_01: 8, wooden_picnic_table: 4, stone_fire_pit: 4, vintage_grandfather_clock_01: 8 };
 const CHARACTERS = { knight: 'Adventures-1.0|adventures|Knight', barbarian: 'Adventures-1.0|adventures|Barbarian', mage: 'Adventures-1.0|adventures|Mage', rogue: 'Adventures-1.0|adventures|Rogue', hooded: 'Adventures-1.0|adventures|Rogue_Hooded', skeleton: 'Skeletons-1.0|skeletons|Skeleton_Warrior', skeletonmage: 'Skeletons-1.0|skeletons|Skeleton_Mage', skeletonminion: 'Skeletons-1.0|skeletons|Skeleton_Minion', skeletonrogue: 'Skeletons-1.0|skeletons|Skeleton_Rogue' };
 function characterAddress(name) { const [pack, folder, file] = (CHARACTERS[name] || CHARACTERS.knight).split('|'); return KAYKIT + pack + '@main/addons/kaykit_character_pack_' + folder + '/Characters/gltf/' + file + '.glb'; }
 function textureAddress(name, map, size) { const id = SURFACES[name] || name; return HAVEN + '/Textures/jpg/' + (size || '1k') + '/' + id + '/' + id + '_' + map + '_' + (size || '1k') + '.jpg'; }
 function skyAddress(name, size) { return HAVEN + '/HDRIs/hdr/' + (size || '1k') + '/' + (SKIES[name] || name) + '_' + (size || '1k') + '.hdr'; }
+/** Where a model file, its shape and its pictures are published. */
+function propAddress(name, asked) {
+  const root = HAVEN + '/Models/';
+  if (asked === undefined) return root + 'gltf/1k/' + name + '/' + name + '_1k.gltf';
+  if (/\.bin$/i.test(asked)) return root + 'gltf/' + (PROPS[name] || 8) + 'k/' + name + '/' + asked.split('/').pop();
+  if (/\.(jpe?g|png)$/i.test(asked)) return root + 'jpg/1k/' + name + '/' + asked.split('/').pop();
+  return asked;
+}
+/**
+ * A realistic modelled object from a photograph scan, in metres, standing on y = 0. loader is three's GLTFLoader; names
+ * are in PROPS. Ask once and use object.clone() for more of the same. Gives the object, or null when it cannot be fetched.
+ */
+async function prop(THREE, GLTFLoader, name) {
+  try {
+    const manager = new THREE.LoadingManager(), main = propAddress(name);
+    manager.setURLModifier((url) => (url === main || url.startsWith('data:') || url.startsWith('blob:') ? url : propAddress(name, url)));
+    const object = (await new GLTFLoader(manager).loadAsync(main)).scene;
+    object.traverse((part) => { if (part.isMesh) { part.castShadow = part.receiveShadow = true; } });
+    return object;
+  } catch (error) { return null; }
+}
 /**
  * A photographed material: colour, bumps and roughness. options: { repeat, size: '1k'|'2k', colour, metalness }.
  * It is returned at once and its pictures appear as they arrive; if they cannot, it stays a plain surface.
@@ -66,4 +89,4 @@ async function character(THREE, GLTFLoader, name, options) {
 }
 `;
 
-export const XROGA_ASSETS = { body: ASSETS, names: ['surface', 'sky', 'character', 'textureAddress', 'skyAddress', 'characterAddress'] };
+export const XROGA_ASSETS = { body: ASSETS, names: ['surface', 'sky', 'prop', 'character', 'textureAddress', 'skyAddress', 'characterAddress', 'propAddress', 'PROPS'] };

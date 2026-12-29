@@ -1,4 +1,5 @@
 import './registry';
+import './send-many';
 import './set-a';
 import './set-b';
 import './set-c';
@@ -100,3 +101,4 @@ import './session-get';
 import './knowledge-meaning';
 import './document-pictures';
 import './convolve-real';
+import './own-typing-row';

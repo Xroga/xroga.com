@@ -54,6 +54,26 @@ export function inPlainWords(problem: string): string {
 }
 
 /**
+ * How a build ended, for the model that reads the next message in the same chat: what still fails, what was already
+ * repaired and what was left, so that "fix it" carries on from there instead of starting again.
+ */
+export function buildOutcome(session: BuildSession): string {
+  const short = (list: readonly string[]) => list.slice(0, 8).map((item) => item.replace(/\s+/g, ' ').slice(0, 300)).join(' | ');
+  const failures = session.check?.failures ?? [];
+  const left = session.plan.filter((step) => step.status !== 'done' && step.id !== 'check').map((step) => step.title);
+  return [
+    session.status === 'cancelled' ? 'It was stopped before it was finished; going on with it is a change to this build.'
+      : session.status === 'needs_reader' ? `It stopped and is waiting for the person${session.question ? `: ${short([session.question])}` : '.'}`
+        : session.status !== 'done' ? 'It is still being worked on.'
+          : failures.length ? 'It finished with problems.' : 'It finished and passed the checks that could be run.',
+    failures.length ? `Still failing: ${short(failures)}` : '',
+    session.repairs ? `Repair rounds already made: ${session.repairs}.` : '',
+    session.unapplied?.length ? `Changes that did not reach the files: ${short(session.unapplied)}` : '',
+    session.status !== 'done' && left.length ? `Not done yet: ${short(left)}` : '',
+  ].filter(Boolean).join(' ');
+}
+
+/**
  * What the person is told when a build stops: what was made, what was tried, and what was not. Written from the
  * session itself, so it is there even when the model wrote no words of its own, and claims nothing untried.
  */
@@ -63,6 +83,8 @@ export function buildSummary(session: BuildSession): string {
   if (!changed.length && !gone.length) return '';
   const failures = session.check?.failures ?? [];
   const finished = session.status === 'done' && !failures.length;
+  // Checks that still did not pass after repair: the build stops here, and it is not called complete.
+  const unresolved = session.check?.unresolved ?? 0;
   const files = `${changed.length || gone.length} ${(changed.length || gone.length) === 1 ? 'file' : 'files'}`;
   const verb = !changed.length ? 'Removed' : session.base ? 'Updated' : 'Built';
   // A lead-in such as "Here are the files:" was written before the work, so it does not report on it.
@@ -75,6 +97,8 @@ export function buildSummary(session: BuildSession): string {
   const code = Object.values(session.files).join('\n');
   const made = [...MADE_WITH.filter(([kind]) => changed.some((name) => kind.test(name))).map(([, name]) => name),
     ...USES.filter(([kind]) => kind.test(code)).map(([, name]) => name)].filter((name, at, all) => all.indexOf(name) === at);
+  // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
+  const untried = (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code));
   return [
     opening,
     made.length ? `Made with ${made.map(logoed).join(', ')}` : '',
@@ -84,8 +108,8 @@ export function buildSummary(session: BuildSession): string {
     // A finished build's steps are already shown ticked in the plan above; listing them again was a second copy of the same story.
     own || finished ? '' : part('hammer blue', 'Done so far', steps.filter((step) => step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
-    // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
-    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code))),
+    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), untried),
     finished || failures.length ? '' : `### {arrow-right-circle blue} What to do next\nSend **continue** and I will finish the remaining steps from these files.`,
+    !finished ? '' : unresolved ? `**Built, with ${unresolved} ${unresolved === 1 ? 'check' : 'checks'} still not passing.** Ask me to fix ${unresolved === 1 ? 'it' : 'them'} and I will try another way.` : untried.length ? '**Built, and it passed every check that could be run.** What was not checked is listed above.' : '**Complete.**',
   ].filter(Boolean).join('\n\n');
 }

@@ -1200,15 +1200,6 @@ export async function analyzeGitHubRepo(
   const defaultBranch = repoMeta.default_branch ?? 'main';
   const scanBranch = preferredBranch?.trim() || defaultBranch;
 
-  const cached = getCachedRepoAnalysis(userId, cacheRepo, scanBranch);
-  if (cached) {
-    console.info(`[githubDeploy] Repo cache hit: ${repoName}@${scanBranch}`);
-    return cached;
-  }
-
-  const langRes = await read(token, `/repos/${owner}/${repo}/languages`);
-  const languages: Record<string, number> = langRes.ok ? ((await langRes.json()) as Record<string, number>) : {};
-
   let fileCount = 0;
   let treeSample: Array<{ path: string; size?: number }> = [];
   let topLevelEntries: string[] = [];
@@ -1225,6 +1216,18 @@ export async function analyzeGitHubRepo(
     const branchData = (await branchRes.json()) as { commit?: { commit?: { tree?: { sha?: string } } } };
     treeSha = branchData.commit?.commit?.tree?.sha ?? null;
   }
+
+  // A kept analysis is used only for exactly these files: a push from anywhere, not only through Xroga, makes a new one.
+  const cacheAt = `${scanBranch}@${treeSha ?? 'unknown'}`;
+  const cached = treeSha ? getCachedRepoAnalysis(userId, cacheRepo, cacheAt) : null;
+  if (cached) {
+    console.info(`[githubDeploy] Repo cache hit: ${repoName}@${scanBranch}`);
+    return cached;
+  }
+
+  const langRes = await read(token, `/repos/${owner}/${repo}/languages`);
+  const languages: Record<string, number> = langRes.ok ? ((await langRes.json()) as Record<string, number>) : {};
+
 
   if (treeSha) {
     const treeRes = await read(token, `/repos/${owner}/${repo}/git/trees/${treeSha}?recursive=1`);
@@ -1314,7 +1317,7 @@ export async function analyzeGitHubRepo(
     report,
   };
   if (!lite) {
-    setCachedRepoAnalysis(userId, cacheRepo, scanBranch, analysis);
+    setCachedRepoAnalysis(userId, cacheRepo, cacheAt, analysis);
   }
   await access.check();return analysis;
   }finally{access.close();}

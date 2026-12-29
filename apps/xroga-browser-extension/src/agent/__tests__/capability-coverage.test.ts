@@ -36,11 +36,11 @@ describe('capability coverage', () => {
     expect(orphans).toEqual([]);
   });
   it('every agent tool is wired into the run, reachable on demand, or named internal', () => {
-    const runManager = readFileSync(join(__dirname, '../../extension/run-manager.ts'), 'utf8');
+    const productTools = readFileSync(join(__dirname, '../../extension/product-tools.ts'), 'utf8');
     const onDemand = new Set(ON_DEMAND_TOOLS.map(t => t.name));
     const builtIn = new Set(allTools().map(t => t.name));
     const orphans = agentToolConsts
-      .filter(t => !runManager.includes(t.exportName) && !onDemand.has(t.name) && !builtIn.has(t.name) && !INTERNAL_AGENT[t.exportName])
+      .filter(t => !productTools.includes(t.exportName) && !onDemand.has(t.name) && !builtIn.has(t.name) && !INTERNAL_AGENT[t.exportName])
       .map(t => t.exportName);
     expect(orphans).toEqual([]);
   });

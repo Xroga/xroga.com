@@ -7,7 +7,8 @@ The items come from each repository's own lists of features, folders and skills.
 | # | Item | Outcome |
 |---|---|---|
 | 61 ast-grep | Search by shape; rewrite; inside, has, not, where; indentation and commas after a rewrite | B `structuralRewrite.ts` |
-| | Lint rules with a severity; editor plug-in; command line | N: made for a developer's own editor. The Builder's own checks do this work |
+| | Lint rules with a severity, a message, a fix, places and exceptions | B `projectRules.ts`: rule files in ast-grep's form are read from the project; what a build writes is held to them, an error is repaired, a warning is told. `kind`, `regex`, `constraints`, `utils` and `transform` are named as not checked |
+| | Editor plug-in; command line | N: a developer's own editor. The computer agent runs the command line by the method `code-rewrite` |
 | | 20+ languages by tree-sitter | N in part: each needs its parser. Languages Xroga has a reader for are covered, others are refused by name |
 | | Ready skills | None in the repository |
 | 62 Serena | Rename, find uses, edit by function, read by function, safe delete | B `acrossRepository.ts`, `symbolParts.ts`, `removedNames.ts` |
@@ -28,7 +29,7 @@ The items come from each repository's own lists of features, folders and skills.
 | | Formula and layout models, 109-language recognition | N: need a graphics card and model files. Scanned pages go to DeepSeek as pictures. Custom licence: nothing copied |
 | | Skill `mineru` | N: tells how to call its own paid service |
 | 67 GROBID | Title, authors, references with their marks, sections, captions, DOI | B `documentText.ts` |
-| | Matching references against Crossref | Not built in chat: sends titles of a person's papers to an outside service, so the owner decides. B as method for built apps |
+| | Matching references against Crossref | **B** `references.ts`: on request, from the person's device; also retractions and DOIs of other works. Only the entries are sent, not the document |
 | | Patents, dates, affiliations as separate models | N: trained models with their own server; DeepSeek reads these from the text |
 | 68 Temporal | Saved steps, retries, timers, signals, schedules, overlap, catching up, undo, inner flows, versions | B `flow` |
 | | Its server, history shards, workers in 7 languages | N: a second execution system (INV-01) and a cluster to run |
@@ -58,7 +59,7 @@ The items come from each repository's own lists of features, folders and skills.
 | | Text to speech | H: answers are read aloud by the device; its paid voices would be new charges |
 | | 6 text splitters | **B** `search`: `splitText` for prose, Markdown and code in any script |
 | | Retrievers: words, meaning, joined ranking, threshold, near copies | **B** `search`: `openIndex` |
-| | Retrievers that ask a model first (HyDE, multi-query, LLM filter) or a paid reranker | N as default: a model call before each answer. An app can add one in its own code |
+| | Retrievers that ask a model first (HyDE, multi-query, LLM filter and order) | **B** `search`: `wider` and `judge`, off unless an app turns them on, since each is one more model call. A paid reranker: N |
 | | Record manager (only changed text is embedded; what is gone is removed) | **B** `search` |
 | | 25 vector stores | B as one small `store` interface, with Postgres in the notes; the named services are in 71 |
 | | Memories: whole, window, summary | **B** `chatMemory` |
@@ -79,7 +80,7 @@ The items come from each repository's own lists of features, folders and skills.
 | | 90+ providers | B through 71 where the service is there |
 | | 13 skills | N: 11 about its own code; SQL reporting is met by `charts-and-reports` |
 | 78 ComfyUI | Only what changed is made again, choice between branches, saved recipe in the picture, loops, tiles | B `media` |
-| | About 170 node files for picture, video, sound and 3D models | N here: need a graphics card with 6–24 GB. O: Batch 5 and 6 make and edit without them; the computer agent can drive it, see the handover |
+| | About 170 node files for picture, video, sound and 3D models | N here: need a graphics card with 6–24 GB. O: Batch 5 and 6 make and edit without them; the computer agent drives it by the method `local-image-video` |
 | | GPL | No code was copied |
 | 79 Cog | One ending per job, webhooks, cancel, input checks, result files | B `media`: `createJobs` |
 | | Packing a model in a container | N: Xroga runs no model containers |
@@ -93,7 +94,8 @@ The items come from each repository's own lists of features, folders and skills.
 Chat and Builder can now work by a published skill. `backend/src/data/skills.json` lists 915 from 16 public repositories by name, purpose, place
 and licence (no text copied). The Builder searches it ("open: skill …"); in chat a person names one, or gives a GitHub address with the word
 "skill". It is read live, guides the method, and cannot change what needs a yes, spending, or whose data is used.
-Not done: installing scripts that come with a skill, and saving a favourite skill to an account.
+A favourite skill is a saved note in Memory ("use the skill … for landing pages") and comes along when the request is about what the note names.
+Not done: installing scripts that come with a skill.
 
 ## Fifty requests nobody listed
 
@@ -114,8 +116,7 @@ Spanish request without a known word gets a real animated picture (1.7 s; 5.7 s 
 answers, and a refused action still gets its written part. It found that a reply asking for the file tools was thrown away and asked again when the
 plan added a detail; that second call is gone.
 
-Still refused: a file together with a connected app ("Email the figures in this sheet to Maria"), `routes/phase1.ts:842`. That boundary belongs to
-the connected-apps work and is written down for it. Not possible from chat: "every morning tell me…" makes an app that does it while it is open;
+A file together with a connected app is no longer refused: its words and figures reach the app request. Not possible from chat: "every morning tell me…" makes an app that does it while it is open;
 a standing job belongs to `businessAutomations`.
 
 ## Weak devices
@@ -123,3 +124,51 @@ a standing job belongs to `businessAutomations`.
 `SMALL=1 node scripts/xroga/check-papers-browser.mjs` runs the PDF engine in real Chromium with a 390 × 844 screen, 256 MB of script memory and a
 processor four times slower: 23 of 23. A hundred pages joined and numbered took 4.6 s there and 0.3 s without the limits. It is a
 simulation; no real phone was used. Service lookup: 137 ms once, then about 3 ms; skill search 15 ms; neither calls a model.
+
+## Not built yet
+
+Nothing from the lists above. The computer agent's methods `local-image-video` (ComfyUI), `many-documents` (MinerU, GROBID, OCRmyPDF) and
+`code-rewrite` (ast-grep) are written from the projects' documentation read on 2026-12-26. None of these programs was installed or run here.
+
+## 2026-12-26: second look at all 20 repositories' feature lists
+
+Cloned with file lists only (ComfyUI 42fcf29, FLUJO 021eb24, Flowise 9291856, MinerU fbf5f21, activepieces ccaf937,
+airflow efc5542, ast-grep bfe4859, cog 97710e1, dagster 23a6e44, diffusers 0fe91f0, gpt-researcher 5a97acc, grobid 2616c0f,
+n8n 869534c, open_deep_research 1b7d2e8, openwop 6957269, paper-qa c692d0d, prefect 07bc6a2, serena 4ae5e87, temporal 3d5633b,
+windmill 331e733). This compared their feature units (folders and tool names) with the Workspace. It was **not** a reading of
+every file, and the list below is not every single capability of these projects.
+
+**Built now** (Xroga's own code, in every build that imports it, described to DeepSeek):
+
+| Library | From | What |
+|---|---|---|
+| `xroga-image` | ComfyUI, Diffusers | resize, crop and pad, turn, colour and curves, colour matching, blur, sharpen, edges, colour-key masks, grow and invert masks, layers with blend modes, palette |
+| `xroga-soundlab` | ComfyUI | cut, join with crossfade, mix, fade, level, trim silence, speed with pitch kept, tone filter, waveform, tunes from notes, WAV |
+| `xroga-video` | ComfyUI (video) | scenes, transitions, camera keyframes, and a .webm with sound written frame by frame; played, sought and its sound decoded in Chromium |
+| `xroga-splat` | ComfyUI (Gaussian splats) | reads .splat and .ply and shows them; two splats drawn in Chromium, no large captured scene tried |
+| `xroga-app` | Windmill | a form and result screen made from a function's fields; tried in Chromium |
+| `xroga-effects` | ComfyUI (GLSL) | 14 moving backgrounds and picture effects on the graphics card, own shaders allowed; all 14 drawn once in Chromium |
+| `xroga-graph` | ComfyUI, n8n, Flowise, FLUJO, Windmill | drag-and-connect node editor that runs what it draws; connect, move, run and delete tried in Chromium |
+| `xroga-mesh` | ComfyUI | STL read and write, weld, find and fill holes, measure, simplify, terrain |
+| `xroga-image` additions | ComfyUI | in-between frames, deflicker |
+| `xroga-tools` | Activepieces, Airflow | ZIP, Excel read and write, Word write, XML, hashes, webhook signatures, sign-in tokens, grouping and totals |
+
+**Still not built**
+
+| Repository | Not built | Why |
+|---|---|---|
+| ComfyUI, Diffusers | Making or changing pictures, video, sound or 3D with AI models (generation, inpainting, upscaling models, pose, depth) | Needs models and graphics hardware Xroga does not host; DeepSeek makes text only. Paid providers would need the owner's approval |
+| ComfyUI | Editing and training Gaussian splats | Viewing only |
+| Activepieces, n8n, Windmill, Dagster, Airflow | Their hundreds of ready service connectors as running actions | Each needs an account and key; app actions go through the existing connected-apps path |
+| Prefect, Temporal, Dagster, Airflow | A separate scheduler or worker fleet | Not added: one execution system (INV-01, INV-02). Their methods are in `xroga-flow` |
+| Serena | Language-server symbol tools for every language | Not done; Xroga's rename and search cover what `structuralRewrite` can read |
+| MinerU, GROBID | Trained layout, formula and reference models | Needs their models |
+| gpt-researcher | Extra search providers | Each needs its own key |
+| Cog | Packaging and serving a user's own model | Xroga hosts no model |
+| openwop | Full protocol conformance | Not done |
+
+The computer agent has the same libraries: copies in `frontend/public/connect/` and a skill that says when to download them. That download works only after the website is deployed. Nothing here was tried with live DeepSeek.
+
+**2026-12-26, hand-over:** by the owner's rule, the unbuilt picture, video, sound, motion and 3D model items of ComfyUI and Diffusers were sent to Batches 5 and 6. The committed libraries stay.
+
+**Correction, 2026-12-26:** two rows above overstated what is missing. Symbol lookup, reference search and reading or changing one part of a file already work across the common languages (`backend/src/ai/symbolIndex.ts`, `symbolParts.ts`, on main); what is not there is the precision of a language server. Ready app connectors come through the Composio connection, where each person connects their own accounts; the service actions of Activepieces and n8n are not run as such.

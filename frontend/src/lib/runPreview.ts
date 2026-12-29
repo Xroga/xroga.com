@@ -83,7 +83,7 @@ const OUTPUT = '<pre id="xroga-output" style="white-space:pre-wrap;font:13px/1.5
   + '(function(){var out=document.getElementById("xroga-output");function show(kind,parts){out.textContent+=kind+[].map.call(parts,function(p){'
   + 'try{return typeof p==="string"?p:JSON.stringify(p)}catch(e){return String(p)}}).join(" ")+"\\n"}'
   + '["log","info","warn","error"].forEach(function(n){console[n]=function(){show(n==="error"?"Error: ":"",arguments)}});'
-  + 'window.onerror=function(m){show("Error: ",[m])};window.onunhandledrejection=function(e){show("Error: ",[String(e.reason)])}})();</scr' + 'ipt>';
+  + 'window.onerror=function(m){show("Error: ",[m])};window.onunhandledrejection=function(e){if(/-extension:/.test(e.reason&&e.reason.stack))return;show("Error: ",[String(e.reason)])}})();</scr' + 'ipt>';
 
 const data = (value: string) => JSON.stringify(value).replace(/</g, '\\u003c');
 

@@ -691,16 +691,23 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     return res.json({ outcome: await runs.requestCancel(ctx.userId, row.runId) });
   }));
 
-  const withLease = (handler: (req: BrowserDeviceRequest, res: Response, rt: Runtime, record: BrowserRunRecord, lease: Lease) => Promise<unknown>) =>
+  const withLease = (handler: (req: BrowserDeviceRequest, res: Response, rt: Runtime, record: BrowserRunRecord, lease: Lease) => Promise<unknown>, ending = false) =>
     route(async (req, res, rt) => {
       const ctx = requireTenantContext(req.tenantContext);
       const runId = id.parse(req.params.runId);
       // The lease and the first look at the run start together: the database is far from this server, and a run that fails the look
       // gives its lease straight back.
-      const leasing = rt.leases.acquire({ tenantId: ctx.tenantId, runId, taskId: 'execute' }, `chrome-api-${randomUUID()}`, 100_000);
+      const take = () => rt.leases.acquire({ tenantId: ctx.tenantId, runId, taskId: 'execute' }, `chrome-api-${randomUUID()}`, 100_000);
+      const leasing = take();
       try { localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId); }
       catch (error) { void leasing.then(held => held && rt.leases.release(held)).catch(() => undefined); throw error; }
-      const lease = await leasing;
+      let lease = await leasing;
+      // Ending a run while a model turn of it is still being answered: a Stop is recorded first, which ends that turn within a second,
+      // and this request waits for it. Answering "busy" made the browser ask again for up to half a minute.
+      if (!lease && ending) {
+        if ((req.body as { status?: unknown } | undefined)?.status === 'cancelled') await rt.runs.requestCancel(ctx.userId, runId);
+        for (const until = Date.now() + 25_000; !lease && Date.now() < until && !res.destroyed;) { await new Promise(resolve => setTimeout(resolve, 300)); lease = await take(); }
+      }
       if (!lease) throw new BrowserRequestError(409, 'BROWSER_RUN_BUSY');
       try {
         return await handler(req, res, rt, localRecord(await rt.runs.load(ctx.userId, runId), ctx.userId), lease);
@@ -770,7 +777,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
         packages: z.array(z.object({ name: z.string().min(1).max(120), version: z.string().min(1).max(40) }).strict()).min(1).max(40),
         acknowledgedLicences: z.array(z.string().max(120)).max(40).optional(),
       }).strict().optional(),
-      repositories: z.array(z.object({ url: z.string().trim().min(10).max(300), ref: z.string().trim().max(200).optional(), directory: z.string().min(1).max(200) }).strict()).max(3).optional(),
+      repositories: z.array(z.object({ url: z.string().trim().min(10).max(300), ref: z.string().trim().max(200).optional(), directory: z.string().min(1).max(200) }).strict()).max(20).optional(),
       inspectSkill: z.string().max(200).optional(),
     }).strict().parse(req.body);
     checkData(data);
@@ -887,14 +894,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
   // Changes through a connected app. The browser agent names the tool and its arguments; the plan, its digest, the authority scope and
   // the confirmation are the platform's own (prepareBusinessAction with a fixed selection, then the durable confirmation), so a change
   // happens only after the user approves this exact action on its own card. Destructive and financial actions are not offered.
-  router.post('/runs/:runId/plugin-action-search', withLease(async (req, res, { runs }, row, lease) => {
-    const actor = await assertPluginRun(req, row);
-    const { query } = z.object({ query: z.string().trim().min(1).max(PLUGIN_TEXT_CHARS) }).strict().parse(req.body);
-    checkData(query);
+  /** One search for tools that change something, kept on the run: only a tool it lists can then be called. */
+  const searchChangeTools = async (req: BrowserDeviceRequest, actor: ReturnType<typeof requireTenantContext>, runs: Runtime['runs'],
+    row: BrowserRunRecord, lease: Lease, query: string) => {
     const state = runPlugins(row);
-    if (state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
-      throw new BrowserRequestError(409, 'BROWSER_PLUGIN_DISCOVERY_LIMIT');
-    }
     const discovery: typeof state.actionDiscoveries[number] = { query, tools: [] };
     state.actionDiscoveries.push(discovery);
     row.state.productManifest.localBrowserPlugins = state;
@@ -914,6 +917,18 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     discovery.sessionId = result.sessionId;
     discovery.tools = tools.map(({ slug, toolkit, inputSchema }) => ({ slug, toolkit, args: summarizeToolArgs(inputSchema) }));
     await save();
+    return { state, tools, result };
+  };
+
+  router.post('/runs/:runId/plugin-action-search', withLease(async (req, res, { runs }, row, lease) => {
+    const actor = await assertPluginRun(req, row);
+    const { query } = z.object({ query: z.string().trim().min(1).max(PLUGIN_TEXT_CHARS) }).strict().parse(req.body);
+    checkData(query);
+    const state = runPlugins(row);
+    if (state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
+      throw new BrowserRequestError(409, 'BROWSER_PLUGIN_DISCOVERY_LIMIT');
+    }
+    const { tools, result } = await searchChangeTools(req, actor, runs, row, lease, query);
     return res.json({ tools: tools.map(item => ({ slug: item.slug, toolkit: item.toolkit, risk: item.risk,
       description: item.description?.slice(0, 400), parameters: compactSchema(item.inputSchema) ?? item.inputSchema })), ...searchGuidance(result) });
   }));
@@ -927,8 +942,16 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     }).strict().parse(req.body);
     checkData(data);
     if (Buffer.byteLength(JSON.stringify({ slug: data.slug, arguments: data.arguments })) > 12_000) throw new BrowserRequestError(400, 'BROWSER_PLUGIN_ARGUMENT_LIMIT');
-    const state = runPlugins(row);
-    const source = [...state.actionDiscoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
+    let state = runPlugins(row);
+    const listing = () => [...state.actionDiscoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
+    let source = listing();
+    // The write search may not have run in this task (an agent with too many tools, or a follow-up message, which starts a new task).
+    // Run it once here, from the tool's own name. It is the same search with the same filters, so it can only list what a search could.
+    const lookup = data.slug.toLowerCase().replace(/_/g, ' ').slice(0, 120);
+    if (!source && !state.actionDiscoveries.some(item => item.query.toLowerCase() === lookup)) {
+      ({ state } = await searchChangeTools(req, actor, runs, row, lease, lookup));
+      source = listing();
+    }
     const tool = source?.tools.find(tool => tool.slug === data.slug);
     if (!source?.sessionId || !tool) throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
     assertToolArguments(data.arguments, tool.args);
@@ -1060,7 +1083,9 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
       const approval = result.confirmation;
       if (!result.needsConfirmation || !approval || !id.safeParse(approval.id).success || !approval.approval) throw new OperationFailure('internal', 'BROWSER_PLUGIN_APPROVAL_UNAVAILABLE');
       const mode = await (rt.permissionMode ?? getUserPluginPermissionMode)(actor.userId, d.toolkit).catch((): PluginPermissionMode => 'always_ask');
-      if (!autoApprovesCall('read', d.slug, process.env, mode)) {
+      // The owner's setting for this one tool is read at dispatch time and comes first, as in the synchronous read.
+      const permission = await toolPermission(actor.userId, d.toolkit, d.slug);
+      if (!autoApprovesCall('read', d.slug, process.env, mode, { permission, toolkit: d.toolkit })) {
         await plugins.cancel(actor.userId, approval.id).catch(() => undefined);
         throw new OperationFailure('denied', 'BROWSER_PLUGIN_USE_SYNC_READ');
       }
@@ -1089,6 +1114,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     const source = [...state.discoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
     const tool = source?.tools.find(tool => tool.slug === data.slug);
     if (!source?.sessionId || !tool) throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
+    if (await toolPermission(actor.userId, tool.toolkit, data.slug) === 'block') throw new BrowserRequestError(403, 'BROWSER_POLICY_DENIED', { reason: ['tool_blocked'] });
     assertToolArguments(data.arguments, tool.args);
     const digest = preparedActionDigest({ slug: data.slug, arguments: data.arguments });
     // A stable key: the same logical read (same tool call id, or the same tool and arguments) is the same operation on every retry.
@@ -1453,7 +1479,7 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     await runs.stateStore(row.userId, () => lease).save(row.state);
     purge();
     return res.json({ status: task.status });
-  }));
+  }, true));
 
   return router;
 }

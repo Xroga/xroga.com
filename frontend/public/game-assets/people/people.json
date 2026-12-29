@@ -1,0 +1,60 @@
+{
+  "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "licence": "MIT",
+  "copyright": "Microsoft Rocketbox avatars, (c) Microsoft Corporation",
+  "made": "Avatar FBX and TGA files with their recorded movements, converted in Blender to GLB (centimetres, y up), pictures 1024 WebP, meshopt compressed.",
+  "movements": {
+    "idle": "idle_neutral_01",
+    "walk": "walk_neutral",
+    "run": "run_neutral",
+    "wave": "wave_01",
+    "cheer": "cheer_01"
+  },
+  "people": {
+    "Male_Adult_01": {
+      "file": "Male_Adult_01.glb",
+      "bytes": 1777012
+    },
+    "Male_Adult_03": {
+      "file": "Male_Adult_03.glb",
+      "bytes": 2000980
+    },
+    "Male_Adult_08": {
+      "file": "Male_Adult_08.glb",
+      "bytes": 1809676
+    },
+    "Female_Adult_01": {
+      "file": "Female_Adult_01.glb",
+      "bytes": 1647792
+    },
+    "Female_Adult_02": {
+      "file": "Female_Adult_02.glb",
+      "bytes": 1748852
+    },
+    "Female_Adult_05": {
+      "file": "Female_Adult_05.glb",
+      "bytes": 1682136
+    },
+    "Business_Male_01": {
+      "file": "Business_Male_01.glb",
+      "bytes": 1703836
+    },
+    "Sports_Male_01": {
+      "file": "Sports_Male_01.glb",
+      "bytes": 1495116
+    },
+    "Sports_Male_02": {
+      "file": "Sports_Male_02.glb",
+      "bytes": 1548620
+    },
+    "Sports_Female_01": {
+      "file": "Sports_Female_01.glb",
+      "bytes": 1296844
+    },
+    "Sports_Female_02": {
+      "file": "Sports_Female_02.glb",
+      "bytes": 1608716
+    }
+  }
+}

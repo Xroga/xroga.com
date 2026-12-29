@@ -90,3 +90,14 @@ describe('a read call for a tool the change search offered', () => {
     expect((await call('plugin_read', { slug: 'S', arguments: {} })).text).toBe('not found');
   });
 });
+
+describe('a change when no change search has run in this task', () => {
+  it('searches by the tool’s own name, then repeats the same call', async () => {
+    const s = scripted([notFound, ok('found'), ok('written')]);
+    const call = repairingPluginCaller(s.run);
+    const result = await call('plugin_act', { slug: 'GOOGLESHEETS_BATCH_UPDATE', arguments: { a: 1 }, request: 'x' });
+    expect(result.text).toBe('written');
+    expect(s.calls.map(c => c.name)).toEqual(['plugin_act', 'plugin_action_search', 'plugin_act']);
+    expect((s.calls[1]!.body as { query: string }).query).toBe('googlesheets batch update (retry)');
+  });
+});

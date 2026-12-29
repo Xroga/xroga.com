@@ -27,9 +27,15 @@ export const REQUIRED_PERMISSIONS = [
   'webNavigation',
   'unlimitedStorage',
   'alarms',
+  // Keeps the computer from dozing off while a task runs, so a long job is not frozen halfway. No install warning.
+  'power',
   'offscreen',
   'contextMenus',
   'scripting',
+  // Location switching (extension/locations.ts). Chrome does not let `proxy` be optional; site access already covers the warning these would add.
+  'proxy',
+  'webRequest',
+  'webRequestAuthProvider',
 ] as const satisfies readonly chrome.runtime.ManifestPermission[];
 
 export interface PermissionLists {

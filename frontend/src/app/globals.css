@@ -4715,9 +4715,9 @@ body.theme-gray * {
   .xv-file-kind { top: 4px; left: 4px; min-width: 20px; min-height: 20px; padding: 3px 4px; font-size: 7px; font-weight: 750; }
   .xv-file-kind .xv-animated-icon-host { width: 12px; height: 12px; }
   .xv-file-size { left: 4px; bottom: 4px; max-width: calc(100% - 8px); min-height: 17px; padding: 2px 5px; font-size: 7px; font-weight: 650; white-space: nowrap; }
-  .xv-file-remove { top: 4px; right: 4px; width: 20px; height: 20px; opacity: 0; transition: opacity 140ms ease, background 140ms ease; }
-  .xv-file-tile:hover .xv-file-remove,
-  .xv-file-tile:focus-within .xv-file-remove { opacity: 1; }
+  .xv-file-remove { top: 4px; right: 4px; width: 20px; height: 20px; cursor: pointer; transition: background 140ms ease; }
+  .xv-file-size { right: 4px; justify-content: space-between; gap: 3px; }
+  .xv-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .xv-file-remove:hover { background: rgba(185, 28, 28, 0.88); }
   @media (max-width: 639px) {
     .xv-file-tile { width: 68px; height: 68px; flex-basis: 68px; border-radius: 11px; }
@@ -15079,3 +15079,31 @@ section[data-xroga-build][data-xroga-build][data-xroga-build] > :not(.iui-markdo
 
 /* Every scroll bar is thin and takes the theme's own ink, so a dark screen never shows a white one. */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--foreground, #0a0a0a) 24%, transparent) transparent; }
+
+/* Composer buttons fit the composer's own width, not the screen's: a chat column squeezed by the preview or a side panel is narrow
+   on a wide screen too. The left group may shrink and wrap, so it can never slide under the voice and send buttons. */
+.xv-chatbar-tools { container: composer-tools / inline-size; }
+.xv-chatbar-tools .xv-chatbar-primary-tools { display:flex; flex-wrap:wrap!important; align-items:center; flex:0 1 auto; min-width:0; }
+.xv-chatbar-tools > .xv-chatbar-actions,
+.xv-chatbar-tools > :last-child { flex-shrink:0; }
+@container composer-tools (max-width: 480px) {
+  .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button:is([aria-label="Projects"],[aria-label="Connect Apps"]) { width:32px!important; min-width:32px!important; padding:5px!important; justify-content:center!important; }
+  .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button:is([aria-label="Projects"],[aria-label="Connect Apps"]) > span { display:none!important; }
+}
+@container composer-tools (max-width: 340px) {
+  .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button { width:32px!important; min-width:32px!important; padding:5px!important; justify-content:center!important; }
+  .xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button > span { display:none!important; }
+}
+
+/* The three tools beside the plus carry their own colour, and so does Speak; the plus and Send stay as they were. */
+.xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button[aria-label="Projects"] > svg { color:#f5a524!important; }
+.xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button[aria-label="Connect Apps"] > svg { color:#a78bfa!important; }
+.xv-chatbar-tools.xv-chatbar-tools .xv-chatbar-primary-tools > button[aria-label^="Permission"]:not([class*="warnTool"]) > svg { color:#34d399!important; }
+.xv-chatbar-tools.xv-chatbar-tools .xv-voice-icon-only, .xv-chatbar-tools.xv-chatbar-tools .xv-voice-icon-only svg { color:#38bdf8!important; }
+
+/* Small fading words under Speak and Send, for someone who has not used them yet. */
+.xv-hinted { position:relative; display:inline-flex; flex-shrink:0; }
+.xv-button-hint { position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); font:9px/1.1 Arial,sans-serif; text-align:center; white-space:nowrap; color:var(--foreground); pointer-events:none; animation:xv-hint-fade 2.4s ease-in-out infinite; }
+.xv-chatbar-tools:has(.xv-button-hint) { margin-bottom:17px!important; }
+@keyframes xv-hint-fade { 0%,100% { opacity:.2; } 50% { opacity:.75; } }
+@media (prefers-reduced-motion: reduce) { .xv-button-hint { animation:none; opacity:.6; } }

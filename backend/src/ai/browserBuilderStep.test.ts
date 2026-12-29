@@ -72,7 +72,7 @@ test('a review is given the picture of the page, and only a real small JPEG is a
   const good = 'data:image/jpeg;base64,/9j/4AAQ';
   const step = builderStepSchema.parse({ ...base, picture: good });
   const messages = builderStepMessages(step, { screenshot: good });
-  assert.match(JSON.stringify(messages[1]!.content), /phone screen/);
+  assert.match(messages[0]!.content as string, /art director/);
   assert.match(JSON.stringify(messages[1]!.content), /image_url/);
   assert.equal(builderStepSchema.safeParse({ ...base, picture: 'data:text/html;base64,AAAA' }).success, false);
   assert.equal(builderStepSchema.safeParse({ ...base, picture: 'https://example.test/a.jpg' }).success, false);
@@ -178,7 +178,7 @@ test('a write with no planned skills sees every skill and may read any of them, 
   assert.match(asked, /"skill: <name>"/);
   assert.deepEqual(readBuilderStep('write', '```need\nskill: online-store\nskill: three-d\n```'), { need: { read: [], search: [], web: [], skill: ['online-store', 'three-d'] } });
   const planned = builderStepSchema.parse({ step: 'write', attempt, request: 'make it', plan: [], skills: [BUILDER_SKILLS[0]!.name] });
-  assert.doesNotMatch(builderStepMessages(planned)[1]!.content as string, /"skill: <name>"/);
+  assert.match(builderStepMessages(planned)[1]!.content as string, /"skill: <name>"/, 'a plan that names skills leaves the others open');
 });
 
 test('a change may answer that the request is for another project, and only a writing step may', () => {
@@ -199,4 +199,30 @@ test('which project is asked only for a change that may be about another one', (
   assert.match(ask({ files: { 'a.html': '1' }, projects: ['A game (files: game.js)'] }), /1\. A game \(files: game\.js\)/);
   assert.match(ask({ files: { 'a.html': '1' }, projects: [] }), /language is project/);
   for (const more of [{ files: { 'a.html': '1' } }, { projects: [] }, { files: { 'a.html': '1' }, projects: [], repository: true }]) assert.doesNotMatch(ask(more), /language is project/);
+});
+
+test('a plan is always made with thinking, for something new and for a large change', () => {
+  const limits = (step: object) => builderStepLimits(builderStepSchema.parse({ attempt, ...step })).reasoningMode;
+  assert.equal(limits({ step: 'plan', request: 'make me a shop' }), 'high');
+  assert.equal(limits({ step: 'plan', request: 'use maximum thinking, make me a shop' }), 'max');
+  assert.equal(limits({ step: 'plan', request: 'split this into modules', files: { 'a.js': '1' }, outline: 'b.js' }), 'high');
+  assert.equal(limits({ step: 'write', request: 'make the title blue', plan: [], files: { 'a.js': '1' } }), 'none');
+});
+
+test('a large change to a project is planned from its files, and only a writer that may ask is told so', () => {
+  const plan = builderStepMessages(builderStepSchema.parse({ step: 'plan', attempt, request: 'rebuild the login', files: { 'login.ts': 'export const login = 1' }, outline: 'server/session.ts', notes: 'looked up' }))[1]!.content as string;
+  for (const part of [/already exists/, /export const login = 1/, /server\/session\.ts/, /looked up/]) assert.match(plan, part);
+  const write = (more: object) => builderStepMessages(builderStepSchema.parse({ step: 'write', attempt, request: 'x', plan: [], files: { 'a.js': '1' }, ...more }))[1]!.content as string;
+  assert.match(write({ mayPlan: true }), /language is plan/);
+  assert.doesNotMatch(write({}), /language is plan/);
+  assert.deepEqual(readBuilderStep('write', '```plan\nfirst\n```', { 'a.js': '1' }), { planFirst: true });
+});
+
+test('no count limits the skills, the shares or the files of a share', () => {
+  const names = BUILDER_SKILLS.slice(0, 30).map((skill) => skill.name), parts = Array.from({ length: 14 }, (_, at) => ({ files: Array.from({ length: at ? 1 : 60 }, (_x, n) => `s${at}/f${n}.js`) }));
+  const read = readBuilderStep('plan', JSON.stringify({ steps: ['One'], skills: names, parts, agreement: 'names' })) as { skills?: string[]; parts?: string[][] };
+  assert.deepEqual(read.skills, names);
+  assert.equal(read.parts?.length, 14);
+  // Naming skills in the plan leaves the published ones open to the writer.
+  assert.match(builderStepMessages(builderStepSchema.parse({ step: 'write', attempt, request: 'x', plan: [], skills: names }))[1]!.content as string, /"skill: <name>"/);
 });

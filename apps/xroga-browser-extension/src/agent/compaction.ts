@@ -260,6 +260,26 @@ function askExchanges(group: Unit): MessageEntry[] {
   ];
 }
 
+const ANSWER_ID = ':answer';
+const KEPT_ANSWER_COUNT = 30;
+const KEPT_ANSWER_CHARS = 3_000;
+
+/**
+ * What the agent told the person at the end of a piece of work (its closing reply, or the summary it finished with): "what have you already done" must still be
+ * answerable after the steps themselves have left the request (testers, 2026-12-26).
+ */
+function answerOf(group: Unit): MessageEntry | null {
+  const reply = group.entries.find(e => e.message.role === 'assistant');
+  if (!reply) return null;
+  const calls = reply.message.parts.filter(p => p.type === 'tool-call');
+  const done = calls.find(p => p.type === 'tool-call' && p.toolName === 'done');
+  const text = done && done.type === 'tool-call'
+    ? String((done.input as { summary?: unknown } | undefined)?.summary ?? '')
+    : calls.length ? '' : reply.message.parts.flatMap(p => (p.type === 'text' ? [p.text] : [])).join('\n');
+  if (!text.trim()) return null;
+  return { ...reply, id: reply.id + ANSWER_ID, message: { role: 'assistant', parts: [{ type: 'text', text: cutText(text, KEPT_ANSWER_CHARS, ' …') }] } };
+}
+
 /**
  * The messages sent after a compaction: the kept user messages and `ask_user` exchanges, the summary (an assistant
  * message), the ledger (a note), then the recent part.
@@ -274,8 +294,15 @@ export function applyCompaction(
   const kept: MessageEntry[] = [];
   for (const unit of unitsOf(entries.slice(0, index))) {
     if (unit.kind === 'user') kept.push(...unit.entries);
-    else kept.push(...askExchanges(unit));
+    else {
+      kept.push(...askExchanges(unit));
+      const answer = answerOf(unit);
+      if (answer) kept.push(answer);
+    }
   }
+  // Only the newest answers: a very long chat's oldest ones are in the summary.
+  const answers = kept.filter(e => e.id.endsWith(ANSWER_ID)).slice(0, -KEPT_ANSWER_COUNT);
+  for (const old of answers) kept.splice(kept.indexOf(old), 1);
   const synthetic = (
     id: string,
     body: Omit<MessageEntry, 'id' | 'parentId' | 'conversationId' | 'at' | 'type'>,
@@ -414,6 +441,9 @@ function transcript(units: Unit[]): string {
   return lines.join('\n');
 }
 
+/** Room for the working notes: each compaction rewrites them from the earlier ones, so a small budget loses a long chat a little more every time (it was 2,000). */
+const SUMMARY_TOKENS = 8_000;
+
 const SUMMARY_SYSTEM = `You write the working notes of a browser agent: a summary of earlier work, so the agent can continue after older steps leave its context.
 
 ${CONTRACT}
@@ -453,7 +483,7 @@ export async function summarise(
     system: SUMMARY_SYSTEM,
     messages,
     // Within a limit the model was found to take.
-    maxOutputTokens: Math.min(2_000, Math.floor(model.profile.contextWindow / 8), model.profile.maxOutput),
+    maxOutputTokens: Math.min(SUMMARY_TOKENS, Math.floor(model.profile.contextWindow / 8), model.profile.maxOutput),
     ...turnEffort(model, 'none'),
     signal,
   });
@@ -509,7 +539,9 @@ export async function runCompaction(options: {
     ),
   ];
   const ledger = mergeLedger(lines, window * 4 * 0.1, unverified);
-  const written = await summarise(model, plan.old, previous?.summary ?? null, options.signal).catch(() => null);
+  // Asked once more when it fails: without it, the work since the last notes is only a list of actions.
+  const written = (await summarise(model, plan.old, previous?.summary ?? null, options.signal).catch(() => null))
+    ?? (options.signal?.aborted ? null : await summarise(model, plan.old, previous?.summary ?? null, options.signal).catch(() => null));
   const entry = await appendEntry(conversationId, {
     type: 'compaction',
     ledger,

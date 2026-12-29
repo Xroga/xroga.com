@@ -2,6 +2,20 @@
 export const usedPercent = (remaining: number | null | undefined) =>
   typeof remaining === 'number' && Number.isFinite(remaining) ? Math.max(0, Math.min(100, Math.round(100 - remaining))) : undefined;
 
-/** Blue while there is plenty, yellow from three quarters used, red when it has run out. */
-export const usageTone = (used: number | undefined): 'blue' | 'yellow' | 'red' | 'none' =>
-  used === undefined ? 'none' : used >= 85 ? 'red' : used >= 70 ? 'yellow' : 'blue';
+/** Green with plenty left, then yellow, orange, and red for the last of it. */
+export const usageTone = (used: number | undefined): 'green' | 'yellow' | 'orange' | 'red' | 'none' =>
+  used === undefined ? 'none' : used >= 85 ? 'red' : used >= 65 ? 'orange' : used >= 40 ? 'yellow' : 'green';
+
+/**
+ * The number on the meter, 100 to 0. It follows what is left of the whole plan, and reads 0 while nothing can be used
+ * now, even if more of the plan opens later.
+ */
+export const creditsLeft = (usage: { capacityRemainingPercent: number | null; availableNowPercent: number | null } | null) => {
+  if (!usage) return undefined;
+  const whole = usage.capacityRemainingPercent ?? usage.availableNowPercent;
+  if (whole === null) return undefined;
+  if (usage.availableNowPercent !== null && usage.availableNowPercent <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.ceil(whole)));
+};
+
+export const OUT_OF_CREDITS = 'Your credits are used up.';

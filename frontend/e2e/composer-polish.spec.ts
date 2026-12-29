@@ -26,25 +26,6 @@ test('Workspace keeps its compact, accessible header controls on desktop and mob
   }
 });
 
-test('the expanded Extension panel fits the header on phone and desktop', async ({ page }) => {
-  await page.goto('/workspace?browserExtension=abcdefghijklmnopabcdefghijklmnop&browserPair=11111111-1111-4111-8111-111111111111');
-  const header = page.getByTestId('terminal-identity-header');
-  const extension = header.locator('summary[data-xroga-extension-trigger]');
-  const panel = extension.locator('..');
-  await expect(panel.getByRole('status')).toBeVisible();
-  await expect(panel).toHaveJSProperty('open', true);
-
-  for (const width of [320, 390, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    const headerBox = (await header.boundingBox())!;
-    const panelBox = (await panel.boundingBox())!;
-    expect(panelBox.x).toBeGreaterThanOrEqual(headerBox.x - 1);
-    expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(Math.min(width, headerBox.x + headerBox.width) + 1);
-    expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(headerBox.y + headerBox.height + 1);
-    await expect(header.getByRole('button', { name: 'Fullscreen terminal' })).toBeInViewport();
-  }
-});
-
 test('feedback ratings are named icon buttons and Send stays inside the message field', async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => localStorage.setItem('xroga_first_visit', String(Date.now() - 6 * 60 * 60 * 1000)));
@@ -83,9 +64,8 @@ test('New Work composer is a single surface and model and voice actions remain u
   await expect(frame).toBeVisible();
   await expect.poll(async () => frame.evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('0px');
   await expect(page.locator('.xv-chatbar-solid')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Plan usage/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Plan usage/ }).click();
-  await expect(page.getByTestId('usage-panel')).toBeVisible();
+  // The usage gauge is for signed-in accounts; a visitor has none.
+  await expect(page.getByRole('button', { name: /^Plan usage/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start voice typing' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start voice typing' })).toBeEnabled();
   await expect(page.locator('.xv-voice-icon-only svg')).toHaveCount(1);
@@ -154,15 +134,11 @@ test('existing conversation composer has the identical control layout without a 
   await expect(page.locator('.xv-chatbar-context-strip')).toHaveCount(0);
   await expect(surface.getByRole('button', { name: 'Projects' })).toBeVisible();
   await expect(surface.getByRole('button', { name: 'Connect Apps' })).toBeVisible();
-  await expect(surface.getByRole('button', { name: /^Plan usage/ })).toBeVisible();
   await expect(surface.getByRole('button', { name: 'Start voice typing' })).toBeVisible();
   // Current main uses the microphone glyph while idle and audio lines only
   // while listening. Preserve that UI choice when verifying the idle composer.
   await expect(surface.getByRole('button', { name: 'Start voice typing' })).toBeEnabled();
   await expect(surface.locator('.xv-voice-icon-only svg')).toHaveCount(1);
-  await surface.getByRole('button', { name: /^Plan usage/ }).hover();
-  await page.waitForTimeout(330);
-  await expect(page.locator('.xv-compact-app-tooltip')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/composer-existing-conversation.png' });
 });
 
@@ -199,13 +175,6 @@ test('existing conversation tools fit on a small phone without an external Plugi
   expect(voiceBox!.x + voiceBox!.width).toBeLessThanOrEqual(sendBox!.x - 1);
   expect(sendBox!.x + sendBox!.width).toBeLessThanOrEqual(390);
   await page.screenshot({ path: 'test-results/composer-existing-mobile.png' });
-  await surface.getByRole('button', { name: /^Plan usage/ }).click();
-  const panel = page.getByTestId('usage-panel');
-  await expect(panel).toBeInViewport();
-  // The usage panel opens under the chat bar, so it must stay on screen and leave the composer where it was.
-  expect((await frame.boundingBox())!.y).toBeCloseTo(b!.y, 0);
-  await page.keyboard.press('Escape');
-  await expect(panel).toHaveCount(0);
 });
 
 test('desktop active and new composers share a maximum 740px frame width', async ({ page }) => {

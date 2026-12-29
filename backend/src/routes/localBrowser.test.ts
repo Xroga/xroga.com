@@ -188,6 +188,20 @@ test('local Chrome shares canonical ownership, turn fencing, cancellation and re
     assert.equal(snapshot.result, null);
     assert.deepEqual(received.map(item => item.runId), [runId]);
 
+    // A Stop while a model turn still holds the run: it is recorded at once and answered when that turn lets go, never refused.
+    const stopRun = ((await (await send('/runs', 'POST', { goal: 'Open example.com and read the first visible heading', startUrl: 'https://example.com/' })).json()) as { runId: string }).runId;
+    const held = await leases.acquire({ tenantId: (await runs.load(owner, stopRun))!.tenantId, runId: stopRun, taskId: 'execute' }, 'turn', 60_000);
+    assert.ok(held);
+    const stopping = send(`/runs/${stopRun}/finish`, 'POST', { status: 'cancelled' });
+    for (let i = 0; i < 100 && !await runs.isCancelRequested(stopRun); i++) await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(await runs.isCancelRequested(stopRun), true);
+    await leases.release(held!);
+    const stoppedRun = await stopping;
+    assert.equal(stoppedRun.status, 200);
+    assert.deepEqual(await stoppedRun.json(), { status: 'cancelled' });
+    // The same Stop sent twice gives the same answer.
+    assert.deepEqual(await (await send(`/runs/${stopRun}/finish`, 'POST', { status: 'cancelled' })).json(), { status: 'cancelled' });
+
     // A read answered from the page with no model turn may complete, and only that: nothing that changes anything can.
     const readRun = await send('/runs', 'POST', { goal: 'Open example.com and read the first visible heading', startUrl: 'https://example.com/' });
     const { runId: directRun } = await readRun.json() as { runId: string };

@@ -109,3 +109,33 @@ Not done: a source-policy manifest registry, Crawlee/Crawl4AI/Trafilatura/Dedupe
 
 ## Signed updates for unpacked installs (built 2026-12-20, not published, not tried in real Chrome)
 Settings → About → Updates. The background checks `latest.json` at `UPDATE_BASE` (src/update/updater.ts) on start and every 180 minutes; a build is installed only if its ECDSA P-256 signature (key compiled into src/update/key.ts) and the zip's SHA-256 match. The person chooses the extension folder once (File System Access API; the folder must hold this extension's own manifest key); "Update now" writes every file, manifest.json last, then reloads the extension. `build.json` (written by update:local and the release script) tells the extension its own build. `npm run` script: `node scripts/release-update.mjs` signs a release into ~/xroga-releases and uploads nothing. The private key is ~/.xroga-release/update-private.jwk (outside the repo). Hosting is not set up: UPDATE_BASE points at a repository that does not exist yet.
+
+## Buyer-post repo study (12-23)
+Read for ideas only (no code copied): `zernonia/mochiscout` (AGPL-3.0) — `scoring/score.ts`, `scoring/prefilter.ts`, `search/queries.ts`, `leads/learning.ts`, the extension's `background.ts`, `content.ts`, `utils/parse.ts`, `sources/reddit/{rss,search}.ts`, `sources/context.ts` (freshness), adapter endpoints. Read and reused as public endpoints (MIT): `GetAnything-1/ats-jobs-scraper` `src/main.py` (SmartRecruiters and Workday readers).
+Built in Xroga's own code:
+- `agent/intent-judge.ts`: posts judged in batches of 25 (eight batches at a time) by a separate tool-less call against what the person sells: eleven intent kinds (asks for service, recommendation, quote, replacing vendor, urgent problem, outsourcing, hiring staff, business change, seller, closed, unrelated), 0-100 intent and a reason. `find_opportunities` takes `offer`, shows buyers first, sets sellers/closed/unrelated aside and counts them by kind (`showAll` lists them).
+- A `reddit` source in `find_opportunities`, read with the person's own Reddit session (credentials included), read only. Reddit refuses signed-out readers from this PC (403); the real signed-in Chrome is untested.
+- Per-source memory on the device (`xroga.sourceStats`: searches, posts, buyers, refusals, last refusal) shown as one line; a source refused in a task is not asked again in that task unless named.
+- `find_hiring` reads SmartRecruiters boards by name and a Workday career site from its address.
+- The lead book's save line counts explicit asks apart from prospects; the client-hunt guide separates "people who posted a need" from inferred prospects and says done's delivered counts only the asked kind.
+Finding: `api.bsky.app` answers from this PC where `public.api.bsky.app` returns 403 (our source already uses the former).
+Not yet studied in this pass (listed by the founder): Huginn, SearXNG (AGPL, ideas only), Bluesky Jetstream, PRAW, Miniflux, Trafilatura, Readability, Extruct, TLDTS, python email-validator, Transformers.js, Splink, Dedupe, Schema.org beyond the JSON-LD organization walk already in `contacts.ts`. Not read in Mochiscout: `leads/{alerts,reply-watch,attribution,finder,assess}.ts`, `subreddits/*`, `research/*`, `packages/rules`, `eval/`.
+
+### Second pass (12-23 evening): README, licence and approach read through the GitHub API; no code copied
+
+| Repo | Licence | What it does | What Xroga took | Not done |
+|---|---|---|---|---|
+| Find a Tender (UK FTS OCDS API) | Open Government Licence data | Above-threshold UK tenders with buyer contact | `findtender` source: every cursor page of the window, closed and inactive tenders left out, buyer's published e-mail shown, newest release per ocid | Notice pages answer 403 to plain fetches (a real tab opens them) |
+| OCDS Kit | BSD-3 | Compile releases into records, merge, upgrade | Idea only: one tender per ocid, newest release kept | Version upgrade not needed |
+| Kingfisher Collect | BSD-3 | Spiders for 100+ OCDS publishers worldwide | Confirms the UK endpoints in use | Other countries' OCDS APIs not added; the agent can still read them with http_get |
+| Extruct | BSD-3 | JSON-LD, microdata, RDFa, OpenGraph, microformats from HTML | Idea: `extract_rows thread` reads JSON-LD posts first | RDFa, Dublin Core not read |
+| microformats-parser | MIT | Full mf2 parsing with implied properties | Idea: h-entry/h-cite with author, published date, content, nested replies | Implied-property rules and v1 back-compat not implemented |
+| Trafilatura | Apache-2.0 | Main text, metadata, comments, feed and sitemap discovery, language | Ideas: feed discovery (link rel + common paths) in `readFeed`; comments as their own part in the thread reader; writing system per source | Sitemap discovery, JSON Feed |
+| Huginn | MIT | Event-driven agents that watch feeds and sites on a schedule | Not built: a saved hunt re-run on a schedule that reports only new buyers needs a scheduler decision (INV-02) | Whole idea pending |
+| Bluesky Jetstream | MIT/Apache-2.0 | JSON firehose of every atproto post over WebSocket | Not built: a live listener for buyer posts; the extension reads Bluesky through search today | Live stream pending |
+| Kagi Small Web | MIT (list) | English-only list of personal-blog feeds, plus one RSS of recent posts | Not added as a source: personal blogs are mostly writers, rarely buyers; the agent can pass its feed as `feeds` | — |
+| Zeeschuimer | MPL-2.0 | Firefox extension that keeps the social-media items the browser already received | Idea only (MPL file-level copyleft, MV2/webRequest bodies): Xroga reads the posts on the page the person has open (`extract_rows thread`) | Network-response capture not built |
+| Splink | MIT | Probabilistic record linkage (Fellegi-Sunter, blocking, term frequency) | Not built | Cross-source lead linking (same buyer on two sites) pending |
+| Dedupe | MIT | Learned fuzzy matching and clustering | Not built | As above |
+
+Built in the extension this pass: `extract_rows` `thread` (posts with author, date, reply-to and own words, quotes left out; JSON-LD, then microformats, then repeated dated blocks; tested in real Chromium), `ocr` `image` (an image brief read by its address on the device), the per-source memory with address, newest post, e-mail rate, suspicious rate and writing systems, and a hint after each search that used only built-in places.

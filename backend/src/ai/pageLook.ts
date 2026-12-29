@@ -7,7 +7,7 @@
 import type { PageFetch } from './answerPictures.js';
 import { linkedAddresses } from './pageText.js';
 
-const SHEETS = 3, SHEET_CHARACTERS = 400_000, LOOK_MS = 4_000;
+const SHEETS = 3, SHEET_CHARACTERS = 400_000, LOOK_MS = 10_000;
 const COLOUR = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b|(?:rgb|hsl)a?\(\s*[\d.%\s,/deg-]{5,40}\)/gi;
 const FAMILY = /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,39}$/u;
 const GENERIC = /^(?:inherit|initial|unset|revert|serif|sans-serif|monospace|cursive|system-ui|ui-[a-z-]+|-apple-system|BlinkMacSystemFont|var)$/i;

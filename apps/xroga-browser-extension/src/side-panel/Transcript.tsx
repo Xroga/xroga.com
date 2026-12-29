@@ -4,6 +4,8 @@
 // the bottom, with a jump-to-latest arrow otherwise.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { CircleAlert, CircleCheck, CirclePause, CircleStop } from 'lucide-react';
+import type { RunStatus } from '@src/store/types';
 import type { AttachmentRef, DisplayEntry, ToolRow } from '@src/ui/protocol';
 import { runRows } from '@src/ui/protocol';
 import { AttachmentChips } from './Composer';
@@ -11,10 +13,11 @@ import { t, useLanguage } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
 import en from '@src/ui/locales/en.json';
 import { Markdown } from './Markdown';
-import { Activity, phaseOf } from './Activity';
+import { Activity, elapsed, phaseOf } from './Activity';
 import { PlanChecklist, latestPlan } from './PlanChecklist';
 import { messageTime, messageTimeFull } from './message-time';
 import { ArrowDownIcon, CheckIcon, CopyIcon, FileIcon, PencilIcon, RestartIcon } from '@src/ui/icons';
+import { browserLeadStore, leadsCsv } from '@src/agent/leads';
 import { useGrantedPermissions } from '@src/ui/optional-permissions';
 
 export interface MessageActions {
@@ -24,6 +27,8 @@ export interface MessageActions {
   /** Runs the conversation again from a user's message, as a new branch. */
   restart(entryId: string): void;
   retry(): void;
+  /** Sends a message as the person, for a button that stands for one. */
+  say?(text: string): void;
 }
 
 type AssistantEntry = Extract<DisplayEntry, { kind: 'assistant' }>;
@@ -69,10 +74,53 @@ function group(entries: DisplayEntry[]): { items: Item[]; floor: number; opened?
   return { items, floor, opened };
 }
 
+/** In a long conversation the browser skips laying out and painting finished messages outside the view; they stay in the page, so find, copy and screen readers still reach them. */
+const LONG_LIST = 40;
+const OFFSCREEN = { contentVisibility: 'auto', containIntrinsicSize: 'auto 160px' } as const;
+
+export type FinishKind = 'completed' | 'partial' | 'failed' | 'stopped' | 'paused';
+
+const FINISH: Record<FinishKind, { label: MessageKey; icon: typeof CircleCheck; tone: string }> = {
+  completed: { label: 'finish.completed', icon: CircleCheck, tone: 'text-emerald-700 dark:text-emerald-400' },
+  partial: { label: 'finish.partial', icon: CircleCheck, tone: 'text-amber-700 dark:text-amber-300' },
+  failed: { label: 'finish.failed', icon: CircleAlert, tone: 'text-red-700 dark:text-red-300' },
+  stopped: { label: 'finish.stopped', icon: CircleStop, tone: 'text-nb-muted' },
+  paused: { label: 'finish.paused', icon: CirclePause, tone: 'text-amber-700 dark:text-amber-300' },
+};
+
+/** How the run of a conversation stands once it no longer works. */
+export function finishKind(status: RunStatus, outcome?: string): FinishKind | undefined {
+  if (status === 'done') return outcome === 'partial' ? 'partial' : outcome === 'failed' ? 'failed' : 'completed';
+  if (status === 'failed') return 'failed';
+  if (status === 'stopped') return 'stopped';
+  return status === 'interrupted' || status === 'capped' ? 'paused' : undefined;
+}
+
+/** How long the last request took, from the question to the last reply. */
+function took(items: Item[]): string | undefined {
+  const asked = items.findLast(i => i.kind === 'user');
+  const run = items.findLast(i => i.kind === 'run');
+  if (asked?.kind !== 'user' || run?.kind !== 'run') return undefined;
+  const ms = Date.parse(run.replies.at(-1)!.at) - Date.parse(asked.at);
+  return ms > 0 ? elapsed(ms) : undefined;
+}
+
+function FinishLine({ kind, time }: { kind: FinishKind; time?: string }) {
+  const { label, icon: Icon, tone } = FINISH[kind];
+  return (
+    <p className={`flex items-center gap-1.5 border-t border-nb-border pt-2 text-sm font-medium ${tone}`} data-role="finish" data-finish={kind}>
+      <Icon size={16} aria-hidden="true" className="shrink-0" />
+      <span>{t(label)}</span>
+      {time ? <span className="text-xs font-normal tabular-nums text-nb-muted">{time}</span> : null}
+    </p>
+  );
+}
+
 export function Transcript({
   entries,
   streaming,
   live,
+  finished,
   footer,
   actions,
 }: {
@@ -80,6 +128,8 @@ export function Transcript({
   streaming: { id: string; text: string } | null;
   /** Set while the run works: when it began, and whether it waits for the user's answer. */
   live?: { startedAt?: string; waiting: boolean };
+  /** Set once the run has stopped: how it ended, said in plain words under the answer. */
+  finished?: FinishKind;
   footer?: ReactNode;
   actions?: MessageActions;
 }) {
@@ -120,7 +170,7 @@ export function Transcript({
         }}>
         <ol className="flex flex-col gap-6" aria-label={t('panel.transcript')} data-role="transcript">
           {items.map((item, i) => (
-            <li key={item.id}>
+            <li key={item.id} style={items.length > LONG_LIST && i < settledBefore ? OFFSCREEN : undefined}>
               <ItemView
                 item={item}
                 now={now}
@@ -139,6 +189,11 @@ export function Transcript({
                 phase={phaseOf(startingRows, !!live?.waiting, !!pending?.text.trim(), !!pending)}
                 start={Math.max(floor, live?.startedAt ? Date.parse(live.startedAt) : 0) || Date.now()}
               />
+            </li>
+          ) : null}
+          {finished && !working && lastItem && lastItem.kind !== 'user' ? (
+            <li>
+              <FinishLine kind={finished} time={took(items)} />
             </li>
           ) : null}
           {pending?.text ? (
@@ -272,6 +327,7 @@ function ItemView({
     );
   }
   if (item.kind === 'download') return <SavedFile name={item.name} downloadId={item.downloadId} bytes={item.bytes} />;
+  if (item.kind === 'lead-file') return <LeadFile name={item.name} ids={item.ids} actions={actions} />;
   return <RunView item={item} now={now} streaming={streaming} live={live} settled={settled} />;
 }
 
@@ -307,6 +363,41 @@ function SavedFile({ name, downloadId, bytes }: { name: string; downloadId: numb
           </button>
         </>
       ) : null}
+    </div>
+  );
+}
+
+/** The delivered lead list: open it as a new Google Sheet in the person's own account, or download it. Nothing is written or saved before they click. */
+function LeadFile({ name, ids, actions }: { name: string; ids: string[]; actions?: MessageActions }) {
+  const [asked, setAsked] = useState(false);
+  const download = async () => {
+    const book = await browserLeadStore.get();
+    const rows = ids.flatMap(id => book.filter(l => l.id === id));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\ufeff', leadsCsv(rows)], { type: 'text/csv' }));
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-nb-border bg-nb-bg px-2.5 py-1.5 text-xs shadow-sm">
+      <FileIcon size={14} className="text-nb-link" />
+      <span>{t('leadFile.title', { count: String(ids.length) })}</span>
+      {actions?.say ? (
+        <button
+          type="button"
+          className={action}
+          disabled={!actions.idle || asked}
+          onClick={() => {
+            setAsked(true);
+            actions.say!(t('leadFile.ask'));
+          }}>
+          {t('leadFile.sheet')}
+        </button>
+      ) : null}
+      <button type="button" className={action} onClick={() => void download()}>
+        {t('leadFile.download')}
+      </button>
     </div>
   );
 }
@@ -453,7 +544,7 @@ function RunView({
           </Fragment>
         );
       })}
-      {plan ? <PlanChecklist plan={plan} /> : null}
+      {plan ? <PlanChecklist plan={plan} live={!!live} /> : null}
       {/* Model, tokens and cost stay in the conversation's record and are not shown for now. */}
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">

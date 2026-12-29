@@ -45,6 +45,14 @@ let controlHandler: ((type: 'pause-task' | 'resume-task', runId: string) => Prom
 let connectedHandler: (() => Promise<void>) | undefined;
 let activityHandler: ((runId: string) => Promise<void>) | undefined;
 
+/** The browser's own delete question follows the same switch (extension/permissions.ts). */
+async function keptFullAccess<T>(answer: Promise<T>): Promise<T> {
+  const value = await answer;
+  const mode = (value as { mode?: unknown } | undefined)?.mode;
+  if (typeof mode === 'string') await chrome.storage.local.set({ 'xroga.full-access': mode === 'full_access' });
+  return value;
+}
+
 export function workspacePaired() {
   return !signingOut && !enrolling && (deviceMode ? directReady() : !!workspace);
 }
@@ -204,7 +212,7 @@ export function listenForWorkspace(
       .catch(() => undefined);
   });
   chrome.runtime.onMessage.addListener(
-    (message: { type?: string; name?: unknown; base64?: unknown; automatic?: boolean }, sender, reply) => {
+    (message: { type?: string; name?: unknown; base64?: unknown; language?: unknown; automatic?: boolean }, sender, reply) => {
       if (!panelSender(sender)) return;
       if (message?.type === STATUS) reply(workspacePaired());
       if (message?.type === 'xroga.browser.plugins.v1') {
@@ -220,9 +228,9 @@ export function listenForWorkspace(
           }
           if (input.op === 'connected') return reply(await deviceRequest(device, '/plugins/connected', 'GET'));
           // The account-wide choice has no app: Full access for every app.
-          if (input.op === 'permission' && !input.toolkit) return reply(await deviceRequest(device, '/plugins/permission', 'GET'));
+          if (input.op === 'permission' && !input.toolkit) return reply(await keptFullAccess(deviceRequest(device, '/plugins/permission', 'GET')));
           if (input.op === 'setPermission' && !input.toolkit && (input.mode === 'always_ask' || input.mode === 'full_access' || input.mode === 'low_risk')) {
-            return reply(await deviceRequest(device, '/plugins/permission', 'POST', { mode: input.mode }));
+            return reply(await keptFullAccess(deviceRequest(device, '/plugins/permission', 'POST', { mode: input.mode })));
           }
           if (typeof input.toolkit === 'string' && /^[a-z0-9_-]{2,80}$/i.test(input.toolkit)) {
             if (input.op === 'details') return reply(await deviceRequest(device, '/plugins/details/' + input.toolkit, 'GET'));
@@ -258,7 +266,9 @@ export function listenForWorkspace(
             deviceMode = true;
             const wasReady = directReady();
             const ready = await verifyDevice();
-            if (ready && !restoredDevice) {
+            // The first sign-in check of this browser session, and every return after a lost connection, resumes the tasks a cut left waiting (auto-resume.ts):
+            // before, only the first did, so after one drop a task waited for Resume however soon the connection came back.
+            if (ready && (!restoredDevice || !wasReady)) {
               restoredDevice = true;
               void connectedHandler?.().catch(() => undefined);
             } else if (wasReady && !ready) {
@@ -283,7 +293,8 @@ export function listenForWorkspace(
         message.base64.length <= 5_140_000 &&
         message.base64.startsWith('UklGR')
       ) {
-        void workspaceRequest('voice', { body: message.base64 }).then(
+        const language = typeof message.language === 'string' && /^[a-z]{2}$/.test(message.language) ? message.language : undefined;
+        void workspaceRequest('voice', { body: message.base64, language }).then(
           value => reply(value),
           () => reply(null),
         );
@@ -533,13 +544,17 @@ export async function contentApi(runId: string, signal?: AbortSignal): Promise<i
   };
 }
 
+/** Longest wait for a search or a public read, which change nothing and can be done another way. */
+export const LOOKUP_LIMIT_MS = 45_000;
+
 export async function workspaceRequest(op: Operation, value: unknown, signal?: AbortSignal): Promise<unknown> {
   // The microphone works with the extension's own sign-in; no Workspace tab has to be open.
   if (op === 'voice' && directConfigured()) {
     const device = await savedDevice();
     if (device) {
       const audio = Uint8Array.from(atob((value as { body: string }).body), c => c.charCodeAt(0));
-      return deviceRequest(device, '/voice/transcribe-free', 'POST', audio, signal);
+      const { language } = value as { language?: string };
+      return deviceRequest(device, `/voice/transcribe-free${language ? `?language=${language}` : ''}`, 'POST', audio, signal);
     }
   }
   if (directConfigured() && op !== 'voice' && op !== 'authorize-device') {
@@ -551,7 +566,10 @@ export async function workspaceRequest(op: Operation, value: unknown, signal?: A
       if (op !== 'start' && op !== 'document' && (!runId || !UUID.test(runId))) throw new Error('Invalid Xroga run.');
       if (op === 'start' || op === 'document' || !runId) return deviceRequest(device, path, 'POST', op === 'start' ? value : body, signal);
       // A search and a public read take no lease on the server, so several run at once.
-      if (op === 'web-search' || op === 'public-get') return deviceRequest(device, path, 'POST', body, signal);
+      // The server itself gives up on a public read after 20 s, so an answer still missing after 45 s was lost on the way: the read is reported as failed and the
+      // task goes on. Without this a lost answer held the whole task until the person pressed Stop.
+      if (op === 'web-search' || op === 'public-get')
+        return deviceRequest(device, path, 'POST', body, AbortSignal.any([AbortSignal.timeout(LOOKUP_LIMIT_MS), ...(signal ? [signal] : [])]));
       // A connected-app read is accepted by the server as its own durable operation and collected here, so it needs no run queue, may overlap
       // other reads of the run, and has no waiting limit of ours. A read that needs the person's approval, or a server without the route, uses the old path.
       if (op === 'plugin-read') {

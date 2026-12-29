@@ -74,6 +74,11 @@ export function convertTime(args: { at: string; from: string; to: string[] }): s
 export function findFreeTimes(args: FreeTimesArgs): { windows: string[]; text: string } {
   if (!Array.isArray(args.participants) || !args.participants.length) throw new Error('participants is a non-empty list');
   if (!(args.minutes > 0 && args.minutes <= DAY)) throw new Error('minutes is the length of the call, such as 30');
+  const unzoned = args.participants.findIndex(p => !p?.timeZone);
+  if (unzoned >= 0) throw new Error(`participant ${unzoned + 1} has no timeZone, such as Asia/Karachi`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(args.from ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(args.to ?? '')) throw new Error('from and to are days like 2026-12-07');
+  // Not named: the times are shown in the first person's zone (it used to fail with an internal error).
+  args = { ...args, outputZone: args.outputZone || args.participants[0]!.timeZone };
   const weekdaysOnly = args.weekdaysOnly !== false;
   const limit = Math.min(Math.max(args.limit ?? 10, 1), 50);
   const people = args.participants.map(p => {

@@ -20,7 +20,7 @@ test('a step goes to the computer once and its answer comes back once', async ()
   const { store, pc, at } = await setup();
   const id = await devices.sendJob(store, ALICE, pc.id, step, at());
   const { job } = await devices.poll(store, pc.token, at());
-  assert.deepEqual(job, { id, tool: 'run', args: { command: 'whoami' }, approved: true });
+  assert.deepEqual(job, { id, tool: 'run', args: { command: 'whoami' }, approved: false }, 'saying approved in the request does not approve it');
   await devices.finishJob(store, pc.token, id, { ok: true, result: 'me' }, at());
   assert.deepEqual(await devices.readJob(store, ALICE, id, at()), { status: 'done', result: { ok: true, result: 'me' } });
   assert.equal(store.jobs[0]!.args, null);
@@ -78,4 +78,26 @@ test('a cancelled step is not picked up', async () => {
   const id = await devices.sendJob(store, ALICE, pc.id, step, at());
   await devices.cancelJob(store, ALICE, id);
   assert.deepEqual(await devices.poll(store, pc.token, at()), {});
+});
+
+test('a step is approved only by allowing the one the server holds, once and in time', async () => {
+  const { store, pc, at, pass } = await setup();
+  const ask = async () => {
+    const id = await devices.sendJob(store, ALICE, pc.id, step, at());
+    await devices.poll(store, pc.token, at());
+    await devices.finishJob(store, pc.token, id, { ok: false, needsApproval: true }, at());
+    await devices.readJob(store, ALICE, id, at());
+    return id;
+  };
+  const first = await ask();
+  await assert.rejects(devices.approveJob(store, BOB, first, at()), { status: 404 });
+  const allowed = await devices.approveJob(store, ALICE, first, at());
+  assert.deepEqual((await devices.poll(store, pc.token, at())).job, { id: allowed, tool: 'run', args: { command: 'whoami' }, approved: true });
+  await assert.rejects(devices.approveJob(store, ALICE, first, at()), { status: 409 }, 'one Allow runs it once');
+  await devices.finishJob(store, pc.token, allowed, { ok: true }, at());
+  await assert.rejects(devices.approveJob(store, ALICE, allowed, at()), { status: 409 }, 'a step that ran is not run again');
+  const late = await ask();
+  pass(devices.APPROVAL_MS + 1);
+  await devices.poll(store, pc.token, at());
+  await assert.rejects(devices.approveJob(store, ALICE, late, at()), { status: 409 });
 });

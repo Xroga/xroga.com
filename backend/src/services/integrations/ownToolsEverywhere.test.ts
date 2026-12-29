@@ -46,7 +46,7 @@ async function start() {
   const api = await import('./customApi.js');
   const row = { id: ID, userId: user, name: 'My Shop', baseUrl: 'https://shop.example.com', authStyle: 'none', authName: null, tokenUrl: null, specDigest: 'd', keyCiphertext: null, credentialRevision: 1,
     dailyCallLimit: null, callsDay: null, callsCount: 0, revokedAt: null, operations: [operation('LIST_ORDERS', 'GET', 'List recent orders', 'read', 'READ_ONLY'),
-      operation('CREATE_NOTE', 'POST', 'Add a note to an order', 'everyday', 'CREATE'), { ...operation('GET_REQUEST', 'GET', 'Read from the API', 'read', 'READ_ONLY'), path: '*' }, operation('CHARGE_ORDER', 'POST', 'Charge an order', 'money', 'PURCHASE_OR_SPEND')] } as unknown as CustomApiRow;
+      operation('CREATE_NOTE', 'POST', 'Add a note to a task', 'everyday', 'CREATE'), { ...operation('GET_REQUEST', 'GET', 'Read from the API', 'read', 'READ_ONLY'), path: '*' }, operation('CHARGE_ORDER', 'POST', 'Charge an order', 'money', 'PURCHASE_OR_SPEND')] } as unknown as CustomApiRow;
   api.setCustomApiStoreForTests(() => ({ list: async () => [row], get: async (id: string) => (id === ID ? row : undefined) }) as unknown as CustomApiStore);
   const reset = (script: typeof replies, as = 'full_access') => { replies = script; asked = []; ran = []; searched = []; mode = as; searchFails = false; named = undefined; answers = []; };
   return { reset, context: createTenantContext({ userId: user, via: 'persisted_owner' }), slug: (key: string) => api.customApiSlug(ID, key),
@@ -74,14 +74,14 @@ test('tools and web APIs of the person', async (t) => {
   });
   await t.test('with Full access the model works through a web API itself, reading and changing, and money is not offered', async () => {
     x.reset([{ say: 'Reading the orders', calls: [{ tool: x.slug('LIST_ORDERS'), arguments: {}, what: 'the orders' }] },
-      { say: 'Adding the note', calls: [{ tool: x.slug('CREATE_NOTE'), arguments: {}, what: 'Add a note to order o7' }] }, 'The note is on order o7.'], 'no_ask');
-    const got = await x.workInApps({ context: x.context, request: 'Add a note to my latest order in My Shop', intent: 'add a note to an order in My Shop' });
-    assert.equal(got.answer, 'The note is on order o7.');
+      { say: 'Adding the note', calls: [{ tool: x.slug('CREATE_NOTE'), arguments: {}, what: 'Add a note to task o7' }] }, 'The note is on task o7.'], 'no_ask');
+    const got = await x.workInApps({ context: x.context, request: 'Add a note to my latest task in My Shop', intent: 'add a note to a task in My Shop' });
+    assert.equal(got.answer, 'The note is on task o7.');
     assert.deepEqual(ran.map(([slug]) => slug), [x.slug('LIST_ORDERS'), x.slug('CREATE_NOTE')]);
     assert.deepEqual([got.done.length, got.waiting.length], [1, 0]);
     assert.match(asked[1]!, /o7/);
     assert.ok(!asked[0]!.includes('CHARGE_ORDER') && asked[0]!.includes('My Shop'));
-    assert.ok(searched.every((one) => one.intent === 'add a note to an order in My Shop'));
+    assert.ok(searched.every((one) => one.intent === 'add a note to a task in My Shop'));
   });
   await t.test('a web API still works while the app service is down', async () => {
     x.reset([{ calls: [{ tool: x.slug('LIST_ORDERS'), arguments: {} }] }, 'One order: o7.'], 'no_ask');

@@ -8,7 +8,7 @@ import { stayAwake } from '../computer/awake';
 import { lineBroke } from '../chatRunControl';
 import { pullMerge, switchMerge } from './gitSync';
 import { turnTiming } from '../turnTiming';
-import { checkDatabase, checkInBrowser, checkSyntax, NOT_RUN } from './browserCheck';
+import { checkDatabase, checkInBrowser, checkSyntax, lookAtGame, NOT_RUN } from './browserCheck';
 import { dataWarnings, missingImports, staticProblems } from './guards';
 import { lookUpPackages, type AskPackages } from './packages';
 import { MODEL_FILE } from '../model3d/kinds';
@@ -23,6 +23,7 @@ import { createBuildRecorder, timedSteps } from './buildRecorder';
 import { loadSessions, saveSession } from './sessionStore';
 import { browserDisk, createBuilderStore, otherTabs } from './builderStore';
 import { lookInProject, lookupNotes, openedProject, wholeProject, type UploadedProject } from '../uploadedProject';
+import { mediaSkills } from './assets';
 import { changeOf, chatProjects, describeProject, likelyProject, lockRule } from './projects';
 
 /** The loop carries the text of every library a build may use, about 290 KB: it is fetched when a build starts, not with every chat. */
@@ -51,7 +52,7 @@ export interface BuildView { session?: BuildSession; running: boolean; problem?:
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Repo = NonNullable<BuildSession['repo']>;
-type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; /** Tells the server how the build is going; never waited on. */ report?: (session: BuildSession, final?: boolean) => void; packages?: AskPackages; uses?: (removed: RemovedName[], repo: BuildSession['repo'], now: Record<string, string>, signal?: AbortSignal, upload?: string) => Promise<StillUsed[]> };
+type Deps = Pick<BuilderDeps, 'plan' | 'write' | 'repair' | 'check' | 'look' | 'across' | 'watch' | 'assets' | 'picture' | 'review'> & { syntax?: BuilderDeps['check']; database?: typeof checkDatabase; /** Tells the server how the build is going; never waited on. */ report?: (session: BuildSession, final?: boolean) => void; packages?: AskPackages; uses?: (removed: RemovedName[], repo: BuildSession['repo'], now: Record<string, string>, signal?: AbortSignal, upload?: string) => Promise<StillUsed[]> };
 /** Files that still use a name a change took away. */
 export interface StillUsed { path: string; name: string; files: string[] }
 
@@ -68,6 +69,11 @@ export async function readNamed(names: string[], look: (names: string[]) => Prom
   }
   return files;
 }
+
+/** The skills a request names and those the media it wants in the app needs, each once. */
+const workSkills = (named: readonly string[] | undefined, media: Pick<BuildSession, 'skills'>): Pick<BuildSession, 'skills'> => { const skills = [...new Set([...(named ?? []), ...(media.skills ?? [])])]; return skills.length ? { skills } : {}; };
+/** The guidance on media, for a request that wants some in the app. */
+const forMedia = (request: string, base?: Record<string, string>, given?: Given): Pick<BuildSession, 'skills'> => { const skills = mediaSkills(request, base, given?.material ?? ''); return skills.length ? { skills } : {}; };
 
 export function createRunner(storage: () => Store, deps: (repository: boolean, given?: Given, ids?: StepIds) => Promise<Deps>, readRepository?: (repo: Repo, also?: string[]) => Promise<{ files: Record<string, string>; outline?: string }>, ready?: () => Promise<void>) {
   const views = new Map<string, BuildView>();
@@ -168,7 +174,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         const from = await ended(start.after, controller.signal);
         if (from) {
           const { after: _, ...rest } = start;
-          const next: BuildSession = { ...rest, ...changed(from, start.project ?? start.id, start.request) };
+          const change: Partial<BuildSession> = changed(from, start.project ?? start.id, start.request);
+          const next: BuildSession = { ...rest, ...forMedia(start.request, change.base, given.get(start.id)), ...change };
           latest = start = next.repo && next.base ? { ...next, repo: { ...next.repo, outline: from.repo?.outline } } : next;
           show(start, true);
         }
@@ -298,7 +305,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
         const about = [note, with_?.material].filter(Boolean).join('\n\n') || undefined;
         picked = note = undefined;
         given.set(id, { ...with_, material: about });
-        return run({ ...newBuildSession(id, request, upload.files), ...(skills?.length ? { skills } : {}), project: id, upload: { id: upload.id, name: upload.name, outline: upload.outline || undefined } });
+        return run({ ...newBuildSession(id, request, upload.files), ...workSkills(skills, forMedia(request, upload.files, with_)), project: id, upload: { id: upload.id, name: upload.name, outline: upload.outline || undefined } });
       }
       const ids = typeof earlier === 'string' ? [earlier] : earlier ?? [];
       const projects = chatProjects(ids.map((one) => view(one).session));
@@ -346,7 +353,8 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       }
       // A second request while the first is still being built starts from what that one ends with, not from half of it.
       const after = same ? atWork(ids, root!) : undefined;
-      const session: BuildSession = { ...newBuildSession(id, request), ...(skills?.length ? { skills } : {}), project: id, ...(after ? { project: root!, after } : same ? changed(from, root!, request) : {}) };
+      const change: Partial<BuildSession> = same && !after ? changed(from, root!, request) : {};
+      const session: BuildSession = { ...newBuildSession(id, request), ...workSkills(skills, forMedia(request, change.base, with_)), project: id, ...(after ? { project: root!, after } : change) };
       // Files carried over keep the map of the files that were never read.
       return run(repo ? { ...session, repo: same && session.base ? { ...repo, outline: from.repo?.outline } : repo } : session);
     },
@@ -445,7 +453,9 @@ function uploaded(id: string, now: Record<string, string>, words: readonly strin
 
 /** Created in the browser on first use: saved builds go to IndexedDB on the reader's computer, not into the small localStorage. */
 let saved: ReturnType<typeof createBuilderStore> | undefined;
-const kept = () => (saved ??= createBuilderStore(browserDisk, window.localStorage, otherTabs(), () => builds.refresh()));
+/** Asks the browser not to clear saved builds when the disk fills up. It may say no; a download is still the only backup. */
+const holdOn = () => { void globalThis.navigator?.storage?.persist?.().catch(() => {}); };
+const kept = () => (saved ??= (holdOn(), createBuilderStore(browserDisk, window.localStorage, otherTabs(), () => builds.refresh())));
 
 export const builds = createRunner(
   () => kept().store,
@@ -459,13 +469,23 @@ export const builds = createRunner(
     return timedSteps({
       ...modelSteps(Object.assign((body: Record<string, unknown>, signal?: AbortSignal, alive?: () => void, turn?: { id: string; rejoin: boolean }) => {
         const release = stopOnServerWhenAborted(body.attempt, signal, (attempt) => apiFetch('/api/browser-builder/cancel', { method: 'POST', body: JSON.stringify({ attempt }) }));
+        // How this person likes work done goes with each write, from their device, and what a reply learns comes back to it.
+        return import('./deviceHabits').then(async ({ habitAccount, readHabits, keepHabit }) => {
+        const account = await habitAccount();
+        const habits = account && (body.step === 'write' || body.step === 'repair') ? readHabits(account).map((habit) => habit.text) : [];
+        if (habits.length) body = { ...body, habits };
         return apiFetchLines(`/api/browser-builder/step${turn?.rejoin ? '?rejoin=1' : ''}`, body, signal,
         (line: Record<string, unknown>) => {
           if (typeof line.writing === 'string') watch.file?.(line.writing);
           else if (typeof line.text === 'string' && typeof line.add === 'string') watch.text?.(line.text, line.add);
           else if (Array.isArray(line.plan)) watch.plan?.(line.plan.filter((step): step is string => typeof step === 'string'));
           else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}) });
-        }, alive, { 'X-Xroga-Trace': trace, ...(turn ? { 'X-Xroga-Turn': turn.id } : {}) }).finally(release);
+        }, alive, { 'X-Xroga-Trace': trace, ...(turn ? { 'X-Xroga-Turn': turn.id } : {}) }).then((answered) => {
+        const learned = (answered as { learned?: { note: string; replaces?: string } } | undefined)?.learned;
+        if (account && learned) keepHabit(account, learned);
+        return answered;
+        });
+        }).finally(release);
       }, { stop: (id: string) => { void apiFetch('/api/browser-builder/step/stop', { method: 'POST', headers: { 'X-Xroga-Turn': id }, keepalive: true }).catch(() => undefined); } }), undefined, repository, undefined, given, undefined, undefined, ids),
       watch,
       report: (session, final) => recorder.record(session, final),
@@ -491,7 +511,13 @@ export const builds = createRunner(
         if (!uses.length && whole?.left.length) throw new Error(`these files were too many to check at once: ${whole.left.slice(0, 20).join(', ')}`);
         return uses;
       },
+      // The media engine is large, so it is loaded only for a build that uses media.
+      assets: async (files, signal, onMaking) => {
+        const { assetPlaces, withAssets } = await import('./assets');
+        return assetPlaces(files).size ? withAssets(files, async (...args) => (await import('./assetMaker')).makeAssets(...args), signal, onMaking) : { files, failures: [] };
+      },
       check: checkInBrowser,
+      picture: lookAtGame,
       packages: (packages, signal) => apiFetch('/api/browser-builder/packages', { method: 'POST', body: JSON.stringify({ packages }), signal }),
       syntax: checkSyntax,
       database: checkDatabase,

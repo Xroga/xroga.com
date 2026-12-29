@@ -779,8 +779,7 @@ function toolUiFromHref(
       ) ||
       candidates.length <
         1 ||
-      candidates.length >
-        5
+      candidates.length > 60
     ) {
       return null;
     }

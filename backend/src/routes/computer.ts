@@ -15,6 +15,8 @@ import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { firstWordRace, lost } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
 import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, STEP_COPIES, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
+import { askCalculating } from '../ai/computerWork.js';
+import { higherEffort } from '../ai/reasoningPolicy.js';
 
 import { transfer, transferSchema, TransferRefused } from '../ai/computerTransfer.js';
 import { lookUpForComputer } from '../ai/computerLookUp.js';
@@ -71,7 +73,7 @@ router.post('/step', (_req, res, next) => {
     const checked = Date.now() - began;
     const messages: ChatMessage[] = computerStepMessages(body.data, notes);
     const pictures = pictureBytes(body.data);
-    const effort = computerStepEffort(body.data);
+    let effort = computerStepEffort(body.data);
     // Thinking is billed as output, so a hard step gets room for it.
     const maxTokens = MAX_TOKENS;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
@@ -102,12 +104,17 @@ router.post('/step', (_req, res, next) => {
         credentialOverride: dispatch.credentialOverride,
       }),
     });
-    const ask = (turn: ChatMessage[], again: boolean) => firstWordRace((index, signal, claim) =>
-      askOnce(turn, stepCallKey(body.data.attempt, STEP_COPIES[index]!, again), index === 0, asJson(again, answers.at(-1)), signal, claim),
+    const ask = (turn: ChatMessage[], again: boolean, work = '') => firstWordRace((index, signal, claim) =>
+      askOnce(turn, stepCallKey(`${body.data.attempt}${work}`, STEP_COPIES[index]!, again), index === 0, asJson(again, answers.at(-1)), signal, claim),
       quiet.signal, effort === 'none' ? HEDGE_AFTER_MS : HEDGE_THINKING_MS, endsRace, STEP_COPIES.length).finally(() => quiet.done());
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
-    const read = await takeComputerStep(messages, async (turn, again) => { const result = await ask(turn, again); answers.push(result); return result; }, body.data.turns);
+    // A step may first ask for exact figures; only the person's own words name a web page a job may read.
+    const read = await takeComputerStep(messages, async (turn, again) => {
+      const { result } = await askCalculating(turn, '', (told, work, level) => { effort = higherEffort(effort, level); return ask(told, again, work); }, { person: body.data.request, signal: controller.signal });
+      answers.push(result);
+      return result;
+    }, body.data.turns);
     // One line a step: which model answered, how hard it thought, and where the time of the whole task went. Nothing of the person's.
     const receipt = answers.at(-1);
     console.info('[computer-step]', JSON.stringify({ ms: Date.now() - began, checked, sent, firstWord, calls: answers.length, asked: modelId, model: receipt?.apiModel, requestId: receipt?.providerRequestId, effort, pictures: pictures.count,

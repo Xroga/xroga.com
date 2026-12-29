@@ -9,9 +9,15 @@ import { offeredOnly } from "@/lib/offeredPictures";
 import { IN_EXTENSION } from "@/lib/surface";
 import { AnswerBlockView, FlowRows } from "./answer-blocks";
 import { MarkdownBlocks } from "./markdown";
-import React, { useEffect, useState, type CSSProperties } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { HighlightedToken } from "@/lib/codeHighlight";
+import { checkable, codeNotes } from "@/lib/codeNotes";
 import { isPresentationLanguage } from "@/lib/publicAnswerText";
+
+/** 3D models written in an answer. Loaded only when an answer holds one. */
+const ModelCard = lazy(() => import("@/components/terminal/ModelCard"));
+/** The counted result of a test between versions. */
+const TestCard = lazy(() => import("@/components/terminal/TestCard"));
 
 const languageLabels: Record<string, string> = {
   py: "Python", python: "Python",
@@ -25,11 +31,31 @@ const languageLabels: Record<string, string> = {
 };
 
 export function CodePanel(written: { code: string; language?: string; file?: string; inProject?: boolean }) {
+  if (written.language?.toLowerCase() === "model3d") return <Suspense fallback={null}><ModelCard code={written.code} /></Suspense>;
+  if (written.language?.toLowerCase() === "abtest") return <Suspense fallback={null}><TestCard code={written.code} /></Suspense>;
+  return <WrittenCode {...written} />;
+}
+
+/** A guest's page asks nothing: the lists are looked up for signed-in people only. */
+async function askAboutPackages(code: string, language?: string, file?: string): Promise<string[]> {
+  const { packagesInCode, packageNotes } = await import("@/lib/packageNotes");
+  const packages = packagesInCode(code, language, file);
+  if (!packages.length) return [];
+  const { apiFetch, getAccessToken } = await import("@/lib/api");
+  if (!await getAccessToken()) return [];
+  return packageNotes(packages, wanted => apiFetch("/api/browser-builder/packages", { method: "POST", body: JSON.stringify({ packages: wanted }) }));
+}
+
+function WrittenCode(written: { code: string; language?: string; file?: string; inProject?: boolean }) {
   const { code, language } = drawnFence(written.code, written.language);
   const [copied, setCopied] = useState(false);
   const key = language?.toLowerCase() ?? "";
   // A whole web page opens as the page itself; its code is one click away.
-  const [running, setRunning] = useState(() => key === "html" && /^\s*(?:<!doctype html|<html)/i.test(code));
+  // It opens once it is whole; until then a half-written page is not drawn again and again.
+  const [running, setRunning] = useState<boolean>();
+  const whole = key === "html" && /^\s*(?:<!doctype html|<html)/i.test(code) && /<\/html>\s*$/i.test(code);
+  // A long file is a card with its name and size; its lines are one click away.
+  const [shown, setShown] = useState(false);
   // Several lines of plain writing, such as a message to send, read as writing rather than code.
   const sendable = key === "writing" || key === "prompt";
   // Ordinary words in a text fence, even one short line such as a title, are writing the reader will paste, never code.
@@ -54,6 +80,28 @@ export function CodePanel(written: { code: string; language?: string; file?: str
     }).catch(() => {});
     return () => { current = false; };
   }, [code, internal, language]);
+  const [notes, setNotes] = useState<{ code: string; list: string[] }>();
+  useEffect(() => {
+    if (!language || internal || !checkable(language)) return;
+    let current = true;
+    // Code still being written changes many times a second; it is checked once it stands still.
+    const wait = setTimeout(() => void codeNotes(code, language).then(list => { if (current) setNotes({ code, list }); }).catch(() => {}), 900);
+    return () => { current = false; clearTimeout(wait); };
+  }, [code, internal, language]);
+  // Packages named here are looked up in the public lists once the block is in view, so nothing is asked for code nobody reads.
+  const box = useRef<HTMLDivElement>(null);
+  const [packages, setPackages] = useState<{ code: string; list: string[] }>();
+  useEffect(() => {
+    const element = box.current;
+    if (!element || internal || IN_EXTENSION || written.inProject || typeof IntersectionObserver === "undefined") return;
+    let current = true, wait: ReturnType<typeof setTimeout> | undefined;
+    const seen = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) { clearTimeout(wait); return; }
+      wait = setTimeout(() => { seen.disconnect(); void askAboutPackages(code, language, written.file).then(list => { if (current && list.length) setPackages({ code, list }); }).catch(() => {}); }, 900);
+    });
+    seen.observe(element);
+    return () => { current = false; clearTimeout(wait); seen.disconnect(); };
+  }, [code, internal, language, written.file, written.inProject]);
   if (internal) return null;
   const colored = highlight?.code === code && highlight.language === language ? highlight.lines : undefined;
   const copy = () =>
@@ -90,14 +138,16 @@ export function CodePanel(written: { code: string; language?: string; file?: str
   if (DRAWN_BLOCKS.has(key)) return <ul className="xv-plain-block">{readableBlockLines(code).map((line, i) => <li key={i} dir="auto">{line}</li>)}</ul>;
   // One file of several cannot run alone; the answer runs them together.
   const runs = writing || IN_EXTENSION || written.inProject ? null : runnableKind(code, language);
-  const open = Boolean(runs) && running;
+  const open = Boolean(runs) && (running ?? whole);
+  const lineCount = code.split("\n").length;
+  const folded = !writing && !formatted && lineCount > 30 && !shown;
   const runLabel = runs && showsPage(runs) ? "Preview" : "Run";
   return (
-    <div className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
+    <div ref={box} className={writing ? "iui-codeblock xv-writing" : "iui-codeblock"}>
       <div className="iui-codeblock-head">
         <span className="iui-codeblock-language">{writing ? <PenLine size={15} aria-hidden="true" /> : <Code2 size={15} aria-hidden="true" />}{written.file ?? label}</span>
         <span className="iui-codeblock-actions">
-          {runs ? <button type="button" onClick={() => setRunning(value => !value)} aria-label={open ? "Show code" : "Run code"} aria-pressed={open}>
+          {runs ? <button type="button" onClick={() => { setRunning(!open); if (open) setShown(true); }} aria-label={open ? "Show code" : "Run code"} aria-pressed={open}>
             {open ? <Code2 size={14} /> : <Play size={14} />}
             {open ? "Code" : runLabel}
           </button> : null}
@@ -111,7 +161,7 @@ export function CodePanel(written: { code: string; language?: string; file?: str
           </button>
         </span>
       </div>
-      {open ? null : formatted ? <div className="xv-writing-body" dir="auto"><MarkdownBlocks text={code} /></div> : <pre tabIndex={0} role="group" aria-label="Code block">
+      {open ? null : formatted ? <div className="xv-writing-body" dir="auto"><MarkdownBlocks text={code} /></div> : folded ? <button type="button" className="xv-code-folded" onClick={() => setShown(true)}>Show code · {lineCount} lines</button> : <pre tabIndex={0} role="group" aria-label="Code block">
         <code className={language && /^[\w+#.-]+$/.test(language) ? "language-" + language : undefined}>{colored ? colored.map((line, i) => (
           <span key={i}>{line.map((token, j) => <span key={j} className="iui-code-token" style={{
             "--iui-code-light": token.light, "--iui-code-dark": token.dark,
@@ -122,6 +172,8 @@ export function CodePanel(written: { code: string; language?: string; file?: str
         ? <iframe allow="clipboard-write" key={code} className="xv-run-preview" data-output={showsPage(runs) ? undefined : ""} title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" src={RUN_FRAME}
             onLoad={event => event.currentTarget.contentWindow?.postMessage({ xrogaRun: previewDocument(code, runs) }, "*")} />
         : <iframe allow="clipboard-write" className="xv-run-preview" data-output={showsPage(runs) ? undefined : ""} title="Preview of this code" sandbox={PREVIEW_SANDBOX} referrerPolicy="no-referrer" srcDoc={previewDocument(code, runs)} /> : null}
+      {!open && notes?.code === code && notes.list.length ? <details className="xv-code-notes"><summary>{notes.list.length === 1 ? "1 weak place in this code" : notes.list.length + " weak places in this code"}</summary><ul>{notes.list.map(note => <li key={note}>{note}</li>)}</ul></details> : null}
+      {!open && packages?.code === code ? <details className="xv-code-notes"><summary>{packages.list.length === 1 ? "1 thing to know before you install" : packages.list.length + " things to know before you install"}</summary><ul>{packages.list.map(note => <li key={note} dir="auto">{note}</li>)}</ul></details> : null}
     </div>
   );
 }

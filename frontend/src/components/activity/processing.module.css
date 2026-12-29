@@ -161,3 +161,13 @@
 .planToggle { width: 100%; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: center; }
 .added { color: #2ea043; font-variant-numeric: tabular-nums; }
 .removed { color: #f0787f; font-variant-numeric: tabular-nums; }
+.took { flex: none; margin-left: auto; padding-left: 10px; font-size: 11.5px; font-variant-numeric: tabular-nums; opacity: 0.6; white-space: nowrap; }
+/* A column squeezed beside the preview: the time goes under its step, so words are not broken apart to fit it. */
+.stream { container: step-list / inline-size; }
+.planTitle { flex-wrap: wrap; }
+@container step-list (max-width: 260px) {
+  .lineButton { flex-wrap: wrap; }
+  .groupIcons { display: none; }
+  .lineText { flex: 1 1 90px; }
+  .took { flex-basis: 100%; margin-left: 0; padding-left: 0; }
+}

@@ -18,6 +18,22 @@ export type RunAnswer = (body: Record<string, unknown>, options: AnswerHandlers)
 const PRESSED_WEB_SEARCH = /@web\s*search\b/gi;
 export const pressedWebSearch = (prompt: string): boolean => prompt.search(PRESSED_WEB_SEARCH) >= 0;
 
+/**
+ * Whether the plan says this is a scheduled task, asked once the lead has already answered in words. The plan can depend on
+ * the parallel answer's first words, which take minutes when it thinks hardest, and a finished answer is not held for that:
+ * on 2026-12-30 an answer ready in 58 seconds was shown after five minutes.
+ */
+export async function saysScheduled(plan: Promise<{ goalContract: { scheduledTask?: boolean } }> | undefined, waitMs = 8_000): Promise<boolean> {
+  if (!plan) return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), waitMs); });
+  try {
+    return await Promise.race([plan.then((said) => said.goalContract.scheduledTask === true, () => false), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function canWriteWhilePlanning(turn: {
   prompt: string;
   /** A resumed run. */
@@ -70,9 +86,9 @@ export function planningUnavailable(error: unknown): boolean {
 }
 
 /** Stands in for a plan that never arrived: a written, read-only answer and nothing else. */
-export function writtenAnswerPlan(prompt: string): SemanticRequestPlan {
+export function writtenAnswerPlan(prompt: string, media?: 'make'): SemanticRequestPlan {
   return {
-    goalContract: provisionalGoal(prompt), dispatch: 'chat', capabilityIds: ['conversation.respond'], rationale: '', blockers: [],
+    goalContract: { ...provisionalGoal(prompt), ...(media ? { media } : {}) }, dispatch: 'chat', capabilityIds: ['conversation.respond'], rationale: '', blockers: [],
   } as unknown as SemanticRequestPlan;
 }
 
@@ -140,7 +156,7 @@ export function plannedAsPlainAnswer(plan: Pick<SemanticRequestPlan, 'dispatch' 
   return plan.dispatch === 'chat' && !plan.directResponse?.trim() && !list(plan.blockers).length
     && goal.semanticIntent === 'ANSWER'
     && list(goal.requiredCapabilities).length === 1 && list(goal.requiredCapabilities)[0] === 'conversation.respond'
-    && (goal.freshnessRequirement ?? 'NONE') === 'NONE' && !goal.publicWebQuery
+    && (goal.freshnessRequirement ?? 'NONE') === 'NONE' && !goal.publicWebQuery && !goal.media
     && (goal.contextComplexity === 'low' || goal.contextComplexity === 'medium')
     && list(goal.presentation).every(item => WRITTEN.has(String((item as { kind?: unknown }).kind))) && !goal.presentationIssue && !list(goal.deliverables).length
     && list(goal.answerObligations).every(item => list((item as { formats?: unknown }).formats).every(format => WRITTEN.has(String(format))));
@@ -202,7 +218,7 @@ export function workerIn(reply: string): Worker | false | undefined {
       const which = first === 'new' || first === 'earlier' ? first : undefined;
       const ref = Number(parts[1]);
       const numbered = which === 'earlier' && Number.isInteger(ref) && ref >= 1;
-      return { kind: 'build', skills: parts.slice(which ? (Number.isInteger(ref) && parts[1] ? 2 : 1) : 0).slice(0, 3), ...(which ? { target: { target: which, ...(numbered ? { ref } : {}) } } : {}) };
+      return { kind: 'build', skills: parts.slice(which ? (Number.isInteger(ref) && parts[1] ? 2 : 1) : 0), ...(which ? { target: { target: which, ...(numbered ? { ref } : {}) } } : {}) };
     }
     // Now and then the name is left out and only the searches are written.
     default: { const search = searchesIn(marker[1]!); return search.length ? { kind: 'search', search } : false; }

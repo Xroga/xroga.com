@@ -144,7 +144,7 @@ export async function runRepository(input: RepoRunInput): Promise<RepoRunResult>
   const { files, omitted, commit } = await fetchRepositoryFiles(owner, repo, ref);
 
   const extra: Array<{ repository: string; commit: string; directory: string }> = [];
-  for (const more of (input.repositories ?? []).slice(0, 3)) {
+  for (const more of input.repositories ?? []) {
     const dir = more.directory.replace(/^\/+|\/+$/g, '');
     if (!/^[A-Za-z0-9_.-]{1,60}(?:\/[A-Za-z0-9_.-]{1,60}){0,2}$/.test(dir) || dir.split('/').some(part => part === '..' || part === '.') || dir.startsWith('xroga-out')) throw new RepoRunError('REPO_DIRECTORY_INVALID', 'A repository directory must be a short relative path.');
     const parsed = parseRepositoryUrl(more.url);

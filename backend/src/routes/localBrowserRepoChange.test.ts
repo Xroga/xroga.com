@@ -49,7 +49,7 @@ test('repo-change and the extended repo-run: device-gated, strictly validated, a
   assert.equal((await send(`/runs/${runId}/repo-change`, { ...change, edits: Array.from({ length: 11 }, () => change.edits[0]) }, true)).status, 400, 'at most ten edits');
 
   assert.equal((await send(`/runs/${runId}/repo-run`, { url: 'https://github.com/o/r', command: 'python3', dependencies: { ecosystem: 'gem', packages: [{ name: 'a', version: '1.0.0' }] } }, true)).status, 400, 'only pip and npm');
-  assert.equal((await send(`/runs/${runId}/repo-run`, { url: 'https://github.com/o/r', command: 'python3', repositories: Array.from({ length: 4 }, () => ({ url: 'https://github.com/o/s', directory: 'd' })) }, true)).status, 400, 'at most three more repositories');
+  assert.equal((await send(`/runs/${runId}/repo-run`, { url: 'https://github.com/o/r', command: 'python3', repositories: Array.from({ length: 21 }, () => ({ url: 'https://github.com/o/s', directory: 'd' })) }, true)).status, 400, 'at most three more repositories');
 
   // With no usable isolated worker, a valid request is "not run": a 503 that names the cause, not a result.
   setSandboxRuntimeForTesting({ name: 'none-available', probe: async () => ({ available: false, runtime: 'none-available', reason: 'runtime_unavailable', detail: 'no worker' }), execute: async () => { throw new Error('must not run'); } } as never);

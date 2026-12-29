@@ -3,6 +3,7 @@
  * the same sealed run frame and on the same pinned open runtimes as "Run" on a code block, on the reader's device.
  * Each document reports what went wrong to the page that opened it.
  */
+import { PAGE_AUDIT } from './pageAuditText';
 import { PYTHON_RUNTIME, previewDocument, type RunnableKind } from '@/lib/runPreview';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
 import type { BuildFiles } from './loop';
@@ -71,7 +72,9 @@ const harness = (tests: string) => script(SEEN + 'window.__checks=[];window.chec
   + script('\n' + tests.replace(/<\/script/gi, '<\\/script') + sourceMark(CHECKS_FILE));
 
 /** What a reader on a phone would see wrong: a page wider than the screen, and pictures that do not load. */
-const LAYOUT = 'window.__layout=function(note){var w=document.documentElement.clientWidth;if(w&&w<600&&document.documentElement.scrollWidth>w+8){var wide=[].filter.call(document.body.querySelectorAll("*"),function(e){return e.getBoundingClientRect().right>w+8})[0];note("On a phone screen the page is wider than the screen"+(wide?" (see <"+wide.tagName.toLowerCase()+(wide.className&&typeof wide.className==="string"?" class=\\""+wide.className+"\\"":"")+">)":"")+". Make it fit.")}[].slice.call(document.images,0,40).forEach(function(i){var s=i.getAttribute("src")||"";if(/^https:/i.test(s)&&i.complete&&!i.naturalWidth)note("The picture "+s.slice(0,200)+" does not load. Use one that exists, or draw it with CSS or SVG.")})};';
+const LAYOUT = 'window.__layout=function(note){var w=document.documentElement.clientWidth;if(w&&w<600&&document.documentElement.scrollWidth>w+8){var wide=[].filter.call(document.body.querySelectorAll("*"),function(e){return e.getBoundingClientRect().right>w+8})[0];note("On a phone screen the page is wider than the screen"+(wide?" (see <"+wide.tagName.toLowerCase()+(wide.className&&typeof wide.className==="string"?" class=\\""+wide.className+"\\"":"")+">)":"")+". Make it fit.")}[].slice.call(document.images,0,40).forEach(function(i){var s=i.getAttribute("src")||"";if(/^https:/i.test(s)&&i.complete&&!i.naturalWidth)note("The picture "+s.slice(0,200)+" does not load. Use one that exists, or draw it with CSS or SVG.")})};'
+  // What keeps people from using the page is read before anything is pressed, and told with the other problems at the end.
+  + PAGE_AUDIT + 'var __fits=window.__layout;window.__layout=function(note){__fits(note);try{window.__looked=window.__audit()}catch(e){window.__looked={serious:[],notes:["Names, contrast and use by keyboard could not be checked on this page"]}}};';
 
 /** A control with something else on top of it cannot be tapped (the hit test Playwright makes before a click). Asked before anything is pressed, so an opened dialog is not taken for a fault. */
 const COVERED = 'window.__covered=function(note){var list=document.querySelectorAll("button,[role=button],a[href],input:not([type=hidden]),select,textarea"),told=0,x=scrollX,y=scrollY;for(var i=0;i<list.length&&i<60&&told<3;i++){var e=list[i];if(e.disabled||!e.getClientRects().length)continue;var s=getComputedStyle(e);if(s.visibility!=="visible"||s.opacity==="0"||s.pointerEvents==="none")continue;e.scrollIntoView({block:"center",inline:"center",behavior:"instant"});var r=e.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;if(r.width<2||r.height<2||cx<0||cy<0||cx>=innerWidth||cy>=innerHeight)continue;var hit=document.elementFromPoint(cx,cy);if(!hit||e===hit||e.contains(hit)||hit.contains(e)||(hit.closest("label")&&hit.closest("label").control===e))continue;told++;var n=(e.getAttribute("aria-label")||e.textContent||e.name||e.tagName).trim().slice(0,60),by=hit.tagName.toLowerCase()+(hit.id?"#"+hit.id:typeof hit.className==="string"&&hit.className?"."+hit.className.trim().split(/\\s+/)[0]:"");note("\\u201c"+n+"\\u201d is covered by <"+by+">, so a person cannot tap it. Move or resize what covers it.")}scrollTo({left:x,top:y,behavior:"instant"})};';
@@ -82,13 +85,23 @@ const PRESS = 'window.__press=async function(note){if(window.__covered)__covered
   // Saving a file changes nothing on the page, but the button did its work.
   + 'var __click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute("download"))window.__saved=1;return __click.apply(this,arguments)};';
 
+/** A WebGL drawing is cleared once shown, so a frame that will be photographed keeps it. Never put in the preview. */
+export const KEEP_DRAWING = 'var __context=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,a){if(/webgl/.test(t))a=Object.assign({},a,{preserveDrawingBuffer:true});return __context.call(this,t,a)};';
+/** A copy of a page holds its canvases empty, so each is put into the copy as a picture, at its place and size. */
+const CANVASES = 'var copies=clone.querySelectorAll("canvas");[].forEach.call(document.querySelectorAll("canvas"),function(c,i){try{var cw=c.offsetWidth,ch=c.offsetHeight;if(!cw||!ch||!c.width||!c.height||!copies[i])return;'
+  + 'var flat=document.createElement("canvas");flat.width=Math.min(cw,1600);flat.height=Math.min(ch,1600);flat.getContext("2d").drawImage(c,0,0,flat.width,flat.height);'
+  + 'var shown=document.createElement("img"),look=getComputedStyle(c);["id","class","style"].forEach(function(n){if(c.hasAttribute(n))shown.setAttribute(n,c.getAttribute(n))});'
+  + '["display","position","top","left","right","bottom","margin","transform","transform-origin","z-index","opacity","visibility","filter","float","object-fit","background-color"].forEach(function(n){shown.style.setProperty(n,look.getPropertyValue(n))});'
+  + 'shown.style.boxSizing="border-box";shown.style.width=cw+"px";shown.style.height=ch+"px";shown.style.maxWidth="none";shown.style.maxHeight="none";shown.setAttribute("src",flat.toDataURL());copies[i].replaceWith(shown)}catch(e){}});';
+
 /** The page as it looks on this screen, drawn by the page itself: the document is copied into a picture and drawn on a canvas. */
-const SHOT = 'window.__shot=function(){return new Promise(function(resolve){try{var w=Math.min(document.documentElement.clientWidth||390,800),h=Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
+const SHOT = 'window.__shot=function(){return Promise.resolve(window.__before&&window.__before()).catch(function(){}).then(function(){return new Promise(function(resolve){try{var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
   + 'var css="";[].forEach.call(document.styleSheets,function(s){try{[].forEach.call(s.cssRules,function(r){css+=r.cssText+" "})}catch(e){}});'
   + 'var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll("script,iframe,link"),function(e){e.remove()});'
+  + CANVASES
   + 'var svg=\'<svg xmlns="http://www.w3.org/2000/svg" width="\'+w+\'" height="\'+h+\'"><foreignObject width="100%" height="100%"><style>\'+css.replace(/</g,"&lt;")+\'</style>\'+new XMLSerializer().serializeToString(clone)+\'</foreignObject></svg>\';'
-  + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",0.7))}catch(e){resolve("")}};'
-  + 'img.onerror=function(){clearTimeout(late);resolve("")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}catch(e){resolve("")}})};';
+  + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",window.__quality||(window.__wide?0.9:0.7)))}catch(e){resolve("")}};'
+  + 'img.onerror=function(){clearTimeout(late);resolve("")};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}catch(e){resolve("")}})})};';
 
 /** A plain page with its checks, which reports what failed to the page that opened it. */
 /** A sealed page would load something else when a link is pressed, and the checks would never report. */
@@ -100,15 +113,17 @@ export function checksDocument(page: string, tests: string, nonce: string, name 
 var ran=false;function go(){if(ran)return;ran=true;__layout(note);__runChecks(note).then(finish)}
 window.addEventListener("load",function(){setTimeout(go,300)});setTimeout(go,5000);`;
   const added = script(`window.__page=${data(name)};window.__only=${data(only)};${STAY}`) + script(FORMS) + script(LAYOUT) + harness(tests) + script(SHOT) + script(run);
-  const end = page.lastIndexOf('</body>');
-  return end < 0 ? page + added : page.slice(0, end) + added + page.slice(end);
+  const head = /<head[^>]*>/i.exec(page), at = head ? head.index + head[0].length : 0;
+  const kept = page.slice(0, at) + script(KEEP_DRAWING) + page.slice(at);
+  const end = kept.lastIndexOf('</body>');
+  return end < 0 ? kept + added : kept.slice(0, end) + added + kept.slice(end);
 }
 
 /** Reports once: problems found, and whether the engine itself could be loaded. */
 const report = (nonce: string) => `var problems=[],sent=false,shot="";function finish(){if(!window.__shot)return done(true);window.__shot().then(function(s){if(s.indexOf("data:image/jpeg")===0)shot=s;done(true)},function(){done(true)})}window.__beat=function(){parent.postMessage({xrogaProgram:${data(nonce)},beat:1},"*")};function note(t){t=String(t);var cut=t.indexOf("\\nWhere: "),said=(cut<0?t:t.slice(0,cut)).slice(0,600);t=said+(cut<0?"":t.slice(cut,cut+708));
 // The same problem heard twice is told once, with its place if either knew it.
 var plain=function(a){return a.replace(/^(?:Uncaught )?(?:\\w*Error: )?/,"")};for(var i=0;i<problems.length;i++){if(plain(problems[i])===plain(t)||cut<0&&problems[i].indexOf(said+"\\nWhere: ")===0)return;if(problems[i]===said){problems[i]=t;return}}if(problems.length<12)problems.push(t)}
-function done(engine){problems=problems.filter(function(t){return!/Failed to fetch|NetworkError|__SUPABASE|Invalid supabaseUrl/i.test(t.split("\\nWhere: ")[0])});if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,engine:engine,shot:shot},"*")}`;
+function done(engine){var looked=window.__looked||{serious:[],notes:[]};looked.serious.forEach(note);problems=problems.filter(function(t){return!/Failed to fetch|NetworkError|__SUPABASE|Invalid supabaseUrl/i.test(t.split("\\nWhere: ")[0])});if(sent)return;sent=true;parent.postMessage({xrogaProgram:${data(nonce)},problems:problems,notes:looked.notes.slice(0,5),engine:engine,shot:shot},"*")}`;
 
 /** What the compiler wrote, with its map kept so a line of it can be followed back. */
 const TRACED = 'function traced(name,out){try{__maps[name]=JSON.parse(out.sourceMapText).mappings}catch(e){}return out.outputText.replace(/\\n?\\/\\/# sourceMappingURL=.*\\s*$/,"")}';
@@ -120,7 +135,7 @@ function reactDocument(files: BuildFiles, nonce: string): string {
   const body = (files['index.html'] ?? '<div id="root"></div>').replace(/<!doctype[^>]*>/gi, '').replace(/<\/?(?:html|head|body)(?:\s[^>]*)?>/gi, '')
     .replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<(?:meta|title|link)\b[^>]*>(?:[^<]*<\/title>)?/gi, '');
   const run = `${report(nonce)}
-window.onerror=function(m,s,l,c,e){note((window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)+__at(e,s))};window.onunhandledrejection=function(e){note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
+window.onerror=function(m,s,l,c,e){if(/-extension:/.test(s+" "+(e&&e.stack)))return true;note((window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)+__at(e,s))};window.onunhandledrejection=function(e){if(/-extension:/.test(e.reason&&e.reason.stack))return;note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
 var log=console.error;console.error=function(){var t=[].join.call(arguments," ");if(!/^Warning:/.test(t))note(t+__where([].filter.call(arguments,function(a){return a&&a.stack})[0]));log.apply(console,arguments)};
 var files=${data(sources)},versions=${data(versions)},entry=${data(reactEntry(files))},built={},cache={},outside={};window.__sources=files;window.__maps={};
 ${TRACED}
@@ -133,6 +148,7 @@ function local(spec){return spec.charAt(0)==="."||spec.charAt(0)==="/"||spec.ind
 function address(spec){var parts=spec.split("/"),size=spec.charAt(0)==="@"?2:1,name=parts.slice(0,size).join("/"),rest=parts.slice(size).join("/");
 var wanted=(versions[name]||"").replace(/^[^0-9]*/,"");if(name==="react"||name==="react-dom")wanted="18.3.1";
 var shared=name==="react"?"":name==="react-dom"?"?deps=react@18.3.1":"?deps=react@18.3.1,react-dom@18.3.1";
+if(name!=="three"&&versions.three&&shared)shared+=",three@"+String(versions.three).replace(/^[^0-9]*/,"");
 return ${data(MODULES)}+name+(wanted?"@"+wanted:"")+(rest?"/"+rest:"")+shared}
 function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};
 if(/\\.css$/.test(name)){var style=document.createElement("style");style.textContent=files[name];document.head.appendChild(style);return module.exports}
@@ -165,7 +181,7 @@ setTimeout(function(){if(!problems.length&&!document.body.innerText.trim()&&!doc
     return files[file] !== undefined ? `<style>${files[file]!.replace(/<\/style/gi, '<\\/style')}</style>` : '';
   }).join('');
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + PLACES + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style>' + linked + '</head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(STAY) + script(COVERED) + script(PRESS) + script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
+    + (nonce !== 'preview' ? script(KEEP_DRAWING) : '') + PLACES + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style>' + linked + '</head><body>' + body + script(FORMS) + (nonce !== 'preview' ? script(STAY) + script(COVERED) + script(PRESS) + script(LAYOUT) + script(SHOT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') : '')
     + `<script src="${TYPESCRIPT}"></scr` + 'ipt>' + script(`if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${run}}`) + '</body></html>';
 }
 
@@ -247,13 +263,13 @@ function servedDocument(files: BuildFiles, nonce: string, loader: string, run: s
   const preview = nonce === 'preview';
   const tools = script(FORMS) + (preview ? '' : script(COVERED) + script(PRESS) + script(LAYOUT) + (files[CHECKS_FILE] ? harness(files[CHECKS_FILE]) : '') + script(SHOT));
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + PLACES + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body><div id="app"></div>' + tools + loader + script(run) + '</body></html>';
+    + (preview ? '' : script(KEEP_DRAWING)) + PLACES + '<style>html{background:#fff;color:#111}body{font-family:system-ui,sans-serif;margin:0}</style></head><body><div id="app"></div>' + tools + loader + script(run) + '</body></html>';
 }
 
 /** An Express app: its server runs in the frame, and the page it serves is opened with its requests answered by it. */
 function serverDocument(files: BuildFiles, nonce: string): string {
   const run = `if(!window.ts){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${report(nonce)}
-window.onerror=function(m,s,l,c,e){note((window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)+__at(e,s))};window.onunhandledrejection=function(e){note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
+window.onerror=function(m,s,l,c,e){if(/-extension:/.test(s+" "+(e&&e.stack)))return true;note((window.__pressing?"Using “"+window.__pressing+"” raised: "+m:m)+__at(e,s))};window.onunhandledrejection=function(e){if(/-extension:/.test(e.reason&&e.reason.stack))return;note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
 var files=${data(files)},entry=${data(serverEntry(files))},services=${data(serviceEntries(files))};window.__sources=files;window.__maps={};
 ${TRACED}
 function compiled(name){var out=ts.transpileModule(disk[name],{fileName:name,reportDiagnostics:true,compilerOptions:{sourceMap:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true,allowJs:true}});
@@ -281,7 +297,7 @@ function pythonServerDocument(files: BuildFiles, nonce: string): string {
   const wanted = (files['requirements.txt'] ?? '').split('\n').map((line) => line.split(/[#;<>=~!\[ ]/)[0]!.trim()).filter((name) => name && !/^(uvicorn|gunicorn|flask|fastapi)$/i.test(name));
   const framework = /^\s*(?:from|import)\s+fastapi\b/m.test(files[entry]!) ? 'fastapi' : 'flask';
   const run = `if(!window.loadPyodide){parent.postMessage({xrogaProgram:${data(nonce)},problems:[],engine:false},"*")}else{${report(nonce)}
-window.onerror=function(m,s,l,c,e){note(m+__at(e,s))};window.onunhandledrejection=function(e){note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
+window.onerror=function(m,s,l,c,e){if(/-extension:/.test(s+" "+(e&&e.stack)))return true;note(m+__at(e,s))};window.onunhandledrejection=function(e){if(/-extension:/.test(e.reason&&e.reason.stack))return;note((e.reason&&e.reason.message||e.reason)+__where(e.reason))};
 var files=${data(files)},engine,answer;window.__sources=files;
 async function serve(method,url,body,headers){var at=new URL(url,"http://app.local"),text=typeof body==="string"?body:body?String(body):"";
 var told=function(trace){var why=trace.trim().split("\\n").pop();note("The server failed on "+method+" "+at.pathname+": "+why+__where({stack:trace}));return why};

@@ -332,6 +332,21 @@ export async function dispatchHover(ctx: ToolContext, point: Point): Promise<Poi
  * native HTML5 drag takes over the pointer, so drags are intercepted (Input.setInterceptDrags) and finished with drag events at the
  * drop point. The button is always released, even when a step fails.
  */
+/** A steady pace that does not add up: each wait runs to a moment counted from the start, so a PC whose timers come late (8 ms taking 22, seen 2026-12-25)
+ * catches up on the next step instead of making every step longer. */
+function steady() {
+  let due = performance.now();
+  return async (ms: number) => {
+    due = Math.max(due + ms, performance.now() - 60);
+    const left = due - performance.now();
+    if (left > 0) await new Promise(resolve => setTimeout(resolve, left));
+  };
+}
+
+/** Whether pressing here can start the browser's own drag: something draggable (links and pictures are), selected text, or a frame that cannot be looked into. */
+const CAN_START_DRAG = (p: Point) => `(function(){var e=document.elementFromPoint(${p.x},${p.y});while(e&&e.shadowRoot){var i=e.shadowRoot.elementFromPoint(${p.x},${p.y});if(!i||i===e)break;e=i}
+if(!e||/^(IFRAME|FRAME|OBJECT|EMBED)$/.test(e.tagName)||String(getSelection()||''))return true;for(;e;e=e.parentNode||e.host)if(e.draggable===true)return true;return false})()`;
+
 export async function dispatchDrag(ctx: ToolContext, from: Point, to: Point): Promise<PointerOutcome> {
   checkCancelled(ctx);
   const { cdp } = await ctx.attach();
@@ -365,6 +380,9 @@ export async function dispatchDrag(ctx: ToolContext, from: Point, to: Point): Pr
     await mouse('mousePressed', from, true);
     pressedDown = true;
     await new Promise(resolve => setTimeout(resolve, 15));
+    // Only something draggable makes Chrome report a drag; waiting for that report anywhere else held every ordinary drag up for 300 ms.
+    const native = await cdp.send<{ result?: { value?: unknown } }>(undefined, 'Runtime.evaluate', { expression: CAN_START_DRAG(from), returnByValue: true }).then(r => r?.result?.value !== false, () => true);
+    const pace = steady();
     for (let i = 1; i <= STEPS; i++) {
       checkCancelled(ctx);
       const p = { x: from.x + ((to.x - from.x) * i) / STEPS, y: from.y + ((to.y - from.y) * i) / STEPS };
@@ -373,8 +391,8 @@ export async function dispatchDrag(ctx: ToolContext, from: Point, to: Point): Pr
         entered = true;
       } else {
         await mouse('mouseMoved', p, true);
-        if (i === 1) await awaitIntercept(300);
-        else await new Promise(resolve => setTimeout(resolve, 8));
+        if (i === 1 && native) await awaitIntercept(300);
+        else await pace(8);
       }
     }
     if (data !== undefined) {
@@ -414,6 +432,7 @@ export async function dispatchPath(ctx: ToolContext, points: readonly Point[]): 
     await mouse('mousePressed', first, true);
     down = true;
     await new Promise(resolve => setTimeout(resolve, 15));
+    const pace = steady();
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1]!;
       const b = points[i]!;
@@ -421,7 +440,7 @@ export async function dispatchPath(ctx: ToolContext, points: readonly Point[]): 
       for (let k = 1; k <= steps; k++) {
         checkCancelled(ctx);
         await mouse('mouseMoved', { x: a.x + ((b.x - a.x) * k) / steps, y: a.y + ((b.y - a.y) * k) / steps }, true);
-        await new Promise(resolve => setTimeout(resolve, 6));
+        await pace(6);
       }
     }
     await new Promise(resolve => setTimeout(resolve, 20));

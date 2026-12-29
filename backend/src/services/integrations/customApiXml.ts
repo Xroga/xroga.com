@@ -53,7 +53,7 @@ export function xmlToData(text: string): Json | undefined {
       close(top);
     } else if (starts) {
       const one = { name: local(starts), own: {} as Json, text: '' };
-      for (const [, name, double, single] of attributes.matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+      for (const [, name, double, single] of attributes.matchAll(/(?<!\S)([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
         if (!/^xmlns(?::|$)/.test(name!)) put(one.own, `@${local(name!)}`, readable(double ?? single ?? ''));
       }
       if (alone) close(one); else if (open.push(one) > 500) return undefined;

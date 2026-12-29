@@ -16,7 +16,7 @@ test('a repair that only adds problems is taken back, and the next one starts fr
   assert.deepEqual(done.files, { 'a.js': 'v2' });
   assert.deepEqual(given[1]!.files, { 'a.js': 'v0' });
   assert.match(given[1]!.failures.join('\n'), /line 4: total is wrong[\s\S]*was taken back[\s\S]*It caused: the page is blank/);
-  assert.equal(given[1]!.effort, 'none', 'more thinking only after two failures');
+  assert.equal(given[1]!.effort, 'max', 'a second failure thinks hardest');
   assert.equal(done.best, undefined);
 });
 

@@ -78,7 +78,7 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
   const source = name === undefined ? undefined : files[name];
   if (name === undefined || source === undefined) return;
   const used = new Set<string>();
-  const late: string[] = [];
+  const late: string[] = [], placed = new Set<string>();
   const mark = (file: string) => (traced ? sourceMark(file) : '');
   const modules = moduleFiles(files, source, name);
   let page = (traced ? markInline(source, name) : source).replace(/<link\b[^>]*>/gi, (tag) => {
@@ -103,7 +103,7 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
     : `<!DOCTYPE html>\n<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>${/<body[\s>]/i.test(page) ? page : `<body>\n${page}\n</body>`}</html>`;
   if (!/<body[\s>]/i.test(page)) page = page.replace(/<\/head>/i, () => '</head><body>') + '</body>';
   // A site with one page also gets the files that page forgot to link.
-  const forgotten = sitePages(files).length > 1 ? [] : Object.keys(files).sort().filter((file) => !used.has(file) && !modules.has(file) && !/\.config\.|\.test\./i.test(file));
+  const forgotten = sitePages(files).length > 1 ? [] : Object.keys(files).sort().filter((file) => !used.has(file) && !modules.has(file) && !/\.config\.|\.test\.|^vendor\//i.test(file));
   const styles = forgotten.filter((file) => /\.css$/i.test(file)).map((file) => `<style>\n${files[file]}\n</style>`).join('\n');
   late.push(...forgotten.filter((file) => /\.js$/i.test(file)).map((file) => inline(files[file]!, false, mark(file))));
   if (styles) page = page.replace(/<\/head>/i, () => `${styles}</head>`);
@@ -202,13 +202,13 @@ const PROGRAM_MS = 90_000;
 const PAGE_CHECKS_MS = 15_000;
 
 /** Runs a document that reports for itself, in a sealed frame: a program in the run frame, or a page's own checks. */
-async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files), silence = PROGRAM_MS): Promise<CheckResult> {
+async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files), silence = PROGRAM_MS, wide = 0): Promise<CheckResult> {
   const frame = page.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('aria-hidden', 'true');
   frame.tabIndex = -1;
   const view = page.defaultView!;
-  const hide = showTest(frame, 390, 780, view);
+  const hide = showTest(frame, wide || 390, wide ? Math.round(wide * 0.625) : 780, view);
   const notRun: CheckResult = { failures: [], checked: [], unchecked: ['The runtime could not be loaded, so it was not run. Check the connection and try again.'] };
   let clock: ReturnType<typeof patience> | undefined;
   let heard: (event: MessageEvent) => void = () => {};
@@ -219,8 +219,9 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
         if (event.source !== frame.contentWindow || event.data?.xrogaProgram !== nonce) return;
         if (event.data.beat) return void clock?.heard();
         const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
-        const shot = typeof event.data.shot === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(event.data.shot) && event.data.shot.length < 900_000 ? event.data.shot : undefined;
-        resolve(!event.data.engine ? notRun : { failures: problems, ...tried, ...(shot ? { picture: shot } : {}) });
+        const shot = typeof event.data.shot === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(event.data.shot) && event.data.shot.length < (wide ? 4_000_000 : 900_000) ? event.data.shot : undefined;
+        const notes = Array.isArray(event.data.notes) ? event.data.notes.filter((item: unknown): item is string => typeof item === 'string').slice(0, 5).map((item: string) => item.slice(0, 300)) : [];
+        resolve(!event.data.engine ? notRun : { failures: problems, ...tried, unchecked: [...notes, ...tried.unchecked], ...(shot ? { picture: shot } : {}) });
       };
       stop = () => reject(new Error('Cancelled'));
       if (signal?.aborted) return stop();
@@ -296,12 +297,14 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   const tests = files[CHECKS_FILE] ?? '';
   const checkedPages = sitePages(files).filter((name, index) => index === 0 || tests.includes(`'${name}'`) || tests.includes(`"${name}"`)).slice(0, PAGES);
   const failures: string[] = [];
+  const notes = new Set<string>();
   let picture: string | undefined;
   for (const name of checkedPages) {
     const nonce = Math.random().toString(36).slice(2);
     const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name, true)!), tests, nonce, name), nonce, needsEngineFrame(sitePage(files, name)!), signal, page, undefined, needsEngineFrame(sitePage(files, name)!) ? PROGRAM_MS : PAGE_CHECKS_MS);
     // Checks that never reported are said to have not run, never passed over.
     if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
+    for (const said of tried.unchecked) if (!NOT_TRIED.includes(said) && !triedFor(files).unchecked.includes(said)) notes.add(said);
     // Checks share one page, so what one leaves behind (a saved booking) can fail the next. A failed check is tried
     // again alone on a fresh page, and only what fails there too is a fault of the app.
     // The reruns are independent fresh pages, so they are run side by side.
@@ -315,7 +318,52 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
     failures.push(...real.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
     picture ??= tried.picture;
   }
-  return { ...opened, ...(picture ? { picture } : {}), failures: [...opened.failures, ...failures], checked: [...opened.checked, 'Checked the layout at phone width', ...(tests ? ['Ran the checks written for it'] : [])] };
+  return { ...opened, unchecked: [...notes, ...opened.unchecked], ...(picture ? { picture } : {}), failures: [...opened.failures, ...failures], checked: [...opened.checked, 'Checked the layout at phone width', 'Looked for missing names, pale text and controls the keyboard cannot reach', ...(tests ? ['Ran the checks written for it'] : [])] };
+}
+
+/** How a finished build looks on a computer screen, for a video or poster about it. */
+export async function pictureOfBuild(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
+  return shoot(files, '', signal, page);
+}
+
+/**
+ * Plays a little before the picture: through the title menu, then the usual movement keys, so what is judged is the
+ * running game and not its menu or loading screen. Escape and P are left out, since they pause. Only a button of the
+ * page is ever pressed, never a link or a download.
+ */
+export const PLAY = 'var __frame=window.requestAnimationFrame.bind(window),__stopped={};'
+  // Off screen the browser draws no frames for a sealed page, so a timer gives them and the game still runs.
+  + 'window.requestAnimationFrame=function(cb){var done=false,id;var run=function(){if(done||__stopped[id])return;done=true;clearTimeout(id);cb(performance.now())};id=setTimeout(run,50);__frame(run);return id};'
+  + 'window.cancelAnimationFrame=function(id){__stopped[id]=1;clearTimeout(id)};'
+  + 'window.__before=async function(){var wait=function(ms){return new Promise(function(done){setTimeout(function(){window.__beat&&__beat();done()},ms)})};'
+  + 'var at=function(){return document.querySelector("canvas")||document.body};'
+  + 'var send=function(type,key,code,n){var e=new KeyboardEvent(type,{key:key,code:code,bubbles:true,cancelable:true});Object.defineProperty(e,"keyCode",{get:function(){return n}});Object.defineProperty(e,"which",{get:function(){return n}});at().dispatchEvent(e)};'
+  + 'var hold=async function(key,code,n,ms){send("keydown",key,code,n);await wait(ms);send("keyup",key,code,n)};'
+  + 'var pressed=[],starter=function(){return [].filter.call(document.querySelectorAll("button,[role=button],input[type=button],input[type=submit]"),function(b){'
+  + 'if(pressed.indexOf(b)>=0||b.disabled||!b.getClientRects().length||(b.closest&&b.closest("a,[download]")))return false;var look=getComputedStyle(b);if(look.visibility==="hidden"||look.pointerEvents==="none"||look.opacity==="0")return false;'
+  + 'var t=String(b.textContent||b.value||"").replace(/\\s+/g," ").trim();return t.length<30&&/\\b(play|start|begin|go|sail|hunt|drive|fight|enter|race|new game)\\b/i.test(t)&&!/how|help|setting|option|download|share|full ?screen/i.test(t)})[0]};'
+  + 'await wait(2500);'
+  // A game still loading shows its button late, and a menu is often followed by a second one.
+  + 'for(var round=0;round<3;round++){var start=starter();for(var i=0;!start&&!round&&i<12;i++){await wait(500);start=starter()}if(!start)break;pressed.push(start);start.click();await wait(1200)}'
+  + 'var c=document.querySelector("canvas");if(c){var r=c.getBoundingClientRect(),o={bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};["pointerdown","mousedown","pointerup","mouseup","click"].forEach(function(t){c.dispatchEvent(new(t.charAt(0)==="p"?PointerEvent:MouseEvent)(t,o))})}'
+  + 'await hold("Enter","Enter",13,100);await hold(" ","Space",32,100);await wait(500);'
+  + 'await hold("w","KeyW",87,900);await hold("ArrowUp","ArrowUp",38,900);await hold("d","KeyD",68,300);await hold("ArrowRight","ArrowRight",39,300);'
+  + 'await hold("a","KeyA",65,300);await hold("ArrowLeft","ArrowLeft",37,300);await hold(" ","Space",32,150);await wait(1200)};';
+
+/** A game on a desktop screen after it has run and been played a moment, for the look-over. */
+export async function lookAtGame(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
+  const picture = await shoot(files, PLAY + 'window.__quality=0.8;', signal, page);
+  // The server takes no larger a picture than this.
+  return picture && picture.length < 900_000 ? picture : undefined;
+}
+
+async function shoot(files: BuildFiles, before: string, signal: AbortSignal | undefined, page: Document): Promise<string | undefined> {
+  const kind = projectKind(files), wide = 1280, nonce = Math.random().toString(36).slice(2), home = kind === 'site' ? sitePage(files) : undefined;
+  const document = home ? checksDocument(withMemoryStorage(home), '', nonce) : kind === 'react' ? programDocument({ ...files, [CHECKS_FILE]: ' ' }, nonce) : undefined;
+  if (!document) return;
+  // The page is only looked at here: its controls are not all tried, and its own checks are not run.
+  const looked = document.replace(/<head[^>]*>/i, (tag) => `${tag}<script>window.__wide=${wide};Object.defineProperty(window,'__press',{get:function(){},set:function(){}});${before}</script>`);
+  return (await runSealed(files, looked, nonce, kind === 'react' || needsEngineFrame(home!), signal, page, undefined, undefined, wide)).picture;
 }
 
 /** How many pages of one site are opened and tried. */

@@ -165,8 +165,8 @@ function writings(lines: readonly string[], named: Set<string>): { made: Writing
   return { made, rest };
 }
 
-/** Applies one rule to one file. Places inside a changed place are changed too, once. */
-export function rewrite(content: string, path: string, rule: Rule): Rewritten | { problem: string } {
+/** Applies one rule to one file. Places inside a changed place are changed too, once. `told` hears where each place starts. */
+export function rewrite(content: string, path: string, rule: Rule, told?: (start: number) => void): Rewritten | { problem: string } {
   const wanted = pieces(rule.search, path);
   if ('problem' in wanted) return wanted;
   const named = new Set(wanted.flatMap((piece) => (piece.hole ? [piece.hole.name] : [])));
@@ -302,6 +302,7 @@ export function rewrite(content: string, path: string, rule: Rule): Rewritten | 
       const found = fits(at) ? match(wanted, 0, at, new Map(), 0) : undefined;
       if (!found || found.end > to || !standsAlone(at, found.end) || !allowed(at, found.end, found.held)) { at++; continue; }
       const start = tokens[at]!.start, end = tokens[found.end - 1]!.end;
+      told?.(start);
       const kept = [...found.held.values()].filter((range) => range.to > range.from).map((range) => [tokens[range.from]!.start, tokens[range.to - 1]!.end] as const);
       const lost = comments.find((note) => note.start >= start && note.end <= end && !kept.some(([a, b]) => note.start >= a && note.end <= b));
       if (lost) {

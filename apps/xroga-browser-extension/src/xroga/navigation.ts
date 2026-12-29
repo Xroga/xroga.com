@@ -1,29 +1,26 @@
-import { WORKSPACE_URL } from './workspace';
+import { isPrivateHost } from '@src/browser-control/core/url-policy';
 
 export const SEARCH_HOME = 'https://www.google.com/';
-const WORKSPACE_ORIGIN = new URL(WORKSPACE_URL).origin;
 
+/** The address a task starts on: any web page, on any site, port or network; words that are no address become a search. */
 export function browserTarget(input: string): string | undefined {
   const value = input.trim();
-  if (!value || value.length > 1_800) return;
+  if (!value) return;
   try {
-    const target = /^[a-z][a-z0-9+.-]*:/i.test(value)
+    const target = /^https?:/i.test(value) || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(value)
       ? new URL(value)
-      : /^[^/\s]+\.[^/\s]+(?:\/[^\s]*)?$/.test(value)
-        ? new URL(`https://${value}`)
-        : new URL(`https://www.google.com/search?q=${encodeURIComponent(value)}`);
-    if (target.protocol !== 'https:' || target.username || target.password || target.port) return;
-    const host = target.hostname.replace(/\.$/, '');
-    if (
-      !host.includes('.') ||
-      /^[\d.]+$/.test(host) ||
-      host.includes(':') ||
-      /\.(?:local|localhost|internal|home\.arpa)$/.test(host)
-    )
-      return;
-    if (host === 'xroga.com' || host.endsWith('.xroga.com') || target.origin === WORKSPACE_ORIGIN) return;
-    return target.href;
+      : /^(?:[^/\s]+\.[^/\s]+|localhost(?::\d+)?)(?:\/[^\s]*)?$/i.test(value)
+        ? new URL(`${/^localhost\b/i.test(value) ? 'http' : 'https'}://${value}`)
+        : new URL(`${SEARCH_HOME}search?q=${encodeURIComponent(value)}`);
+    return /^https?:$/.test(target.protocol) ? target.href : undefined;
   } catch {
     return;
   }
+}
+
+/** The site a task is recorded under. The server takes public https names only, so a page of the person's own network is recorded as a search page and its
+ * name stays on this computer; the tab itself opens the real address. */
+export function recordedSite(url: string): string {
+  const host = new URL(url).hostname.replace(/\.$/, '');
+  return isPrivateHost(host) || /\.(?:test|invalid)$/i.test(host) ? new URL(SEARCH_HOME).origin : `https://${host}`;
 }

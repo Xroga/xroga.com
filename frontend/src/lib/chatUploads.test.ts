@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, MAX_SEND_BYTES, pictureShare } from './chatUploads';
+import { readFileSync } from 'node:fs';
+import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, MAX_SEND_BYTES, pictureShare } from './chatUploads';
 
 test('videos, pictures and documents are recognised and other files are not', () => {
   assert.equal(MAX_CHAT_ATTACHMENTS, 25);
@@ -28,4 +29,11 @@ test('a large table is sent whole, packed, and never cut to its start', async ()
   assert.equal(gunzipSync(Buffer.from(await packed!.arrayBuffer())).toString(), text);
   assert.equal(await packedTable(new File([text], 'big.csv'), 100), undefined);
   assert.equal(await packedTable(new File(['words'], 'notes.txt'), 1_000), undefined);
+});
+
+test('every kind of file the picker offers is taken in', () => {
+  const offered = /accept="(image\/[^"]+)"/.exec(readFileSync(new URL('../components/terminal/TerminalChatBar.tsx', import.meta.url), 'utf8'))![1]!.split(',').filter(one => one.startsWith('.'));
+  assert.ok(offered.length > 50);
+  const dropped = offered.map(end => ({ type: '', name: 'file' + end })).filter(file => !isChatAttachment(file) && !isVideoFile(file) && !isAudioFile(file)).map(file => file.name);
+  assert.deepEqual(dropped, []);
 });

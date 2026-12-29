@@ -13,7 +13,7 @@ import { relevantPassages } from './pagePassages.js';
 
 export { readableText };
 
-const LINKED = 3, RESULTS = 5, MOST_RESULTS = 12, ENOUGH = 3, READ_MS = 4_000, GRACE_MS = 500, LINKED_MS = 8_500, PDF_PAGES = 150;
+const LINKED = 3, RESULTS = 5, MOST_RESULTS = 12, ENOUGH = 3, READ_MS = 10_000, GRACE_MS = 1_500, LINKED_MS = 20_000, PDF_PAGES = 150;
 const LINKED_CHARACTERS = 16_000, RESULT_CHARACTERS = 4_000;
 /** One reading of each page, shared by the answer's text, photos and prices. */
 export function sharedPageRead(signal?: AbortSignal, read: PageFetch = fetchPage): PageFetch {

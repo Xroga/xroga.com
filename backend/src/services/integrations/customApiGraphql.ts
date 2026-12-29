@@ -107,8 +107,11 @@ export function graphqlOperations(description: unknown): GraphqlOperation[] | un
       enumValues: (Array.isArray(one.enumValues) ? one.enumValues : []).flatMap(item => isRecord(item) && typeof item.name === 'string' ? [item.name] : []) });
   }
   const operations: GraphqlOperation[] = [];
+  // Groups that hold each other would be walked without end: the walk stops at the most actions an API keeps.
+  let visits = 0;
   const take = (kind: GraphqlCall['kind'], from: Type | undefined, path: string[]) => {
     for (const field of from?.fields ?? []) {
+      if (operations.length >= 5000 || (visits += 1) > 20_000) return;
       if (field.name.startsWith('__') || field.args.some(arg => arg.name === GIVE_BACK)) continue;
       const within = types.get(named(field.type).name ?? '');
       // Changes grouped under a name are each an operation of their own, so each is classed by what it does.

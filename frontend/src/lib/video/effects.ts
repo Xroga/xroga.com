@@ -165,11 +165,13 @@ export function ducker(rate: number, least = 0.28) {
 }
 
 export type MusicStyle = 'calm' | 'bright' | 'tense' | 'beat';
+/** Seconds from one beat of each composed style to the next. */
+export const MUSIC_BEAT: Record<MusicStyle, number> = { calm: 0.92, bright: 0.5, tense: 0.7, beat: 0.46 };
 /** A simple piece of background music, played by calculation: the same style and length always sound the same. Free to use. */
 export function composed(style: MusicStyle, rate: number) {
   const [beat, chords, drums] = ({
-    calm: [0.92, [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], false], bright: [0.5, [[0, 4, 7, 12], [7, 11, 14, 19], [9, 12, 16, 21], [5, 9, 12, 17]], true],
-    tense: [0.7, [[0, 3, 7, 10], [0, 3, 8, 12], [-2, 3, 5, 10], [-1, 2, 7, 11]], false], beat: [0.46, [[0, 3, 7, 10], [8, 12, 15, 19], [3, 7, 10, 15], [10, 14, 17, 20]], true],
+    calm: [MUSIC_BEAT.calm, [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], false], bright: [MUSIC_BEAT.bright, [[0, 4, 7, 12], [7, 11, 14, 19], [9, 12, 16, 21], [5, 9, 12, 17]], true],
+    tense: [MUSIC_BEAT.tense, [[0, 3, 7, 10], [0, 3, 8, 12], [-2, 3, 5, 10], [-1, 2, 7, 11]], false], beat: [MUSIC_BEAT.beat, [[0, 3, 7, 10], [8, 12, 15, 19], [3, 7, 10, 15], [10, 14, 17, 20]], true],
   } as const)[style] as readonly [number, readonly (readonly number[])[], boolean];
   const pitch = (half: number) => 130.81 * 2 ** (half / 12);
   return (from: number, count: number): Float32Array[] => {

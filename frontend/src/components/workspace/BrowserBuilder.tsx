@@ -1,5 +1,6 @@
 'use client';
 
+import { shots } from '@/lib/browserBuilder/loop';
 import { withoutLongDashes } from '@/lib/longDashes';
 import LiveTest from './LiveTest';
 import { buildSummary } from '@/lib/browserBuilder/summary';
@@ -186,6 +187,11 @@ export function BrowserBuild({ id }: { id: string }) {
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaImage: nonce }, '*')}>Save as image</button>
       </div> : null}
     </BuildPreviewPanel> : null}
+    {shots.get(id) ? <figure className="m-0 flex flex-col gap-1">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a picture made on this device, held as data */}
+      <img src={shots.get(id)} alt="The build as it looked on a phone screen when it was checked" className="max-h-96 w-auto self-start rounded-lg border border-[var(--border)]" />
+      <figcaption className="text-xs text-[var(--text-secondary)]">How it looked on a phone screen when it was checked</figcaption>
+    </figure> : null}
     {raised && !running ? <p role="alert">The preview raised: {messageOf(raised)}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button>
       {/* The version before this change is kept, so a page that breaks can go straight back to the one that worked. */}

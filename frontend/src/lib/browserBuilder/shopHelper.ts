@@ -206,12 +206,13 @@ export const SHOP_NAMES = ['createCart', 'createList', 'findProducts', 'toAddres
 
 export const SHOP3D = String.raw`
 /**
- * makeGarment(THREE, { kind: 'tshirt' | 'longsleeve' | 'hoodie' | 'tank' | 'dress' | 'trousers' | 'skirt', colour: '#1f2937', texture, print })
+ * makeGarment(THREE, { kind: 'tshirt' | 'longsleeve' | 'hoodie' | 'sweater' | 'shirt' | 'polo' | 'jacket' | 'biker' | 'coat' | 'tank' | 'dress' | 'trousers' | 'shorts' | 'skirt', colour: '#1f2937', texture, print, trim })
  * A soft, closed piece of clothing about 1 unit tall, hanging with its shoulders or waist at y = 0. texture covers the
- * cloth; print is a texture for the front of the chest. Each part is named (Body, SleeveLeft, Neck, Hood, Print).
+ * cloth; print is a texture for the front of the chest. Each part is named (Body, SleeveLeft, Neck, Hood,
+ * Collar, Front, Button1, Zip, PocketLeft, Belt, Print). shirt, polo, jacket (denim) and coat have buttons, biker a slanted metal zip; trim colours them.
  */
 function makeGarment(THREE, ask) {
-  var kind = ask.kind || 'tshirt', group = new THREE.Group(), cloth = new THREE.MeshStandardMaterial({ color: ask.texture && !ask.colour ? '#ffffff' : ask.colour || '#d1d5db', map: ask.texture || null, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+  var kind = ask.kind || 'tshirt', group = new THREE.Group(), cloth = new THREE.MeshStandardMaterial({ color: ask.texture && !ask.colour ? '#ffffff' : ask.colour || '#d1d5db', map: ask.texture || null, roughness: kind === 'biker' ? 0.42 : 0.92, metalness: 0, side: THREE.DoubleSide });
   var rib = cloth.clone(); rib.color.multiplyScalar(0.82); rib.map = null;
   var noise = function (x, y) { return Math.sin(x * 7.1 + y * 2.3) * 0.5 + Math.sin(x * 13.7 - y * 5.1) * 0.3 + Math.sin(y * 9.3 + x * 1.7) * 0.2; };
   // Two sheets joined at the sides: half width at each height, thicker in the middle, with folds that grow downwards.
@@ -226,14 +227,50 @@ function makeGarment(THREE, ask) {
     shape.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); shape.setIndex(index); shape.computeVertexNormals();
     var mesh = new THREE.Mesh(shape, material || cloth); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); return mesh;
   };
-  var mix = function (a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }, top = ['tshirt', 'longsleeve', 'hoodie', 'tank', 'dress'].indexOf(kind) >= 0;
+  var mix = function (a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }, top = ['tshirt', 'longsleeve', 'hoodie', 'sweater', 'shirt', 'polo', 'jacket', 'biker', 'coat', 'tank', 'dress'].indexOf(kind) >= 0;
+  var open = ['shirt', 'polo', 'jacket', 'biker', 'coat'].indexOf(kind) >= 0, loose = ['hoodie', 'sweater', 'jacket', 'biker', 'coat'].indexOf(kind) >= 0;
   if (top) {
-    var tall = kind === 'dress' ? 1.35 : 0.92, chest = kind === 'hoodie' ? 0.36 : 0.33, flare = kind === 'dress' ? 0.52 : chest * 0.98;
+    var tall = { dress: 1.35, coat: 1.32, jacket: 0.78, biker: 0.74, shirt: 0.98 }[kind] || 0.92, chest = loose ? 0.36 : 0.33, flare = { dress: 0.52, coat: 0.43, biker: 0.31, jacket: 0.33 }[kind] || chest * 0.98;
     // The shoulders slope from the neck, then the sides run down.
-    tube('Body', function (v) { return v < 0.12 ? mix(0.13, chest, Math.sqrt(v / 0.12)) : kind === 'dress' ? (v < 0.42 ? mix(chest, 0.25, (v - 0.12) / 0.3) : mix(0.25, flare, (v - 0.42) / 0.58)) : mix(chest, flare, (v - 0.12) / 0.88); }, function (v) { return v < 0.12 ? mix(0.07, 0.13, v / 0.12) : kind === 'dress' ? mix(0.13, 0.3, (v - 0.4) / 0.6) : 0.135; }, tall, kind === 'dress' ? 0.55 : 0.28);
+    var deep = function (v) { return v < 0.12 ? mix(0.07, 0.13, v / 0.12) : kind === 'dress' ? mix(0.13, 0.3, (v - 0.4) / 0.6) : kind === 'coat' ? mix(0.13, 0.19, (v - 0.12) / 0.88) : 0.135; }, folds = kind === 'dress' ? 0.55 : open || kind === 'sweater' ? 0.16 : 0.28;
+    var half = function (v) { return v < 0.12 ? mix(0.13, chest, Math.sqrt(v / 0.12)) : kind === 'dress' ? (v < 0.42 ? mix(chest, 0.25, (v - 0.12) / 0.3) : mix(0.25, flare, (v - 0.42) / 0.58)) : mix(chest, flare, (v - 0.12) / 0.88); };
+    tube('Body', half, deep, tall, folds);
+    // A piece of cloth that lies on the body: from one side to the other (in units from the middle of the front), between two heights.
+    var onFront = function (x, v, lift) { var w = half(v), c = Math.max(-0.98, Math.min(0.98, x / w)), s = Math.sqrt(1 - c * c), fold = noise(c * 1.6 + s * 0.9, v * 2 + s * 0.7) * folds * v; return [x, -v * tall, s * deep(v) * (1 + fold) + lift]; };
+    var patch = function (name, left, right, from, to, lift, material) {
+      var spots = [], uv = [], index = [], across = 10, down = 24;
+      for (var j = 0; j <= down; j++) for (var i = 0; i <= across; i++) { var t = j / down, u = i / across, edge = (i === 0 || i === across || j === 0 || j === down) ? 0 : 1; spots.push.apply(spots, onFront(mix(right(t), left(t), u), mix(from, to, t), lift * (0.35 + 0.65 * edge))); uv.push(1 - u, 1 - t); }
+      for (var y = 0; y < down; y++) for (var x = 0; x < across; x++) { var a = y * (across + 1) + x, b = a + across + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
+      var shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); shape.setIndex(index); shape.computeVertexNormals();
+      var mesh = new THREE.Mesh(shape, material || rib); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); return mesh;
+    }, line = function (x) { return function () { return x; }; };
     var neck = new THREE.Mesh(new THREE.TorusGeometry(0.125, kind === 'hoodie' ? 0.03 : 0.014, 10, 40), rib); neck.name = 'Neck'; neck.rotation.x = Math.PI / 2 - 0.12; neck.scale.set(1, 0.62, 1); neck.position.y = -0.004; group.add(neck);
+    if (open) {
+      var metal = new THREE.MeshStandardMaterial({ color: ask.trim || { biker: '#c9ccd1', jacket: '#b87333', coat: '#2b2320' }[kind] || '#f3f1ea', metalness: kind === 'biker' || kind === 'jacket' ? 0.9 : 0.05, roughness: 0.35 }), slant = kind === 'biker' ? function (t) { return mix(0.13, 0.02, t); } : line(0), end = kind === 'polo' ? 0.3 : 0.985;
+      patch('Front', function (t) { return slant(t) - 0.02; }, function (t) { return slant(t) + 0.02; }, 0.05, end, 0.012);
+      if (kind === 'biker') patch('Zip', function (t) { return slant(t) - 0.007; }, function (t) { return slant(t) + 0.007; }, 0.06, end, 0.019, metal);
+      else for (var b = 0, many = { polo: 2, coat: 5, jacket: 6 }[kind] || 7; b < many; b++) { var at = mix(kind === 'coat' ? 0.27 : 0.09, kind === 'polo' ? 0.24 : kind === 'coat' ? 0.72 : 0.94, many > 1 ? b / (many - 1) : 0), size = kind === 'coat' ? 0.017 : 0.0095, button = new THREE.Mesh(new THREE.CylinderGeometry(size, size, 0.008, 20), metal), spot = onFront(0, at, 0.019); button.name = 'Button' + (b + 1); button.rotation.x = Math.PI / 2; button.position.set(spot[0], spot[1], spot[2]); group.add(button); }
+      // The collar stands at the neck and falls outwards, open at the front.
+      var gap = kind === 'coat' || kind === 'biker' ? 1.5 : 0.7, collar = new THREE.Mesh(new THREE.CylinderGeometry(0.128, kind === 'coat' ? 0.2 : 0.176, kind === 'coat' ? 0.11 : 0.075, 48, 4, true, gap / 2, Math.PI * 2 - gap), cloth); collar.name = 'Collar'; collar.scale.z = 0.72; collar.position.y = kind === 'coat' ? -0.022 : -0.008; group.add(collar);
+      if (kind === 'coat' || kind === 'biker') [-1, 1].forEach(function (side) { var wide = function (t) { return side * mix(0.115, 0.012, t) + side * 0.045 * Math.sin(Math.min(1, t * 2.2) * Math.PI); }, inner = function (t) { return side * mix(0.075, 0.004, t); }; patch(side < 0 ? 'LapelLeft' : 'LapelRight', side < 0 ? wide : inner, side < 0 ? inner : wide, 0.045, kind === 'coat' ? 0.27 : 0.3, 0.024, cloth); });
+      if (kind !== 'polo') [-1, 1].forEach(function (side) {
+        if (kind === 'shirt' && side < 0) return;
+        var high = { coat: 0.6, biker: 0.62, jacket: 0.3, shirt: 0.27 }[kind], long = { coat: 0.17, biker: 0.16, jacket: 0.2, shirt: 0.17 }[kind], x = side * (kind === 'coat' ? 0.2 : 0.165), w = kind === 'biker' ? 0.008 : 0.06, lean = kind === 'biker' || kind === 'coat' ? side * 0.05 : 0;
+        patch(side < 0 ? 'PocketLeft' : 'PocketRight', function (t) { return x - w + lean * t; }, function (t) { return x + w + lean * t; }, high, high + long, 0.011, kind === 'biker' ? metal : cloth);
+        if (kind === 'jacket' || kind === 'coat') patch(side < 0 ? 'FlapLeft' : 'FlapRight', line(x - w - 0.006), line(x + w + 0.006), high - 0.012, high + 0.045, 0.02);
+      });
+      if (kind === 'jacket') [-1, 1].forEach(function (side) { patch(side < 0 ? 'SeamLeft' : 'SeamRight', function (t) { return side * mix(0.1, 0.075, t) - 0.003; }, function (t) { return side * mix(0.1, 0.075, t) + 0.003; }, 0.52, 0.93, 0.009, new THREE.MeshStandardMaterial({ color: '#c98a3c', roughness: 0.8 })); });
+    }
+    if (kind === 'coat' || kind === 'sweater' || kind === 'jacket' || kind === 'biker') {
+      // A belt or hem goes all the way round, just above the cloth.
+      var from = kind === 'coat' ? 0.44 : 0.93, to = kind === 'coat' ? 0.49 : 1, round = [], roundUv = [], roundIndex = [];
+      for (var q = 0; q <= 4; q++) for (var r = 0; r <= 64; r++) { var bv = mix(from, to, q / 4), a = r / 64 * Math.PI * 2, bc = Math.cos(a), bs = Math.sin(a), bf = noise(bc * 1.6 + bs * 0.9, bv * 2 + bs * 0.7) * folds * bv, out = q === 0 || q === 4 ? 0.004 : 0.012; round.push(bc * (half(bv) * (1 + bf * 0.25) + out), -bv * tall, bs * (deep(bv) * (1 + bf) + out)); roundUv.push(r / 64, 1 - q / 4); }
+      for (var m = 0; m < 4; m++) for (var k = 0; k < 64; k++) { var one = m * 65 + k; roundIndex.push(one, one + 1, one + 65, one + 1, one + 66, one + 65); }
+      var ring = new THREE.BufferGeometry(); ring.setAttribute('position', new THREE.Float32BufferAttribute(round, 3)); ring.setAttribute('uv', new THREE.Float32BufferAttribute(roundUv, 2)); ring.setIndex(roundIndex); ring.computeVertexNormals();
+      var belt = new THREE.Mesh(ring, rib); belt.name = kind === 'coat' ? 'Belt' : 'Hem'; belt.castShadow = true; group.add(belt);
+    }
     if (kind !== 'tank') [-1, 1].forEach(function (side) {
-      var long = kind === 'longsleeve' || kind === 'hoodie', length = long ? 0.82 : 0.36, sleeve = tube(side < 0 ? 'SleeveLeft' : 'SleeveRight', function (v) { var y = v * length; return y < 0.1 ? 0.1 * Math.sqrt(1 - Math.pow(1 - y / 0.1, 2)) : mix(0.1, long ? 0.06 : 0.108, (y - 0.1) / (length - 0.1)); }, function (v) { var y = v * length; return y < 0.1 ? 0.1 * Math.sqrt(1 - Math.pow(1 - y / 0.1, 2)) : mix(0.1, long ? 0.055 : 0.094, (y - 0.1) / (length - 0.1)); }, length, 0.16);
+      var long = loose || kind === 'longsleeve' || kind === 'shirt', length = long ? 0.82 : 0.36, sleeve = tube(side < 0 ? 'SleeveLeft' : 'SleeveRight', function (v) { var y = v * length; return y < 0.1 ? 0.1 * Math.sqrt(1 - Math.pow(1 - y / 0.1, 2)) : mix(0.1, long ? 0.06 : 0.108, (y - 0.1) / (length - 0.1)); }, function (v) { var y = v * length; return y < 0.1 ? 0.1 * Math.sqrt(1 - Math.pow(1 - y / 0.1, 2)) : mix(0.1, long ? 0.055 : 0.094, (y - 0.1) / (length - 0.1)); }, length, 0.16);
       // A rounded top that starts inside the shoulder, so no edge stands open.
       sleeve.position.set(side * chest * 0.68, -0.035, 0); sleeve.rotation.z = side * (long ? 0.24 : 0.5);
       if (long) { var cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.056, 0.06, 24, 1, true), rib); cuff.name = side < 0 ? 'CuffLeft' : 'CuffRight'; cuff.position.y = -length; sleeve.add(cuff); }
@@ -252,8 +289,9 @@ function makeGarment(THREE, ask) {
     var band = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.22, 0.06, 40, 1, true), rib); band.name = 'Waist'; band.scale.z = 0.62; band.position.y = -0.03; group.add(band);
     if (kind === 'skirt') tube('Body', function (v) { return mix(0.22, 0.46, v); }, function (v) { return mix(0.136, 0.32, v); }, 0.62, 0.6);
     else {
+      var shorts = kind === 'shorts';
       tube('Hips', function (v) { return mix(0.22, 0.25, v); }, function (v) { return mix(0.136, 0.155, v); }, 0.3, 0.1);
-      [-1, 1].forEach(function (side) { var leg = tube(side < 0 ? 'LegLeft' : 'LegRight', function (v) { return mix(0.126, 0.088, v); }, function (v) { return mix(0.15, 0.088, v); }, 0.82, 0.12); leg.position.set(side * 0.123, -0.285, 0); leg.rotation.z = side * 0.02; });
+      [-1, 1].forEach(function (side) { var leg = tube(side < 0 ? 'LegLeft' : 'LegRight', function (v) { return mix(0.126, shorts ? 0.135 : 0.088, v); }, function (v) { return mix(0.15, shorts ? 0.14 : 0.088, v); }, shorts ? 0.3 : 0.82, 0.12); leg.position.set(side * 0.123, -0.285, 0); leg.rotation.z = side * 0.02; });
     }
   }
   group.name = 'Garment';

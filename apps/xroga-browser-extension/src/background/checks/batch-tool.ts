@@ -58,7 +58,8 @@ defineCheck({
           )
         : [];
       const batch = results.find(r => r.tool === 'batch');
-      const requests = (await (await fetch(`${FIXTURES}/__llm/requests`)).json()) as unknown[];
+      // The run's own turns; its side questions to the model (a first plan, a second opinion) offer no tools.
+      const requests = ((await (await fetch(`${FIXTURES}/__llm/requests`)).json()) as Array<{ tools?: unknown[] }>).filter(r => r.tools?.length);
       // The run's last read shows the page: the rows it ends with.
       const rows = new Set((batch?.text.split('\n\n').slice(1).join('\n\n') ?? '').match(/Row \d+/g) ?? []).size;
       const report = {

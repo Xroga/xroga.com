@@ -24,20 +24,20 @@ test('a first repair is quick too, and only a passing build is done', async () =
   const { deps, calls } = world([fail('The button does nothing'), pass]);
   const done = await runBuild(newBuildSession('s1', 'Build a timer'), deps);
   assert.equal(done.status, 'done');
-  assert.deepEqual(calls, ['write:none', 'check', 'repair:none', 'check']);
+  assert.deepEqual(calls, ['plan:high', 'write:none', 'check', 'repair:high', 'check']);
   assert.equal(done.repairs, 1);
   assert.equal(done.files['script.js'], 'fixed 1');
   assert.equal(done.files['index.html'], '<p>v0</p>');
   assert.ok(done.plan.every((step) => step.status === 'done'));
 });
 
-test('only a problem that a repair did not remove thinks long', async () => {
+test('a first failure thinks hard, the same problem again thinks hardest', async () => {
   const same = world([fail('Broken'), fail('Broken'), fail('Broken'), pass]);
   await runBuild(newBuildSession('s1b', 'Build'), same.deps);
-  assert.deepEqual(same.calls.filter((call) => call.startsWith('repair')), ['repair:none', 'repair:none', 'repair:high']);
+  assert.deepEqual(same.calls.filter((call) => call.startsWith('repair')), ['repair:high', 'repair:max', 'repair:max']);
   const other = world([fail('Broken'), fail('Something else'), pass]);
   await runBuild(newBuildSession('s1c', 'Build'), other.deps);
-  assert.deepEqual(other.calls.filter((call) => call.startsWith('repair')), ['repair:none', 'repair:none']);
+  assert.deepEqual(other.calls.filter((call) => call.startsWith('repair')), ['repair:high', 'repair:high']);
 });
 
 test('it keeps repairing while repairs change something, with no fixed number of tries', async () => {
@@ -228,7 +228,7 @@ test('a new page is written first, then the files it links are written at the sa
   assert.equal(asked[1]!.first, true);
   assert.ok(asked[1]!.agreement!.includes(PAGE));
   assert.deepEqual(asked[2]!.others, ['index.html', 'script.js']);
-  assert.deepEqual(calls.filter((call) => call !== 'check'), []);
+  assert.deepEqual(calls.filter((call) => call !== 'check'), ['plan:high']);
 });
 
 test('a page that links nothing, or a whole project, is finished by the first reply alone', async () => {
@@ -327,4 +327,42 @@ test('every file of a large build is written at the same time, with no fixed num
   const done = await runBuild(newBuildSession('p3', 'Build a very big page'), deps);
   assert.equal(done.status, 'done');
   assert.equal(most, 5);
+});
+
+test('a new build is planned first and takes the plan’s skills, shares and depth; a change is not planned', async () => {
+  const asked: Array<{ part?: string[]; effort?: string; skills?: string[] }> = [];
+  const { deps } = world([pass], {
+    plan: async () => ({ plan: ['Build the world', 'Build the player'], skills: ['three-d'], parts: [['world.js'], ['player.js']], agreement: 'export names', depth: 'max' }),
+    write: async (_r, _p, _e, _s, _b, more) => {
+      asked.push({ part: more?.part?.files, effort: more?.effort, skills: more?.skills });
+      return { files: Object.fromEntries(more!.part!.files.map((name) => [name, 'body of ' + name])) };
+    },
+  });
+  const done = await runBuild(newBuildSession('d1', 'Build an open world game'), deps);
+  assert.equal(done.status, 'done');
+  assert.deepEqual(asked.map((one) => one.part), [['world.js'], ['player.js']]);
+  assert.ok(asked.every((one) => one.effort === 'max' && one.skills?.[0] === 'three-d'));
+});
+
+test('a planning call that fails does not hold the build back', async () => {
+  const { deps, calls } = world([pass], { plan: async () => { throw new Error('busy'); } });
+  const done = await runBuild(newBuildSession('d2', 'Build a timer'), deps);
+  assert.equal(done.status, 'done');
+  assert.deepEqual(calls, ['write:none', 'check']);
+});
+
+test('a large change to an existing project is planned with thinking before it is written; a small one is not', async () => {
+  const about: unknown[] = [], asked: Array<{ mayPlan?: boolean; effort?: string; skills?: string[] }> = [];
+  const session = () => ({ ...newBuildSession('big', 'Split the shop into modules'), base: { 'index.html': '<p>old</p>', 'script.js': 'let a' } });
+  const plan: BuilderDeps['plan'] = async (_r, effort, _s, _h, given) => { about.push(effort, given?.files); return { plan: ['Move the cart', 'Join it again'], skills: ['frontend-testing'] }; };
+  const large = world([pass], { plan, write: async (_r, _p, _e, _s, _b, more) => { asked.push(more as never); return more?.mayPlan ? { planFirst: true } : { 'script.js': 'new' }; } });
+  const done = await runBuild(session(), large.deps);
+  assert.equal(done.status, 'done');
+  assert.deepEqual(about, ['high', { 'index.html': '<p>old</p>', 'script.js': 'let a' }]);
+  assert.deepEqual(asked.map((one) => [Boolean(one.mayPlan), one.effort]), [[true, undefined], [false, 'high']]);
+  assert.deepEqual(asked[1]!.skills, ['frontend-testing']);
+  assert.equal(done.files['index.html'], '<p>old</p>');
+  const small = world([pass], { write: async () => ({ 'script.js': 'let b' }) });
+  await runBuild(session(), small.deps);
+  assert.ok(!small.calls.some((call) => call.startsWith('plan')));
 });

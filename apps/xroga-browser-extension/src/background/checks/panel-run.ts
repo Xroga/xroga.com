@@ -16,6 +16,9 @@ async function until(read: () => Promise<string>, ok: (v: string) => boolean, wh
   throw new Error(`${what}: ${await read()}`);
 }
 
+/** The run's own requests: the loop's short side questions offer no tools. */
+const ofTheRun = async () => ((await (await fetch('http://localhost:8787/__llm/requests')).json()) as Array<{ tools?: unknown[] }>).filter(r => r.tools?.length);
+
 defineCheck({
   name: 'panel-run',
   title: 'The user during a run',
@@ -38,7 +41,7 @@ defineCheck({
       // 1. Queue and steering: the second message waits while the first turn works, then reaches the model.
       await scriptReplies([
         { toolCalls: [{ name: 'read', input: {} }], delayMs: 1500 },
-        { text: 'Answered with the steering.' },
+        { text: 'Answered with the steering.', run: true },
       ]);
       await panel(id, 'type-send', { text: 'Read the page' });
       await sleep(300);
@@ -52,7 +55,7 @@ defineCheck({
       const stored = await getRun(scope?.tabs[id]?.conversationId ?? '');
       report.queueStored = !!stored?.steering.some(q => q.text === 'Also count the words');
       await waitForText(id, 'Answered with the steering.');
-      const requests = (await (await fetch('http://localhost:8787/__llm/requests')).json()) as unknown[];
+      const requests = await ofTheRun();
       report.steeringDelivered = JSON.stringify(requests.at(-1)).includes('Also count the words');
       await until(
         async () => (await panel(id, 'read')).status,
@@ -60,15 +63,15 @@ defineCheck({
         'done 1',
       );
 
-      // 2. Stop: the queued message comes back to the composer.
-      await scriptReplies([{ text: 'Slow', delayMs: 4000 }]);
+      // 2. Stop never loses the queued message: it comes back to the composer, or it already reached the silent turn and stands in the chat.
+      await scriptReplies([{ text: 'Slow', delayMs: 4000, run: true }]);
       await panel(id, 'type-send', { text: 'Take your time' });
       await sleep(300);
       await panel(id, 'type-send', { text: 'Then do this' });
       await sleep(300);
       await panel(id, 'click', { label: 'Stop' });
       report.returnedToComposer = await until(
-        async () => (await panel(id, 'read')).input,
+        async () => { const p = await panel(id, 'read'); return p.input || p.transcript; },
         v => v.includes('Then do this'),
         'returned',
       );
@@ -82,7 +85,7 @@ defineCheck({
       // 3. There is no Take over: while a run works the panel offers Stop, not Take over. Stop
       // gives the page back, Recent tasks opens again, and a message afterwards carries the task on.
       const status = async () => (await panel(id, 'read')).status;
-      await scriptReplies([{ text: 'Slow again', delayMs: 4000 }, { text: 'Carried on after Stop.' }]);
+      await scriptReplies([{ text: 'Slow again', delayMs: 4000, run: true }, { text: 'Carried on after Stop.', run: true }]);
       await panel(id, 'type-send', { text: 'Work on it' });
       await sleep(400);
       const working = await panel(id, 'read');
@@ -97,7 +100,7 @@ defineCheck({
       report.stopNotice = (await panel(id, 'read')).body.includes('What should Nanobrowser do instead?');
       await panel(id, 'type-send', { text: 'Carry on' });
       await waitForText(id, 'Carried on after Stop.');
-      const afterStop = (await (await fetch('http://localhost:8787/__llm/requests')).json()) as unknown[];
+      const afterStop = await ofTheRun();
       report.stopNoteSent = JSON.stringify(afterStop.at(-1)).includes('the user stopped the run');
       await until(status, s => s === 'Done', 'done 3');
 
@@ -107,7 +110,7 @@ defineCheck({
       await scriptReplies([
         { toolCalls: [{ name: 'read', input: {} }] },
         { toolCalls: [{ name: 'done', input: { outcome: 'partial', summary: 'Stopped at the limit.' } }] },
-        { text: 'Continued.' },
+        { text: 'Continued.', run: true },
       ]);
       await panel(id, 'type-send', { text: 'A long task' });
       report.capped = (await until(body, b => b.includes('stopped at its turn limit'), 'capped')).includes('Continue');

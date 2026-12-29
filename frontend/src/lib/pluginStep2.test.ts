@@ -77,7 +77,7 @@ test('Step 2 detail routing is explicit and Connect remains a separate action', 
   assert.match(marketplace, /detailHref\(plugin\)/);
   assert.match(marketplace, /aria-label=\{\`Connect \$\{plugin\.name\}\`\}/);
   assert.match(detail, /Real use cases/);
-  assert.match(detail, /Advanced · all raw actions/);
+  assert.match(detail, /All actions \(/);
   assert.match(detail, /Permissions & safety/);
   assert.match(route, /PluginDetail pluginId=/);
 });

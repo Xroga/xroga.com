@@ -10,6 +10,7 @@ import {
   familyOf, formatElapsed, liveLabel,
   type ActivityTimelineModel, type TimelineFamily, type TimelineItem, type TimelineTone,
 } from '@/lib/terminal/activityTimeline';
+import { observeSteps, savedTimes, saveTimes, type StepTimes } from '@/lib/terminal/stepTimes';
 import styles from './activity.module.css';
 import { BlackHoleIndicator } from './BlackHoleIndicator';
 import { ProcessingSurface } from './ProcessingSurface';
@@ -113,6 +114,8 @@ export interface ActivityTimelineProps {
   workedMs?: number;
 }
 
+const STEP_TIMES = new Map<string, StepTimes>();
+
 export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel = 'Starting request', note, processing, stream = [], startOpen = false, memoryKey, workedMs }: ActivityTimelineProps) {
   const key = memoryKey ?? (runStartedAt ? `run:${runStartedAt}` : undefined);
   const [chosenOpen, setChosen] = useState<boolean | null>(() => (key ? OPEN_RUNS.get(key) ?? null : null));
@@ -136,6 +139,14 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const [historyCount, setHistoryCount] = useState(HISTORY_PAGE_SIZE);
   const { state, active, settled, otherActive } = model;
   const running = state === 'working' || state === 'waiting';
+  // Each step's own clock, kept by the run so it survives the line being drawn again.
+  const before = key ? STEP_TIMES.get(key) ?? savedTimes(key) : undefined;
+  const times = key ? observeSteps(before, stream, running ? now : Date.now(), running) : undefined;
+  if (key && times) {
+    STEP_TIMES.set(key, times);
+    // The clock draws every second; storage is written only when a step starts or ends.
+    if (JSON.stringify([before?.steps, before?.closed]) !== JSON.stringify([times.steps, times.closed])) saveTimes(key, times);
+  }
 
   // A finished run folds into one quiet header so the answer under it stays the focus.
   if (!running) {
@@ -160,7 +171,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           <span className={styles.text}>{label}</span>
           {steps ? <><span className={styles.meta}>{summary || (thought ? '' : `${steps} ${steps === 1 ? 'step' : 'steps'}`)}</span><ChevronDown className={styles.chevron} aria-hidden="true" /></> : null}
         </button>
-        {open && history.length ? <ProcessingStream entries={repeatsHeader ? history.filter(entry => entry !== thought) : history} rows={openRows} /> : null}
+        {open && history.length ? <ProcessingStream entries={repeatsHeader ? history.filter(entry => entry !== thought) : history} rows={openRows} times={times} now={now} /> : null}
         {new Set(changedFiles.map(step => step.change!.file)).size > 1 ? <ProcessingStream entries={changedFiles} rows={openRows} /> : null}
         {open && !stream.length ? <>
           <ol className={styles.list}>{settled.slice(0, historyCount).map(item => <SettledItem key={item.id} item={item} />)}</ol>
@@ -184,7 +195,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const hasDetails = Boolean(active || settled.length || hasStream);
   const LiveIcon = active ? FAMILY_ICON[familyOf(active.kind)] : null;
 
-  const work = splitLiveStep(history);
+  const work = splitLiveStep(history, narrated);
   // A written note is already on screen above, so the working line never repeats it.
   // A running step that stays in the stream (it has output to open) is not named a second time here.
   const lineText = waiting ? text : (work.live?.evidence ? text : work.live?.text) ?? (stream.at(-1)?.type === 'note' ? 'Thinking' : text);
@@ -225,7 +236,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
         </div> : null}
         {note ? <p className={styles.note}>{note}</p> : null}
       </div>
-      {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} /> : null}
+      {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} times={times} now={now} flat={narrated} /> : null}
       {/* The plan stays under the newest work while the run goes on, and leaves once every step is done. */}
       {plan.some(entry => entry.type === 'note' && entry.planStatus !== 'done') ? <ProcessingStream entries={plan} rows={openRows} /> : null}
     </section>

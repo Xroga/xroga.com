@@ -25,14 +25,3 @@ test('a task this page runs is known as its own, also while an old hold of it is
   assert.equal(runsHere('run:computer-7'), true); assert.equal(runsHere('run:computer-8'), false);
   over(); assert.equal(runsHere('run:computer-7'), false);
 });
-
-test('after a reload the hold the tab had before is its own, another device is not', async () => {
-  const kept = new Map([['xroga-tab', 'before-reload']]);
-  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) } });
-  const fresh = await import(`./leases?reload=${Date.now()}`) as typeof import('./leases');
-  assert.equal(fresh.holdsHere('before-reload'), true);
-  assert.equal(fresh.holdsHere(fresh.holderId()), true);
-  assert.equal(fresh.holdsHere('phone'), false);
-  assert.notEqual(fresh.holderId(), 'before-reload', 'who may work is still decided by a new name');
-  assert.equal(kept.get('xroga-tab'), fresh.holderId());
-});

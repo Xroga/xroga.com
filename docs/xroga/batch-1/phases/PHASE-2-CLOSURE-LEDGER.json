@@ -756,27 +756,27 @@
       "id": "B1-P2-812abbd1d9e8178e",
       "family": "credentials-oauth",
       "sourcePath": "backend/src/services/integrations/githubDeploy.ts",
-      "sourceSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+      "sourceSha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
       "baselineCallerIds": [
         "b4b2b91f3280a140691a",
         "48c115e3fcc79a824240"
       ],
       "currentCallerIds": [
-        "6517de08d7faf2996d41",
-        "d1dae1934b42415b2c82"
+        "34e51ab2d9e2a448ebd4",
+        "390986eaa87f9be6634b"
       ],
       "mapping": [
         {
           "baselineCallerId": "b4b2b91f3280a140691a",
           "currentCallerIds": [
-            "6517de08d7faf2996d41"
+            "34e51ab2d9e2a448ebd4"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "48c115e3fcc79a824240",
           "currentCallerIds": [
-            "d1dae1934b42415b2c82"
+            "390986eaa87f9be6634b"
           ],
           "change": "RETAINED"
         }
@@ -801,7 +801,7 @@
         {
           "path": "backend/src/services/integrations/githubDeploy.ts",
           "marker": "async function getIntegration",
-          "sourceSha256": "f2252a20dcba77ab09db0954a86a60a53accf8190be63e10be40053a3fdf6285",
+          "sourceSha256": "f5458e869414cd1a4cc0c65ba8ee92147b445ce0398ae031994f2073aec60af5",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }
@@ -2515,85 +2515,85 @@
         "85d5a147aa59e4f62e68"
       ],
       "currentCallerIds": [
-        "df7eec626e3acd881448",
-        "287e2fe0dabebc523a36",
-        "3a763a5523dac73c10d4",
-        "46aca4c01b2d3d90acad",
-        "85b1d7461e8691468225",
-        "545cee9f47055ec5d761",
-        "7231d508555849d87d32",
-        "8609662e7417659e88ca",
-        "2714b6af44879d208f97",
-        "a1b9e751df5bc764909d"
+        "c2c153f8310ffcb3228d",
+        "7b4ac3088b7bd3b60f65",
+        "a833423e554c7ba38d32",
+        "5d644b6ba7a33e39efdb",
+        "9ac70d70f4ae2f83bb5a",
+        "19aa68d04fd93a0fc45a",
+        "c98c662b8a75800fdca6",
+        "f2e4c7cd526e4871b607",
+        "b509898435ebff3262a6",
+        "a86286244d2ff2741896"
       ],
       "mapping": [
         {
           "baselineCallerId": "c37a93be0605e64b3156",
           "currentCallerIds": [
-            "df7eec626e3acd881448"
+            "c2c153f8310ffcb3228d"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "94fb30ec710f32d062c2",
           "currentCallerIds": [
-            "287e2fe0dabebc523a36"
+            "7b4ac3088b7bd3b60f65"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "36d0fbfc5ddf864ad6ea",
           "currentCallerIds": [
-            "3a763a5523dac73c10d4"
+            "a833423e554c7ba38d32"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "bda77ff34ad9e973cbde",
           "currentCallerIds": [
-            "46aca4c01b2d3d90acad"
+            "5d644b6ba7a33e39efdb"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "a1e1f647efb6e7002993",
           "currentCallerIds": [
-            "85b1d7461e8691468225"
+            "9ac70d70f4ae2f83bb5a"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "7c2970e3ea0940d5d136",
           "currentCallerIds": [
-            "545cee9f47055ec5d761"
+            "19aa68d04fd93a0fc45a"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "986c86eebabfae033939",
           "currentCallerIds": [
-            "7231d508555849d87d32"
+            "c98c662b8a75800fdca6"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "884cad1975974abc0599",
           "currentCallerIds": [
-            "8609662e7417659e88ca"
+            "f2e4c7cd526e4871b607"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "b6708d08741254f6da06",
           "currentCallerIds": [
-            "2714b6af44879d208f97"
+            "b509898435ebff3262a6"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "85d5a147aa59e4f62e68",
           "currentCallerIds": [
-            "a1b9e751df5bc764909d"
+            "a86286244d2ff2741896"
           ],
           "change": "RETAINED"
         }
@@ -2624,16 +2624,16 @@
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [],
           "remainingCurrentCallerIds": [
-            "bc1b1e147cebbd6366f0",
-            "45b5c3fc4d40bba6fa2b",
-            "291386bd727275995fd2",
-            "bc58f82c7f7e2845c1f2",
-            "f4bc3b2f0ff69fdf1cd7",
-            "225429dd5a6aaf987f63",
-            "c9d53e8b321a8eca7bb6",
-            "495566fa0852f3aef30f",
-            "de3d23efab5d7a3e8980",
-            "fdb08e6a79fda69e2cbe"
+            "c2c153f8310ffcb3228d",
+            "7b4ac3088b7bd3b60f65",
+            "a833423e554c7ba38d32",
+            "5d644b6ba7a33e39efdb",
+            "9ac70d70f4ae2f83bb5a",
+            "19aa68d04fd93a0fc45a",
+            "c98c662b8a75800fdca6",
+            "f2e4c7cd526e4871b607",
+            "b509898435ebff3262a6",
+            "a86286244d2ff2741896"
           ],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
           "scope": "EXACT_CALLER_PROOF_NOT_WHOLE_PACKET_OR_LATER_PHASE_ACCEPTANCE",
@@ -2755,53 +2755,53 @@
         "f1aaacc8e5daf32fdba1"
       ],
       "currentCallerIds": [
-        "fec7557265d1bdbb43bb",
-        "4af9883650ce37539f5e",
-        "4a20d5d6f72416b0cc1e",
-        "3d41f5557a132858f17a",
-        "c90d29caffdda014c8aa",
-        "dea6750a6f8cbbdbc070"
+        "8a94da52025c2b7b1179",
+        "8282621ce665ad902215",
+        "d00f6c8c7fe51243c8b3",
+        "9b071cf0e579b4415528",
+        "be86a40b2333553b1ed9",
+        "adf5395b10d2da42e0bd"
       ],
       "mapping": [
         {
           "baselineCallerId": "3faa7ece6a312b431802",
           "currentCallerIds": [
-            "fec7557265d1bdbb43bb"
+            "8a94da52025c2b7b1179"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "09c18505660bd25e7f05",
           "currentCallerIds": [
-            "4af9883650ce37539f5e"
+            "8282621ce665ad902215"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "ab1702a45a7ccb57ac8f",
           "currentCallerIds": [
-            "4a20d5d6f72416b0cc1e"
+            "d00f6c8c7fe51243c8b3"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "1990f5c97beb40b8b783",
           "currentCallerIds": [
-            "3d41f5557a132858f17a"
+            "9b071cf0e579b4415528"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "e27b9abaf3fe02c61229",
           "currentCallerIds": [
-            "c90d29caffdda014c8aa"
+            "be86a40b2333553b1ed9"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "f1aaacc8e5daf32fdba1",
           "currentCallerIds": [
-            "dea6750a6f8cbbdbc070"
+            "adf5395b10d2da42e0bd"
           ],
           "change": "RETAINED"
         }
@@ -3026,29 +3026,29 @@
         "d1853a0190149ebf0ef1"
       ],
       "currentCallerIds": [
-        "b5df26e09290b7336e88",
-        "cf3bf4daeb128ba98911",
-        "d1853a0190149ebf0ef1"
+        "482762c7aae131206812",
+        "a86b3a2d06fc4955bc34",
+        "344fd81e91058dfb8ee4"
       ],
       "mapping": [
         {
           "baselineCallerId": "b5df26e09290b7336e88",
           "currentCallerIds": [
-            "b5df26e09290b7336e88"
+            "482762c7aae131206812"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "cf3bf4daeb128ba98911",
           "currentCallerIds": [
-            "cf3bf4daeb128ba98911"
+            "a86b3a2d06fc4955bc34"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "d1853a0190149ebf0ef1",
           "currentCallerIds": [
-            "d1853a0190149ebf0ef1"
+            "344fd81e91058dfb8ee4"
           ],
           "change": "RETAINED"
         }
@@ -3083,9 +3083,9 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "b5df26e09290b7336e88",
-            "cf3bf4daeb128ba98911",
-            "d1853a0190149ebf0ef1"
+            "482762c7aae131206812",
+            "a86b3a2d06fc4955bc34",
+            "344fd81e91058dfb8ee4"
           ],
           "remainingCurrentCallerIds": [],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
@@ -3198,8 +3198,8 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "6cb302dec6a7d693df42",
-            "09b6dc142ebd7f16df10"
+            "365d257e7c9ced98d020",
+            "15fb96b2c6d5bb1d6137"
           ],
           "remainingCurrentCallerIds": [],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
@@ -3478,133 +3478,133 @@
         "3fc72ec34d884b871909"
       ],
       "currentCallerIds": [
-        "255ea9744a9343d6feaf",
-        "e4d8bf4fcb8f6422f53a",
-        "b9d50643ad7fda897932",
-        "67400600da71ba2124eb",
-        "c985fa5fee1ee7d5c6f2",
-        "b57f79f0d091e2d52575",
-        "4150f3451a1cef23bc00",
-        "be62ab94e9a3c042c183",
-        "ee7f1f1315d6867c3e17",
-        "7b462edee6e0deb442d8",
-        "63cd9db82a553901aa87",
-        "54b682f70bf2fc2118d6",
-        "c04ba640669b786ed979",
-        "421f8668e8e1080a685f",
-        "8dace2087c57c5f722a3",
-        "a32619f035be6f4b53c5"
+        "9a504976a6cd4642525e",
+        "4eea80780a0f03f4a5c4",
+        "689edd3977eb088403f5",
+        "244333a0adf8f5e4c677",
+        "7bea7c318955570aaae3",
+        "1e1145c61d582bd257ea",
+        "2c89174fd23b2e0ff353",
+        "9d66e398836a24dbff7e",
+        "bc8930ae2af46642acf3",
+        "7b2f3251a5bfe7ed8d64",
+        "b46762217f10074a5626",
+        "3d1102414acee73afefc",
+        "0486fb4e53e4814a7434",
+        "10c64de4905405417dea",
+        "6ac5e25171bcccfc44f4",
+        "46a29af74ace4812c5e1"
       ],
       "mapping": [
         {
           "baselineCallerId": "00d351afbe045a136c66",
           "currentCallerIds": [
-            "255ea9744a9343d6feaf"
+            "9a504976a6cd4642525e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "254a91383e3a8af0310b",
           "currentCallerIds": [
-            "e4d8bf4fcb8f6422f53a"
+            "4eea80780a0f03f4a5c4"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "590df28cdc2b297e03b6",
           "currentCallerIds": [
-            "b9d50643ad7fda897932"
+            "689edd3977eb088403f5"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "39a1f4163240597da04d",
           "currentCallerIds": [
-            "67400600da71ba2124eb"
+            "244333a0adf8f5e4c677"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "613d8e71ddafb0d6bd0c",
           "currentCallerIds": [
-            "c985fa5fee1ee7d5c6f2"
+            "7bea7c318955570aaae3"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "a80e4804742dfd6bcc0a",
           "currentCallerIds": [
-            "b57f79f0d091e2d52575"
+            "1e1145c61d582bd257ea"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "6285818c6e8220770b29",
           "currentCallerIds": [
-            "4150f3451a1cef23bc00"
+            "2c89174fd23b2e0ff353"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "090fe734dc5d1d3dc6e3",
           "currentCallerIds": [
-            "be62ab94e9a3c042c183"
+            "9d66e398836a24dbff7e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "3f66673813dee0d85b85",
           "currentCallerIds": [
-            "ee7f1f1315d6867c3e17"
+            "bc8930ae2af46642acf3"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "746985044f7d3ee62aff",
           "currentCallerIds": [
-            "7b462edee6e0deb442d8"
+            "7b2f3251a5bfe7ed8d64"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "e030677c7ecb6b0dd90e",
           "currentCallerIds": [
-            "63cd9db82a553901aa87"
+            "b46762217f10074a5626"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "e35278adbe80b78c8d41",
           "currentCallerIds": [
-            "54b682f70bf2fc2118d6"
+            "3d1102414acee73afefc"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "b5a82155e981259a207e",
           "currentCallerIds": [
-            "c04ba640669b786ed979"
+            "0486fb4e53e4814a7434"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "564673e6f6b21c690fce",
           "currentCallerIds": [
-            "421f8668e8e1080a685f"
+            "10c64de4905405417dea"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "5ed8ef26b72e26561f26",
           "currentCallerIds": [
-            "8dace2087c57c5f722a3"
+            "6ac5e25171bcccfc44f4"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "3fc72ec34d884b871909",
           "currentCallerIds": [
-            "a32619f035be6f4b53c5"
+            "46a29af74ace4812c5e1"
           ],
           "change": "RETAINED"
         }
@@ -3672,24 +3672,24 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "6f058d1957df9ddef58e",
-            "263d64635be54643daaf",
-            "28c7a352253f65a4d63b",
-            "ec7738731d0c6be00798",
-            "0882d94061fd33117251",
-            "ba74f371a047c8305b9a",
-            "9e5ee446a0fb192d8f39",
-            "3a904e92ac521ad89ef0",
-            "a50ebf735a3e2d6e8587",
-            "e5f59ad9b6097a1bb115"
+            "689edd3977eb088403f5",
+            "244333a0adf8f5e4c677",
+            "7bea7c318955570aaae3",
+            "1e1145c61d582bd257ea",
+            "2c89174fd23b2e0ff353",
+            "9d66e398836a24dbff7e",
+            "bc8930ae2af46642acf3",
+            "7b2f3251a5bfe7ed8d64",
+            "0486fb4e53e4814a7434",
+            "10c64de4905405417dea"
           ],
           "remainingCurrentCallerIds": [
-            "1169e490665cdec7b3a3",
-            "2fbd469f16851f3b71ab",
-            "495469d5a798cf52f829",
-            "4ac1c2be7bfccf034c8e",
-            "8b8545e8ee1fbbfb3fbf",
-            "60a088c3f2c03ec9402c"
+            "9a504976a6cd4642525e",
+            "4eea80780a0f03f4a5c4",
+            "b46762217f10074a5626",
+            "3d1102414acee73afefc",
+            "6ac5e25171bcccfc44f4",
+            "46a29af74ace4812c5e1"
           ],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
           "scope": "HISTORICAL_PARENT_LOCK_AND_OWNER_EVIDENCE_NOT_NEW_CHARGE_SOURCE_ACCEPTANCE",
@@ -4453,15 +4453,15 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "6cd8c24a9e60be01c103",
-            "1f7990192c0a2ca3a76f",
-            "090a1378d41f5f16f7f8",
-            "12db6c0413e72e7d991c",
-            "23a6e19d497634606d2c",
+            "4022858d2bb37bc8fbed",
+            "7bc02d7c4101a33d0666",
+            "8645a877081274061679",
+            "8d8cca43f4e4530dd1e0",
+            "0ff81b747f13643cf083",
             "bc094f879c6c567e670b",
             "5c8cf02d349ac91cfb0e",
-            "6d5ec008c1680918c559",
-            "89afd904cb0f3d4bf6ac"
+            "a21e5c97646b2bef894a",
+            "011226346256904a9409"
           ],
           "remainingCurrentCallerIds": [
             "c47cd353f14ba5046be8",
@@ -4706,85 +4706,85 @@
         "c9362c0020f645f8eada"
       ],
       "currentCallerIds": [
-        "353aa869f7c46574b7a6",
-        "a44351534b1e472fcc1b",
-        "5f85e2c8fe1c1bcc806a",
-        "32194de7f306b25c263e",
-        "fe2b40928ccad9e7722c",
-        "6a8fca079e604babba7e",
-        "9057963d67ac418166aa",
-        "29ab82dab73ce027acf1",
-        "41c10cc00083a0678ee1",
-        "c9362c0020f645f8eada"
+        "b96825e484baf7b1fbc9",
+        "c0ac11b18b88d9765eea",
+        "0577babef21dd25261ce",
+        "9ceaff76cd12ecb045d4",
+        "0b5d70ba1b6916669690",
+        "51480402fd5e91dec9d8",
+        "141f6e202ca1154e2a50",
+        "d7ebffcfe0d5c34a5d5e",
+        "24b657fe76af3b184045",
+        "186796a3b263d5e33ef0"
       ],
       "mapping": [
         {
           "baselineCallerId": "353aa869f7c46574b7a6",
           "currentCallerIds": [
-            "353aa869f7c46574b7a6"
+            "b96825e484baf7b1fbc9"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "a44351534b1e472fcc1b",
           "currentCallerIds": [
-            "a44351534b1e472fcc1b"
+            "c0ac11b18b88d9765eea"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "5f85e2c8fe1c1bcc806a",
           "currentCallerIds": [
-            "5f85e2c8fe1c1bcc806a"
+            "0577babef21dd25261ce"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "32194de7f306b25c263e",
           "currentCallerIds": [
-            "32194de7f306b25c263e"
+            "9ceaff76cd12ecb045d4"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "fe2b40928ccad9e7722c",
           "currentCallerIds": [
-            "fe2b40928ccad9e7722c"
+            "0b5d70ba1b6916669690"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "6a8fca079e604babba7e",
           "currentCallerIds": [
-            "6a8fca079e604babba7e"
+            "51480402fd5e91dec9d8"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "9057963d67ac418166aa",
           "currentCallerIds": [
-            "9057963d67ac418166aa"
+            "141f6e202ca1154e2a50"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "29ab82dab73ce027acf1",
           "currentCallerIds": [
-            "29ab82dab73ce027acf1"
+            "d7ebffcfe0d5c34a5d5e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "41c10cc00083a0678ee1",
           "currentCallerIds": [
-            "41c10cc00083a0678ee1"
+            "24b657fe76af3b184045"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "c9362c0020f645f8eada",
           "currentCallerIds": [
-            "c9362c0020f645f8eada"
+            "186796a3b263d5e33ef0"
           ],
           "change": "RETAINED"
         }
@@ -5298,15 +5298,15 @@
           "verifiedCurrentCallerIds": [
             "a7a1747d2192d62b505b",
             "4623023af1a7fe9573f6",
-            "dfd2b022b39413db1561",
-            "6da2a4d0d15144e0aad0",
-            "2a0d2f322b23c157502d",
-            "e49e4b26ba7d2860dc41",
-            "a2f0c39a047770542a8b",
-            "492e2a6c5aee7adbc460",
-            "7f42805766f9e4a7622d",
-            "32701c89f04a3536291d",
-            "18ace9b81c3f92c7fa17"
+            "794f2986baf15127a5e5",
+            "2660919ebdd0c11227d5",
+            "b2f45a155f1f9ed6ccee",
+            "952e2977dbbd8adc9b21",
+            "d37aef8db513054ed541",
+            "1244fa5f77d64178a682",
+            "358bbf620757dbdc20c7",
+            "7e1732412cef6d6c7465",
+            "86f871c90f683c44c842"
           ],
           "remainingCurrentCallerIds": [],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
@@ -5692,7 +5692,7 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "f060c7afeb1437072a23"
+            "09c2429c570684fed7d0"
           ],
           "remainingCurrentCallerIds": [],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
@@ -6350,11 +6350,11 @@
             "f5bfc6e77b89d12c684c",
             "ddacac1b1a8e2626940d",
             "c07f770a3dc21c9c9c69",
-            "24a309847f8eca992cc6",
-            "7508855b6526c9b0573b",
-            "4ba0ca7ad1c556cea41b",
-            "09ef892d8c2ce312509d",
-            "6cc4c8844f6d1a5e575c"
+            "4e9be61dea30fa56beda",
+            "699307fbf252e22adcea",
+            "d83a3b327bed33484040",
+            "0d95312c5a8983a24e4d",
+            "3d37b6e83c9a6741f44c"
           ],
           "remainingCurrentCallerIds": [
             "7a9e5d79bbfd57405e36"
@@ -6749,13 +6749,13 @@
         "b1d69d6354dd94af3c3e"
       ],
       "currentCallerIds": [
-        "c411916d520cbe22dc2d"
+        "6de82574280585123e4b"
       ],
       "mapping": [
         {
           "baselineCallerId": "b1d69d6354dd94af3c3e",
           "currentCallerIds": [
-            "c411916d520cbe22dc2d"
+            "6de82574280585123e4b"
           ],
           "change": "RETAINED"
         }
@@ -6853,7 +6853,7 @@
       "id": "B1-P2-aeb04ec4bd9ce357",
       "family": "projects-files-runtime",
       "sourcePath": "backend/src/ai/sessionMemory.ts",
-      "sourceSha256": "224c35daf48fdedd298805e03293543bf1fcf37548be6e877505d4b0d237879d",
+      "sourceSha256": "8ecc229073c04e48a8cae82a907bf765c2b6f28be3f5fc06a25dc1c7ef71e0bf",
       "baselineCallerIds": [
         "d30b589aad03f57a5e34",
         "7b2ab76ab16f67d4bc3f",
@@ -6863,53 +6863,53 @@
         "9a21725abae3843c4e12"
       ],
       "currentCallerIds": [
-        "d30b589aad03f57a5e34",
-        "ac8f40ddd4a161a16cdb",
-        "624de55167fdf2321f9e",
-        "1ef1d3af12bbfcd2c188",
-        "6490d83cf96f9cca168e",
-        "78bf7f66609885faaceb"
+        "f527ee7700ab5c77c330",
+        "61b22c0f4e839880b8ef",
+        "49f357ed00709c3bde37",
+        "894a3bc1b1545f84e5a3",
+        "98dd42b2f6584958bd02",
+        "e893a101af23fcf63a30"
       ],
       "mapping": [
         {
           "baselineCallerId": "d30b589aad03f57a5e34",
           "currentCallerIds": [
-            "d30b589aad03f57a5e34"
+            "f527ee7700ab5c77c330"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "7b2ab76ab16f67d4bc3f",
           "currentCallerIds": [
-            "ac8f40ddd4a161a16cdb"
+            "61b22c0f4e839880b8ef"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "c5dfa39288196ad28fb9",
           "currentCallerIds": [
-            "624de55167fdf2321f9e"
+            "49f357ed00709c3bde37"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "9645b6cbe302cd3fd49a",
           "currentCallerIds": [
-            "1ef1d3af12bbfcd2c188"
+            "894a3bc1b1545f84e5a3"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "ab26b537916b9c6dae85",
           "currentCallerIds": [
-            "6490d83cf96f9cca168e"
+            "98dd42b2f6584958bd02"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "9a21725abae3843c4e12",
           "currentCallerIds": [
-            "78bf7f66609885faaceb"
+            "e893a101af23fcf63a30"
           ],
           "change": "RETAINED"
         }
@@ -6938,14 +6938,14 @@
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "loadSessionHistory(opts.userId",
-          "sourceSha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
+          "sourceSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
         {
           "path": "backend/src/ai/sessionMemory.ts",
           "marker": "onConflict: 'xroga_user_id,repo'",
-          "sourceSha256": "224c35daf48fdedd298805e03293543bf1fcf37548be6e877505d4b0d237879d",
+          "sourceSha256": "8ecc229073c04e48a8cae82a907bf765c2b6f28be3f5fc06a25dc1c7ef71e0bf",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -6973,7 +6973,7 @@
       "id": "B1-P2-c10dcba465926510",
       "family": "projects-files-runtime",
       "sourcePath": "backend/src/ai/projectMemory.ts",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "baselineCallerIds": [
         "278f199f6ac90620ad7f",
         "f4b4398d7c1562f69f44",
@@ -6983,53 +6983,53 @@
         "014baaf3ebb696f48dd4"
       ],
       "currentCallerIds": [
-        "278f199f6ac90620ad7f",
-        "f4b4398d7c1562f69f44",
-        "2ee02eb3c8608df30614",
-        "b321103d0cf501326d72",
-        "046abf28f9d69dee5112",
-        "1828007517113aa44702"
+        "d25a1ab1cb101c2e3179",
+        "5878e29320c9df2c38af",
+        "27f877cb5cbd5284fb40",
+        "47bc1ac3228790b2e38a",
+        "b75fe9c5dfd7c0171062",
+        "15d2d7ac758f305c82ff"
       ],
       "mapping": [
         {
           "baselineCallerId": "278f199f6ac90620ad7f",
           "currentCallerIds": [
-            "278f199f6ac90620ad7f"
+            "d25a1ab1cb101c2e3179"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "f4b4398d7c1562f69f44",
           "currentCallerIds": [
-            "f4b4398d7c1562f69f44"
+            "5878e29320c9df2c38af"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "2ee02eb3c8608df30614",
           "currentCallerIds": [
-            "2ee02eb3c8608df30614"
+            "27f877cb5cbd5284fb40"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "162926698a1e1b553196",
           "currentCallerIds": [
-            "b321103d0cf501326d72"
+            "47bc1ac3228790b2e38a"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "3dae213a685f6a044dad",
           "currentCallerIds": [
-            "046abf28f9d69dee5112"
+            "b75fe9c5dfd7c0171062"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "014baaf3ebb696f48dd4",
           "currentCallerIds": [
-            "1828007517113aa44702"
+            "15d2d7ac758f305c82ff"
           ],
           "change": "RETAINED"
         }
@@ -7058,14 +7058,14 @@
         {
           "path": "backend/src/ai/projectMemory.ts",
           "marker": "onConflict: 'xroga_user_id,repo,branch'",
-          "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+          "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
         {
           "path": "backend/src/ai/pipeline.ts",
           "marker": "const saved = await setProjectMemoryDurable({",
-          "sourceSha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
+          "sourceSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         },
@@ -7106,80 +7106,80 @@
         "d4d06add80a5e50beafa"
       ],
       "currentCallerIds": [
-        "a99060c68cb22b51ff6f",
-        "0aea67fa3389bf24ff93",
-        "6cc61f5a54876d646f16",
-        "89734970287eb563062e",
-        "879ac3e81020bce4bbb5",
-        "439fccf866dedefa7f2b",
-        "48550b393b6dfc1fa8f0",
-        "dfe8cf00d3d6957a9d69",
-        "f5d3eb081953407d31a7",
-        "803b86f865c8ed7ab2ca"
+        "f18353a9b9beeecdc38f",
+        "cf00d5da49d81c1e46b9",
+        "9f670cfa75ed797cf6a9",
+        "20f9f4a717cd3d1461df",
+        "54f5f1834dc6498cd57b",
+        "25c6cbedad5a61c9c19e",
+        "3f75a4dbb399b4bdf2ee",
+        "996a84c998eadf7cfee3",
+        "352a7ee14077e27dbcd2",
+        "dfca5e6e978e9c2eea37"
       ],
       "mapping": [
         {
           "baselineCallerId": "b05e41f8f6ba770ee40c",
           "currentCallerIds": [
-            "a99060c68cb22b51ff6f"
+            "f18353a9b9beeecdc38f"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "e7b9dbdcf629027dc864",
           "currentCallerIds": [
-            "0aea67fa3389bf24ff93",
-            "6cc61f5a54876d646f16",
-            "89734970287eb563062e"
+            "cf00d5da49d81c1e46b9",
+            "9f670cfa75ed797cf6a9",
+            "20f9f4a717cd3d1461df"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "d25e2a7bfb9c46b63136",
           "currentCallerIds": [
-            "879ac3e81020bce4bbb5"
+            "54f5f1834dc6498cd57b"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "22f42a26e3ba5039379f",
           "currentCallerIds": [
-            "0aea67fa3389bf24ff93"
+            "cf00d5da49d81c1e46b9"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "76ae3b0bf5943ddc497f",
           "currentCallerIds": [
-            "439fccf866dedefa7f2b"
+            "25c6cbedad5a61c9c19e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "e14049093a9f9e59f9a4",
           "currentCallerIds": [
-            "48550b393b6dfc1fa8f0"
+            "3f75a4dbb399b4bdf2ee"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "86f2172a1d35a127cd1f",
           "currentCallerIds": [
-            "dfe8cf00d3d6957a9d69"
+            "996a84c998eadf7cfee3"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "5c848b31c07edd31de1f",
           "currentCallerIds": [
-            "f5d3eb081953407d31a7"
+            "352a7ee14077e27dbcd2"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "d4d06add80a5e50beafa",
           "currentCallerIds": [
-            "803b86f865c8ed7ab2ca"
+            "dfca5e6e978e9c2eea37"
           ],
           "change": "RETAINED"
         }
@@ -7207,12 +7207,12 @@
         "callerExtensions": [
           {
             "baselineCallerId": "e7b9dbdcf629027dc864",
-            "currentCallerId": "6cc61f5a54876d646f16",
+            "currentCallerId": "9f670cfa75ed797cf6a9",
             "reason": "New payment-receipt lookup reuses the original fulfillment authority obligation to retain canonical owner provenance before profile access and replay."
           },
           {
             "baselineCallerId": "e7b9dbdcf629027dc864",
-            "currentCallerId": "89734970287eb563062e",
+            "currentCallerId": "20f9f4a717cd3d1461df",
             "reason": "New exact membership lookup reuses the original fulfillment authority obligation for legacy renewal owner and checkout-parent validation. This is not an additional packet or certification."
           }
         ],
@@ -7237,16 +7237,16 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "099c4eef2a21db12099d",
-            "fd7ae7cab6529f4fb459",
-            "4e027991ba45aac9e16d",
-            "b52db4c851f3dea1748b",
-            "363aaa2323ae3945da87",
-            "756de29153249d2fac2a",
-            "3bf2f7d4aadc2706ceb1",
-            "05c0b2493c01eed93637",
-            "87702decca37439d7217",
-            "8b10b8683a2118a013b9"
+            "f18353a9b9beeecdc38f",
+            "cf00d5da49d81c1e46b9",
+            "9f670cfa75ed797cf6a9",
+            "20f9f4a717cd3d1461df",
+            "54f5f1834dc6498cd57b",
+            "25c6cbedad5a61c9c19e",
+            "3f75a4dbb399b4bdf2ee",
+            "996a84c998eadf7cfee3",
+            "352a7ee14077e27dbcd2",
+            "dfca5e6e978e9c2eea37"
           ],
           "remainingCurrentCallerIds": [],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
@@ -7343,53 +7343,53 @@
         "8d7582310ee0460ac163"
       ],
       "currentCallerIds": [
-        "d6ad5ae8bdb2a0a4e3b1",
-        "f4820eadd2737e8f1dd6",
-        "c3960cde434d4b5ff038",
-        "dd938b6a5379ea36386a",
-        "cc6e0a6545effa5f63ea",
-        "5d11d486dbd8eb6d0c68"
+        "c5e43f50c57555137eb1",
+        "6a87523a516fd3f229a5",
+        "27b95d8d7a2f469cef8e",
+        "60a155757784528e80ef",
+        "e2ea084c5ed32c58996f",
+        "035a92f8f9f64e46b7a8"
       ],
       "mapping": [
         {
           "baselineCallerId": "05bb1afcf9e554e379ee",
           "currentCallerIds": [
-            "d6ad5ae8bdb2a0a4e3b1"
+            "c5e43f50c57555137eb1"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "0868dd015f782d0afe48",
           "currentCallerIds": [
-            "f4820eadd2737e8f1dd6"
+            "6a87523a516fd3f229a5"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "abb420bd0c2f1dd23e61",
           "currentCallerIds": [
-            "c3960cde434d4b5ff038"
+            "27b95d8d7a2f469cef8e"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "a726074753588be4d961",
           "currentCallerIds": [
-            "dd938b6a5379ea36386a"
+            "60a155757784528e80ef"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "b46650b51c072e1a3771",
           "currentCallerIds": [
-            "cc6e0a6545effa5f63ea"
+            "e2ea084c5ed32c58996f"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "8d7582310ee0460ac163",
           "currentCallerIds": [
-            "5d11d486dbd8eb6d0c68"
+            "035a92f8f9f64e46b7a8"
           ],
           "change": "RETAINED"
         }
@@ -7436,12 +7436,12 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "d6ad5ae8bdb2a0a4e3b1",
-            "f4820eadd2737e8f1dd6",
-            "c3960cde434d4b5ff038",
-            "dd938b6a5379ea36386a",
-            "cc6e0a6545effa5f63ea",
-            "5d11d486dbd8eb6d0c68"
+            "c5e43f50c57555137eb1",
+            "6a87523a516fd3f229a5",
+            "27b95d8d7a2f469cef8e",
+            "60a155757784528e80ef",
+            "e2ea084c5ed32c58996f",
+            "035a92f8f9f64e46b7a8"
           ],
           "remainingCurrentCallerIds": [],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
@@ -7539,133 +7539,133 @@
         "3028f7fe3ff9804dd3e6"
       ],
       "currentCallerIds": [
-        "86ef2fd4e7978d4403fe",
-        "0fef437b70958624f811",
-        "35748705d2c5685f956f",
-        "af9fa89437812bdd73ca",
-        "d1428a2ff470c82a5576",
-        "c4d272d36fd17081c885",
-        "44d085a0e5407f7503b8",
-        "eef73c4316c6fbd4b6b8",
-        "a51e78385237ffa31bbf",
-        "4040b83a9304ebbe0fce",
-        "811c4e429243ca30f4d2",
-        "cb05d2fe4ac020b74188",
-        "7cdff8124861bdbe99f0",
-        "c94404896342f403d42b",
-        "b7d8fda5c797b7a22317",
-        "c0e5b0186a5f192e7ccc"
+        "f94e054acb65d395cc89",
+        "3b65b1eb9fc6cc0bb104",
+        "ee1ccfb70e1d0ce2853a",
+        "6b25379a021430c684c4",
+        "f2fa047ffc767f04ce42",
+        "8cac4a01804f6a47aeda",
+        "60076852d2b0d25eccb5",
+        "c238ea86b3dda9276088",
+        "ff50535f51dd9b3fda38",
+        "30449c830cddfc44b3ef",
+        "16c2319338444fee09f3",
+        "7f3c8115153395b0091d",
+        "4e92793488f134c7b533",
+        "9bbf62a919944b962ab5",
+        "9d2cdf5c40b36c711c05",
+        "d618e7222b1ad032c2d2"
       ],
       "mapping": [
         {
           "baselineCallerId": "b8d0ad5c152e8ec1c565",
           "currentCallerIds": [
-            "86ef2fd4e7978d4403fe"
+            "f94e054acb65d395cc89"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "5d90ff0ff5c303419423",
           "currentCallerIds": [
-            "0fef437b70958624f811"
+            "3b65b1eb9fc6cc0bb104"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "71763251ce3650f64a42",
           "currentCallerIds": [
-            "35748705d2c5685f956f"
+            "ee1ccfb70e1d0ce2853a"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "efdb39bc229d1fb04151",
           "currentCallerIds": [
-            "af9fa89437812bdd73ca"
+            "6b25379a021430c684c4"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "e7db064acbe958d8fd76",
           "currentCallerIds": [
-            "d1428a2ff470c82a5576"
+            "f2fa047ffc767f04ce42"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "0a50f29a357989f22449",
           "currentCallerIds": [
-            "c4d272d36fd17081c885"
+            "8cac4a01804f6a47aeda"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "b2603393f6e57aa8c372",
           "currentCallerIds": [
-            "44d085a0e5407f7503b8"
+            "60076852d2b0d25eccb5"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "b94338b6bb001b7e55ce",
           "currentCallerIds": [
-            "eef73c4316c6fbd4b6b8"
+            "c238ea86b3dda9276088"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "4ed0f34665473f6b62ce",
           "currentCallerIds": [
-            "a51e78385237ffa31bbf"
+            "ff50535f51dd9b3fda38"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "288a27a7d2a5f5cd103e",
           "currentCallerIds": [
-            "4040b83a9304ebbe0fce"
+            "30449c830cddfc44b3ef"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "180631f7a6bd706af8d0",
           "currentCallerIds": [
-            "811c4e429243ca30f4d2"
+            "16c2319338444fee09f3"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "14438be451fcb7f3bbe1",
           "currentCallerIds": [
-            "cb05d2fe4ac020b74188"
+            "7f3c8115153395b0091d"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "c14b0badea7dd2cc312f",
           "currentCallerIds": [
-            "7cdff8124861bdbe99f0"
+            "4e92793488f134c7b533"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "4325b87a6699a71f0325",
           "currentCallerIds": [
-            "c94404896342f403d42b"
+            "9bbf62a919944b962ab5"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "7595558fe3d8cbd76faa",
           "currentCallerIds": [
-            "b7d8fda5c797b7a22317"
+            "9d2cdf5c40b36c711c05"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "3028f7fe3ff9804dd3e6",
           "currentCallerIds": [
-            "c0e5b0186a5f192e7ccc"
+            "d618e7222b1ad032c2d2"
           ],
           "change": "RETAINED"
         }
@@ -7746,22 +7746,22 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "86ef2fd4e7978d4403fe",
-            "0fef437b70958624f811",
-            "35748705d2c5685f956f",
-            "af9fa89437812bdd73ca",
-            "d1428a2ff470c82a5576",
-            "c4d272d36fd17081c885",
-            "44d085a0e5407f7503b8",
-            "eef73c4316c6fbd4b6b8",
-            "a51e78385237ffa31bbf",
-            "4040b83a9304ebbe0fce",
-            "288caf92ba11e16d8eed",
-            "4b224789557c61aa08aa",
-            "e048987bc4abfb1f8db9",
-            "39c5335d86a238a91087",
-            "51dc8f6c0359fb76bd82",
-            "9b5cfd8f675b5450106c"
+            "f94e054acb65d395cc89",
+            "3b65b1eb9fc6cc0bb104",
+            "ee1ccfb70e1d0ce2853a",
+            "6b25379a021430c684c4",
+            "f2fa047ffc767f04ce42",
+            "8cac4a01804f6a47aeda",
+            "60076852d2b0d25eccb5",
+            "c238ea86b3dda9276088",
+            "ff50535f51dd9b3fda38",
+            "30449c830cddfc44b3ef",
+            "16c2319338444fee09f3",
+            "7f3c8115153395b0091d",
+            "4e92793488f134c7b533",
+            "9bbf62a919944b962ab5",
+            "9d2cdf5c40b36c711c05",
+            "d618e7222b1ad032c2d2"
           ],
           "remainingCurrentCallerIds": [],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
@@ -8192,7 +8192,7 @@
       ],
       "currentCallerIds": [
         "d84df34ff692e4fb31c1",
-        "fde768c17a88b77426b9"
+        "d2d39b6d9e4f93776a5b"
       ],
       "mapping": [
         {
@@ -8205,7 +8205,7 @@
         {
           "baselineCallerId": "bda2ddc16c7864ef18d8",
           "currentCallerIds": [
-            "fde768c17a88b77426b9"
+            "d2d39b6d9e4f93776a5b"
           ],
           "change": "RETAINED"
         }
@@ -8540,7 +8540,7 @@
       "id": "B1-P2-24934749677f47d8",
       "family": "worker-state",
       "sourcePath": "backend/src/ai/runStore.ts",
-      "sourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+      "sourceSha256": "589366263bc8d29a1188708e35c865b298fbd58386ca33db78757e9b96e104a7",
       "baselineCallerIds": [
         "72d1173732e44759c7d0",
         "6c170d46c524d271ecf8",
@@ -8552,69 +8552,69 @@
         "5ab24c997d1e653f7c8a"
       ],
       "currentCallerIds": [
-        "f280dbf81344931da30f",
-        "06708d2c84b319622b11",
-        "ac5a1c58a85da7a69076",
-        "1df986c6dad802e3813b",
-        "ae9a98ddd675f4a5288c",
-        "109b247634f32645ac05",
-        "0f4cd46668bdefa4e8e9",
-        "63358e8789c46a7bbb09"
+        "8777309ccaf34d14cf89",
+        "3dff9e68ca6c3e9ea380",
+        "1d9ddbd6c71edd26c47b",
+        "cf91403793a51b9175bf",
+        "164116a0ad5e32702d67",
+        "777dbe3d65c12cca174f",
+        "feee4643ae6ca4336322",
+        "84c97f9cac8a04889286"
       ],
       "mapping": [
         {
           "baselineCallerId": "72d1173732e44759c7d0",
           "currentCallerIds": [
-            "f280dbf81344931da30f"
+            "8777309ccaf34d14cf89"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "6c170d46c524d271ecf8",
           "currentCallerIds": [
-            "06708d2c84b319622b11"
+            "3dff9e68ca6c3e9ea380"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "e0aa5a734250805488a8",
           "currentCallerIds": [
-            "ac5a1c58a85da7a69076"
+            "1d9ddbd6c71edd26c47b"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "1a529d92aa80b6c6c159",
           "currentCallerIds": [
-            "1df986c6dad802e3813b"
+            "cf91403793a51b9175bf"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "1d8b0198237de162e7c8",
           "currentCallerIds": [
-            "ae9a98ddd675f4a5288c"
+            "164116a0ad5e32702d67"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "a382df5bb9ba28546a20",
           "currentCallerIds": [
-            "109b247634f32645ac05"
+            "777dbe3d65c12cca174f"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "d86c7dc76cda33115c93",
           "currentCallerIds": [
-            "0f4cd46668bdefa4e8e9"
+            "feee4643ae6ca4336322"
           ],
           "change": "RETAINED"
         },
         {
           "baselineCallerId": "5ab24c997d1e653f7c8a",
           "currentCallerIds": [
-            "63358e8789c46a7bbb09"
+            "84c97f9cac8a04889286"
           ],
           "change": "RETAINED"
         }
@@ -8624,7 +8624,7 @@
       "severity": "UNASSESSED_NOT_AN_EXPLOIT_COUNT",
       "semanticProgress": {
         "packetId": "B1-P2-24934749677f47d8",
-        "sourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+        "sourceSha256": "589366263bc8d29a1188708e35c865b298fbd58386ca33db78757e9b96e104a7",
         "executionStatus": "IN_PROGRESS",
         "finding": "DEMONSTRATED_WORKER_PROJECT_WAIT_ADMISSION_FIXED_REAL_DATABASE_PROOF_AT_D9B13E09",
         "actualVerification": {
@@ -8640,7 +8640,7 @@
         "relatedSourceBindings": [
           {
             "path": "backend/src/ai/pipeline.ts",
-            "sha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
+            "sha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
             "plainReasoningSourceBinding": {
               "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
               "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -8923,6 +8923,30 @@
               "finding": "Read 4522048e6..HEAD (f02fb2490, 8a966451b, bdf191196, b2a36d7b0, 6bd55ab8b, 10d618b2c, 73ca9ca21, 2989b4eb7, 96d8a7d97, 103f5a3e5, 6d2a879bb). runBuildPipeline no longer loads other chats' stored session history (narrower data) and one planner call drops to reasoning none; its two Array.from conversions are unchanged. Chat gains the person's own saved notes (read with the tenant context by the route), condensed history and fixed reasoning modes, and the second answer-review call is removed. Dispatch, reservation, settlement, persistence and worker admission are unchanged.",
               "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
               "liveAcceptance": false
+            },
+            "recheck20261227": {
+              "previousSha256": "7951ada54df69c4a0f01657ff42d87397cb79753b628d884622a20f18eb10113",
+              "finding": "Inside runBuildPipeline one line changed since the previously bound source: the recent-conversation note in the prompt keeps 6,000 characters of each of the last six messages instead of 500. Admission, project ownership, checkpoint and worker proof are unchanged. Other changes are in answerChat and imports; earlier database proof was not rerun."
+            },
+            "capabilityReachRebinding": {
+              "previousSha256": "18c27765124a25638e9c35f3fd751e61f58dea554851609c59d92b21b303223b",
+              "ownerApproval": "On 2026-12-29 the repository owner asked in chat, in Hindi and English, for every existing skill and capability to be usable by the model with no fixed count, for cached data not to be used in place of current data, and for all of it to be completed and released with full authority. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+              "finding": "Only instruction text sent to the model changed: the chat rules now also name the skills it may open, and the router may name any number of skills. Authority, tenant, approval, destination, reservation and persistence calls are unchanged."
+            },
+            "chatThinkingRebinding": {
+              "previousSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
+              "ownerApproval": "On 2026-12-29 the repository owner attached directives in chat requiring Normal Chat to reason at high or max effort for complex questions without a mode switch, and asked for all of it to be completed and released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+              "finding": "The two Normal Chat answer calls take their reasoning effort from what the model asked for earlier in the same answer instead of a fixed none, and a thinking call is not raced by a second copy. Authority, tenant, approval, destination, reservation, settlement and persistence calls are unchanged."
+            },
+            "chatSpeedRebinding": {
+              "previousSha256": "fa0b3b574c21e994fd69603b190cc2efc7ac1905c53a38907462eff8fa5b413d",
+              "ownerApproval": "On 2026-12-29 the repository owner attached directives in chat and then a recording asking that Normal Chat answer quickly, correctly and without rough work, and asked for all of it to be completed and released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+              "finding": "Normal Chat answers start without thinking and may ask for it, and a stalled answer is joined by its backup request after four seconds. Authority, tenant, approval, destination, reservation, settlement and persistence calls are unchanged."
+            },
+            "chatPaceRebinding": {
+              "previousSha256": "d67d1ca05446cce4a86bfbcb50ba11eda8bfe5b51c5675404780a94ed80c6161",
+              "ownerApproval": "On 2026-12-29 the repository owner attached a directive in chat requiring the backup request to follow measured provider behaviour instead of a universal four seconds, and asked for all of it to be completed and released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+              "finding": "A plain chat answer whose first word is late is joined by a second request at the provider's own recent pace instead of a fixed four seconds. Both requests keep their own admission, reservation and settlement. Authority, tenant, approval, destination and persistence calls are unchanged."
             }
           },
           {
@@ -8984,14 +9008,14 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "cb05c4e7cb4f3b73155f",
-            "eeb2bd25e4456d58a465",
-            "8796931131b8f3173ef9",
-            "24e9a07a40a70d9bd103",
-            "e81906b392bf21ef067d",
-            "3e4ef8e15d7b836d3557",
-            "b47a9af1f31012f1a675",
-            "9a5ebc5d27638e21a19f"
+            "8777309ccaf34d14cf89",
+            "3dff9e68ca6c3e9ea380",
+            "1d9ddbd6c71edd26c47b",
+            "cf91403793a51b9175bf",
+            "164116a0ad5e32702d67",
+            "777dbe3d65c12cca174f",
+            "feee4643ae6ca4336322",
+            "84c97f9cac8a04889286"
           ],
           "remainingCurrentCallerIds": [],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
@@ -9056,6 +9080,11 @@
           "reviewer": "author-side session review; not an independent security review",
           "path": "backend/src/ai/pipeline.ts",
           "note": "Only the wording of one routing instruction changed (who makes films). No caller, tenant, cost, secret or egress change."
+        },
+        "securityRereview20261227": {
+          "previousSourceSha256": "f29a5c75349cf919ce72147b036f92d5c22e414624cd35eeea13b894c708b815",
+          "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
+          "finding": "The only change to runStore.ts is that a saved run prompt is cut at 100,000 characters instead of 8,000. Owner, project, admission, checkpoint and revision handling read the same. swarm_runs.prompt is unbounded text. Earlier database proof was not rerun."
         }
       },
       "actor": {
@@ -9316,26 +9345,26 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "a6063fe099976dc970f7",
-            "67a6738bb98de6ea35e6",
-            "fa8edcff0bd9d41187f5",
-            "1e079f47b68cfa4b0ee1",
-            "7ce8a829e7682246c531",
-            "877306d453c374d2e0b5",
-            "2604632d4df816296c98",
-            "90411ad954f04510350e",
-            "4d24d57fe7012dc5dd75",
-            "c14b11328e9369fa6e7f",
-            "8716b1816d340d8ef220",
-            "1ba202fc5a6dd57faf27",
-            "22b15fbd9a04f1c32cb6",
-            "c10dcb70902c0260de04",
-            "d402557729d7b229c33f",
-            "14b09354c0efcdc2fdbf",
-            "88d220a299b3576a5c37"
+            "feecde5ebb7ae5f4ad78",
+            "5e37205582073bfc30c9",
+            "018c071575ceb3f8516a",
+            "c0cad7450906cef3fce8",
+            "125d1fa1b446def91170",
+            "56f1365c1095ea75af85",
+            "5f90e5a0a656a5419d4c",
+            "be3e39ffd9ce85f9f0e5",
+            "7260159d581155b2eefd",
+            "b9e760357c2ccb328c9e",
+            "53a7e1a96e0bec62bee6",
+            "8aeaf3c0596fedee163b",
+            "54fe7392c0d3794b89ac",
+            "2822acbf204a25662121",
+            "8d2404e2cdaa0f3994f6",
+            "b863485d9bc095d1af1d",
+            "0308587643cc5bf6e77a"
           ],
           "remainingCurrentCallerIds": [
-            "60641ebebf916f3f47ab"
+            "3ca6cdd6e98ce6d60f41"
           ],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",
           "scope": "EXACT_CALLER_PROOF_NOT_WHOLE_PACKET_OR_LATER_PHASE_ACCEPTANCE",
@@ -9497,7 +9526,7 @@
         "current007Evidence": {
           "sourceSha": "7be4403096a3c782520a52464f544e36212c587e",
           "verifiedCurrentCallerIds": [
-            "2d2e0b1518dc39fd144c"
+            "b101c0c287c875bae159"
           ],
           "remainingCurrentCallerIds": [],
           "proofArtifact": "artifacts/phase-2-proof/7be4403096a3c782520a52464f544e36212c587e/result.json",

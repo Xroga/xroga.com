@@ -4,7 +4,7 @@
  * requires.
  */
 import { lineBroke } from '../chatRunControl';
-import { applyModelPlan, isModelStep, noteRepair, requestTitle } from './planNotes';
+import { applyModelPlan, isModelStep, noteLook, noteRepair, requestTitle } from './planNotes';
 import { withHelpers } from './helpers';
 import { withModels } from '../model3d/modelModule';
 import { messageOf } from './places';
@@ -13,7 +13,7 @@ export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
 export type BuildFiles = Record<string, string>;
 /** What a step wrote; `unapplied` names the changes that could not be put into the files. */
-export type Written = BuildFiles | { files: BuildFiles; removed?: string[]; unapplied?: string[]; partial?: boolean; report?: string; buildPlan?: string[]; everywhere?: Everywhere } | { need: Need } | { question: string } | Turn;
+export type Written = BuildFiles | { files: BuildFiles; removed?: string[]; unapplied?: string[]; partial?: boolean; report?: string; buildPlan?: string[]; everywhere?: Everywhere } | { need: Need } | { question: string } | { planFirst: true } | Turn;
 /** The request is about another project of this chat, or a new one; "use" asks to see that project's files as well. */
 export interface Turn { project: number | 'new'; use?: boolean }
 /** What the model asked to see before writing. */
@@ -25,14 +25,16 @@ export interface Everywhere { renames: Array<[string, string]>; rewrites: Array<
 /** What it changed there: each file before and after, what could not be done, and what is worth knowing. */
 export interface Across { before: BuildFiles; after: BuildFiles; problems: string[]; notes: string[] }
 /** What a writing or repairing step is given beyond the request and the files. */
-export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; shell?: boolean; projects?: string[] }
+export interface More { skills?: string[]; history?: string[]; notes?: string; written?: string[]; outline?: string; part?: Share; shell?: boolean; projects?: string[]; /** This change may ask to be planned before it is written. */ mayPlan?: boolean }
 /** One share of a large build, written at the same time as the others. */
 export interface Share { files: string[]; others: string[]; agreement: string; first: boolean }
 /** Files the person attached and the chat before the request. Kept in memory only. */
 export interface Given { attachments?: Array<{ url: string; name?: string; mimeType?: string }>; material?: string; others?: OtherBuild[] }
 /** Another build made in the same chat, which this one may read from (to combine them) but never writes over. */
 export interface OtherBuild { name: string; files: BuildFiles }
-export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string };
+export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string; depth?: Effort };
+/** What the planner is shown when the project already exists. */
+export interface PlanFor { files?: BuildFiles; outline?: string; notes?: string; repository?: boolean }
 
 export interface CheckResult {
   /** Problems that stop the build from being called done, each a plain sentence. */
@@ -41,9 +43,14 @@ export interface CheckResult {
   checked: string[];
   /** What could not be tried here. */
   unchecked: string[];
+  /** How many problems were still there when the repairs stopped. */
+  unresolved?: number;
   /** How the page looked on a phone screen, as a JPEG data address. Used for the review and never saved. */
   picture?: string;
 }
+
+/** The last picture taken of each build while it was checked, to show the person. In memory only, never saved. */
+export const shots = new Map<string, string>();
 
 export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'done' | 'needs_reader' | 'cancelled';
 
@@ -98,6 +105,10 @@ export interface BuildSession {
   /** The shares of a large new build that are still to be written, and what they agreed on. */
   parts?: string[][];
   agreement?: string;
+  /** How hard the plan judged this work to need thinking about: it is written at this effort, and repaired at it or above. */
+  depth?: Effort;
+  /** This change was planned before it was written, so it is not asked about again. */
+  designed?: boolean;
   /** The page of a new build is written and the files it links are still to be written, at the same time. */
   shelled?: boolean;
   /** What the model wrote to the person about what it made. */
@@ -109,6 +120,8 @@ export interface BuildSession {
   future?: BuildFiles[];
   /** The state with the fewest problems so far: a repair that only adds problems to it is taken back. */
   best?: { files: BuildFiles; removed?: string[]; failures: string[] };
+  /** Set once the finished game has been looked at: `looks` counts the reviews bought, `good` is the best working state so far. */
+  art?: { looks: number; good?: { files: BuildFiles; removed?: string[]; failures: string[]; check: CheckResult; size: number } };
   /** Problems the project had before this change, found out once something still fails after a repair. */
   already?: string[];
   /** Errors the finished preview raised that were already sent back for repair. */
@@ -122,7 +135,7 @@ export interface BuildSession {
 }
 
 export interface BuilderDeps {
-  plan(request: string, effort: Effort, signal?: AbortSignal, history?: string[]): Promise<Planned>;
+  plan(request: string, effort: Effort, signal?: AbortSignal, history?: string[], about?: PlanFor): Promise<Planned>;
   write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles, more?: More): Promise<Written>;
   /** Returns only the files it changes. */
   repair(request: string, files: BuildFiles, failures: readonly string[], effort: Effort, signal?: AbortSignal, more?: More): Promise<Written>;
@@ -134,7 +147,13 @@ export interface BuilderDeps {
   look?(need: Need, repo: BuildSession['repo'], signal?: AbortSignal, upload?: string): Promise<{ files: BuildFiles; notes: string }>;
   /** Takes a rename or a rewrite rule to the files of the repository that are not among `shown`. `held` are those an earlier rule changed, as they are now. */
   across?(change: Everywhere, repo: BuildSession['repo'], shown: string[], held: BuildFiles, signal?: AbortSignal, upload?: string): Promise<Across>;
+  /** Makes the pictures, sound and video the code asks for and puts them into the files (assets.ts). */
+  assets?(files: BuildFiles, signal?: AbortSignal, onMaking?: (name: string) => void): Promise<{ files: BuildFiles; failures: string[] }>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
+  /** The running game on a desktop screen, as a JPEG data address; undefined when it cannot be pictured. */
+  picture?(files: BuildFiles, signal?: AbortSignal): Promise<string | undefined>;
+  /** What looks wrong in that picture, as code changes; [] when it looks right or nothing can judge it. */
+  review?(request: string, files: BuildFiles, picture: string, signal?: AbortSignal, history?: string[]): Promise<string[]>;
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
   /** The loop sets `file` to hear each file's name as the model starts writing it. */
@@ -156,22 +175,23 @@ const sorted = (files: BuildFiles) => Object.keys(files).sort().map((path) => [p
 const CHECK_STEP = 'check';
 
 const none = { files: {}, removed: [], unapplied: [], partial: false };
-const read = (written: Written): { files: BuildFiles; removed: string[]; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string; buildPlan?: string[]; turn?: Turn; everywhere?: Everywhere } => {
-  const reply = written as { files?: unknown; removed?: string[]; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string; buildPlan?: string[]; project?: unknown; use?: unknown; everywhere?: Everywhere };
+const read = (written: Written): { files: BuildFiles; removed: string[]; unapplied: string[]; partial: boolean; need?: Need; question?: string; report?: string; buildPlan?: string[]; turn?: Turn; planFirst?: boolean; everywhere?: Everywhere } => {
+  const reply = written as { files?: unknown; removed?: string[]; unapplied?: string[]; partial?: boolean; need?: Need; question?: unknown; report?: string; buildPlan?: string[]; project?: unknown; use?: unknown; planFirst?: unknown; everywhere?: Everywhere };
   if (typeof reply.question === 'string' && !reply.files) return { ...none, question: reply.question };
   if ((reply.project === 'new' || typeof reply.project === 'number') && !reply.files) return { ...none, turn: { project: reply.project, use: reply.use === true } };
   if (reply.need && typeof reply.need === 'object') return { ...none, need: reply.need };
+  if (reply.planFirst === true && !reply.files) return { ...none, planFirst: true };
   return reply.files && typeof reply.files === 'object'
     ? { files: reply.files as BuildFiles, removed: reply.removed ?? [], unapplied: reply.unapplied ?? [], partial: Boolean(reply.partial), report: reply.report, buildPlan: reply.buildPlan, everywhere: reply.everywhere }
     : { ...none, files: written as BuildFiles };
 };
 
 const more = (session: BuildSession): More => Object.fromEntries(Object.entries({
-  skills: session.skills, history: session.history, notes: session.notes, written: session.written, outline: session.repo?.outline ?? session.upload?.outline,
+  skills: session.skills, ...(session.depth ? { effort: session.depth } : {}), history: session.history, notes: session.notes, written: session.written, outline: session.repo?.outline ?? session.upload?.outline,
 }).filter(([, value]) => value && value.length));
 
 /** What one lookup runs of each kind, as the server allows. */
-const ROOM = { read: 100, search: 20, web: 9, app: 6, docs: 12, open: 6, database: 1, skill: 6 } as const;
+const ROOM = { read: 100, search: 20, web: 9, app: 12, docs: 24, open: 20, database: 1, skill: 30 } as const;
 type Kind = keyof typeof ROOM;
 const KINDS = Object.keys(ROOM) as Kind[];
 /** The most text of files that one step's lookups bring in without the model asking again. */
@@ -346,11 +366,18 @@ async function atOnce<T, R>(items: readonly T[], run: (item: T) => Promise<R>): 
   return Promise.allSettled(items.map((item) => run(item)));
 }
 
+/** The most times one request's game is looked at, each look followed by at most one repair. */
+export const ART_PASSES = 3;
+const seenOnScreen = (findings: string[]) => findings.map((finding) => 'How it looks on screen: ' + finding);
+
+/** A request for something whose worth is partly in how it looks while it runs. */
+const SCENE = /\b(?:game|games|gameplay|shooter|fps|rpg|platformer|roguelike|racer|racing|arcade|playable|open[ -]world|simulator|3d|three\.?js|webgl)\b|گیم|गेम/i;
+
 /**
  * Runs a session until it is done or needs the reader. Giving it a saved session continues from the step that was
  * saved: finished steps are not paid for again.
  */
-const DEAD = /Nothing happens when “/;
+const DEAD = /Nothing happens when “|so a screen reader says only|so nobody is told what to enter|cannot be reached with the keyboard|so it cannot be read\. Give it/;
 /** The same problem, though it now stands on another line. */
 const problemOf = (failure: string) => messageOf(failure).replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
 const among = (failures: readonly string[]) => { const set = new Set(failures.map(problemOf)); return (failure: string) => set.has(problemOf(failure)); };
@@ -480,15 +507,63 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     return { files: gone.length ? Object.fromEntries(Object.entries(files).filter(([name]) => !gone.includes(name))) : files, removed: all.length ? all : undefined };
   };
 
+  /** What looks wrong in a picture of these files; nothing when the looking itself fails. */
+  const judge = async (files: BuildFiles, picture: string): Promise<string[]> => {
+    try { return (await deps.review!(session.request, files, picture, signal, session.history)).slice(0, 5); } catch { return []; }
+  };
+
+  /** Ends the look-over: with the improved files when `better` says how they ran, else with the best version that worked. */
+  const finishArt = async (better?: CheckResult) => {
+    const good = session.art!.good!;
+    await keep({
+      status: 'done', art: { looks: session.art!.looks }, best: undefined, already: undefined, unapplied: undefined,
+      ...(better ? { check: { ...better, failures: [], unchecked: good.check.unchecked } } : { files: good.files, removed: good.removed, check: good.check }),
+      plan: mark(noteLook(session.plan, better ? 'Looked at it and improved how it looks' : session.art!.looks > 1 ? 'Looked at it and kept the best version' : 'Looked at it and kept the version that works', 'done'), 'done'),
+    });
+  };
+
+  /**
+   * A game that passed its check is looked at as it runs. True when there is something to improve; whatever goes
+   * wrong with the looking itself, the build is finished as it stands.
+   */
+  const lookOver = async (finished: { files: BuildFiles; removed?: string[]; check: CheckResult; left: string[] }): Promise<boolean> => {
+    if (!deps.picture || !deps.review || session.art || session.repo || session.upload
+      || !finished.left.every((failure) => DEAD.test(failure) || OWN_CHECK.test(failure))
+      || !SCENE.test([session.request, ...(session.history ?? [])].join('\n'))) return false;
+    // Counted before anything is spent, so a reload never buys more looks than are allowed.
+    await keep({ art: { looks: 1 }, files: finished.files, removed: finished.removed, plan: noteLook(session.plan, 'Looking at it while it runs', 'active') });
+    const picture = await deps.picture(finished.files, signal).catch(() => undefined);
+    const size = picture?.length ?? 0;
+    const findings = picture && !stopped() ? await judge(finished.files, picture) : [];
+    if (!findings.length || stopped()) {
+      await keep({ plan: noteLook(session.plan, size ? 'Looked at it while it runs' : 'It could not be looked at while running', 'done') });
+      return false;
+    }
+    await keep({
+      status: 'repairing', art: { looks: 1, good: { files: session.files, removed: session.removed, failures: finished.left, check: finished.check, size } },
+      check: { ...finished.check, failures: seenOnScreen(findings) },
+      plan: noteLook(session.plan, 'Improving how it looks', 'active'),
+    });
+    return true;
+  };
+
   try {
     while (true) {
+      if (stopped() && session.art?.good) { await finishArt(); return session; }
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
       if (session.status === 'planning') {
-        // No call is spent on a plan: the first reply writes the work, or asks its one question when the request names
-        // nothing to make. A planning call held every build back before its first line of code.
+        // Something new is planned first: the plan picks the skills in any language, says how hard to think, and splits
+        // large work into shares that are written at the same time. A change to what exists starts writing at once, and the
+        // writer may answer that it needs a plan first (below), so a large one is designed and a small one never waits.
         const changing = Boolean(session.base && Object.keys(session.base).length);
-        const plan: PlanStep[] = [{ id: 'step-0', title: requestTitle(session.request, changing), status: 'active' }];
-        await keep({ status: 'writing', plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
+        // A planning call that fails never holds the build back: the work is then written without one.
+        const planned = changing || session.repo || session.upload ? undefined : await deps.plan(session.request, 'high', signal, session.history).catch(() => undefined);
+        if (stopped()) continue;
+        const { plan: steps, skills, question, parts, agreement, depth } = Array.isArray(planned) ? { plan: planned, skills: undefined, question: undefined, parts: undefined, agreement: undefined, depth: undefined } : planned ?? { plan: [] as string[], skills: undefined, question: undefined, parts: undefined, agreement: undefined, depth: undefined };
+        if (question) { await keep({ status: 'needs_reader', question }); return session; }
+        const titles = steps.map((title) => title.trim()).filter(Boolean);
+        const plan: PlanStep[] = (titles.length ? titles : [requestTitle(session.request, changing)]).map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
+        await keep({ status: 'writing', skills: skills ? [...new Set([...skills, ...(session.skills ?? [])])] : session.skills, depth, ...(parts ? { parts, agreement } : {}), plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing' && session.parts) {
         const { files, report, whole, need } = await writeShares(session, deps, signal, (share) => keep({ files: { ...session.files, ...share } }));
         if (stopped()) continue;
@@ -514,9 +589,19 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const whole = session.written?.length ? session.files : session.base;
         const base = whole && near(whole);
         const others = session.base && !session.repo && !session.routed && !session.written?.length ? deps.projects?.() : undefined;
-        const { files: wrote, removed, unapplied: left, partial, need, question, report, buildPlan, turn, everywhere } = read(await deps.write(session.request, session.plan.filter(isModelStep).map((step) => step.title), 'none', signal, base, { ...more(session), ...(fresh ? { shell: true } : {}), ...(others ? { projects: others } : {}) }));
+        const { files: wrote, removed, unapplied: left, partial, need, question, report, buildPlan, turn, planFirst, everywhere } = read(await deps.write(session.request, session.plan.filter(isModelStep).map((step) => step.title), 'none', signal, base, { ...more(session), ...(fresh ? { shell: true } : {}), ...(others ? { projects: others } : {}), ...(!fresh && !session.designed && !session.written?.length ? { mayPlan: true } : {}) }));
         // Nothing was written: the same request goes on with the right files, and the project first shown is untouched.
         if (turn) { await keep(await deps.turnTo?.(turn) ?? { routed: true }); continue; }
+        // A large change is designed first, with everything read so far, and then written at that depth. A plan that fails holds nothing back.
+        if (planFirst) {
+          const made = await deps.plan(session.request, 'high', signal, session.history, { files: base, outline: session.repo?.outline ?? session.upload?.outline, notes: session.notes, ...(session.repo ? { repository: true } : {}) }).catch(() => undefined);
+          if (stopped()) continue;
+          const design = Array.isArray(made) ? { plan: made } as Exclude<Planned, string[]> : made;
+          if (design?.question) { await keep({ status: 'needs_reader', question: design.question }); return session; }
+          const steps = (design?.plan ?? []).map((title) => title.trim()).filter(Boolean);
+          await keep({ designed: true, depth: design?.depth ?? 'high', skills: design?.skills ? [...new Set([...design.skills, ...(session.skills ?? [])])] : session.skills, ...(steps.length ? { plan: applyModelPlan(session.plan, steps) } : {}) });
+          continue;
+        }
         // The plan normally arrives while the files are written; a reply that carried it only at the end sets it here.
         if (buildPlan?.length) await keep({ plan: applyModelPlan(session.plan, buildPlan) });
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
@@ -553,11 +638,38 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const missed = nothingChanged && !unapplied.length ? [...unapplied, 'The reply changed no file, so the change that was asked for has not been made. Make it in the files.'] : unapplied;
         await keep({ status: 'checking', files, removed: gone, plan, unapplied: missed, notes: undefined, looked: undefined, written: undefined });
       } else if (session.status === 'checking') {
-        const { picture: _picture, ...ran } = await deps.check(session.files, signal);
+        const media = await deps.assets?.(session.files, signal, (name) => { if (!stopped()) void keep({ writing: [name] }); });
         if (stopped()) continue;
+        if (media && (media.files !== session.files || session.writing)) await keep({ files: media.files, writing: undefined });
+        const { picture, ...ran } = await deps.check(session.files, signal);
+        if (picture) shots.set(session.id, picture);
+        if (stopped()) continue;
+        if (media?.failures.length) ran.failures = [...media.failures, ...ran.failures];
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
         if (session.reach?.length) check.unchecked = [...session.reach, ...check.unchecked];
+        // The improved game has to run as well as the one it replaces, and must still show something.
+        const good = session.art?.good;
+        if (good) {
+          const now = check.failures.every(among(good.failures)) ? await deps.picture?.(session.files, signal).catch(() => undefined) : undefined;
+          if (stopped()) continue;
+          // A blank or black frame packs far smaller than a scene.
+          if (!now || now.length <= good.size * 0.35) { await finishArt(); return session; }
+          const kept = { ...check, failures: [], unchecked: good.check.unchecked };
+          const looks = session.art!.looks;
+          if (looks < ART_PASSES) {
+            // This is now the version to fall back to.
+            await keep({ art: { looks: looks + 1, good: { files: session.files, removed: session.removed, failures: good.failures, check: kept, size: now.length } }, plan: noteLook(session.plan, 'Looking at it again', 'active') });
+            const findings = await judge(session.files, now);
+            if (stopped()) continue;
+            if (findings.length) {
+              await keep({ status: 'repairing', check: { ...kept, failures: seenOnScreen(findings) }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
+              continue;
+            }
+          }
+          await finishArt(kept);
+          return session;
+        }
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.
         // A project that came with faults of its own: a repair has tried them, and what it could not remove is told, not
         // held against the change that was asked for. The project as it was is run once to know which those are.
@@ -572,15 +684,18 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const best = session.best && { ...session.best, files: { ...Object.fromEntries(Object.entries(session.base ?? {}).filter(([name]) => !session.best!.removed?.includes(name))), ...session.best.files } };
         const worse = best && session.repairs > 0 && check.failures.length > best.failures.length && best.failures.every(among(check.failures));
         // The build is shown in its best state, with what is left told as a note instead of as a task for the reader.
-        const settle = async () => {
+        // True when the finished game is to be improved first, so the loop goes on.
+        const settle = async (): Promise<boolean> => {
           const left = worse ? best.failures : check.failures;
+          const shown = { ...check, failures: [], unresolved: left.length, unchecked: [...left.map((failure) => (old(failure) ? 'This was already so before the change: ' : '') + messageOf(failure)), ...check.unchecked] };
+          if (await lookOver({ files: worse ? best.files : session.files, removed: worse ? best.removed : session.removed, check: shown, left })) return true;
           await keep({ status: 'done', ...(worse ? { files: best.files, removed: best.removed } : {}), best: undefined, already: undefined,
-            check: { ...check, failures: [], unchecked: [...left.map((failure) => (old(failure) ? 'This was already so before the change: ' : '') + messageOf(failure)), ...check.unchecked] }, plan: mark(session.plan, 'done') });
-          return session;
+            check: shown, plan: mark(session.plan, 'done') });
+          return false;
         };
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.
         if (!check.failures.length || (session.repairs > 0 && check.failures.every((failure) => DEAD.test(failure) || old(failure))) || (session.repairs >= 2 && check.failures.every((failure) => OWN_CHECK.test(failure) || DEAD.test(failure) || old(failure)))) {
-          return settle();
+          if (await settle()) continue;
           return session;
         }
         const met = fingerprint(check.failures.map(messageOf).sort()) + '|' + fingerprint(sorted(session.files));
@@ -590,16 +705,18 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // already opens and runs, so it is shown with the problem noted instead of the reader waiting on it for an hour.
         const same = fingerprint(check.failures.map(messageOf).sort()) + '|';
         if (session.repairs >= 3 && session.seen.slice(-3).every((earlier) => earlier.startsWith(same))) {
-          return settle();
+          if (await settle()) continue;
+          return session;
         }
         // Repairs that swap between two problems (fixing A brings back B, fixing B brings back A) are going round, as the OpenHands
         // stuck detector finds by an alternating pattern: after three such swings the build is shown with both problems noted.
         const problems = [...session.seen, met].map((earlier) => earlier.slice(0, earlier.indexOf('|') + 1)).slice(-6);
         if (problems.length === 6 && problems[0] !== problems[1] && problems.every((one, index) => one === problems[index % 2])) {
-          return settle();
+          if (await settle()) continue;
+          return session;
         }
         if (session.seen.filter((earlier) => earlier === met).length >= 2 * METHODS.length) {
-          return settle();
+          if (await settle()) continue;
           return session;
         }
         if (worse) {
@@ -609,13 +726,20 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
           continue;
         }
         await keep({ status: 'repairing', check, already, seen: [...session.seen, met], plan: noteRepair(session.plan, check.failures, session.repairs + 1), best: { files: session.files, removed: session.removed, failures: check.failures } });
+      } else if (session.art?.good) {
+        // One ordinary repair for what was seen in this look. It is not asked twice: a look-up or a question ends it.
+        const skills = [...new Set([...(session.skills ?? []), 'game-kits'])];
+        const { files: fixed, removed, unapplied, need, question } = read(await deps.repair(session.request, session.files, session.check?.failures ?? [], 'none', signal, { ...more(session), skills }));
+        if (stopped()) continue;
+        if (need || question || (!Object.keys(fixed).length && !removed.length)) { await finishArt(); return session; }
+        await keep({ status: 'checking', ...taken({ ...session.files, ...fixed }, removed, fixed), unapplied, notes: undefined, looked: undefined });
       } else {
         const failures = session.check?.failures ?? [];
         // The same problem met on different files: the earlier fix did not work.
         const own = failures.filter((failure) => !failure.startsWith(TAKEN_BACK));
         // The same problem met on different files: the earlier fix did not work. One taken back is such a fix too.
         const before = Math.max(own.length < failures.length ? 1 : 0, session.seen.slice(0, -1).filter((met) => met.startsWith(fingerprint(own.map(messageOf).sort()) + '|')).length);
-        const { files: fixed, removed, unapplied: missed, need, question, everywhere } = read(await deps.repair(session.request, near(session.files), [...approach(before), ...failures], before > 3 ? 'max' : before > 1 ? 'high' : 'none', signal, more(session)));
+        const { files: fixed, removed, unapplied: missed, need, question, everywhere } = read(await deps.repair(session.request, near(session.files), [...approach(before), ...failures], before > 0 ? 'max' : 'high', signal, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         const { files: changed, problems } = await spread(everywhere, fixed, removed);
@@ -625,6 +749,8 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       }
     }
   } catch (error) {
+    // The build already worked before the look-over, so nothing that goes wrong in it fails the build.
+    if (session.art?.good) { await finishArt(); return session; }
     if (stopped()) { await keep({ status: 'cancelled' }); return session; }
     // A broken line is no ending and nothing for the person to answer: the build keeps its place, and the page goes on with it later.
     if (lineBroke(error)) throw error;
