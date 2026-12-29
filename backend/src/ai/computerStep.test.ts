@@ -902,3 +902,12 @@ test('a reply that only makes the changes already made is asked for again once, 
   const made = await takeComputerStep([], async () => ({ text: once.shift()!, finishReason: 'stop' }) as never, []);
   assert.equal(made && 'tool' in made && made.tool, 'edit');
 });
+
+test('a finished answer with a lone backslash is read, not asked for again; a call still is', () => {
+  const answer = String.raw`{"done":"There are \(88\) ways: \frac{8}{2} \times 22, saved in C:\Users\temp.","status":"complete"}`;
+  const read = readComputerStep(answer) as { done?: string } | undefined;
+  assert.equal(read?.done, String.raw`There are \(88\) ways: \frac{8}{2} \times 22, saved in C:\Users\temp.`);
+  const call = String.raw`{"tool":"run","args":{"command":"dir C:\Users\me"}}`;
+  assert.equal(readComputerStep(call), undefined);
+  assert.equal(whyUnusable(call), 'backslash');
+});

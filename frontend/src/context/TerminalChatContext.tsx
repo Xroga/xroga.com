@@ -29,7 +29,7 @@ import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { closeUnanswered, CUT_OFF } from '@/lib/closeUnanswered';
 import { claimTurn, holdTurn, unanswered } from '@/lib/carryOnUnanswered';
 import { noteHeld } from '@/lib/chatMerge';
-import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
+import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, saysScheduled, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
 import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
 import { MAX_CHAT_ATTACHMENTS } from '@/lib/chatUploads';
 import type { MadeCard } from '@/lib/video/made';
@@ -3358,7 +3358,7 @@ const stopRequestedRunIdRef =
             return false;
           }
           // Words alone from the lead cannot schedule anything: when the plan says this is a scheduled task, its own path answers.
-          if (handedOver && !steps && !built && !controller.signal.aborted && (await plannedAlongside?.catch(() => undefined))?.goalContract.scheduledTask === true) return false;
+          if (handedOver && !steps && !built && !controller.signal.aborted && await saysScheduled(plannedAlongside)) return false;
           if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return true;
           if (reply !== null) {
             const summary = summarizeSteps(kinds);

@@ -3,7 +3,7 @@ import { openProjectNote, pressedWebSearch, worthDecidingAgain, workerIn, writte
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { goalContractSchema } from '../../../backend/src/ai/universal/goalContract';
-import { worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, wordsAreTheAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
+import { saysScheduled, worthAskingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, wordsAreTheAnswer, writtenAnswerPlan, type RunAnswer } from './writeWhilePlanning';
 
 const turn = { prompt: 'Why do leaves change colour?', isBuildWork: false };
 
@@ -273,4 +273,13 @@ test('the copied mark of an earlier build is never an answer: it means something
   assert.equal(wordsAreTheAnswer('```xro'), undefined);
   assert.equal(wordsAreTheAnswer('```js\n1'), true);
   assert.deepEqual(workerIn(mark), { kind: 'build', skills: [] });
+});
+
+test('a finished answer is not held for a plan that is slow to arrive', async () => {
+  const plan = (scheduledTask: boolean) => Promise.resolve({ goalContract: { scheduledTask } });
+  assert.equal(await saysScheduled(plan(true)), true);
+  assert.equal(await saysScheduled(plan(false)), false);
+  assert.equal(await saysScheduled(undefined), false);
+  assert.equal(await saysScheduled(Promise.reject(new Error('planner down'))), false);
+  assert.equal(await saysScheduled(new Promise(() => {}), 20), false);
 });

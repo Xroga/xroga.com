@@ -771,7 +771,12 @@ function parseReply(text: string): unknown {
     else if (char === '"') { inString = false; out += char; }
     else out += char < ' ' ? JSON.stringify(char).slice(1, -1) : char;
   }
-  return JSON.parse(out);
+  try { return JSON.parse(out); } catch (error) {
+    // A finished answer runs nothing, so a lone backslash in its words (LaTeX such as \( or \times) is kept as written.
+    // Asking again for it cost a second round of max-effort thinking on 2026-12-30. A call is still never guessed at.
+    if (/"(?:tool|args|arguments|next|also)"\s*:/.test(text)) throw error;
+    return JSON.parse(out.replace(/\\\\|\\(?=[tfbr][A-Za-z]|[^"\\/bfnrtu]|u(?![0-9a-fA-F]{4}))/g, (found) => found === '\\\\' ? found : '\\\\'));
+  }
 }
 
 const ACTION = /"(?:tool|done|next|args|arguments|check)"\s*:/;

@@ -10,7 +10,7 @@ import {
   familyOf, formatElapsed, liveLabel,
   type ActivityTimelineModel, type TimelineFamily, type TimelineItem, type TimelineTone,
 } from '@/lib/terminal/activityTimeline';
-import { observeSteps, type StepTimes } from '@/lib/terminal/stepTimes';
+import { observeSteps, savedTimes, saveTimes, type StepTimes } from '@/lib/terminal/stepTimes';
 import styles from './activity.module.css';
 import { BlackHoleIndicator } from './BlackHoleIndicator';
 import { ProcessingSurface } from './ProcessingSurface';
@@ -140,8 +140,13 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const { state, active, settled, otherActive } = model;
   const running = state === 'working' || state === 'waiting';
   // Each step's own clock, kept by the run so it survives the line being drawn again.
-  const times = key ? observeSteps(STEP_TIMES.get(key), stream, running ? now : Date.now(), running) : undefined;
-  if (key && times) STEP_TIMES.set(key, times);
+  const before = key ? STEP_TIMES.get(key) ?? savedTimes(key) : undefined;
+  const times = key ? observeSteps(before, stream, running ? now : Date.now(), running) : undefined;
+  if (key && times) {
+    STEP_TIMES.set(key, times);
+    // The clock draws every second; storage is written only when a step starts or ends.
+    if (JSON.stringify([before?.steps, before?.closed]) !== JSON.stringify([times.steps, times.closed])) saveTimes(key, times);
+  }
 
   // A finished run folds into one quiet header so the answer under it stays the focus.
   if (!running) {
