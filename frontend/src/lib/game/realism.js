@@ -144,8 +144,9 @@ void main() {
 
 const POST_FILM = `
 uniform sampler2D colourMap, shadeMap, mirrorMap, glowMap, depthMap;
-uniform vec2 texel;
-uniform float exposure, bloom, contrast, saturation, warmth, vignette, grain, time, mirrors, view;
+uniform vec2 texel, sunAt;
+uniform vec3 rayColour;
+uniform float exposure, bloom, contrast, saturation, warmth, vignette, grain, time, mirrors, view, rays;
 varying vec2 vUv;
 vec3 film(vec3 v) {
   const mat3 into = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
@@ -163,6 +164,17 @@ void main() {
   c += shade.gba * clamp(c * 2.0 + 0.04, 0.0, 1.0);
   if (mirrors > 0.0) { vec4 m = texture2D(mirrorMap, vUv); c = mix(c, m.rgb, m.a); }
   c += texture2D(glowMap, vUv).rgb * bloom;
+  // Shafts of light: the open sky seen on the way from here to the sun, so whatever stands before it cuts them.
+  if (rays > 0.0) {
+    vec2 way = (sunAt - vUv) / 48.0, at = vUv + way * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    float lit = 0.0, weight = 1.0, all = 0.0;
+    for (int i = 0; i < 48; i++) {
+      vec2 off = at - sunAt;
+      lit += weight * step(0.99999, texture2D(depthMap, at).x) * smoothstep(0.55, 0.0, length(off));
+      all += weight; weight *= 0.965; at += way;
+    }
+    c += rayColour * (lit / all) * rays * 0.3;
+  }
   // A little sharpening against the softness of drawing small.
   vec3 near = texture2D(colourMap, vUv + vec2(texel.x, 0.0)).rgb + texture2D(colourMap, vUv - vec2(texel.x, 0.0)).rgb + texture2D(colourMap, vUv + vec2(0.0, texel.y)).rgb + texture2D(colourMap, vUv - vec2(0.0, texel.y)).rgb;
   float here = dot(texture2D(colourMap, vUv).rgb, vec3(0.3, 0.6, 0.1)), round = dot(near, vec3(0.3, 0.6, 0.1)) * 0.25;
@@ -194,8 +206,8 @@ function postSharpness(scale, ms, target = 24, floor = 0.6) {
  * look.setSize(w, h) on resize. wet: 0 to 1 mirrors level ground. quality 0, 1 or 2. auto keeps the frame rate by
  * drawing a little smaller when the device cannot keep up.
  */
-function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, targetMs = 24, sun, shade = 1, contact = 0.55, bounce = 0.6, radius = 0.8, wet = 0, bloom = 0.12, threshold = 1.1, exposure, contrast = 0.22, saturation = 1.06, warmth = 0.7, vignette = 0.28, grain = 0.018 } = {}) {
-  const set = { quality, auto, shade, contact, bounce, radius, wet, bloom, threshold, contrast, saturation, warmth, vignette, grain, view: 0 };
+function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, targetMs = 24, sun, shade = 1, contact = 0.55, bounce = 0.6, radius = 0.8, wet = 0, rays = 0, bloom = 0.12, threshold = 1.1, exposure, contrast = 0.22, saturation = 1.06, warmth = 0.7, vignette = 0.28, grain = 0.018 } = {}) {
+  const set = { quality, auto, shade, contact, bounce, radius, wet, rays, bloom, threshold, contrast, saturation, warmth, vignette, grain, view: 0 };
   const flat = new THREE.BufferGeometry();
   flat.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const screen = new THREE.Mesh(flat), stage = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -208,11 +220,11 @@ function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, ta
     mirror: pass(POST_MIRROR, { ...place(), colourMap: null, world: new THREE.Matrix4(), upView: new THREE.Vector3(0, 1, 0), wet }),
     shrink: pass(POST_SHRINK, { from: null, texel: new THREE.Vector2(), floor_: 0 }),
     grow: pass(POST_GROW, { from: null, texel: new THREE.Vector2() }),
-    film: pass(POST_FILM, { colourMap: null, shadeMap: null, mirrorMap: null, glowMap: null, depthMap: null, texel: new THREE.Vector2(), exposure: 1, bloom, contrast, saturation, warmth, vignette, grain, time: 0, mirrors: 0, view: 0 }),
+    film: pass(POST_FILM, { colourMap: null, shadeMap: null, mirrorMap: null, glowMap: null, depthMap: null, texel: new THREE.Vector2(), exposure: 1, bloom, contrast, saturation, warmth, vignette, grain, time: 0, mirrors: 0, view: 0, rays: 0, sunAt: new THREE.Vector2(0.5, 1), rayColour: new THREE.Color() }),
   };
   passes.grow.blending = THREE.AdditiveBlending; passes.grow.transparent = true;
   const buffer = (w, h, more = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...more });
-  const size = new THREE.Vector2();
+  const size = new THREE.Vector2(), ahead = new THREE.Vector3(), toSun = new THREE.Vector3();
   let main = null, shadeA, shadeB, mirrorBuffer, glow = [], scale = 1, found = null, clock = 0, frames = 0, spent = 0, last = 0;
 
   function build() {
@@ -284,6 +296,16 @@ function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, ta
       const f = passes.film.uniforms;
       f.colourMap.value = main.texture; f.shadeMap.value = shadeA.texture; f.mirrorMap.value = mirrorBuffer.texture; f.glowMap.value = glow[0].texture; f.texel.value.set(1 / main.width, 1 / main.height);
       f.exposure.value = exposure ?? renderer.toneMappingExposure ?? 1; f.bloom.value = set.bloom; f.contrast.value = set.contrast; f.saturation.value = set.saturation; f.warmth.value = set.warmth; f.vignette.value = set.vignette; f.grain.value = set.grain; f.time.value = clock; f.mirrors.value = wetNow; f.view.value = set.view;
+      // The sun's place on the screen; the shafts fade as the view turns away from it.
+      toSun.copy(s.sunView.value);
+      f.rays.value = 0;
+      if (set.rays > 0 && toSun.z < -0.05) {
+        ahead.copy(toSun).multiplyScalar(1000).applyMatrix4(camera.projectionMatrix);
+        f.sunAt.value.set(ahead.x * 0.5 + 0.5, ahead.y * 0.5 + 0.5);
+        f.rays.value = set.rays * Math.min(1, (-toSun.z - 0.05) * 2);
+        if (light?.color) f.rayColour.value.copy(light.color); else f.rayColour.value.setRGB(1, 0.92, 0.78);
+        f.depthMap.value = main.depthTexture;
+      }
       draw(passes.film, null);
       renderer.autoClear = autoClear;
     },
