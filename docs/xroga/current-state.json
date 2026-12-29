@@ -6586,8 +6586,9 @@
       "id": "surface:b541ebef2dd0ddfa1bec",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/dataFiles.ts",
-      "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467",
+      "sha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538",
       "symbols": [
+        "ANSWER_LENGTH",
         "AT_ONCE",
         "Ask",
         "BATCH_CHARS",
@@ -6604,12 +6605,14 @@
         "PARTS",
         "RESULT_CHARS",
         "TEXT_CHARS",
+        "added",
         "address",
         "admit",
         "answerFromData",
         "ask",
         "batch",
         "batches",
+        "before",
         "block",
         "built",
         "calculateFirst",
@@ -6631,6 +6634,7 @@
         "heard",
         "id",
         "jobs",
+        "kept",
         "keptDataRule",
         "label",
         "labelTexts",
@@ -6691,16 +6695,19 @@
         "turns",
         "url",
         "waiting",
-        "weight"
+        "weight",
+        "withKept"
       ],
       "imports": [
         "./dataEngine.js",
+        "./nativeOpenUi.js",
         "./progressChannel.js",
         "./work/run.js",
         "node:child_process",
         "node:url"
       ],
       "runtimeImports": [
+        "backend/src/ai/nativeOpenUi.ts",
         "backend/src/ai/progressChannel.ts",
         "backend/src/ai/work/run.ts"
       ],
@@ -10368,6 +10375,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
+        "backend/src/ai/dataFiles.ts:10",
         "backend/src/ai/nativeOpenUi.test.ts:1",
         "backend/src/ai/nativeOpenUi.test.ts:11",
         "backend/src/ai/nativeOpenUi.test.ts:4",
@@ -28228,7 +28236,7 @@
         "backend/src/ai/chatEffort.test.ts:50",
         "backend/src/ai/chatEffort.ts:6",
         "backend/src/ai/computerWork.ts:10",
-        "backend/src/ai/dataFiles.ts:10",
+        "backend/src/ai/dataFiles.ts:11",
         "backend/src/ai/pipeline.ts:45",
         "backend/src/ai/work/chat.test.ts:5",
         "backend/src/ai/work/round3.test.ts:14",
@@ -235844,7 +235852,7 @@
     {
       "id": "test-suite:07d8a33cae747f057835",
       "sourcePath": "backend/src/ai/chatEffort.test.ts",
-      "declaredTests": 6,
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },

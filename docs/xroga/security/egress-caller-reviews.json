@@ -6214,7 +6214,7 @@
     {
       "id": "cd32b9179c814992d1ff",
       "callSha256": "5708254de7e3e87309ecdaa6d878754792105f7b12a5304b312da33ef74bae64",
-      "sourceFileSha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467",
+      "sourceFileSha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOCAL_CHILD_PROCESS_FIXED_SCRIPT_AND_ARGUMENT",
       "tenantAuthority": "CALLER_PASSES_THE_PERSONS_OWN_FILES",
@@ -6222,7 +6222,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
+          "sha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538"
         }
       ],
       "securityRecheck20261226": {
@@ -6236,7 +6236,7 @@
     {
       "id": "5c6d72c81b3ea1375224",
       "callSha256": "568b36089af5212ccb7ff1888984fabba6840d69bafec653a9d7b16558a133ed",
-      "sourceFileSha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467",
+      "sourceFileSha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOCAL_CHILD_PROCESS_FIXED_SCRIPT_AND_ARGUMENT",
       "tenantAuthority": "CALLER_PASSES_THE_PERSONS_OWN_FILES",
@@ -6244,7 +6244,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
+          "sha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538"
         }
       ],
       "securityRecheck20261226": {
@@ -6258,7 +6258,7 @@
     {
       "id": "ed13ec3af485b9a1fd36",
       "callSha256": "216174a0686216409f4f9dc82ebd73c7eb2dc3f62026d9f6476ca002f3127df8",
-      "sourceFileSha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467",
+      "sourceFileSha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOCAL_CHILD_PROCESS_FIXED_SCRIPT_AND_ARGUMENT",
       "tenantAuthority": "CALLER_PASSES_THE_PERSONS_OWN_FILES",
@@ -6266,7 +6266,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
+          "sha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538"
         }
       ],
       "securityRecheck20261226": {
