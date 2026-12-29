@@ -71,3 +71,22 @@ export function connectionSearchTerms(message: string): string[] | null {
   const combined = tokens.length >= 2 && tokens[0] !== tokens[1] ? [`${tokens[0]} ${tokens[1]}`] : [];
   return [...new Set([...anchored, ...combined, ...ranked])].slice(0, 5);
 }
+
+/** The apps named as a list in one request ("connect Gmail, Slack and Notion"), in order; empty when only one is named. */
+export function connectionNamedApps(message: string): string[] {
+  const names: string[] = [];
+  for (const sentence of foldText(message.trim()).split(/[.!?;:]+(?=\s|$)|\n+/u)) {
+    const links = linkCommands(sentence);
+    for (const match of sentence.matchAll(/\b(connect|reconnect|link|authorize|authorise)\b\s+(.+)/g)) {
+      if (match[1] === 'link' && !links.has(match.index) || peopleConnection(sentence)) continue;
+      const list = match[2]!.split(/\s+(?:so|to|for|because|then|before|with|and then)\s+/)[0]!;
+      for (const item of list.split(/\s*(?:,|&|\+|\/|\band\b|\bplus\b)\s*/)) {
+        const words = item.trim().split(/\s+/).filter((word) => /^[a-z][a-z0-9_.+-]*$/.test(word) && !STOP.has(word));
+        if (words.length && words.length <= 3) names.push(words.join(' '));
+      }
+      break;
+    }
+  }
+  const found = [...new Set(names)];
+  return found.length > 1 ? found : [];
+}

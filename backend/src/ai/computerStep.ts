@@ -96,7 +96,7 @@ ${readingShapeRule}`;
 };
 
 /** Only the names travel with every step; what a job takes is asked for with "how" when it is needed. */
-const CALCULATE = `calculate {jobs}          exact figures, dates and checks, done by Xroga without touching anything: use it instead of working them out yourself or writing a script. jobs:[{"tool":"name",...its details}]; first send jobs:[{"tool":"how","jobs":["name"]}] to learn the details a job takes. Send it alone, with no "next" or "also". Jobs: ${Object.keys(WORK_TOOLS).filter(name => name !== 'how' && name !== 'audit_page').join(', ')}`;
+const CALCULATE = `calculate {jobs}          exact figures, dates and checks, done by Xroga without touching anything: use it instead of working them out yourself or writing a script. jobs:[{"tool":"name",...its details}]; first send jobs:[{"tool":"how","jobs":["name"]}] to learn the details a job takes. Send it alone, with no "next" or "also". The job {"tool":"think","title":"Thinking it through","level":"high"} ("max" for exceptionally hard work) lets you think before you go on: ask for it only when the next move is hard to get right and a wrong one would cost much, such as the design of a complex scene or program or a fault whose cause is not clear. Jobs: ${Object.keys(WORK_TOOLS).filter(name => name !== 'how' && name !== 'audit_page').join(', ')}`;
 
 const SYSTEM = `You carry out the person's task on their own computer, one tool call at a time. "The computer" below says which system it is.
 Reply with ONE JSON object and nothing else:

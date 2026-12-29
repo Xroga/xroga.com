@@ -42,3 +42,14 @@ test('both agents are told of the tool, without the long list of what each job t
     assert.doesNotMatch(system, /items:\[\{what/);
   }
 });
+
+test('a step that asks to think is asked again with thinking on, for that step only', async () => {
+  const levels: string[] = [];
+  const ask = async (_turn: unknown, _key: string, level: string) => { levels.push(level); return { text: levels.length === 1 ? '{"say":"x","tool":"calculate","args":{"jobs":[{"tool":"think","level":"max"}]}}' : '{"done":"ok"}', finishReason: 'stop' }; };
+  const { result } = await askCalculating([{ role: 'user', content: 'x' }], 'k', ask, { person: 'x' });
+  assert.equal(result.text, '{"done":"ok"}');
+  assert.deepEqual(levels, ['none', 'max']);
+  levels.length = 1; levels[0] = 'earlier';
+  await askCalculating([{ role: 'user', content: 'y' }], 'k', ask, { person: 'y' });
+  assert.equal(levels[1], 'none');
+});

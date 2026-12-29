@@ -17,13 +17,17 @@ const rarity = (word: string) => {
 };
 export interface Skill { name: string; about: string; place: string; licence: string }
 
-/** Skills for a kind of work, closest first. A word in the name weighs three times one in the description. */
-export function findSkills(query: string, most = 8): Skill[] {
+/** Skills for a kind of work, closest first. A word in the name weighs three times one in the description. How many come back depends on how well they fit, not on a number: everything at least a third as close as the best. */
+export function findSkills(query: string): Skill[] {
+  return rankSkills(query).map(({ score: _score, ...skill }) => skill);
+}
+function rankSkills(query: string): Array<Skill & { score: number }> {
   const asked = words(query).filter((word) => !['skill', 'use', 'the', 'for', 'with', 'and'].includes(word)), whole = query.toLowerCase().trim().replace(/\s+/g, '-');
-  return skills().map(([name, about, place, licence], at) => {
+  const ranked = skills().map(([name, about, place, licence], at) => {
     const { inName, inAbout } = apart()[at]!;
     return { name, about, place, licence, score: (name === whole ? 100 : 0) + asked.reduce((sum, word) => sum + (inName.has(word) ? 3 : inAbout.has(word) ? 1 : 0) * rarity(word), 0) };
-  }).filter((one) => one.score > 3).sort((a, b) => b.score - a.score).slice(0, most).map(({ score: _score, ...skill }) => skill);
+  }).filter((one) => one.score > 3).sort((a, b) => b.score - a.score);
+  return ranked.filter((one) => one.score >= ranked[0]!.score / 3);
 }
 
 const NAMED = /(?:^|[\s"'`“‘(/])([a-z0-9]+(?:-[a-z0-9]+)+)(?=$|[\s"'`”’).,!?/])/g;
@@ -86,9 +90,19 @@ export async function askedSkillNotes(text: string, get: typeof fetch = fetch): 
   return [found.length ? `${SKILL_RULE}\n\n${found.join('\n\n')}` : '', missing.length ? `No skill could be read at ${missing.join(', ')}. Say so, and do the work without it.` : ''].filter(Boolean).join('\n\n');
 }
 
+/** What the full texts of one look-up may take together. A method that no longer fits is still named, and can be opened by its place. */
+const LOOK_UP_CHARS = 120_000;
+
 export async function lookUpSkill(query: string, get: typeof fetch = fetch): Promise<string> {
-  const found = findSkills(query);
+  const found = rankSkills(query);
   if (!found.length) return `No published skill was found for “${query}”.`;
   const list = found.map((one) => `- ${one.name} (${one.place}, licence ${one.licence}): ${one.about}`).join('\n');
-  return [`Published skills for “${query}” (read another with "open: <its place>"):\n${list}`, await readSkill(found[0]!.place, get)].filter(Boolean).join('\n\n');
+  // Every method about as close as the best is read, not only the first: which one is right shows in the text, not in its title.
+  const close = found.filter((one) => one.score >= found[0]!.score * 0.8);
+  const bodies: string[] = [];
+  let room = LOOK_UP_CHARS;
+  for (let at = 0; at < close.length && room > 0; at += 4) {
+    for (const body of await Promise.all(close.slice(at, at + 4).map((one) => readSkill(one.place, get)))) if (body && (body.length <= room || !bodies.length)) { bodies.push(body); room -= body.length; }
+  }
+  return [`Published skills for “${query}”, closest first (the full text of the closest follows; read another with "open: <its place>"):\n${list}`, ...bodies].join('\n\n');
 }

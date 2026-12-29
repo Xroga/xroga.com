@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "dbfc4733c6fde6e3b7bd9f417a74514b04446f62a30785224330855d7d6a4885",
+  "sourceTreeDigest": "ed0f82a5851e248529ff3608ec348d9d5f922ad4133720348b6b94131d12f31d",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -3045,7 +3045,7 @@
     {
       "id": "d66980567533e41c564e",
       "file": "backend/src/services/integrations/appFiles.ts",
-      "line": 51,
+      "line": 52,
       "entryPoint": "attachedFiles",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -3060,14 +3060,14 @@
         {
           "path": "backend/src/services/integrations/appFiles.ts",
           "marker": "boundedPublicGet(publicHttpsUrl(one.url).href",
-          "sha256": "ed29098095d57ca2e25e8f43939019186f40a0e11f2dae2f33cd10ae3ab5b054"
+          "sha256": "4cc0040212d463ba09f15e58f3355fffc180ea7484ab8ba233f59013c194d39f"
         }
       ]
     },
     {
       "id": "3874de2831458e5f545e",
       "file": "backend/src/services/integrations/composioClient.ts",
-      "line": 1624,
+      "line": 1626,
       "entryPoint": "composioRequestOnce",
       "transport": "fetch",
       "callee": "fetch",
@@ -3082,14 +3082,14 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
+          "sha256": "122ca4ce9a5ad026835afd9927fe41217350545649d8b7dd703d782024cbbddd"
         }
       ]
     },
     {
       "id": "2ff3f578516e74ace1e5",
       "file": "backend/src/services/integrations/composioClient.ts",
-      "line": 3158,
+      "line": 3160,
       "entryPoint": "executeDiscoveredComposioTool",
       "transport": "send",
       "callee": "attached.send",
@@ -3104,7 +3104,7 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
+          "sha256": "122ca4ce9a5ad026835afd9927fe41217350545649d8b7dd703d782024cbbddd"
         }
       ]
     },
@@ -5952,7 +5952,7 @@
     {
       "id": "853fb080d31b94bc3e92",
       "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "line": 119,
+      "line": 118,
       "entryPoint": "ask",
       "transport": "send",
       "callee": "send",
@@ -5967,14 +5967,14 @@
         {
           "path": "frontend/src/lib/browserBuilder/transport.test.ts",
           "marker": "builder steps leave the browser only through the signed-in Xroga API call to one fixed path",
-          "sha256": "7f52f80287d08894c4ea44d0b3a56b0b67ea75e5ac64bec8e340a26884aa84d8"
+          "sha256": "ea0425ae411a4d4ae6ce6d564336066737bd06bf9cd333235f28c7a35a99833e"
         }
       ]
     },
     {
       "id": "77a37a7a90abd100e609",
       "file": "frontend/src/lib/browserBuilder/modelSteps.ts",
-      "line": 169,
+      "line": 168,
       "entryPoint": "modelSteps",
       "transport": "send",
       "callee": "send",
@@ -5989,7 +5989,7 @@
         {
           "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
           "marker": "step: 'review', attempt",
-          "sha256": "6923c03f5afbd54461477e94526531e3993e7aabcfaaf5ce8e6e25c6e53ba6f5"
+          "sha256": "7d4ecfedfc92bca556ab3fa4e058c49a64e5a74bfe79b4897629ca395ce0cad6"
         }
       ]
     },

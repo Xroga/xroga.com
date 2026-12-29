@@ -47,7 +47,7 @@ import { WORK_DATA_RULE, WORK_RULE } from './work/tools.js';
 import { SKILL_WORK_RULE } from './chatSkills.js';
 import { chatEffort, THINK_WORK_RULE } from './chatEffort.js';
 import { cutPartial, gatePartial, observePartial, partialReporter, showDraft } from './progressChannel.js';
-import { firstWordRace } from '../workers/stallRace.js';
+import { ownPace, pacedRace } from '../workers/stallRace.js';
 import { OWN_PAGE_SEARCHES, confirmNamedPages, isSiteQuery, itemSearchQueries, ownPageAddresses, addItemLinks, linkNamedItems, namesAskingSite, namesNeedingOwnSite, type LinkPage } from './itemLinks.js';
 import { addPagePrices } from './pageOffers.js';
 import { realPhotos } from './photoCheck.js';
@@ -762,9 +762,8 @@ export async function hydratePriorFiles(
  * backstop that guards a stream that has already started). It is not a first-word deadline. */
 const NORMAL_CHAT_SILENCE_MS = DEFAULT_BUILDER_BUDGET.stallMs;
 
-/** A chat answer waits this long for its first word before a second identical request joins it. How long the provider takes
- * to start does not depend on the length of the request (161 live calls: a median of 4 s from 1,000 to 30,000 tokens). */
-export const CHAT_HEDGE_AFTER_MS = 4_000;
+/** When a chat answer without its first word is joined by a second identical request: at the pace the provider really has now. */
+const chatPace = ownPace();
 
 /** How long a streamed answer may stay silent before an identical second request is sent: what a request of this size
  * ordinarily needs to start writing (about 4 s, plus about 1 s for every 10,000 tokens read), with room to spare. */
@@ -821,7 +820,7 @@ export async function callBuilderStream(
     onProviderDelta?: (delta: string) => void;
     /** The provider now and then holds one request while an identical one answers at once: when nothing has been
      * written after this long, an identical second request is sent and whichever writes first is used (firstWordRace). */
-    hedgeAfterMs?: number;
+    pace?: ReturnType<typeof ownPace>;
   },
 ): Promise<Awaited<ReturnType<typeof chatCompletionStream>>> {
   const context=requireTenantContext(opts.tenantContext);requireResourceOwner(context,opts.userId);
@@ -901,8 +900,8 @@ export async function callBuilderStream(
         return reserveAndRun(lane);
       });
       // Each raced request is its own admitted, reserved call; the one cancelled is given back.
-      const runAttempt = () => opts.hedgeAfterMs
-        ? firstWordRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.hedgeAfterMs, isTerminalModelFailure)
+      const runAttempt = () => opts.pace
+        ? pacedRace((_index, signal, claim) => runOnce({ signal, claim }), opts.signal, opts.pace, isTerminalModelFailure)
         : runOnce();
       return opts.onWaiting
         ? await withProgressHeartbeat(
@@ -1522,7 +1521,7 @@ async function answerChat(
       // An answer normally starts in about 4 s whatever its length, and one in ten took 7 to 20 s (live, 2026-12-27 to 12-29).
       // Past that, an identical second request is sent and the first to write is shown.
       // Thinking writes nothing for a while, so a second copy would be sent, and paid for, every time.
-      hedgeAfterMs: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(mayWork)) !== 'none' ? undefined : CHAT_HEDGE_AFTER_MS,
+      pace: chatEffort(opts.workspaceSearch?.prompt ?? opts.prompt, looked, Boolean(mayWork)) !== 'none' ? undefined : chatPace,
       // A plain question's quota was read moments ago, for this same request. Files, repositories and research are
       // checked again here, after what they prepared.
       quotaCheck: !looked.length && !opts.attachments?.length && !opts.approvedResearch && !opts.projectEvidence && !route.useResearch

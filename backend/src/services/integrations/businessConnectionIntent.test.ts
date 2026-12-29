@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { connectionSearchTerms } from './businessConnectionIntent.js';
+import { connectionNamedApps, connectionSearchTerms } from './businessConnectionIntent.js';
 
 test('the reported Gmail request is routed to connection discovery', () => {
   const terms = connectionSearchTerms('we want to send an automatic email with the help of xroga from gmail we want to connect it now so give me an connect of gmail so we then connect it now');
@@ -56,4 +56,11 @@ test('the connection target comes from the asking sentence, not from apps named 
   assert.equal(terms?.[0], 'slack');
   assert.ok(!terms?.includes('notion'));
   assert.ok(!terms?.includes('trello'));
+});
+
+test('every app named in one request is found, and a single app or a purpose is not taken for a list', () => {
+  assert.deepEqual(connectionNamedApps('Connect Gmail, Slack, Notion, Google Sheets, Trello, Asana and Linear so I can plan my week and send reports'), ['gmail', 'slack', 'notion', 'google sheets', 'trello', 'asana', 'linear']);
+  assert.deepEqual(connectionNamedApps('connect my gmail and slack'), ['gmail', 'slack']);
+  assert.deepEqual(connectionNamedApps('Connect Gmail to send and read mail'), []);
+  assert.deepEqual(connectionNamedApps('We connect with customers and partners'), []);
 });

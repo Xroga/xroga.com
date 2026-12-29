@@ -1253,9 +1253,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "d67d1ca05446cce4a86bfbcb50ba11eda8bfe5b51c5675404780a94ed80c6161",
+      "sourceSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
       "callIds": [
-        "34340b0871edf9d04ca0"
+        "165a9107b9cd07cf4c61"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -3113,9 +3113,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "d67d1ca05446cce4a86bfbcb50ba11eda8bfe5b51c5675404780a94ed80c6161",
+      "sourceSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
       "callIds": [
-        "150b921310cf52fcafb1"
+        "1358667ba958cfd043fa"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -29895,9 +29895,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "3578132e37da66502f2c1fb3b3ca261a1f14ffcede016f78f31270bebd4c2ff0",
+      "sourceSha256": "32bd4134802fe191f32588c2781267cae74ca243004c779812b55b5f30234656",
       "callIds": [
-        "a5715f2b7f5fd7f10cd1"
+        "18b3b6abc16f43935ddb"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -30190,7 +30190,7 @@
     },
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
-      "sourceSha256": "795e11e3447fb7630928e2fbc7027dd3f96b33bb47b1aac6f2b8a9d612c62c9f",
+      "sourceSha256": "5f39e4db9a82cbba885813f2dc882bda1d4ea01bc29352c8350aa5deaa1fc733",
       "callIds": [
         "37abd8a394f4e43a882a"
       ],
@@ -31193,13 +31193,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "cd6630d709028ac98a36ae02bd3d937809cf7b592bfe14fcaf15f86a509f4eea",
+      "sourceSha256": "6e8749501413fde36fcd1d9e1cab919f36c9355c9dfc705ef0283787d278e1fd",
       "callIds": [
-        "606a7f8f65d42aa9c4cc",
-        "05e77b19a350fb4c418d",
-        "5bbe29ee7e982ede0c5d",
-        "db5bf1a92d20551da441",
-        "38ec4421d012befd82d0"
+        "e3c311ca6784b0d04d50",
+        "0025b46d83a63352533d",
+        "70419e5c6f6b17e96625",
+        "7fb147c66c46050836bb",
+        "b37ad85d5da49fdc1b17"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31208,17 +31208,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "cd6630d709028ac98a36ae02bd3d937809cf7b592bfe14fcaf15f86a509f4eea"
+          "sha256": "6e8749501413fde36fcd1d9e1cab919f36c9355c9dfc705ef0283787d278e1fd"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "cd6630d709028ac98a36ae02bd3d937809cf7b592bfe14fcaf15f86a509f4eea"
+          "sha256": "6e8749501413fde36fcd1d9e1cab919f36c9355c9dfc705ef0283787d278e1fd"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "cd6630d709028ac98a36ae02bd3d937809cf7b592bfe14fcaf15f86a509f4eea"
+          "sha256": "6e8749501413fde36fcd1d9e1cab919f36c9355c9dfc705ef0283787d278e1fd"
         }
       ],
       "dbCallReview20261225": {
@@ -31452,9 +31452,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "e472aab28119413508c35c3e98d6d100a1be6f8d632cd0420a27eeb8c4625e26",
+      "sourceSha256": "6c4db271038c2ebdd9f50cdfe26d8322b1e8c25497c5bc3627d53b83147a822a",
       "callIds": [
-        "e45b2544d9c0dd8af9f1"
+        "5613c48d2cd97e90df1f"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
@@ -31463,7 +31463,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
-          "sha256": "e472aab28119413508c35c3e98d6d100a1be6f8d632cd0420a27eeb8c4625e26"
+          "sha256": "6c4db271038c2ebdd9f50cdfe26d8322b1e8c25497c5bc3627d53b83147a822a"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -31491,9 +31491,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "e472aab28119413508c35c3e98d6d100a1be6f8d632cd0420a27eeb8c4625e26",
+      "sourceSha256": "6c4db271038c2ebdd9f50cdfe26d8322b1e8c25497c5bc3627d53b83147a822a",
       "callIds": [
-        "b7c4b5f1cffabf1e18ca"
+        "f73edd654b96a0cde6a5"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
@@ -31502,7 +31502,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
-          "sha256": "e472aab28119413508c35c3e98d6d100a1be6f8d632cd0420a27eeb8c4625e26"
+          "sha256": "6c4db271038c2ebdd9f50cdfe26d8322b1e8c25497c5bc3627d53b83147a822a"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",

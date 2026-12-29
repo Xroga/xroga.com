@@ -15,6 +15,7 @@ import {
 import {
   apiFetch,
 } from '@/lib/api';
+import { plainValues } from '@/lib/plainData';
 import { rememberConfirmedReadResult } from '@/lib/connectedAppResult';
 
 type ConfirmationStatus =
@@ -525,12 +526,16 @@ export default function BusinessActionConfirmationPage() {
                 <dl className="space-y-2 break-all text-sm">
                   <div><dt className="text-[var(--text-secondary)]">Account</dt><dd>{confirmation.approval.accountReference}</dd></div>
                   <div><dt className="text-[var(--text-secondary)]">Operation</dt><dd>{confirmation.approval.operation}</dd></div>
-                  <div><dt className="text-[var(--text-secondary)]">Destination</dt><dd>{JSON.stringify(confirmation.approval.destination) ?? 'See parameters'}</dd></div>
-                  <div><dt className="text-[var(--text-secondary)]">Prepared action digest</dt><dd className="font-mono text-xs">{confirmation.approval.actionDigest}</dd></div>
-                  <div><dt className="text-[var(--text-secondary)]">Approved spend ceiling</dt><dd>{confirmation.approval.spendMaximumMicroUsd === null ? 'No spending authority included' : `${confirmation.approval.spendMaximumMicroUsd} micro-USD, ${confirmation.approval.currency}`}</dd></div>
+                  <div><dt className="text-[var(--text-secondary)]">Destination</dt><dd>{confirmation.approval.destination === undefined || confirmation.approval.destination === null ? 'See the details below' : plainValues(confirmation.approval.destination).map(({ name, value }) => (name ? `${name}: ${value}` : value)).join(' · ')}</dd></div>
+                  <div><dt className="text-[var(--text-secondary)]">Approved spend ceiling</dt><dd>{confirmation.approval.spendMaximumMicroUsd === null ? 'This cannot spend money' : `Up to ${Number(confirmation.approval.spendMaximumMicroUsd) / 1_000_000} ${confirmation.approval.currency}`}</dd></div>
                 </dl>
-                <p className="text-xs text-[var(--text-secondary)]">Critical parameters</p>
-                <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs">{JSON.stringify(confirmation.approval.criticalParameters, null, 2)}</pre>
+                <p className="text-xs text-[var(--text-secondary)]">What will be sent</p>
+                <dl className="max-h-72 space-y-2 overflow-auto text-sm">
+                  {plainValues(confirmation.approval.criticalParameters).map(({ name, value }, index) => (
+                    <div key={index}><dt className="text-xs text-[var(--text-secondary)]">{name || 'Value'}</dt><dd className="whitespace-pre-wrap break-words" dir="auto">{value}</dd></div>
+                  ))}
+                </dl>
+                <details className="text-xs text-[var(--text-secondary)]"><summary className="cursor-pointer">Reference for support</summary><p className="mt-1 break-all font-mono">{confirmation.approval.actionDigest}</p></details>
               </section>
             ) : pending ? (
               <p role="alert" className="text-sm text-[var(--text-secondary)]">This older action needs to be prepared again before it can be confirmed.</p>

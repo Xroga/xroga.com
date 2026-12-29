@@ -108,9 +108,8 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       const own = new AbortController();
       const stop = () => own.abort();
       signal?.addEventListener('abort', stop, { once: true });
-      // A repair that thinks hard and then goes silent gets nothing back later either. It is asked again as a plain patch,
-      // which answers in seconds. Only silence ends a step: a reply that is still arriving is never cut off.
-      const thinking = body.step === 'repair' && (body.effort === 'high' || body.effort === 'max');
+      // Only silence ends a step: a reply that is still arriving is never cut off. A silent one is a held connection, not a
+      // sign that the work needs less thought, so it is asked again exactly as it was.
       let late = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const arm = (ms: number) => { clearTimeout(timer); timer = setTimeout(() => { late = true; own.abort(); }, ms); };
@@ -130,7 +129,7 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
         // No answer, or a gateway's: the step may still be running or finished there, so the same one is asked for again.
         const lost = !late && (unreached(error) || (status ?? 0) >= 500);
         if (lost) turn = { id: turn.id, rejoin: true }; else { if (late) send.stop?.(turn.id); anew(); }
-        if (late) { error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 }); if (thinking) body = { ...body, effort: 'none' }; }
+        if (late) { error = Object.assign(new Error('The builder took too long to answer.'), { status: 504 }); }
         // While the computer is offline nothing was tried, so it is not counted as a try.
         if (unreached(error) && globalThis.navigator?.onLine === false && !signal?.aborted) { await online(signal); if (signal?.aborted) throw error; tried = 0; continue; }
         const asked = Number((error as { data?: { retryAfterMs?: unknown } }).data?.retryAfterMs) || 0;
@@ -178,13 +177,16 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       if (typeof question === 'string' && question) return { plan: [], question };
       if (!Array.isArray(plan) || !plan.every((item) => typeof item === 'string')) throw new Error('The builder step returned no plan.');
       const shares = Array.isArray(parts) && parts.length > 1 && typeof agreement === 'string' ? { parts: parts.map(strings), agreement } : undefined;
-      const deep = depth === 'max' || about ? { depth: depth === 'max' ? 'max' as const : 'high' as const } : undefined;
+      const deep = depth === 'max' ? { depth: 'max' as const } : about ? { depth: 'high' as const } : depth === 'none' ? { depth: 'none' as const } : undefined;
       return strings(skills).length || shares || deep ? { plan: plan as string[], ...(strings(skills).length ? { skills: strings(skills) } : {}), ...shares, ...deep } : plan as string[];
     },
     write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: withoutRows(base) } : {}), ...more, ...sent(), ...kind }, signal), base),
     repair: async (request, current, failures, effort, signal, more) => {
       const rest = { ...more, written: undefined };
-      return files(await ask({ step: 'repair', request, files: withoutRows(current), failures: failures.slice(0, 400).map(shorten), effort, ...rest, ...kind }, signal), current);
+      // What the plan judged is where the work started; a repair is never made with less thought than its own failures call for.
+      const order = ['none', 'high', 'max'], planned = (more as { effort?: string } | undefined)?.effort;
+      const hard = planned && order.indexOf(planned) > order.indexOf(effort) ? planned : effort;
+      return files(await ask({ step: 'repair', request, files: withoutRows(current), failures: failures.slice(0, 400).map(shorten), ...rest, effort: hard, ...kind }, signal), current);
     },
   };
 }

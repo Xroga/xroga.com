@@ -1,4 +1,5 @@
 import { parseExactJson, withExactNumbers } from './exactJson.js';
+import { severalAtOnce } from './severalAtOnce.js';
 import { argumentsChangeData } from './sqlChange.js';
 import { xrogaCustomUserToken, xrogaCustomToolkitPrefix, canUserAccessComposioToolkit, canUserAccessComposioToolSlug, xrogaBrandedText } from './composioNamespace.js';
 import { createHash,randomUUID } from 'node:crypto';
@@ -1167,13 +1168,14 @@ export async function pinUserCustomMcpTool(
     throw new ComposioClientError('Custom MCP was not found.', { status: 404, code: 'CUSTOM_MCP_NOT_FOUND' });
   }
   // On execution the input is the reviewed one (a list of tools); preparing it takes a slug or a list of slugs.
-  const wanted = requestedPinSlugs(input).map(cleanToolSlug).slice(0, 60);
+  const wanted = requestedPinSlugs(input).map(cleanToolSlug);
   if (!wanted.length || wanted.some((slug) => !slug.toLowerCase().startsWith(toolkit))) {
     throw new ComposioClientError('Custom MCP was not found.', { status: 404, code: 'CUSTOM_MCP_NOT_FOUND' });
   }
   const skipped: string[] = [];
   const reviewed: Array<{ toolSlug: string; riskClass: CustomPinClass; definitionDigest: string; name: string | null; description: string; argumentNames: string[] }> = [];
   let server: { appUrl: string; authSchemes: string[]; noAuth: boolean } | undefined;
+  const definitions = new Map(await severalAtOnce(wanted.filter((slug) => customPinClassFor(slug)), async (slug) => [slug, await fetchCustomMcpDefinition(actor, toolkit, slug)] as const));
   for (const toolSlug of wanted) {
     const pinClass = customPinClassFor(toolSlug);
     if (!pinClass) {
@@ -1183,7 +1185,7 @@ export async function pinUserCustomMcpTool(
       skipped.push(toolSlug);
       continue;
     }
-    const live = await fetchCustomMcpDefinition(actor, toolkit, toolSlug);
+    const live = definitions.get(toolSlug)!;
     publicHttpsUrl(live.server.appUrl);
     server = live.server;
     const properties = Object.keys(((live.tool.inputSchema as { properties?: Record<string, unknown> } | undefined)?.properties) ?? {}).slice(0, 40);
@@ -3284,8 +3286,8 @@ export async function fetchCustomMcpDefinition(actor:TenantContext,toolkit:strin
 export async function listPinnedCustomReadTools(context:TenantContext):Promise<Array<{slug:string;toolkit:string;risk:'read';description?:string;inputSchema?:Record<string,unknown>}>>{
   const actor=requireTenantContext(context);
   if(process.env.XROGA_CUSTOM_MCP_EXECUTION!=='on')return[];
-  const pins=(await supabaseCustomMcpPinStore(actor).listActive(actor.userId)).filter(pin=>pin.riskClass==='read').slice(0,60);
-  const checked=await Promise.all(pins.map(async pin=>(await pinnedCustomReadTrust(actor,actor.userId,pin.toolkit,pin.toolSlug)).ok?pin:undefined));
+  const pins=(await supabaseCustomMcpPinStore(actor).listActive(actor.userId)).filter(pin=>pin.riskClass==='read');
+  const checked=await severalAtOnce(pins,async pin=>(await pinnedCustomReadTrust(actor,actor.userId,pin.toolkit,pin.toolSlug)).ok?pin:undefined);
   return checked.filter((pin):pin is NonNullable<typeof pin>=>!!pin).map(pin=>({slug:pin.toolSlug,toolkit:pin.toolkit,risk:'read' as const}));
 }
 
@@ -3308,8 +3310,8 @@ export async function isPinnedCustomReadSlug(userId:string,toolSlug:string,conte
 export async function listPinnedCustomWriteTools(context:TenantContext):Promise<Array<{slug:string;toolkit:string;risk:'write';description?:string;inputSchema?:Record<string,unknown>}>>{
   const actor=requireTenantContext(context);
   if(process.env.XROGA_CUSTOM_MCP_EXECUTION!=='on')return[];
-  const pins=(await supabaseCustomMcpPinStore(actor).listActive(actor.userId)).filter(pin=>pin.riskClass==='write').slice(0,60);
-  const checked=await Promise.all(pins.map(async pin=>(await pinnedCustomTrust(actor,actor.userId,pin.toolkit,pin.toolSlug,'write')).ok?pin:undefined));
+  const pins=(await supabaseCustomMcpPinStore(actor).listActive(actor.userId)).filter(pin=>pin.riskClass==='write');
+  const checked=await severalAtOnce(pins,async pin=>(await pinnedCustomTrust(actor,actor.userId,pin.toolkit,pin.toolSlug,'write')).ok?pin:undefined);
   return checked.filter((pin):pin is NonNullable<typeof pin>=>!!pin).map(pin=>({slug:pin.toolSlug,toolkit:pin.toolkit,risk:'write' as const}));
 }
 

@@ -32,7 +32,7 @@ export interface Share { files: string[]; others: string[]; agreement: string; f
 export interface Given { attachments?: Array<{ url: string; name?: string; mimeType?: string }>; material?: string; others?: OtherBuild[] }
 /** Another build made in the same chat, which this one may read from (to combine them) but never writes over. */
 export interface OtherBuild { name: string; files: BuildFiles }
-export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string; depth?: 'high' | 'max' };
+export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string; depth?: Effort };
 /** What the planner is shown when the project already exists. */
 export interface PlanFor { files?: BuildFiles; outline?: string; notes?: string; repository?: boolean }
 
@@ -105,8 +105,8 @@ export interface BuildSession {
   /** The shares of a large new build that are still to be written, and what they agreed on. */
   parts?: string[][];
   agreement?: string;
-  /** Set by the plan when the work asked for is large or demanding: it is written and repaired at this effort. */
-  depth?: 'high' | 'max';
+  /** How hard the plan judged this work to need thinking about: it is written at this effort, and repaired at it or above. */
+  depth?: Effort;
   /** This change was planned before it was written, so it is not asked about again. */
   designed?: boolean;
   /** The page of a new build is written and the files it links are still to be written, at the same time. */

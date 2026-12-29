@@ -12,7 +12,7 @@ Speed and thinking. Answer at once: that is what nearly every message wants, als
 \`\`\`
 level is "high"; "max" only when they ask for the most and the work is that hard. A message that another worker has to do needs no thinking from you: name the worker. The reader never sees rough work: no first try, no "wait", no correction of yourself. State a result only once it is settled.`;
 
-const levelOf = (job: WorkJob): ReasoningEffort => (/^\s*max/i.test(String(job.args.level ?? '')) ? 'max' : 'high');
+export const levelOf = (job: WorkJob): ReasoningEffort => (/^\s*max/i.test(String(job.args.level ?? '')) ? 'max' : 'high');
 export const isThink = (job: WorkJob): boolean => !job.problem && job.tool === 'think';
 
 /** The level for the next call of one answer, from what the model asked for in its earlier turns. `mayAsk`: this answer can ask for thinking itself, so it starts at once; without that, the person's own words decide. */

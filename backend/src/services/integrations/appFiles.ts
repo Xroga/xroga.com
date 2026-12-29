@@ -9,6 +9,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { prepareAttachments, type ChatAttachment } from '../../ai/attachments.js';
 import { boundedPublicGet, publicHttpsUrl } from '../../security/egress/urlPolicy.js';
+import { severalAtOnce } from './severalAtOnce.js';
 
 type Json = Record<string, unknown>;
 const obj = (value: unknown): Json | undefined => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : undefined);
@@ -207,12 +208,13 @@ export async function receiveFiles(data: unknown, signal?: AbortSignal, get: typ
     const read = await prepareAttachments([{ url: `data:${file.mimeType};base64,${file.bytes.toString('base64')}`, name: file.name, mimeType: file.mimeType }]);
     return { name: file.name, mimeType: file.mimeType, id, text: read.documents[0]?.text ?? '' };
   };
-  const files = await Promise.all([...filesGiven(data).slice(0, 10).map(async (one): Promise<ReceivedFile | undefined> => {
+  const fetched = await severalAtOnce(filesGiven(data), async (one): Promise<ReceivedFile | undefined> => {
     try {
       const got = await get(one.url, { maxBytes: MAX_FILE, timeoutMs: 20_000, maxRedirects: 0, ...(signal ? { signal } : {}) });
       return got.statusCode >= 400 ? undefined : await keep({ name: one.name, mimeType: one.mimeType, bytes: Buffer.from(got.bytes) });
     } catch { signal?.throwIfAborted(); return undefined; }
-  }), ...inside.filter((one) => one.bytes.length <= MAX_FILE).map((one) => keep(one).catch(() => undefined))]);
+  }, 6);
+  const files = [...fetched, ...await severalAtOnce(inside.filter((one) => one.bytes.length <= MAX_FILE), (one) => keep(one).catch(() => undefined), 6)];
   return files.flatMap((one) => one ?? []);
 }
 export const appFileAddress = (file: Pick<ReceivedFile, 'id'>): string =>

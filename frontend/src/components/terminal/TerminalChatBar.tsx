@@ -199,6 +199,8 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const [githubConnected, setGithubConnected] = useState(false);
   const [vercelConnected, setVercelConnected] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const filesRef = useRef(files);
+  filesRef.current = files;
   const [videoIds, setVideoIds] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -457,6 +459,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
       return;
     }
     triggerComposerSignal(1800);
+    if (incoming.length + filesRef.current.length > MAX_CHAT_ATTACHMENTS) toast.error(`Up to ${MAX_CHAT_ATTACHMENTS} files fit in one message, so ${incoming.length + filesRef.current.length - MAX_CHAT_ATTACHMENTS} were not added. Send them in the next message, or together as one ZIP.`);
     if (incoming.length) setFiles((prev) => [...prev, ...incoming].slice(0, MAX_CHAT_ATTACHMENTS));
     if (videos.length) {
       const free = MAX_CHAT_ATTACHMENTS - videoIds.length;
