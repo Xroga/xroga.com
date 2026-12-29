@@ -29,7 +29,9 @@ function Gauge({ used, tone }: { used: number | undefined; tone: string }) {
   const angle = 90 - 1.8 * (used ?? 0);
   return (
     <svg viewBox="0 0 24 24" className={styles.gauge} data-tone={tone} aria-hidden="true">
-      <path d="M3.5 17a9 9 0 1 1 17 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" opacity=".45" />
+      {/* The used part of the dial is red and what is left is green. */}
+      <path d="M3.5 17a9 9 0 1 1 17 0" fill="none" stroke={used === undefined ? 'currentColor' : '#f0523f'} strokeWidth="2.4" strokeLinecap="round" opacity={used === undefined ? '.45' : undefined} />
+      {used !== undefined && used < 100 ? <path d="M3.5 17a9 9 0 1 1 17 0" pathLength={100} strokeDasharray={`${100 - used} 100`} fill="none" stroke="#22c55e" strokeWidth="2.4" strokeLinecap="round" /> : null}
       <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: '12px 16px' }} className={styles.needle}>
         <path d="M12 16V7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </g>
@@ -44,7 +46,7 @@ function Row({ label, remaining }: { label: string; remaining: number | null }) 
     <div className={styles.item}>
       <div><span>{label}</span><strong>{used === undefined ? 'Not available' : `${100 - used}% left`}</strong></div>
       <div className={styles.bar} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={used === undefined ? undefined : 100 - used}>
-        <span data-tone={usageTone(used)} style={{ width: `${used === undefined ? 0 : 100 - used}%` }} />
+        <span style={{ width: `${used === undefined ? 0 : 100 - used}%` }} />
       </div>
     </div>
   );

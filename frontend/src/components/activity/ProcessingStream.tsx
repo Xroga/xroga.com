@@ -14,6 +14,7 @@ import DiffView from '@/components/code/DiffView';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
 import { stepLogos } from '@/lib/terminal/stepLogos';
 import { shortStep } from '@/lib/terminal/shortStep';
+import { stepMs, type StepTimes } from '@/lib/terminal/stepTimes';
 import styles from './processing.module.css';
 
 const ICON: Record<TimelineFamily, LucideIcon> = {
@@ -85,7 +86,14 @@ export function useOpenRows(key?: string): OpenRows {
   };
 }
 
-function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
+interface Clock { times?: StepTimes; now: number }
+
+function Took({ ids, clock }: { ids: readonly string[]; clock: Clock }) {
+  const text = formatElapsed(ids.reduce((sum, id) => sum + (stepMs(clock.times, id, clock.now) ?? 0), 0));
+  return text ? <span className={styles.took}>{text}</span> : null;
+}
+
+function StepLine({ step, rows, clock }: { step: StreamStep; rows: OpenRows; clock: Clock }) {
   const open = rows.ids.has(step.id);
   const logos = [...(step.evidence?.sources ?? []).map(source => host(source.url)),
     ...stepLogos({ text: step.text, command: step.evidence?.command, inApp: ['automation', 'connected', 'browser', 'deploy'].includes(step.family) })]
@@ -99,6 +107,7 @@ function StepLine({ step, rows }: { step: StreamStep; rows: OpenRows }) {
       </span>
       {logos.length ? <span className={styles.logoStack} aria-hidden="true">{logos.map(domain => <SourceLogo key={domain} domain={domain} size={16} className={styles.logo} />)}</span> : null}
       {step.state === 'failed' ? <span className={styles.sr}>failed</span> : null}
+      <Took ids={[step.id]} clock={clock} />
     </>
   );
   return (
@@ -119,7 +128,7 @@ function groupIcons(steps: readonly StreamStep[], families: readonly TimelineFam
   return (own.length ? own : families.map(family => ICON[family])).slice(0, 3);
 }
 
-function Group({ id, title, families, steps, rows, added, removed }: { id: string; title: string; families: TimelineFamily[]; steps: StreamStep[]; rows: OpenRows; added?: number; removed?: number }) {
+function Group({ id, title, families, steps, rows, added, removed, clock }: { id: string; title: string; families: TimelineFamily[]; steps: StreamStep[]; rows: OpenRows; added?: number; removed?: number; clock: Clock }) {
   const open = rows.ids.has(id);
   return (
     <div className={styles.group}>
@@ -129,9 +138,10 @@ function Group({ id, title, families, steps, rows, added, removed }: { id: strin
         </span>
         <span className={styles.lineText}>{title}{added === undefined ? null
           : <> <span className={styles.added}>+{added}</span> <span className={styles.removed}>−{removed}</span></>}</span>
+        <Took ids={steps.map(step => step.id)} clock={clock} />
         <ChevronDown className={styles.lineChevron} aria-hidden="true" />
       </button>
-      {open ? <ol className={styles.groupSteps}>{steps.map(step => <li key={step.id}><StepLine step={step} rows={rows} /></li>)}</ol> : null}
+      {open ? <ol className={styles.groupSteps}>{steps.map(step => <li key={step.id}><StepLine step={step} rows={rows} clock={clock} /></li>)}</ol> : null}
     </div>
   );
 }
@@ -149,12 +159,15 @@ function PlanMark({ number, status, leading }: { number?: number; status?: PlanS
  * Inline work stream: written updates, the running step (shimmering), and finished steps folded under one
  * summary that opens to each operation and, below that, to its command output or sources.
  */
-export function ProcessingStream({ entries, rows }: { entries: readonly StreamEntry[]; rows: OpenRows }) {
+export function ProcessingStream({ entries, rows, times, now = 0, flat = false }: { entries: readonly StreamEntry[]; rows: OpenRows; times?: StepTimes; now?: number;
+  /** While work runs every step stays on its own line, so the list is seen to grow downwards. */
+  flat?: boolean }) {
+  const clock: Clock = { times, now };
   const reduced = useReducedMotion() ?? false;
   if (!entries.length) return null;
   return (
     <ol className={styles.stream} data-testid="processing-stream" aria-label="Work so far">
-      {groupStream(entries).map(entry => {
+      {groupStream(flat ? entries.map(entry => (entry.type === 'step' ? { ...entry, loose: true } : entry)) : entries).map(entry => {
         let content: ReactNode;
         if (entry.type === 'plan') {
           // Written by the model for this request. A step is marked only from events the run reported; a plan
@@ -183,8 +196,8 @@ export function ProcessingStream({ entries, rows }: { entries: readonly StreamEn
             </div>
           );
         } else if (entry.type === 'note') content = <p className={styles.note} dir="auto">{entry.text}</p>;
-        else if (entry.type === 'group') content = <Group id={entry.id} title={entry.text} families={entry.families} steps={entry.steps} rows={rows} added={entry.added} removed={entry.removed} />;
-        else content = <StepLine step={entry} rows={rows} />;
+        else if (entry.type === 'group') content = <Group id={entry.id} title={entry.text} families={entry.families} steps={entry.steps} rows={rows} added={entry.added} removed={entry.removed} clock={clock} />;
+        else content = <StepLine step={entry} rows={rows} clock={clock} />;
         return (
           <motion.li
             key={entry.id}

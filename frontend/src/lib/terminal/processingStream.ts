@@ -54,9 +54,9 @@ export interface StreamPlan { type: 'plan'; id: string; text: string; steps: Arr
  * The running step is drawn once, on the working line under the stream. A step with something to open stays
  * in the stream so its output or sources remain reachable.
  */
-export function splitLiveStep(entries: readonly StreamEntry[]): { entries: readonly StreamEntry[]; live?: StreamStep } {
+export function splitLiveStep(entries: readonly StreamEntry[], keepLive = false): { entries: readonly StreamEntry[]; live?: StreamStep } {
   const live = entries.findLast((e): e is StreamStep => e.type === 'step' && e.state === 'live');
-  return { entries: live && !live.evidence ? entries.filter(e => e !== live) : entries, live };
+  return { entries: live && !live.evidence && !keepLive ? entries.filter(e => e !== live) : entries, live };
 }
 
 const PHRASE: Readonly<Record<TimelineFamily, [one: string, many: string]>> = {

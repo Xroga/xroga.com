@@ -19,11 +19,10 @@
 .item { margin-bottom: 11px; }
 .item > div:first-child { display: flex; justify-content: space-between; margin-bottom: 5px; }
 .item span { color: var(--muted); }
-.bar { height: 5px; overflow: hidden; border-radius: 3px; background: var(--card-border); }
-.bar span { display: block; height: 100%; border-radius: 3px; background: #22c55e; transition: width .4s; }
-.bar span[data-tone='yellow'] { background: #eab308; }
-.bar span[data-tone='orange'] { background: #f97316; }
-.bar span[data-tone='red'] { background: #f0523f; }
+/* What is left is green; the red behind it is what has been used. */
+.bar { height: 5px; overflow: hidden; border-radius: 3px; background: #f0523f; }
+.bar:not([aria-valuenow]) { background: var(--card-border); }
+.bar span { display: block; height: 100%; background: #22c55e; transition: width .4s; }
 .link { display: inline-block; margin-top: 2px; color: var(--muted); text-underline-offset: 3px; }
 .link:hover { color: var(--foreground); text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .button, .needle, .bar span { transition: none; } }
