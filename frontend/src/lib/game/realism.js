@@ -313,6 +313,43 @@ function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, ta
   };
 }
 
-export { realLook };
+/**
+ * A still as a film renderer makes it: light is followed as it bounces, so shadows are soft, metal and glass reflect
+ * what is really round them and colour spills from surface to surface. const still = await photoRender(THREE, { scene,
+ * camera, onProgress }); then still.canvas, or still.url() to show or save. It draws on its own canvas and leaves the
+ * game's renderer alone. The renderer (three-gpu-pathtracer, MIT) is fetched only when asked. Getting it ready takes up to
+ * two or three minutes the first time on an ordinary laptop; the picture itself is quick after that, so keep the
+ * returned draw(camera) for further views. Not for frames of play.
+ */
+async function photoRender(THREE, { scene, camera, width = 1280, height = 720, samples = 200, exposure = 1, sky = ['#7fa8e8', '#d8d2c4'], onProgress, library } = {}) {
+  const made = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ `https://esm.sh/three-gpu-pathtracer@0.0.23?deps=three@0.${THREE.REVISION.replace(/\D.*$/, '')}.0,three-mesh-bvh@0.7.8`);
+  const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true });
+  renderer.setSize(width, height, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure;
+  const tracer = new made.WebGLPathTracer(renderer);
+  Object.assign(tracer, { renderDelay: 0, fadeDuration: 0, minSamples: 1, dynamicLowRes: false, filterGlossyFactor: 0.5 });
+  tracer.tiles.set(1, 1);
+  // With no surroundings of its own a scene is lit by an open sky, so shade is not black and metal has something to show.
+  let above;
+  if (!scene.environment) { above = new made.GradientEquirectTexture(); above.topColor.set(sky[0]); above.bottomColor.set(sky[1]); above.update(); }
+  const draw = async (view = camera, count = samples) => {
+    const had = [scene.environment, scene.background];
+    if (above) { scene.environment = above; if (!scene.background) scene.background = above; }
+    try {
+      view.updateMatrixWorld();
+      tracer.setScene(scene, view);
+      const stop = Date.now() + 600000;
+      while (tracer.samples < count && Date.now() < stop) {
+        tracer.renderSample();
+        onProgress?.(Math.min(1, tracer.samples / count), tracer.isCompiling ? 'preparing' : 'rendering');
+        await new Promise((next) => setTimeout(next, tracer.isCompiling ? 120 : 0));
+      }
+    } finally { [scene.environment, scene.background] = had; }
+    return renderer.domElement;
+  };
+  await draw();
+  return { canvas: renderer.domElement, draw, url: (type = 'image/png') => renderer.domElement.toDataURL(type), dispose() { tracer.dispose(); above?.dispose(); renderer.dispose(); } };
+}
+
+export { realLook, photoRender };
 // For tests only: not part of what an app imports.
 export { postSharpness };
