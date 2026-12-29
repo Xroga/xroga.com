@@ -6,11 +6,12 @@ import { openData, type DataSession } from '../dataFiles.js';
 import type { PageFetch } from '../answerPictures.js';
 import { startProgressStep } from '../progressChannel.js';
 import { openSkills } from '../chatSkills.js';
+import { readOpenSource } from '../openSource.js';
 import { isThink } from '../chatEffort.js';
 import { resultText } from './tools.js';
 
 export interface WorkJob { tool: string; title: string; args: Record<string, unknown>; problem?: string }
-const MOST_JOBS = 200, MOST_ROWS = 20_000, PAGE = 200, AT_ONCE = 4;
+const MOST_SOURCES = 12, MOST_JOBS = 200, MOST_ROWS = 20_000, PAGE = 200, AT_ONCE = 4;
 export const workTiming = { startMs: 60_000, ms: 15_000 };
 
 export function readWork(text: string): WorkJob[] {
@@ -115,7 +116,20 @@ async function readSite(address: unknown, person: string, read: PageFetch, signa
   return { html: page.bytes.toString('utf8').slice(0, 3_000_000), url: page.finalUrl, bytes: page.bytes.length, robots, llms, sitemap: Boolean(map) || /^\s*sitemap\s*:/im.test(robots ?? '') };
 }
 
-export interface WorkAccess { person: string; read: PageFetch; /** Reads a published skill; left out in tests that must not reach the network. */ lookUp?: (query: string) => Promise<string>; session?: DataSession; files?: ReadonlyArray<{ name: string; text: string }>; signal?: AbortSignal }
+export interface WorkAccess { person: string; read: PageFetch; /** Reads a published skill; left out in tests that must not reach the network. */ lookUp?: (query: string) => Promise<string>; /** Reads public repositories; a test gives its own. */ openSource?: (lines: readonly string[]) => Promise<string>; session?: DataSession; files?: ReadonlyArray<{ name: string; text: string }>; signal?: AbortSignal }
+/** Public repositories an answer asked to read or find, so it is written from their files and not from memory. */
+async function openedSource(jobs: readonly WorkJob[], access: WorkAccess): Promise<string> {
+  if (!jobs.length) return '';
+  const lines = [...new Set(jobs.flatMap((job) => (Array.isArray(job.args.lines) ? job.args.lines : [job.args.lines])).filter((line): line is string => typeof line === 'string').map((line) => line.trim()).filter(Boolean))].slice(0, MOST_SOURCES);
+  if (!lines.length) return 'Nothing was opened: write what to read in lines, such as ["all owner/name"].';
+  const step = startProgressStep(jobs[0]!.title);
+  const found = await (access.openSource ?? readOpenSource)(lines).catch(() => '');
+  access.signal?.throwIfAborted();
+  if (!found) { step.fail(jobs[0]!.title); return `Nothing could be read for: ${lines.join(', ')}. Say so plainly, and do not describe it from memory.`; }
+  step.done(jobs[0]!.title);
+  return found;
+}
+
 export async function runWork(every: readonly WorkJob[], access: WorkAccess): Promise<string> {
   // Thinking is not a calculation: the next call simply runs with it (chatEffort), and the reader sees that it does.
   const all = every.filter((job) => !isThink(job));
@@ -126,8 +140,9 @@ export async function runWork(every: readonly WorkJob[], access: WorkAccess): Pr
   }
   // Working rules the answer asked to read come back beside the calculated results, never as one of them.
   const wantsRules = (job: WorkJob) => !job.problem && (job.tool === 'skill' || job.tool === 'find_skill');
-  const jobs = all.filter((job) => !wantsRules(job)), asked = all.filter(wantsRules);
-  const rules = asked.length ? await openSkills(asked, access.lookUp) : '';
+  const wantsSource = (job: WorkJob) => !job.problem && job.tool === 'open_source';
+  const jobs = all.filter((job) => !wantsRules(job) && !wantsSource(job)), asked = all.filter(wantsRules);
+  const rules = [asked.length ? await openSkills(asked, access.lookUp) : '', await openedSource(all.filter(wantsSource), access)].filter(Boolean).join('\n\n');
   access.signal?.throwIfAborted();
   if (!jobs.length) return rules;
   const steps = jobs.map((job) => startProgressStep(job.title)), notes: string[][] = jobs.map(() => []);

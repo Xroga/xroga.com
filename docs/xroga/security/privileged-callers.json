@@ -5024,15 +5024,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4a5061d0c200978765ce"
+        "id": "60a988c00935c4bed6af"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "684654657ff30b5eed7f"
+        "id": "a5de8119e54511412f45"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "98cf039ca98f00ddca12"
+        "id": "7695fcaf1639014a417d"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9892,15 +9892,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "4a5061d0c200978765ce"
+        "id": "60a988c00935c4bed6af"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "684654657ff30b5eed7f"
+        "id": "a5de8119e54511412f45"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "98cf039ca98f00ddca12"
+        "id": "7695fcaf1639014a417d"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -20956,37 +20956,37 @@
       "sourceSha256": "21d6cf47cd7e84bce47c2dd85786ee3c78aa022eba8c648f0aa2c6f62cbe5042"
     },
     {
-      "id": "4a5061d0c200978765ce",
+      "id": "60a988c00935c4bed6af",
       "path": "backend/src/ai/work/run.ts",
-      "line": 17,
+      "line": 18,
       "enclosing": "readWork",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "ad87f92b42ef5016df565488f6fdb6006d21bb04ef61726394732656bd2b1c01"
+      "sourceSha256": "1468c49c593ccb850623e5b47a85e2241da88bfadbc58a550df6b3341f4cad9c"
     },
     {
-      "id": "684654657ff30b5eed7f",
+      "id": "a5de8119e54511412f45",
       "path": "backend/src/ai/work/run.ts",
-      "line": 96,
+      "line": 97,
       "enclosing": "exactQuery",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "n\n1\n",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "ad87f92b42ef5016df565488f6fdb6006d21bb04ef61726394732656bd2b1c01"
+      "sourceSha256": "1468c49c593ccb850623e5b47a85e2241da88bfadbc58a550df6b3341f4cad9c"
     },
     {
-      "id": "98cf039ca98f00ddca12",
+      "id": "7695fcaf1639014a417d",
       "path": "backend/src/ai/work/run.ts",
-      "line": 103,
+      "line": 104,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "ad87f92b42ef5016df565488f6fdb6006d21bb04ef61726394732656bd2b1c01"
+      "sourceSha256": "1468c49c593ccb850623e5b47a85e2241da88bfadbc58a550df6b3341f4cad9c"
     },
     {
       "id": "fc0ae44905947289c254",
