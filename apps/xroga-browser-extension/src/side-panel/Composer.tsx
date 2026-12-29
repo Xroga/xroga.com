@@ -14,6 +14,7 @@ import { t } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
 import type { SavedShortcut } from '@src/store/shortcuts';
 import { MAX_FILES } from '@src/store/attachments';
+import { getBlob } from '@src/store/conversations';
 import { TabPicker } from './TabBar';
 import { NoticeCard } from './NoticeCard';
 import { ModeMenu } from '@src/ui/mode-menu';
@@ -41,6 +42,38 @@ function size(bytes: number): string {
       : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** The picture or video itself, so a file is recognised by what it shows. A sent one is read back from this device. */
+function Preview({ file }: { file: PendingFile }) {
+  const { id, mimeType } = file.ref;
+  const video = mimeType.startsWith('video/');
+  const [stored, setStored] = useState<string>();
+  const needed = !file.preview && (video || mimeType.startsWith('image/'));
+  useEffect(() => {
+    if (!needed) return;
+    let url = '';
+    let gone = false;
+    getBlob(id).then(
+      blob => {
+        if (gone || !blob) return;
+        url = URL.createObjectURL(blob.data);
+        setStored(url);
+      },
+      () => undefined,
+    );
+    return () => {
+      gone = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, needed]);
+  const url = file.preview ?? stored;
+  if (!url) return <FileIcon size={14} className="text-nb-link" />;
+  return video ? (
+    <video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="size-12 rounded object-cover" />
+  ) : (
+    <img src={url} alt={file.ref.name} className="size-12 rounded object-cover" />
+  );
+}
+
 /** The chips of the files to send, each with a preview and a remove button. */
 export function AttachmentChips({ files, onRemove }: { files: PendingFile[]; onRemove?: (id: string) => void }) {
   if (!files.length) return null;
@@ -50,12 +83,8 @@ export function AttachmentChips({ files, onRemove }: { files: PendingFile[]; onR
         <li
           key={f.ref.id}
           className="flex max-w-56 items-center gap-1.5 rounded-lg border border-nb-border bg-nb-bg px-1.5 py-1 text-xs shadow-sm">
-          {f.preview ? (
-            <img src={f.preview} alt="" className="size-6 rounded object-cover" />
-          ) : (
-            <FileIcon size={14} className="text-nb-link" />
-          )}
-          <span className="truncate">{f.ref.name}</span>
+          <Preview file={f} />
+          <span className="truncate" title={f.ref.name}>{f.ref.name}</span>
           <span className="whitespace-nowrap text-nb-muted">{size(f.ref.size)}</span>
           {onRemove ? (
             <button

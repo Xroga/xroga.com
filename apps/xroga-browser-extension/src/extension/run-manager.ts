@@ -108,6 +108,7 @@ import {
 } from '@src/agent/restore';
 import { runCompaction } from '@src/agent/compaction';
 import { attachmentKind, MAX_CONVERSATION, MAX_FILE, MAX_FILES } from '@src/agent/attachments';
+import { MAX_XROGA_FILES } from '@src/store/attachments';
 import { toModelMessages } from '@src/agent/context';
 import type {
   Conversation,
@@ -1140,14 +1141,20 @@ export class RunManager {
   }
 
   async #send(connection: PanelConnection, command: Extract<PanelCommand, { type: 'send' }>): Promise<void> {
-    const text = command.text.trim();
+    // Files sent without words are still a task.
+    const text = command.text.trim() || (XROGA_PRODUCT && command.attachments.length ? 'Use the attached files.' : '');
     if (
       XROGA_PRODUCT &&
-      (!workspacePaired() || !text || text.length > MAX_TASK_CHARS || command.attachments.length > 5 || command.context.length)
+      (!workspacePaired() || !text || text.length > MAX_TASK_CHARS || command.attachments.length > MAX_XROGA_FILES)
     ) {
+      // Each refusal names its own reason: one sentence for all of them sent people to reconnect a connected panel.
       this.journal.direct(command.conversationId, connection.sink, {
         type: 'error',
-        message: 'Connect Workspace and enter a task of up to 200,000 characters with up to five files.',
+        message: !workspacePaired()
+          ? 'Connect Workspace, then send again.'
+          : command.attachments.length > MAX_XROGA_FILES
+            ? `A message holds at most ${MAX_XROGA_FILES} files. Remove some and send again.`
+            : !text ? 'Type a task or attach a file.' : 'This task is longer than 200,000 characters. Attach the long part as a file.',
       });
       return;
     }
@@ -1178,8 +1185,17 @@ export class RunManager {
         const saved = await getRun(conversation.id);
         if (saved?.canonicalBrowserRunId && (saved.status === 'interrupted' || saved.status === 'capped')) {
           if (!(await this.#takeUp(connection, conversation.id))) return;
-          const entry = await appendEntry(conversation.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text }] } });
-          this.emit(conversation.id, { type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at } });
+          // Files sent to a paused task go with its message; they were dropped here before.
+          const { files, warnings } = await this.#takeAttachments(conversation.id, conversation, command.attachments);
+          const entry = await appendEntry(conversation.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text }, ...files] } });
+          this.emit(conversation.id, {
+            type: 'message_end',
+            entry: {
+              kind: 'user', id: entry.id, text, at: entry.at,
+              ...(files.length ? { attachments: files.map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, size: f.size })) } : {}),
+            },
+          });
+          for (const warning of warnings) await this.#notice(conversation.id, warning, 'warn');
           await clearCutOff(conversation.id).catch(() => undefined);
           if (saved.canonicalBrowserFinish) {
             // The earlier result is still being written to the Workspace: settle it, then start on the new message.
@@ -1314,8 +1330,9 @@ export class RunManager {
         warnings.push(`${blob.name} is larger than 25 MB and was not attached.`);
         continue;
       }
-      if (out.length >= MAX_FILES) {
-        warnings.push(`${blob.name} was not attached: a message holds at most ${MAX_FILES} files.`);
+      const most = XROGA_PRODUCT ? MAX_XROGA_FILES : MAX_FILES;
+      if (out.length >= most) {
+        warnings.push(`${blob.name} was not attached: a message holds at most ${most} files.`);
         continue;
       }
       if (blob.conversationId !== conversationId) {

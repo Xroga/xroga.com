@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "dbe74fa76505a04c7ba5a1266d948d373735e7d437989806d8dd076cf9714a73",
+  "reviewRegistrySha256": "d85b817d74dc82a9681bc64d70f37347ea811c8f107e90c4f1bd46f94d6b7c57",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -7976,7 +7976,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7d6bda7d94c06836a03c"
+        "id": "a5715f2b7f5fd7f10cd1"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -15356,7 +15356,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "7d6bda7d94c06836a03c"
+        "id": "a5715f2b7f5fd7f10cd1"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -43557,15 +43557,15 @@
       }
     },
     {
-      "id": "7d6bda7d94c06836a03c",
+      "id": "a5715f2b7f5fd7f10cd1",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 451,
+      "line": 453,
       "enclosing": "TerminalChatBar",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "ff65f473eb107a5b55f0b61d68a173763bbe47fe14e076f69cae1af18c154ee0",
+      "sourceSha256": "3578132e37da66502f2c1fb3b3ca261a1f14ffcede016f78f31270bebd4c2ff0",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",

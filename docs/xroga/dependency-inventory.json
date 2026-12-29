@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "52cd017cffa19d646081332695eafa0cc3bb31e3",
+  "source_sha": "87b1a3718398c9d0714428c0c6e4ab01ed4f7c1f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -27511,7 +27511,7 @@
     },
     {
       "path": "frontend/src/components/terminal/AttachedFiles.tsx",
-      "sha256": "94e5f4057905e70804586bcb1e405f82b1f6f025a2d010ae89b7e1d6c64c36d7"
+      "sha256": "7877a1a8dece6630c95e1efe5dbe8bffb6a5bc5b68d4a3eaf3f58cec54e9f9bc"
     },
     {
       "path": "frontend/src/components/terminal/AudioLinesIcon.tsx",
@@ -27559,7 +27559,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ChatBarFileGrid.tsx",
-      "sha256": "bf6d49d5e3ad98a44486de0d443dffb22773056adf389447527c57b1ac6ea695"
+      "sha256": "3345223b6dda367c08e50d05d9ee4b68dbdbabe5aee970b1351e8dc9daf11e06"
     },
     {
       "path": "frontend/src/components/terminal/ChatBarParts.tsx",
@@ -27787,7 +27787,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "ff65f473eb107a5b55f0b61d68a173763bbe47fe14e076f69cae1af18c154ee0"
+      "sha256": "3578132e37da66502f2c1fb3b3ca261a1f14ffcede016f78f31270bebd4c2ff0"
     },
     {
       "path": "frontend/src/components/terminal/TerminalDock.tsx",
@@ -28191,7 +28191,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "2fd475cb4711f7428e2d078bb0d8cc71cade80f939655985825ec9c2b098d957"
+      "sha256": "401c7b60cad65028b1354e537cf518848beff693f3729667f3d3a6a0873e0753"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -28659,7 +28659,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/summary.ts",
-      "sha256": "4bc8e93130c384d4b9d9790c1b54609b11018881cfebffef05493eb96b9db2d2"
+      "sha256": "b1dcce192b8bdc18fdab8d05f193c0b3844fa17d6b0f6b21e74093e38246c064"
     },
     {
       "path": "frontend/src/lib/browserBuilder/testStage.ts",
@@ -30412,6 +30412,10 @@
     {
       "path": "frontend/src/lib/semanticExecution.ts",
       "sha256": "d4c0cc667cb32c39c6d575b4f312074bd626fd606c11cb91524d3003275f92ae"
+    },
+    {
+      "path": "frontend/src/lib/sentPreviews.ts",
+      "sha256": "da30cced1b1addc31ac1d66e6ce2719287b50030ad9817be344ecf54ac8553a6"
     },
     {
       "path": "frontend/src/lib/seo.ts",
@@ -53417,13 +53421,6 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 349,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
       "line": 350,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
@@ -53438,7 +53435,14 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 463,
+      "line": 352,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
+      "line": 465,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -54551,7 +54555,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/summary.ts",
-      "line": 90,
+      "line": 110,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -57926,6 +57930,13 @@
     {
       "path": "frontend/src/lib/sanitizeChatMessages.ts",
       "line": 27,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/sentPreviews.ts",
+      "line": 59,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

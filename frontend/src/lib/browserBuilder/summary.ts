@@ -54,6 +54,26 @@ export function inPlainWords(problem: string): string {
 }
 
 /**
+ * How a build ended, for the model that reads the next message in the same chat: what still fails, what was already
+ * repaired and what was left, so that "fix it" carries on from there instead of starting again.
+ */
+export function buildOutcome(session: BuildSession): string {
+  const short = (list: readonly string[]) => list.slice(0, 8).map((item) => item.replace(/\s+/g, ' ').slice(0, 300)).join(' | ');
+  const failures = session.check?.failures ?? [];
+  const left = session.plan.filter((step) => step.status !== 'done' && step.id !== 'check').map((step) => step.title);
+  return [
+    session.status === 'cancelled' ? 'It was stopped before it was finished; going on with it is a change to this build.'
+      : session.status === 'needs_reader' ? `It stopped and is waiting for the person${session.question ? `: ${short([session.question])}` : '.'}`
+        : session.status !== 'done' ? 'It is still being worked on.'
+          : failures.length ? 'It finished with problems.' : 'It finished and passed the checks that could be run.',
+    failures.length ? `Still failing: ${short(failures)}` : '',
+    session.repairs ? `Repair rounds already made: ${session.repairs}.` : '',
+    session.unapplied?.length ? `Changes that did not reach the files: ${short(session.unapplied)}` : '',
+    session.status !== 'done' && left.length ? `Not done yet: ${short(left)}` : '',
+  ].filter(Boolean).join(' ');
+}
+
+/**
  * What the person is told when a build stops: what was made, what was tried, and what was not. Written from the
  * session itself, so it is there even when the model wrote no words of its own, and claims nothing untried.
  */

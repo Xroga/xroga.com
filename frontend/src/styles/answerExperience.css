@@ -232,6 +232,12 @@
 .xv-attached-files small { color: var(--muted); font-size: .75rem; }
 
 .xv-attached-files img { width: 2.75rem; height: 2rem; flex: none; border-radius: 6px; object-fit: cover; }
+.xv-attached-files li[data-preview] { flex-direction: column; align-items: stretch; max-width: 12rem; padding: .375rem; }
+.xv-attached-files li[data-preview] button { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.xv-attached-files li[data-preview] img { width: 100%; height: auto; max-height: 9rem; object-fit: contain; border-radius: 8px; }
+.xv-attached-files dialog { max-width: min(92vw, 48rem); padding: .5rem; border: 0; border-radius: 14px; background: var(--card, #111); }
+.xv-attached-files dialog::backdrop { background: rgba(0, 0, 0, .75); }
+.xv-attached-files dialog img { width: min(88vw, 46rem); height: auto; max-height: 85vh; object-fit: contain; cursor: zoom-out; }
 /* Files made from the person's own videos and pictures. */
 .xv-made-files { display: grid; gap: .75rem; max-width: 32rem; margin: .75rem 0 0; padding: 0; list-style: none; }
 .xv-made-files li { overflow: hidden; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 14px; }

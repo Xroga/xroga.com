@@ -189,6 +189,7 @@ export function App() {
   /** Files attached to the next message, already in the blob store. */
   const [files, setFiles] = useState<PendingFile[]>([]);
   const [attachError, setAttachError] = useState<string | null>(null);
+  const [attaching, setAttaching] = useState(0);
   // Selections arrive from the context menu as quote chips for the next message.
   const [quotes, setQuotes] = useState<Array<{ text: string; url: string; title: string }>>([]);
   const quotesTaken = useRef(0);
@@ -215,6 +216,15 @@ export function App() {
    * worker checks it again and moves it to the conversation when the message is sent.
    */
   const attach = async (list: File[]) => {
+    // Send waits while files are read: a message that left early went without them.
+    setAttaching(count => count + 1);
+    try {
+      await takeFiles(list);
+    } finally {
+      setAttaching(count => count - 1);
+    }
+  };
+  const takeFiles = async (list: File[]) => {
     setAttachError(null);
     let room = (XROGA_PRODUCT ? MAX_XROGA_FILES : MAX_FILES) - files.length;
     const available = MAX_XROGA_FILES - files.length;
@@ -785,7 +795,7 @@ export function App() {
       <Composer
         active={active}
         onPlugins={XROGA_PRODUCT ? () => setPluginsOpen(true) : undefined}
-        sendBlocked={XROGA_PRODUCT && ['interrupted', 'capped'].includes(state.status)}
+        sendBlocked={attaching > 0}
         mode={mode}
         model={model}
         models={models}

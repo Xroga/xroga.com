@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { builds } from '@/lib/browserBuilder/runner';
 import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
+import { showSentPreviews } from '@/lib/sentPreviews';
 import { canRecordMeeting, canRecordScreen, recordMeeting, recordScreen, type MeetingRecording, type Recording } from '@/lib/video/recordScreen';
 import { isPhoto, keepCollection } from '@/lib/video/collections';
 import { reservePicture } from '@/lib/video/pictures';
@@ -366,6 +367,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
           throw new Error('These files are too large to send together. Send fewer or smaller files.');
         }
         attachments = all.length ? all : undefined;
+        if (attachments) await showSentPreviews(attachments, files);
         setFiles([]);
         setVideoIds([]);
       } catch (error) {
