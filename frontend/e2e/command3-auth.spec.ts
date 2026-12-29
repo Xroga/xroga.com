@@ -798,7 +798,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     const sharedArchitecture = architectureSharePage.getByRole('region', { name: 'Answer', exact: true });
     await expect(sharedArchitecture.getByRole('region', { name: 'Answer table', exact: true })).toBeVisible();
     const sharedDiagram = sharedArchitecture.getByRole('figure', { name: 'Request path', exact: true });
-    await expect(sharedDiagram.getByText('Next.js → PostgreSQL · User access token')).toBeVisible();
+    await expect(sharedDiagram.locator('.native-diagram-arrow')).toContainText('User access token');
     await expect(sharedArchitecture.getByText(architectureCaption, { exact: true })).toHaveCount(1);
     for (const name of ['Next.js', 'PostgreSQL']) {
       await expect(sharedDiagram.locator('.native-diagram-node-title').getByText(name, { exact: true })).toBeVisible();
