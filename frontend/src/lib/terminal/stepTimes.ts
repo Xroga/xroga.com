@@ -29,6 +29,30 @@ export function observeSteps(before: StepTimes | undefined, entries: readonly St
   return { last, steps, closed: !running };
 }
 
+// Kept on this device so a reload still shows how long each step took. Only the newest runs are held.
+const SAVED = 'xroga.stepTimes.v1';
+export const KEPT_RUNS = 100;
+type Shelf = Pick<Storage, 'getItem' | 'setItem'>;
+
+function shelved(shelf: Shelf): [string, StepTimes][] {
+  const rows: unknown = JSON.parse(shelf.getItem(SAVED) ?? '[]');
+  return Array.isArray(rows)
+    ? rows.filter((row): row is [string, StepTimes] => Array.isArray(row) && typeof row[0] === 'string' && Boolean(row[1]) && typeof row[1].steps === 'object' && row[1].steps !== null)
+    : [];
+}
+
+/** A browser that refuses storage, or holds something unreadable, only means no times are shown. */
+export function savedTimes(key: string, shelf?: Shelf): StepTimes | undefined {
+  try { return shelved(shelf ?? localStorage).find(([name]) => name === key)?.[1]; } catch { return undefined; }
+}
+
+export function saveTimes(key: string, times: StepTimes, shelf?: Shelf): void {
+  try {
+    const store = shelf ?? localStorage;
+    store.setItem(SAVED, JSON.stringify([...shelved(store).filter(([name]) => name !== key), [key, times]].slice(-KEPT_RUNS)));
+  } catch { /* storage is full or turned off */ }
+}
+
 /** How long a step took, or has taken so far; undefined when it was not watched. */
 export function stepMs(times: StepTimes | undefined, id: string, now: number): number | undefined {
   const step = times?.steps[timeKey(id)];

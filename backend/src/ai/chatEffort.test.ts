@@ -51,3 +51,23 @@ test('a query cannot open files or write, and a wrong one comes back as an error
   const run = (sql: string) => runWork([{ tool: 'sql', title: 'x', args: { sql } }], { person: '', read: async () => { throw new Error('no network'); } });
   for (const sql of ["ATTACH DATABASE 'x.db' AS y", 'DELETE FROM start', "SELECT readfile('/etc/passwd')", '', 'SELECT nope']) assert.match(await run(sql), /This failed/, sql);
 });
+
+test('text written before a calculation stays in the answer, and a line announcing it does not', async () => {
+  const comparison = `## Comparison\n\n${'Solar and wind are the cheapest to start with for a small country. '.repeat(8)}`.trim();
+  const block = '```work\n{"tool":"how","title":"Loan","jobs":["loan"]}\n```';
+  const work = { person: '', read: async () => { throw new Error('nothing is read'); } };
+  const heard: string[] = [];
+  const reply = await answerFromData(undefined, async (turns) => {
+    if (!turns.length) return { text: `${comparison}\n\n${block}` };
+    heard.push(turns.at(-1)!.content);
+    return { text: 'The loan would cost about 125 million a month.' };
+  }, undefined, undefined, work);
+  assert.equal(reply.text, `${comparison}\n\nThe loan would cost about 125 million a month.`);
+  assert.match(heard[0]!, /already on the reader/);
+
+  const short = await answerFromData(undefined, async (turns) => ({ text: turns.length ? 'It is 42.' : `Let me work that out.\n\n${block}` }), undefined, undefined, work);
+  assert.equal(short.text, 'It is 42.');
+
+  const repeated = await answerFromData(undefined, async (turns) => ({ text: turns.length ? `${comparison}\n\nAnd the figures.` : `${comparison}\n\n${block}` }), undefined, undefined, work);
+  assert.equal(repeated.text, `${comparison}\n\nAnd the figures.`);
+});
