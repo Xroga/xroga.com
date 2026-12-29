@@ -3,6 +3,7 @@
 // `read_skill` for the one it needs. A skill gives method, official documentation links and verification rules. It never grants a permission: every
 // action still goes through the run's tools, approvals and spending rules. `verified` says how far a skill has been exercised: curated (written from
 // official documentation, not yet run), fixture (a Chrome fixture class passes) or live (a real third-party run passed). Nothing is marked live without evidence.
+import { REPO_LIBRARY } from './repo-library';
 import { parseSkillMd, type SkillMd } from './skill-md';
 import { identify, matchSite } from './site-context';
 
@@ -1450,7 +1451,7 @@ export interface SkillCard {
 
 function load(): SkillCard[] {
   const cards: SkillCard[] = [];
-  for (const source of SOURCES) {
+  for (const source of [...SOURCES, ...REPO_LIBRARY.map(md => ({ md, verified: 'curated' as Verified }))]) {
     const parsed = parseSkillMd(source.md);
     if (!parsed.ok) throw new Error(`bundled skill is invalid: ${parsed.error}`);
     const { skill } = parsed;

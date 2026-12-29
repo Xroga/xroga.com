@@ -1227,7 +1227,8 @@ export class RunManager {
     if (XROGA_PRODUCT && !this.#runs.has(conversationId)) {
       const selected = new Set(command.context.flatMap(item => item.kind === 'tab' ? [item.tabId] : []));
       for (const tabId of await this.scope.tabsOf(conversationId)) {
-        if (tabId !== command.tabId && !selected.has(tabId)) await this.scope.detach(tabId);
+        // Tabs the agent opened for this chat stay with it: a follow-up continues on them instead of opening everything again.
+        if (tabId !== command.tabId && !selected.has(tabId) && (await this.scope.originOf(tabId)) !== 'agent') await this.scope.detach(tabId);
       }
     }
     // Tabs selected in the draft join the run now.

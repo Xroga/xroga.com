@@ -2939,13 +2939,22 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
   #load(names: readonly string[]): void {
     const found = (this.options.fullTools ?? []).filter(t => names.includes(t.name) && !this.#toolNames.has(t.name));
     if (!found.length) return;
-    this.options.tools = [...this.options.tools, ...found].slice(0, MAX_TOOLS_PER_REQUEST);
-    for (const t of found) this.#toolNames.add(t.name);
+    // Only what really fits is recorded as loaded: a tool cut off the list but marked as in could never be loaded again.
+    const added = found.slice(0, Math.max(0, MAX_TOOLS_PER_REQUEST - this.options.tools.length));
+    this.options.tools = [...this.options.tools, ...added];
+    for (const t of added) this.#toolNames.add(t.name);
   }
 
   /** Loaded, or one call away from it. */
   #available(name: string): boolean {
     return this.#toolNames.has(name) || !!this.options.fullTools?.some(t => t.name === name);
+  }
+
+  /** Why a named tool did not come in: there is no such tool, or the tool list is already full. */
+  #notLoaded(names: string[]): string {
+    const full = names.filter(name => this.options.fullTools?.some(t => t.name === name));
+    const unknown = names.filter(name => !full.includes(name));
+    return [unknown.length ? `No tool is called ${unknown.join(', ')}.` : '', full.length ? `No room for ${full.join(', ')}: the tool list is full, so do the step with the tools already in.` : ''].filter(Boolean).join(' ');
   }
 
   #registerTools(found: AgentTool[]): void {
@@ -3818,7 +3827,7 @@ ${renderSkill(top)}`);
       outcome = {
         call,
         kind,
-        text: [loaded.length ? `Ready now: ${loaded.join(', ')}.` : '', missing.length ? `No tool is called ${missing.join(', ')}.` : '', guidance].filter(Boolean).join('\n'),
+        text: [loaded.length ? `Ready now: ${loaded.join(', ')}.` : '', missing.length ? this.#notLoaded(missing) : '', guidance].filter(Boolean).join('\n'),
         isError: !loaded.length,
       };
     } else if (call.toolName === 'upload') {
