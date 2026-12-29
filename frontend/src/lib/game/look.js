@@ -98,6 +98,26 @@ function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
     if (mortar && s.glow) for (let k = 0; k < 3; k += 1) glow[i * 4 + k] = s.gapColour[k];
     colour[i * 4 + 3] = 255;
   }
+  // Use: grime gathered in patches and in the joints, and scratches through the top of it.
+  const wear = Math.max(0, Math.min(1, s.wear || 0));
+  if (wear) {
+    for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+      const i = y * size + x;
+      // Bent by a finer noise, so no patch shows the squares it was made from.
+      const bx = (x + (value(x, y, 13) - 0.5) * size * 0.14 + size) % size, by = (y + (value(x, y, 11) - 0.5) * size * 0.14 + size) % size, patch = value(bx, by, 4) * 0.62 + value(bx, by, 9) * 0.26 + value(x, y, 61) * 0.12;
+      const grime = wear * Math.min(1, Math.max(0, (patch - 0.44) * 2.4) + (height[i] < 0.2 ? 0.5 : 0));
+      colour[i * 4] *= 1 - grime * 0.45; colour[i * 4 + 1] *= 1 - grime * 0.5; colour[i * 4 + 2] *= 1 - grime * 0.55;
+    }
+    for (let n = 0; n < Math.round(wear * size * 0.3); n += 1) {
+      const from = [hash(n, 7) * size, hash(n, 11) * size], way = hash(n, 13) * Math.PI * 2, long = (0.03 + hash(n, 17) ** 2 * 0.22) * size;
+      for (let d = 0; d < long; d += 1) {
+        const x = Math.floor(from[0] + Math.cos(way) * d + size * 2) % size, y = Math.floor(from[1] + Math.sin(way) * d + size * 2) % size, i = y * size + x;
+        const deep = Math.sin((d / long) * Math.PI);
+        height[i] -= deep * 0.12;
+        for (let k = 0; k < 3; k += 1) colour[i * 4 + k] += (190 - colour[i * 4 + k]) * deep * 0.45;
+      }
+    }
+  }
   const normal = new Uint8ClampedArray(size * size * 4), at = (x, y) => height[((y + size) % size) * size + ((x + size) % size)];
   for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
     const dx = (at(x - 1, y) - at(x + 1, y)) * s.relief * 2, dy = (at(x, y + 1) - at(x, y - 1)) * s.relief * 2, l = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
@@ -109,13 +129,14 @@ function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
 /**
  * A material with grain and relief: matter(THREE, 'concrete', 'asphalt', 'ground', 'sand', 'grass', 'brick', 'wood',
  * 'metal', 'rust', 'fabric', 'marble', 'stone', 'tiles', 'leather', 'scales', 'plates', 'carbon', 'lava', 'snow' or 'water',
- * { repeat: 4, tint: '#fff', seed }). repeat is how often it tiles across a face. Any other surface is described instead of
+ * { repeat: 4, tint: '#fff', seed, wear }). repeat is how often it tiles across a face. Any other surface is described instead of
  * named: matter(THREE, { like: 'stone', a: '#4a6', b: '#132', gapColour: '#0ff', glow: 1, rough, metal, relief, speck,
  * pattern: 'tiles' | 'brick' | 'cells' | 'hex' | 'scales' | 'weave' | 'waves' | 'veins', count: [8, 8], gap: 0.05 }),
+ * wear: 0 to 1 (scratches and grime, on any of them),
  * with clearcoat (car paint, lacquer), sheen (cloth), transmission (glass, water) or iridescence (beetle, pearl), 0 to 1.
  */
-function matter(THREE, kind = 'concrete', { repeat = 1, tint = '#ffffff', seed = 1, size = 256, make = (w) => Object.assign(globalThis.document.createElement('canvas'), { width: w, height: w }) } = {}) {
-  const pixels = surfacePixels(kind, size, seed);
+function matter(THREE, kind = 'concrete', { repeat = 1, tint = '#ffffff', seed = 1, wear = 0, size = 256, make = (w) => Object.assign(globalThis.document.createElement('canvas'), { width: w, height: w }) } = {}) {
+  const pixels = surfacePixels(wear ? { ...(typeof kind === 'string' ? { like: kind } : kind), wear } : kind, size, seed);
   const texture = (data, colour) => {
     const canvas = make(size), g = canvas.getContext('2d'), image = g.createImageData(size, size);
     image.data.set(data); g.putImageData(image, 0, 0);
