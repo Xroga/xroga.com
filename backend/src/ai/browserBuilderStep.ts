@@ -21,7 +21,7 @@ import { serviceNotes } from './serviceCatalog.js';
 import { drawingCatalogue, readingShapeRule } from './nativeOpenUiPrompt.js';
 import { buildVisionUserContent, type ChatMessage } from './openaiCompat.js';
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from './responsePresentation.js';
-import { settleEffort, type ReasoningEffort } from './reasoningPolicy.js';
+import { higherEffort, settleEffort, type ReasoningEffort } from './reasoningPolicy.js';
 
 // How much may arrive is bounded once, by the size of the whole request (index.ts). A second bound on one file or on the number
 // of files refused finished work: a game with its 3D library in one script is larger than any hand-written file.
@@ -189,7 +189,11 @@ const shellAsk = () => `Write the page the person opens first, as index.html, co
 export function builderStepLimits(step: BuilderStep): { reasoningMode: ReasoningEffort; maxTokens: number } {
   // No step has a token cap of its own: the model writes what the step needs, and the account pays only for what is used.
   if (step.step === 'plan' || step.step === 'review') return { reasoningMode: 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
-  return { reasoningMode: settleEffort(step.request, 0, step.step === 'repair' ? step.effort : undefined), maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
+  const settled = settleEffort(step.request, 0, step.step === 'repair' ? step.effort : undefined);
+  // Owner decision 2026-12-29: something new is designed here, so it is thought about before it is written. A change to
+  // what exists stays quick. `written` marks a later pass of the same new build.
+  const creating = step.step === 'write' && (!step.files || Boolean(step.written?.length));
+  return { reasoningMode: creating ? higherEffort(settled, 'high') : settled, maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
 }
 
 const safePath = (name: string) => /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,190}$/.test(name) && !name.split('/').some(part => !part || part === '..' || part === '.' || part === '.git');

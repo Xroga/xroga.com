@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "4a12848ce0ac0144f134de5ae3998553613e3bc45ed885c1de64b7476c1bad80",
+      "sha256": "d7cfde0935f2375ccf92b9adf2d4bc19e1ed5011b9c4390210d22332413e269d",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3041,6 +3041,7 @@
         "changes",
         "chosen",
         "content",
+        "creating",
         "cut",
         "database",
         "direction",
@@ -3145,6 +3146,7 @@
         "scripts",
         "search",
         "services",
+        "settled",
         "shares",
         "shellAsk",
         "shown",
@@ -16675,7 +16677,7 @@
       "id": "surface:481c58c380d66235d16a",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/reasoningPolicy.ts",
-      "sha256": "60502137e39763e5883f3bc9c6d1849c5b7b66b8307979ddcc60d4d278f33a40",
+      "sha256": "d656009d73dd0ce4521ef66a5d78e779cb49c5e16095a1c2a387482751fedab6",
       "symbols": [
         "AttemptOutcome",
         "DISSATISFIED",
@@ -221843,7 +221845,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:0c647a462ea7088ea101",
+      "id": "finding:e382774f8737b97fe78f",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 72,
       "kind": "PLACEHOLDER",
@@ -227732,86 +227734,86 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:2d640303b66e1f1647e1",
+      "id": "frontend-call:6b6c0bb46ed99f880c1b",
+      "sourcePath": "frontend/e2e/command3-auth.spec.ts",
+      "line": 1048,
+      "callee": "fetch",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:0f4bdcd791deb9dd77cc",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
       "line": 1051,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:f0d192ebccffd6ca1878",
+      "id": "frontend-call:e280182cc0d205ad4210",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1054,
+      "line": 1823,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:7b8fe1d3507117a2fb22",
+      "id": "frontend-call:14174d351bc9643bbdce",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1826,
+      "line": 1824,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:a6d37a74db88a1cba77f",
+      "id": "frontend-call:430daa22487b6d4cfcaa",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1827,
+      "line": 1829,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:760f1f8a722ec5023c0f",
+      "id": "frontend-call:da3aeeec81a591fa37f2",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1832,
+      "line": 1830,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:bd44ae08ca2b96d5a88d",
+      "id": "frontend-call:bd315d72dd6e3731559e",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1833,
+      "line": 1836,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:a4516b762c75de68ac93",
+      "id": "frontend-call:f9e0db4ff4c0503dd11f",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1839,
+      "line": 1841,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:c99cd59a91e427cbf68b",
+      "id": "frontend-call:3aaf55ac6bc537e56e41",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1844,
+      "line": 1898,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:c5e5208cc27abd93b24a",
+      "id": "frontend-call:1a636115cce2a8ae8262",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1901,
+      "line": 1899,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:88adc3db45274ec4f086",
+      "id": "frontend-call:7f24df7cbfdf1850ad4d",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1902,
+      "line": 1906,
       "callee": "fetch",
       "reachable": false
     },
     {
-      "id": "frontend-call:58c5ebbfbe3761214a7a",
+      "id": "frontend-call:f7ee0cb188474a5e3657",
       "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1909,
-      "callee": "fetch",
-      "reachable": false
-    },
-    {
-      "id": "frontend-call:1b281fad35fa9297b0f0",
-      "sourcePath": "frontend/e2e/command3-auth.spec.ts",
-      "line": 1923,
+      "line": 1920,
       "callee": "fetch",
       "reachable": false
     },

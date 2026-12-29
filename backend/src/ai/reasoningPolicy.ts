@@ -3,6 +3,7 @@
  *
  *   NEW TASK -> none -> (2 genuine failed attempts) -> high -> (2 genuine failed attempts) -> max
  *   verified completion -> the next independent task starts again at none.
+ *   Exception (owner decision 2026-12-29): Builder writes a new product at high; changes to it follow the ladder.
  *
  * Effort belongs to one task/run. Nothing here is global, and nothing here makes a model call: the start level is read
  * from the request text (explicit wording and structural complexity) and the level after that only moves on recorded

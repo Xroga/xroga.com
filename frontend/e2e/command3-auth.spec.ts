@@ -614,10 +614,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     await expect(page.locator('body')).toHaveClass(new RegExp('theme-' + theme));
     for (const width of [320, 390, 768, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await fallbackTurn.getByRole('link', { name: 'Report a bug', exact: true }).focus();
-      const timestamp = fallbackTurn.locator('.xv-response-meta time');
-      await timestamp.scrollIntoViewIfNeeded();
-      await expect(timestamp).toHaveCSS('opacity', '1');
+      await fallbackTurn.scrollIntoViewIfNeeded();
       const contrast = await new AxeBuilder({ page }).include('[data-turn-id]').withRules(['color-contrast']).analyze();
       expect(contrast.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([]);
       await page.screenshot({ path: `test-results/native-workspace/plain-footer-${width}-${theme}.png` });

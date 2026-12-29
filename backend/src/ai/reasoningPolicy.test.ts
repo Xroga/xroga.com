@@ -20,7 +20,10 @@ test('V14-1/2/3: an ordinary Normal Chat, Builder and Computer Agent task starts
     assert.equal(buildEffort({ prompt }), 'none');
   }
   const build = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'Make a landing page for a bakery', plan: ['Make the page'] });
-  assert.equal(builderStepLimits(build).reasoningMode, 'none');
+  // Owner decision 2026-12-29: a new build thinks before it writes; a change to what exists does not.
+  assert.equal(builderStepLimits(build).reasoningMode, 'high');
+  const change = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'Change the headline', plan: ['Change it'], files: { 'index.html': '<h1>a</h1>' } });
+  assert.equal(builderStepLimits(change).reasoningMode, 'none');
   const computer = { attempt: '11111111-1111-4111-8111-111111111111', request: 'List the PDFs in Downloads', computer: '{}', earlier: [], turns: [] } as ComputerStep;
   assert.equal(computerStepEffort(computer), 'none');
 });
