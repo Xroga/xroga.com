@@ -95,7 +95,7 @@ function movements(THREE, bones, pose) {
 
 /* A four-legged body from its box: long the way it lies, the head at the end that stands higher. Places are [along,
  * up, across] shares: along from the tail (-1) to the nose (1), up of the height, across of half the width. */
-const FOUR = {
+const FOUR_LEG_BONES = {
   hips: [null, -0.45, 0.66, 0], spine: ['hips', 0, 0.66, 0], chest: ['spine', 0.42, 0.66, 0], neck: ['chest', 0.62, 0.74, 0], head: ['neck', 0.78, 0.86, 0], nose: ['head', 1, 0.82, 0],
   tail: ['hips', -0.68, 0.68, 0], tailTip: ['tail', -1, 0.55, 0],
   ...Object.fromEntries([['frontLeft', 'chest', 0.42, 1], ['frontRight', 'chest', 0.42, -1], ['backLeft', 'hips', -0.45, 1], ['backRight', 'hips', -0.45, -1]].flatMap(([leg, on, along, side]) => [
@@ -112,16 +112,16 @@ function fourRig(THREE, model) {
   const ahead = top[1] >= top[0] ? 1 : -1;
   /* The animal's left, seen from where its nose points. */
   const left = long === 2 ? ahead : -ahead;
-  const names = Object.keys(FOUR), places = {}, bones = {};
+  const names = Object.keys(FOUR_LEG_BONES), places = {}, bones = {};
   for (const name of names) {
-    const [, along, up, across] = FOUR[name], at = [0, min[1] + up * high, 0];
+    const [, along, up, across] = FOUR_LEG_BONES[name], at = [0, min[1] + up * high, 0];
     at[long] = mid + along * ahead * half; at[wide] = centre + across * left * side; places[name] = at;
     bones[name] = new THREE.Bone(); bones[name].name = name;
   }
-  for (const name of names) { const [parent] = FOUR[name], at = places[name], from = parent ? places[parent] : [0, 0, 0]; bones[name].position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]); if (parent) bones[parent].add(bones[name]); }
+  for (const name of names) { const [parent] = FOUR_LEG_BONES[name], at = places[name], from = parent ? places[parent] : [0, 0, 0]; bones[name].position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]); if (parent) bones[parent].add(bones[name]); }
   const scene = new THREE.Group(); scene.add(bones.hips); scene.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(names.map((n) => bones[n]));
-  const ends = new Set(['nose', 'tailTip']), spans = names.filter((n) => !ends.has(n)).map((name) => ({ name, at: names.indexOf(name), from: places[name], to: places[names.find((c) => FOUR[c][0] === name && !(name === 'hips' && c !== 'spine') && !(name === 'chest' && c !== 'neck')) || name] }));
+  const ends = new Set(['nose', 'tailTip']), spans = names.filter((n) => !ends.has(n)).map((name) => ({ name, at: names.indexOf(name), from: places[name], to: places[names.find((c) => FOUR_LEG_BONES[c][0] === name && !(name === 'hips' && c !== 'spine') && !(name === 'chest' && c !== 'neck')) || name] }));
   meshes.forEach((mesh, m) => {
     const geometry = all[m], pos = geometry.attributes.position, index = [], weight = [];
     for (let i = 0; i < pos.count; i += 1) {

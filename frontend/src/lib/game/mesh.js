@@ -208,4 +208,4 @@ async function modelFromPicture(THREE, picture, { high = 2, detail = 220, thickn
   return mesh;
 }
 
-export { boxUV, importModel, smooth, subdivide, modelFromPicture, pictureMask, pictureBulge };
+export { boxUV, importModel, smooth, subdivide, modelFromPicture };
