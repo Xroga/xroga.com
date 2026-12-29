@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "be10c9d567cdf7c685f92762408ff6744155d96f",
+  "source_sha": "a699b8973cf8ed7b8b4d861f489db0748d2d21de",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -27623,7 +27623,7 @@
     },
     {
       "path": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "sha256": "e951e9a0d5167a94bc68c41086d786ae0ada9b0f8aaafd19f1b8e0879d58c806"
+      "sha256": "27a759ea3d189a5a3cce52f9cc557ce66eeff9dcf623e005830a986a5f965aff"
     },
     {
       "path": "frontend/src/components/terminal/EngineeringArtifactView.tsx",
@@ -28175,7 +28175,7 @@
     },
     {
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "d71bcdd86cecd4206d4bf6d1aa64560f296edf005dbd8a104a3b3a5c444e3619"
+      "sha256": "d2fb364e96e9440c31c15c0fd8f0f7d23458c8655c4865d94a2f49e8afbeee28"
     },
     {
       "path": "frontend/src/components/workspace/BuildDelivery.tsx",
@@ -29815,7 +29815,7 @@
     },
     {
       "path": "frontend/src/lib/isolatedPreview.ts",
-      "sha256": "145edb9253451c838ced4fdf64e01c8fefde9b6d6caf10545ace64947f70947d"
+      "sha256": "7dc42b0f37a76e3151157c42c78a4137a3cc37d67385dbc5d353804a045689f8"
     },
     {
       "path": "frontend/src/lib/itemMeta.ts",
@@ -56793,6 +56793,13 @@
       "path": "frontend/src/lib/githubProjectsFromHistory.ts",
       "line": 9,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/isolatedPreview.ts",
+      "line": 5,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },

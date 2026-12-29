@@ -106,7 +106,7 @@ export function BrowserBuild({ id }: { id: string }) {
   const files = useMemo(() => withSupabase(session?.files ?? {}, project), [session, project]);
   const preview = useMemo(() => {
     const page = session && (sitePage(files, shown && files[shown] !== undefined ? shown : undefined, true));
-    return page ? withPointer(withMemoryStorage(page), nonce) : '';
+    return page ? withPointer(withMemoryStorage(page, id), nonce) : '';
   }, [session, files, shown, nonce]);
   useEffect(() => {
     const name = asked && localName(asked.to, shown && files[shown] !== undefined ? shown : 'index.html');
