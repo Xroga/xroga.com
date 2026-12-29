@@ -171,6 +171,14 @@ async function soundtrack(movie, lines = {}, { music, musicLoud = 0.25, context,
   let playing = [];
   return {
     stream: out.stream, context: audio,
+    /* The whole film's sound as one buffer, for saving frame by frame: record(..., { mediabunny, audio: await track.mix() }). */
+    mix(rate = 48000, Offline = globalThis.OfflineAudioContext) {
+      const all = new Offline(2, Math.max(1, Math.ceil(at * rate)), rate);
+      const add = (buffer, when, loud, loop) => { const source = all.createBufferSource(), gain = all.createGain(); source.buffer = buffer; source.loop = Boolean(loop); gain.gain.value = loud; source.connect(gain); gain.connect(all.destination); source.start(when); };
+      for (const line of voiced) add(line.buffer, line.at, 1);
+      if (tune) add(tune, 0, musicLoud, true);
+      return all.startRendering();
+    },
     start(from = 0) {
       this.stop(); audio.resume?.();
       const play = (buffer, when, loud, loop) => { const source = audio.createBufferSource(), gain = audio.createGain(); source.buffer = buffer; source.loop = Boolean(loop); gain.gain.value = loud; source.connect(gain); gain.connect(out); gain.connect(audio.destination); source.start(audio.currentTime + Math.max(0, when - from), Math.max(0, Math.min(from - when, buffer.duration))); source.stop(audio.currentTime + movie.long - from); playing.push(source); };

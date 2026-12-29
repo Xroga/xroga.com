@@ -60,4 +60,9 @@ Built, committed locally, not released:
   not yet seen on a scanned person in a build.
 - `matter(..., { wear })`: scratches and grime, checked as pictures.
 
+- `photoRender`: path-traced stills (Cycles-like light) with three-gpu-pathtracer (MIT, outside the listed repos).
+  Checked in Chromium on Intel Iris Xe: glass, metal, soft shadows; preparing the shader took about 2 minutes.
+- `record(..., { mediabunny, audio: await track.mix() })`: 3D films saved frame by frame with sound; checked
+  in Chromium (2 s MP4, all 60 frames).
+
 Not yet done: any-body rigging beyond people, repo-by-repo capability table, a real Workspace build with any of this.

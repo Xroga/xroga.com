@@ -139,8 +139,35 @@ function grade(THREE, renderer, options = {}) {
  * A film as a video file, made in the browser: await record(canvas, movie, draw, { fps: 30, sound: MediaStream, rate:
  * 8e6, onProgress }). It plays once from the start in real time and gives a Blob (webm, or mp4 where the browser makes
  * it). Words on the page are not part of the canvas: draw them into it, or give movie.subtitles() beside the file.
+ *
+ * Better, and what to use on any laptop: give mediabunny (import * as mediabunny from 'mediabunny'; make the renderer
+ * with preserveDrawingBuffer: true) and every frame is drawn and written one by one, so a slow device only takes longer
+ * and no frame is lost. Sound then goes in as audio: an AudioBuffer of the whole film.
  */
-async function record(canvas, movie, draw, { fps = 30, sound, rate = 8e6, onProgress, make = globalThis.MediaRecorder, clock = globalThis } = {}) {
+async function record(canvas, movie, draw, { fps = 30, sound, audio, mediabunny, rate = 8e6, onProgress, make = globalThis.MediaRecorder, clock = globalThis } = {}) {
+  if (mediabunny && !sound && typeof globalThis.VideoEncoder !== 'undefined') {
+    const { width, height } = canvas, codec = await mediabunny.getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width, height });
+    if (codec) {
+      const mp4 = codec === 'avc';
+      const output = new mediabunny.Output({ format: mp4 ? new mediabunny.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mediabunny.WebMOutputFormat(), target: new mediabunny.BufferTarget() });
+      const video = new mediabunny.CanvasSource(canvas, { codec, bitrate: rate });
+      output.addVideoTrack(video, { frameRate: fps });
+      const heard = audio && await mediabunny.getFirstEncodableAudioCodec(mp4 ? ['aac', 'opus'] : ['opus'], { numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate });
+      const track = heard ? new mediabunny.AudioBufferSource({ codec: heard, bitrate: 160_000 }) : null;
+      if (track) output.addAudioTrack(track);
+      await output.start();
+      const writing = track?.add(audio), frames = Math.max(1, Math.round(movie.long * fps));
+      for (let i = 0; i < frames; i += 1) {
+        draw?.(movie.seek(i / fps), i / fps);
+        await video.add(i / fps, 1 / fps);
+        if (i % 15 === 0) { onProgress?.(i / frames); await new Promise((next) => clock.setTimeout(next)); }
+      }
+      await writing;
+      await output.finalize();
+      onProgress?.(1);
+      return new Blob([output.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' });
+    }
+  }
   if (!make || !canvas.captureStream) throw new Error('This browser cannot save video from a page');
   const stream = canvas.captureStream(fps);
   for (const track of sound?.getAudioTracks?.() || []) stream.addTrack(track);
