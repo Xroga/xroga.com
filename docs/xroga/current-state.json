@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "6e8749501413fde36fcd1d9e1cab919f36c9355c9dfc705ef0283787d278e1fd",
+      "sha256": "5c216083592119781e5011ed30ee7c13e8e251e7b2a122609d9b1cef10e91d08",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3021,6 +3021,7 @@
         "SYSTEM",
         "TESTED",
         "TESTS",
+        "WHOLE_REPORT",
         "addressesOf",
         "after",
         "agreement",
@@ -222398,9 +222399,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:547fe6c19d97d58a9b15",
+      "id": "finding:e79f803a265a065d44bf",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 133,
+      "line": 135,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -235655,7 +235656,7 @@
     {
       "id": "test-suite:81f70af2ad9d34a9f065",
       "sourcePath": "backend/src/ai/browserBuilderStep.test.ts",
-      "declaredTests": 30,
+      "declaredTests": 31,
       "skipLocations": [],
       "focusLocations": []
     },
