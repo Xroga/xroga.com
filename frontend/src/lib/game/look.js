@@ -14,11 +14,75 @@ const SURFACES = {
   metal: { a: [116, 122, 128], b: [86, 90, 96], rough: 0.42, metal: 0.85, relief: 0.6, speck: 0.2 },
   rust: { a: [138, 82, 48], b: [84, 60, 50], rough: 0.72, metal: 0.55, relief: 1.3, speck: 0.4 },
   fabric: { a: [104, 112, 84], b: [80, 88, 66], rough: 1, relief: 0.9, speck: 0.5 },
+  marble: { a: [226, 222, 214], b: [138, 134, 132], rough: 0.18, relief: 0.2, speck: 0.08, pattern: 'veins', count: [3, 3] },
+  stone: { a: [140, 134, 122], b: [88, 84, 78], rough: 0.95, relief: 2.6, speck: 0.35, pattern: 'cells', count: [5, 5], gap: 0.06 },
+  tiles: { a: [214, 214, 208], b: [180, 182, 180], rough: 0.25, relief: 1.6, speck: 0.08, pattern: 'tiles', count: [4, 4], gap: 0.03, gapColour: [112, 112, 108] },
+  leather: { a: [122, 78, 48], b: [86, 52, 32], rough: 0.6, relief: 1.1, speck: 0.2, pattern: 'cells', count: [22, 22], gap: 0.08 },
+  scales: { a: [72, 128, 92], b: [34, 66, 52], rough: 0.45, metal: 0.25, relief: 2.4, speck: 0.15, pattern: 'scales', count: [10, 12] },
+  plates: { a: [132, 140, 150], b: [96, 102, 112], rough: 0.38, metal: 0.85, relief: 1.6, speck: 0.12, pattern: 'hex', count: [6, 6], gap: 0.07 },
+  carbon: { a: [52, 54, 58], b: [22, 23, 26], rough: 0.3, metal: 0.4, relief: 1.2, speck: 0.05, pattern: 'weave', count: [16, 16] },
+  lava: { a: [70, 40, 34], b: [34, 22, 22], rough: 0.85, relief: 2.4, speck: 0.3, pattern: 'cells', count: [5, 5], gap: 0.09, gapColour: [255, 122, 24], glow: 1 },
+  snow: { a: [244, 247, 252], b: [208, 218, 234], rough: 0.7, relief: 1, speck: 0.12 },
+  water: { a: [46, 118, 142], b: [18, 70, 100], rough: 0.08, relief: 1.2, speck: 0.03, pattern: 'waves', count: [5, 7] },
 };
+
+const rgb = (value, or) => (Array.isArray(value) ? value : /^#[0-9a-f]{6}$/i.test(value) ? [1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16)) : or);
+
+/** A surface by name, or one described for this game: any colours, finish and pattern, starting from the nearest named one. */
+function surfaceOf(kind) {
+  if (typeof kind === 'string') return SURFACES[kind] || SURFACES.concrete;
+  const base = SURFACES[kind?.like] || SURFACES.concrete, s = { ...base, ...kind };
+  s.a = rgb(kind?.a, base.a); s.b = rgb(kind?.b, base.b); s.gapColour = rgb(kind?.gapColour, base.gapColour);
+  if (kind?.pattern) { delete s.bricks; delete s.planks; delete s.grain; }
+  return s;
+}
+
+/** Where one point of a tile falls in a pattern: how much it is a groove, a height, and a number for its cell. */
+function patternAt(s, u, v, hash) {
+  const [across, down] = [].concat(s.count || 6, s.count || 6).slice(0, 2).map((n) => Math.max(1, Math.round(n))), gap = s.gap ?? 0.04;
+  const x = u * across, y = v * down, wrap = (i, n) => ((i % n) + n) % n;
+  if (s.pattern === 'tiles' || s.pattern === 'brick') {
+    const row = Math.floor(y), sx = x + (s.pattern === 'brick' ? (wrap(row, 2)) * 0.5 : 0), fx = sx % 1, fy = y % 1;
+    return { groove: fx < gap || fy < gap * (s.pattern === 'brick' ? 2.4 : 1), lift: 0, cell: hash(wrap(Math.floor(sx), across), wrap(row, down)) };
+  }
+  if (s.pattern === 'cells' || s.pattern === 'hex') {
+    const hex = s.pattern === 'hex', cx = Math.floor(x), cy = Math.floor(y);
+    let first = 9, second = 9, cell = 0;
+    for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) {
+      const gx = cx + i, gy = cy + j, hx = wrap(gx, across), hy = wrap(gy, down);
+      const px = gx + (hex ? 0.25 + wrap(gy, 2) * 0.5 : hash(hx, hy)), py = gy + (hex ? 0.5 : hash(hy + 31, hx + 17));
+      const d = Math.hypot(x - px, y - py);
+      if (d < first) { second = first; first = d; cell = hash(hx + 7, hy + 3); } else if (d < second) second = d;
+    }
+    return { groove: second - first < gap, lift: Math.min(1, (second - first) * 1.6) * 0.3, cell };
+  }
+  if (s.pattern === 'scales') {
+    // Overlapping round scales: the nearest row that covers the point lies on top.
+    for (let row = Math.floor(y) - 1; row <= Math.floor(y) + 1; row += 1) {
+      const shift = wrap(row, 2) * 0.5, column = Math.floor(x - shift + 0.5), dx = x - shift - column, dy = y - row, d = Math.hypot(dx * 1.7, dy * 0.9);
+      if (d < 1) return { groove: d > 0.9, lift: (1 - d) * 0.5, cell: hash(wrap(column, across), wrap(row, down)) };
+    }
+    return { groove: true, lift: 0, cell: 0 };
+  }
+  if (s.pattern === 'weave') {
+    const over = wrap(Math.floor(x) + Math.floor(y), 2) === 0, f = over ? y % 1 : x % 1;
+    return { groove: false, lift: Math.sin(f * Math.PI) * 0.4 - 0.2, cell: over ? 0.8 : 0.25 };
+  }
+  if (s.pattern === 'waves') {
+    const wave = Math.sin((y + Math.sin(u * Math.PI * 2 * across) * 0.35) * Math.PI * 2);
+    return { groove: false, lift: wave * 0.2, cell: 0.5 + wave * 0.4 };
+  }
+  if (s.pattern === 'veins') {
+    const turn = Math.sin(u * Math.PI * 2 * across + Math.sin(v * Math.PI * 2 * down) * 2.4 + Math.sin((u + v) * Math.PI * 2 * 3) * 1.3);
+    return { groove: false, lift: 0, cell: Math.min(1, Math.abs(turn) * 2.2) };
+  }
+  return null;
+}
 
 /** The same tileable picture every time: height (0 to 1) and colour of a surface, as pixel arrays. */
 function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
-  const s = SURFACES[kind] || SURFACES.concrete, height = new Float32Array(size * size), colour = new Uint8ClampedArray(size * size * 4);
+  const s = surfaceOf(kind), height = new Float32Array(size * size), colour = new Uint8ClampedArray(size * size * 4);
+  const glow = s.glow ? new Uint8ClampedArray(size * size * 4).map((_, at) => (at % 4 === 3 ? 255 : 0)) : null;
   const hash = (x, y) => { let h = Math.imul(x ^ (seed * 374761393), 668265263) ^ Math.imul(y, 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const value = (x, y, cells) => { const fx = (x / size) * cells, fy = (y / size) * cells, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy, at = (i, j) => hash((i + cells) % cells, (j + cells) % cells), soft = (t) => t * t * (3 - 2 * t); const top = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * soft(u), low = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * soft(u); return top + (low - top) * soft(v); };
   for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
@@ -26,9 +90,12 @@ function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
     if (s.grain) n = value(x, y, 5) * 0.25 + value((x * 9) % size, y, 9) * 0.35 + value((x * 31) % size, y, 7) * 0.4;
     if (s.bricks) { const [across, down] = s.bricks, row = Math.floor((y / size) * down), bx = ((x / size) * across + (row % 2) * 0.5) % 1, by = ((y / size) * down) % 1; if (bx < 0.035 || by < 0.09) mortar = 1; else n = n * 0.6 + hash(Math.floor((x / size) * across + (row % 2) * 0.5) % across, row) * 0.4; }
     if (s.planks && ((x / size) * s.planks) % 1 < 0.025) mortar = 1;
+    const made = s.pattern ? patternAt(s, x / size, y / size, hash) : null;
+    if (made) { if (made.groove) mortar = 1; n = n * 0.45 + made.cell * 0.55; }
     const grit = (hash(x, y) - 0.5) * s.speck, i = y * size + x, t = Math.min(1, Math.max(0, n * 1.6 - 0.3 + grit * 0.6));
-    height[i] = mortar ? 0.1 : 0.45 + n * 0.5 + grit * 0.25;
-    for (let k = 0; k < 3; k += 1) colour[i * 4 + k] = mortar ? (s.planks ? s.b[k] * 0.45 : 168 - k * 6 + grit * 60) : s.b[k] + (s.a[k] - s.b[k]) * t + grit * 26;
+    height[i] = mortar ? 0.1 : 0.45 + n * 0.5 + grit * 0.25 + (made ? made.lift : 0);
+    for (let k = 0; k < 3; k += 1) colour[i * 4 + k] = mortar ? (s.gapColour ? s.gapColour[k] + grit * 40 : s.planks || s.pattern ? s.b[k] * 0.45 : 168 - k * 6 + grit * 60) : s.b[k] + (s.a[k] - s.b[k]) * t + grit * 26;
+    if (mortar && s.glow) for (let k = 0; k < 3; k += 1) glow[i * 4 + k] = s.gapColour[k];
     colour[i * 4 + 3] = 255;
   }
   const normal = new Uint8ClampedArray(size * size * 4), at = (x, y) => height[((y + size) % size) * size + ((x + size) % size)];
@@ -36,12 +103,15 @@ function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
     const dx = (at(x - 1, y) - at(x + 1, y)) * s.relief * 2, dy = (at(x, y + 1) - at(x, y - 1)) * s.relief * 2, l = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
     normal[i] = (dx / l) * 127 + 128; normal[i + 1] = (dy / l) * 127 + 128; normal[i + 2] = (1 / l) * 127 + 128; normal[i + 3] = 255;
   }
-  return { size, colour, normal, rough: s.rough, metal: s.metal || 0 };
+  return { size, colour, normal, glow, rough: s.rough, metal: s.metal || 0 };
 }
 
 /**
  * A material with grain and relief: matter(THREE, 'concrete', 'asphalt', 'ground', 'sand', 'grass', 'brick', 'wood',
- * 'metal', 'rust' or 'fabric', { repeat: 4, tint: '#fff', seed }). repeat is how often it tiles across a face.
+ * 'metal', 'rust', 'fabric', 'marble', 'stone', 'tiles', 'leather', 'scales', 'plates', 'carbon', 'lava', 'snow' or 'water',
+ * { repeat: 4, tint: '#fff', seed }). repeat is how often it tiles across a face. Any other surface is described instead of
+ * named: matter(THREE, { like: 'stone', a: '#4a6', b: '#132', gapColour: '#0ff', glow: 1, rough, metal, relief, speck,
+ * pattern: 'tiles' | 'brick' | 'cells' | 'hex' | 'scales' | 'weave' | 'waves' | 'veins', count: [8, 8], gap: 0.05 }).
  */
 function matter(THREE, kind = 'concrete', { repeat = 1, tint = '#ffffff', seed = 1, size = 256, make = (w) => Object.assign(globalThis.document.createElement('canvas'), { width: w, height: w }) } = {}) {
   const pixels = surfacePixels(kind, size, seed);
@@ -52,7 +122,9 @@ function matter(THREE, kind = 'concrete', { repeat = 1, tint = '#ffffff', seed =
     if (colour) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  return new THREE.MeshStandardMaterial({ color: tint, map: texture(pixels.colour, true), normalMap: texture(pixels.normal, false), roughness: pixels.rough, metalness: pixels.metal });
+  const material = new THREE.MeshStandardMaterial({ color: tint, map: texture(pixels.colour, true), normalMap: texture(pixels.normal, false), roughness: pixels.rough, metalness: pixels.metal });
+  if (pixels.glow) { material.emissive = new THREE.Color('#ffffff'); material.emissiveMap = texture(pixels.glow, true); }
+  return material;
 }
 
 /**
