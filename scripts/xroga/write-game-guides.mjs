@@ -38,6 +38,10 @@ for (const file of readdirSync(agents).filter((name) => name.endsWith('.md') && 
   if (sections.length) guides[`role-${file.slice(0, -3)}`] = `# What a ${file.slice(0, -3).replace(/-/g, ' ')} looks after\n\n${sections.join('\n\n').trim()}`;
 }
 
+// The studio's coding rules for each part of a game.
+const rules = join(studio, '.claude', 'rules');
+for (const name of ['gameplay-code', 'ai-code', 'shader-code', 'network-code', 'ui-code', 'engine-code', 'narrative']) guides[`rules-${name}`] = read(join(rules, `${name}.md`));
+
 const IDEAS = 'These are ideas to draw on. The person\'s words come first, and none of this limits what the game may be or how large it is.';
 const genres = join(studio, '.claude', 'genres');
 for (const file of readdirSync(join(genres, 'chipsets')).filter((name) => name.endsWith('.md'))) {
