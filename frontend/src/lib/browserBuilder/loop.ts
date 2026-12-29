@@ -41,6 +41,8 @@ export interface CheckResult {
   checked: string[];
   /** What could not be tried here. */
   unchecked: string[];
+  /** How many problems were still there when the repairs stopped. */
+  unresolved?: number;
   /** How the page looked on a phone screen, as a JPEG data address. Used for the review and never saved. */
   picture?: string;
 }
@@ -661,7 +663,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // True when the finished game is to be improved first, so the loop goes on.
         const settle = async (): Promise<boolean> => {
           const left = worse ? best.failures : check.failures;
-          const shown = { ...check, failures: [], unchecked: [...left.map((failure) => (old(failure) ? 'This was already so before the change: ' : '') + messageOf(failure)), ...check.unchecked] };
+          const shown = { ...check, failures: [], unresolved: left.length, unchecked: [...left.map((failure) => (old(failure) ? 'This was already so before the change: ' : '') + messageOf(failure)), ...check.unchecked] };
           if (await lookOver({ files: worse ? best.files : session.files, removed: worse ? best.removed : session.removed, check: shown, left })) return true;
           await keep({ status: 'done', ...(worse ? { files: best.files, removed: best.removed } : {}), best: undefined, already: undefined,
             check: shown, plan: mark(session.plan, 'done') });

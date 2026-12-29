@@ -43,6 +43,7 @@ import { dispatchCompanionEvent } from '@/lib/companion';
 import { UsageMeter, USAGE_CHANGED } from './UsageMeter';
 import { useTypingPlaceholder } from './useTypingPlaceholder';
 import { useButtonHints } from './useButtonHints';
+import { nextStepOf } from '@/lib/terminal/nextStep';
 import toast from 'react-hot-toast';
 import { ensureSelectedRepoFolder } from '@/lib/repoSessionsIndex';
 import { composerMaxHeightForViewport } from '@/lib/chatComposerSizing';
@@ -138,6 +139,9 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   draftRef.current = draft;
   useTypingPlaceholder(textareaRef, COMPOSER_PLACEHOLDERS, !incognito && !draft);
   const hints = useButtonHints();
+  // Offered under the finished answer: Tab puts it in the box, Enter sends it. Nothing is sent by itself.
+  const nextStep = loading || incognito || draft ? '' : nextStepOf(messages);
+  const takeNextStep = () => { setDraft(nextStep); draftRef.current = nextStep; textareaRef.current?.focus(); };
   useEffect(() => { if (!loading) window.dispatchEvent(new Event(USAGE_CHANGED)); }, [loading]);
   const composingRef = useRef(false);
   const lastExternalPrompt = useRef(prompt);
@@ -663,6 +667,17 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
         {!isGuest && !incognito ? <ComputerButton /> : null}
         {!isGuest && !incognito ? <ComputerCard /> : null}
         {!incognito && <WorkspaceBrowserProgress operator={browserOperator} prompted={browserPrompted} />}
+        {nextStep ? (
+          <button
+            type="button"
+            onClick={takeNextStep}
+            title={nextStep}
+            className="mb-1 flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
+          >
+            <kbd className="rounded border border-current px-1 font-terminal text-[10px]">Tab</kbd>
+            <span className="truncate">Next: {nextStep}</span>
+          </button>
+        ) : null}
         <ChatbarShell
           ref={shellRef}
           className={cn(
@@ -878,6 +893,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                     if (e.key === 'Escape') { e.preventDefault(); setDraft(draft.slice(0, -shortcutMatch[0].trimStart().length)); return; }
                     if (e.key === 'Enter') { e.preventDefault(); chooseShortcut(shortcutActions[shortcutIndex % shortcutActions.length].key); return; }
                   }
+                  if (e.key === 'Tab' && !e.shiftKey && nextStep && !draftRef.current) { e.preventDefault(); takeNextStep(); return; }
                   if (e.key === 'Enter' && e.shiftKey) {
                     e.preventDefault();
                     if (draftRef.current.trim()) void handleSubmit(e, true);

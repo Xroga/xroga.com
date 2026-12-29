@@ -63,6 +63,8 @@ export function buildSummary(session: BuildSession): string {
   if (!changed.length && !gone.length) return '';
   const failures = session.check?.failures ?? [];
   const finished = session.status === 'done' && !failures.length;
+  // Checks that still did not pass after repair: the build stops here, and it is not called complete.
+  const unresolved = session.check?.unresolved ?? 0;
   const files = `${changed.length || gone.length} ${(changed.length || gone.length) === 1 ? 'file' : 'files'}`;
   const verb = !changed.length ? 'Removed' : session.base ? 'Updated' : 'Built';
   // A lead-in such as "Here are the files:" was written before the work, so it does not report on it.
@@ -87,5 +89,6 @@ export function buildSummary(session: BuildSession): string {
     // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
     checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code))),
     finished || failures.length ? '' : `### {arrow-right-circle blue} What to do next\nSend **continue** and I will finish the remaining steps from these files.`,
+    !finished ? '' : unresolved ? `**Built, with ${unresolved} ${unresolved === 1 ? 'check' : 'checks'} still not passing.** Ask me to fix ${unresolved === 1 ? 'it' : 'them'} and I will try another way.` : '**Complete.**',
   ].filter(Boolean).join('\n\n');
 }
