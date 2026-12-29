@@ -588,7 +588,8 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   try {
     await send(cancellation);
     await expect.poll(() => chatCalls).toBe(3);
-    const waitingForReply = page.getByTestId('terminal-live-activity').getByRole('button', { name: /Working.*Waiting for a reply/ });
+    // The one working line. Its words follow the latest stage the run reports, so they are not fixed here.
+    const waitingForReply = page.getByTestId('terminal-live-activity').getByTestId('live-line');
     await expect(waitingForReply).toBeVisible();
     const aborted = page.waitForEvent('requestfailed', {
       predicate: request => new URL(request.url()).pathname === '/api/phase1/chat' && request.postDataJSON()?.message === cancellation,
@@ -1785,7 +1786,8 @@ test('real Supabase login persists, Operations works, cross-tenant access is den
   // Main removed the global floating companion. Usage is owned by the current
   // workspace model control, while durable skin preferences remain in Settings.
   await page.goto('/workspace');
-  const modelUsage = page.getByRole('button', { name: /^Plan usage/ });
+  // The gauge sits under the chat bar and beside the account name; both open the same figures.
+  const modelUsage = page.getByRole('button', { name: /^Plan usage/ }).first();
   await expect(modelUsage).toBeVisible();
   await modelUsage.click();
   const modelPanel = page.getByTestId('usage-panel');
