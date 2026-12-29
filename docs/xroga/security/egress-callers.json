@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "0975292e7805c62f8e371b7315a294d1a14ae715be0f5df3a8d35156637d464d",
+  "sourceTreeDigest": "5700ac76e429d7ae4f85acbc854971fba6e5780f64876c2c33c19015c1cccc26",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -5989,7 +5989,7 @@
         {
           "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
           "marker": "step: 'review', attempt",
-          "sha256": "9b584397a5aed404eebbec216dd108f29e56f0edc6b3b07fca91a03799ebf3d7"
+          "sha256": "2228043f3179ce93b2d0a0cb8393be8682282247797a9c747d63eb9321f0decd"
         }
       ]
     },

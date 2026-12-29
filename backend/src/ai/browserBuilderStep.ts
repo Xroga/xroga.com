@@ -51,7 +51,7 @@ const extra = { repository: z.boolean().optional(), outline, history, skills, ha
 // A field this version does not know is left out, never a reason to refuse the build: the page may be newer than the server.
 export const builderStepSchema = z.discriminatedUnion('step', [
   z.object({ step: z.literal('plan'), attempt, request, history, ...given }),
-  z.object({ step: z.literal('write'), attempt, request, plan, files: files.optional(), projects: z.array(z.string()).optional(), written: z.array(path).optional(), part: part.optional(), shell: z.boolean().optional(), ...extra, ...given }),
+  z.object({ step: z.literal('write'), attempt, request, plan, effort: z.enum(['none', 'high', 'max']).optional(), files: files.optional(), projects: z.array(z.string()).optional(), written: z.array(path).optional(), part: part.optional(), shell: z.boolean().optional(), ...extra, ...given }),
   z.object({ step: z.literal('repair'), attempt, request, files, failures: z.array(z.string()).min(1), effort: z.enum(['none', 'high', 'max']).optional(), ...extra }),
   z.object({ step: z.literal('review'), attempt, request, files, history, picture, ...given }),
 ]);
@@ -125,7 +125,7 @@ export function builderStepMessages(step: BuilderStep, seen: BuilderSeen = {}): 
 
 function asked(step: BuilderStep): ChatMessage[] {
   if (step.step === 'plan') {
-    return [{ role: 'system', content: SYSTEM }, { role: 'user', content: `${earlier(step.history)}${wantsGame(step.request) ? `${GAME_ROADMAP}\n\n` : ''}Plan this build. Reply with only a JSON object: {"steps": short steps in plain words, only as many as the work really has (a small page or a small change is 1 or 2; a large build with several parts has more), "skills": up to 3 names from the list below that really fit, "question": "", "parts": [], "agreement": ""}. Fill "question" with one short question, and leave "steps" empty, only when the request is so unclear that any build would likely be the wrong thing (it names nothing to make or change); otherwise choose sensible defaults and build. Never make asking the person one of the steps. Whenever the build has two or more screens, pages or modules, or something new will likely be more than about 120 lines of code (a page with its own script and its own stylesheet always is: its markup with styles is one share and its script another, and a script of several features is split by feature), "parts" must not be empty: fill it with 2 to 6 shares that are written at the same time, each {"files": [paths]} with no path in two shares and every file of the build in one, and "agreement" (one text beside "parts", not inside a share) with what the shares must agree on to fit together: shared type and function names with their signatures, each file\u2019s exports (default or named), routes, element ids and class names, and the shape of stored data. For every route, write its exact reply as example JSON, field by field, so the page reads what the server sends. Leave both empty for anything smaller. The build is finished only when the biggest share is, so make the shares about equal in the amount of code: a large screen or a large stylesheet is a share of its own. "steps" is always a list.\n\nSkills:\n${skillCatalog()}\n\nRequest:\n${step.request}` }];
+    return [{ role: 'system', content: SYSTEM }, { role: 'user', content: `${earlier(step.history)}${wantsGame(step.request) ? `${GAME_ROADMAP}\n\n` : ''}Plan this build. Reply with only a JSON object: {"steps": short steps in plain words, only as many as the work really has (a small page or a small change is 1 or 2; a large build with several parts has more), "skills": up to 8 names from the list below that really fit, the strongest first, "depth": "max" only when what is asked for is large or demanding (a 3D or open-world game, a simulation, a product with several connected parts, or the person asks for the most advanced result), otherwise "high", "question": "", "parts": [], "agreement": ""}. Fill "question" with one short question, and leave "steps" empty, only when the request is so unclear that any build would likely be the wrong thing (it names nothing to make or change); otherwise choose sensible defaults and build. Never make asking the person one of the steps. Whenever the build has two or more screens, pages or modules, or something new will likely be more than about 120 lines of code (a page with its own script and its own stylesheet always is: its markup with styles is one share and its script another, and a script of several features is split by feature), "parts" must not be empty: fill it with 2 to 6 shares that are written at the same time, each {"files": [paths]} with no path in two shares and every file of the build in one, and "agreement" (one text beside "parts", not inside a share) with what the shares must agree on to fit together: shared type and function names with their signatures, each file\u2019s exports (default or named), routes, element ids and class names, and the shape of stored data. For every route, write its exact reply as example JSON, field by field, so the page reads what the server sends. Leave both empty for anything smaller. The build is finished only when the biggest share is, so make the shares about equal in the amount of code: a large screen or a large stylesheet is a share of its own. "steps" is always a list.\n\nSkills:\n${skillCatalog()}\n\nRequest:\n${step.request}` }];
   }
   if (step.step === 'review' && step.picture) {
     return [{ role: 'system', content: ART_DIRECTOR }, { role: 'user', content: `${earlier(step.history)}Request:\n${step.request}\n\nFiles:\n${listing(step.files)}` }];
@@ -189,7 +189,7 @@ const shellAsk = () => `Write the page the person opens first, as index.html, co
 export function builderStepLimits(step: BuilderStep): { reasoningMode: ReasoningEffort; maxTokens: number } {
   // No step has a token cap of its own: the model writes what the step needs, and the account pays only for what is used.
   if (step.step === 'plan' || step.step === 'review') return { reasoningMode: 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
-  const settled = settleEffort(step.request, 0, step.step === 'repair' ? step.effort : undefined);
+  const settled = settleEffort(step.request, 0, step.step === 'repair' || step.step === 'write' ? step.effort : undefined);
   // Owner decision 2026-12-29: something new is designed here, so it is thought about before it is written. A change to
   // what exists stays quick. `written` marks a later pass of the same new build.
   const creating = step.step === 'write' && (!step.files || Boolean(step.written?.length));
@@ -254,7 +254,7 @@ export interface BuilderNeed { read: string[]; search: string[]; web: string[]; 
 /** What a change to a repository also does in the files that were not shown. */
 export interface BuilderEverywhere { renames: Array<[string, string]>; rewrites: Array<Rule & { found: number }>; moves?: Array<[string, string]>; /** Edits to files of which only a part was shown. */ edits?: Array<{ path: string; search: string; replace: string }> }
 export type BuilderReply =
-  | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string }
+  | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string; depth?: 'max' }
   | { findings: string[] }
   | { need: BuilderNeed }
   | { question: string }
@@ -296,7 +296,7 @@ function needed(text: string): BuilderNeed | undefined {
 
 export function readBuilderStep(step: BuilderStep['step'], text: string, current: Record<string, string> = {}, outline = '', repository = false): BuilderReply | undefined {
   if (step === 'plan') {
-    const whole = json(text, /\{[\s\S]*\}/) as { steps?: unknown; skills?: unknown; question?: unknown } | undefined;
+    const whole = json(text, /\{[\s\S]*\}/) as { steps?: unknown; skills?: unknown; question?: unknown; depth?: unknown } | undefined;
     if (typeof whole?.question === 'string' && whole.question.trim() && Array.isArray(whole.steps) && !whole.steps.length) return { plan: [], question: whole.question.trim().slice(0, 600) };
     const written = typeof whole?.steps === 'string' ? whole.steps.split(/(?<=[.!?])\s+/).map((item) => item.trim().slice(0, 300)).filter(Boolean) : whole?.steps;
     const split = shares(whole as { parts?: unknown; agreement?: unknown } | undefined);
@@ -304,7 +304,7 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
     const steps = lines(300).min(1).safeParse((Array.isArray(written) && !written.length ? undefined : written) ?? split.parts?.map((files) => `Write ${files.join(', ')}`.slice(0, 300)) ?? json(text, /\[[\s\S]*\]/));
     if (!steps.success) return;
     const picked = lines(60).safeParse(whole?.skills);
-    return { plan: steps.data, ...(picked.success && picked.data.length ? { skills: picked.data.slice(0, 12) } : {}), ...split };
+    return { plan: steps.data, ...(picked.success && picked.data.length ? { skills: picked.data.slice(0, 12) } : {}), ...split, ...(whole?.depth === 'max' ? { depth: 'max' as const } : {}) };
   }
   if (step === 'review') {
     const findings = lines(900).safeParse(json(text, /\[[\s\S]*\]/));

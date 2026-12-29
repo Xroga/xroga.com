@@ -32,7 +32,7 @@ export interface Share { files: string[]; others: string[]; agreement: string; f
 export interface Given { attachments?: Array<{ url: string; name?: string; mimeType?: string }>; material?: string; others?: OtherBuild[] }
 /** Another build made in the same chat, which this one may read from (to combine them) but never writes over. */
 export interface OtherBuild { name: string; files: BuildFiles }
-export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string };
+export type Planned = string[] | { plan: string[]; skills?: string[]; question?: string; parts?: string[][]; agreement?: string; depth?: 'max' };
 
 export interface CheckResult {
   /** Problems that stop the build from being called done, each a plain sentence. */
@@ -103,6 +103,8 @@ export interface BuildSession {
   /** The shares of a large new build that are still to be written, and what they agreed on. */
   parts?: string[][];
   agreement?: string;
+  /** Set by the plan when the work asked for is large or demanding: it is written and repaired at this effort. */
+  depth?: 'max';
   /** The page of a new build is written and the files it links are still to be written, at the same time. */
   shelled?: boolean;
   /** What the model wrote to the person about what it made. */
@@ -180,7 +182,7 @@ const read = (written: Written): { files: BuildFiles; removed: string[]; unappli
 };
 
 const more = (session: BuildSession): More => Object.fromEntries(Object.entries({
-  skills: session.skills, history: session.history, notes: session.notes, written: session.written, outline: session.repo?.outline ?? session.upload?.outline,
+  skills: session.skills, ...(session.depth ? { effort: session.depth } : {}), history: session.history, notes: session.notes, written: session.written, outline: session.repo?.outline ?? session.upload?.outline,
 }).filter(([, value]) => value && value.length));
 
 /** What one lookup runs of each kind, as the server allows. */
@@ -545,11 +547,17 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
       if (stopped() && session.art?.good) { await finishArt(); return session; }
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
       if (session.status === 'planning') {
-        // No call is spent on a plan: the first reply writes the work, or asks its one question when the request names
-        // nothing to make. A planning call held every build back before its first line of code.
+        // Something new is planned first: the plan picks the skills in any language, says how hard to think, and splits
+        // large work into shares that are written at the same time. A change to what exists starts writing at once.
         const changing = Boolean(session.base && Object.keys(session.base).length);
-        const plan: PlanStep[] = [{ id: 'step-0', title: requestTitle(session.request, changing), status: 'active' }];
-        await keep({ status: 'writing', plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
+        // A planning call that fails never holds the build back: the work is then written without one.
+        const planned = changing || session.repo || session.upload ? undefined : await deps.plan(session.request, 'none', signal, session.history).catch(() => undefined);
+        if (stopped()) continue;
+        const { plan: steps, skills, question, parts, agreement, depth } = Array.isArray(planned) ? { plan: planned, skills: undefined, question: undefined, parts: undefined, agreement: undefined, depth: undefined } : planned ?? { plan: [] as string[], skills: undefined, question: undefined, parts: undefined, agreement: undefined, depth: undefined };
+        if (question) { await keep({ status: 'needs_reader', question }); return session; }
+        const titles = steps.map((title) => title.trim()).filter(Boolean);
+        const plan: PlanStep[] = (titles.length ? titles : [requestTitle(session.request, changing)]).map((title, index) => ({ id: 'step-' + index, title, status: index ? 'pending' : 'active' }));
+        await keep({ status: 'writing', skills: skills ?? session.skills, depth, ...(parts ? { parts, agreement } : {}), plan: [...plan, { id: CHECK_STEP, title: 'Run it and check the result', status: 'pending' }] });
       } else if (session.status === 'writing' && session.parts) {
         const { files, report, whole, need } = await writeShares(session, deps, signal, (share) => keep({ files: { ...session.files, ...share } }));
         if (stopped()) continue;
@@ -715,7 +723,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         const own = failures.filter((failure) => !failure.startsWith(TAKEN_BACK));
         // The same problem met on different files: the earlier fix did not work. One taken back is such a fix too.
         const before = Math.max(own.length < failures.length ? 1 : 0, session.seen.slice(0, -1).filter((met) => met.startsWith(fingerprint(own.map(messageOf).sort()) + '|')).length);
-        const { files: fixed, removed, unapplied: missed, need, question, everywhere } = read(await deps.repair(session.request, near(session.files), [...approach(before), ...failures], before > 3 ? 'max' : before > 1 ? 'high' : 'none', signal, more(session)));
+        const { files: fixed, removed, unapplied: missed, need, question, everywhere } = read(await deps.repair(session.request, near(session.files), [...approach(before), ...failures], before > 0 ? 'max' : 'high', signal, more(session)));
         if (question) { await keep({ status: 'needs_reader', question }); return session; }
         if (need) { if (await lookUp(need)) continue; return session; }
         const { files: changed, problems } = await spread(everywhere, fixed, removed);

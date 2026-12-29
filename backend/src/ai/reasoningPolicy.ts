@@ -1,7 +1,7 @@
 /**
  * The one reasoning-effort policy for Normal Chat, Builder and Computer Agent (owner policy V14 + V15).
  *
- *   NEW TASK -> none -> (2 genuine failed attempts) -> high -> (2 genuine failed attempts) -> max
+ *   NEW TASK -> none -> (1 genuine failed attempt) -> high -> (1 genuine failed attempt) -> max
  *   verified completion -> the next independent task starts again at none.
  *   Exception (owner decision 2026-12-29): Builder writes a new product at high; changes to it follow the ladder.
  *
@@ -19,8 +19,8 @@ export type ReasoningEffort = 'none' | 'high' | 'max';
 const ORDER: Record<ReasoningEffort, number> = { none: 0, high: 1, max: 2 };
 export const higherEffort = (a: ReasoningEffort, b: ReasoningEffort): ReasoningEffort => (ORDER[a] >= ORDER[b] ? a : b);
 
-/** Two genuine failed attempts at a level move the task to the next one. */
-export const FAILURES_PER_LEVEL = 2;
+/** One genuine failed attempt moves the task to the next level (owner decision 2026-12-29). */
+export const FAILURES_PER_LEVEL = 1;
 
 export type StartReason =
   | 'default'

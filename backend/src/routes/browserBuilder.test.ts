@@ -30,7 +30,9 @@ test('the caller cannot choose the effort, spend limit or identity', () => {
     // Left out rather than refused: a page from another release is still served, and nothing it adds is ever read.
     assert.deepEqual(builderStepSchema.parse({ step: 'plan', attempt, request: 'x', ...extra }), { step: 'plan', attempt, request: 'x' });
   assert.equal(builderStepSchema.safeParse({ step: 'repair', attempt, request: 'x', files: {}, failures: [] }).success, false);
-  assert.equal(builderStepLimits({ step: 'write', attempt, request: 'x', plan: [] }).reasoningMode, 'none');
+  // A new product is thought about before it is written; a change to what exists starts at once.
+  assert.equal(builderStepLimits({ step: 'write', attempt, request: 'x', plan: [] }).reasoningMode, 'high');
+  assert.equal(builderStepLimits({ step: 'write', attempt, request: 'x', plan: [], files: { 'a.js': 'x' } }).reasoningMode, 'none');
   // The level is the request's own wording, raised only by the failures the client reports (two failed repairs -> high, four -> max).
   assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'] }).reasoningMode, 'none');
   assert.equal(builderStepLimits({ step: 'repair', attempt, request: 'x', files: {}, failures: ['y'], effort: 'high' }).reasoningMode, 'high');

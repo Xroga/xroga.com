@@ -711,7 +711,7 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
   await expect(researched.getByRole('link', { name: /Official policy fixture/ })).toHaveAttribute('href', researchSource.url);
   expect(confirmations).toBe(1);
   await send(publicLookup);
-  const pendingLookup = page.getByTestId('terminal-live-activity').getByRole('button', { name: /Working.*Waiting for a source-backed reply/ });
+  const pendingLookup = page.getByTestId('terminal-live-activity').getByTestId('live-line');
   try {
     await expect(pendingLookup).toBeVisible();
     const pendingTurn = page.locator('[data-turn-id]', { has: pendingLookup });

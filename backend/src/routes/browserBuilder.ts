@@ -33,8 +33,8 @@ const modelId = 'deepseek_v4_1_flash_1017';
 /** The same model looks at a picture, once its image input is verified for this endpoint (ZURELAY_DEEPSEEK_VISION_VERIFIED). */
 const canSee = () => Boolean(getSecret('ZURELAY_API_KEY') && resolveModelSpec(modelId)?.supportsImages);
 /** The most often a sign of life is sent to a caller that reads lines, so a busy reply is not a flood of lines. */
-/** Reasoning that has produced none of its answer after this long is not progress; the step is asked again with thinking off. */
-const REASONING_WITHOUT_OUTPUT_MS = 120_000;
+/** High and max thinking often take several minutes before the first line. Only thinking far past that is stopped. */
+const REASONING_WITHOUT_OUTPUT_MS = 600_000;
 const BEAT_EVERY_MS = 2_000;
 /** All attached documents together, about a quarter of what the model can read; the rest is for the build's own files. When they
  * are longer, every one keeps a share with the parts about the request. Files after the eighth used to be left out unsaid. */
