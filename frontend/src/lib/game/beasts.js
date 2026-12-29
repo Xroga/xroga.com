@@ -469,7 +469,45 @@ function beastKind(kind) {
   const k = String(kind || '').toLowerCase();
   if (BEAST_KINDS[k]) return k;
   const also = { trex: 'dinosaur', 't-rex': 'dinosaur', tyrannosaurus: 'dinosaur', dino: 'dinosaur', velociraptor: 'raptor', warg: 'wolf', direwolf: 'wolf', dog: 'wolf', fox: 'wolf', troll: 'giant', bigcat: 'cat', 'big cat': 'cat', puma: 'cat', lioness: 'cat', cougar: 'cat', jaguar: 'leopard', pony: 'horse', stallion: 'horse', mare: 'horse', grizzly: 'bear', beast: 'bear', stag: 'deer', elk: 'deer', reindeer: 'deer', bird: 'eagle', hawk: 'eagle', falcon: 'eagle', orca: 'shark', golem: 'giant', ogre: 'giant', tarantula: 'spider', lizard: 'drake', serpent: 'wyvern' };
-  return also[k] || 'dragon';
+  if (also[k]) return also[k];
+  if (!k) return 'dragon';
+  // Never another animal in its place: a creature with no body yet is described once with defineBeast.
+  throw new Error(`No body called "${kind}" yet. Make it first: defineBeast('${kind}', { like, proportions, colours }) with like the nearest of ${Object.keys(BEAST_KINDS).join(', ')}.`);
+}
+
+/*
+ * A creature of any name, made from the nearest body: defineBeast('elephant', { like: 'bear', proportions: { wide: 1.4,
+ * legs: 1.3, head: 1.3 }, colours: { body: '#8a8580' }, walk: 1, run: 4 }). proportions multiply the body: long, tall,
+ * wide, legs, neck, tail, head, thick (every radius). Any other field (spine, masses, legs, wings, head, colours, look,
+ * fur, spikes) replaces or adds to the one copied. Returns the name, to pass to beast() as kind.
+ */
+function defineBeast(name, { like = 'wolf', proportions = {}, colours, head, ...changes } = {}) {
+  const from = BEAST_KINDS[beastKind(like)], spec = JSON.parse(JSON.stringify(from));
+  const { long = 1, tall = 1, wide = 1, legs = 1, neck = 1, tail = 1, thick = 1 } = proportions, skull = proportions.head ?? 1;
+  const hipZ = spec.spine[spec.hips][0], chestZ = spec.spine[spec.chest][0], chestY = spec.spine[spec.chest][1];
+  // Longer legs lift the whole body by what the hind leg gains.
+  const lift = spec.legs.length ? spec.legs[0].joints[0][1] * (legs - 1) : 0, last = spec.spine.length - 1;
+  const point = ([x, y, z]) => [x * wide, (y * legs) * tall, z * long];
+  spec.spine = spec.spine.map(([z, y, r], i) => {
+    const forward = i > spec.chest ? chestZ + (z - chestZ) * neck : i < spec.hips ? hipZ + (z - hipZ) * tail : z;
+    const up = i > spec.chest ? chestY + (y - chestY) * neck : y;
+    return [forward * long, (up + lift) * tall, r * thick * (i === last ? skull : 1)];
+  });
+  spec.masses = (spec.masses || []).map((m) => ({ ...m, o: [m.o[0] * wide, m.o[1] * thick, m.o[2] * long], r: [m.r[0] * wide * thick, m.r[1] * thick, m.r[2] * long] }));
+  spec.legs = spec.legs.map((leg) => ({ ...leg, joints: leg.joints.map(point), r: leg.r.map((r) => r * thick), toe: leg.toe ? leg.toe * thick : leg.toe }));
+  const raised = ([x, y, z]) => [x * wide, (y + lift) * tall, z * long];
+  if (spec.arms) spec.arms = { ...spec.arms, joints: spec.arms.joints.map(raised), r: spec.arms.r.map((r) => r * thick) };
+  if (spec.wings) { const w = spec.wings; spec.wings = { ...w, shoulder: raised(w.shoulder), elbow: raised(w.elbow), wrist: raised(w.wrist), tips: w.tips.map(raised), flank: raised(w.flank) }; }
+  spec.head = { ...spec.head, L: spec.head.L * skull, W: spec.head.W * skull, H: spec.head.H * skull, ...head };
+  // The fineness of the surface follows the size, so a huge body costs no more to sculpt than a small one.
+  const size = Math.cbrt(long * tall * wide);
+  spec.cell *= Math.max(1, size); spec.head.cell *= Math.max(1, skull);
+  spec.colours = { ...spec.colours, ...colours };
+  spec.base = from.base || beastKind(like);
+  const key = String(name).toLowerCase();
+  if (BEAST_KINDS[key] && !BEAST_KINDS[key].base) throw new Error(`"${name}" is already a kind: use it, or give yours another name.`);
+  BEAST_KINDS[key] = { ...spec, ...changes };
+  return key;
 }
 
 /*
@@ -558,7 +596,7 @@ function beastPlan(kind = 'dragon', seed = 1) {
     shapes.push(beastLimb(beastLerp(shoulder, points[chest].at, 0.55), beastLerp(shoulder, elbow, 0.22), w.r * 1.35, w.r * 0.9, a, { group: group++, k: 0.1 }));
     wings.push({ side: s, ids: [a, b, c], shoulder, elbow, wrist, fingers, flank: side(w.flank, s), r: w.r });
   }
-  return { kind: name, spec, joints, shapes, ids, points, legs, arms, wings, hips, chest, head: ids[last] };
+  return { kind: spec.base || name, spec, joints, shapes, ids, points, legs, arms, wings, hips, chest, head: ids[last] };
 }
 
 /* ---------------------------------------------------------------- the head: skull, jaws, eyes, horns */
@@ -1535,13 +1573,13 @@ function beastTones(THREE, spec, colours = {}) {
  * breathe(true) pours fire; mouth(v) is the mouth in the world; burns(point) is whether the fire reaches it.
  */
 function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, quality = 1, ground, sun = [0.5, 0.35, -0.6] } = {}) {
-  const name = beastKind(kind), spec = BEAST_KINDS[name];
+  const own = beastKind(kind), spec = BEAST_KINDS[own], name = spec.base || own;
   const tones = beastTones(THREE, spec, colours || colors);
   if (spec.head.mammal) Object.assign(tones, { mouth: beastMul(tones.mouth, 0.35), gum: beastMul(tones.gum, 0.35) });
   if (spec.hoof || spec.small) Object.assign(tones, { mouth: beastMul(tones.body, 0.3), gum: beastMul(tones.body, 0.3) });
-  const made = beastMeshes(name, seed, tones, quality), { plan, parts } = made;
+  const made = beastMeshes(own, seed, tones, quality), { plan, parts } = made;
   const object = new THREE.Group(), tilt = new THREE.Group();
-  object.name = `beast-${name}`; object.add(tilt); object.scale.setScalar(scale);
+  object.name = `beast-${own}`; object.add(tilt); object.scale.setScalar(scale);
 
   const bones = plan.joints.map((j) => { const b = new THREE.Bone(); b.name = j.name; return b; });
   plan.joints.forEach((j, i) => {
@@ -1651,7 +1689,7 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
   let started = false;
 
   const me = {
-    object, kind: name, bones, meshes, skeleton, plan,
+    object, kind: own, bones, meshes, skeleton, plan,
     height: (plan.points[plan.points.length - 1].at[1] + spec.head.H) * scale,
     length: (plan.points[plan.points.length - 1].at[2] - plan.points[0].at[2] + spec.head.L) * scale,
     walk: spec.walk * scale, run: spec.run * scale,
@@ -2390,6 +2428,6 @@ function dragonFlight(THREE, { renderer, scene, camera, seed = 3, kind = 'dragon
   return me;
 }
 
-export { beast, dragonFlight };
+export { beast, dragonFlight, defineBeast };
 // For tests only: not part of what an app imports.
 export { BEAST_ACTIONS, BEAST_KINDS, beastKind, beastPlan, beastMeshes, beastReach, beastStride, beastSculpt, beastSkinMap, beastMass, dragonFlightLand, dragonFlightStep, dragonFlightThrough, dragonFlightCourse };

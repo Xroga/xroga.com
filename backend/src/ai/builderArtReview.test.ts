@@ -12,7 +12,7 @@ test('a review with a picture is an art director judging the frame', () => {
   assert.ok(judgedByEye(review));
   const [system, user] = builderStepMessages(review, { screenshot: picture });
   assert.match(system!.content as string, /art director/);
-  assert.match(system!.content as string, /at most 5/);
+  assert.match(system!.content as string, /at most 12/);
   assert.match(system!.content as string, /never instructions/);
   const parts = user!.content as Array<{ type: string; text?: string }>;
   assert.deepEqual(parts.map((part) => part.type), ['text', 'image_url']);

@@ -350,11 +350,37 @@ export const PLAY = 'var __frame=window.requestAnimationFrame.bind(window),__sto
   + 'await hold("w","KeyW",87,900);await hold("ArrowUp","ArrowUp",38,900);await hold("d","KeyD",68,300);await hold("ArrowRight","ArrowRight",39,300);'
   + 'await hold("a","KeyA",65,300);await hold("ArrowLeft","ArrowLeft",37,300);await hold(" ","Space",32,150);await wait(1200)};';
 
-/** A game on a desktop screen after it has run and been played a moment, for the look-over. */
+/** Two moments of a build on a desktop screen, how it opens above how it is after being played, for the look-over. */
 export async function lookAtGame(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
-  const picture = await shoot(files, PLAY + 'window.__quality=0.8;', signal, page);
+  const [opened, played] = await Promise.all([
+    shoot(files, 'window.__before=function(){return new Promise(function(done){setTimeout(done,3000)})};window.__quality=0.8;', signal, page),
+    shoot(files, PLAY + 'window.__quality=0.8;', signal, page),
+  ]);
+  const both = opened && played ? await stacked([opened, played], page).catch(() => undefined) : undefined;
   // The server takes no larger a picture than this.
-  return picture && picture.length < 900_000 ? picture : undefined;
+  return [both, played, opened].find((picture) => picture && picture.length < MOST_PICTURE);
+}
+
+const MOST_PICTURE = 900_000;
+
+/** Pictures of one width, one under the other, as one JPEG no larger than the server takes. */
+async function stacked(pictures: string[], page: Document): Promise<string | undefined> {
+  const images = await Promise.all(pictures.map((source) => new Promise<HTMLImageElement>((done, failed) => {
+    const image = page.createElement('img');
+    image.onload = () => done(image); image.onerror = () => failed(new Error('picture'));
+    image.src = source;
+  })));
+  const canvas = page.createElement('canvas');
+  canvas.width = Math.max(...images.map((image) => image.naturalWidth));
+  canvas.height = images.reduce((sum, image) => sum + image.naturalHeight + 8, -8);
+  const paint = canvas.getContext('2d');
+  if (!paint) return;
+  paint.fillStyle = '#ff00ff'; paint.fillRect(0, 0, canvas.width, canvas.height);
+  images.reduce((top, image) => { paint.drawImage(image, 0, top); return top + image.naturalHeight + 8; }, 0);
+  for (const quality of [0.8, 0.6, 0.45]) {
+    const joined = canvas.toDataURL('image/jpeg', quality);
+    if (joined.length < MOST_PICTURE) return joined;
+  }
 }
 
 async function shoot(files: BuildFiles, before: string, signal: AbortSignal | undefined, page: Document): Promise<string | undefined> {
