@@ -226,3 +226,10 @@ test('no count limits the skills, the shares or the files of a share', () => {
   // Naming skills in the plan leaves the published ones open to the writer.
   assert.match(builderStepMessages(builderStepSchema.parse({ step: 'write', attempt, request: 'x', plan: [], skills: names }))[1]!.content as string, /"skill: <name>"/);
 });
+
+test('the writer who reports beside others is asked to describe the whole build, and the others only write', () => {
+  const asked = (first: boolean) => JSON.stringify(builderStepMessages(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'a to-do board', plan: [], files: { 'index.html': '<main></main>' }, written: ['index.html'], part: { files: ['a.js'], others: ['b.js'], agreement: 'x', first } })));
+  assert.match(asked(true), /describe the whole finished result/);
+  assert.doesNotMatch(asked(true), /say in plain words what you changed/);
+  assert.doesNotMatch(asked(false), /describe the whole finished result/);
+});
