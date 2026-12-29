@@ -123,4 +123,87 @@ function autoRig(THREE, model, { pose } = {}) {
   return { scene, bones, pose: stance, animations: movements(THREE, bones, stance) };
 }
 
-export { autoRig, joints, skinWeights };
+/* The names the common skeletons give each part: Mixamo, Rocketbox, autoRig and the usual game exports. */
+const POSE_PARTS = { hips: /^(hips|pelvis)$/, spine: /^spine0?1?$/, chest: /^(chest|spine0?[23])$/, neck: /^neck0?1?$/, head: /^head$/, Arm: /^(arm|upperarm)$/, ForeArm: /^(forearm|lowerarm)$/, Hand: /^hand$/, Leg: /^(upleg|upperleg|thigh)$/, Shin: /^(shin|calf|lowerleg)$/, Foot: /^foot$/ };
+const POSE_LIMBS = ['leftArm', 'leftForeArm', 'leftHand', 'rightArm', 'rightForeArm', 'rightHand', 'leftLeg', 'leftShin', 'leftFoot', 'rightLeg', 'rightShin', 'rightFoot'];
+/* Standing easy, x to the character's right, y up, z ahead: what a limb does when no pose says otherwise. */
+const POSE_EASY = { leftArm: [-0.14, -1, 0], leftForeArm: [-0.08, -1, 0.12], rightArm: [0.14, -1, 0], rightForeArm: [0.08, -1, 0.12], leftLeg: [-0.03, -1, 0], leftShin: [-0.02, -1, -0.02], rightLeg: [0.03, -1, 0], rightShin: [0.02, -1, -0.02] };
+
+function posePartsOf(root) {
+  const all = [];
+  root.traverse((node) => { if (node.name) all.push(node); });
+  const found = {};
+  // Real bones first: a mesh or group may share a part's name.
+  for (const node of all.sort((a, b) => Number(!a.isBone) - Number(!b.isBone))) {
+    let name = node.name.toLowerCase().replace(/^.*:|mixamorig\d*|bip0?0?1|armature/g, '').replace(/[\s_.\-]+/g, ' ').trim();
+    let side = '';
+    const sided = /^(left|right|l|r)\s+|\s+(left|right|l|r)$|^(left|right)/.exec(name);
+    if (sided) { side = (sided[1] || sided[2] || sided[3])[0] === 'l' ? 'left' : 'right'; name = name.replace(sided[0], ''); }
+    name = name.replace(/\s+/g, '');
+    // In Mixamo and its like "Leg" is the shin and "UpLeg" the thigh; autoRig calls the thigh "Leg".
+    if (name === 'leg') name = all.some((o) => /up.?leg/i.test(o.name)) ? 'shin' : 'thigh';
+    for (const [part, like] of Object.entries(POSE_PARTS)) {
+      const limb = /^[A-Z]/.test(part);
+      if (limb !== Boolean(side) || !like.test(name)) continue;
+      found[limb ? side + part : part] ??= node;
+    }
+  }
+  return found;
+}
+
+/**
+ * A movement nobody recorded, written as poses: const clip = poseClip(THREE, hero, [{ t: 0 }, { t: 0.3, rightArm:
+ * [0.3, 0.8, -0.4], chest: [-10, 35, 0] }, { t: 0.55, rightArm: [-0.4, -0.2, 1], chest: [20, -30, 0], rise: -0.08 }]);
+ * then hero.teach('slash', clip); hero.act('slash'). A limb is the direction it points: x to the character's right,
+ * y up, z ahead. hips, spine, chest, neck and head are [bend forward, turn right, lean right] in degrees. rise moves
+ * the hips up (or down) and ahead moves them forward, both as shares of the hip height. A part a pose leaves out keeps
+ * what the pose before it had. Works on any person with a skeleton, whatever it stands in when it is loaded.
+ */
+function poseClip(THREE, person, poses, { name = 'move' } = {}) {
+  const root = person.root || person.scene || person, parts = posePartsOf(root);
+  if (!parts.hips) throw new Error('This model has no skeleton with hips to pose');
+  person.mixer?.stopAllAction();
+  root.updateMatrixWorld(true);
+  const at = (node) => node.getWorldPosition(new THREE.Vector3()), turnOf = (node) => node.getWorldQuaternion(new THREE.Quaternion());
+  const pair = parts.leftLeg && parts.rightLeg ? 'Leg' : 'Arm', up = new THREE.Vector3(0, 1, 0);
+  if (!parts['left' + pair] || !parts['right' + pair]) throw new Error('This skeleton has no left and right limbs to tell its front from its back');
+  const right = at(parts['right' + pair]).sub(at(parts['left' + pair])).setY(0).normalize(), front = new THREE.Vector3().crossVectors(up, right);
+  const rest = new Map(Object.values(parts).map((node) => [node, { q: node.quaternion.clone(), p: node.position.clone() }]));
+  const high = at(parts.hips).y - Math.min(...Object.values(parts).map((node) => at(node).y)) || 1;
+  /* Turns a bone by a turn measured in the world, keeping what its parents have already done. */
+  const put = (node, turn) => { const world = turn.multiply(turnOf(node)); node.quaternion.copy(turnOf(node.parent).invert().multiply(world)); node.updateMatrixWorld(true); };
+  const angle = (axis, degrees) => new THREE.Quaternion().setFromAxisAngle(axis, (degrees * Math.PI) / 180);
+  const sorted = [...poses].sort((a, b) => a.t - b.t), times = sorted.map((pose) => pose.t), turns = new Map([...rest.keys()].map((node) => [node, []])), places = [];
+  const held = { ...POSE_EASY };
+  for (const pose of sorted) {
+    Object.assign(held, pose);
+    for (const [node, { q, p }] of rest) { node.quaternion.copy(q); node.position.copy(p); }
+    root.updateMatrixWorld(true);
+    const moved = at(parts.hips).addScaledVector(up, (held.rise || 0) * high).addScaledVector(front, (held.ahead || 0) * high);
+    parts.hips.position.copy(parts.hips.parent.worldToLocal(moved));
+    parts.hips.updateMatrixWorld(true);
+    for (const part of ['hips', 'spine', 'chest', 'neck', 'head']) {
+      if (!parts[part] || !held[part]) continue;
+      const [bend = 0, turn = 0, lean = 0] = held[part];
+      put(parts[part], angle(up, -turn).multiply(angle(front, lean)).multiply(angle(right.clone().negate(), bend)));
+    }
+    for (const limb of POSE_LIMBS) {
+      const node = parts[limb]; if (!node || !held[limb]) continue;
+      const next = parts[limb.replace(/(ForeArm|Arm|Leg|Shin)$/, (part) => ({ Arm: 'ForeArm', ForeArm: 'Hand', Leg: 'Shin', Shin: 'Foot' })[part])];
+      const child = next && next !== node ? next : node.children.find((c) => c.isBone);
+      if (!child) continue;
+      const [x, y, z] = held[limb];
+      const want = new THREE.Vector3().addScaledVector(right, x).addScaledVector(up, y).addScaledVector(front, z).normalize();
+      put(node, new THREE.Quaternion().setFromUnitVectors(at(child).sub(at(node)).normalize(), want));
+    }
+    for (const [node, list] of turns) list.push(...node.quaternion.toArray());
+    places.push(...parts.hips.position.toArray());
+  }
+  for (const [node, { q, p }] of rest) { node.quaternion.copy(q); node.position.copy(p); }
+  root.updateMatrixWorld(true);
+  const tracks = [...turns].map(([node, values]) => new THREE.QuaternionKeyframeTrack(`${node.name}.quaternion`, times, values));
+  tracks.push(new THREE.VectorKeyframeTrack(`${parts.hips.name}.position`, times, places));
+  return new THREE.AnimationClip(name, times[times.length - 1], tracks);
+}
+
+export { autoRig, joints, skinWeights, poseClip };

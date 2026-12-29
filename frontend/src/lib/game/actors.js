@@ -105,6 +105,8 @@ function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.
   let once, onceName = '', left = 0;
   const me = {
     root, mixer, has: Object.keys(found), parts: { rightHand: hand },
+    /* A movement made with poseClip, played by name with act(). */
+    teach(name, clip) { found[name] = mixer.clipAction(clip); if (!me.has.includes(name)) me.has.push(name); return me; },
     act(name) {
       const action = found[name]; if (!action) return false;
       once?.fadeOut(0.15); once = action; onceName = name; left = action.getClip().duration;
