@@ -33,3 +33,13 @@ describe('a trim protects what the request is about', () => {
     expect(kept.length).toBe(64);
   });
 });
+
+describe('connected apps survive the trim', () => {
+  it('keeps every plugin tool however long the list is, so a write can always be searched for', () => {
+    const plugin = ['plugin_search', 'plugin_read', 'plugin_action_search', 'plugin_act', 'plugin_chain', 'plugin_connect'];
+    const tools = [...plugin, ...Array.from({ length: 80 }, (_, i) => `tool_${i}`)].map(name => ({ name }));
+    const kept = fitTools(tools).map(t => t.name);
+    expect(kept.length).toBe(SERVER_TOOL_LIMIT);
+    for (const name of plugin) expect(kept).toContain(name);
+  });
+});

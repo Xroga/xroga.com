@@ -610,7 +610,7 @@ export function Composer({
           }}
         />
         {dictationBar}
-        <div className="flex items-center gap-1.5 px-2 pb-2 max-[279px]:gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 px-2 pb-2 max-[419px]:gap-1">
           {onAttach ? (
             <>
               <div className="relative shrink-0">
@@ -679,7 +679,7 @@ export function Composer({
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M15.4 5.6a2 2 0 1 0-3.4-1.4V6H8a2 2 0 0 0-2 2v3h-1a2 2 0 0 0 0 4h1v3a2 2 0 0 0 2 2h4v-1a2 2 0 0 1 4 0v1h2a2 2 0 0 0 2-2v-4h-1a2 2 0 0 1 0-4h1V8a2 2 0 0 0-2-2h-2.6Z" />
               </svg>
-              <span className="max-[279px]:sr-only">Plugins</span>
+              <span className="max-[419px]:sr-only">Plugins</span>
             </button>
           ) : null}
           {onPlugins ? <FullAccessToggle /> : null}

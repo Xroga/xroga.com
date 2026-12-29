@@ -887,14 +887,10 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
   // Changes through a connected app. The browser agent names the tool and its arguments; the plan, its digest, the authority scope and
   // the confirmation are the platform's own (prepareBusinessAction with a fixed selection, then the durable confirmation), so a change
   // happens only after the user approves this exact action on its own card. Destructive and financial actions are not offered.
-  router.post('/runs/:runId/plugin-action-search', withLease(async (req, res, { runs }, row, lease) => {
-    const actor = await assertPluginRun(req, row);
-    const { query } = z.object({ query: z.string().trim().min(1).max(PLUGIN_TEXT_CHARS) }).strict().parse(req.body);
-    checkData(query);
+  /** One search for tools that change something, kept on the run: only a tool it lists can then be called. */
+  const searchChangeTools = async (req: BrowserDeviceRequest, actor: ReturnType<typeof requireTenantContext>, runs: Runtime['runs'],
+    row: BrowserRunRecord, lease: Lease, query: string) => {
     const state = runPlugins(row);
-    if (state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
-      throw new BrowserRequestError(409, 'BROWSER_PLUGIN_DISCOVERY_LIMIT');
-    }
     const discovery: typeof state.actionDiscoveries[number] = { query, tools: [] };
     state.actionDiscoveries.push(discovery);
     row.state.productManifest.localBrowserPlugins = state;
@@ -914,6 +910,18 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     discovery.sessionId = result.sessionId;
     discovery.tools = tools.map(({ slug, toolkit, inputSchema }) => ({ slug, toolkit, args: summarizeToolArgs(inputSchema) }));
     await save();
+    return { state, tools, result };
+  };
+
+  router.post('/runs/:runId/plugin-action-search', withLease(async (req, res, { runs }, row, lease) => {
+    const actor = await assertPluginRun(req, row);
+    const { query } = z.object({ query: z.string().trim().min(1).max(PLUGIN_TEXT_CHARS) }).strict().parse(req.body);
+    checkData(query);
+    const state = runPlugins(row);
+    if (state.actionDiscoveries.some(item => item.query.toLowerCase() === query.toLowerCase())) {
+      throw new BrowserRequestError(409, 'BROWSER_PLUGIN_DISCOVERY_LIMIT');
+    }
+    const { tools, result } = await searchChangeTools(req, actor, runs, row, lease, query);
     return res.json({ tools: tools.map(item => ({ slug: item.slug, toolkit: item.toolkit, risk: item.risk,
       description: item.description?.slice(0, 400), parameters: compactSchema(item.inputSchema) ?? item.inputSchema })), ...searchGuidance(result) });
   }));
@@ -927,8 +935,16 @@ export function createLocalBrowserRouter(resolve = configured, dispatch = dispat
     }).strict().parse(req.body);
     checkData(data);
     if (Buffer.byteLength(JSON.stringify({ slug: data.slug, arguments: data.arguments })) > 12_000) throw new BrowserRequestError(400, 'BROWSER_PLUGIN_ARGUMENT_LIMIT');
-    const state = runPlugins(row);
-    const source = [...state.actionDiscoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
+    let state = runPlugins(row);
+    const listing = () => [...state.actionDiscoveries].reverse().find(item => item.tools.some(tool => tool.slug === data.slug));
+    let source = listing();
+    // The write search may not have run in this task (an agent with too many tools, or a follow-up message, which starts a new task).
+    // Run it once here, from the tool's own name. It is the same search with the same filters, so it can only list what a search could.
+    const lookup = data.slug.toLowerCase().replace(/_/g, ' ').slice(0, 120);
+    if (!source && !state.actionDiscoveries.some(item => item.query.toLowerCase() === lookup)) {
+      ({ state } = await searchChangeTools(req, actor, runs, row, lease, lookup));
+      source = listing();
+    }
     const tool = source?.tools.find(tool => tool.slug === data.slug);
     if (!source?.sessionId || !tool) throw new BrowserRequestError(403, 'BROWSER_PLUGIN_NOT_DISCOVERED');
     assertToolArguments(data.arguments, tool.args);

@@ -99,9 +99,9 @@ test('changes through a connected app need discovery, an exact approval of their
     const review = (decision: 'approve' | 'deny', crossTenant = false) =>
       send(`${base}/plugin-act-review`, 'POST', { approvalId, decision }, crossTenant);
 
-    // Only the signed-in device can use it, and nothing is prepared before discovery.
+    // Only the signed-in device can use it, and a tool no search lists is never prepared.
     assert.equal((await search(false)).status, 403);
-    assert.equal((await act('WORDPRESS_CREATE_DRAFT_POST')).status, 403);
+    assert.equal((await act('SOMETHING_UNLISTED')).status, 403);
 
     // Discovery offers only connected, non-read, non-destructive tools.
     const found = await search();
@@ -160,6 +160,17 @@ test('changes through a connected app need discovery, an exact approval of their
     assert.equal((await review('approve')).status, 409);
     assert.equal((await review('deny')).status, 409);
     assert.deepEqual(cancelled, []);
+    // A new task (a follow-up message) has searched nothing yet: the write search then runs once from the tool's own name, and the change
+    // is still only prepared, with its own approval card. Seen live 2026-12-29: every write was refused because no write search had run.
+    await send(`${base}/finish`, 'POST', { status: 'completed' });
+    const next = await send('/runs', 'POST', { goal: 'Draft another post', startUrl: 'https://example.com/blog' });
+    assert.equal(next.status, 201);
+    const second = (await next.json() as { runId: string }).runId;
+    const before = { prepared: prepared.length, executed: executed.length };
+    const direct = await send(`/runs/${second}/plugin-act`, 'POST', { slug: 'WORDPRESS_CREATE_DRAFT_POST', arguments: { title: 'Again' }, request: 'Create the draft post' });
+    assert.equal(direct.status, 200);
+    assert.equal((await direct.json() as { approval: { id: string } }).approval.id, approvalId);
+    assert.deepEqual({ prepared: prepared.length, executed: executed.length }, { prepared: before.prepared + 1, executed: before.executed });
   } finally {
     server.close();
   }

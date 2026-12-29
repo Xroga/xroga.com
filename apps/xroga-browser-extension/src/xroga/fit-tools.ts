@@ -5,10 +5,16 @@ import { capabilityEntries, matchCapabilities } from '@src/agent/capability-rout
 
 export const SERVER_TOOL_LIMIT = 64;
 
+/**
+ * Never trimmed: a connected app works only with all of them. The server runs a change only for a tool that plugin_action_search listed,
+ * so dropping the search while keeping plugin_act made every write fail while reads kept working (seen live 2026-12-29).
+ */
+export const CONNECTED_APP_TOOLS = ['plugin_search', 'plugin_read', 'plugin_action_search', 'plugin_act', 'plugin_chain', 'plugin_connect'] as const;
+
 /** Dropped first, in this order: specialised or developer tools most runs never call. Everything not listed is kept. */
 const DROP_FIRST = [
   'record_demo', 'export_workflow', 'known_sites', 'page_changes', 'site_map', 'site_scan', 'lighthouse', 'run_repository', 'change_repository', 'python_repl',
-  'plugin_chain', 'plugin_connect', 'plugin_action_search', 'transcribe', 'chapters', 'media', 'convert_media', 'record_screen', 'webmcp', 'knowledge',
+  'transcribe', 'chapters', 'media', 'convert_media', 'record_screen', 'webmcp', 'knowledge',
   'macro', 'find_free_times', 'parse_screen', 'find_image', 'find_color', 'ocr', 'save_skill', 'table', 'data_ops', 'sheets_requests', 'sheet_guard', 'browser_data', 'delegate', 'mcp',
 ] as const;
 
@@ -30,6 +36,7 @@ function nameOf(tool: unknown): string {
 /** The list itself when it fits; otherwise the same list, in the same order, without the least-needed tools until it fits. */
 export function fitTools<T>(tools: readonly T[], limit = SERVER_TOOL_LIMIT, protect: ReadonlySet<string> = new Set()): T[] {
   if (tools.length <= limit) return [...tools];
+  protect = new Set([...protect, ...CONNECTED_APP_TOOLS]);
   const drop = new Set<string>();
   let over = tools.length - limit;
   for (const name of DROP_FIRST) {

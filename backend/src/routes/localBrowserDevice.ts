@@ -132,11 +132,17 @@ export function createLocalBrowserAuth(db = database, configured = browserDevice
     if (!req.headers.authorization?.startsWith('Bearer xroga_browser_')) return authMiddleware(req, res, next);
     const extensionId = configured();
     const taskPath = /^\/runs\/[0-9a-f-]{36}$/i;
-    const taskAction = /^\/runs\/[0-9a-f-]{36}\/(?:turn|resume|extend|finish|plugin-search|plugin-read|plugin-review|plugin-action-search|plugin-act|plugin-act-review|public-get|web-search|plugin-connect|repo-run|repo-change)$/i;
+    const taskAction = /^\/runs\/[0-9a-f-]{36}\/(?:turn|resume|extend|finish|plugin-search|plugin-read|plugin-review|plugin-action-search|plugin-act|plugin-act-review|public-get|web-search|plugin-connect|repo-run|repo-change|plugin-read-async)$/i;
+    // What a run started through those routes is followed with: an operation's status, the run's events, and large content sent in parts.
+    // Each handler still checks the owner, the run and the device. A route missing here answers "sign-in expired" however often the person signs in.
+    const taskRead = /^\/runs\/[0-9a-f-]{36}\/(?:events|operations\/[0-9a-z-]{8,80})$/i;
+    const taskContent = /^\/runs\/[0-9a-f-]{36}\/content(?:\/[0-9a-z-]{8,80}\/seal)?$/i;
+    const taskChunk = /^\/runs\/[0-9a-f-]{36}\/content\/[0-9a-z-]{8,80}\/\d{1,6}$/i;
     const pluginGet = /^\/plugins\/(?:catalog|connected|details\/[a-z0-9_-]{2,80}|permission(?:\/[a-z0-9_-]{2,80})?)$/i;
-    const permitted = (req.method === 'GET' && (req.path === '/session' || taskPath.test(req.path) || pluginGet.test(req.path)))
+    const permitted = (req.method === 'GET' && (req.path === '/session' || taskPath.test(req.path) || taskRead.test(req.path) || pluginGet.test(req.path)))
+      || (req.method === 'PUT' && taskChunk.test(req.path))
       || (req.method === 'DELETE' && taskPath.test(req.path))
-      || (req.method === 'POST' && (req.path === '/runs' || req.path === '/documents' || req.path === '/voice/transcribe-free' || req.path === '/plugins/link' || req.path === '/plugins/permission' || taskAction.test(req.path)));
+      || (req.method === 'POST' && (req.path === '/runs' || req.path === '/documents' || req.path === '/voice/transcribe-free' || req.path === '/plugins/link' || req.path === '/plugins/permission' || taskAction.test(req.path) || taskContent.test(req.path)));
     res.set('Cache-Control', 'no-store');
     if (!extensionId || !permitted || !bearer || !accessPattern.test(bearer) || !sameOrigin(req, extensionId)) {
       return res.status(401).json({ error: 'BROWSER_DEVICE_AUTH_REQUIRED' });
