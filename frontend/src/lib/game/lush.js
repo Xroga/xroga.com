@@ -411,12 +411,23 @@ function vegSoil(THREE, size, height, seed, open) {
   return mesh;
 }
 
+/* Where the far trees stand: a jittered grid from the edge of the walked square out to the edge of the ground. */
+function vegFarTrees(size, seed, { apart = 6, keep } = {}) {
+  const r = dice(seed + 17), spots = [], inner = size / 2, outer = size * 1.45;
+  for (let z = -outer; z < outer; z += apart) for (let x = -outer; x < outer; x += apart) {
+    const at = { x: x + r.between(0, apart), z: z + r.between(0, apart), turn: r.between(0, 6.28), size: r.between(0.8, 1.35), tint: r.next(), pick: Math.floor(r.next() * 1e6) };
+    if (Math.max(Math.abs(at.x), Math.abs(at.z)) < inner + 1 || vegNoise(at.x * 0.035, at.z * 0.035, 0, seed) < 0.34 || (keep && !keep(at.x, at.z))) continue;
+    spots.push(at);
+  }
+  return spots;
+}
+
 /**
  * const land = lushLand(THREE, { scene, renderer, height: (x, z) => 0, size: 120, seed: 1 }); each frame
  * land.update(dt, camera). clear is a list of { x, z, r } circles to leave empty; keep(x, z) returning false keeps
  * paths and water free. land.obstacles lists trunks and boulders for collision.
  */
-function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed = 1, kinds = ['oak', 'birch', 'pine'], trees = 150, bushes = 220, ferns = 420, rocks = 60, grass = 1, ground = true, clear = [], keep, wind = 1, quality = 1 } = {}) {
+function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed = 1, kinds = ['oak', 'birch', 'pine'], trees = 210, bushes = 380, ferns = 700, rocks = 60, grass = 1, ground = true, clear = [], keep, wind = 1, quality = 1 } = {}) {
   const group = new THREE.Group(), made = [], obstacles = [], r = dice(seed + 100);
   const air = { vegTime: { value: 0 }, vegWind: { value: new THREE.Vector3(0.9, 0.44, wind) }, vegSunWay: { value: new THREE.Vector3(0.4, 0.7, 0.3).normalize() }, vegSunColour: { value: new THREE.Color(1, 0.95, 0.85) } };
   const own = (...things) => { made.push(...things); return things[0]; };
@@ -448,8 +459,8 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
     leaves[name] = leafSkin(leafMap);
     for (let v = 0; v < 3; v += 1) {
       const bones = vegSkeleton(name, seed * 31 + k * 7 + v), reach = Math.max(2, (bones.high - bones.crown[1]) * 1.15);
-      const nearWood = vegWood(THREE, bones, (tier) => [10, 6, 4][tier]), nearLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, quality < 1 ? 2 : 1, quality < 1 ? 1.35 : 1, v);
-      const midWood = vegWood(THREE, bones, (tier) => [6, 3, 0][tier]), midLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, 4, 2, v);
+      const nearWood = vegWood(THREE, bones, (tier) => [10, 6, 4][tier]), nearLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, quality < 1 ? 2 : 1, quality < 1 ? 1.65 : 1.28, v);
+      const midWood = vegWood(THREE, bones, (tier) => [6, 3, 0][tier]), midLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, 4, 2.5, v);
       const model = { bones, lods: [[nearWood, nearLeaf], [midWood, midLeaf]], name, places: [] };
       if (renderer) model.portrait = vegPortrait(THREE, renderer, nearWood, nearLeaf, barkMap, leafMap, bones.high);
       models.push(model);
@@ -464,9 +475,22 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
       own(model.portrait.target);
       const picture = own(vegAlive(new THREE.MeshStandardMaterial({ map: model.portrait.target.texture, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }), air, true));
       picture.alphaToCoverage = true;
-      model.meshes.push([instanced(vegCrossed(THREE, model.portrait.half, model.bones.high), picture, many, { shadow: false })]);
+      const flat = vegCrossed(THREE, model.portrait.half, model.bones.high);
+      model.meshes.push([instanced(flat, picture, many, { shadow: false })]);
+      model.far = { flat, picture };
     }
     for (const s of model.places) obstacles.push({ x: s.x, z: s.z, r: model.bones.limbs[0].radii[1] * s.size + 0.12 });
+  }
+
+  // Beyond the walked land the forest goes on to the horizon, as pictures of the near trees: a few triangles each.
+  if (ground && trees) {
+    const far = vegFarTrees(size, seed + 9, { apart: quality < 1 ? 9 : 6, keep });
+    models.forEach((model, m) => {
+      const here = far.filter((spot) => spot.pick % models.length === m);
+      if (!model.far || !here.length) return;
+      const mesh = instanced(model.far.flat, model.far.picture, here.length, { shadow: false });
+      for (const spot of here) put(mesh, spot);
+    });
   }
 
   // Under the trees: bushes, ferns and boulders.
@@ -555,4 +579,4 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
 
 export { VEG_KINDS, lushLand };
 // For tests only: not part of what an app imports.
-export { vegSkeleton, vegScatter, vegDetail, vegNoise, vegMips };
+export { vegSkeleton, vegScatter, vegDetail, vegNoise, vegMips, vegFarTrees };
