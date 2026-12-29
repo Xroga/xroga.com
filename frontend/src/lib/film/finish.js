@@ -12,7 +12,40 @@ const GRADES = {
   old: ['rgba(150,100,40,0.55)', 'color'],
 };
 
-/** look: { glow: 0..1, grade: 'warm'|..., vignette: 0..1, grain: 0..1, bars: true } on the film or on one shot. */
+/** A .cube colour table as film and grading programs write it: { size, table }. */
+function readCube(text) {
+  const size = Number(/^\s*LUT_3D_SIZE\s+(\d+)/m.exec(text)?.[1]);
+  const rows = String(text).split(/\r?\n/).filter((line) => /^\s*-?[\d.]/.test(line)).map((line) => line.trim().split(/\s+/).map(Number));
+  return size > 1 && rows.length >= size ** 3 ? { size, table: Float32Array.from(rows.slice(0, size ** 3).flat()) } : null;
+}
+
+/**
+ * A grade made for this film, the way a colourist sets it: { lift, gamma, gain } (a number or [r, g, b]; 0, 1 and 1 leave
+ * the picture as it is), contrast, saturation, temperature (-1 cold to 1 warm), and cube, the text of a .cube colour
+ * table. The pixels are changed in place.
+ */
+function gradePixels(data, grade) {
+  const three = (value, or) => (Array.isArray(value) ? value : [value ?? or, value ?? or, value ?? or]);
+  const lift = three(grade.lift, 0), gamma = three(grade.gamma, 1), gain = three(grade.gain, 1), contrast = grade.contrast ?? 1, warm = grade.temperature || 0;
+  const tables = [0, 1, 2].map((k) => Uint8ClampedArray.from({ length: 256 }, (_, i) => {
+    let v = (i / 255) * gain[k] * (1 + warm * 0.12 * (1 - k)) + lift[k] * (1 - i / 255);
+    v = Math.max(0, v) ** (1 / Math.max(0.05, gamma[k]));
+    return ((v - 0.5) * contrast + 0.5) * 255;
+  }));
+  const saturation = grade.saturation ?? 1, cube = grade.cube ? (grade.read ||= readCube(grade.cube)) : null;
+  for (let i = 0; i < data.length; i += 4) {
+    let r = tables[0][data[i]], g = tables[1][data[i + 1]], b = tables[2][data[i + 2]];
+    if (saturation !== 1) { const grey = r * 0.2126 + g * 0.7152 + b * 0.0722; r = grey + (r - grey) * saturation; g = grey + (g - grey) * saturation; b = grey + (b - grey) * saturation; }
+    if (cube) {
+      const n = cube.size - 1, at = (v) => Math.round((Math.min(255, Math.max(0, v)) / 255) * n), o = (at(r) + at(g) * cube.size + at(b) * cube.size * cube.size) * 3;
+      r = cube.table[o] * 255; g = cube.table[o + 1] * 255; b = cube.table[o + 2] * 255;
+    }
+    data[i] = r; data[i + 1] = g; data[i + 2] = b;
+  }
+  return data;
+}
+
+/** look: { glow: 0..1, grade: 'warm'|... or a grade of this film's own (see gradePixels), vignette: 0..1, grain: 0..1, bars: true } on the film or on one shot. */
 function finishFrame(c, look, time, spare) {
   const { width, height } = c.canvas;
   c.save();
@@ -24,6 +57,7 @@ function finishFrame(c, look, time, spare) {
     c.globalCompositeOperation = 'screen'; c.globalAlpha = Math.min(1, look.glow); c.drawImage(small, 0, 0, width, height);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
+  if (look.grade && typeof look.grade === 'object') { const picture = c.getImageData(0, 0, width, height); gradePixels(picture.data, look.grade); c.putImageData(picture, 0, 0); }
   const grade = GRADES[look.grade];
   if (grade) { c.fillStyle = grade[0]; c.globalCompositeOperation = grade[1]; c.fillRect(0, 0, width, height); c.globalCompositeOperation = 'source-over'; }
   const dark = look.vignette ?? 0.25;
@@ -53,4 +87,4 @@ function blurred(c, draw, time, each, samples, spare) {
   }
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sheet, 0, 0); c.restore();
 }
-export { finishFrame, blurred, GRADES };
+export { finishFrame, blurred, gradePixels, readCube, GRADES };

@@ -73,22 +73,38 @@ function film(camera, shots, { over, onEnd, onShot } = {}) {
 
 /**
  * The look of a film over a three.js scene: const look = grade(THREE, renderer, { glow: 0.6, edge: 0.35, warm: 0.1,
- * contrast: 1.08, colour: 1.05, grain: 0.03, bars: 0 }). look.render(scene, camera, seconds) instead of
+ * contrast: 1.08, colour: 1.05, grain: 0.03, bars: 0, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], focus: 0,
+ * aperture: 0.6 }). focus is the distance in metres that stays sharp, the rest blurring as through a lens. look.render(scene, camera, seconds) instead of
  * renderer.render; look.set({...}) any time. Light spills from bright places, corners darken, and bars frames it as
  * cinema. On a slow device set glow to 0 or call renderer.render.
  */
 function grade(THREE, renderer, options = {}) {
-  const o = { glow: 0.6, edge: 0.35, warm: 0.1, contrast: 1.08, colour: 1.05, grain: 0.03, bars: 0, ...options };
-  const uniforms = { map: { value: null }, texel: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, ...Object.fromEntries(['glow', 'edge', 'warm', 'contrast', 'colour', 'grain', 'bars'].map((k) => [k, { value: o[k] }])) };
+  const o = { glow: 0.6, edge: 0.35, warm: 0.1, contrast: 1.08, colour: 1.05, grain: 0.03, bars: 0, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], focus: 0, aperture: 0.6, ...options };
+  const triple = (value) => new THREE.Vector3(...(Array.isArray(value) ? value : [value, value, value]));
+  const uniforms = { map: { value: null }, texel: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, ...Object.fromEntries(['glow', 'edge', 'warm', 'contrast', 'colour', 'grain', 'bars', 'focus', 'aperture'].map((k) => [k, { value: o[k] }])), lift: { value: triple(o.lift) }, gamma: { value: triple(o.gamma) }, gain: { value: triple(o.gain) }, depth: { value: null }, range: { value: new THREE.Vector2(0.1, 1000) } };
   const material = new THREE.ShaderMaterial({
     uniforms, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D map; uniform vec2 texel; uniform float time, glow, edge, warm, contrast, colour, grain, bars; varying vec2 at;
+    fragmentShader: `uniform sampler2D map; uniform vec2 texel; uniform float time, glow, edge, warm, contrast, colour, grain, bars, focus, aperture; uniform vec3 lift, gamma, gain; uniform sampler2D depth; uniform vec2 range; varying vec2 at;
+      float away(vec2 p) { float z = texture2D(depth, p).x * 2.0 - 1.0; return 2.0 * range.x * range.y / (range.y + range.x - z * (range.y - range.x)); }
+      // How far a point is out of focus, 0 sharp to 1, as a lens with this opening would see it.
+      float soft(vec2 p) { return clamp(abs(1.0 - focus / away(p)) * aperture, 0.0, 1.0); }
       vec3 bright(vec2 p) { vec3 c = texture2D(map, p).rgb; return max(c - 0.75, 0.0) * 4.0; }
       void main() {
         vec3 c = texture2D(map, at).rgb;
+        if (focus > 0.0) {
+          float mine = soft(at); vec3 sum = c; float weight = 1.0;
+          for (int i = 1; i < 48; i++) {
+            float a = float(i) * 2.399963, r = sqrt(float(i) / 48.0) * 22.0; vec2 p = at + vec2(cos(a), sin(a)) * r * texel;
+            // A sharp thing in front never smears into what is behind it.
+            float spread = away(p) > away(at) ? min(soft(p), mine) : soft(p);
+            float w = step(r, spread * 22.0 + 0.5); sum += texture2D(map, p).rgb * w; weight += w;
+          }
+          c = sum / weight;
+        }
         if (glow > 0.0) { vec3 sum = vec3(0.0); for (int i = 0; i < 16; i++) { float a = float(i) * 2.399963, r = sqrt(float(i) + 0.5) * 5.0; sum += bright(at + vec2(cos(a), sin(a)) * r * texel); } c += sum / 16.0 * glow; }
         float grey = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(grey), c, colour);
+        c = pow(max(c * gain + lift * (1.0 - c), 0.0), 1.0 / max(gamma, vec3(0.05)));
         c = (c - 0.5) * contrast + 0.5; c *= vec3(1.0 + warm * 0.5, 1.0, 1.0 - warm * 0.5);
         c *= 1.0 - edge * smoothstep(0.35, 0.85, distance(at, vec2(0.5)));
         c += (fract(sin(dot(at + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * grain;
@@ -100,12 +116,19 @@ function grade(THREE, renderer, options = {}) {
   const scene = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material), size = new THREE.Vector2();
   scene.add(sheet);
   const target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType });
+  if (o.focus && THREE.DepthTexture) target.depthTexture = new THREE.DepthTexture(1, 1);
   return {
-    set(more) { for (const [k, v] of Object.entries(more)) if (uniforms[k]) uniforms[k].value = v; },
+    set(more) {
+      for (const [k, v] of Object.entries(more)) {
+        if (!uniforms[k]) continue;
+        if (k === 'lift' || k === 'gamma' || k === 'gain') uniforms[k].value.copy(triple(v)); else uniforms[k].value = v;
+      }
+      if (uniforms.focus.value && !target.depthTexture && THREE.DepthTexture) { target.depthTexture = new THREE.DepthTexture(1, 1); target.dispose(); }
+    },
     render(world, camera, seconds = 0) {
       renderer.getDrawingBufferSize(size);
       if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
-      uniforms.texel.value.set(1 / size.x, 1 / size.y); uniforms.time.value = seconds; uniforms.map.value = target.texture;
+      uniforms.texel.value.set(1 / size.x, 1 / size.y); uniforms.time.value = seconds; uniforms.map.value = target.texture; uniforms.depth.value = target.depthTexture || null; uniforms.range.value.set(camera.near || 0.1, camera.far || 1000);
       renderer.setRenderTarget(target); renderer.render(world, camera); renderer.setRenderTarget(null); renderer.render(scene, eye);
     },
     dispose() { target.dispose(); material.dispose(); sheet.geometry.dispose(); },

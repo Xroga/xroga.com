@@ -111,7 +111,8 @@ function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
  * 'metal', 'rust', 'fabric', 'marble', 'stone', 'tiles', 'leather', 'scales', 'plates', 'carbon', 'lava', 'snow' or 'water',
  * { repeat: 4, tint: '#fff', seed }). repeat is how often it tiles across a face. Any other surface is described instead of
  * named: matter(THREE, { like: 'stone', a: '#4a6', b: '#132', gapColour: '#0ff', glow: 1, rough, metal, relief, speck,
- * pattern: 'tiles' | 'brick' | 'cells' | 'hex' | 'scales' | 'weave' | 'waves' | 'veins', count: [8, 8], gap: 0.05 }).
+ * pattern: 'tiles' | 'brick' | 'cells' | 'hex' | 'scales' | 'weave' | 'waves' | 'veins', count: [8, 8], gap: 0.05 }),
+ * with clearcoat (car paint, lacquer), sheen (cloth), transmission (glass, water) or iridescence (beetle, pearl), 0 to 1.
  */
 function matter(THREE, kind = 'concrete', { repeat = 1, tint = '#ffffff', seed = 1, size = 256, make = (w) => Object.assign(globalThis.document.createElement('canvas'), { width: w, height: w }) } = {}) {
   const pixels = surfacePixels(kind, size, seed);
@@ -122,7 +123,10 @@ function matter(THREE, kind = 'concrete', { repeat = 1, tint = '#ffffff', seed =
     if (colour) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  const material = new THREE.MeshStandardMaterial({ color: tint, map: texture(pixels.colour, true), normalMap: texture(pixels.normal, false), roughness: pixels.rough, metalness: pixels.metal });
+  // The finer surfaces of a film renderer, when the description asks for them.
+  const finer = typeof kind === 'object' && ['clearcoat', 'sheen', 'transmission', 'iridescence'].filter((name) => kind[name] !== undefined);
+  const material = new (finer && finer.length && THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial)({ color: tint, map: texture(pixels.colour, true), normalMap: texture(pixels.normal, false), roughness: pixels.rough, metalness: pixels.metal });
+  for (const name of finer || []) material[name] = kind[name];
   if (pixels.glow) { material.emissive = new THREE.Color('#ffffff'); material.emissiveMap = texture(pixels.glow, true); }
   return material;
 }
