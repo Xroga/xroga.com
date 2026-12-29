@@ -11,6 +11,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { basename, extname } from 'node:path';
 
+/**
+ * The person's own Hugging Face token, when they set one, buys a larger free allowance. Anyone can host a demo there, so
+ * it goes only to these three, only with the call that spends the allowance, and never to an address a demo answers with.
+ */
+const TOKEN_HOSTS = new Set(['https://microsoft-trellis-2.hf.space', 'https://trellis-community-trellis.hf.space', 'https://tencentarc-instantmesh.hf.space']);
+const allowance = (host) => (process.env.HF_TOKEN && TOKEN_HOSTS.has(host) ? { authorization: `Bearer ${process.env.HF_TOKEN}` } : {});
+
 const argv = process.argv.slice(2), opt = {}, plain = [];
 for (let i = 0; i < argv.length; i++) argv[i].startsWith('--') ? (opt[argv[i].slice(2)] = argv[++i]) : plain.push(argv[i]);
 const stop = (why) => { console.error(why); process.exit(1); };
@@ -43,10 +50,8 @@ const ENGINES = {
 
 async function run(name) {
   const { host, make } = ENGINES[name], session = randomUUID().replaceAll('-', '').slice(0, 11);
-  // The person's own Hugging Face token, when they set one, buys a larger free allowance. It goes to hf.space only.
   const ask = async (url, init) => {
-    const own = process.env.HF_TOKEN && new URL(url).hostname.endsWith('.hf.space') ? { authorization: `Bearer ${process.env.HF_TOKEN}` } : {};
-    const res = await fetch(url, { ...init, headers: { ...init?.headers, ...own }, signal: AbortSignal.timeout(900000) });
+    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(900000) });
     if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
     return res;
   };
@@ -57,7 +62,7 @@ async function run(name) {
     const at = config.dependencies.findIndex((d) => d.api_name === api);
     if (at < 0) throw new Error(`the demo no longer has ${api}`);
     const fn = config.dependencies[at].id ?? at;
-    await ask(`${host}/gradio_api/queue/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data, fn_index: fn, session_hash: session, trigger_id: config.dependencies[at].targets?.[0]?.[0] ?? null, event_data: null }) });
+    await ask(`${host}/gradio_api/queue/join`, { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', ...allowance(host) }, body: JSON.stringify({ data, fn_index: fn, session_hash: session, trigger_id: config.dependencies[at].targets?.[0]?.[0] ?? null, event_data: null }) });
     const stream = await ask(`${host}/gradio_api/queue/data?session_hash=${session}`);
     let text = '';
     const read = new TextDecoder();

@@ -19,13 +19,14 @@ function glb(): Buffer {
 
 test('one picture becomes a model through a hosted demo, and a refusal moves on to the next engine', async () => {
   const seen: string[] = [];
-  let asked = '';
+  let asked = '', tokens = 0;
   const server = createServer((req, res) => {
     const url = new URL(req.url!, 'http://x'), [, first, ...rest] = url.pathname.split('/');
     const path = `/${rest.join('/')}`, names = ['preprocess_image', first === 'a' ? 'generate_glb' : 'generate_and_extract_glb'];
     let body = '';
     req.on('data', (c) => { body += c; });
     req.on('end', () => {
+      if (req.headers.authorization) tokens++;
       if (path === '/config') return res.end(JSON.stringify({ dependencies: names.map((api_name, id) => ({ id, api_name, targets: [] })) }));
       if (path === '/gradio_api/upload') return res.end('["/tmp/p.png"]');
       if (path === '/gradio_api/queue/join') { asked = names[JSON.parse(body).fn_index]!; seen.push(`${first}:${asked}`); return res.end('{}'); }
@@ -41,10 +42,11 @@ test('one picture becomes a model through a hosted demo, and a refusal moves on 
   const port = (server.address() as { port: number }).port, work = mkdtempSync(join(tmpdir(), 'xroga-3d-'));
   try {
     writeFileSync(join(work, 'p.png'), 'picture');
-    const env = { ...process.env, HF_TOKEN: '', XROGA_TRELLIS2: `http://127.0.0.1:${port}/a`, XROGA_TRELLIS: `http://127.0.0.1:${port}/b` };
+    const env = { ...process.env, HF_TOKEN: 'not-a-real-token', XROGA_TRELLIS2: `http://127.0.0.1:${port}/a`, XROGA_TRELLIS: `http://127.0.0.1:${port}/b` };
     const said = await new Promise<string>((done, fail) => execFile(process.execPath, [tool, join(work, 'p.png'), join(work, 'out.glb')], { env, timeout: 60000 }, (error, out) => (error ? fail(error) : done(out))));
     assert.match(said, /trellis2: generate_glb failed: .*no allowance left/);
     assert.match(said, /1 triangles, 0 textures, made by trellis\n/);
+    assert.equal(tokens, 0, 'a token never goes to a host that is not one of the three built in');
     assert.deepEqual(readFileSync(join(work, 'out.glb')), glb());
     assert.deepEqual(seen, ['a:preprocess_image', 'a:generate_glb', 'b:preprocess_image', 'b:generate_and_extract_glb']);
   } finally {
