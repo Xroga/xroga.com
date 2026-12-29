@@ -696,6 +696,7 @@ export function Sidebar({ displayName, email }: SidebarProps) {
             </span>
             <span className="xv-profile-menu-caret" aria-hidden="true">›</span>
           </ProfileQuickMenu>
+          <UsageMeter beside />
         </div>
       ) : null}
     </div>
