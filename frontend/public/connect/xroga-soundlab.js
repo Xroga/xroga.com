@@ -1,3 +1,4 @@
+(() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
 
 /**
@@ -163,3 +164,4 @@ function wavBytes(s) {
 }
 function wavBlob(s) { return new Blob([wavBytes(s)], { type: 'audio/wav' }); }
 window.xrogaSoundLab = { makeSound, soundSeconds, readSound, cutSound, fitSound, joinSounds, mixSounds, fade, loudness, trimSilence, changeSpeed, toneFilter, waveShape, noteHertz, music, wavBytes, wavBlob };
+})();
