@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { observeSteps, stepMs } from './stepTimes';
+import { observeSteps, spanMs, stepMs } from './stepTimes';
 import type { StreamEntry } from './processingStream';
 
 const step = (id: string, state: 'live' | 'done'): StreamEntry => ({ type: 'step', id, text: id, state, family: 'write' });
@@ -23,4 +23,9 @@ test('a step first seen finished takes the time since the one before it', () => 
 test('work that was not watched is given no time', () => {
   assert.equal(observeSteps(undefined, [step('a', 'done')], 5, false), undefined);
   assert.equal(stepMs(observeSteps(undefined, [step('a', 'done')], 5, true), 'a', 9_000), undefined);
+});
+
+test('steps that ran side by side are not added up twice', () => {
+  const times = { last: 0, steps: { a: { start: 0, end: 10_000 }, b: { start: 2_000, end: 8_000 }, c: { start: 20_000, end: 25_000 } } };
+  assert.equal(spanMs(times, ['a', 'b', 'c'], 30_000), 15_000);
 });

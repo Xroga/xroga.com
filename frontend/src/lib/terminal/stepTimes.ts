@@ -34,3 +34,15 @@ export function stepMs(times: StepTimes | undefined, id: string, now: number): n
   const step = times?.steps[timeKey(id)];
   return step?.start === undefined ? undefined : (step.end ?? now) - step.start;
 }
+
+/** How long several steps took together: time they shared, such as files written side by side, is counted once. */
+export function spanMs(times: StepTimes | undefined, ids: readonly string[], now: number): number {
+  const spans = ids.flatMap(id => { const step = times?.steps[timeKey(id)]; return step?.start === undefined ? [] : [[step.start, step.end ?? now] as const]; })
+    .sort((a, b) => a[0] - b[0]);
+  let total = 0, covered = -Infinity;
+  for (const [start, end] of spans) {
+    if (end > covered) total += end - Math.max(start, covered);
+    covered = Math.max(covered, end);
+  }
+  return total;
+}

@@ -14,7 +14,7 @@ import DiffView from '@/components/code/DiffView';
 import { SourceLogo } from '@/components/terminal/SourceLogo';
 import { stepLogos } from '@/lib/terminal/stepLogos';
 import { shortStep } from '@/lib/terminal/shortStep';
-import { stepMs, type StepTimes } from '@/lib/terminal/stepTimes';
+import { spanMs, type StepTimes } from '@/lib/terminal/stepTimes';
 import styles from './processing.module.css';
 
 const ICON: Record<TimelineFamily, LucideIcon> = {
@@ -89,7 +89,7 @@ export function useOpenRows(key?: string): OpenRows {
 interface Clock { times?: StepTimes; now: number }
 
 function Took({ ids, clock }: { ids: readonly string[]; clock: Clock }) {
-  const text = formatElapsed(ids.reduce((sum, id) => sum + (stepMs(clock.times, id, clock.now) ?? 0), 0));
+  const text = formatElapsed(spanMs(clock.times, ids, clock.now));
   return text ? <span className={styles.took}>{text}</span> : null;
 }
 
