@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "a1798773c22499f830ebe08fa592812655b6844abb2ffcef10c5c4bb4ef89a38",
+  "sourceTreeDigest": "55ce407d23e90ab0f08378dc2af48216ed5090356fb664ac975c42e9ad51dd30",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -2516,12 +2516,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c"
+          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c"
+          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
