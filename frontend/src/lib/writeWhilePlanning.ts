@@ -18,6 +18,22 @@ export type RunAnswer = (body: Record<string, unknown>, options: AnswerHandlers)
 const PRESSED_WEB_SEARCH = /@web\s*search\b/gi;
 export const pressedWebSearch = (prompt: string): boolean => prompt.search(PRESSED_WEB_SEARCH) >= 0;
 
+/**
+ * Whether the plan says this is a scheduled task, asked once the lead has already answered in words. The plan can depend on
+ * the parallel answer's first words, which take minutes when it thinks hardest, and a finished answer is not held for that:
+ * on 2026-12-30 an answer ready in 58 seconds was shown after five minutes.
+ */
+export async function saysScheduled(plan: Promise<{ goalContract: { scheduledTask?: boolean } }> | undefined, waitMs = 8_000): Promise<boolean> {
+  if (!plan) return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), waitMs); });
+  try {
+    return await Promise.race([plan.then((said) => said.goalContract.scheduledTask === true, () => false), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function canWriteWhilePlanning(turn: {
   prompt: string;
   /** A resumed run. */
