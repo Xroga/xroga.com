@@ -39,7 +39,7 @@ function stepName(body: Record<string, unknown>): string {
 const isFiles = (value: unknown): value is BuildFiles =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.values(value as object).every((body) => typeof body === 'string');
 
-interface Reply { buildPlan?: unknown; everywhere?: Everywhere; parts?: unknown; agreement?: unknown; plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; removed?: unknown; unapplied?: unknown; partial?: boolean; project?: unknown; use?: unknown; need?: Partial<Need>; report?: unknown }
+interface Reply { depth?: unknown; buildPlan?: unknown; everywhere?: Everywhere; parts?: unknown; agreement?: unknown; plan?: unknown; skills?: unknown; question?: unknown; findings?: unknown; files?: unknown; removed?: unknown; unapplied?: unknown; partial?: boolean; project?: unknown; use?: unknown; need?: Partial<Need>; report?: unknown }
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 
 /** An attached table that Xroga put into the app. Its rows are the person's own and stay here: the model sees what it holds. */
@@ -173,11 +173,12 @@ export function modelSteps(send: SendStep, newAttempt: () => string = () => cryp
       }
     },
     plan: async (request, _effort, signal, history) => {
-      const { plan, skills, question, parts, agreement } = await ask({ step: 'plan', request, ...(history?.length ? { history } : {}), ...sent() }, signal);
+      const { plan, skills, question, parts, agreement, depth } = await ask({ step: 'plan', request, ...(history?.length ? { history } : {}), ...sent() }, signal);
       if (typeof question === 'string' && question) return { plan: [], question };
       if (!Array.isArray(plan) || !plan.every((item) => typeof item === 'string')) throw new Error('The builder step returned no plan.');
       const shares = Array.isArray(parts) && parts.length > 1 && typeof agreement === 'string' ? { parts: parts.map(strings), agreement } : undefined;
-      return strings(skills).length || shares ? { plan: plan as string[], ...(strings(skills).length ? { skills: strings(skills) } : {}), ...shares } : plan as string[];
+      const deep = depth === 'max' ? { depth: 'max' as const } : undefined;
+      return strings(skills).length || shares || deep ? { plan: plan as string[], ...(strings(skills).length ? { skills: strings(skills) } : {}), ...shares, ...deep } : plan as string[];
     },
     write: async (request, plan, _effort, signal, base, more) => files(await ask({ step: 'write', request, plan: [...plan], ...(base ? { files: withoutRows(base) } : {}), ...more, ...sent(), ...kind }, signal), base),
     repair: async (request, current, failures, effort, signal, more) => {

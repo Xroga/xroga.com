@@ -21,6 +21,7 @@ export function supabaseDeviceStore(db: SupabaseClient): DeviceStore {
     addJob: async item => must(await jobs().insert({ user_id: item.userId, device_id: item.deviceId, tool: item.tool, args: item.args, approved: item.approved }).select('id').single()).data!.id,
     job: async (userId, id) => { const { data } = must(await jobs().select(JOB).eq('user_id', userId).eq('id', id).maybeSingle()); return data ? job(data) : null; },
     waiting: async deviceId => (must(await jobs().select(JOB).eq('device_id', deviceId).in('status', ['queued', 'running']).order('created_at').limit(40)).data ?? []).map(job),
+    forget: async (deviceId, before) => { must(await jobs().update({ args: null }).eq('device_id', deviceId).eq('status', 'done').lt('created_at', new Date(before).toISOString())); },
     move: async (id, from, to, patch) => {
       const at = new Date().toISOString();
       const change = { status: to, ...patch, ...(to === 'running' ? { claimed_at: at } : from !== to ? { finished_at: at } : {}) };

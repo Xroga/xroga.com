@@ -3447,7 +3447,7 @@
     {
       "id": "d836bcd400bd13ddac6c",
       "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
-      "sourceFileSha256": "bf6d49d5e3ad98a44486de0d443dffb22773056adf389447527c57b1ac6ea695",
+      "sourceFileSha256": "3345223b6dda367c08e50d05d9ee4b68dbdbabe5aee970b1351e8dc9daf11e06",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "LOCAL_FILE_OBJECT_URL_TO_EXPLICIT_USER_CLIPBOARD_ONLY",
       "tenantAuthority": "LOCAL_OR_SCOPED_FIXED_DEPENDENCY_ONLY_NO_NEW_ACTOR_PROVIDER_OR_CONSEQUENTIAL_ACTION_GRANT_HIGHER_CALLERS_UNPROMOTED",
@@ -5476,7 +5476,7 @@
     {
       "id": "853fb080d31b94bc3e92",
       "callSha256": "a811b2bcf82f8307660b3f77986f20203195b73adab1a350d63b969513b5f2a7",
-      "sourceFileSha256": "9b584397a5aed404eebbec216dd108f29e56f0edc6b3b07fca91a03799ebf3d7",
+      "sourceFileSha256": "2228043f3179ce93b2d0a0cb8393be8682282247797a9c747d63eb9321f0decd",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIRST_PARTY_SIGNED_IN_XROGA_API_ONE_FIXED_PATH_NO_ARBITRARY_DESTINATION",
       "tenantAuthority": "SERVER_DERIVES_ACCOUNT_FROM_THE_SESSION_AND_RESERVES_AND_SETTLES_EACH_STEP",
@@ -5869,7 +5869,7 @@
     {
       "id": "27bc04b09f554f8a04b0",
       "callSha256": "2d047443c3c5bafdd084a80cbfdec45cf557cd25b97153387e890adc9ec2a392",
-      "sourceFileSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
+      "sourceFileSha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "PUBLIC_HTTPS_ONLY_CREDENTIAL_FREE_VIA_CENTRAL_BOUNDED_PUBLIC_GET_NOT_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "The route needs a live lease on the run, a device that is still authorised and a verified tenant context. Nothing of the user is attached to the request: the address must be public https (publicHttpsUrl), and the shared guard admits public addresses only with bounded bytes, time and redirects.",
@@ -5877,12 +5877,12 @@
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "router.post('/runs/:runId/public-get'",
-          "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c"
+          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
         },
         {
           "path": "backend/src/routes/localBrowser.ts",
           "marker": "publicHttpsUrl(url)",
-          "sha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c"
+          "sha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3"
         },
         {
           "path": "backend/src/security/boundedPublicGet.ts",
@@ -6566,7 +6566,7 @@
     {
       "id": "3874de2831458e5f545e",
       "callSha256": "9bdd54f164230d27aca5d0bdf34fc470042478bcc9bd0f1037b146d00f035cd4",
-      "sourceFileSha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5",
+      "sourceFileSha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_COMPOSIO_API_ORIGIN_AND_METHOD_ALLOWLIST",
       "tenantAuthority": "ISSUED_ACTOR_AND_THE_CANONICAL_APPROVAL_BEFORE_FILES_LEAVE",
@@ -6574,7 +6574,7 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
         }
       ],
       "securityRecheck20261226": {
@@ -6588,7 +6588,7 @@
     {
       "id": "2ff3f578516e74ace1e5",
       "callSha256": "5f51eaa8ebcee642eb61eeaeedbf1048cb8c58b4543ebe794e1d5470ea04df7a",
-      "sourceFileSha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5",
+      "sourceFileSha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62",
       "disposition": "VERIFIED_GUARD",
       "trust": "FIXED_COMPOSIO_API_ORIGIN_AND_METHOD_ALLOWLIST",
       "tenantAuthority": "ISSUED_ACTOR_AND_THE_CANONICAL_APPROVAL_BEFORE_FILES_LEAVE",
@@ -6596,7 +6596,7 @@
         {
           "path": "backend/src/services/integrations/composioClient.ts",
           "marker": "url.origin!=='https://backend.composio.dev'",
-          "sha256": "c90a5c59b8f422e2e7e556fb396c88f06a254f847ffb45fa9c5c066e3b121fe5"
+          "sha256": "7eca97dcd03deea976c2f2b0f19ec2293d6a2fa3ced94f4cb738114594fbee62"
         }
       ],
       "securityRecheck20261226": {
@@ -7779,7 +7779,7 @@
     {
       "id": "77a37a7a90abd100e609",
       "callSha256": "bb70bb1812141727cae7ee3ebb2c613bf83bf3b0e4f7304b755649f30e7f8c3d",
-      "sourceFileSha256": "9b584397a5aed404eebbec216dd108f29e56f0edc6b3b07fca91a03799ebf3d7",
+      "sourceFileSha256": "2228043f3179ce93b2d0a0cb8393be8682282247797a9c747d63eb9321f0decd",
       "disposition": "VERIFIED_GUARD",
       "trust": "CALLER_SUPPLIED_SIGNED_IN_SENDER",
       "tenantAuthority": "THE_SIGNED_IN_PERSONS_OWN_BUILD",
@@ -7787,7 +7787,7 @@
         {
           "path": "frontend/src/lib/browserBuilder/modelSteps.ts",
           "marker": "step: 'review', attempt",
-          "sha256": "9b584397a5aed404eebbec216dd108f29e56f0edc6b3b07fca91a03799ebf3d7"
+          "sha256": "2228043f3179ce93b2d0a0cb8393be8682282247797a9c747d63eb9321f0decd"
         }
       ],
       "securityRecheck20261227": {

@@ -65,6 +65,6 @@ test('the place goes to the repair and stays out of what the person reads', asyn
     repair: async (_r, _f, failures, effort) => { efforts.push(effort); given.push(failures.at(-1)!); return { 'a.js': 'v' + line }; },
   });
   assert.equal(done.status, 'done');
-  assert.deepEqual(efforts, ['none', 'none'], 'more thinking only after the same problem has come back twice');
+  assert.deepEqual(efforts, ['high', 'max'], 'one failure thinks hard, the same one again thinks hardest');
   assert.match(given[1]!, /a\.js line 2: x\.y$/);
 });

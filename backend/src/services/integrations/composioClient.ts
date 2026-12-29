@@ -3057,6 +3057,8 @@ async function executeDiscoveredComposioTool(
   // The provider's tool search can vary between calls. If the first search omits the chosen tool, one more search by the tool's own name runs, so an
   // approved tool is not refused because one search happened to omit it; it must still be found by this session.
   let allowedTool: XrogaConnectSearchResult['tools'][number] | undefined = foundEarlier(userId, sessionId, input.mode, toolSlug);
+  // A tool remembered from an earlier search skips that search, not the check that the session is still this person's.
+  if (allowedTool) await assertComposioSession(userId, sessionId, input.mode, context);
   for (let attempt = 0; attempt < 3 && !allowedTool; attempt += 1) {
     const discovery = await searchComposioTools(userId, {
       sessionId,

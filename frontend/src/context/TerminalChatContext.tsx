@@ -125,8 +125,8 @@ import { leadHasActed, leadIsFree, needsTeam, searchesThenActs, requiresSoftware
 import { browserOperatorReady } from '@/lib/computer/handoff';
 import { builds, buildIdsIn, lastBuildId } from '@/lib/browserBuilder/runner';
 import { buildIndexNote, chooseEarlierBuild } from '@/lib/browserBuilder/intent';
-import { registerBuildNote, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
-import { buildSummary } from '@/lib/browserBuilder/summary';
+import { registerBuildNote, buildNoteFor, FINISHED_BUILD } from '@/lib/browserBuilder/buildNotes';
+import { buildOutcome, buildSummary } from '@/lib/browserBuilder/summary';
 import { givenWithBuild } from '@/lib/browserBuilder/given';
 import { placeable } from '@/lib/browserBuilder/assets';
 import { attachedProject, isProject, projectSinceBuild, rememberProject } from '@/lib/uploadedProject';
@@ -134,10 +134,10 @@ import { attachedProject, isProject, projectSinceBuild, rememberProject } from '
 /** One line on an earlier build in this chat: what was asked for and which files it made. */
 const describeBuild = (id: string): string | undefined => {
   const session = builds.view(id).session;
-  if (!session) return undefined;
+  // A chat opened on another device has no session here, only the words the build said about itself.
+  if (!session) { const note = buildNoteFor(id); return note ? `Xroga built this earlier in this chat. What it reported:\n${note.slice(0, 2_000)}` : undefined; }
   const names = Object.keys(session.files);
-  const unfinished = session.status === 'cancelled' ? ' It was stopped before it was finished; going on with it is a change to this build.' : '';
-  return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 4_000)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}${unfinished}`;
+  return `Xroga built this earlier in this chat for the request “${session.request.slice(0, 4_000)}”${names.length ? `, as the files ${names.slice(0, 12).join(', ')}` : ''}. ${buildOutcome(session)}`;
 };
 /** The builds of this chat other than the one being changed, numbered as the planner sees them, with their files. */
 const otherBuildsOfChat = (ids: readonly string[], changing: string | undefined) =>
@@ -529,7 +529,7 @@ export interface ChatMessage {
   content: string;
   /** Words (never files) a finished build said about itself, so another device's chat still tells what was made. */
   buildNote?: { id: string; text: string };
-  /** Names and kinds of the files sent with this message, shown above it. File contents are not kept. */
+  /** Names, kinds and small previews of the files sent with this message, shown above it. The files are not kept. */
   attachedFiles?: AttachmentCard[];
   /** Files made on this device for this answer. Their content stays in the browser tab. */
   madeFiles?: MadeCard[];

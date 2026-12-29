@@ -237,7 +237,7 @@ export function ChatBarFileGrid({
               {url && isImage ? (
                 <NaturalImageThumb url={url} alt={f.name} />
               ) : isVideo ? (
-                <div className="xv-file-fallback">
+                url ? <video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="xv-file-thumbnail" aria-hidden="true" /> : <div className="xv-file-fallback">
                   <Film className="w-6 h-6 text-[var(--muted)]" />
                 </div>
               ) : isAudio ? (
@@ -252,8 +252,8 @@ export function ChatBarFileGrid({
               <span className="xv-file-kind" aria-label={isImage ? 'Image file' : `${kind} file`}>
                 {isImage ? <AnimatedIcon icon={ImageIcon} size={12} intro={false} /> : <AnimatedIcon icon={FileTextIcon} size={12} intro={false} />}
               </span>
-              <span className="xv-file-size">
-                {formatSize(f.size)}
+              <span className="xv-file-size" title={f.name}>
+                <span className="xv-file-name">{f.name}</span> {formatSize(f.size)}
               </span>
               <button
                 type="button"

@@ -19,6 +19,8 @@ export interface DeviceStore {
   waiting(deviceId: string): Promise<Job[]>;
   /** Moves a job from one state to another; false when it was no longer in the first. */
   move(jobId: string, from: JobStatus, to: JobStatus, patch?: { result?: unknown; args?: null }): Promise<boolean>;
+  /** Forgets what finished steps of one computer asked for, where they were made before a time. */
+  forget(deviceId: string, before: number): Promise<void>;
 }
 
 export class DeviceRefused extends Error {
@@ -28,6 +30,9 @@ export class DeviceRefused extends Error {
 export const ONLINE_MS = 45_000;
 /** A step nobody has picked up is given up, so a computer that wakes much later does not do old work. */
 export const QUEUE_MS = 3 * 60_000;
+/** How long a step that is waiting for the person's Allow can still be allowed. */
+export const APPROVAL_MS = 10 * 60_000;
+const asksFirst = (result: unknown) => (result as { needsApproval?: unknown } | null)?.needsApproval === true;
 const MAX_DEVICES = 20;
 const MAX_WAITING = 20;
 export const TOKEN_SHAPE = /^xrc_[A-Za-z0-9_-]{43}$/;
@@ -63,11 +68,25 @@ export async function removeDevice(store: DeviceStore, userId: string, deviceId:
   await store.revoke(userId, deviceId);
 }
 
-export async function sendJob(store: DeviceStore, userId: string, deviceId: string, step: { tool: string; args: Record<string, unknown>; approved: boolean }, now = Date.now()) {
+export async function sendJob(store: DeviceStore, userId: string, deviceId: string, step: { tool: string; args: Record<string, unknown> }, now = Date.now()) {
   const device = await owned(store, userId, deviceId);
   if (now - device.lastSeen >= ONLINE_MS) throw new DeviceRefused(`${device.name} is not online. It must be on, awake and connected to the internet.`, 409);
   if ((await store.waiting(deviceId)).length >= MAX_WAITING) throw new DeviceRefused(`${device.name} already has ${MAX_WAITING} steps waiting.`, 429);
-  return store.addJob({ userId, deviceId, ...step });
+  await store.forget(deviceId, now - APPROVAL_MS);
+  // Never approved here, whatever the request says: only approveJob can approve, and only a step already stored.
+  return store.addJob({ userId, deviceId, tool: step.tool, args: step.args, approved: false });
+}
+
+/** The person allowed a step their computer would not do unasked. Exactly the stored step is sent again, once; the request carries nothing to change. */
+export async function approveJob(store: DeviceStore, userId: string, jobId: string, now = Date.now()) {
+  const job = await store.job(userId, jobId);
+  if (!job) throw new DeviceRefused('No such step.', 404);
+  const device = await owned(store, userId, job.deviceId);
+  if (job.status !== 'done' || !job.args || now - job.created > APPROVAL_MS) throw new DeviceRefused('That step is not waiting to be allowed. Nothing was done.', 409);
+  if (now - device.lastSeen >= ONLINE_MS) throw new DeviceRefused(`${device.name} is not online. It must be on, awake and connected to the internet.`, 409);
+  // Taken first, so two requests cannot both use the same step.
+  if (!await store.move(job.id, 'done', 'cancelled', { args: null })) throw new DeviceRefused('That step was already allowed.', 409);
+  return store.addJob({ userId, deviceId: job.deviceId, tool: job.tool, args: job.args, approved: true });
 }
 
 /** What became of a step. A finished one is handed over once and its contents are then forgotten. */
@@ -79,7 +98,7 @@ export async function readJob(store: DeviceStore, userId: string, jobId: string,
   }
   if (job.status === 'queued' || job.status === 'running') return { status: job.status };
   const result = job.result ?? { ok: false, error: job.status === 'cancelled' ? 'This step was cancelled.' : 'The computer stopped before answering. It may or may not have happened: look before doing it again.' };
-  if (job.result !== null) await store.move(job.id, job.status, job.status, { result: null, args: null });
+  if (job.result !== null) await store.move(job.id, job.status, job.status, { result: null, ...(asksFirst(job.result) ? {} : { args: null }) });
   return { status: job.status, result };
 }
 
@@ -113,5 +132,6 @@ export async function finishJob(store: DeviceStore, token: string, jobId: string
   const device = await authenticate(store, token);
   await store.seen(device.id, now);
   const mine = (await store.waiting(device.id)).find(job => job.id === jobId);
-  if (mine) await store.move(jobId, 'running', 'done', { result, args: null });
+  // What an unapproved step asked is kept for a short while, so the person's Allow can name it.
+  if (mine) await store.move(jobId, 'running', 'done', { result, ...(asksFirst(result) && !mine.approved ? {} : { args: null }) });
 }

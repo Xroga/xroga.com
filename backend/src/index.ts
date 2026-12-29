@@ -61,6 +61,7 @@ import influencerRouter from './routes/influencer.js';
 import analyticsRouter from './routes/analytics.js';
 import adminRouter from './routes/admin.js';
 import { metricsMiddleware, getMetricsText } from './middleware/metricsMiddleware.js';
+import { startMemoryReport } from './lib/memoryReport.js';
 import { getSupabaseCounterText } from './lib/supabaseCallCounters.js';
 import { phase1AuthMiddleware } from './middleware/phase1Auth.js';
 import mediaRouter from './routes/media.js';
@@ -361,6 +362,7 @@ server.listen(port, '0.0.0.0', () => {
     stopBusinessAutomationScheduler = startBusinessAutomationScheduler();
   }
   console.log(`Server running on port ${port}`);
+  startMemoryReport();
   console.log(`Environment: ${process.env.NODE_ENV ?? 'development'}`);
   console.log('[AI] Converter→Builder online — DeepSeek@OpenRouter + Kimi/GLM/Grok official + Tavily');
   console.log('[AI] Keys:', JSON.stringify(modelKeyStatus()));

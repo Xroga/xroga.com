@@ -4973,12 +4973,12 @@
     },
     {
       "path": "backend/src/ai/projectMemory.ts",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "callIds": [
-        "278f199f6ac90620ad7f",
-        "b321103d0cf501326d72",
-        "046abf28f9d69dee5112",
-        "1828007517113aa44702"
+        "d25a1ab1cb101c2e3179",
+        "47bc1ac3228790b2e38a",
+        "b75fe9c5dfd7c0171062",
+        "15d2d7ac758f305c82ff"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The sole production project/session consumers are the existing pipeline, which validates the issued actor and captures opts.userId before memory operations. Each actual consumer resolves the current exact owner canonical Supabase bundle through readUserSupabaseBundle and constructs only that validated project URL/key, never a body owner or another account fallback. External queries carry xroga_user_id and full repository/branch namespace, read results revalidate the same identity, and write acknowledgement requires exact returned identity. Project snapshots and session messages are captured before awaiting account resolution. Platform fallback uses that same original owner plus repository/branch composite key and validates its exact write receipt. Missing/revoked account can only select the original owner platform fallback or report unavailable.",
@@ -5004,10 +5004,10 @@
       "structuredOrigin": {
         "id": "OB-5fa23369074e20ac",
         "callIds": [
-          "278f199f6ac90620ad7f",
-          "b321103d0cf501326d72",
-          "046abf28f9d69dee5112",
-          "1828007517113aa44702"
+          "d25a1ab1cb101c2e3179",
+          "47bc1ac3228790b2e38a",
+          "b75fe9c5dfd7c0171062",
+          "15d2d7ac758f305c82ff"
         ],
         "disposition": "REVIEWED_GAP"
       },
@@ -5015,7 +5015,7 @@
         "path": "backend/src/ai/projectMemory.ts",
         "sourceSha256": "a8185a6b2e6ae8ac82bb4ca9b20572292070afa996d92553cb4012765de5f391",
         "callIds": [
-          "278f199f6ac90620ad7f",
+          "d25a1ab1cb101c2e3179",
           "162926698a1e1b553196",
           "3dae213a685f6a044dad",
           "014baaf3ebb696f48dd4"
@@ -5040,9 +5040,9 @@
         "structuredOrigin": {
           "id": "OB-c10dcba465926510",
           "callIds": [
-            "278f199f6ac90620ad7f",
-            "f4b4398d7c1562f69f44",
-            "2ee02eb3c8608df30614",
+            "d25a1ab1cb101c2e3179",
+            "5878e29320c9df2c38af",
+            "27f877cb5cbd5284fb40",
             "162926698a1e1b553196",
             "3dae213a685f6a044dad",
             "014baaf3ebb696f48dd4"
@@ -5052,12 +5052,12 @@
       },
       "historicalReview": {
         "path": "backend/src/ai/projectMemory.ts",
-        "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+        "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
         "callIds": [
-          "278f199f6ac90620ad7f",
-          "b321103d0cf501326d72",
-          "046abf28f9d69dee5112",
-          "1828007517113aa44702"
+          "d25a1ab1cb101c2e3179",
+          "47bc1ac3228790b2e38a",
+          "b75fe9c5dfd7c0171062",
+          "15d2d7ac758f305c82ff"
         ],
         "disposition": "REVIEWED_GAP",
         "authority": "Complete module read. Production consumers discovered in pipeline preserve a user argument; hot keys include user/repo/branch. Both external-project and platform reads filter owner/repo/branch and upsert on matching composite keys. Durable writes distinguish user_project, platform and memory_only instead of issuing a deployment receipt.",
@@ -5083,12 +5083,12 @@
         "structuredOrigin": {
           "id": "OB-7c2f132fe54be33a",
           "callIds": [
-            "278f199f6ac90620ad7f",
-            "f4b4398d7c1562f69f44",
-            "2ee02eb3c8608df30614",
-            "b321103d0cf501326d72",
-            "046abf28f9d69dee5112",
-            "1828007517113aa44702"
+            "d25a1ab1cb101c2e3179",
+            "5878e29320c9df2c38af",
+            "27f877cb5cbd5284fb40",
+            "47bc1ac3228790b2e38a",
+            "b75fe9c5dfd7c0171062",
+            "15d2d7ac758f305c82ff"
           ],
           "disposition": "REVIEWED_GAP"
         },
@@ -5096,7 +5096,7 @@
           "path": "backend/src/ai/projectMemory.ts",
           "sourceSha256": "a8185a6b2e6ae8ac82bb4ca9b20572292070afa996d92553cb4012765de5f391",
           "callIds": [
-            "278f199f6ac90620ad7f",
+            "d25a1ab1cb101c2e3179",
             "162926698a1e1b553196",
             "3dae213a685f6a044dad",
             "014baaf3ebb696f48dd4"
@@ -5121,9 +5121,9 @@
           "structuredOrigin": {
             "id": "OB-c10dcba465926510",
             "callIds": [
-              "278f199f6ac90620ad7f",
-              "f4b4398d7c1562f69f44",
-              "2ee02eb3c8608df30614",
+              "d25a1ab1cb101c2e3179",
+              "5878e29320c9df2c38af",
+              "27f877cb5cbd5284fb40",
               "162926698a1e1b553196",
               "3dae213a685f6a044dad",
               "014baaf3ebb696f48dd4"
@@ -5156,12 +5156,12 @@
       },
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+        "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
         "callIds": [
-          "278f199f6ac90620ad7f",
-          "b321103d0cf501326d72",
-          "046abf28f9d69dee5112",
-          "1828007517113aa44702"
+          "d25a1ab1cb101c2e3179",
+          "47bc1ac3228790b2e38a",
+          "b75fe9c5dfd7c0171062",
+          "15d2d7ac758f305c82ff"
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
@@ -5169,10 +5169,10 @@
     },
     {
       "path": "backend/src/ai/projectMemory.ts",
-      "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+      "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
       "callIds": [
-        "f4b4398d7c1562f69f44",
-        "2ee02eb3c8608df30614"
+        "5878e29320c9df2c38af",
+        "27f877cb5cbd5284fb40"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The only production asynchronous readers are the existing pipeline hydration and session-history steps. Both retain its original server opts.userId, which is checked against issued actor at pipeline entry, never a model-supplied owner. These selected platform fallback queries include exact owner/repository and, for project memory, branch. Returned rows revalidate their owner and complete namespace before use, clone file structures and discard invalid/control-role session content. The project cache key includes the same authenticated UUID namespace and returns clones. No selected read mutates durable memory or performs an external provider operation.",
@@ -5195,9 +5195,9 @@
         "path": "backend/src/ai/projectMemory.ts",
         "sourceSha256": "a8185a6b2e6ae8ac82bb4ca9b20572292070afa996d92553cb4012765de5f391",
         "callIds": [
-          "278f199f6ac90620ad7f",
-          "f4b4398d7c1562f69f44",
-          "2ee02eb3c8608df30614",
+          "d25a1ab1cb101c2e3179",
+          "5878e29320c9df2c38af",
+          "27f877cb5cbd5284fb40",
           "162926698a1e1b553196",
           "3dae213a685f6a044dad",
           "014baaf3ebb696f48dd4"
@@ -5246,8 +5246,8 @@
       "structuredOrigin": {
         "id": "OB-4f882136c841e74f",
         "callIds": [
-          "f4b4398d7c1562f69f44",
-          "2ee02eb3c8608df30614"
+          "5878e29320c9df2c38af",
+          "27f877cb5cbd5284fb40"
         ],
         "disposition": "REVIEWED_GAP"
       },
@@ -5255,8 +5255,8 @@
         "path": "backend/src/ai/projectMemory.ts",
         "sourceSha256": "a8185a6b2e6ae8ac82bb4ca9b20572292070afa996d92553cb4012765de5f391",
         "callIds": [
-          "f4b4398d7c1562f69f44",
-          "2ee02eb3c8608df30614"
+          "5878e29320c9df2c38af",
+          "27f877cb5cbd5284fb40"
         ],
         "disposition": "SCOPED_BOUNDARY",
         "authority": "The only production asynchronous readers are the existing pipeline hydration and session-history steps. Both retain its original server opts.userId, which is checked against issued actor at pipeline entry, never a model-supplied owner. These selected platform fallback queries include exact owner/repository and, for project memory, branch. Returned rows revalidate their owner and complete namespace before use, clone file structures and discard invalid/control-role session content. The project cache key includes the same authenticated UUID namespace and returns clones. No selected read mutates durable memory or performs an external provider operation.",
@@ -5279,9 +5279,9 @@
           "path": "backend/src/ai/projectMemory.ts",
           "sourceSha256": "a8185a6b2e6ae8ac82bb4ca9b20572292070afa996d92553cb4012765de5f391",
           "callIds": [
-            "278f199f6ac90620ad7f",
-            "f4b4398d7c1562f69f44",
-            "2ee02eb3c8608df30614",
+            "d25a1ab1cb101c2e3179",
+            "5878e29320c9df2c38af",
+            "27f877cb5cbd5284fb40",
             "162926698a1e1b553196",
             "3dae213a685f6a044dad",
             "014baaf3ebb696f48dd4"
@@ -5330,9 +5330,9 @@
         "structuredOrigin": {
           "id": "OB-c10dcba465926510",
           "callIds": [
-            "278f199f6ac90620ad7f",
-            "f4b4398d7c1562f69f44",
-            "2ee02eb3c8608df30614",
+            "d25a1ab1cb101c2e3179",
+            "5878e29320c9df2c38af",
+            "27f877cb5cbd5284fb40",
             "162926698a1e1b553196",
             "3dae213a685f6a044dad",
             "014baaf3ebb696f48dd4"
@@ -5342,10 +5342,10 @@
       },
       "beforeCurrentMainIntegration": {
         "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "5296a4cecbca3c2a4d7c19e7eb98d3120677af212eadaf2bcaf7766915a68125",
+        "sourceSha256": "25023c502a7de59eeaa53ac139719ee244f5b728f313eda1a76f55fcff234860",
         "callIds": [
-          "f4b4398d7c1562f69f44",
-          "2ee02eb3c8608df30614"
+          "5878e29320c9df2c38af",
+          "27f877cb5cbd5284fb40"
         ],
         "disposition": "SCOPED_BOUNDARY"
       },
@@ -29895,9 +29895,9 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "746b2d4807a45663c747d3c0c9bb5e8b1db0154e26f7f6a4e32eb760b6abfb6a",
+      "sourceSha256": "3578132e37da66502f2c1fb3b3ca261a1f14ffcede016f78f31270bebd4c2ff0",
       "callIds": [
-        "f76b464d8b620c0a1cb5"
+        "a5715f2b7f5fd7f10cd1"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
@@ -31080,7 +31080,7 @@
     },
     {
       "path": "backend/src/routes/localBrowser.ts",
-      "sourceSha256": "fd031e3d493f6d5449b2370bfdaf875db38440a804de9190ab508a854c41097c",
+      "sourceSha256": "6587fe9c13f08b4cba20f8040b9d344bef71b83dbcec70d28e83e14290639cf3",
       "callIds": [
         "f7846fd8777f1db2c162",
         "86b532a88f0692885d3a",
@@ -31193,13 +31193,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "1fe07a8b1998565689001d1e7d2dc94e52869c664a6d4fa9d8c3d82c6816684f",
+      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154",
       "callIds": [
-        "274121300f8373cd5669",
-        "afdefc3d3a3b41fc118a",
-        "df7e7080226f5a1623aa",
-        "a7689d576e5a13a36943",
-        "04cf9c122b7765f33501"
+        "3d5977220421284637e7",
+        "075c99278915b0be8301",
+        "e75ab1e6d26a3f8dfc08",
+        "53002e894090bdb681a8",
+        "61092651ca354e58a7d5"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31208,17 +31208,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "1fe07a8b1998565689001d1e7d2dc94e52869c664a6d4fa9d8c3d82c6816684f"
+          "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "1fe07a8b1998565689001d1e7d2dc94e52869c664a6d4fa9d8c3d82c6816684f"
+          "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "1fe07a8b1998565689001d1e7d2dc94e52869c664a6d4fa9d8c3d82c6816684f"
+          "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
         }
       ],
       "dbCallReview20261225": {
@@ -31419,7 +31419,7 @@
     },
     {
       "path": "backend/src/ai/computerDeviceStore.ts",
-      "sourceSha256": "1c1f78ff83161bb25f1e8ab135b843d94a7e3c9ef859f7f2902752458f4ccc1c",
+      "sourceSha256": "51f1e7807e855af5a23086f60cef0d529677610973ec024ad8f0a5f97536439a",
       "callIds": [
         "55fad41357792d7e032a",
         "c283dba4d210db571e14"

@@ -9,7 +9,7 @@ import { namesSubject } from './pictureMatch.js';
 
 export interface PageOffer { price: string; seller?: string; soldOut: boolean }
 
-const PAGES = 8, READ_MS = 2_500, BLOCKS = 12, BLOCK_CHARACTERS = 200_000;
+const PAGES = 8, READ_MS = 5_000, BLOCKS = 12, BLOCK_CHARACTERS = 200_000;
 const CARDS = /(^|\n)([ \t]{0,8})```cards[^\n]*\n([\s\S]*?)\n[ \t]{0,8}```/g;
 /** One line of plain words: page text is untrusted and must not carry structure into a block. */
 const words = (value: unknown, length = 60) => typeof value === 'string'

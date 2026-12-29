@@ -520,8 +520,8 @@ export function stuckNote(turns: ComputerStep['turns']): string | undefined {
  * The shared reasoning policy (reasoningPolicy.ts) applied to this task's own turn list, so a reconnect, a resume or a
  * sub-agent handed the same request and turns lands on the same level. The task starts at none unless its wording asks
  * for more. A failed action is a failed attempt when it is the task's own failure (a permission, network, credential or
- * missing-tool result is not) and the model did not put it right with its very next action. Two failed attempts move the
- * task to high, two more to max. An attempt counts only until what failed has worked: live on 2026-12-23 a chair stayed on
+ * missing-tool result is not) and the model did not put it right with its very next action. One failed attempt moves the
+ * task to high, one more to max. An attempt counts only until what failed has worked: live on 2026-12-23 a chair stayed on
  * high for 20 minutes after its two failures were put right, at 45 to 290 seconds a correction instead of 10 to 14.
  */
 export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
@@ -551,7 +551,7 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   // Files written again and again are work, and are measured above.
   const last = step.turns.slice(-4);
   const sameLook = last.length === 4 && last.every(turn => !FAILED.test(turn.result) && !measuredOpen(turn.result).length) && last[0]!.tool !== 'write' && last[0]!.tool !== 'edit' && nearlySame(last) && last.every((turn, index) => !index || alike(words(last[index - 1]!.result), words(turn.result)) >= 0.7);
-  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || (rounds(step.turns)?.times ?? 0) >= 3 || sameLook || copiesNow(step.turns) >= 3 || piecesRead(step.turns).times >= 5 ? [{ id: 'lost:0' }, { id: 'lost:1' }] : [];
+  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || (rounds(step.turns)?.times ?? 0) >= 3 || sameLook || copiesNow(step.turns) >= 3 || piecesRead(step.turns).times >= 5 ? [{ id: 'lost:0' }] : [];
   const start = resolveStartEffort(step.request);
   const effort = effortAfterFailures(start, attempts.length + measured.length >= 2 ? [...attempts, ...measured] : lost.length ? lost : [...attempts, ...measured]);
   // Findings that stay in a file are often small and accepted by the one doing the work: they justify thinking harder once, never the

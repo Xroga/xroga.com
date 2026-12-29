@@ -10,6 +10,8 @@ interface CacheEntry {
 
 const cache = new Map<string, CacheEntry>();
 const TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+/** Analyses kept at once. The oldest repository is scanned again when it is next opened. */
+const MAX_ENTRIES = 100;
 
 function cacheKey(userId: string, repo: string, branch: string): string {
   return `${userId}:${repo}:${branch}`;
@@ -37,7 +39,9 @@ export function setCachedRepoAnalysis(
   analysis: GitHubRepoAnalysis
 ): void {
   const key = cacheKey(userId, repo, branch);
+  cache.delete(key);
   cache.set(key, { key, analysis, scannedAt: Date.now() });
+  while (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value!);
 }
 
 /**

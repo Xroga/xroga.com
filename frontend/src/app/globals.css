@@ -4715,9 +4715,9 @@ body.theme-gray * {
   .xv-file-kind { top: 4px; left: 4px; min-width: 20px; min-height: 20px; padding: 3px 4px; font-size: 7px; font-weight: 750; }
   .xv-file-kind .xv-animated-icon-host { width: 12px; height: 12px; }
   .xv-file-size { left: 4px; bottom: 4px; max-width: calc(100% - 8px); min-height: 17px; padding: 2px 5px; font-size: 7px; font-weight: 650; white-space: nowrap; }
-  .xv-file-remove { top: 4px; right: 4px; width: 20px; height: 20px; opacity: 0; transition: opacity 140ms ease, background 140ms ease; }
-  .xv-file-tile:hover .xv-file-remove,
-  .xv-file-tile:focus-within .xv-file-remove { opacity: 1; }
+  .xv-file-remove { top: 4px; right: 4px; width: 20px; height: 20px; cursor: pointer; transition: background 140ms ease; }
+  .xv-file-size { right: 4px; justify-content: space-between; gap: 3px; }
+  .xv-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .xv-file-remove:hover { background: rgba(185, 28, 28, 0.88); }
   @media (max-width: 639px) {
     .xv-file-tile { width: 68px; height: 68px; flex-basis: 68px; border-radius: 11px; }

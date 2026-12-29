@@ -20,7 +20,10 @@ test('V14-1/2/3: an ordinary Normal Chat, Builder and Computer Agent task starts
     assert.equal(buildEffort({ prompt }), 'none');
   }
   const build = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'Make a landing page for a bakery', plan: ['Make the page'] });
-  assert.equal(builderStepLimits(build).reasoningMode, 'none');
+  // Owner decision 2026-12-29: a new build thinks before it writes; a change to what exists does not.
+  assert.equal(builderStepLimits(build).reasoningMode, 'high');
+  const change = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'Change the headline', plan: ['Change it'], files: { 'index.html': '<h1>a</h1>' } });
+  assert.equal(builderStepLimits(change).reasoningMode, 'none');
   const computer = { attempt: '11111111-1111-4111-8111-111111111111', request: 'List the PDFs in Downloads', computer: '{}', earlier: [], turns: [] } as ComputerStep;
   assert.equal(computerStepEffort(computer), 'none');
 });
@@ -48,29 +51,24 @@ test('escalated requests carry exactly reasoning_effort high / max and no disabl
 
 // ── V14 §8 items 5-8: the two-failure ladder ───────────────────────────────────────────────────────────────────────────
 
-test('V14-5/6: one failure at none does not escalate; two escalate the same run to high', () => {
-  let state = createReasoningState({ runId: 'r1', prompt: 'Fix this bug' });
-  state = fail(state, 'a1');
+test('V14-5/6: one genuine failure escalates the same run to high', () => {
+  const state = createReasoningState({ runId: 'r1', prompt: 'Fix this bug' });
   assert.equal(state.currentEffort, 'none');
-  const second = recordFailedAttempt(state, { id: 'a2' });
-  assert.equal(second.state.currentEffort, 'high');
-  assert.equal(second.state.runId, 'r1');
-  assert.equal(second.transition?.trigger, 'non_failure_threshold');
-  assert.deepEqual([second.transition?.from, second.transition?.to], ['none', 'high']);
-  assert.deepEqual(second.transition?.failureIds, ['a1', 'a2']);
-  assert.equal(describeEffort(second.state), 'High — escalated after 2 failed attempts');
+  const first = recordFailedAttempt(state, { id: 'a1' });
+  assert.equal(first.state.currentEffort, 'high');
+  assert.equal(first.state.runId, 'r1');
+  assert.equal(first.transition?.trigger, 'non_failure_threshold');
+  assert.deepEqual([first.transition?.from, first.transition?.to], ['none', 'high']);
+  assert.deepEqual(first.transition?.failureIds, ['a1']);
 });
 
-test('V14-7/8: one failure at high does not escalate; two escalate to max; max stays max', () => {
+test('V14-7/8: one failure at high escalates to max; max stays max', () => {
   let state = createReasoningState({ runId: 'r2', prompt: 'x' });
-  for (const id of ['a1', 'a2']) state = fail(state, id);
-  state = fail(state, 'a3');
-  assert.equal(state.currentEffort, 'high');
-  const next = recordFailedAttempt(state, { id: 'a4' });
+  state = fail(state, 'a1');
+  const next = recordFailedAttempt(state, { id: 'a2' });
   assert.equal(next.state.currentEffort, 'max');
   assert.equal(next.transition?.trigger, 'high_failure_threshold');
-  assert.equal(describeEffort(next.state), 'Max — escalated after 2 High failures');
-  const later = fail(fail(next.state, 'a5'), 'a6');
+  const later = fail(fail(next.state, 'a3'), 'a4');
   assert.equal(later.currentEffort, 'max');
 });
 
@@ -78,7 +76,7 @@ test('the same failure id replayed after a reconnect or resume is not counted tw
   let state = createReasoningState({ runId: 'r3', prompt: 'x' });
   state = fail(state, 'a1'); state = fail(state, 'a1'); state = fail(state, 'a1');
   assert.equal(state.nonFailureCount, 1);
-  assert.equal(state.currentEffort, 'none');
+  assert.equal(state.currentEffort, 'high');
 });
 
 // ── V14 §8 items 9-11: early escalation ────────────────────────────────────────────────────────────────────────────────
@@ -139,7 +137,7 @@ test('V14-12/13: provider, network, permission, credential and missing-tool fail
 test('V14-14: parallel runs keep independent counters', () => {
   const a = createReasoningState({ runId: 'A', conversationId: 'c1', prompt: 'x' });
   const b = createReasoningState({ runId: 'B', conversationId: 'c2', prompt: 'x' });
-  const a2 = fail(fail(a, 'f1'), 'f2');
+  const a2 = fail(a, 'f1');
   assert.equal(a2.currentEffort, 'high');
   assert.equal(b.currentEffort, 'none');
   assert.equal(b.nonFailureCount, 0);
@@ -147,12 +145,12 @@ test('V14-14: parallel runs keep independent counters', () => {
 });
 
 test('V14-15: an unfinished task resumed from the same history lands on the same effort and counters', () => {
-  const history = [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }];
+  const history = [{ id: 'a1' }];
   assert.equal(effortAfterFailures('none', history), 'high');
   assert.equal(effortAfterFailures('none', history), 'high');
-  const serialised = JSON.parse(JSON.stringify(fail(fail(createReasoningState({ runId: 'r6', prompt: 'x' }), 'a1'), 'a2'))) as TaskReasoningState;
+  const serialised = JSON.parse(JSON.stringify(fail(createReasoningState({ runId: 'r6', prompt: 'x' }), 'a1'))) as TaskReasoningState;
   assert.equal(serialised.currentEffort, 'high');
-  assert.equal(fail(serialised, 'a3').highFailureCount, 1);
+  assert.equal(fail(serialised, 'a2').currentEffort, 'max');
 });
 
 test('V14-16: a completed max task does not carry into the next independent task', () => {
@@ -180,9 +178,8 @@ test('V14-17: choosing the effort makes no model call (the policy is synchronous
 const turn = (result: string) => ({ tool: 'run' as const, args: {}, result });
 const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'Fix the printer driver', computer: '{}', earlier: [] as string[] };
 
-test('Computer Agent: two genuine failed actions in a row raise to high, a failure the next action fixed does not count', () => {
-  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), turn('Failed: no')] }), 'none');
-  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":1}'), turn('Failed: no')] }), 'high');
+test('Computer Agent: one genuine failed action raises to high, a failure the next action fixed does not count', () => {
+  assert.equal(computerStepEffort({ ...base, turns: [turn('{"exit":0}'), turn('Failed: no')] }), 'high');
   assert.equal(computerStepEffort({ ...base, turns: [turn('Failed: x'), turn('{"exit":0}'), turn('Failed: y'), turn('{"exit":0}')] }), 'none');
 });
 
@@ -190,10 +187,10 @@ test('Computer Agent: permission / network / missing-tool results are not reason
   assert.equal(computerStepEffort({ ...base, turns: [turn('Failed: EACCES permission denied'), turn('Failed: connect ETIMEDOUT'), turn('Failed: git is not recognized as an internal or external command')] }), 'none');
 });
 
-test('Computer Agent: two more failures at high raise to max', () => {
-  const failures = Array.from({ length: 4 }, () => turn('Failed: the key was not pressed'));
+test('Computer Agent: one more failure at high raises to max', () => {
+  const failures = Array.from({ length: 2 }, () => turn('Failed: the key was not pressed'));
   assert.equal(computerStepEffort({ ...base, turns: failures }), 'max');
-  assert.equal(computerStepEffort({ ...base, turns: failures.slice(0, 3) }), 'high');
+  assert.equal(computerStepEffort({ ...base, turns: failures.slice(0, 1) }), 'high');
 });
 
 // ── V15 §10 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -234,7 +231,7 @@ test('V15-8/9/10: explicit effort survives rounds, resume and parallel build sha
   assert.equal(settleEffort(request, 0, undefined), 'high');
   // An explicit High task is escalated by its own failures, never forced down.
   assert.equal(effortForRequest(request, 2), 'max');
-  assert.equal(effortForRequest(request, 1), 'high');
+  assert.equal(effortForRequest(request, 1), 'max');
   // Plan and review hold no code and stay quick.
   assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'plan', attempt: '11111111-1111-4111-8111-111111111111', request })).reasoningMode, 'none');
 });
