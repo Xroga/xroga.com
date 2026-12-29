@@ -7,29 +7,41 @@ used it yet. "Not read" means exactly that.
 
 | Repository | Licence | Read | State |
 |---|---|---|---|
-| gamedev-skills/awesome-gamedev-agent-skills | Apache 2.0 | skill texts packed; `references/` not read | Added: every skill except its router is a guide Builder's planner can pick |
-| Donchitos/Claude-Code-Game-Studios | MIT | genre art direction, two sheets and the self-check; 49 role files and other skills not read | Added: genre sheets, mashups, art direction; checks for cut-off and tiny game text |
+| gamedev-skills/awesome-gamedev-agent-skills | Apache 2.0 | skill texts and reference notes packed (not reviewed one by one) | Added: every skill except its router is a guide Builder's planner can pick |
+| Donchitos/Claude-Code-Game-Studios | MIT | genre art direction, two sheets and the self-check; role knowledge packed by script; process skills not read | Added: genre sheets, mashups, art direction, 42 specialist guides; checks for cut-off and tiny game text |
 | RodZill4/material-maker | MIT | node list only | Added: own surface patterns (tiles, brick, cells, hex, scales, weave, waves, veins), any colours, glow |
 | jaisurya-dev-art/rigby2d | MIT or Apache 2.0 | README and animation notes | Added: its motion craft as a guide. Editor and runtimes not wired |
-| chr15m/jsfxr | Unlicense | name only this pass | Already had: eight effect presets in xroga-sound (the idea, earlier) |
+| chr15m/jsfxr | Unlicense | name only this pass | Already had: effect presets in xroga-sound |
 | hexgrad/kokoro | Apache 2.0 | name only this pass | Already had: narration in xroga-sound (earlier) |
 | CoplayDev/unity-mcp | MIT | tool file names | Sent to the computer agent |
 | ChiR24/Unreal_mcp | MIT | not read | Sent to the computer agent |
 | ahujasid/mcp-for-blender | GPL 3.0 | function names (ideas only) | Sent to the computer agent |
-| genex-games desktop, plugins, tools | MIT | not read | Named to the computer agent; playtester not yet compared |
-| microsoft/TRELLIS | MIT | not read | Needs a graphics card: nothing added |
+| genex-games desktop, plugins, tools | MIT | judging notes and asset skill | Added to the look-over: dead controls, floating things, keep what works. Its paid asset service is not used |
+| microsoft/TRELLIS | MIT | not read | Needs a graphics card: nothing added here (the computer agent uses trellis.cpp locally) |
 | VAST-AI-Research/UniRig | MIT | not read | Needs a graphics card: nothing added |
 | Tencent-Hunyuan/HY-Motion-1.0 | custom | not read | Needs a graphics card: nothing added |
-| ACE-Step 1.5 | MIT | not read | Needs a graphics card: nothing added |
+| ACE-Step 1.5 | MIT | file list | Model needs a graphics card. Added the idea: the Builder writes its own songs (sections, chords, tune, instruments) |
 
 ## Film list (20)
 
-Not cloned or read in this pass. Xroga's film engine already grades colour, adds grain, vignette and motion blur and
-saves MP4 and WebM.
+Only the parts that bear on a browser film were cloned (Cycles, OpenImageDenoise, OpenColorIO, MaterialX) and they
+were not read line by line. What was added is written for Xroga from what these tools do.
+
+| Repository | State |
+|---|---|
+| Cycles | Added: depth of field as a lens has it. Motion blur already there. Path tracing: not in a live browser page |
+| OpenColorIO | Added: lift, gamma, gain, saturation, temperature and .cube tables. Full colour management not added |
+| MaterialX | Added: clearcoat, sheen, transmission, iridescence. Node graphs not added |
+| OpenImageDenoise, OptiX | Not applicable: the browser renderer makes no noise to remove |
+| OpenUSD, OpenVDB, OpenEXR | Not added: exchange formats for desktop tools (computer agent) |
+| Blender | Computer agent |
+| Poly Haven API | Already had: scanned models and textures |
+| FFmpeg, x264 | Already had: MP4 and WebM through the browser's own encoders (mediabunny) |
+| numpy, scipy, opencv, cpython, oneTBB, curl | Libraries for programs on a computer: nothing to add to the Builder |
+| claude-code, codex, MCP | Agent tooling, not film |
 
 ## Next
 
-1. Read the rest of the studio roles and the skills' `references/`, and genex's playtesting.
-2. Film repositories: what a browser film can take from them (depth of field, denoising, colour, export).
-3. Own browser versions of what the graphics-card models give (rigging, motion, music).
-4. Real builds in Chromium with the DeepSeek model, on very different games.
+1. Real builds in Chromium with the DeepSeek model, on very different games and films.
+2. Rigging of any body plan and motion made from words: still open without a graphics card.
+3. Volumetric smoke and light shafts for films.
