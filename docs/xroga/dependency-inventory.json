@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "d8ec02bb77d7ed9834c60ced791c3ea9da998bcd",
+  "source_sha": "d10d9b60c2ca2b36e94d9398c7f4bb68cd3c148b",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20807,7 +20807,7 @@
     },
     {
       "path": "backend/src/ai/chatSkills.ts",
-      "sha256": "247a4cf2de044f4e60ac84db4c7db85c32f241c3f471311a0ad143a3b8fa5f90"
+      "sha256": "b1c000eaf2282285d0fe8028c0a3a9f8b5c7602f8bcb7e330cc695b821f240c4"
     },
     {
       "path": "backend/src/ai/codeMap.ts",
@@ -20863,7 +20863,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "c43146aa0243aa8e0ecd759f8be1f6141b0a474080627068b2ded4c872731271"
+      "sha256": "ba98d1a654ab294197be67842076b7a0e4b8c60e3b36fc6c56a22ab701c7f5d4"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -21839,7 +21839,7 @@
     },
     {
       "path": "backend/src/ai/work/run.ts",
-      "sha256": "ad87f92b42ef5016df565488f6fdb6006d21bb04ef61726394732656bd2b1c01"
+      "sha256": "1468c49c593ccb850623e5b47a85e2241da88bfadbc58a550df6b3341f4cad9c"
     },
     {
       "path": "backend/src/ai/work/siteAudit.ts",
@@ -41587,14 +41587,14 @@
     },
     {
       "path": "backend/src/ai/chatSkills.ts",
-      "line": 21,
+      "line": 26,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/chatSkills.ts",
-      "line": 23,
+      "line": 28,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -46249,7 +46249,14 @@
     },
     {
       "path": "backend/src/ai/work/run.ts",
-      "line": 103,
+      "line": 104,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/work/run.ts",
+      "line": 123,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

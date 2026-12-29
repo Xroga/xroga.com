@@ -48,3 +48,16 @@ test('the planner picks a game’s guides by meaning, in a language no word list
   assert.match(motionGuidance('Un court métrage sur la mer', ['original-films']), /## motion direction/);
   assert.deepEqual(plannedGuides(['guide:constructor', 'seo', 'guide:rpg']), ['rpg']);
 });
+
+test('a chat answer reads a repository before it speaks about it, and says when it cannot', async () => {
+  const asked: string[][] = [], given: string[] = [];
+  const answer = (found: string) => answerFromData(undefined, async (turns) => {
+    if (turns.length) { given.push(turns.at(-1)!.content); return { text: 'It limits how many run at once.' }; }
+    return { text: block({ tool: 'open_source', title: 'Reading the repository', lines: ['all sindresorhus/p-limit'] }) };
+  }, undefined, undefined, { person: '', read: nowhere, openSource: async (lines) => { asked.push([...lines]); return found; } });
+  assert.equal((await answer('index.js:\nexport default function pLimit(concurrency) {}')).text, 'It limits how many run at once.');
+  assert.deepEqual(asked[0], ['all sindresorhus/p-limit']);
+  assert.match(given[0]!, /export default function pLimit/);
+  await answer('');
+  assert.match(given[1]!, /Nothing could be read/);
+});

@@ -14,7 +14,7 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 - migrations: 182
 - workflows: 21
 - testSuites: 2162
-- declaredTests: 14358
+- declaredTests: 14359
 - classifiedMarkers: 590
 - reachableMarkers: 497
 - absentRequiredPaths: 5
@@ -67,7 +67,7 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 ## Queue processing
 
 - **/local-ai/worker.js**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: frontend/src/lib/local/ai.ts:52. Producer/consumer source recorded; runtime connectivity unverified.
-- **<dynamic>**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: backend/src/ai/work/run.ts:48, backend/src/services/integrations/customApi.ts:577, frontend/src/lib/model3d/attached.ts:46, frontend/src/lib/model3d/shapes.ts:30, frontend/src/lib/video/cameraWatch.ts:57. Producer/consumer source recorded; runtime connectivity unverified.
+- **<dynamic>**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: backend/src/ai/work/run.ts:49, backend/src/services/integrations/customApi.ts:577, frontend/src/lib/model3d/attached.ts:46, frontend/src/lib/model3d/shapes.ts:30, frontend/src/lib/video/cameraWatch.ts:57. Producer/consumer source recorded; runtime connectivity unverified.
 - **email-jobs**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:36. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **notifications**: PRODUCER_CODE_PRESENT; caller activation must be verified; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:18. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **swarm-tasks**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/redis.ts:22. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
