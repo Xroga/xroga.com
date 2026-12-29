@@ -31193,13 +31193,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4",
+      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154",
       "callIds": [
-        "c67eae787ebd3e55a878",
-        "f289a422b44256b1da19",
-        "0fa91fbc288b9b85fdbd",
-        "6feea0da743eeb5daf73",
-        "4eb63fcbb7f3047daf15"
+        "3d5977220421284637e7",
+        "075c99278915b0be8301",
+        "e75ab1e6d26a3f8dfc08",
+        "53002e894090bdb681a8",
+        "61092651ca354e58a7d5"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31208,17 +31208,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+          "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+          "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+          "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
         }
       ],
       "dbCallReview20261225": {
@@ -31419,7 +31419,7 @@
     },
     {
       "path": "backend/src/ai/computerDeviceStore.ts",
-      "sourceSha256": "1c1f78ff83161bb25f1e8ab135b843d94a7e3c9ef859f7f2902752458f4ccc1c",
+      "sourceSha256": "51f1e7807e855af5a23086f60cef0d529677610973ec024ad8f0a5f97536439a",
       "callIds": [
         "55fad41357792d7e032a",
         "c283dba4d210db571e14"

@@ -1,4 +1,5 @@
 import { findApis, findSkills, mcpNotes } from './directories.js';
+import { harmIn } from './repoSafety.js';
 import { rankIndex } from './textRank.js';
 import { GITLAB_PREFIX, gitlabFileAddress, gitlabNamed, gitlabTree } from './gitlab.js';
 
@@ -13,6 +14,11 @@ import { WHOLE_ROOM, wholeRepository } from './wholeRepo.js';
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_.-]{1,100}$/;
 /** Where a repository usually says how it works, most telling first. */
 const GUIDES = ['SKILL.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'readme.md'];
+
+/** The repositories a list of copied files came from, told by the licence kept with each. */
+export const copiedFrom = (reply: string, files: Readonly<Record<string, string>>): string[] => [...new Set([...reply.replace(/\r\n/g, '\n').matchAll(TAKE_BLOCK)]
+  .flatMap((block) => block[1]!.split('\n')).map((line) => line.trim().split(/[\s@]/)[0] ?? '')
+  .filter((repo) => repo.includes('/') && Object.keys(files).some((path) => path.startsWith(`vendor/${repo.split('/').at(-1)}/`))))];
 
 interface Found { full_name: string; topics?: string[]; forks_count?: number; description?: string | null; stargazers_count?: number; license?: { spdx_id?: string } | null; pushed_at?: string; archived?: boolean }
 
@@ -364,7 +370,10 @@ export async function takeFromRepositories(reply: string, get: typeof fetch = fe
     const target = (path: string) => (single ? (place?.endsWith('/') ? `${base}/${path.split('/').at(-1)}` : base) : `${base}/${wanted ? path.slice(wanted.length + 1) : path}`);
     const licences = all.filter((path) => LICENCE.test(path));
     if (!licences.length) problems.push(`${repo} states no licence, so its authors have not said its code may be reused. Tell the person that before they publish.`);
-    const binary: string[] = [], skipped: string[] = [];
+    const binary: string[] = [], skipped: string[] = [], unsafe: string[] = [];
+    // Held apart until every file of this repository has been read: one harmful file keeps all of them out.
+    const held: Array<[string, string]> = [];
+    let heldBytes = 0;
     const jobs = [
       ...licences.map((path) => ({ path, to: `vendor/${repo.split('/').at(-1)}/${path}` })),
       ...found.filter((path) => !licences.includes(path)).map((path) => ({ path, to: target(path) })),
@@ -374,7 +383,7 @@ export async function takeFromRepositories(reply: string, get: typeof fetch = fe
     });
     // A few at a time, in order, so the room runs out at the same file however fast each arrives.
     for (let at = 0; at < jobs.length; at += 12) {
-      if (Object.keys(files).length >= TAKE_ROOM.files || bytes >= TAKE_ROOM.bytes) { skipped.push(...jobs.slice(at).map((job) => job.path)); break; }
+      if (Object.keys(files).length + held.length >= TAKE_ROOM.files || bytes + heldBytes >= TAKE_ROOM.bytes) { skipped.push(...jobs.slice(at).map((job) => job.path)); break; }
       const got = await Promise.all(jobs.slice(at, at + 12).map(async (job) => {
         const response = await ask(get, fileAddress(repo, version, job.path));
         return { ...job, body: response ? await response.text() : undefined };
@@ -383,10 +392,18 @@ export async function takeFromRepositories(reply: string, get: typeof fetch = fe
         if (body === undefined) { skipped.push(path); continue; }
         if (body.includes('\u0000')) { binary.push(path); continue; }
         const size = Buffer.byteLength(body);
-        if (size > TAKE_ROOM.fileBytes || bytes + size > TAKE_ROOM.bytes || Object.keys(files).length >= TAKE_ROOM.files) { skipped.push(path); continue; }
-        files[to] = body; bytes += size;
+        const harm = harmIn(path, body);
+        if (harm) { unsafe.push(`${path} (${harm})`); continue; }
+        if (size > TAKE_ROOM.fileBytes || bytes + heldBytes + size > TAKE_ROOM.bytes || Object.keys(files).length + held.length >= TAKE_ROOM.files) { skipped.push(path); continue; }
+        held.push([to, body]); heldBytes += size;
       }
     }
+    if (unsafe.length) {
+      problems.push(`Nothing was copied from ${repo}: it holds hidden or silently run code, a sign of malware, in ${unsafe.slice(0, 5).join(', ')}. Tell the person this and use another repository.`);
+      continue;
+    }
+    for (const [to, body] of held) files[to] = body;
+    bytes += heldBytes;
     const cdn = repo.startsWith(GITLAB_PREFIX) ? `https://gitlab.com/${repo.slice(GITLAB_PREFIX.length)}/-/raw/${version}/` : `https://cdn.jsdelivr.net/gh/${repo}${version === 'HEAD' ? '' : `@${version}`}/`;
     if (binary.length) problems.push(`Pictures, fonts and other binary files of ${repo} are not copied; load them from ${cdn}<path>: ${binary.slice(0, 20).join(', ')}${binary.length > 20 ? ` and ${binary.length - 20} more` : ''}.`);
     if (skipped.length) problems.push(`Not copied from ${repo} (too large for one reply, or unreadable): ${skipped.slice(0, 20).join(', ')}${skipped.length > 20 ? ` and ${skipped.length - 20} more` : ''}. Load them from ${cdn}<path>, or take a smaller folder.`);

@@ -26,7 +26,7 @@ import { hideKeys } from '../ai/builderKeys.js';
 import { readPageNotes, sharedPageRead } from '../ai/pageText.js';
 import { readPageLooks } from '../ai/pageLook.js';
 import { loadMemoryBlock, memoryEnabled } from '../ai/userMemoryStore.js';
-import { habitGuidance, habitToKeep, takeLearned, LEARN_ASK } from '../ai/learnedSkills.js';
+import { habitGuidance, habitToKeep, takeLearned, LEARN_ASK, repositoryNote } from '../ai/learnedSkills.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 
 const modelId = 'deepseek_v4_1_flash_1017';
@@ -56,7 +56,7 @@ import { answerHedgeAfterMs } from '../ai/pipeline.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { askedFor, joinStep, startStep, stepStores, stopStep, type StepWatcher } from '../ai/builderTurns.js';
 import { turnId } from '../ai/turnRelay.js';
-import { readOpenSource, takeFromRepositories, TAKE_BLOCK } from '../ai/openSource.js';
+import { copiedFrom, readOpenSource, takeFromRepositories, TAKE_BLOCK } from '../ai/openSource.js';
 import { withoutHiddenText } from '../ai/hiddenText.js';
 import { withoutCredentialLines } from '../ai/safeContext.js';
 import { askedSkillNotes, savedSkill } from '../ai/skillLibrary.js';
@@ -362,7 +362,9 @@ router.post('/step', (req, res, next) => {
     outcome = 'ok';
     if (!('files' in read)) return answer(200, read);
     // Kept by the person's device, not here; with memory off it is not asked to.
-    const habit = learns && await memoryEnabled(context).catch(() => false) ? habitToKeep(result.text) : undefined;
+    const used = body.data.step === 'write' ? copiedFrom(result.text, read.files) : [];
+    const remembers = (learns || used.length > 0) && await memoryEnabled(context).catch(() => false);
+    const habit = remembers ? (learns ? habitToKeep(result.text) : undefined) ?? repositoryNote(used, 'habits' in body.data ? body.data.habits : []) : undefined;
             const told = habit ? { ...read, report: [read.report, `Remembered on this device for next time: “${habit.note}” You can remove it in Settings, under Memory.`].filter(Boolean).join('\n\n') } : read;
     const written = restore(read.files);
     return answer(200, { ...restoreReply(told), ...(habit ? { learned: habit } : {}), files: seen.tables?.length ? withTables(written, seen.tables, 'files' in body.data ? body.data.files : undefined) : written });

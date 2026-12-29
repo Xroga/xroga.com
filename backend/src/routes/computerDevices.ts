@@ -9,7 +9,7 @@ import { historySchema, runsOf, type HistoryStore } from '../ai/computerHistory.
 
 const id = z.string().uuid();
 const named = z.object({ name: z.string().min(1).max(200), system: z.enum(['Windows', 'Mac', 'Linux']) }).strict();
-const step = z.object({ tool: z.enum(COMPUTER_TOOLS), args: z.record(z.unknown()), approved: z.boolean() }).strict();
+const step = z.object({ tool: z.enum(COMPUTER_TOOLS), args: z.record(z.unknown()), approved: z.boolean().optional() }).strict();
 const answer = z.object({ id, result: z.object({ ok: z.boolean(), result: z.unknown(), error: z.string().max(8_000).optional(), needsApproval: z.boolean().optional() }).strict() }).strict();
 
 const failed = (res: Response, error: unknown) => error instanceof devices.DeviceRefused
@@ -33,6 +33,7 @@ export function ownerRoutes(store: (req: AuthRequest) => DeviceStore): Router {
   router.post('/', handle(async (db, userId, req) => { const body = named.parse(req.body); return devices.addDevice(db, userId, body.name, body.system); }));
   router.delete('/:device', handle(async (db, userId, req) => devices.removeDevice(db, userId, id.parse(req.params.device))));
   router.post('/:device/jobs', handle(async (db, userId, req) => ({ id: await devices.sendJob(db, userId, id.parse(req.params.device), step.parse(req.body) as never) })));
+  router.post('/jobs/:job/approve', handle(async (db, userId, req) => ({ id: await devices.approveJob(db, userId, id.parse(req.params.job)) })));
   router.get('/jobs/:job', handle(async (db, userId, req) => devices.readJob(db, userId, id.parse(req.params.job))));
   router.delete('/jobs/:job', handle(async (db, userId, req) => devices.cancelJob(db, userId, id.parse(req.params.job))));
   return router;

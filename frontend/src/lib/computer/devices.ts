@@ -48,7 +48,7 @@ export async function runOn(args: Record<string, unknown>, tool: string, approve
   if (!device) return { ok: false, error: `No computer is called "${on}". computers {action:"list"} shows them.` };
   let id: string;
   try {
-    ({ id } = await deps.api<{ id: string }>(`${BASE}/${device.id}/jobs`, { method: 'POST', signal, body: JSON.stringify({ tool, args: rest, approved }) }));
+    ({ id } = await deps.api<{ id: string }>(`${BASE}/${device.id}/jobs`, { method: 'POST', signal, body: JSON.stringify({ tool, args: rest }) }));
   } catch (error) {
     signal.throwIfAborted();
     // Offline, removed or too much waiting: said plainly, so the model can tell the person.
@@ -57,6 +57,7 @@ export async function runOn(args: Record<string, unknown>, tool: string, approve
   }
   const cancel = () => { void deps.api(`${BASE}/jobs/${id}`, { method: 'DELETE' }).catch(() => undefined); };
   signal.addEventListener('abort', cancel, { once: true });
+  let allowed = false;
   try {
     // Ten minutes is the longest one step may take to answer; long commands answer at once and are watched.
     for (let asked = 0; asked < 700; asked += 1) {
@@ -66,6 +67,13 @@ export async function runOn(args: Record<string, unknown>, tool: string, approve
         if (asked > 600) throw error;
         return { status: 'running' as const, result: undefined };
       });
+      if (reply.result?.needsApproval && approved && !allowed) {
+        // The person clicked Allow: the server approves the step it already holds, and that one is waited for.
+        allowed = true;
+        ({ id } = await deps.api<{ id: string }>(`${BASE}/jobs/${id}/approve`, { method: 'POST', signal }));
+        asked = -1;
+        continue;
+      }
       if (reply.result) return reply.result;
     }
     return { ok: false, error: `${device.name} has not answered. It may still be working: look before doing it again.` };

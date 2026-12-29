@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { computersTool, type DeviceDeps } from './devices';
+import { computersTool, runOn, type DeviceDeps } from './devices';
 
 const api = (async (path: string, init?: { method?: string }) => path.endsWith('/devices') && init?.method === 'POST' ? { id: 'd1', name: 'Box', token: 'xrc_secret' } : { devices: [] }) as DeviceDeps['api'];
 
@@ -25,4 +25,24 @@ test('a setup that fails leaves no key behind', async () => {
   const { calls, result } = await add('it broke');
   assert.equal(result.ok, false);
   assert.match(calls.at(-1)![1], /^rm -f .*device\.json/);
+});
+
+test('an Allow is carried to the server as an approval of the step it holds, never as a flag in the step', async () => {
+  const sent: Array<[string, string]> = [];
+  const api = (async (path: string, init?: { method?: string; body?: string }) => {
+    sent.push([`${init?.method ?? 'GET'} ${path.replace(/^.*\/devices/, '')}`, init?.body ?? '']);
+    if (path.endsWith('/approve')) return { id: 'j2' };
+    if (path.endsWith('/jobs') && init?.method === 'POST') return { id: 'j1' };
+    if (path.endsWith('/jobs/j1')) return { status: 'done', result: { ok: false, needsApproval: true } };
+    if (path.endsWith('/jobs/j2')) return { status: 'done', result: { ok: true, result: 'done' } };
+    return { devices: [{ id: 'd1', name: 'Box', online: true }] };
+  }) as DeviceDeps['api'];
+  const deps = { api, pause: async () => {} } as unknown as DeviceDeps;
+  const unasked = await runOn({ on: 'Box', command: 'x' }, 'run', false, new AbortController().signal, deps);
+  assert.equal(unasked.needsApproval, true);
+  assert.ok(!sent.some(([call]) => call.includes('approve')));
+  const allowed = await runOn({ on: 'Box', command: 'x' }, 'run', true, new AbortController().signal, deps);
+  assert.equal(allowed.ok, true);
+  assert.ok(sent.some(([call]) => call === 'POST /jobs/j1/approve'));
+  assert.ok(sent.every(([, body]) => !body.includes('approved')));
 });

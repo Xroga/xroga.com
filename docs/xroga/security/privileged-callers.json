@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "d85b817d74dc82a9681bc64d70f37347ea811c8f107e90c4f1bd46f94d6b7c57",
+  "reviewRegistrySha256": "347f623f22acb87cf44508b27d7e7eec799c67d4019ee21a81b4df2fde9ec687",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -4148,31 +4148,31 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c67eae787ebd3e55a878"
+        "id": "3d5977220421284637e7"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6feea0da743eeb5daf73"
+        "id": "53002e894090bdb681a8"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "79185526304b98c586ba"
+        "id": "dd3b881dc8a247028686"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f289a422b44256b1da19"
+        "id": "075c99278915b0be8301"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "0fa91fbc288b9b85fdbd"
+        "id": "e75ab1e6d26a3f8dfc08"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a90e21e3b2d2ffde2757"
+        "id": "18fe870b92dd4097b444"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "4eb63fcbb7f3047daf15"
+        "id": "61092651ca354e58a7d5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -4272,11 +4272,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "304925839298d370e674"
+        "id": "6c95411ddccbc8ede085"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "59cabc5cf1b4fc59b41a"
+        "id": "2ba6b85f34bc5e7812a0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9464,11 +9464,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "79185526304b98c586ba"
+        "id": "dd3b881dc8a247028686"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "a90e21e3b2d2ffde2757"
+        "id": "18fe870b92dd4097b444"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -9516,11 +9516,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "304925839298d370e674"
+        "id": "6c95411ddccbc8ede085"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "59cabc5cf1b4fc59b41a"
+        "id": "2ba6b85f34bc5e7812a0"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11732,23 +11732,23 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "c67eae787ebd3e55a878"
+        "id": "3d5977220421284637e7"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6feea0da743eeb5daf73"
+        "id": "53002e894090bdb681a8"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "f289a422b44256b1da19"
+        "id": "075c99278915b0be8301"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "0fa91fbc288b9b85fdbd"
+        "id": "e75ab1e6d26a3f8dfc08"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "4eb63fcbb7f3047daf15"
+        "id": "61092651ca354e58a7d5"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -15801,15 +15801,15 @@
       }
     },
     {
-      "id": "c67eae787ebd3e55a878",
+      "id": "3d5977220421284637e7",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 211,
+      "line": 215,
       "enclosing": "unnamedPage",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4",
+      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -15817,31 +15817,31 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           }
         ]
       }
     },
     {
-      "id": "6feea0da743eeb5daf73",
+      "id": "53002e894090bdb681a8",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 287,
+      "line": 291,
       "enclosing": "needed",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4",
+      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -15849,42 +15849,42 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           }
         ]
       }
     },
     {
-      "id": "79185526304b98c586ba",
+      "id": "dd3b881dc8a247028686",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 316,
+      "line": 320,
       "enclosing": "readBuilderStep",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
     },
     {
-      "id": "f289a422b44256b1da19",
+      "id": "075c99278915b0be8301",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 328,
+      "line": 332,
       "enclosing": "readBuilderStep",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4",
+      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -15892,31 +15892,31 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           }
         ]
       }
     },
     {
-      "id": "0fa91fbc288b9b85fdbd",
+      "id": "e75ab1e6d26a3f8dfc08",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 406,
+      "line": 410,
       "enclosing": "renames",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4",
+      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -15924,42 +15924,42 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           }
         ]
       }
     },
     {
-      "id": "a90e21e3b2d2ffde2757",
+      "id": "18fe870b92dd4097b444",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 435,
+      "line": 439,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
     },
     {
-      "id": "4eb63fcbb7f3047daf15",
+      "id": "61092651ca354e58a7d5",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 524,
+      "line": 528,
       "enclosing": "wordSearch",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4",
+      "sourceSha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -15967,17 +15967,17 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+            "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
           }
         ]
       }
@@ -16191,7 +16191,7 @@
       "target": "xroga_computer_devices",
       "ownerPredicateCandidate": false,
       "review": "NARROW_EXCEPTION",
-      "sourceSha256": "1c1f78ff83161bb25f1e8ab135b843d94a7e3c9ef859f7f2902752458f4ccc1c",
+      "sourceSha256": "51f1e7807e855af5a23086f60cef0d529677610973ec024ad8f0a5f97536439a",
       "semanticReview": {
         "authority": "One store serves two paths. Owner routes build it from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)) behind authMiddleware, and devices, addDevice, revoke and job filter or write user_id from that identity; removeDevice and sendJob first confirm the device is in that person's own list. The computer-agent routes use the registered computer_device_agent global exception: deviceByToken looks up the sha256 of a 256-bit key on an unrevoked row, and seen, waiting and move are then bound to that device id.",
         "reason": "The device-key methods intentionally carry no user predicate because a connected computer has no user session; the key hash selects exactly one device. Cross-person access is covered by the existing test. Not covered here: the approved flag on a queued step is set by the owner's client (an approval question, recorded as a separate follow-up in FINDINGS.md), and no staged database test exists.",
@@ -16223,7 +16223,7 @@
       "target": "xroga_computer_jobs",
       "ownerPredicateCandidate": false,
       "review": "NARROW_EXCEPTION",
-      "sourceSha256": "1c1f78ff83161bb25f1e8ab135b843d94a7e3c9ef859f7f2902752458f4ccc1c",
+      "sourceSha256": "51f1e7807e855af5a23086f60cef0d529677610973ec024ad8f0a5f97536439a",
       "semanticReview": {
         "authority": "One store serves two paths. Owner routes build it from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)) behind authMiddleware, and devices, addDevice, revoke and job filter or write user_id from that identity; removeDevice and sendJob first confirm the device is in that person's own list. The computer-agent routes use the registered computer_device_agent global exception: deviceByToken looks up the sha256 of a 256-bit key on an unrevoked row, and seen, waiting and move are then bound to that device id.",
         "reason": "The device-key methods intentionally carry no user predicate because a connected computer has no user session; the key hash selects exactly one device. Cross-person access is covered by the existing test. Not covered here: the approved flag on a queued step is set by the owner's client (an approval question, recorded as a separate follow-up in FINDINGS.md), and no staged database test exists.",
@@ -16714,26 +16714,26 @@
       }
     },
     {
-      "id": "304925839298d370e674",
+      "id": "6c95411ddccbc8ede085",
       "path": "backend/src/ai/openSource.ts",
-      "line": 140,
+      "line": 146,
       "enclosing": "repoProfile",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "aaee0a527acbb479bd70a778e9408d3d5aecb75d3f07b71393c25d9f3d930c60"
+      "sourceSha256": "ef8563582dcd1efd1621ae04cb140801679f43fdd1e3c3934fb645d1b64e1027"
     },
     {
-      "id": "59cabc5cf1b4fc59b41a",
+      "id": "2ba6b85f34bc5e7812a0",
       "path": "backend/src/ai/openSource.ts",
-      "line": 162,
+      "line": 168,
       "enclosing": "repoProfile",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "aaee0a527acbb479bd70a778e9408d3d5aecb75d3f07b71393c25d9f3d930c60"
+      "sourceSha256": "ef8563582dcd1efd1621ae04cb140801679f43fdd1e3c3934fb645d1b64e1027"
     },
     {
       "id": "8ef7168999fc3d32ee2c",

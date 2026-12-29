@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "87b1a3718398c9d0714428c0c6e4ab01ed4f7c1f",
+  "source_sha": "1c4df6bd1a3e44abd8e350505e828babb717122f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20567,7 +20567,7 @@
     },
     {
       "path": ".github/workflows/xroga-tenant-security.yml",
-      "sha256": "a99f6157946118c481fe221a2fa3ba2b3ec2a0fe26d99b7df61712f1fbcd868b"
+      "sha256": "5d18622b1d125f2379d1d3f0f20fa229fa0e35517b0ed57640c82096676f2af4"
     },
     {
       "path": "Dockerfile.api",
@@ -20707,7 +20707,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "025203e3d5d290c3aa7def2561fdcf5ac153054f7d1517b9e4bb4aebe6618fb4"
+      "sha256": "4580484bda704d9ea2be77db68a82f00948325a6715348d4077e1bb5904c5154"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -20827,15 +20827,15 @@
     },
     {
       "path": "backend/src/ai/computerDeviceStore.ts",
-      "sha256": "1c1f78ff83161bb25f1e8ab135b843d94a7e3c9ef859f7f2902752458f4ccc1c"
+      "sha256": "51f1e7807e855af5a23086f60cef0d529677610973ec024ad8f0a5f97536439a"
     },
     {
       "path": "backend/src/ai/computerDevices.testsupport.ts",
-      "sha256": "10fc62700f2b90073f42c18c15264a15e42cf6adf2cba3d01896f7f2dae3515a"
+      "sha256": "e7acd473919794a458ae007b4fc6c5196596c966b24a69d1b8480c3fdfd4a22b"
     },
     {
       "path": "backend/src/ai/computerDevices.ts",
-      "sha256": "6baf72b85ec4a894899ef270e2be85c4300579a519a326c4ff59cd80417a0181"
+      "sha256": "2b444bcda7d62aee8543f664f11ee91033808075148200f42f8271d28a3e76b0"
     },
     {
       "path": "backend/src/ai/computerGithub.ts",
@@ -20995,7 +20995,7 @@
     },
     {
       "path": "backend/src/ai/learnedSkills.ts",
-      "sha256": "c59f91b46635ddeba1c78ccfb9c23c1309ea8d0e4825d6e97574a0d8803aefe9"
+      "sha256": "58703e7d56d7cc965bcc1a902610a89ab8ee64239538f081e0b64acae3209971"
     },
     {
       "path": "backend/src/ai/learningData.ts",
@@ -21107,7 +21107,7 @@
     },
     {
       "path": "backend/src/ai/openSource.ts",
-      "sha256": "aaee0a527acbb479bd70a778e9408d3d5aecb75d3f07b71393c25d9f3d930c60"
+      "sha256": "ef8563582dcd1efd1621ae04cb140801679f43fdd1e3c3934fb645d1b64e1027"
     },
     {
       "path": "backend/src/ai/openaiCompat.ts",
@@ -21284,6 +21284,10 @@
     {
       "path": "backend/src/ai/repairController.ts",
       "sha256": "202f7946c8181fd2a20492e2c848d01631542ef6c1d73b9c10d0900e74790df1"
+    },
+    {
+      "path": "backend/src/ai/repoSafety.ts",
+      "sha256": "d8f87d621c5a5fb96989a1e6f257e99656a4b01cb4254df45ac80cc38fd56469"
     },
     {
       "path": "backend/src/ai/repoSummarize.ts",
@@ -22883,7 +22887,7 @@
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "sha256": "e5948edf44e7c5af3606675ffbfd93ae0eacdf6f564e0b1b781b97f01d39da76"
+      "sha256": "fda17db511fd91ac78cbdfbb2f08d42c632885bffff1c02e44e539d7bef7ebee"
     },
     {
       "path": "backend/src/routes/browserDocuments.ts",
@@ -22947,7 +22951,7 @@
     },
     {
       "path": "backend/src/routes/computerDevices.ts",
-      "sha256": "db66d29034e22f3657337920712db6676704fba573c45f0e5feb8c4381733344"
+      "sha256": "0ed5445cbacb0b1acddc418542e4a337d6bd481d478375eeffbf0f5131443403"
     },
     {
       "path": "backend/src/routes/dashboard.ts",
@@ -28871,7 +28875,7 @@
     },
     {
       "path": "frontend/src/lib/computer/devices.ts",
-      "sha256": "cb5e579368da8a1dfbf5408a7e178a6339a1d7c8fe08d0cb7341f450fdc59566"
+      "sha256": "ef702851159e5e1166d0cf0a0c862a56a742a60a097b54561251b051cb5140c3"
     },
     {
       "path": "frontend/src/lib/computer/extensionHandoff.ts",
@@ -32981,126 +32985,126 @@
       "hostname": "raw.githubusercontent.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 49,
+      "line": 55,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 113,
+      "line": 119,
       "credentialsInUrl": false
     },
     {
       "hostname": "data.jsdelivr.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 116,
+      "line": 122,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 188,
+      "line": 194,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 207,
+      "line": 213,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 218,
+      "line": 224,
       "credentialsInUrl": false
     },
     {
       "hostname": "raw.githubusercontent.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 227,
+      "line": 233,
       "credentialsInUrl": false
     },
     {
       "hostname": "raw.githubusercontent.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 243,
+      "line": 249,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 257,
+      "line": 263,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 257,
+      "line": 263,
       "credentialsInUrl": false
     },
     {
       "hostname": "gitlab.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 295,
+      "line": 301,
       "credentialsInUrl": false
     },
     {
       "hostname": "codeload.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 296,
+      "line": 302,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 297,
+      "line": 303,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 304,
+      "line": 310,
       "credentialsInUrl": false
     },
     {
       "hostname": "raw.githubusercontent.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 317,
+      "line": 323,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.github.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 323,
+      "line": 329,
       "credentialsInUrl": false
     },
     {
       "hostname": "gitlab.com",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 390,
+      "line": 407,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "backend/src/ai/openSource.ts",
-      "line": 390,
+      "line": 407,
       "credentialsInUrl": false
     },
     {
@@ -41276,91 +41280,91 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 274,
+      "line": 278,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 287,
+      "line": 291,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 328,
+      "line": 332,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 336,
+      "line": 340,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 336,
+      "line": 340,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 344,
+      "line": 348,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 435,
+      "line": 439,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 451,
+      "line": 455,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 451,
+      "line": 455,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 468,
+      "line": 472,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 468,
+      "line": 472,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 530,
+      "line": 534,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 584,
+      "line": 588,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42297,6 +42301,13 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "backend/src/ai/learnedSkills.ts",
+      "line": 31,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "backend/src/ai/legacyBuilderAdapter.ts",
       "line": 93,
       "scope": "FUNCTION_LOCAL",
@@ -42977,35 +42988,42 @@
     },
     {
       "path": "backend/src/ai/openSource.ts",
-      "line": 93,
+      "line": 19,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/openSource.ts",
-      "line": 140,
+      "line": 99,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/openSource.ts",
-      "line": 174,
+      "line": 146,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/openSource.ts",
-      "line": 289,
+      "line": 180,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/openSource.ts",
-      "line": 349,
+      "line": 295,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/openSource.ts",
+      "line": 355,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -48766,14 +48784,14 @@
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 404,
+      "line": 406,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 570,
+      "line": 572,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
