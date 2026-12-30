@@ -73,9 +73,13 @@ export class KeptWork {
     if (!same || this.seen.has(same)) return false;
     this.seen.add(same);
     this.added.push(words);
+    this.every.push(words);
     return true;
   }
   takeAdded(): string[] { return this.added.splice(0); }
+  private readonly every: string[] = [];
+  /** Everything added, read or not: for a task that hands the message back. */
+  allAdded(): string[] { this.added.length = 0; return this.every.splice(0); }
   hasAdded(): boolean { return this.added.length > 0; }
   stop(reason?: unknown): void { this.own.abort(reason); }
   /** The work is over; the chat no longer has any going on. */

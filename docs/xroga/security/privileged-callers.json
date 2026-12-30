@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "e291caa39365fa4157c0368bac87b7a9cc28fb23d82c5cc9886e98f77ebe3757",
+  "reviewRegistrySha256": "d4a6b1805ba7e1ea3941d97128a8889b3dab86a8c8c0f59a886a07def529a237",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -7984,7 +7984,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "18b3b6abc16f43935ddb"
+        "id": "e84a17b4e32175cb6b10"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8140,15 +8140,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "3240c78bb7bc79392f19"
+        "id": "f998afe345c28e6abac2"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "955d9dbb7bdc6045ed9c"
+        "id": "681b3e38929d26ba443a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "226254fa23932484b10a"
+        "id": "09c03f75b95dd2386bab"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10572,15 +10572,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "3240c78bb7bc79392f19"
+        "id": "f998afe345c28e6abac2"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "955d9dbb7bdc6045ed9c"
+        "id": "681b3e38929d26ba443a"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "226254fa23932484b10a"
+        "id": "09c03f75b95dd2386bab"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15380,7 +15380,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "18b3b6abc16f43935ddb"
+        "id": "e84a17b4e32175cb6b10"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -43603,15 +43603,15 @@
       }
     },
     {
-      "id": "18b3b6abc16f43935ddb",
+      "id": "e84a17b4e32175cb6b10",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 455,
+      "line": 457,
       "enclosing": "TerminalChatBar",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "32bd4134802fe191f32588c2781267cae74ca243004c779812b55b5f30234656",
+      "sourceSha256": "47a943159e3190da934fcbc4393551b69885ea7275d80a7e0c4044f72943eb43",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -44184,37 +44184,37 @@
       "sourceSha256": "9a8065b0cc3be6b1b935cd5fb20afd2e1984ea5d365cdb614ed8073723a6c4e9"
     },
     {
-      "id": "3240c78bb7bc79392f19",
+      "id": "f998afe345c28e6abac2",
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 210,
+      "line": 230,
       "enclosing": "lookups",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "97f549fd976f22d832937fb10aa7041ec5885e96d54bc60900b2f9a2c43babfe"
+      "sourceSha256": "e3450f531111f6595eac04800f1c40aa91c169fd4b91cf51497cd57f691bf311"
     },
     {
-      "id": "955d9dbb7bdc6045ed9c",
+      "id": "681b3e38929d26ba443a",
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 311,
+      "line": 331,
       "enclosing": "linkedFiles",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "97f549fd976f22d832937fb10aa7041ec5885e96d54bc60900b2f9a2c43babfe"
+      "sourceSha256": "e3450f531111f6595eac04800f1c40aa91c169fd4b91cf51497cd57f691bf311"
     },
     {
-      "id": "226254fa23932484b10a",
+      "id": "09c03f75b95dd2386bab",
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 329,
+      "line": 349,
       "enclosing": "writeLinked",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "97f549fd976f22d832937fb10aa7041ec5885e96d54bc60900b2f9a2c43babfe"
+      "sourceSha256": "e3450f531111f6595eac04800f1c40aa91c169fd4b91cf51497cd57f691bf311"
     },
     {
       "id": "eab607c4d75f1e534484",
