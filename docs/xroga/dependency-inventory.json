@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "fe95afba448a88723a76335b5cba3bcb58fa5cf9",
+  "source_sha": "8dc9adc78b1dc3d497aa3df30966c969cba4bbe7",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21871,7 +21871,7 @@
     },
     {
       "path": "backend/src/ai/universal/productTruth.ts",
-      "sha256": "4581abb066e09666a5df808572c6716dd043833766b34deea76fb85370d077e5"
+      "sha256": "72ca6cd5cd61ff9f8ce3965a42aff24c7842510a3439ecdf07e02db9a383800f"
     },
     {
       "path": "backend/src/ai/universal/projectContext.ts",
@@ -45359,14 +45359,14 @@
     },
     {
       "path": "backend/src/ai/universal/productTruth.ts",
-      "line": 113,
+      "line": 120,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/universal/productTruth.ts",
-      "line": 115,
+      "line": 122,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

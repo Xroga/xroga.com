@@ -19488,6 +19488,7 @@
         "backend/src/ai/openSource.ts:11",
         "backend/src/ai/pipeline.ts:30",
         "backend/src/ai/savedSkill.test.ts:3",
+        "backend/src/ai/selfKnowledge.test.ts:3",
         "backend/src/ai/serviceCatalog.test.ts:7",
         "backend/src/ai/skillLibrary.computer.test.ts:3",
         "backend/src/routes/browserBuilder.ts:63",
@@ -19505,6 +19506,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/savedSkill.test.ts",
+        "backend/src/ai/selfKnowledge.test.ts",
         "backend/src/ai/serviceCatalog.test.ts",
         "backend/src/ai/skillLibrary.computer.test.ts"
       ],
@@ -23962,13 +23964,14 @@
       "id": "surface:8d690784f1b9a43cabcd",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/universal/productTruth.ts",
-      "sha256": "4581abb066e09666a5df808572c6716dd043833766b34deea76fb85370d077e5",
+      "sha256": "72ca6cd5cd61ff9f8ce3965a42aff24c7842510a3439ecdf07e02db9a383800f",
       "symbols": [
         "APPS_TRUTH",
         "BUILDER_TRUTH",
         "LATER_TRUTH",
         "OWN_DEVICE_TRUTH",
         "PLANNER_PRODUCT_RULES",
+        "REPOSITORY_TRUTH",
         "availability",
         "currentProductTruth",
         "currentPublicProductTruth",
@@ -23990,6 +23993,7 @@
       "callers": [
         "backend/src/ai/answerVideos.test.ts:51",
         "backend/src/ai/pipeline.ts:210",
+        "backend/src/ai/selfKnowledge.test.ts:4",
         "backend/src/ai/universal/abilitiesTold.test.ts:3",
         "backend/src/ai/universal/capabilityReadiness.test.ts:4",
         "backend/src/ai/universal/semanticRequestPlanner.ts:3",
@@ -24005,6 +24009,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/answerVideos.test.ts",
+        "backend/src/ai/selfKnowledge.test.ts",
         "backend/src/ai/universal/abilitiesTold.test.ts",
         "backend/src/ai/universal/capabilityReadiness.test.ts"
       ],
@@ -205752,7 +205757,7 @@
       "id": "surface:9aef8b5e408e0ae1ea9f",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/skill-index.mjs",
-      "sha256": "30a24177bb30873633a55c9eb55b756c97fdaf87ce571fd1436d9f32c51fcf90",
+      "sha256": "2bad7f422821c3b6c8dde5a7c1fa4c924c34fe6d59801e67c74310dce9fa3258",
       "symbols": [
         "REPOSITORIES",
         "about",
@@ -237661,6 +237666,13 @@
       "id": "test-suite:75e1cff3b7eb7b48a171",
       "sourcePath": "backend/src/ai/securityScan.test.ts",
       "declaredTests": 9,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:eef919761979ceffc17e",
+      "sourcePath": "backend/src/ai/selfKnowledge.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },

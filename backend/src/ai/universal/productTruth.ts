@@ -109,6 +109,13 @@ export const APPS_TRUTH =
 export const BUILDER_TRUTH =
   '- In a project they connected, the Builder reads the code itself, why a GitHub check, test or deployment failed, and the errors, tables and health of their Supabase project, and then fixes the cause. Never ask them to copy logs or code from there: they say what is wrong in one message.';
 
+/** Reading and building from repositories, and the published skills. Without this an answer left both out, or said a public
+ * repository needs an account connected (the registry entry "Repository read" is about the person's own project). */
+export const REPOSITORY_TRUTH = [
+  '- Any public GitHub or GitLab repository can be read here from its link or owner/name, with nothing to connect; only private ones need GitHub connected. Xroga explains and compares them, finds open-source projects by what they do, builds from one and takes its ready parts with their licence, and in a connected project checks which files depend on a file before changing it. On a connected computer it can clone and run one.',
+  '- Xroga has a library of hundreds of published skills: written methods for kinds of work such as SEO, security review, design or research, and Graphify for mapping what is where in a large code base (it runs on a connected computer). It opens the ones that fit by itself; the person can also name one or give its GitHub address.',
+].join('\n');
+
 export function currentPublicProductTruth(
   authorities: ReadonlySet<string> = new Set(['model:execute', 'sandbox:execute']),
 ): string {
@@ -133,6 +140,7 @@ export function currentPublicProductTruth(
     LATER_TRUTH,
     APPS_TRUTH,
     BUILDER_TRUTH,
+    REPOSITORY_TRUTH,
     ...(process.env.XROGA_CUSTOM_MCP_EXECUTION === 'on' ? ['- Beside the ready-made apps, they can add any MCP server of their own under Connect Apps, and its tools are used like those of an app.'] : []),
     '- Preview is separate from deployment. Repository changes and deployment require the exact authorization needed for that action.',
     '- Current public-web answers use verified public sources when available. X/Twitter retrieval is separate and limited to X.',
