@@ -31195,11 +31195,11 @@
       "path": "backend/src/ai/browserBuilderStep.ts",
       "sourceSha256": "c6da169900557a58130cba20b212a323597c7858c4fca5b5b107c543b970826c",
       "callIds": [
-        "6a729acb9e627963b808",
-        "0eaf4a767a94a2313040",
-        "5c024c499153d507c326",
-        "0fe6e21aeab4f1a6c0e8",
-        "2bc7f6fd80099cc4342a"
+        "caf43d3e16878871a476",
+        "8499c6bcf635c1b66f8d",
+        "c21840605e05ca40c774",
+        "107b9c7098f773713795",
+        "900fdf89ff2a77f6d3f7"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
