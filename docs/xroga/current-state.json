@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "e8228aa3cf14a2be22d845d2b0fba7ded0ed938f440d9e06316a7e55973d0be9",
+      "sha256": "e621ca52fe2418b3a903f63cddaf6416696bde3242a8a8106389441e6caa548d",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -138085,7 +138085,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "7c6fe768b2fe0eb5c4f9e3a8c2391af3529fd08c8f32c87a1f11a874c60d52ea",
+      "sha256": "0f9a81b5eefac607fbb79d24af4bd30bf57b15c6961b47fa38f2fbfe6fa045d2",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -138104,7 +138104,8 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/helpers.ts:54",
-        "frontend/src/lib/game/city.test.ts:8"
+        "frontend/src/lib/game/city.test.ts:8",
+        "frontend/src/lib/game/nodes.test.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138115,7 +138116,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "frontend/src/lib/game/city.test.ts"
+        "frontend/src/lib/game/city.test.ts",
+        "frontend/src/lib/game/nodes.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -160119,6 +160121,57 @@
       "testCoverage": [
         "frontend/src/lib/game/nightdrive.test.ts"
       ],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:b5970880cbb1df656994",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/game/nodes.js",
+      "sha256": "0133cf14c8f61a2586e61df6c14a5cec1cd2c3b36312cbe2951365a4f40f5fbb",
+      "symbols": [
+        "all",
+        "asked",
+        "bytes",
+        "cooked",
+        "engine",
+        "exact",
+        "found",
+        "got",
+        "graphEngines",
+        "lib",
+        "loaded",
+        "nodeEngine",
+        "nodeHelp",
+        "nodeModel",
+        "none",
+        "readFile",
+        "scored",
+        "starting",
+        "written"
+      ],
+      "imports": [
+        "https://esm.sh/topotopo@0.5.3"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "declared-host:esm.sh",
+        "https://esm.sh/topotopo@0.5.3"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
@@ -208424,7 +208477,7 @@
       "id": "surface:e11232ea767f923ddde8",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-shape-helper.mjs",
-      "sha256": "f308a6e2e70457dead3eb32a9684a379d8ab8f85ae3a6056b4d99534a0a545a5",
+      "sha256": "555ea04caedf2bca98f2248b619e331ca44db4b8411184c33177076473ff4423",
       "symbols": [
         "PACKED",
         "engine",
@@ -224751,9 +224804,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fce5c50331a9e21394f2",
+      "id": "finding:ea88daa1a0f0985ad153",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "line": 95,
+      "line": 97,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -230091,7 +230144,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3b43fa446e8f40bd5ecd",
+      "id": "finding:3d981b524c45f4af62b3",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230101,7 +230154,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c416157400783244a564",
+      "id": "finding:8c7c3e5181a606c4795f",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230111,7 +230164,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e84d29c148f87ea8a650",
+      "id": "finding:7dcb401f4cebebcd0780",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230121,7 +230174,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9b074c068cf8642b2968",
+      "id": "finding:25f017cc6bfbbb58ef3d",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230131,7 +230184,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4584f885ad9f666e8fba",
+      "id": "finding:dd821c0c9e51e4b8a8b4",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230141,7 +230194,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:446443ca6ed13e962292",
+      "id": "finding:3017cbcb26b1c9722279",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230151,7 +230204,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4d35af62aecf44c81da2",
+      "id": "finding:c77c096ed0e3573da548",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230161,7 +230214,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:0a1d49d56859191ca852",
+      "id": "finding:6665075e94e728ace784",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
@@ -234822,6 +234875,13 @@
       "sourcePath": "frontend/src/lib/game/interior.js",
       "line": 1177,
       "callee": "fetchScan",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:46d5923994a5552e14e0",
+      "sourcePath": "frontend/src/lib/game/nodes.js",
+      "line": 22,
+      "callee": "fetch",
       "reachable": false
     },
     {
@@ -248566,6 +248626,13 @@
       "id": "test-suite:2f8a79438cbb890c541d",
       "sourcePath": "frontend/src/lib/game/nightdrive.test.ts",
       "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:6b622d059f1f4a5f7a4d",
+      "sourcePath": "frontend/src/lib/game/nodes.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
