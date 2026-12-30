@@ -7817,7 +7817,7 @@
     {
       "id": "cb0baf9baa5b0f2af8dd",
       "callSha256": "76a1af25e213a7ca71bdf31ebeecbf4222cdf631d66ca613b419fbeccff0a2c6",
-      "sourceFileSha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d",
+      "sourceFileSha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LIST_OF_PUBLIC_TOOL_SERVERS_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "NO_ACCOUNT_OR_CREDENTIAL_IS_SENT_THE_ARGUMENTS_THE_MODEL_WRITES_REACH_THESE_SERVERS",
@@ -7825,12 +7825,12 @@
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "const url = TOOL_SERVERS[where]?.url;",
-          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
         },
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "requestInit: { redirect: 'error' }",
-          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
         },
         {
           "path": "backend/src/ai/toolServers.test.ts",
@@ -7843,7 +7843,7 @@
     {
       "id": "7e6d21e95b76451b5723",
       "callSha256": "d72a30321845b55b7f4279de2f4a23c301e20533e2b0d36f7ba44fa959a06dc9",
-      "sourceFileSha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d",
+      "sourceFileSha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LIST_OF_PUBLIC_TOOL_SERVERS_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "NO_ACCOUNT_OR_CREDENTIAL_IS_SENT_THE_ARGUMENTS_THE_MODEL_WRITES_REACH_THESE_SERVERS",
@@ -7851,12 +7851,12 @@
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "const url = TOOL_SERVERS[where]?.url;",
-          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
         },
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "requestInit: { redirect: 'error' }",
-          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
         },
         {
           "path": "backend/src/ai/toolServers.test.ts",
