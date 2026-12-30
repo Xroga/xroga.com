@@ -194,6 +194,38 @@ export function toModelMessages(branch: Entry[], options: ContextOptions): Model
     }
   }
   flushImages();
+  return answerEveryCall(out);
+}
+
+export const UNANSWERED_CALL =
+  'No result: the run stopped before this call finished. It may or may not have happened; look before doing it again, and never repeat a send, payment or delete without checking.';
+
+/**
+ * Every tool call gets a result. A run that died in the middle of a tool (an error, a closed browser) leaves a call
+ * with none in the history, and then every later request of that conversation is refused ("Tool result is missing").
+ */
+function answerEveryCall(messages: ModelMessage[]): ModelMessage[] {
+  type Call = { type: string; toolCallId: string; toolName: string };
+  const parts = (m: ModelMessage | undefined) => (Array.isArray(m?.content) ? (m.content as Call[]) : []);
+  const answered = new Set(messages.flatMap(m => parts(m).filter(p => p.type === 'tool-result').map(p => p.toolCallId)));
+  const out: ModelMessage[] = [];
+  for (let i = 0; i < messages.length; i++) {
+    out.push(messages[i]!);
+    if (messages[i]!.role !== 'assistant') continue;
+    const missing = parts(messages[i]).filter(p => p.type === 'tool-call' && !answered.has(p.toolCallId));
+    if (!missing.length) continue;
+    const added = missing.map(p => ({
+      type: 'tool-result',
+      toolCallId: p.toolCallId,
+      toolName: p.toolName,
+      output: { type: 'error-text', value: UNANSWERED_CALL },
+    }));
+    const next = messages[i + 1];
+    if (next?.role === 'tool') {
+      out.push({ role: 'tool', content: [...parts(next), ...added] } as ModelMessage);
+      i++;
+    } else out.push({ role: 'tool', content: added } as ModelMessage);
+  }
   return out;
 }
 

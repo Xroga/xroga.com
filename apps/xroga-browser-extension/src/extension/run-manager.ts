@@ -1,9 +1,11 @@
 // The RunManager: one run per active conversation, the panel commands, run records and statuses. The worker owns the
 // run; panels are views that can close and reopen.
+import type { ResolvedModel } from '@src/agent/run';
 import { capabilityNote, ON_DEMAND_TOOLS } from '@src/agent/capability-router';
 import { pdfName, printTab } from './page-pdf';
 import { spendOf } from './spend';
 import { clearCutOff, markCutOff, takeOne, takeToResume } from './auto-resume';
+import { SWITCHED_OFF_REASON, switchedOff } from './restart-cause';
 import { jobAlerts } from '@src/agent/job-alerts';
 import { runPythonRepl } from '@src/agent/python-repl';
 import { runSiteScan } from '@src/agent/site-scan';
@@ -215,6 +217,7 @@ export class RunManager {
   #modes = new Map<string, Conversation['mode']>();
   #records = new Map<string, RunRecord>();
   #canonicalRuns = new Map<string, string>();
+  #runModels = new Map<string, ResolvedModel>();
   readonly scope: TabScope;
   /** The glow on the pages a working run acts on. */
   readonly border: PageBorder;
@@ -616,6 +619,12 @@ export class RunManager {
       const conversationId = run.conversationId;
       const branch = await activeBranch(conversationId);
       const plan = planRestore(run, branch);
+      // Switched off by the person, not cut off: nothing continues until they say so (see restart-cause.ts).
+      const off = plan.status === 'interrupted' && (run.status === 'running' || run.status === 'interrupted') && (await switchedOff());
+      if (off) {
+        plan.reason = SWITCHED_OFF_REASON;
+        await clearCutOff(conversationId).catch(() => undefined);
+      }
       const writer = new RunWriter(conversationId, run.runId);
       for (const r of plan.results) {
         const delivered = r.text.includes('delivery unknown') ? 'unknown' : false;
@@ -659,7 +668,7 @@ export class RunManager {
       if (plan.reopen) void this.#reopen(conversationId, record, plan.reopen);
       // The restart (not the person) cut this run: it goes on by itself from its saved state. A run on the Workspace connection waits for that connection
       // (reportCanonicalCheckpoint resumes it); a run in this browser starts again now. Quick repeated cuts are counted, a run that held for a while is not.
-      if (run.status === 'running' && plan.status === 'interrupted' && !takenOver(run)) {
+      if (!off && run.status === 'running' && plan.status === 'interrupted' && !takenOver(run)) {
         void markCutOff(conversationId).catch(() => undefined);
         if (!run.canonicalBrowserRunId) void this.#resumeAfterRestart(conversationId);
       }
@@ -1313,7 +1322,7 @@ export class RunManager {
     if (!refs.length) return { files: [], warnings };
     const out: Array<Extract<MessagePart, { type: 'attachment' }>> = [];
     let total = (await listBlobs(conversationId)).reduce((n, b) => n + b.size, 0);
-    const vision = await resolveModel(await livePair(conversationId))
+    const vision = await this.#modelOf(conversationId)
       .then(m => m.profile.vision)
       .catch(() => true);
     for (const ref of refs) {
@@ -1446,6 +1455,14 @@ export class RunManager {
     } catch {
       return [];
     }
+  }
+
+  /**
+   * The model this conversation's run uses. Helpers inside a tool (judging posts, writing searches) ask it: in the
+   * product it is the Xroga run's model, and there is no model of the person's own to fall back on.
+   */
+  async #modelOf(conversationId: string): Promise<ResolvedModel> {
+    return this.#runModels.get(conversationId) ?? resolveModel(await livePair(conversationId));
   }
 
   async #agentTool(
@@ -1822,7 +1839,7 @@ export class RunManager {
     const conversation = await getConversation(conversationId);
     if (!conversation) return;
     try {
-      const model = await resolveModel(await livePair(conversationId));
+      const model = await this.#modelOf(conversationId);
       const settings = (await settingsStorage.get()) ?? DEFAULT_SETTINGS;
       const tools = toolsForRun({ vision: model.profile.vision });
       const system = agentSystemPrompt({
@@ -2189,6 +2206,7 @@ export class RunManager {
           );
         }
         const model = canonical?.model ?? (await resolveModel(await starting));
+        this.#runModels.set(conversationId, model);
         const settings = (await settingsStorage.get()) ?? DEFAULT_SETTINGS;
         record.model = await runModel(model.ref);
         if (record.model) {
@@ -2374,7 +2392,7 @@ export class RunManager {
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
             const contactDeps = () => ({ layer: tabLayer, signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             // Who a buyer is and where they publish an address, when their post and profile show none (email-finder.ts).
-            const lookUp = (progress?: (line: string) => void) => browserFinder({ layer: tabLayer, signal, say: async () => sayWith(await resolveModel(await livePair(conversationId)), signal), contacts: sites => contactsFor(sites, contactDeps()), html: pageHtml, allowed: reachable, ...(progress ? { progress } : {}) });
+            const lookUp = (progress?: (line: string) => void) => browserFinder({ layer: tabLayer, signal, say: async () => sayWith(await this.#modelOf(conversationId), signal), contacts: sites => contactsFor(sites, contactDeps()), html: pageHtml, allowed: reachable, ...(progress ? { progress } : {}) });
             if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich') {
               // Contacts for every saved lead at once, read on this device from each lead's own site.
               const deps = contactDeps();
@@ -2416,7 +2434,7 @@ export class RunManager {
               return {
                 request,
                 signal,
-                judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
+                judge: async (offer, posts) => judgeIntent(await this.#modelOf(conversationId), offer, posts, signal),
                 shown: opportunitiesShown,
                 waiting: opportunitiesWaiting, seen,
                 kept: opportunityAnswers,
@@ -2453,19 +2471,19 @@ export class RunManager {
                   html: pageHtml,
                   tab: url => readTextInTab(tabLayer, url, signal),
                   list: url => readFeedInTab(tabLayer, url, signal),
-                  judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
+                  judge: async (offer, posts) => judgeIntent(await this.#modelOf(conversationId), offer, posts, signal),
                   allowed: reachable,
                   progress,
                 }, seen, stats),
                 pages: async (ask, seen, stats) => sitePagePosts(ask, {
                   signal,
                   page: url => readFeedInTab(tabLayer, url, signal),
-                  say: sayWith(await resolveModel(await livePair(conversationId)), signal),
-                  judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
+                  say: sayWith(await this.#modelOf(conversationId), signal),
+                  judge: async (offer, posts) => judgeIntent(await this.#modelOf(conversationId), offer, posts, signal),
                   allowed: reachable,
                   progress,
                 }, seen, stats),
-                widen: async state => widen(state, sayWith(await resolveModel(await livePair(conversationId)), signal), url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 12_000, attempts: 2 }).then(r => r.json())),
+                widen: async state => widen(state, sayWith(await this.#modelOf(conversationId), signal), url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 12_000, attempts: 2 }).then(r => r.json())),
                 places: placeMemory(sourceStats),
                 memory: conversationMemory(conversationId),
                 save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
