@@ -5855,7 +5855,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "26b7813fbd8a47af78647f356137396007214bfe9da14f06b39284d5bacf6bd2",
+      "sha256": "549e8f838aec44a0bf5bef3ab45f4a48a986ee80f45079ac3d54e9ef9806f587",
       "symbols": [
         "ACTION",
         "CALCULATE",
