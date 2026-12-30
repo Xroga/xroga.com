@@ -379,7 +379,9 @@ function quotaError(message: string, code = 'OUT_OF_TOKENS'): Error {
 async function billingCycleCovers(userId: string): Promise<boolean> {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return false;
   try {
-    const { getProviderEntitlementStatus } = await import('./providerBudget.js');
+    // Named at run time: the website type-checks this file, and a literal import would pull the whole server into it.
+    const billing: string = './providerBudget.js';
+    const { getProviderEntitlementStatus } = await import(billing) as { getProviderEntitlementStatus(user: string): Promise<{ state: string; availableNowPercent: number | null }> };
     const cycle = await getProviderEntitlementStatus(userId);
     return ['free_active', 'promotional_active', 'paid_active'].includes(cycle.state) && (cycle.availableNowPercent ?? 0) > 0;
   } catch { return false; }

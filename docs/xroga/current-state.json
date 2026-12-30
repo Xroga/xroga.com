@@ -15996,7 +15996,6 @@
         "backend/src/ai/providerBudget.releaseUncertain.test.ts:3",
         "backend/src/ai/providerBudget.settlement.test.ts:4",
         "backend/src/ai/providerBudget.test.ts:4",
-        "backend/src/ai/quota.ts:382",
         "backend/src/ai/softwareAgent/xrogaAgentModel.ts:1",
         "backend/src/ai/softwareAgent/xrogaAgentModel.ts:27",
         "backend/src/ai/sonnetApproval.ts:14",
@@ -16731,13 +16730,14 @@
       "id": "surface:4f4e874ab49e2fbcd255",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/quota.ts",
-      "sha256": "86fc8f1b12e002db53dc289620ca53bf6dc68957ab4bef3017ccdc33c52d6fb6",
+      "sha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
       "symbols": [
         "MemRow",
         "UsageSnapshot",
         "amount",
         "assertCanUseModel",
         "assertHasQuota",
+        "billing",
         "billingCycleCovers",
         "budget",
         "buildSnapshot",
@@ -16805,12 +16805,10 @@
         "../config/plans.js",
         "../config/supabase.js",
         "../security/tenantContext.js",
-        "./models.js",
-        "./providerBudget.js"
+        "./models.js"
       ],
       "runtimeImports": [
         "backend/src/ai/models.ts",
-        "backend/src/ai/providerBudget.ts",
         "backend/src/config/plans.ts",
         "backend/src/config/supabase.ts",
         "backend/src/security/tenantContext.ts"
@@ -16853,6 +16851,7 @@
       "approvalBoundary": [],
       "costBoundary": [
         "backend/src/ai/quota.ts#assertHasQuota",
+        "backend/src/ai/quota.ts#billing",
         "backend/src/ai/quota.ts#billingCycleCovers",
         "backend/src/ai/quota.ts#budget",
         "backend/src/ai/quota.ts#costUsd",
