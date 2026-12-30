@@ -33,6 +33,7 @@ const PRESETS = {
   'unity': { url: 'http://127.0.0.1:8080/mcp', about: 'an open Unity editor with the MCP for Unity package' },
   'unreal': { command: ['npx', '-y', 'ue-mcp'], about: 'an open Unreal editor with its bridge plugin' },
   'gametest': { command: ['npx', '-y', '-p', 'game-anything@0.1.4', 'game-anything', 'creation-host'], about: 'play, replay and compare a web game in game/index.html with real inputs, find editable game parts and licensed media (Game-Anything, MIT)' },
+  'materials': { command: ['uvx', '--python', '3.13', '--from', 'patina[mcp] @ git+https://github.com/Kim2091/patina-toolset@57d4a6267250df38dd616475400ac840df983fdc', 'patina-mcp', '--out', 'materials'], about: 'layered PBR materials up to 8K with every map (colour, normal, roughness, metal, height, occlusion) from short recipes, comparing against a reference picture, and detailed meshes built in Blender; runs on any graphics chip, Intel too (Patina, Apache-2.0)' },
   'repository': { command: ['npx', '-y', 'repomix@1.20.0', '--mcp'], about: 'pack and search a whole code repository (Repomix, MIT)' },
   'game-characters': { url: 'https://characters.opengame.io/mcp', about: 'rigged, textured game characters (GLB) with animations; free inside a game, not to be redistributed' },
   'game-ui': { url: 'https://gui.opengame.io/mcp', about: 'game interface screens in complete sets, as design reference' },

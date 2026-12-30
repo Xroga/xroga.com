@@ -43,6 +43,11 @@ const GET = {
   kitsu: 'production tracker; Docker', zou: 'Kitsu API; Docker or pip', PartCrafter: 'NVIDIA card; model weights', CRM: 'NVIDIA card; model weights',
   'SUPRA-Tex': 'research texturing; its material adapter is not for commercial use', UniRig: 'NVIDIA 8 GB or more', mov2rig: 'Python; Blender adapter is GPL', 'reverse-animate-anything': 'Node, three.js',
   Rigger: 'Blender 4.2+ add-on', SpawnScene: 'WebGPU browser app; no licence file, read only', vggt: 'NVIDIA card; model weights', gsplat: 'NVIDIA card, PyTorch',
+  'Wan2.2': 'NVIDIA card with 24 GB for the smallest model; ComfyUI runs packed versions on less', MOVA: 'NVIDIA card 12 GB or more and much memory',
+  'patina-toolset': 'ready as a tool server: mcptool.mjs tools materials (needs uv)', 'material-painter': 'installer or zip from its releases page', materialcreator: 'zip from its releases page',
+  groomlab: 'build with CMake and Visual Studio; no ready download', pose2sim: 'uv pip install pose2sim (about 1.5 GB)', mmpose: 'pip with mmcv; NVIDIA advised',
+  OpenSplat: 'build with CMake and LibTorch; the processor works, slowly', oidn: 'zip from its releases page; bin/oidnDenoise.exe', 'Real-ESRGAN': 'ready Windows zip on its releases page, any graphics chip',
+  '3dcodebench': 'pip install -r requirements.txt; a benchmark that scores generated Blender work',
   'tree-tools-addon': 'Blender add-on', 'TerraForge---Procedural-Terrain-Generation': 'terrain generator from its source',
 };
 

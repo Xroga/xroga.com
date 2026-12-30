@@ -42,6 +42,9 @@ print(json.dumps([ns['big_download'](c) for c in json.loads(sys.argv[2])]))
   assert.deepEqual(JSON.parse(out), EXPECTED);
 });
 
+// PowerShell on Linux writes terminal control codes around its output; the answer is the line holding the list.
+const answer = (out: string): unknown => JSON.parse(out.replace(/\x1B\[[?\d;]*[A-Za-z]|\x1B[=>]/g, '').split(/\r?\n/).map((line) => line.trim()).filter((line) => line.startsWith('[')).at(-1) ?? 'null');
+
 // PowerShell 7 reads the same functions where Windows PowerShell is not there.
 const shell = process.platform === 'win32' ? 'powershell' : 'pwsh';
 
@@ -56,8 +59,7 @@ $out=@(); foreach($c in @(${COMMANDS.map((c) => `'${c}'`).join(',')})){ $out+=,(
 ConvertTo-Json -InputObject $out -Compress
 `;
   const ran = spawnSync(shell, ['-NoProfile', '-NonInteractive', '-Command', '-'], { encoding: 'utf8', timeout: 60_000, input: `& {${body}}\n\n` });
-  const line = ran.stdout.trim().split(/\r?\n/).at(-1) ?? '';
-  assert.deepEqual(JSON.parse(line), EXPECTED, ran.stderr);
+  assert.deepEqual(answer(ran.stdout), EXPECTED, ran.stderr);
 });
 
 const ADDING = ['node mcptool.mjs add io.example/pdf "@example/pdf@1.0.0"', 'node .\\mcptool.mjs add mine uvx something', 'node "C:\\x\\mcptool.mjs" add far https://example.com/mcp', 'node mcptool.mjs find pdf', 'node mcptool.mjs tools browser', 'git add mcptool.mjs'];
@@ -78,7 +80,7 @@ $out=@(); foreach($c in @(${ADDING.map((c) => `'${c}'`).join(',')})){ $out+=[boo
 ConvertTo-Json -InputObject $out -Compress
 `;
   const ran = spawnSync(shell, ['-NoProfile', '-NonInteractive', '-Command', '-'], { encoding: 'utf8', timeout: 60_000, input: `& {${body}}\n\n` });
-  assert.deepEqual(JSON.parse(ran.stdout.trim().split(/\r?\n/).at(-1) ?? ''), expected, ran.stderr);
+  assert.deepEqual(answer(ran.stdout), expected, ran.stderr);
 });
 
 test('the card says what would be downloaded', () => {
