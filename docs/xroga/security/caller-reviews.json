@@ -31193,15 +31193,15 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "52c11edebc117b7d8a7eca91b8da75dccbd5bab56b55cc3402618370c03d3d0d",
+      "sourceSha256": "4bd4a72856c77ab525eb46eae9f164f526631292dd22ec08c10172ad4aa432f4",
       "callIds": [
-        "efc77179163a3e6595e9",
-        "c16af70e92b05eebde38",
-        "c1d2203dacacc77fae99",
-        "97d9655f5b0ea0b87f49",
-        "8b6f8efae353a23a49e6",
-        "433fb05e1f36fbc349ad",
-        "82927189f7d6be50772e"
+        "84a56f8eb83cc78bb928",
+        "8816658907d2bab31835",
+        "3bac5c4da0a8a88e476c",
+        "385371dac1f0bd09b822",
+        "4b540fa101cbf9cba64f",
+        "c547deda0d486dfef508",
+        "588c84f3f8bd617f4da2"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31210,27 +31210,27 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "52c11edebc117b7d8a7eca91b8da75dccbd5bab56b55cc3402618370c03d3d0d"
+          "sha256": "4bd4a72856c77ab525eb46eae9f164f526631292dd22ec08c10172ad4aa432f4"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "52c11edebc117b7d8a7eca91b8da75dccbd5bab56b55cc3402618370c03d3d0d"
+          "sha256": "4bd4a72856c77ab525eb46eae9f164f526631292dd22ec08c10172ad4aa432f4"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "52c11edebc117b7d8a7eca91b8da75dccbd5bab56b55cc3402618370c03d3d0d"
+          "sha256": "4bd4a72856c77ab525eb46eae9f164f526631292dd22ec08c10172ad4aa432f4"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(content.matchAll(ADDRESS)",
-          "sha256": "52c11edebc117b7d8a7eca91b8da75dccbd5bab56b55cc3402618370c03d3d0d"
+          "sha256": "4bd4a72856c77ab525eb46eae9f164f526631292dd22ec08c10172ad4aa432f4"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(file.content.matchAll(",
-          "sha256": "52c11edebc117b7d8a7eca91b8da75dccbd5bab56b55cc3402618370c03d3d0d"
+          "sha256": "4bd4a72856c77ab525eb46eae9f164f526631292dd22ec08c10172ad4aa432f4"
         }
       ],
       "dbCallReview20261225": {

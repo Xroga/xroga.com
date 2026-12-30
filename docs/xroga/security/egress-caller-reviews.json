@@ -8034,7 +8034,7 @@
     {
       "id": "476ae3c6f8b140faaaf7",
       "callSha256": "524b43fac64dc47068317a7d59eb17d985568f0cf7398cf7e9d0600465ab5125",
-      "sourceFileSha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a",
+      "sourceFileSha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -8042,7 +8042,7 @@
         {
           "path": "frontend/src/lib/models/eye.ts",
           "marker": "async function preview(",
-          "sha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a"
+          "sha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0"
         }
       ],
       "review": "Looks at preview pictures before a model is chosen. GETs go to api.sketchfab.com with an id matching a fixed pattern, or to an address required to be on media.sketchfab.com; no credentials. The POST is the signed-in builder step on Xroga itself, carrying only the few words asked for and the public preview pictures; its answer is read only as numbers into the list already held. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
@@ -8050,7 +8050,7 @@
     {
       "id": "d8f9c31ded956197208a",
       "callSha256": "0eafa41a73cbf7b63f36e79eb391bfe8a799fb842b80e5c4b4e9b78cd43cfa0c",
-      "sourceFileSha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a",
+      "sourceFileSha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -8058,7 +8058,7 @@
         {
           "path": "frontend/src/lib/models/eye.ts",
           "marker": "export async function checkByEye(",
-          "sha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a"
+          "sha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0"
         }
       ],
       "review": "Looks at preview pictures before a model is chosen. GETs go to api.sketchfab.com with an id matching a fixed pattern, or to an address required to be on media.sketchfab.com; no credentials. The POST is the signed-in builder step on Xroga itself, carrying only the few words asked for and the public preview pictures; its answer is read only as numbers into the list already held. Source read on 2026-12-31 by the assistant; no separate human review is claimed."

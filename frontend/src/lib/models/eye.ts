@@ -18,7 +18,8 @@ export interface EyeDeps {
 const OBJAVERSE_ID = /objaverse-([A-Za-z0-9]{20,32})\.glb$/;
 const PREVIEW = /^https:\/\/media\.sketchfab\.com\//;
 const KEPT = 'xroga-model-looks';
-const LONGEST_LOOK = 25_000;
+// Measured on 2026-12-31 against the live model: a look takes 7 to 25 s.
+const LONGEST_LOOK = 60_000;
 
 async function preview(choice: ModelChoice): Promise<Blob | undefined> {
   const id = OBJAVERSE_ID.exec(choice.file)?.[1];

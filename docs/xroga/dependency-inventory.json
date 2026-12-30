@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1cb0f3e2f8cc24b6f0aae1f54fe778629eb230c9",
+  "source_sha": "54cc8c26d43772da573fa889c42d3ad8a50927b3",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21175,7 +21175,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "52c11edebc117b7d8a7eca91b8da75dccbd5bab56b55cc3402618370c03d3d0d"
+      "sha256": "4bd4a72856c77ab525eb46eae9f164f526631292dd22ec08c10172ad4aa432f4"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -30695,7 +30695,7 @@
     },
     {
       "path": "frontend/src/lib/models/eye.ts",
-      "sha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a"
+      "sha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0"
     },
     {
       "path": "frontend/src/lib/models/previewBridge.ts",
@@ -40456,7 +40456,7 @@
       "hostname": "api.sketchfab.com",
       "protocol": "https:",
       "path": "frontend/src/lib/models/eye.ts",
-      "line": 27,
+      "line": 28,
       "credentialsInUrl": false
     },
     {
@@ -58796,7 +58796,7 @@
     },
     {
       "path": "frontend/src/lib/models/eye.ts",
-      "line": 85,
+      "line": 86,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
