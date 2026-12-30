@@ -1,6 +1,6 @@
 # Computer Agent connections
 
-Generated from `backend/src/ai/computerSkills.ts` on 2026-12-30: 109 methods. The agent is told every id on every step and can ask for any number of them; the ones matching the request's words are attached from the start. A tool server is started with `node mcptool.mjs tools <name>`; repositories are fetched with `node repos.mjs`.
+Generated from `backend/src/ai/computerSkills.ts` on 2026-12-30: 110 methods. The agent is told every id on every step and can ask for any number of them; the ones matching the request's words are attached from the start. A tool server is started with `node mcptool.mjs tools <name>`; repositories are fetched with `node repos.mjs`.
 
 | Method | What it is for | Ready tool server | Repository named |
 |---|---|---|---|
@@ -76,6 +76,7 @@ Generated from `backend/src/ai/computerSkills.ts` on 2026-12-30: 109 methods. Th
 | `task-recovery` | Autonomous Task Recovery | - | - |
 | `blender-render` | Blender Scenes, Models and Renders | - | - |
 | `exact-3d-and-people` | Exact Parts, Real People, Motion Capture and Unreal | - | pwilkin/trellis |
+| `code-built-art` | Showpiece 3D Made in Code (three.js): Weapons, Jewels, Creatures, Products, Wings, Glow | - | - |
 | `make-a-game` | Games, 2D and 3D | - | - |
 | `picture-to-3d` | A 3D Model From a Picture, Photos or Video | - | wgsxm/PartCrafter, thu-ml/CRM |
 | `tool-servers` | Ready Tool Servers (MCP): Windows, Browser, Engines, Game Assets, Docs | - | - |
