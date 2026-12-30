@@ -3406,7 +3406,7 @@ async function modelFromPicture(THREE, picture, { high = 2, detail = 220, thickn
 async function combine(THREE, a, how, b, { library } = {}) {
   const kinds = { add: 'ADDITION', subtract: 'SUBTRACTION', intersect: 'INTERSECTION' };
   if (!kinds[how]) throw new Error("combine() joins with 'add', 'subtract' or 'intersect', not " + how);
-  const made = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ `https://esm.sh/three-bvh-csg@0.0.17?deps=three@0.${THREE.REVISION.replace(/\D.*$/, '')}.0,three-mesh-bvh@0.7.8`);
+  const made = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://esm.sh/three-bvh-csg@0.0.17?deps=three@0.188.0,three-mesh-bvh@0.7.8');
   const [one, two] = [a, b].map((mesh) => { mesh.updateMatrixWorld(true); const brush = new made.Brush(mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mesh.material); brush.updateMatrixWorld(); return brush; });
   const result = new made.Evaluator().evaluate(one, two, made[kinds[how]]);
   result.castShadow = result.receiveShadow = true;
@@ -33549,7 +33549,7 @@ function denoise(data, width, height, { strength = 24, rounds = 3 } = {}) {
  * returned draw(camera) for further views. Not for frames of play.
  */
 async function photoRender(THREE, { scene, camera, width = 1280, height = 720, samples = 200, exposure = 1, sky = ['#7fa8e8', '#d8d2c4'], onProgress, library } = {}) {
-  const made = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ `https://esm.sh/three-gpu-pathtracer@0.0.23?deps=three@0.${THREE.REVISION.replace(/\D.*$/, '')}.0,three-mesh-bvh@0.7.8`);
+  const made = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://esm.sh/three-gpu-pathtracer@0.0.23?deps=three@0.188.0,three-mesh-bvh@0.7.8');
   const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true });
   renderer.setSize(width, height, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure;
   const tracer = new made.WebGLPathTracer(renderer);
