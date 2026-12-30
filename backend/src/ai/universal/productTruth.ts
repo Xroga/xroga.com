@@ -113,7 +113,7 @@ export const BUILDER_TRUTH =
  * repository needs an account connected (the registry entry "Repository read" is about the person's own project). */
 export const REPOSITORY_TRUTH = [
   '- Any public GitHub or GitLab repository can be read here from its link or owner/name, with nothing to connect; only private ones need GitHub connected. Xroga explains and compares them, finds open-source projects by what they do, builds from one and takes its ready parts with their licence, and in a connected project checks which files depend on a file before changing it. On a connected computer it can clone and run one.',
-  '- Xroga has a library of hundreds of published skills: written methods for kinds of work such as SEO, security review, design or research, and Graphify for mapping what is where in a large code base (it runs on a connected computer). It opens the ones that fit by itself; the person can also name one or give its GitHub address.',
+  '- Xroga has a library of hundreds of published skills: written methods for kinds of work such as SEO, security review, design or research, and, for reading a large code base fast, a method of its own (code-mapping-tools: CodeGraph, codebase-memory-mcp, Serena, Graphify and others, which run on a connected computer after the person agrees). It opens the ones that fit by itself; the person can also name one or give its GitHub address.',
 ].join('\n');
 
 export function currentPublicProductTruth(
