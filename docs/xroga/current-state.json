@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "8037e4910eec8d10c78c6bb8054c5807e9a7593edb0d410234b3fdef35b7bdc0",
+      "sha256": "52c11edebc117b7d8a7eca91b8da75dccbd5bab56b55cc3402618370c03d3d0d",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3006,6 +3006,7 @@
         "LEAN",
         "LOOKUP_ROOM",
         "MEMBER",
+        "MODEL_PICKER",
         "NEED",
         "NEED_APP",
         "NEED_FILES",
@@ -80368,7 +80369,7 @@
       "id": "surface:00069db1d185a39243c5",
       "subsystem": "frontend",
       "sourcePath": "frontend/next.config.mjs",
-      "sha256": "dafa3628d466ce5751f31f573c907445e988976d9814c4d9d8bc1a30f0fe6b03",
+      "sha256": "f2e745413985db14778df142951924fe179e5338fd227477c6955a410de4b282",
       "symbols": [
         "BROWSER_EMPLOYEES_DEMO_SOURCE",
         "CLARITY_DEMO_SOURCE",
@@ -80438,6 +80439,7 @@
         "declared-host:api.frankfurter.dev",
         "declared-host:api.github.com",
         "declared-host:api.gold-api.com",
+        "declared-host:api.sketchfab.com",
         "declared-host:api.vercel.com",
         "declared-host:api.xroga.com",
         "declared-host:c.bing.com",
@@ -80447,6 +80449,7 @@
         "declared-host:grab3d.com",
         "declared-host:huggingface.co",
         "declared-host:latest.currency-api.pages.dev",
+        "declared-host:media.sketchfab.com",
         "declared-host:polyfork.dev",
         "declared-host:thumb.wikimedia.org",
         "declared-host:upload.wikimedia.org",
@@ -134045,6 +134048,7 @@
         "frontend/src/lib/formatAiMarkdown.tsx:32",
         "frontend/src/lib/githubConnect.ts:31",
         "frontend/src/lib/hydrateLandingOutput.ts:2",
+        "frontend/src/lib/models/eye.ts:62",
         "frontend/src/lib/projectDeliveryApi.ts:3",
         "frontend/src/lib/projectResume.ts:3",
         "frontend/src/lib/projectRuntimeApi.ts:7",
@@ -176579,8 +176583,78 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/models/models.test.ts:6",
+        "frontend/src/lib/models/models.test.ts:7",
         "frontend/src/lib/models/vault.ts:6"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/models/models.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:74aeb3e14af888efe3ca",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/models/eye.ts",
+      "sha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a",
+      "symbols": [
+        "EyeDeps",
+        "KEPT",
+        "LONGEST_LOOK",
+        "OBJAVERSE_ID",
+        "PREVIEW",
+        "about",
+        "answer",
+        "askXroga",
+        "byFile",
+        "canvas",
+        "checkByEye",
+        "draw",
+        "drawSheet",
+        "found",
+        "high",
+        "id",
+        "image",
+        "images",
+        "key",
+        "looks",
+        "memory",
+        "picked",
+        "picture",
+        "preview",
+        "said",
+        "scale",
+        "seen",
+        "small",
+        "wide",
+        "x",
+        "y"
+      ],
+      "imports": [
+        "./sources",
+        "@/lib/api"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/api.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/models/models.test.ts:5",
+        "frontend/src/lib/models/sources.ts:10"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -176630,7 +176704,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/PreviewDownload.tsx:5",
-        "frontend/src/lib/models/models.test.ts:5"
+        "frontend/src/lib/models/models.test.ts:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -176654,7 +176728,7 @@
       "id": "surface:43bd581adc032d0e0a1e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/models/sources.ts",
-      "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80",
+      "sha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba",
       "symbols": [
         "CACHE",
         "DAY",
@@ -176708,13 +176782,17 @@
         "word",
         "words"
       ],
-      "imports": [],
-      "runtimeImports": [],
+      "imports": [
+        "./eye"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/models/eye.ts"
+      ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/models/models.test.ts:7",
+        "frontend/src/lib/models/models.test.ts:8",
         "frontend/src/lib/models/vault.ts:7"
       ],
       "reachable": true,
@@ -176790,7 +176868,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/models/models.test.ts:8",
+        "frontend/src/lib/models/models.test.ts:9",
         "frontend/src/lib/models/previewBridge.ts:5"
       ],
       "reachable": true,
@@ -226946,7 +227024,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b961e65656fbd56a5402",
+      "id": "finding:170cf1b937182d86db0d",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 75,
       "kind": "PLACEHOLDER",
@@ -226956,9 +227034,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:cfe950cdb7fe101d9d6a",
+      "id": "finding:de85f172bd6791644c5d",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 140,
+      "line": 142,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -237425,72 +237503,86 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:9da23f03267f472d1a0b",
-      "sourcePath": "frontend/src/lib/models/models.test.ts",
-      "line": 156,
-      "callee": "fetchCommand",
-      "reachable": false
+      "id": "frontend-call:35551675460e3869bd8c",
+      "sourcePath": "frontend/src/lib/models/eye.ts",
+      "line": 27,
+      "callee": "fetch",
+      "reachable": true
     },
     {
-      "id": "frontend-call:251dc1ced8511a5d938f",
+      "id": "frontend-call:b25b07e38db5a5423139",
+      "sourcePath": "frontend/src/lib/models/eye.ts",
+      "line": 32,
+      "callee": "fetch",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:2e7195ce905096f404ea",
       "sourcePath": "frontend/src/lib/models/models.test.ts",
       "line": 157,
       "callee": "fetchCommand",
       "reachable": false
     },
     {
-      "id": "frontend-call:d34c0e7a2551f8894eef",
+      "id": "frontend-call:83c786f570963b31a9d7",
       "sourcePath": "frontend/src/lib/models/models.test.ts",
       "line": 158,
       "callee": "fetchCommand",
       "reachable": false
     },
     {
-      "id": "frontend-call:398b289f1fa4018a221c",
+      "id": "frontend-call:cad94cb6cf8c19f08a14",
       "sourcePath": "frontend/src/lib/models/models.test.ts",
       "line": 159,
-      "callee": "fetchOnComputer",
+      "callee": "fetchCommand",
       "reachable": false
     },
     {
-      "id": "frontend-call:06d98be921ddf4555505",
+      "id": "frontend-call:5d61f0b2d38826498bd8",
       "sourcePath": "frontend/src/lib/models/models.test.ts",
-      "line": 170,
+      "line": 160,
       "callee": "fetchOnComputer",
       "reachable": false
     },
     {
-      "id": "frontend-call:9a6c1a742043640b2eb5",
+      "id": "frontend-call:9d2996936f82c021dbe1",
+      "sourcePath": "frontend/src/lib/models/models.test.ts",
+      "line": 171,
+      "callee": "fetchOnComputer",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:352c2639da64fd436884",
       "sourcePath": "frontend/src/lib/models/sources.ts",
-      "line": 111,
+      "line": 113,
       "callee": "fetch",
       "reachable": true
     },
     {
-      "id": "frontend-call:aa194ae311cdac93a6df",
+      "id": "frontend-call:6669767c1f29cf40dba2",
       "sourcePath": "frontend/src/lib/models/sources.ts",
-      "line": 181,
+      "line": 183,
       "callee": "fetch().then().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:9609d14a47edf5795ea9",
+      "id": "frontend-call:93efb2ebe1bddf3708fb",
       "sourcePath": "frontend/src/lib/models/sources.ts",
-      "line": 181,
+      "line": 183,
       "callee": "fetch().then",
       "reachable": true
     },
     {
-      "id": "frontend-call:482df75172eb0458cf81",
+      "id": "frontend-call:1e33f11116175728a5ac",
       "sourcePath": "frontend/src/lib/models/sources.ts",
-      "line": 181,
+      "line": 183,
       "callee": "fetch",
       "reachable": true
     },
     {
-      "id": "frontend-call:3aa4ab97ed3b7c3d410f",
+      "id": "frontend-call:2fb1401852bde7301260",
       "sourcePath": "frontend/src/lib/models/sources.ts",
-      "line": 217,
+      "line": 220,
       "callee": "fetch",
       "reachable": true
     },
@@ -241664,7 +241756,7 @@
     {
       "id": "test-suite:3df6c6e63826941016b9",
       "sourcePath": "backend/src/ai/builderArtReview.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -251557,7 +251649,7 @@
     {
       "id": "test-suite:c29db9ca7c9fd9e68212",
       "sourcePath": "frontend/src/lib/models/models.test.ts",
-      "declaredTests": 12,
+      "declaredTests": 13,
       "skipLocations": [],
       "focusLocations": []
     },
