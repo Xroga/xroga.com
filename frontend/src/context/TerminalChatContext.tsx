@@ -3289,6 +3289,7 @@ const stopRequestedRunIdRef =
             thought: workOnThought,
             content: content => setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content, agent: 'Xroga AI' } : message)),
           }, !incognito);
+          work.taking = true;
           const row = (status: 'running' | 'completed' | 'failed', text: string, id = `computer-step-${steps}`, icon?: string, evidence?: StepEvidence & { step?: StepKind }) => {
             work.event('progress', { ...thoughtFrame(status, text, {}, id), ...(icon ? { icon } : {}), ...(evidence ? { evidence } : {}) });
             if (!work.shown) return;
@@ -3354,7 +3355,7 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'say') work.event('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
             else if (event.phase === 'waiting') work.thought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'thinking') work.thought(event.writing ? 'Writing the next piece of work. A large one takes a minute or two' : steps ? 'Working out the next step' : 'Understanding your request');
-            else if (event.phase === 'doing') { work.taking = true; steps += 1; leadActed ||= leadHasActed(event); if (event.kind === 'browser') { browserStep = `computer-step-${event.id ?? steps}`; showBrowserSteps(); } work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else if (event.phase === 'doing') { steps += 1; leadActed ||= leadHasActed(event); if (event.kind === 'browser') { browserStep = `computer-step-${event.id ?? steps}`; showBrowserSteps(); } work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
             else { if (event.kind === 'browser') browserSteps(); kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
             added: {
@@ -3376,9 +3377,10 @@ const stopRequestedRunIdRef =
             onCard: card => { cards.push(card); showWork(); },
           });
           goingOn = run.catch(() => undefined);
-          // Words that arrived as the task ended and were never read wait in the queue, unless it was stopped.
-          void goingOn.finally(() => {
-            const late = work.signal.aborted ? [] : work.takeAdded();
+          // Words that were never read, or were read by a lead that then handed back, wait in the queue, unless it was stopped.
+          void goingOn.then((answer) => {
+            const gaveBack = answer === null || Boolean(handedOver?.aborted && !leadActed);
+            const late = work.signal.aborted ? [] : gaveBack ? work.allAdded() : work.takeAdded();
             if (!late.length) return;
             queueRef.current = [...queueRef.current, ...late.map((words) => ({ id: crypto.randomUUID(), text: words, createdAt: Date.now(), lane: 'light' as const, hold: false }))];
             setPromptQueue(queueRef.current);
@@ -5546,17 +5548,30 @@ if (!replaced) setTimeout(processNextInQueue, 50);
       return;
     }
 
-    // A build of this chat is still running: the new words wait for it and carry on from it, not beside it.
+    // A build of this chat is still running: the new words join it, so one plan holds both and nothing runs beside it.
     const building = () => { const id = lastBuildId(buildChatRef.current); return id && builds.view(id).running ? id : undefined; };
     const whenBuilt = (id: string) => new Promise<void>((done) => {
       const off = builds.subscribe(() => { if (!builds.view(id).running) { off(); done(); } });
     });
     const running = building();
     if (running && !interrupt && text && !attachments?.length) {
-      if (enqueuePrompt(text, 'heavy')) {
+      const taken = builds.add(running, text);
+      if (taken === 'same') { toast('That is already part of this build.'); setPrompt(''); return; }
+      if (taken) {
+        setMessages((current) => [...current, { id: crypto.randomUUID(), role: 'user', content: text, createdAt: Date.now() }]);
+        toast('Added to the build that is running.');
         setPrompt('');
-        void whenBuilt(running).then(() => setTimeout(() => processNextRef.current(), 50));
+        return;
       }
+    }
+
+    // An ordinary answer is being written: the new words and the ones before become one request, thought about once.
+    // A server build is never cut for this, and a message that came with files keeps its place in the queue.
+    const before = lastTurnRef.current;
+    if (loading && !going && !interrupt && !fromQueue && text && !attachments?.length && before?.text
+      && !heavyJobActiveRef.current && !(messages.find((message) => message.id === before.userMessageId) as { attachedFiles?: unknown[] } | undefined)?.attachedFiles?.length) {
+      if (sameWords(before.text).includes(sameWords(text))) { toast('That is already being answered.'); setPrompt(''); return; }
+      await submitOnce(`${before.text}\n\nAlso: ${text}`, false, true);
       return;
     }
 
@@ -5578,7 +5593,7 @@ if (!replaced) setTimeout(processNextInQueue, 50);
       else if (built) void whenBuilt(built).then(() => release?.());
       else release?.();
     }
-  }, [submitOnce, prompt, isGuest, workspaceIdentity.userId, enqueuePrompt]);
+  }, [submitOnce, prompt, isGuest, workspaceIdentity.userId, loading, messages]);
   submitRef.current = submit;
   processNextRef.current = processNextInQueue;
 

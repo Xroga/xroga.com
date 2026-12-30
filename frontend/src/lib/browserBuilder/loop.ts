@@ -134,7 +134,21 @@ export interface BuildSession {
   routed?: boolean;
 }
 
+/** The build with what the person added while it ran: one request, planned and written together. */
+export function withAdded(session: BuildSession, words: readonly string[]): BuildSession {
+  const written = Object.keys(session.files);
+  return {
+    ...session,
+    request: `${session.request}\n\nAdded by the person while this was being built (part of the same work):\n${words.map((one) => `- ${one}`).join('\n')}`,
+    parts: undefined, agreement: undefined, shelled: undefined, art: undefined, best: undefined, already: undefined, question: undefined, seen: [],
+    // Nothing written yet: both are planned as one. Otherwise the work goes on from the files there are.
+    ...(written.length ? { status: 'writing' as const, written, designed: false } : { status: 'planning' as const, plan: [] }),
+  };
+}
+
 export interface BuilderDeps {
+  /** Words the person sent while this build runs. */
+  added?: { take(): string[]; waiting(): boolean };
   plan(request: string, effort: Effort, signal?: AbortSignal, history?: string[], about?: PlanFor): Promise<Planned>;
   write(request: string, plan: readonly string[], effort: Effort, signal?: AbortSignal, base?: BuildFiles, more?: More): Promise<Written>;
   /** Returns only the files it changes. */
@@ -387,6 +401,13 @@ const among = (failures: readonly string[]) => { const set = new Set(failures.ma
 const OWN_CHECK = /^The check “/;
 
 export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<BuildSession> {
+  let out = await buildPass(start, deps, signal);
+  // Words that arrived as it finished are built on top of it, not left behind.
+  while (out.status === 'done' && !signal?.aborted && deps.added?.waiting()) out = await buildPass(withAdded(out, deps.added.take()), deps, signal);
+  return out;
+}
+
+async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortSignal): Promise<BuildSession> {
   let session: BuildSession = { ...start, question: undefined };
   if (session.status === 'done') return session;
   if (session.status === 'needs_reader' || session.status === 'cancelled') {
@@ -557,6 +578,8 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     while (true) {
       if (stopped() && session.art?.good) { await finishArt(); return session; }
       if (stopped()) { await keep({ status: 'cancelled' }); return session; }
+      const words = deps.added?.take() ?? [];
+      if (words.length) await keep(withAdded(session, words));
       if (session.status === 'planning') {
         // Something new is planned first: the plan picks the skills in any language, says how hard to think, and splits
         // large work into shares that are written at the same time. A change to what exists starts writing at once, and the
