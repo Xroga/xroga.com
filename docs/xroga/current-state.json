@@ -4272,7 +4272,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "7c40007289c51b0da9660a519e71839f9e854c09d14a19af6eb508cc08cbde0a",
+      "sha256": "b26de8625d062606f07bfb33ce8ab10f47082a4ed57a5068b39f2a06d4adae75",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -137927,7 +137927,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "67d4e8ee1f46f3094b8af8563bd4686c95e7cbc1f12da207c96aa4a63b48fda0",
+      "sha256": "5e470c62a320fd1e832fa6e42c053b604fee91428a6d838075013dd785475b1e",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -155069,7 +155069,7 @@
       "id": "surface:50ff450262b0d0ecd458",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/dunes.js",
-      "sha256": "60580260494289ce25883d634c54a9ba9e56e89797f58c77d7ab31dc12ba161f",
+      "sha256": "3fe601f6800141a076a6b9b2d8ca7fa896b562c506d17ef6ab7d20f67b417a42",
       "symbols": [
         "DUNE_RAYS",
         "DUNE_SKY_FRAGMENT",
@@ -156043,7 +156043,7 @@
       "id": "surface:8d66c19220622f87abd2",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/fighter.js",
-      "sha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23",
+      "sha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972",
       "symbols": [
         "Audio",
         "C",
@@ -156947,9 +156947,10 @@
       "id": "surface:88ee032a7728dffd33a5",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/humans.d.ts",
-      "sha256": "54ddc05fa23e3201fa108d1f71bb51c2938813750feec5b7206cb7445293402f",
+      "sha256": "c5145ec7a10b44161570ee3999cc4eeddc82928350c4ebc40ea37fde0f4f1928",
       "symbols": [
         "PEOPLE_DRESSED",
+        "castPeople",
         "human",
         "onTheSpot",
         "peopleArm",
@@ -156983,7 +156984,7 @@
       "id": "surface:fb9c136d3c87eec735ce",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/humans.js",
-      "sha256": "09b32612a8b941f4edf0c8f567277c1b8528e7f04f30c00e21516474d7754a34",
+      "sha256": "3eb12f2518fd0bb2f8e1f94e35b81ac7e0ec091bf13a149b203bb9e1b257f42e",
       "symbols": [
         "F",
         "GLTFLoader",
@@ -157012,6 +157013,7 @@
         "basis",
         "bend",
         "best",
+        "better",
         "bind",
         "body",
         "bone",
@@ -157020,6 +157022,7 @@
         "bz",
         "c",
         "calf",
+        "castPeople",
         "chest",
         "child",
         "clip",
@@ -157039,6 +157042,7 @@
         "finger",
         "first",
         "fit",
+        "fits",
         "floor",
         "foot",
         "fore",
@@ -157049,8 +157053,10 @@
         "got",
         "green",
         "group",
+        "hair",
         "hand",
         "hands",
+        "head",
         "here",
         "high",
         "hip",
@@ -157067,6 +157073,7 @@
         "image",
         "index",
         "inside",
+        "j",
         "k",
         "kept",
         "key",
@@ -157077,6 +157084,7 @@
         "left0",
         "length",
         "lengths",
+        "letter",
         "libraryModel",
         "line",
         "loaded",
@@ -157088,6 +157096,7 @@
         "made",
         "manager",
         "many",
+        "map",
         "match",
         "material",
         "meshes",
@@ -157098,6 +157107,7 @@
         "much",
         "named",
         "neckAt",
+        "next",
         "node",
         "old",
         "onTheSpot",
@@ -157118,15 +157128,18 @@
         "peopleTake",
         "peopleTint",
         "person",
+        "physicalLook",
         "pictures",
         "place",
         "point",
         "pole",
+        "pool",
         "q",
         "read",
         "rest",
         "rise",
         "rocketboxFiles",
+        "role",
         "root",
         "rootTurn",
         "s",
@@ -157150,7 +157163,9 @@
         "spot",
         "spread",
         "stands",
+        "state",
         "swap",
+        "t",
         "tangent",
         "tell",
         "tga",
@@ -157174,6 +157189,7 @@
         "way",
         "weight",
         "whole",
+        "words",
         "wristWas",
         "x",
         "y"
@@ -157198,6 +157214,7 @@
         "frontend/src/lib/game/dunes.js:7",
         "frontend/src/lib/game/fighter.js:11",
         "frontend/src/lib/game/humansHosting.test.ts:4",
+        "frontend/src/lib/game/humansHosting.test.ts:55",
         "frontend/src/lib/game/motion.js:8",
         "frontend/src/lib/game/ocean.js:15",
         "frontend/src/lib/game/openworld.js:17",
@@ -159939,7 +159956,7 @@
       "id": "surface:588bebf173739e204057",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/ocean.js",
-      "sha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e",
+      "sha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475",
       "symbols": [
         "A",
         "B",
@@ -162792,6 +162809,7 @@
         "frontend/src/lib/game/city.js:14",
         "frontend/src/lib/game/interior.js:8",
         "frontend/src/lib/game/nightdrive.js:11",
+        "frontend/src/lib/game/rigged.js:9",
         "frontend/src/lib/game/road3d.js:16"
       ],
       "reachable": false,
@@ -163293,13 +163311,15 @@
       "id": "surface:8bcfa8e0b0894e52a198",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/rigged.d.ts",
-      "sha256": "1429f7d407cb761aacd11fe878b90d62cd7ce9c437b51b665e7e7480cf0e9d3d",
+      "sha256": "d893dba0eef29386c28b82967e8f5fc91d9dd02cdf824daf5694be5a9af1e4fd",
       "symbols": [
+        "CREATURE_SKINS",
         "RIGGED_KINDS",
         "RIGGED_MOVES",
         "WEAPONS",
         "boneRole",
         "borrowMoves",
+        "creatureSkin",
         "holdWeapon",
         "riggedCreature",
         "smoothSkinned",
@@ -163331,14 +163351,19 @@
       "id": "surface:5061b510393c364bd2ae",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/rigged.js",
-      "sha256": "3a0452d376ec8d229ec977fd3c3e1755a57583e53613d47738d8b9a3d138e4a4",
+      "sha256": "468d0565598e86ac2c7c986f7a1f7ef9d2ac5a49181dd65c7ce8015b7aac8881",
       "symbols": [
+        "CREATURE_SKINS",
+        "FUR_OF",
         "GLTFLoader",
         "Kind",
         "P",
         "RIGGED_KINDS",
         "RIGGED_MOVES",
         "RIGGED_URL",
+        "SCANNED_WEAPONS",
+        "SKIN_GLSL",
+        "SKIN_OF",
         "VRM",
         "WEAPONS",
         "a",
@@ -163359,16 +163384,22 @@
         "bones",
         "bonesOf",
         "borrowMoves",
+        "bounds",
         "box",
         "c",
         "ca",
+        "cell",
         "clip",
         "clips",
+        "coat",
+        "coats",
         "count",
+        "creatureSkin",
         "d",
         "data",
         "delta",
         "done",
+        "dress",
         "e",
         "faces",
         "facing",
@@ -163395,10 +163426,13 @@
         "l",
         "legs",
         "loader",
+        "longest",
+        "look",
         "m",
         "made",
         "me",
         "mesh",
+        "meshes",
         "middle",
         "mine",
         "mixer",
@@ -163411,9 +163445,11 @@
         "nb",
         "next",
         "now",
+        "o",
         "object",
         "one",
         "out",
+        "own",
         "pairs",
         "pick",
         "place",
@@ -163425,13 +163461,16 @@
         "root",
         "running",
         "scale",
+        "scannedWeapon",
         "shape",
+        "shared",
         "side",
         "size",
         "skin",
         "smoothSkinned",
         "solidKit",
         "span",
+        "spare",
         "spot",
         "stand",
         "start",
@@ -163460,10 +163499,13 @@
         "whole"
       ],
       "imports": [
+        "./real.js",
         "https://cdn.jsdelivr.net/npm/manifold-3d@3.2.1/manifold.js",
         "https://esm.sh/@pixiv/three-vrm@3.4.4?deps=three@0.188.0"
       ],
-      "runtimeImports": [],
+      "runtimeImports": [
+        "frontend/src/lib/game/real.js"
+      ],
       "entryPoints": [],
       "callers": [
         "frontend/src/lib/game/rigged.test.ts:3",
@@ -163955,7 +163997,7 @@
       "id": "surface:187ea509ae5cc9da2d39",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/runner3d.js",
-      "sha256": "5e10f02a506b775168eeeac993096ad5731e59f732aa0f54e51499e2e4a81240",
+      "sha256": "528963a4e50f65d27d6988c73a6bce57d52334b2629d28717a991f77e20a8f62",
       "symbols": [
         "BITS",
         "H",
@@ -224398,7 +224440,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:97c658440d78ab4b7866",
+      "id": "finding:99094c51a027466e89e8",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
       "line": 95,
       "kind": "SIMULATED",
@@ -229668,7 +229710,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:43dc9173a99259cd5302",
+      "id": "finding:3b43fa446e8f40bd5ecd",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -229678,7 +229720,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:eb8771cae15842ac79d5",
+      "id": "finding:c416157400783244a564",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -229688,7 +229730,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:75a5d4115b78bc6f5680",
+      "id": "finding:e84d29c148f87ea8a650",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -229698,7 +229740,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f0fa3e583daca7e5e709",
+      "id": "finding:9b074c068cf8642b2968",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -229708,7 +229750,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:952efe9055c43611b6f7",
+      "id": "finding:4584f885ad9f666e8fba",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -229718,7 +229760,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c79a8d7becbce35e8849",
+      "id": "finding:1a65610fc76b13305d9f",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -229728,7 +229770,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ee7589c382d5f9da4335",
+      "id": "finding:cd34e92eed27d63eebe5",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -229738,7 +229780,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:783b2e1c6cf6f5231963",
+      "id": "finding:cd78845b6ec8797a3dbd",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
@@ -234395,14 +234437,14 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:1300a1c73bfe8e2e54c3",
+      "id": "frontend-call:95f1681cc81ebd838a90",
       "sourcePath": "frontend/src/lib/game/ocean.js",
       "line": 1460,
       "callee": "api.setMode",
       "reachable": false
     },
     {
-      "id": "frontend-call:96d085fa2fec69b69aca",
+      "id": "frontend-call:60f560aa0f2ce0da3501",
       "sourcePath": "frontend/src/lib/game/ocean.js",
       "line": 1461,
       "callee": "api.restart",
@@ -234570,28 +234612,28 @@
       "reachable": false
     },
     {
-      "id": "frontend-call:9f7ce7b31893a7994923",
+      "id": "frontend-call:b997352c12eb5143031a",
       "sourcePath": "frontend/src/lib/game/rigged.js",
-      "line": 351,
+      "line": 465,
       "callee": "fetchClip",
       "reachable": false
     },
     {
-      "id": "frontend-call:df4590c1e3b5be2d01a3",
+      "id": "frontend-call:fb78d02f162eaacc4c2b",
       "sourcePath": "frontend/src/lib/game/rigged.js",
-      "line": 367,
+      "line": 481,
       "callee": "fetchClip",
       "reachable": false
     },
     {
-      "id": "frontend-call:901e61647c2083f8ee3e",
+      "id": "frontend-call:de35d88dd2793ce56a49",
       "sourcePath": "frontend/src/lib/game/rigged.js",
-      "line": 367,
+      "line": 481,
       "callee": "fetchClip",
       "reachable": false
     },
     {
-      "id": "frontend-call:b08dd3e1cf469557841b",
+      "id": "frontend-call:367f42aec412ed18d0ef",
       "sourcePath": "frontend/src/lib/game/runner3d.js",
       "line": 929,
       "callee": "api.setTheme",
@@ -248058,7 +248100,7 @@
     {
       "id": "test-suite:edf8e481446146b5f5ce",
       "sourcePath": "frontend/src/lib/game/humansHosting.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
