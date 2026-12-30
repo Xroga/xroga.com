@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 274,
-    "persistenceCandidates": 1625,
+    "persistenceCandidates": 1627,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 533,
+    "reviewRequired": 535,
     "reviewedCandidates": 1092,
-    "unresolvedSafetyCandidates": 582,
+    "unresolvedSafetyCandidates": 584,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 533,
+    "REVIEW_REQUIRED": 535,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 311,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1549,
+    "unresolvedCandidateBoundaries": 1551,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -8400,6 +8400,14 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "6c1d35c44e2eb4741cb4"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "96249661d7ea3f6b6616"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "43853058e2bc5c9aebbc"
       },
       {
@@ -10881,6 +10889,14 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "67c868187af25c288fcd"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "6c1d35c44e2eb4741cb4"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "96249661d7ea3f6b6616"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15753,10 +15769,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1625,
+    "currentCallers": 1627,
     "structuredVerified": 76,
-    "structuredUnproven": 1549,
-    "manualUnresolved": 582,
+    "structuredUnproven": 1551,
+    "manualUnresolved": 584,
     "manualUnsupported": 967,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -45171,6 +45187,28 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "d8fa206ef2af381326b699c013c3d228976950bce9695b40ce3b319acaa15993"
+    },
+    {
+      "id": "6c1d35c44e2eb4741cb4",
+      "path": "frontend/src/lib/game/lush.js",
+      "line": 508,
+      "enclosing": "vegMotes",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "c0495922b2e6a1b6e8a43876a9103b148c8ba3de88a63905dcf33599c853df86"
+    },
+    {
+      "id": "96249661d7ea3f6b6616",
+      "path": "frontend/src/lib/game/lush.js",
+      "line": 593,
+      "enclosing": "lushLand",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "c0495922b2e6a1b6e8a43876a9103b148c8ba3de88a63905dcf33599c853df86"
     },
     {
       "id": "43853058e2bc5c9aebbc",
