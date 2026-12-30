@@ -122149,7 +122149,7 @@
       "id": "surface:bda70fd12532c5081283",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/ComputerCard.tsx",
-      "sha256": "01e42d82dd6fbc9e233d7926d084c670133308c9e1f8dad20a03230710f97d6e",
+      "sha256": "0e8adbd3df23eaaee77f75a7d39c92b0e7e81760d5df719ddafd7574cda26152",
       "symbols": [
         "ComputerCard",
         "HOW",
@@ -146254,7 +146254,7 @@
       "id": "surface:d9d4649892775c8f84e9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1",
+      "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06",
       "symbols": [
         "APP_MODE",
         "ComputerState",
@@ -146263,6 +146263,7 @@
         "READY_NAME",
         "TASK_LOCK",
         "about",
+        "allowAll",
         "answer",
         "apps",
         "at",
@@ -146301,6 +146302,7 @@
         "link",
         "listeners",
         "log",
+        "mode",
         "modeOfApps",
         "more",
         "name",
@@ -146332,6 +146334,7 @@
         "stopped",
         "switching",
         "systemOf",
+        "tabs",
         "text",
         "updateHelper",
         "wait"
@@ -221058,9 +221061,9 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:7f12c6953b7fe3e286d5",
+      "id": "schedule:ba4cdff79990e07fd05e",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 322,
+      "line": 346,
       "kind": "setInterval",
       "symbol": "run",
       "reachable": true,
@@ -231549,16 +231552,16 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:746ec837b587686fe7dd",
+      "id": "frontend-call:75520e6b73455a0012d5",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 99,
+      "line": 113,
       "callee": "fetch",
       "reachable": true
     },
     {
-      "id": "frontend-call:249fcfa4a3c970a1fc84",
+      "id": "frontend-call:1484296ddc973a6e7d1d",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 131,
+      "line": 150,
       "callee": "api.phase1.plan",
       "reachable": true
     },
