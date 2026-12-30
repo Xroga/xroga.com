@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "f6b9535e62d9139545f50c74e2dac353b98f01bfd656dbc5c97f27387b932792",
+      "sha256": "e269c688ea32c6a4d715f1fb826b6a4e9b2efe82340baf265b83bd77712fe50a",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -138275,7 +138275,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "3d65553a7f414b402f7d03c061b0bee40045ab519e2503ea3ba99a881b25c0dd",
+      "sha256": "4fe3cb79b2a51557c3d425af11f0d2b03527d9375f6c01ea3de1c45736b11b04",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -138793,7 +138793,7 @@
       "id": "surface:a80ab0ee26bee3650485",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersWildlife.ts",
-      "sha256": "b99d8924ecb32e88bd6b426a1b57e500b018e252369019e78ccf7548d0aa59f8",
+      "sha256": "367da3ff9223d0654994b12edc06dc0d6eaead5ad0a5bbcc87d68837d1123df0",
       "symbols": [
         "XROGA_WILDLIFE"
       ],
@@ -152328,7 +152328,7 @@
       "id": "surface:aa963868246bbcbe6810",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/beasts.js",
-      "sha256": "24f64011c19c89c48486a9a427630442ba6e4f33a32b75baa437876a84e09298",
+      "sha256": "12f92bb22a69c484880dacd97341a6b41b484b28bc661efe86dceca40170cdb4",
       "symbols": [
         "A",
         "B",
@@ -158151,9 +158151,10 @@
       "id": "surface:75bd40c25bfe2b5991ed",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/inspect.js",
-      "sha256": "dd2d4ffd74dae7ba4211f6f08eb183feadb62a68c70b2e967b8ebd0a91d6b255",
+      "sha256": "15d3a003b239b59340e107f5ffdc9166a7d6afee0ff79cba4dda0869310b8225",
       "symbols": [
         "MODEL_VIEWS",
+        "THREE",
         "across",
         "ahead",
         "at",
@@ -158168,15 +158169,19 @@
         "drawModelSheet",
         "each",
         "entry",
+        "fault",
         "height",
         "here",
         "hidden",
         "high",
         "left",
         "list",
+        "loose",
         "low",
+        "modelFaults",
         "modelSpace",
         "named",
+        "object",
         "other",
         "own",
         "page",
@@ -158187,6 +158192,7 @@
         "seen",
         "shape",
         "sheet",
+        "skinned",
         "source",
         "space",
         "tall",
@@ -158197,8 +158203,12 @@
         "wide",
         "width"
       ],
-      "imports": [],
-      "runtimeImports": [],
+      "imports": [
+        "./modelcheck.js"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/game/modelcheck.js"
+      ],
       "entryPoints": [],
       "callers": [
         "frontend/src/lib/game/actors.js:5",
@@ -160249,7 +160259,9 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [],
-      "callers": [],
+      "callers": [
+        "frontend/src/lib/game/inspect.js:8"
+      ],
       "reachable": false,
       "persistenceDependencies": [],
       "externalProviderDependencies": [],
@@ -168740,6 +168752,76 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:c591aa2dca8bd4bbc429",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/game/toonlook.js",
+      "sha256": "9fd6cb0705f7f727d606246bf4c8abea418356b1be6dff960570043372c2f3bd",
+      "symbols": [
+        "agree",
+        "at",
+        "before",
+        "cartoonLook",
+        "data",
+        "from",
+        "fuzz",
+        "geometry",
+        "i",
+        "key",
+        "keys",
+        "level",
+        "line",
+        "long",
+        "made",
+        "map",
+        "material",
+        "mesh",
+        "meshes",
+        "normal",
+        "out",
+        "outlines",
+        "own",
+        "part",
+        "ramp",
+        "restore",
+        "rimColour",
+        "round",
+        "shaded",
+        "shell",
+        "smooth",
+        "soft",
+        "solid",
+        "step",
+        "sum",
+        "sums",
+        "toon",
+        "toonInk",
+        "toonNormals",
+        "toonRamp",
+        "toonShading",
+        "undo",
+        "uniforms"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:4b930f7aa7d7e9405362",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/traffic.d.ts",
@@ -169248,6 +169330,99 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/game/volume.test.ts"
+      ],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:74ad107a517cc3a482b4",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/game/wayfinding.js",
+      "sha256": "b5aead50b73d4dc272e282e5350723da375566d9e6b5be15939dcd1bfd39ca72",
+      "symbols": [
+        "at",
+        "ax",
+        "az",
+        "best",
+        "came",
+        "cells",
+        "clear",
+        "corners",
+        "cost",
+        "deep",
+        "done",
+        "dt",
+        "dx",
+        "dz",
+        "ease",
+        "far",
+        "fast",
+        "goal",
+        "guess",
+        "gx",
+        "gz",
+        "heap",
+        "here",
+        "i",
+        "indexAt",
+        "inside",
+        "last",
+        "long",
+        "low",
+        "me",
+        "middle",
+        "nearest",
+        "next",
+        "nx",
+        "nz",
+        "other",
+        "pace",
+        "path",
+        "pop",
+        "push",
+        "rebuild",
+        "ring",
+        "s",
+        "shut",
+        "standable",
+        "start",
+        "steps",
+        "sx",
+        "sz",
+        "top",
+        "total",
+        "up",
+        "walker",
+        "want",
+        "wantX",
+        "wantZ",
+        "wayfinder",
+        "wide",
+        "x",
+        "z"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [
+        "frontend/src/lib/game/wayfinding.test.ts:3"
+      ],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [
+        "frontend/src/lib/game/wayfinding.js#cost"
+      ],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/game/wayfinding.test.ts"
       ],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
@@ -209392,7 +209567,7 @@
       "id": "surface:1eb81cadc8cbc65e9ae6",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/vendor-wildlife.mjs",
-      "sha256": "5b6478637a82a1383403fd8b38a87fae03051e7c171ab05dee53844283271355",
+      "sha256": "c0094a4941744cb78284afbf2b9ab18db8882924d5aee52a0efc6620fccdffa4",
       "symbols": [
         "at",
         "base",
@@ -209954,7 +210129,7 @@
       "id": "surface:e11232ea767f923ddde8",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-shape-helper.mjs",
-      "sha256": "02e13bac1fa8d2f866078d4a140eff27c074d4d36fa0d7d66399a3d7da516b4f",
+      "sha256": "bc28d4a3eb8716767911e31f0d0f3b60ca7ecc9f7dde6a3ac402c057c07fc403",
       "symbols": [
         "PACKED",
         "engine",
@@ -226283,9 +226458,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6609054475ce62c808c4",
+      "id": "finding:e519f046a4d6a942d8a9",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "line": 115,
+      "line": 119,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -231623,7 +231798,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e66b50f170f58a72da04",
+      "id": "finding:1ed0b9d8faf46c09d359",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -231633,7 +231808,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b0d653dacea42b7f0a06",
+      "id": "finding:cbe9819f06a58df8c9fb",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -231643,7 +231818,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ce0cf1cd61714a61f18b",
+      "id": "finding:434132fe1f682537f2e3",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -231653,7 +231828,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ccad8e7a7e0a5bf974c2",
+      "id": "finding:f816738521943b26d7ee",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -231663,7 +231838,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b07c1295e1845772895d",
+      "id": "finding:e8d1d7382d860336f0f8",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -231673,7 +231848,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:750d1eeced6e62ec4fa4",
+      "id": "finding:fb5d605a3f12c3ee12f0",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -231683,7 +231858,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e604f89e53c9bc4b812d",
+      "id": "finding:b7b6ece2de9bcce5ae43",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -231693,7 +231868,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:076847a04d84015a175d",
+      "id": "finding:0cf54acbc15c6ed03c73",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
@@ -250406,6 +250581,13 @@
       "id": "test-suite:f2b37f25a5b77de0d7d1",
       "sourcePath": "frontend/src/lib/game/volume.test.ts",
       "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:47c989a4327c99ccc41d",
+      "sourcePath": "frontend/src/lib/game/wayfinding.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
