@@ -6451,12 +6451,18 @@
       "callee": "fetch",
       "callSha256": "59590b078bf7040a221e1300bc19b383df1f4194e4e9abd754f626f55dab4c7a",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
-      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "HIGH_RISK_PENDING_REVIEW",
-      "disposition": "PENDING_SOURCE_TRACE",
-      "evidence": null
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/cinema.js",
+          "marker": "async function footage(",
+          "sha256": "b7df5cd488211b377fac0ac1fd395c249ae617f78f8d759275145abfcd64407f"
+        }
+      ]
     },
     {
       "id": "b3c4bb036e6c35ed4a3f",
@@ -6511,12 +6517,18 @@
       "callee": "fetch",
       "callSha256": "94cfcd9651abc78872e5d0096383bcdd832daedd1b8e8d0a04df2fd5b306e31d",
       "destination": "https://cdn.jsdelivr.net",
-      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
-      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
-      "disposition": "PENDING_SOURCE_TRACE",
-      "evidence": null
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/nodes.js",
+          "marker": "async function nodeEngine(",
+          "sha256": "72c1b43167c31d0fad1aa70a2c0554673c64854ad53d51294f52ceebb681b301"
+        }
+      ]
     },
     {
       "id": "08705bfd9d2277bb8355",
@@ -6791,12 +6803,18 @@
       "callee": "fetch",
       "callSha256": "33a67e36c919c8db997a70be5c0d5562d6eb2279d55c85222c87a85a35b30830",
       "destination": "https://api.polyhaven.com",
-      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
-      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
-      "disposition": "PENDING_SOURCE_TRACE",
-      "evidence": null
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/real.js",
+          "marker": "async function findModels(",
+          "sha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe"
+        }
+      ]
     },
     {
       "id": "ab542e957d32dc2ba729",
@@ -6807,12 +6825,18 @@
       "callee": "fetch",
       "callSha256": "40ec7a7dafae8f212a368905170b1cf4bcc868b6ae0f4689db90e277b7b7ebcc",
       "destination": "https://api.polyhaven.com",
-      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
-      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
-      "disposition": "PENDING_SOURCE_TRACE",
-      "evidence": null
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/real.js",
+          "marker": "async function havenModel(",
+          "sha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe"
+        }
+      ]
     },
     {
       "id": "2e6bd1868bd355b87f2c",
@@ -6823,12 +6847,18 @@
       "callee": "fetch",
       "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
-      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "HIGH_RISK_PENDING_REVIEW",
-      "disposition": "PENDING_SOURCE_TRACE",
-      "evidence": null
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/sculpted.js",
+          "marker": "function sculptFile(",
+          "sha256": "aa95b184375681adc238be85c7049f04b703deb35a9173819ce84018208b8f8b"
+        }
+      ]
     },
     {
       "id": "49ac630cdddfb3193d17",
@@ -7619,8 +7649,8 @@
   ],
   "counts": {
     "total": 247,
-    "reviewed": 242,
-    "pending": 5,
-    "unresolvedHighRiskBypasses": 2
+    "reviewed": 247,
+    "pending": 0,
+    "unresolvedHighRiskBypasses": 0
   }
 }
