@@ -366,3 +366,21 @@ test('a large change to an existing project is planned with thinking before it i
   await runBuild(session(), small.deps);
   assert.ok(!small.calls.some((call) => call.startsWith('plan')));
 });
+
+test('text that streams in piece by piece is drawn a few times a second, not once for every piece', async () => {
+  let drawn = 0, last: BuildSession | undefined;
+  const watch: NonNullable<BuilderDeps['watch']> = {};
+  const { deps } = world([pass], {
+    watch,
+    onChange: (session) => { drawn++; last = session; },
+    write: async () => {
+      const before = drawn;
+      for (let at = 0; at < 500; at++) watch.text?.('index.html', 'x');
+      assert.ok(drawn - before <= 2, `${drawn - before} redraws for 500 pieces`);
+      return { 'index.html': '<p>done</p>' };
+    },
+  });
+  const done = await runBuild(newBuildSession('s-live', 'Build'), deps);
+  assert.equal(done.status, 'done');
+  assert.equal(last?.live, undefined);
+});

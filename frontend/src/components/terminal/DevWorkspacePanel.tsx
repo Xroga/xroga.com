@@ -215,6 +215,12 @@ function PreviewPane({
     [html, repo, projectFiles],
   );
   const unfinished = useSyncExternalStore(previewWaits.subscribe, previewWaits.get, () => false);
+  // Made once per page and per reload: what the page saves must not reload it, and a reload must give it back.
+  const shownBuild = useSyncExternalStore(panelBuild.subscribe, panelBuild.get, () => undefined);
+  const framed = useMemo(
+    () => (sandboxDoc ? withWatch(withSaver(withMemoryStorage(sandboxDoc, shownBuild)), WATCH_ID) : ''),
+    [sandboxDoc, shownBuild, nonce],
+  );
   if (!runtimeUrl && unfinished && !repo) {
     return <div className="xv-preview-empty"><p>The preview appears here once the build works.</p></div>;
   }
@@ -294,7 +300,7 @@ function PreviewPane({
           key={`engine-${lastUpdateAt ?? 'preview'}-${nonce}`}
           title="Sandbox preview"
           src={RUN_FRAME}
-          onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: withWatch(withSaver(withMemoryStorage(sandboxDoc)), WATCH_ID) }, '*')}
+          onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: framed }, '*')}
           allow="clipboard-write"
           className="h-full w-full min-h-[320px] border-0"
           sandbox={PREVIEW_FRAME_SANDBOX}
@@ -303,7 +309,7 @@ function PreviewPane({
         <iframe
           key={`${lastUpdateAt ?? 'preview'}-${nonce}`}
           title="Sandbox preview"
-          srcDoc={withWatch(withSaver(withMemoryStorage(sandboxDoc)), WATCH_ID)}
+          srcDoc={framed}
           allow="clipboard-write"
           className="h-full w-full min-h-[320px] border-0"
           sandbox={PREVIEW_FRAME_SANDBOX}
