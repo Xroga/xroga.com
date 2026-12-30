@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "09e2bb509729339e021e6e03de7a1e2c94f20bf3bcb7930b9c79731c58fc8c02",
+      "sha256": "6af4875dd024ec5410f6467ae17688efe9db5fe8efc00c7f34d7937e9d9a59f9",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -137996,7 +137996,7 @@
       "id": "surface:85483fc6cfed0e654f87",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersAnimals.ts",
-      "sha256": "14277d13b5467c6e724e4f0bbdd8036322b9b034a45713adc75aecb84d1af46a",
+      "sha256": "fff0e8ad9956e84b3137721b3b39332fe727f0c48b3ed31cdf25ba47a84ffb71",
       "symbols": [
         "XROGA_ANIMALS"
       ],
@@ -138216,7 +138216,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "848e5d97f4bb19e0ab35b14f87803220bb57d4cba8c1bd459ce288d03e3349e3",
+      "sha256": "6d7c72667a42363379cfeb1732811b93b81d3dd2eeec1c25e6973481b95f96f1",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -151468,19 +151468,25 @@
       "id": "surface:f17343e287944b9ace9e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/animalkit.js",
-      "sha256": "c7609e181a3890e75dc94b3d9e8760fc8013cb66b750a109ea94b22243e42ad4",
+      "sha256": "d324f951769f9acc3cb4ed63199e28294cffb086ec4cc2495c73c96dfc5c4562",
       "symbols": [
+        "COAT",
         "address",
+        "animal",
         "animalKit",
+        "build",
         "create",
         "found",
         "known",
+        "length",
         "library",
+        "made",
         "map",
         "own",
         "source",
         "startWorker",
         "threeAddress",
+        "u",
         "workers"
       ],
       "imports": [],
@@ -152133,7 +152139,7 @@
       "id": "surface:aa963868246bbcbe6810",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/beasts.js",
-      "sha256": "729ba18334996afef7ae8afdc2128b8cd4c00dc612cb1ae98c5c4ccb245d215b",
+      "sha256": "77026242de2ff97762e54e02188caef17b69207baa268c8df95bcbc6ddde9db3",
       "symbols": [
         "A",
         "B",
@@ -152184,6 +152190,7 @@
         "beastBlock",
         "beastClamp",
         "beastCross",
+        "beastDesign",
         "beastDice",
         "beastDistance",
         "beastDot",
@@ -208624,11 +208631,12 @@
       "id": "surface:b9911c4e2f582f85414c",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/vendor-animals.mjs",
-      "sha256": "a47abe2437d4ee769b737f1a8e2c82fb578109e983bf62ae69028f9d7a4f30b7",
+      "sha256": "b1bc695378c9d80a7fdbdf5fd140e99f21e086d3d2a27d9b30848805d022061a",
       "symbols": [
         "SH",
         "at",
         "body",
+        "changes",
         "code",
         "commit",
         "entry",
@@ -208636,6 +208644,7 @@
         "kit",
         "marker",
         "notice",
+        "reshape",
         "source",
         "text"
       ],
@@ -225482,7 +225491,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9dc20dec911046a81834",
+      "id": "finding:b01e50aade28557fc63a",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
       "line": 107,
       "kind": "SIMULATED",
@@ -230842,7 +230851,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b5790e52e7d6f04cf55b",
+      "id": "finding:824fe289594d2bb73bb5",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230852,7 +230861,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d7f567d6534ca8287d9e",
+      "id": "finding:58b8600decfe3a2895dc",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230862,7 +230871,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d8efa3702d699e9a703f",
+      "id": "finding:fe519348128952cf5e9b",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230872,7 +230881,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f60c60566fc44d57f42e",
+      "id": "finding:eb6af0b54db67014eeb7",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230882,7 +230891,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6475da976593810e57dc",
+      "id": "finding:53a3290e3b001dd7bb6a",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230892,7 +230901,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:78d3c08c5cd77fb011ba",
+      "id": "finding:16c3836f2644fbd31ca7",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
@@ -249170,7 +249179,7 @@
     {
       "id": "test-suite:f5c421f186f79d83dc26",
       "sourcePath": "frontend/src/lib/game/beasts.test.ts",
-      "declaredTests": 12,
+      "declaredTests": 13,
       "skipLocations": [],
       "focusLocations": []
     },
