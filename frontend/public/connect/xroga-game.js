@@ -19954,14 +19954,14 @@ BEAST_KINDS.wolf = {
 BEAST_KINDS.cat = {
   colours: { body: '#b4813f', back: '#6e4a24', belly: '#e4d3ae', membrane: '#4a3a34', horn: '#e0d9c8', eye: '#c9a21c', nose: '#4a2a26' },
   spine: [[-1.72, 0.66, 0.04], [-1.5, 0.55, 0.048], [-1.26, 0.55, 0.055], [-1.02, 0.66, 0.072], [-0.8, 0.86, 0.1], [-0.56, 0.9, 0.21], [-0.22, 0.88, 0.21], [0.14, 0.9, 0.24], [0.44, 0.94, 0.28], [0.66, 1.05, 0.19], [0.82, 1.16, 0.165], [0.93, 1.21, 0.15]],
-  hips: 5, chest: 8, wide: 0.82, cell: 0.019, fur: 0.022, density: 260, shells: 9, gallop: true,
+  hips: 5, chest: 8, wide: 0.82, cell: 0.019, fur: 0.009, density: 420, shells: 9, gallop: true,
   masses: [{ at: 8, o: [0, -0.07, -0.05], r: [0.23, 0.32, 0.32] }, { at: 5, o: [0, -0.02, 0.02], r: [0.22, 0.25, 0.28] }],
   legs: beastQuad([[0.17, 0.87, -0.6], [0.25, 0.56, -0.33], [0.23, 0.28, -0.66], [0.23, 0.075, -0.54]], [[0.19, 0.88, 0.46], [0.25, 0.53, 0.34], [0.23, 0.23, 0.45], [0.23, 0.075, 0.53]], [0.21, 0.1, 0.064, 0.072], [0.19, 0.1, 0.075, 0.08], 4, 0.11),
   head: { L: 0.275, W: 0.18, H: 0.3, cell: 0.0085, teeth: 6, fang: 0.75, nose: true, mammal: { mw: 0.76, mh: 0.27, ear: [0.125, 0.072, 0.6], eye: 0.075, look: [0.75, 0.08, 1], slit: 0.75 } },
   walk: 1.3, run: 10,
 };
 BEAST_KINDS.lion = { ...BEAST_KINDS.cat, ruff: 6.5, maned: true, colours: { ...BEAST_KINDS.cat.colours, body: '#b98a48', mane: '#5a3416' } };
-BEAST_KINDS.tiger = { ...BEAST_KINDS.cat, stripes: 7, fur: 0.028, colours: { ...BEAST_KINDS.cat.colours, body: '#c4651a', back: '#8a3f10', belly: '#ece3d2', stripe: '#14100d' } };
+BEAST_KINDS.tiger = { ...BEAST_KINDS.cat, stripes: 7, fur: 0.011, colours: { ...BEAST_KINDS.cat.colours, body: '#c4651a', back: '#8a3f10', belly: '#ece3d2', stripe: '#14100d' } };
 BEAST_KINDS.leopard = { ...BEAST_KINDS.cat, spots: 11, colours: { ...BEAST_KINDS.cat.colours, body: '#c08c40', stripe: '#1c130a' } };
 BEAST_KINDS.panther = { ...BEAST_KINDS.cat, colours: { ...BEAST_KINDS.cat.colours, body: '#17161a', back: '#0a0a0c', belly: '#26232a', eye: '#d8c21a', nose: '#0c0a0b' } };
 
@@ -20000,7 +20000,7 @@ BEAST_KINDS.eagle = {
   colours: { body: '#3a2414', back: '#1a0f08', belly: '#4a3020', membrane: '#3a2414', horn: '#e0a21c', eye: '#f0b41a', head: '#e8e4da', tail: '#e8e4da' },
   spine: [[-0.4, 0.44, 0.025], [-0.3, 0.45, 0.055], [-0.18, 0.47, 0.11], [-0.03, 0.52, 0.155], [0.12, 0.61, 0.15], [0.21, 0.72, 0.092], [0.27, 0.81, 0.07], [0.33, 0.855, 0.068]],
   hips: 3, chest: 4, wide: 0.92, cell: 0.0085, feathers: true, whiteFrom: 0.71,
-  look: { map: 'scales', repeat: 17, depth: 0.0025, roughness: 0.74, metalness: 0.02, plates: 0.001, grain: 0.35 },
+  look: { map: 'scales', repeat: 13, depth: 0.007, roughness: 0.62, metalness: 0.04, plates: 0.001, grain: 0.85 },
   masses: [{ at: 4, o: [0, -0.04, 0.02], r: [0.13, 0.15, 0.17] }],
   legs: [{ from: 'hips', joints: [[0.075, 0.47, -0.02], [0.1, 0.33, 0.09], [0.098, 0.18, -0.02], [0.1, 0.03, 0.035]], r: [0.085, 0.042, 0.017, 0.018], toes: 3, toe: 0.11, phase: 0 }],
   wings: { shoulder: [0.085, 0.66, 0.1], elbow: [0.38, 0.69, 0.02], wrist: [0.7, 0.68, 0.14], tips: [[1.18, 0.68, 0.06], [1.15, 0.67, -0.12], [1.05, 0.66, -0.26], [0.92, 0.65, -0.34]], flank: [0.1, 0.55, -0.12], r: 0.045 },
@@ -20012,7 +20012,7 @@ BEAST_KINDS.shark = {
   colours: { body: '#5d6c78', back: '#33424e', belly: '#dfe2dc', membrane: '#5d6c78', horn: '#2c3842', eye: '#101418' },
   spine: [[-2.05, 0.02, 0.055], [-1.7, 0.01, 0.085], [-1.28, 0, 0.16], [-0.82, 0, 0.27], [-0.3, 0, 0.37], [0.28, 0, 0.41], [0.82, -0.01, 0.31], [1.22, -0.02, 0.2]],
   hips: 4, chest: 6, wide: 0.82, cell: 0.026, fish: true, legs: [],
-  look: { map: 'chitin', repeat: 14, depth: 0.001, roughness: 0.38, metalness: 0.1, plates: 0.001, grain: 0.12 },
+  look: { map: 'pebbled', repeat: 11, depth: 0.0035, roughness: 0.34, metalness: 0.16, plates: 0.001, grain: 0.4 },
   head: { L: 0.72, W: 0.155, H: 0.38, cell: 0.012, teeth: 15, fang: 1, mammal: { mw: 0.52, mh: 0.3, eye: 0.055, look: [1, 0.05, 0.3], slit: 1, shark: true } },
   walk: 2, run: 9,
 };
@@ -20323,8 +20323,11 @@ function beastSkinMap(kind, seed = 1, size = 256) {
       if (best < 0) height = 0.05;
     } else {
       let first = 9, second = 9, t = 0.5;
+      // The pattern is bent, so no rows of squares show.
+      const warp = (at, k) => Math.sin((at / size) * Math.PI * 2 * k) * 0.35;
+      const bu = u + warp(y, 3) + warp(y + x, 5), bv = v + warp(x, 4) + warp(x - y, 7);
       for (let dj = -1; dj <= 1; dj += 1) for (let di = -1; di <= 1; di += 1) {
-        const i = Math.floor(u) + di, j = Math.floor(v) + dj, c = cellAt(i, j), d = Math.hypot(u - i - 0.15 - c[0] * 0.7, v - j - 0.15 - c[1] * 0.7);
+        const i = Math.floor(bu) + di, j = Math.floor(bv) + dj, c = cellAt(i, j), d = Math.hypot(bu - i - 0.15 - c[0] * 0.7, bv - j - 0.15 - c[1] * 0.7);
         if (d < first) { second = first; first = d; t = c[2]; } else if (d < second) second = d;
       }
       height = beastClamp(beastSmooth(0, kind === 'hide' ? 0.16 : 0.3, second - first) * (0.75 + (1 - first) * 0.3) + (beastHash(x, y, seed) - 0.5) * 0.1);
