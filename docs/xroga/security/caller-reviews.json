@@ -31193,13 +31193,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "54d51513bb21043be81069da8632152905f4d6347cf3ecb0bb82a131c706f4b9",
+      "sourceSha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be",
       "callIds": [
-        "3bb118b57c83365d691d",
-        "9b69519e2577a621de0d",
-        "6cd7a25d14069136668b",
-        "d4b5ac61a6c8d88dd4c1",
-        "c672a421276af2859a4a"
+        "72cf1b274c4e6d9a6a05",
+        "d51ce8b97eb7c89ae126",
+        "26547854c19e8d8ef228",
+        "fb811bcece15ca150e29",
+        "0ad2663015b23aed2a97"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31208,17 +31208,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "54d51513bb21043be81069da8632152905f4d6347cf3ecb0bb82a131c706f4b9"
+          "sha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "54d51513bb21043be81069da8632152905f4d6347cf3ecb0bb82a131c706f4b9"
+          "sha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "54d51513bb21043be81069da8632152905f4d6347cf3ecb0bb82a131c706f4b9"
+          "sha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be"
         }
       ],
       "dbCallReview20261225": {
@@ -33502,9 +33502,9 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sourceSha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06",
+      "sourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
       "callIds": [
-        "74b7e474fb8a1ae83b99"
+        "2037eeb6b91cc5938996"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
@@ -33513,7 +33513,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "Array.from(crypto.getRandomValues(new Uint8Array(32)), byte",
-          "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
+          "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71"
         }
       ],
       "backlogReview20261225": {

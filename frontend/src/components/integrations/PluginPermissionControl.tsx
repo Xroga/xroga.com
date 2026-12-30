@@ -41,14 +41,14 @@ const PERMISSION_OPTIONS: Array<{
   },
   {
     id: 'full_access',
-    label: 'Full access',
+    label: 'Approve for me',
     description:
       'Reads, creating and editing run without asking. Deleting, paying, sending or publishing to others and access changes still need exact Xroga approval. Provider and platform safeguards still apply.',
     highTrust: true,
   },
   {
     id: 'no_ask',
-    label: 'Never ask',
+    label: 'Full access',
     description:
       'Everything runs without asking, including deleting, sending and publishing. Payments still ask.',
     highTrust: true,

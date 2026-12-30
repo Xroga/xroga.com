@@ -3,7 +3,7 @@
  * The skills themselves are not copied: one is read from its repository when it is used. node scripts/xroga/skill-index.mjs
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-const REPOSITORIES = ['anthropics/skills', 'openai/skills', 'vercel-labs/agent-skills', 'supabase/agent-skills', 'cloudflare/skills', 'huggingface/skills', 'google-gemini/gemini-skills', 'microsoft/skills', 'remotion-dev/skills', 'expo/skills', 'getsentry/skills', 'obra/superpowers', 'addyosmani/agent-skills', 'trailofbits/skills', 'wshobson/agents', 'K-Dense-AI/scientific-agent-skills'];
+const REPOSITORIES = ['Graphify-Labs/graphify', 'anthropics/skills', 'openai/skills', 'vercel-labs/agent-skills', 'supabase/agent-skills', 'cloudflare/skills', 'huggingface/skills', 'google-gemini/gemini-skills', 'microsoft/skills', 'remotion-dev/skills', 'expo/skills', 'getsentry/skills', 'obra/superpowers', 'addyosmani/agent-skills', 'trailofbits/skills', 'wshobson/agents', 'K-Dense-AI/scientific-agent-skills'];
 const get = async (url) => { for (let i = 0; i < 3; i++) { try { const response = await fetch(url, { headers: { 'User-Agent': 'skill-index' }, signal: AbortSignal.timeout(15_000) }); if (response.ok) return response; if (response.status === 404) return; } catch { /* again */ } } };
 const flat = (text, most) => { const one = text.replace(/\s+/g, ' ').replace(/^['"]|['"]$/g, '').trim(); return one.length > most ? one.slice(0, most).replace(/\s\S*$/, '') + '…' : one; };
 const skills = [], seen = new Set();

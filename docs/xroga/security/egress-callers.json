@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "15eb47bc0610b6dddc3b76ad2ee51b51ac4c7c2a0b371184c0cfd1f6cb12fdb6",
+  "sourceTreeDigest": "82a257cfd8cbab82d92100b9d2d05fef38618b036fba2beebfc12ad18561d607",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -6060,7 +6060,7 @@
     {
       "id": "7fad55b9d07af713afcc",
       "file": "frontend/src/lib/computer/agent.ts",
-      "line": 514,
+      "line": 523,
       "entryPoint": "perform",
       "transport": "send",
       "callee": "send",
@@ -6075,19 +6075,19 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         }
       ]
     },
     {
       "id": "af0abea41c40ff8c8a2f",
       "file": "frontend/src/lib/computer/agent.ts",
-      "line": 514,
+      "line": 523,
       "entryPoint": "perform",
       "transport": "send",
       "callee": "send",
@@ -6102,19 +6102,19 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         }
       ]
     },
     {
       "id": "c2889e318d19df39ff51",
       "file": "frontend/src/lib/computer/agent.ts",
-      "line": 515,
+      "line": 524,
       "entryPoint": "perform",
       "transport": "send",
       "callee": "send",
@@ -6129,19 +6129,19 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         }
       ]
     },
     {
       "id": "fbd48846203cfe089f0c",
       "file": "frontend/src/lib/computer/agent.ts",
-      "line": 519,
+      "line": 528,
       "entryPoint": "perform",
       "transport": "send",
       "callee": "send",
@@ -6156,19 +6156,19 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         }
       ]
     },
     {
       "id": "f65e1b91696630c70cab",
       "file": "frontend/src/lib/computer/agent.ts",
-      "line": 521,
+      "line": 530,
       "entryPoint": "perform",
       "transport": "send",
       "callee": "send",
@@ -6183,12 +6183,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
         }
       ]
     },
@@ -6276,7 +6276,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
+          "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6308,7 +6308,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
+          "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",

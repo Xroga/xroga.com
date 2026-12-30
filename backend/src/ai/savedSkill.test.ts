@@ -27,3 +27,9 @@ test('an address and another language work too', () => {
   const notes = block('लैंडिंग पेज के लिए यह स्किल: https://github.com/someone/skills/tree/main/page');
   assert.deepEqual(skillsAsked(savedSkill('मेरी दुकान का लैंडिंग पेज बनाओ', notes)), ['someone/skills/page']);
 });
+
+test('every saved skill that fits comes along, not only the closest', () => {
+  const other = 'https://github.com/someone/skills/tree/main/landing';
+  const notes = block(`Use the skill ${known.name} for landing pages`, `also this skill for landing pages: ${other}`, 'the skill https://github.com/someone/skills/tree/main/tax for tax returns');
+  assert.deepEqual(skillsAsked(savedSkill('Make a landing page for my shop', notes)).sort(), [known.place, 'someone/skills/landing'].sort());
+});

@@ -33,10 +33,11 @@ export function ModelAppPermissions() {
     <label htmlFor="model-app-permissions">App permissions</label>
     <select id="model-app-permissions" value={mode} disabled={loading || saving || error.startsWith('Sign in')}
       onChange={event => void change(event.target.value as XrogaPluginPermissionMode)}>
-      <option value="low_risk">Auto</option>
-      <option value="always_ask">Ask before changes</option>
+      <option value="low_risk">Ask for approval</option>
+      <option value="always_ask">Always ask</option>
       <option value="read_only">Read-only</option>
-      <option value="full_access">Full access — requested app actions</option>
+      <option value="full_access">Approve for me — requested app actions</option>
+      <option value="no_ask">Full access — only payments ask</option>
     </select>
     {error || loading || saving ? <p role="status">{error || (saving ? 'Saving…' : 'Loading…')}</p> : null}
   </div>;

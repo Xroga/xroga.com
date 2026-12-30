@@ -134,3 +134,9 @@ describe('batch 2 skills', () => {
     expect(ids('find 5 plumbers in Leeds')).not.toContain('cookie-debug');
   });
 });
+
+it('a question about a large code base brings the code mapping method, an ordinary one does not', () => {
+  const ids = (request: string) => skillsFor(request).map(skill => skill.id);
+  expect(ids('Explain how this large repository handles sign-in and who calls it')).toContain('code-mapping');
+  expect(ids('find me three flights to Dubai')).not.toContain('code-mapping');
+});
