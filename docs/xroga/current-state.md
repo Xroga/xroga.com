@@ -6,17 +6,17 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 
 ## Counts
 
-- surfaces: 2728
+- surfaces: 2761
 - routeRegistrations: 523
 - routes: 438
 - reachableRoutes: 305
 - queues: 6
 - migrations: 182
 - workflows: 21
-- testSuites: 2171
-- declaredTests: 14396
-- classifiedMarkers: 597
-- reachableMarkers: 504
+- testSuites: 2189
+- declaredTests: 14429
+- classifiedMarkers: 705
+- reachableMarkers: 612
 - absentRequiredPaths: 5
 - duplicateIds: 0
 
@@ -67,7 +67,7 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 ## Queue processing
 
 - **/local-ai/worker.js**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: frontend/src/lib/local/ai.ts:52. Producer/consumer source recorded; runtime connectivity unverified.
-- **<dynamic>**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: backend/src/ai/work/run.ts:49, backend/src/services/integrations/customApi.ts:577, frontend/src/lib/model3d/attached.ts:46, frontend/src/lib/model3d/shapes.ts:30, frontend/src/lib/video/cameraWatch.ts:57. Producer/consumer source recorded; runtime connectivity unverified.
+- **<dynamic>**: NO_PRODUCER_FOUND; CONSUMER_CODE_PRESENT; registration must be verified. Definitions: backend/src/ai/work/run.ts:49, backend/src/services/integrations/customApi.ts:577, frontend/src/lib/game/animalkit.js:22, frontend/src/lib/model3d/attached.ts:46, frontend/src/lib/model3d/shapes.ts:30, frontend/src/lib/video/cameraWatch.ts:57. Producer/consumer source recorded; runtime connectivity unverified.
 - **email-jobs**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:36. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **notifications**: PRODUCER_CODE_PRESENT; caller activation must be verified; NO_CONSUMER_FOUND. Definitions: backend/src/config/jobQueues.ts:18. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
 - **swarm-tasks**: NO_PRODUCER_FOUND; NO_CONSUMER_FOUND. Definitions: backend/src/config/redis.ts:22. Queue definition is not proof of active processing; no Worker consumer found in inspected source.
