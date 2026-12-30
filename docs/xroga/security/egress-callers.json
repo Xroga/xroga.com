@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "42a9fe5d938b321eccdc3e4089792ccf17168786b0075ae1c580903927972f30",
+  "sourceTreeDigest": "eadd221b9a0dc86b34354410e4affa680068702cb5a496ae7e7013267daab1e4",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -6509,6 +6509,28 @@
       ]
     },
     {
+      "id": "2699e4ac0a794bf580b2",
+      "file": "frontend/src/lib/game/nodes.js",
+      "line": 22,
+      "entryPoint": "readFile",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "94cfcd9651abc78872e5d0096383bcdd832daedd1b8e8d0a04df2fd5b306e31d",
+      "destination": "https://cdn.jsdelivr.net",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "FIXED_ORIGIN_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/nodes.js",
+          "marker": "async function nodeEngine(",
+          "sha256": "0133cf14c8f61a2586e61df6c14a5cec1cd2c3b36312cbe2951365a4f40f5fbb"
+        }
+      ]
+    },
+    {
       "id": "08705bfd9d2277bb8355",
       "file": "frontend/src/lib/game/play.js",
       "line": 275,
@@ -7518,6 +7540,7 @@
         "5800fc4b17cb5c7a1e28",
         "078ebf34a540721248e5",
         "981d59ba69898822456a",
+        "2699e4ac0a794bf580b2",
         "3a4cc96155f4f216653f",
         "ab542e957d32dc2ba729",
         "2e6bd1868bd355b87f2c",
@@ -7625,8 +7648,8 @@
     }
   ],
   "counts": {
-    "total": 246,
-    "reviewed": 246,
+    "total": 247,
+    "reviewed": 247,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }

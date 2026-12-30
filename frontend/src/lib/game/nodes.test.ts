@@ -9,4 +9,6 @@ test('a game can build models from node graphs', () => {
   const source = readFileSync(new URL('./nodes.js', import.meta.url), 'utf8');
   assert.match(source, /import\('https:\/\/esm\.sh\/topotopo@0\.5\.3'\)/);
   assert.match(source, /npm\/topotopo@0\.5\.3\/kernels\//);
+  // Code inside a graph is refused unless the app asks for it.
+  assert.match(source, /if \(!code\) throw new Error/);
 });

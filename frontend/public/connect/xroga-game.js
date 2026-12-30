@@ -2677,23 +2677,30 @@ function peoplePoser(THREE, person, { sole, curl = 0.25, keep = false } = {}) {
  *   rock: { type: 'noise_displace', in: ['ball'], params: { amplitude: 0.6 } } }, output: 'rock' });
  * scene.add(made.object);
  */
-let graphEngine = null;
+const graphEngines = new Map();
 
-/** The engine, started once. Code nodes and "=expressions" in a graph run in this page, as the page's own code. */
-async function nodeEngine() {
-  if (!graphEngine) {
-    graphEngine = (async () => {
+/**
+ * The engine, started once for each way of running it. A graph is data: its code nodes and "=expressions" are refused
+ * unless the app asks for them for a graph it wrote itself, never for one that came from a person, a file or a network.
+ */
+async function nodeEngine(code = false) {
+  if (!graphEngines.has(code)) {
+    const starting = (async () => {
       const lib = await import('https://esm.sh/topotopo@0.5.3');
       const none = () => { throw new Error('A graph built in the page cannot read files'); };
       // The compiled kernels (roofs, erosion, voxels) are read from the published package.
       const readFile = async (at) => { const found = String(at).split('/kernels/')[1]; if (!found) return none(); const got = await fetch(`https://cdn.jsdelivr.net/npm/topotopo@0.5.3/kernels/${found}`); if (!got.ok) throw new Error(`A kernel answered ${got.status}`); return new Uint8Array(await got.arrayBuffer()); };
-      const engine = new lib.Engine({ exists: () => false, read: none, readText: none, readFile, compile: (source) => (source === 'globalThis' ? globalThis : (0, eval)(source)) });
+      const engine = new lib.Engine({ exists: () => false, read: none, readText: none, readFile, compile: (source) => {
+        if (!code) throw new Error('This graph holds code, which is refused: pass { code: true } only for a graph this app wrote itself');
+        return source === 'globalThis' ? globalThis : (0, eval)(source);
+      } });
       await engine.init();
       return { lib, engine };
     })();
-    graphEngine.catch(() => { graphEngine = null; });
+    starting.catch(() => graphEngines.delete(code));
+    graphEngines.set(code, starting);
   }
-  return graphEngine;
+  return graphEngines.get(code);
 }
 
 /**
@@ -2718,8 +2725,8 @@ async function nodeHelp(words, most = 8) {
  * Cooks a graph { nodes: { name: { type, in: [names], params } }, output: name } and gives { object } (three.js, sizes
  * in metres, y up). A graph that does not cook throws an Error naming each node that failed and what it accepts.
  */
-async function nodeModel(THREE, { GLTFLoader }, graph) {
-  const { lib, engine } = await nodeEngine();
+async function nodeModel(THREE, { GLTFLoader }, graph, { code = false } = {}) {
+  const { lib, engine } = await nodeEngine(code === true);
   const cooked = await engine.cook(graph, {});
   if (!cooked.ok) throw new Error(cooked.errors.map((e) => `${e.node}: ${e.message}${e.hint ? ` (${e.hint})` : ''}`).join('\n'));
   const written = await lib.exportGeometryAsync(cooked.geo, 'glb', { tangents: false });

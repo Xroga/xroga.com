@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "62172f46c61c73d0865c6bec1e3f3f31c94b631f",
+  "source_sha": "196d9058aa9ff46bbe85689902924da42a7e9916",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -3532,6 +3532,7 @@
         "frontend/src/lib/game/mesh.js",
         "frontend/src/lib/game/mocap.js",
         "frontend/src/lib/game/nightdrive.js",
+        "frontend/src/lib/game/nodes.js",
         "frontend/src/lib/game/real.js",
         "frontend/src/lib/game/rigged.js",
         "frontend/src/lib/game/sing.js",
@@ -3575,6 +3576,7 @@
         "frontend/src/lib/game/mesh.js",
         "frontend/src/lib/game/mocap.js",
         "frontend/src/lib/game/nightdrive.js",
+        "frontend/src/lib/game/nodes.js",
         "frontend/src/lib/game/real.js",
         "frontend/src/lib/game/rigged.js",
         "frontend/src/lib/game/sing.js",
@@ -5649,6 +5651,7 @@
         "frontend/src/lib/browserBuilder/libraries.ts",
         "frontend/src/lib/browserBuilder/programs.ts",
         "frontend/src/lib/game/mesh.js",
+        "frontend/src/lib/game/nodes.js",
         "frontend/src/lib/game/realism.js",
         "frontend/src/lib/game/rigged.js"
       ],
@@ -5674,6 +5677,7 @@
         "frontend/src/lib/browserBuilder/libraries.ts",
         "frontend/src/lib/browserBuilder/programs.ts",
         "frontend/src/lib/game/mesh.js",
+        "frontend/src/lib/game/nodes.js",
         "frontend/src/lib/game/realism.js",
         "frontend/src/lib/game/rigged.js"
       ],
@@ -21053,7 +21057,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "e8228aa3cf14a2be22d845d2b0fba7ded0ed938f440d9e06316a7e55973d0be9"
+      "sha256": "e621ca52fe2418b3a903f63cddaf6416696bde3242a8a8106389441e6caa548d"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28785,7 +28789,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "7c6fe768b2fe0eb5c4f9e3a8c2391af3529fd08c8f32c87a1f11a874c60d52ea"
+      "sha256": "0f9a81b5eefac607fbb79d24af4bd30bf57b15c6961b47fa38f2fbfe6fa045d2"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersMagic.ts",
@@ -29818,6 +29822,10 @@
     {
       "path": "frontend/src/lib/game/nightdrive.js",
       "sha256": "ecd43fe954c589bfc798904a3a1abc2bf875fa4e9a72d85aadd5c7159a849412"
+    },
+    {
+      "path": "frontend/src/lib/game/nodes.js",
+      "sha256": "0133cf14c8f61a2586e61df6c14a5cec1cd2c3b36312cbe2951365a4f40f5fbb"
     },
     {
       "path": "frontend/src/lib/game/ocean.d.ts",
@@ -39429,6 +39437,20 @@
       "protocol": "https:",
       "path": "frontend/src/lib/game/nightdrive.js",
       "line": 17,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/nodes.js",
+      "line": 19,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/nodes.js",
+      "line": 22,
       "credentialsInUrl": false
     },
     {
@@ -56713,6 +56735,13 @@
       "path": "frontend/src/lib/game/nightdrive.js",
       "line": 1047,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/nodes.js",
+      "line": 10,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
