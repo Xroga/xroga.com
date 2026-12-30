@@ -97,6 +97,7 @@ import { computer } from '@/lib/computer/store';
 import { computerWorkNote, stoppedWork } from '@/lib/computer/chatNote';
 import { setCheckpointOwner } from '@/lib/computer/checkpoint';
 import { KeptWork, stopKeptWork, withReply, workIn } from '@/lib/computer/keptWork';
+import { claimCommand, commandKey, sameWords } from '@/lib/runOnce';
 import { CARRY_ON, interruptedTask } from '@/lib/computer/checkpoint';
 import { setFilesOwner } from '@/lib/computer/files';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
@@ -1892,6 +1893,14 @@ const stopRequestedRunIdRef =
       activeCount = 1;
     }
 
+    if (
+      queueRef.current.some((item) => sameWords(item.text) === sameWords(text)) ||
+      (activeCount && sameWords(lastTurnRef.current?.text ?? '') === sameWords(text))
+    ) {
+      toast('That is already running or waiting.');
+      return false;
+    }
+
     const submittedCount =
       activeCount +
       queueRef.current.length;
@@ -1991,6 +2000,10 @@ const stopRequestedRunIdRef =
       return;
     }
 
+    // A build of this chat finishes first; what waits then carries on from it.
+    const buildId = lastBuildId(buildChatRef.current);
+    if (buildId && builds.view(buildId).running) return;
+
     const queue =
       queueRef.current;
 
@@ -2045,19 +2058,27 @@ const stopRequestedRunIdRef =
 );
 
  const stop = useCallback(() => {
+  // Stop means nothing more is spent: waiting messages stay, and none starts until the person sends it.
+  if (queueRef.current.some((item) => !item.hold)) {
+    queueRef.current = queueRef.current.map((item) => ({ ...item, hold: true }));
+    setPromptQueue(queueRef.current);
+    toast('Stopped. Your waiting messages are held until you send them.');
+  }
   // A plain chat has no durable build run to cancel. End only this browser
   // request, leaving any already-started provider settlement to the server.
   if (!heavyJobActiveRef.current && !heavyBuildActiveRef.current && !activeRunIdRef.current) {
     const request = abortRef.current;
     if (request) {
       interruptRef.current = true;
-      const stoppedId = lastTurnRef.current?.assistantId;
+      const stoppedId = workIn(sessionIdRef.current)?.assistantId ?? lastTurnRef.current?.assistantId;
       setMessages(markStopped(stoppedId));
       // An explicit Stop cancels the answer on the server too; closing the connection alone would not.
-      stopRun(request, lastTurnRef.current?.assistantId, api.phase1.cancelChat);
+      stopRun(request, stoppedId, api.phase1.cancelChat);
       return;
     }
   }
+  // An answer written beside a build ends with it.
+  lightAbortRef.current?.abort();
   const runId =
     activeRunIdRef.current ??
     loadPendingBuildJobsForOwner(workspaceIdentity.userId).find(
@@ -2946,7 +2967,7 @@ const stopRequestedRunIdRef =
     ]
   );
 
-  const submit = useCallback(
+  const submitOnce = useCallback(
     async (
   overrideText?: string,
   fromQueue = false,
@@ -3333,9 +3354,14 @@ const stopRequestedRunIdRef =
             else if (event.phase === 'say') work.event('progress', { agent: 'session', status: 'reasoning_summary', activityId: `computer-say-${steps}`, message: event.text, swarmActivity: event.text });
             else if (event.phase === 'waiting') work.thought(event.what === 'computer' ? 'Waiting for your computer to answer' : steps ? 'Working out the next step' : 'Understanding your request');
             else if (event.phase === 'thinking') work.thought(event.writing ? 'Writing the next piece of work. A large one takes a minute or two' : steps ? 'Working out the next step' : 'Understanding your request');
-            else if (event.phase === 'doing') { steps += 1; leadActed ||= leadHasActed(event); if (event.kind === 'browser') { browserStep = `computer-step-${event.id ?? steps}`; showBrowserSteps(); } work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
+            else if (event.phase === 'doing') { work.taking = true; steps += 1; leadActed ||= leadHasActed(event); if (event.kind === 'browser') { browserStep = `computer-step-${event.id ?? steps}`; showBrowserSteps(); } work.thought(event.doing); row('running', event.doing, event.id ? `computer-step-${event.id}` : undefined, event.icon); }
             else { if (event.kind === 'browser') browserSteps(); kinds.push(event.kind); row(event.ok ? 'completed' : 'failed', event.ok ? event.did : `Did not work: ${event.doing}`, event.id ? `computer-step-${event.id}` : undefined, event.icon, { ...event.evidence, step: event.kind }); }
           }, {
+            added: {
+              take: () => work.takeAdded(),
+              waiting: () => work.hasAdded(),
+              told: words => row('completed', `You added: ${words}`, `computer-added-${steps}-${words.length}`),
+            },
             buildId: lastBuildId(buildChatRef.current),
             chat: buildIdsIn(buildChatRef.current),
             repo: stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch } : undefined,
@@ -3350,6 +3376,13 @@ const stopRequestedRunIdRef =
             onCard: card => { cards.push(card); showWork(); },
           });
           goingOn = run.catch(() => undefined);
+          // Words that arrived as the task ended and were never read wait in the queue, unless it was stopped.
+          void goingOn.finally(() => {
+            const late = work.signal.aborted ? [] : work.takeAdded();
+            if (!late.length) return;
+            queueRef.current = [...queueRef.current, ...late.map((words) => ({ id: crypto.randomUUID(), text: words, createdAt: Date.now(), lane: 'light' as const, hold: false }))];
+            setPromptQueue(queueRef.current);
+          });
           void run.finally(() => browserSteps()).catch(() => undefined);
           run.then((answer) => { if (work.wasLeft) settleKept(answer, false); else work.end(); }, () => { if (work.wasLeft) settleKept(null, true); else work.end(); });
           const reply = await work.whileOpen(run).catch((error: unknown) => { if (handedOver?.aborted && !controller.signal.aborted) return null; throw error; });
@@ -5498,6 +5531,54 @@ if (!replaced) setTimeout(processNextInQueue, 50);
     [prompt, loading, projectId, incognito, isGuest, workspaceIdentity.userId, messages, setSwarmRunning, refreshTokenUsage, enqueuePrompt, processNextInQueue, cleanupInProgressAssistant, markStopped, pushSwarmTerminalLine, handleGitHubBuildBlocked, handleVercelBuildBlocked, setTokenUsage, submitGuestTurn, submitLightAlongsideHeavy, pushTerminalEvent, startTerminalRun]
   );
 
+  /** One command runs once, across chats and tabs; words added to a running computer task join it. */
+  const submit = useCallback(async (...args: Parameters<typeof submitOnce>) => {
+    const [overrideText, fromQueue, interrupt, attachments, resumeRunId] = args;
+    const text = (overrideText ?? prompt).trim();
+    const chat = sessionIdRef.current;
+    if (isGuest || resumeRunId || (!text && !attachments?.length)) return submitOnce(...args);
+
+    const going = workIn(chat);
+    if (going?.taking && !interrupt && !fromQueue && text && !attachments?.length) {
+      if (going.add(text)) toast('Added to the task that is running.');
+      else toast('That is already part of the running task.');
+      setPrompt('');
+      return;
+    }
+
+    // A build of this chat is still running: the new words wait for it and carry on from it, not beside it.
+    const building = () => { const id = lastBuildId(buildChatRef.current); return id && builds.view(id).running ? id : undefined; };
+    const whenBuilt = (id: string) => new Promise<void>((done) => {
+      const off = builds.subscribe(() => { if (!builds.view(id).running) { off(); done(); } });
+    });
+    const running = building();
+    if (running && !interrupt && text && !attachments?.length) {
+      if (enqueuePrompt(text, 'heavy')) {
+        setPrompt('');
+        void whenBuilt(running).then(() => setTimeout(() => processNextRef.current(), 50));
+      }
+      return;
+    }
+
+    const key = commandKey(workspaceIdentity.userId ?? '', chat ?? '', text, attachments?.map((file) => `${file.name}:${file.url.length}`));
+    const release = await claimCommand(key);
+    // Replacing the running reply with the same words is the person's own choice.
+    if (!release && !interrupt) {
+      toast('That command is already running.');
+      return;
+    }
+    try {
+      await submitOnce(...args);
+    } finally {
+      // Work that goes on after the turn (its chat was left, or a build started) keeps the claim until it ends.
+      await new Promise((resolve) => setTimeout(resolve));
+      const kept = workIn(chat);
+      const built = sessionIdRef.current === chat ? building() : undefined;
+      if (kept) void kept.done.then(() => release?.());
+      else if (built) void whenBuilt(built).then(() => release?.());
+      else release?.();
+    }
+  }, [submitOnce, prompt, isGuest, workspaceIdentity.userId, enqueuePrompt]);
   submitRef.current = submit;
   processNextRef.current = processNextInQueue;
 

@@ -4,7 +4,7 @@ import { apiFetch, API_URL } from '@/lib/api';
 import { computersTool, describeDevices, devices, overInternet, runOn, type DeviceDeps } from './devices';
 import { announce } from '../work/leases';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
-import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer } from './agent';
+import { runTask, trimHistory, describeCall, type Reply, type ToolAnswer, type Added } from './agent';
 import { learnedHints, rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { stayAwake } from './awake';
@@ -299,7 +299,7 @@ export const computer = {
    * Carries out one message on the computer, reporting each step. Gives null when the ordinary Workspace should answer
    * instead: the message is not about the computer, or nothing could be started.
    */
-  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink & { attached?: Attached } = {}): Promise<string | null> {
+  async run(request: string, earlier: string[], signal: AbortSignal, onStep: (text: string) => void, goal = request, onProgress?: (event: Progress) => void, link: BuildLink & AppLink & { attached?: Attached; added?: Added } = {}): Promise<string | null> {
     // The full connection, when there is one, can do everything the folder can.
     const inFolder = state.connected ? undefined : folder;
     // A task sent right after the page opened waits a moment for the saved permission, instead of asking for things already allowed.
@@ -348,6 +348,7 @@ export const computer = {
     try {
       const answer = await runTask({
         resume: saved?.turns,
+        added: link.added,
         sketch: sketchPicture,
         keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, logged: log.count(), turns: trimHistory(turns) }, notes); },
         trace: (name, what, stateOf, from) => log.add(name, what, stateOf, from),
