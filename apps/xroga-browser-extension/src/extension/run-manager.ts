@@ -55,6 +55,7 @@ import { postedOn, webHits, webPosts } from '@src/agent/hunt-web';
 import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
 import { conversationMemory } from '@src/agent/hunt-memory';
 import { checkDomain } from '@src/agent/domain-check';
+import { verifyEmails } from '@src/agent/verify-emails';
 import { browserFinder } from '@src/agent/email-finder';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
@@ -2369,6 +2370,7 @@ export class RunManager {
             if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: tabLayer, signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
             if (call.toolName === 'domain_check') return checkDomain(call.input, { signal });
+            if (call.toolName === 'verify_emails') return verifyEmails(call.input, { signal });
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
             const contactDeps = () => ({ layer: tabLayer, signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             // Who a buyer is and where they publish an address, when their post and profile show none (email-finder.ts).

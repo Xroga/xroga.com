@@ -98,6 +98,7 @@ const LIVE_TOOL_LABELS = new Map<string, MessageKey>([
   ['find_contacts', 'activity.webSearch'],
   ['find_businesses', 'activity.webSearch'],
   ['domain_check', 'activity.webSearch'],
+  ['verify_emails', 'activity.webSearch'],
   ['hunt_leads', 'activity.webSearch'],
   ['find_hiring', 'activity.webSearch'],
   ['run_code', 'activity.program'],
