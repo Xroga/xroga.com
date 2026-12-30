@@ -206374,7 +206374,7 @@
       "id": "surface:17c5a4303c9ce8f38d1f",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-repo-catalog.mjs",
-      "sha256": "5786d9b0f5ec4e8681f532e1f2a2e3853686e9db0fc50be184b7f94061828c90",
+      "sha256": "e7442f3e4d3072b15a754a99e1a9dc23fcf69f9eab411b6040fa90aca205632c",
       "symbols": [
         "GET",
         "MOST",
