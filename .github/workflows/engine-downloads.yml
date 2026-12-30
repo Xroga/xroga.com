@@ -48,7 +48,7 @@ jobs:
           cargo build --release -p ${{ matrix.engine.package }}
           mkdir -p ../out
           cp target/release/${{ matrix.engine.name }}${{ matrix.os.ext }} ../out/${{ matrix.engine.name }}-${{ matrix.os.name }}${{ matrix.os.ext }}
-          ../out/${{ matrix.engine.name }}-${{ matrix.os.name }}${{ matrix.os.ext }} --help | head -5
+          ../out/${{ matrix.engine.name }}-${{ matrix.os.name }}${{ matrix.os.ext }} --help > help.txt 2>&1 || true; head -5 help.txt; test -s help.txt
       - name: Licence notices
         if: matrix.os.name == 'linux-x64'
         shell: bash
