@@ -235600,6 +235600,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:a64310835cac2435336e",
+      "sourcePath": "apps/xroga-browser-extension/src/xroga/__tests__/model-helpers.test.ts",
+      "declaredTests": 9,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:e6bbe975e1c3d88cc95e",
       "sourcePath": "apps/xroga-browser-extension/src/xroga/__tests__/model-segments.test.ts",
       "declaredTests": 17,
