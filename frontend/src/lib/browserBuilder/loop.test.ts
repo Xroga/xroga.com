@@ -384,3 +384,14 @@ test('text that streams in piece by piece is drawn a few times a second, not onc
   assert.equal(done.status, 'done');
   assert.equal(last?.live, undefined);
 });
+
+test('a new build finished in a second pass tells what the second pass said of the whole', async () => {
+  let pass_ = 0;
+  const { deps } = world([pass], {
+    write: async () => (++pass_ === 1
+      ? { files: { 'index.html': '<p>a</p>' }, partial: true, report: 'Adding the missing pieces' }
+      : { files: { 'script.js': 'ok' }, report: 'The whole tea shop site' }),
+  });
+  const done = await runBuild(newBuildSession('s-later', 'Build a tea shop page'), deps);
+  assert.equal(done.report, 'The whole tea shop site');
+});
