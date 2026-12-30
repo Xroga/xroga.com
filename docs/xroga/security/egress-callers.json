@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "f3008795132a564024eacb7e7c4ef5a958a514de0a453c6a232835934aef89b4",
+  "sourceTreeDigest": "68712f3a5a2c9177ed7c443c7488572c155f3519f2c5b0fd60a061821c2fc361",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -6423,7 +6423,7 @@
     {
       "id": "078ebf34a540721248e5",
       "file": "frontend/src/lib/game/actors.js",
-      "line": 165,
+      "line": 163,
       "entryPoint": "soundtrack",
       "transport": "fetch",
       "callee": "fetch",
@@ -6438,29 +6438,7 @@
         {
           "path": "frontend/src/lib/game/actors.js",
           "marker": "async function soundtrack(",
-          "sha256": "64c9c7fe87485ed9fb799ba7589298eacd3f2b411f2b43f0d42b8c305adca698"
-        }
-      ]
-    },
-    {
-      "id": "981d59ba69898822456a",
-      "file": "frontend/src/lib/game/cinema.js",
-      "line": 238,
-      "entryPoint": "footage",
-      "transport": "fetch",
-      "callee": "fetch",
-      "callSha256": "59590b078bf7040a221e1300bc19b383df1f4194e4e9abd754f626f55dab4c7a",
-      "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
-      "tenantAuthority": "NONE_GRANTED",
-      "currentProtection": "NOT_CERTIFIED",
-      "risk": "HIGH_RISK_PENDING_REVIEW",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/game/cinema.js",
-          "marker": "async function footage(",
-          "sha256": "b7df5cd488211b377fac0ac1fd395c249ae617f78f8d759275145abfcd64407f"
+          "sha256": "20b554f3c68938ad5e270fd7db96c77f39f98cbca634de4fbbedefc5278581a8"
         }
       ]
     },
@@ -6509,31 +6487,9 @@
       ]
     },
     {
-      "id": "2699e4ac0a794bf580b2",
-      "file": "frontend/src/lib/game/nodes.js",
-      "line": 22,
-      "entryPoint": "readFile",
-      "transport": "fetch",
-      "callee": "fetch",
-      "callSha256": "94cfcd9651abc78872e5d0096383bcdd832daedd1b8e8d0a04df2fd5b306e31d",
-      "destination": "https://cdn.jsdelivr.net",
-      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
-      "tenantAuthority": "NONE_GRANTED",
-      "currentProtection": "NOT_CERTIFIED",
-      "risk": "FIXED_ORIGIN_REVIEW",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/game/nodes.js",
-          "marker": "async function nodeEngine(",
-          "sha256": "72c1b43167c31d0fad1aa70a2c0554673c64854ad53d51294f52ceebb681b301"
-        }
-      ]
-    },
-    {
       "id": "08705bfd9d2277bb8355",
       "file": "frontend/src/lib/game/play.js",
-      "line": 275,
+      "line": 261,
       "entryPoint": "send",
       "transport": "send",
       "callee": "channel.send",
@@ -6548,14 +6504,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "110b944142fca7063271",
       "file": "frontend/src/lib/game/play.js",
-      "line": 276,
+      "line": 262,
       "entryPoint": "viaSocket",
       "transport": "send",
       "callee": "socket.send",
@@ -6570,14 +6526,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "9d40bbbb6e59393f7ec4",
       "file": "frontend/src/lib/game/play.js",
-      "line": 276,
+      "line": 262,
       "entryPoint": "viaSocket",
       "transport": "send",
       "callee": "socket.send",
@@ -6592,14 +6548,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "9f192f4339983fa49ccd",
       "file": "frontend/src/lib/game/play.js",
-      "line": 283,
+      "line": 269,
       "entryPoint": "send",
       "transport": "send",
       "callee": "link.send",
@@ -6614,14 +6570,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "c64fa0b2f8f58157eccd",
       "file": "frontend/src/lib/game/play.js",
-      "line": 284,
+      "line": 270,
       "entryPoint": "tell",
       "transport": "send",
       "callee": "send",
@@ -6636,14 +6592,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "8dee4cb098bb2a5dab40",
       "file": "frontend/src/lib/game/play.js",
-      "line": 284,
+      "line": 270,
       "entryPoint": "share",
       "transport": "send",
       "callee": "send",
@@ -6658,14 +6614,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "5c2f279d41dbfa6f5cf7",
       "file": "frontend/src/lib/game/play.js",
-      "line": 286,
+      "line": 272,
       "entryPoint": "close",
       "transport": "send",
       "callee": "send",
@@ -6680,14 +6636,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "5e562ac57e752d8d7fa3",
       "file": "frontend/src/lib/game/play.js",
-      "line": 287,
+      "line": 273,
       "entryPoint": "together",
       "transport": "send",
       "callee": "send",
@@ -6702,14 +6658,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "5751dae234d061e91b17",
       "file": "frontend/src/lib/game/play.js",
-      "line": 287,
+      "line": 273,
       "entryPoint": "together",
       "transport": "send",
       "callee": "send",
@@ -6724,14 +6680,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "1494afceeb3c7171ee24",
       "file": "frontend/src/lib/game/play.js",
-      "line": 289,
+      "line": 275,
       "entryPoint": "beat",
       "transport": "send",
       "callee": "send",
@@ -6746,14 +6702,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "ae335f98e7bf9312c531",
       "file": "frontend/src/lib/game/play.js",
-      "line": 289,
+      "line": 275,
       "entryPoint": "beat",
       "transport": "send",
       "callee": "send",
@@ -6768,14 +6724,14 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
     {
       "id": "ddde52b3bab64f8e9b39",
       "file": "frontend/src/lib/game/play.js",
-      "line": 289,
+      "line": 275,
       "entryPoint": "together",
       "transport": "send",
       "callee": "send",
@@ -6790,73 +6746,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
-        }
-      ]
-    },
-    {
-      "id": "3a4cc96155f4f216653f",
-      "file": "frontend/src/lib/game/real.js",
-      "line": 24,
-      "entryPoint": "findModels",
-      "transport": "fetch",
-      "callee": "fetch",
-      "callSha256": "33a67e36c919c8db997a70be5c0d5562d6eb2279d55c85222c87a85a35b30830",
-      "destination": "https://api.polyhaven.com",
-      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
-      "tenantAuthority": "NONE_GRANTED",
-      "currentProtection": "NOT_CERTIFIED",
-      "risk": "FIXED_ORIGIN_REVIEW",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/game/real.js",
-          "marker": "async function findModels(",
-          "sha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe"
-        }
-      ]
-    },
-    {
-      "id": "ab542e957d32dc2ba729",
-      "file": "frontend/src/lib/game/real.js",
-      "line": 57,
-      "entryPoint": "havenModel",
-      "transport": "fetch",
-      "callee": "fetch",
-      "callSha256": "40ec7a7dafae8f212a368905170b1cf4bcc868b6ae0f4689db90e277b7b7ebcc",
-      "destination": "https://api.polyhaven.com",
-      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
-      "tenantAuthority": "NONE_GRANTED",
-      "currentProtection": "NOT_CERTIFIED",
-      "risk": "FIXED_ORIGIN_REVIEW",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/game/real.js",
-          "marker": "async function havenModel(",
-          "sha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe"
-        }
-      ]
-    },
-    {
-      "id": "2e6bd1868bd355b87f2c",
-      "file": "frontend/src/lib/game/sculpted.js",
-      "line": 14,
-      "entryPoint": "sculptFile",
-      "transport": "fetch",
-      "callee": "fetch",
-      "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
-      "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
-      "tenantAuthority": "NONE_GRANTED",
-      "currentProtection": "NOT_CERTIFIED",
-      "risk": "HIGH_RISK_PENDING_REVIEW",
-      "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/game/sculpted.js",
-          "marker": "function sculptFile(",
-          "sha256": "aa95b184375681adc238be85c7049f04b703deb35a9173819ce84018208b8f8b"
+          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
         }
       ]
     },
@@ -7539,11 +7429,6 @@
         "63f1b9000b6b62805349",
         "5800fc4b17cb5c7a1e28",
         "078ebf34a540721248e5",
-        "981d59ba69898822456a",
-        "2699e4ac0a794bf580b2",
-        "3a4cc96155f4f216653f",
-        "ab542e957d32dc2ba729",
-        "2e6bd1868bd355b87f2c",
         "9bcbd89af61af9d9c2e7",
         "49a49569b55d144f7a6d",
         "a609adccda5421076aa0",
@@ -7648,8 +7533,8 @@
     }
   ],
   "counts": {
-    "total": 247,
-    "reviewed": 247,
+    "total": 242,
+    "reviewed": 242,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }
