@@ -234319,6 +234319,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:772dd67038ab0bbe0af7",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/tabs-close.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:14e83211ca9e5306b24e",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/task-judge.test.ts",
       "declaredTests": 13,
