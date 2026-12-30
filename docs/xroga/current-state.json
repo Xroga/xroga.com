@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "dba01c88e3a093b27f1ddbeed914a1a69146db3f95ebec65e3aa446ed58ba6a7",
+      "sha256": "94b2c7ccb4039b554748e3850d0867622fc23e05fc0976e155f940c2f2c16ef0",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -138167,7 +138167,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "487fa0da593ed5194574dd19b809cb938b4301f64c45d11602ebb2ad262944fd",
+      "sha256": "848e5d97f4bb19e0ab35b14f87803220bb57d4cba8c1bd459ce288d03e3349e3",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -152002,7 +152002,7 @@
       "id": "surface:aa963868246bbcbe6810",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/beasts.js",
-      "sha256": "40532690b703d85a480f70d3172b5f7114a5595653f6e631eae3f5c556ad5e8b",
+      "sha256": "729ba18334996afef7ae8afdc2128b8cd4c00dc612cb1ae98c5c4ccb245d215b",
       "symbols": [
         "A",
         "B",
@@ -152018,6 +152018,7 @@
         "act",
         "add",
         "after",
+        "age",
         "aim",
         "aimAt",
         "air",
@@ -152163,6 +152164,7 @@
         "cos",
         "count",
         "course",
+        "crease",
         "crouch",
         "cuts",
         "cx",
@@ -152173,6 +152175,7 @@
         "data",
         "dead",
         "deck",
+        "deep",
         "defineBeast",
         "di",
         "dir",
@@ -152310,6 +152313,7 @@
         "inverse",
         "isHead",
         "isNeck",
+        "ivory",
         "j",
         "jaw",
         "jawAt",
@@ -152361,6 +152365,7 @@
         "lookAt",
         "low",
         "lr",
+        "lump",
         "lungs",
         "m",
         "made",
@@ -152530,9 +152535,11 @@
         "skinAt",
         "skinKind",
         "skull",
+        "slab",
         "slit",
         "slope",
         "slow",
+        "small",
         "smash",
         "smoke",
         "sn",
@@ -152624,6 +152631,7 @@
         "w",
         "wall",
         "want",
+        "warp",
         "water",
         "wave",
         "waves",
@@ -225186,7 +225194,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:20bce432176c717682fe",
+      "id": "finding:5a5fb99a5927b53c4044",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
       "line": 103,
       "kind": "SIMULATED",
@@ -230546,7 +230554,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1e1f2031d1450fcd87ff",
+      "id": "finding:b5790e52e7d6f04cf55b",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230556,7 +230564,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:88029f63b95b33daf5fa",
+      "id": "finding:d7f567d6534ca8287d9e",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230566,7 +230574,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a5e93ab09f57215a326e",
+      "id": "finding:d8efa3702d699e9a703f",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230576,7 +230584,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e97cf795db321c7bb6a3",
+      "id": "finding:f60c60566fc44d57f42e",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230586,7 +230594,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3ee7feedcf15a3732e32",
+      "id": "finding:6475da976593810e57dc",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230596,7 +230604,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:88ab0de7303352f517f5",
+      "id": "finding:78d3c08c5cd77fb011ba",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
