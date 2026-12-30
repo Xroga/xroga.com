@@ -138490,7 +138490,7 @@
       "id": "surface:9d078d6ec4efbfbce191",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "519faa5c3b7f24e6fd35ffed2102c261f8b863eadcccd46a60dbcfa5ae62a180",
+      "sha256": "a9ecdb1385215c98f4f2336d7e48b4e1d8262ed6f384d5cfcc1ff51b1652a246",
       "symbols": [
         "AGAIN",
         "ART_PASSES",
@@ -138508,6 +138508,7 @@
         "HAVE_ALL",
         "KINDS",
         "Kind",
+        "LIVE_DRAW_MS",
         "LOOKED_CHARS",
         "Lookup",
         "METHODS",
@@ -138544,6 +138545,8 @@
         "design",
         "dir",
         "done",
+        "drawn",
+        "due",
         "earlier",
         "end",
         "error",
@@ -138632,6 +138635,8 @@
         "settled",
         "shares",
         "shots",
+        "show",
+        "showSoon",
         "shown",
         "size",
         "skills",
@@ -140921,7 +140926,7 @@
       "id": "surface:911b9b349b427627ab5b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.ts",
-      "sha256": "fac787077c2137dbb69ba41a1ad7c72faa55a4bfc599283cc4da42aa10e2489a",
+      "sha256": "91df8b41b6045b2aa1696f484bb80fb9fa05269f1fb13d93b296d8ff7fed242d",
       "symbols": [
         "HOME",
         "MADE_WITH",
@@ -226718,7 +226723,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b0f380ca98ec633b15ce",
+      "id": "finding:c9e12d15ec2dbfd5073d",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.ts",
       "line": 110,
       "kind": "TODO",
@@ -243575,7 +243580,7 @@
     {
       "id": "test-suite:696f2fdca6751d5ead21",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.test.ts",
-      "declaredTests": 26,
+      "declaredTests": 27,
       "skipLocations": [],
       "focusLocations": []
     },
