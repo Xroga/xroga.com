@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 274,
-    "persistenceCandidates": 1631,
+    "persistenceCandidates": 1632,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 539,
+    "reviewRequired": 540,
     "reviewedCandidates": 1092,
-    "unresolvedSafetyCandidates": 588,
+    "unresolvedSafetyCandidates": 589,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 539,
+    "REVIEW_REQUIRED": 540,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 311,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1555,
+    "unresolvedCandidateBoundaries": 1556,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -8264,7 +8264,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f1abb0e36b95da118fe5"
+        "id": "5d43ea66d71c9b0490b0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8373,6 +8373,10 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "4c24416b12b7442a104b"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "7c6cf8512d06b781f324"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8680,15 +8684,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "79a01a8fa17f32a75d37"
+        "id": "b8f5228e3a1ca2093fc2"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "62894277008f03d07d95"
+        "id": "d364ba174a42a705a462"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "18fabb52e89e9880a146"
+        "id": "ce131f90a1bbb27e73f6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10772,7 +10776,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "f1abb0e36b95da118fe5"
+        "id": "5d43ea66d71c9b0490b0"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10881,6 +10885,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "4c24416b12b7442a104b"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "7c6cf8512d06b781f324"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11188,15 +11196,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "79a01a8fa17f32a75d37"
+        "id": "b8f5228e3a1ca2093fc2"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "62894277008f03d07d95"
+        "id": "d364ba174a42a705a462"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "18fabb52e89e9880a146"
+        "id": "ce131f90a1bbb27e73f6"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15801,10 +15809,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1631,
+    "currentCallers": 1632,
     "structuredVerified": 76,
-    "structuredUnproven": 1555,
-    "manualUnresolved": 588,
+    "structuredUnproven": 1556,
+    "manualUnresolved": 589,
     "manualUnsupported": 967,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -44847,15 +44855,15 @@
       "sourceSha256": "06f467fba95602e0952b8e6cbea6999f98c87f4071361c3b3625ddfdc373e1b2"
     },
     {
-      "id": "f1abb0e36b95da118fe5",
+      "id": "5d43ea66d71c9b0490b0",
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 2207,
+      "line": 2210,
       "enclosing": "dragonFlightScenery",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "77026242de2ff97762e54e02188caef17b69207baa268c8df95bcbc6ddde9db3"
+      "sourceSha256": "2f5fc53c512329c52176c9d2366fd43575a8dbf44da59a91ae83830c572d551e"
     },
     {
       "id": "b0376d5fbcd6ceb84316",
@@ -45153,6 +45161,17 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "18242a84c16ad1d2104616fea9b24398bb95383282ccac307644b09ede907cc2"
+    },
+    {
+      "id": "7c6cf8512d06b781f324",
+      "path": "frontend/src/lib/game/geologykit.js",
+      "line": 14,
+      "enclosing": "geologyKit",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "c2b11ad0e3fd43487c6133c62b731ac000771bcbf769aa0a63cbfd84fcc127ea"
     },
     {
       "id": "c71a6c198c97eed2357f",
@@ -45991,37 +46010,37 @@
       "sourceSha256": "2e9a41191f92f7d784949ce97f5433c4f1532f79083cf6c970377356d72cae26"
     },
     {
-      "id": "79a01a8fa17f32a75d37",
+      "id": "b8f5228e3a1ca2093fc2",
       "path": "frontend/src/lib/game/wildlifekit.js",
-      "line": 99,
+      "line": 202,
       "enclosing": "motions",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "9eabd6590d4f1a315e63073e588483a8f2ced7af1446bbd4eb0c62c663dcefa2"
+      "sourceSha256": "0316fc8e40f7a45953af0c85624c48299ef22d546eecde1ae14c5f75b49b00fa"
     },
     {
-      "id": "62894277008f03d07d95",
+      "id": "d364ba174a42a705a462",
       "path": "frontend/src/lib/game/wildlifekit.js",
-      "line": 122,
+      "line": 225,
       "enclosing": "create",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "9eabd6590d4f1a315e63073e588483a8f2ced7af1446bbd4eb0c62c663dcefa2"
+      "sourceSha256": "0316fc8e40f7a45953af0c85624c48299ef22d546eecde1ae14c5f75b49b00fa"
     },
     {
-      "id": "18fabb52e89e9880a146",
+      "id": "ce131f90a1bbb27e73f6",
       "path": "frontend/src/lib/game/wildlifekit.js",
-      "line": 124,
+      "line": 227,
       "enclosing": "create",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "9eabd6590d4f1a315e63073e588483a8f2ced7af1446bbd4eb0c62c663dcefa2"
+      "sourceSha256": "0316fc8e40f7a45953af0c85624c48299ef22d546eecde1ae14c5f75b49b00fa"
     },
     {
       "id": "0210f97115ddb5de7587",

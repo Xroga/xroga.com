@@ -21,3 +21,11 @@ test('the twelve sculpted animals, the most lifelike, are what a game gets for t
   assert.match(body, /extras\/sculpts/);
   assert.match(body, /choices\.sculpt !== false/);
 });
+
+test('each kind of body gets its own surface, and only the near side of a skin casts its shadow', () => {
+  for (const surface of ['hair', 'fleece', 'skin', 'hide', 'feather', 'scales', 'fish', 'wet', 'shell', 'rings']) assert.match(body, new RegExp(surface + ':\\s?\\['));
+  assert.match(body, /xroga-surface/);
+  assert.match(body, /shadowSide = THREE\.BackSide/);
+  // Nothing is grown on top of an animal: no layers of fur over creatures that have none.
+  assert.doesNotMatch(body, /xrogaPelt/);
+});

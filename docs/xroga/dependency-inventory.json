@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "33e26fb77b60fcfc71daa9a56c2132f69e35e3a0",
+  "source_sha": "c6d7b2d567a7e5a60b566ba126a83189f23b12e4",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "9caeda79e13c9ef2d50d7a44b3ecb6aa6f14e67bbecb340f5c3e2487a7586ed4"
+      "sha256": "b83b41b1fad1a5b968467362e56cf74f5c28848f932508fd1131cd4945a8923d"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28767,7 +28767,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "50f8e4c8e8f892f5eee37a66b991c1072bc43940e3f05db7da45d43b41a968ff"
+      "sha256": "cf1dad093202c26b977107e269c58c064fa8690604b9c449af42274555d6b816"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers3d.ts",
@@ -28799,7 +28799,11 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "6d7c72667a42363379cfeb1732811b93b81d3dd2eeec1c25e6973481b95f96f1"
+      "sha256": "f5bda5ff0b50870aaccd1c988a4be0277fd78c5375919554f443ef42693ce06d"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersGeology.ts",
+      "sha256": "9377343c7ca324706cf19c2862085b08ffd6d082d83cde0a5fb0b021e0871142"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersMagic.ts",
@@ -28843,7 +28847,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersWildlife.ts",
-      "sha256": "0277a89f27ef1291136ee4c0bf6130542f745eaf4dfd63af03abd186707b6047"
+      "sha256": "8f7f67d16a5e116c515d21690e09672f66da4aabbc6ac953297b828854090893"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersWorld.ts",
@@ -29587,7 +29591,7 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "sha256": "77026242de2ff97762e54e02188caef17b69207baa268c8df95bcbc6ddde9db3"
+      "sha256": "2f5fc53c512329c52176c9d2366fd43575a8dbf44da59a91ae83830c572d551e"
     },
     {
       "path": "frontend/src/lib/game/brain.d.ts",
@@ -29764,6 +29768,10 @@
     {
       "path": "frontend/src/lib/game/garage.js",
       "sha256": "97e1a90ab2117c57e003e5cf9e261bca6e9184031173fe82c057221f1e5c919b"
+    },
+    {
+      "path": "frontend/src/lib/game/geologykit.js",
+      "sha256": "c2b11ad0e3fd43487c6133c62b731ac000771bcbf769aa0a63cbfd84fcc127ea"
     },
     {
       "path": "frontend/src/lib/game/humans.d.ts",
@@ -30135,7 +30143,7 @@
     },
     {
       "path": "frontend/src/lib/game/wildlifekit.js",
-      "sha256": "9eabd6590d4f1a315e63073e588483a8f2ced7af1446bbd4eb0c62c663dcefa2"
+      "sha256": "0316fc8e40f7a45953af0c85624c48299ef22d546eecde1ae14c5f75b49b00fa"
     },
     {
       "path": "frontend/src/lib/game/wilds.d.ts",
@@ -38926,7 +38934,7 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "line": 279,
+      "line": 280,
       "credentialsInUrl": false
     },
     {
@@ -56069,21 +56077,21 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 1123,
+      "line": 1126,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 1724,
+      "line": 1727,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 2369,
+      "line": 2372,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -57701,6 +57709,13 @@
     {
       "path": "frontend/src/lib/game/wildlifekit.js",
       "line": 14,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/wildlifekit.js",
+      "line": 39,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

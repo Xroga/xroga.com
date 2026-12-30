@@ -16,17 +16,120 @@ function wildlifeKit(THREE, options = {}) {
   function loadSculpt(key) {
     const id = 'sculpt:' + key;
     if (!packs.has(id)) {
-      const pending = lib.loadAnimalSculpt(sculptBase, key).then((models) => { for (const model of models.values()) lib.addCloseDetail(model); return models; });
+      const pending = lib.loadAnimalSculpt(sculptBase, key).then((models) => { for (const model of models.values()) { lib.addCloseDetail(model); dress(model); } return models; });
       pending.catch(() => packs.delete(id));
       packs.set(id, pending);
     }
     return packs.get(id);
   }
 
+  // Each kind of body gets the surface it really has, in fine relief that catches the light: lying hair, wrinkled
+  // hide, fleece, feathers, scales, wet bumps or hard shell. Nothing is added to its shape.
+  // [cells in the tile, cells along the body, relief as a share of the body, shade, roughness change]
+  const SURFACES = {
+    hair: ['hair', 190, 0.0016, 0.42, 0], fleece: ['curl', 95, 0.0045, 0.3, 0.08], skin: ['cells', 130, 0.0009, 0.16, -0.08], hide: ['cells', 46, 0.0032, 0.26, -0.06],
+    feather: ['scales', 46, 0.0022, 0.2, -0.04], scales: ['scales', 70, 0.0042, 0.36, -0.22], fish: ['scales', 48, 0.0028, 0.26, -0.4],
+    wet: ['cells', 58, 0.0026, 0.24, -0.45], shell: ['cells', 40, 0.0022, 0.2, -0.38], rings: ['rings', 38, 0.006, 0.25, -0.4],
+  };
+  function surfaceOf(model) {
+    const key = model.key, kind = model.kind;
+    if (kind === 'mammal') return /buffalo/.test(key) ? 'hide' : /pig|sow|boar-piglet/.test(key) ? 'skin' : /sheep|lamb|^ram$|merino|alpaca|llama/.test(key) && !/shorn/.test(key) ? 'fleece' : 'hair';
+    return { bird: 'feather', reptile: 'scales', fish: 'fish', amphibian: 'wet', annelid: 'rings', mollusc: 'wet', insect: /butterfly|moth|white$|brimstone|orange-tip|peacock|admiral|blue$/.test(key) ? null : 'shell' }[kind] || null;
+  }
+  const reliefs = new Map();
+  function relief(kind) {
+    if (reliefs.has(kind)) return reliefs.get(kind);
+    const size = 256, data = new Uint8Array(size * size * 4);
+    const hash = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const wrap = (v, n) => ((v % n) + n) % n;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      let height = 0, tone = 0.5;
+      if (kind === 'hair') {
+        for (const [wide, long, salt] of [[2, 16, 1], [4, 32, 5]]) {
+          const column = Math.floor(x / wide), run = Math.floor((y + hash(column, 3, salt) * long) / long) % (size / long);
+          height += hash(column, run, salt) * 0.5; tone = hash(column, run, salt + 1);
+        }
+      } else if (kind === 'rings') {
+        height = Math.pow(Math.abs(Math.sin(((y + Math.sin(x * Math.PI / 32) * 3) / size) * Math.PI * 16)), 0.5); tone = hash(x >> 3, y >> 3, 9);
+      } else if (kind === 'scales') {
+        const u = (x / size) * 12, v = (y / size) * 12; let best = -999;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -2; di <= 1; di++) {
+          const i = Math.floor(u) + di, j = Math.floor(v) + dj, a = wrap(i, 12), b = wrap(j, 12);
+          const dx = u - (i + 0.5 + (b % 2) * 0.5 + (hash(a, b, 2) - 0.5) * 0.2), dy = (v - (j + 0.5 + (hash(a, b, 3) - 0.5) * 0.2)) / 0.68;
+          const d = dx * dx + Math.abs(dy) ** 2.2 + Math.max(0, dx) * Math.abs(dy), rank = i * 2 + (b % 2);
+          if (d < 1 && rank > best) { best = rank; height = 0.2 + Math.sqrt(1 - d) * 0.5 + Math.max(0, Math.min(1, 0.4 - dx)) * 0.28; tone = hash(a, b, 4); }
+        }
+      } else {
+        // The pattern is bent, so no rows show.
+        const bend = (t, k) => Math.sin((t / size) * Math.PI * 2 * k) * 0.35;
+        const u = (x / size) * 12 + bend(y, 3) + bend(y + x, 5), v = (y / size) * 12 + bend(x, 4) + bend(x - y, 7); let first = 9, second = 9;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          const i = Math.floor(u) + di, j = Math.floor(v) + dj, a = wrap(i, 12), b = wrap(j, 12);
+          const d = Math.hypot(u - i - 0.15 - hash(a, b, 5) * 0.7, v - j - 0.15 - hash(a, b, 6) * 0.7);
+          if (d < first) { second = first; first = d; tone = hash(a, b, 7); } else if (d < second) second = d;
+        }
+        const t = Math.min(1, Math.max(0, (second - first) / 0.3)); height = kind === 'curl' ? Math.sqrt(Math.max(0, 1 - first * first * 1.3)) : t * t * (3 - 2 * t) * (1 - first * 0.3);
+      }
+      data.set([Math.min(255, height * 255), tone * 255, 0, 255], (y * size + x) * 4);
+    }
+    const map = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.generateMipmaps = true; map.anisotropy = 8; map.needsUpdate = true;
+    reliefs.set(kind, map);
+    return map;
+  }
+  const surfaced = new WeakSet();
+  function surface(material, model, type, strength) {
+    if (surfaced.has(material) || !material.isMeshStandardMaterial || material.transparent) return;
+    surfaced.add(material);
+    const [pattern, along, depth, shade, gloss] = SURFACES[type];
+    const cells = pattern === 'hair' ? 64 : 12, span = model.span || model.radius * 2;
+    const uniforms = { uRelief: { value: relief(pattern) }, uReliefRepeat: { value: along / cells / span }, uReliefDepth: { value: depth * span * strength }, uReliefShade: { value: shade * strength } };
+    const before = material.onBeforeCompile, key = material.customProgramCacheKey();
+    material.roughness = Math.min(1, Math.max(0.16, material.roughness + gloss));
+    material.onBeforeCompile = (shader, renderer) => {
+      before.call(material, shader, renderer);
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vReliefAt;\nvarying vec3 vReliefUp;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReliefAt = position; vReliefUp = normal;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform sampler2D uRelief; uniform float uReliefRepeat; uniform float uReliefDepth; uniform float uReliefShade;
+          varying vec3 vReliefAt; varying vec3 vReliefUp;
+          vec2 reliefAt() {
+            vec3 w = pow(abs(normalize(vReliefUp)) + 0.0001, vec3(4.0)); w /= w.x + w.y + w.z;
+            vec3 p = vReliefAt * uReliefRepeat;
+            // Hair, scales and feathers lie from head to tail, along the body's length.
+            return texture2D(uRelief, p.zx).rg * w.x + texture2D(uRelief, p.zx).rg * w.y + texture2D(uRelief, p.yx).rg * w.z;
+          }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec2 reliefHere = reliefAt();
+          diffuseColor.rgb *= 1.0 + ((reliefHere.r - 0.55) * 0.9 + (reliefHere.g - 0.5) * 0.7) * uReliefShade;`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          {
+            float tall = reliefHere.r * uReliefDepth;
+            vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+            vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+            float det = dot(sx, r1) * (gl_FrontFacing ? 1.0 : -1.0);
+            vec3 slope = sign(det) * (dFdx(tall) * r1 + dFdy(tall) * r2);
+            normal = normalize(abs(det) * normal - slope);
+          }`);
+    };
+    material.customProgramCacheKey = () => key + 'xroga-surface';
+  }
+  function dress(model) {
+    const type = surfaceOf(model);
+    if (!type) return;
+    for (const lod of [model, model.close]) {
+      if (lod) for (const part of lod.parts) if (!/eye|cornea|iris|wing|whisker|antenna/.test(part.part || '')) surface(part.mat, model, type, 1);
+    }
+  }
+
   function load(pack) {
     if (!packs.has(pack)) {
       const pending = lib.loadAnimalPack(base, pack).then((models) => {
-        for (const model of models.values()) lib.addCloseDetail(model);
+        for (const model of models.values()) { lib.addCloseDetail(model); dress(model); }
         return models;
       });
       pending.catch(() => packs.delete(pack));
@@ -164,7 +267,7 @@ function wildlifeKit(THREE, options = {}) {
           group.place(there.pose);
         }
         group.finish();
-        holder.traverse((o) => { if (o.isMesh && !o.userData.wild) { o.userData.wild = true; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+        holder.traverse((o) => { if (o.isMesh && !o.userData.wild) { o.userData.wild = true; if (o.isSkinnedMesh) [].concat(o.material).forEach((m) => { m.shadowSide = THREE.BackSide; }); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
       },
       dispose() { group.dispose(); object.removeFromParent(); },
     };
