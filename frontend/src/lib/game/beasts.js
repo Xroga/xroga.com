@@ -291,6 +291,7 @@ const BEAST_KINDS = {
       { from: 'chest', joints: [[0.46, 1.6, 0.8], [0.76, 1.0, 0.48], [0.72, 0.42, 0.82], [0.74, 0.12, 1.02]], r: [0.38, 0.21, 0.13, 0.12], toes: 4, toe: 0.38, phase: 0.25 },
     ],
     wings: { shoulder: [0.36, 2.26, 0.62], elbow: [1.75, 2.72, 0.12], wrist: [3.05, 2.9, 0.82], tips: [[6.3, 2.7, 0.1], [5.7, 2.45, -1.55], [4.2, 2.25, -2.7], [2.4, 2.05, -2.75]], flank: [0.46, 1.98, -0.75], r: 0.19 },
+    folds: 0.9, skin: 'pebbled', look: { repeat: 1 },
     head: { L: 1.42, W: 0.37, H: 0.66, teeth: 11, horns: 'dragon', cell: 0.018, fang: 1.3 },
     spikes: { size: 0.34, from: 2, to: 13 }, walk: 1.8, run: 6.5,
   },
@@ -301,6 +302,7 @@ const BEAST_KINDS = {
     masses: [{ at: 9, o: [0, -0.08, -0.05], r: [0.44, 0.55, 0.55] }, { at: 7, o: [0, -0.02, 0], r: [0.42, 0.48, 0.55] }],
     legs: [{ from: 'hips', joints: [[0.36, 1.78, -0.35], [0.6, 1.16, 0.15], [0.56, 0.56, -0.45], [0.58, 0.13, -0.08]], r: [0.4, 0.21, 0.12, 0.12], toes: 3, toe: 0.46, phase: 0 }],
     wings: { shoulder: [0.3, 2.62, 0.62], elbow: [1.65, 3.05, 0.15], wrist: [2.95, 3.2, 0.8], tips: [[6.4, 2.95, 0.15], [5.8, 2.7, -1.5], [4.2, 2.45, -2.6], [2.3, 2.2, -2.5]], flank: [0.36, 2.05, -0.5], r: 0.18 },
+    folds: 0.75, skin: 'pebbled', look: { repeat: 1.15 },
     head: { L: 1.16, W: 0.28, H: 0.5, teeth: 10, horns: 'wyvern', cell: 0.015, fang: 1.2 },
     spikes: { size: 0.26, from: 3, to: 13 }, walk: 1.6, run: 6,
   },
@@ -313,17 +315,18 @@ const BEAST_KINDS = {
       { from: 'hips', joints: [[0.5, 1.15, -1.12], [0.88, 0.72, -0.65], [0.86, 0.36, -1.22], [0.9, 0.13, -0.95]], r: [0.4, 0.22, 0.14, 0.14], toes: 4, toe: 0.34, phase: 0 },
       { from: 'chest', joints: [[0.56, 1.3, 1.05], [0.98, 0.76, 0.76], [0.9, 0.34, 1.06], [0.94, 0.12, 1.25]], r: [0.38, 0.22, 0.14, 0.13], toes: 4, toe: 0.32, phase: 0.25 },
     ],
+    folds: 1, skin: 'pebbled', look: { repeat: 0.9 },
     head: { L: 1.2, W: 0.42, H: 0.62, teeth: 10, horns: 'drake', cell: 0.017 },
     spikes: { size: 0.42, from: 2, to: 11 }, walk: 1.5, run: 5.5,
   },
   dinosaur: {
     colours: { body: '#6b5236', back: '#2c2016', belly: '#c4ab80', membrane: '#6b5236', horn: '#cdbd98', eye: '#e8a712', stripe: '#2a1c12' },
-    spine: [[-5.6, 1.9, 0.025], [-4.8, 1.92, 0.09], [-3.9, 1.98, 0.16], [-3.0, 2.06, 0.25], [-2.1, 2.16, 0.36], [-1.2, 2.24, 0.5], [-0.4, 2.28, 0.64], [0.3, 2.3, 0.66], [0.95, 2.42, 0.58], [1.4, 2.74, 0.42], [1.7, 3.1, 0.38], [1.98, 3.3, 0.36]],
-    hips: 6, chest: 8, wide: 0.82, cell: 0.036,
+    spine: [[-5.6, 1.9, 0.025], [-4.8, 1.92, 0.09], [-3.9, 1.98, 0.16], [-3.0, 2.06, 0.25], [-2.1, 2.16, 0.36], [-1.2, 2.24, 0.5], [-0.4, 2.28, 0.64], [0.3, 2.3, 0.72], [0.95, 2.42, 0.7], [1.4, 2.74, 0.56], [1.66, 3.06, 0.5], [1.92, 3.28, 0.47]],
+    hips: 6, chest: 8, wide: 0.84, cell: 0.03, folds: 1, skin: 'pebbled',
     masses: [{ at: 8, o: [0, -0.16, 0], r: [0.52, 0.66, 0.6] }, { at: 7, o: [0, -0.14, 0], r: [0.54, 0.7, 0.75] }, { at: 6, o: [0, 0, 0], r: [0.55, 0.64, 0.7] }],
-    legs: [{ from: 'hips', joints: [[0.46, 2.2, -0.35], [0.66, 1.42, 0.3], [0.6, 0.66, -0.5], [0.62, 0.17, -0.1]], r: [0.52, 0.25, 0.13, 0.13], toes: 3, toe: 0.55, phase: 0 }],
-    arms: { joints: [[0.4, 2.12, 1.1], [0.55, 1.74, 1.12], [0.48, 1.62, 1.46], [0.48, 1.56, 1.58]], r: [0.15, 0.085, 0.055, 0.05], claws: 2, claw: 0.16 },
-    head: { L: 1.45, W: 0.38, H: 0.78, teeth: 13, horns: 'brow', cell: 0.02, fang: 1.35 },
+    legs: [{ from: 'hips', joints: [[0.46, 2.2, -0.35], [0.66, 1.42, 0.3], [0.6, 0.66, -0.5], [0.62, 0.17, -0.1]], r: [0.68, 0.34, 0.17, 0.17], toes: 3, toe: 0.6, phase: 0 }],
+    arms: { joints: [[0.4, 2.12, 1.1], [0.55, 1.74, 1.12], [0.48, 1.62, 1.46], [0.48, 1.56, 1.58]], r: [0.19, 0.11, 0.072, 0.065], claws: 2, claw: 0.16 },
+    head: { L: 1.62, W: 0.52, H: 1.02, teeth: 14, horns: 'brow', cell: 0.016, fang: 1.5, eye: 0.052 },
     spikes: { size: 0.1, from: 3, to: 11 }, stripes: 1.5, walk: 2.2, run: 8,
   },
   raptor: {
@@ -333,6 +336,7 @@ const BEAST_KINDS = {
     masses: [{ at: 8, o: [0, -0.04, -0.04], r: [0.2, 0.28, 0.3] }, { at: 7, o: [0, -0.05, 0], r: [0.22, 0.3, 0.36] }],
     legs: [{ from: 'hips', joints: [[0.2, 1.12, -0.1], [0.3, 0.74, 0.22], [0.28, 0.36, -0.2], [0.29, 0.07, 0.02]], r: [0.2, 0.085, 0.05, 0.05], toes: 3, toe: 0.24, phase: 0, sickle: true }],
     arms: { joints: [[0.2, 1.18, 0.55], [0.36, 0.93, 0.43], [0.33, 0.9, 0.76], [0.33, 0.85, 0.88]], r: [0.085, 0.05, 0.032, 0.03], claws: 3, claw: 0.14, quills: true },
+    folds: 0.45, skin: 'pebbled', look: { repeat: 2 },
     head: { L: 0.66, W: 0.13, H: 0.26, teeth: 12, horns: 'crest', cell: 0.0085 },
     spikes: { size: 0.14, from: 8, to: 11, quill: true }, stripes: 3.2, walk: 1.6, run: 8,
   },
@@ -716,7 +720,7 @@ function beastSkull(plan) {
  * A tile of skin relief: red is height, green is a tone for each scale. kind: scales, hide (cracked), fur or chitin.
  */
 function beastSkinMap(kind, seed = 1, size = 256) {
-  const data = new Uint8Array(size * size * 4), cells = kind === 'hide' ? 9 : kind === 'chitin' ? 22 : 12;
+  const data = new Uint8Array(size * size * 4), cells = kind === 'hide' ? 9 : kind === 'chitin' ? 22 : kind === 'pebbled' ? 14 : 12;
   const random = beastDice(seed), spot = [];
   for (let i = 0; i < cells * cells; i += 1) spot.push([random(), random(), random()]);
   const cellAt = (i, j) => spot[((j % cells) + cells) % cells * cells + (((i % cells) + cells) % cells)];
@@ -726,6 +730,22 @@ function beastSkinMap(kind, seed = 1, size = 256) {
     if (kind === 'fur') {
       const streak = beastHash(Math.floor(x / 2 + Math.sin(y * 0.11) * 1.5), Math.floor(y / 14 + beastHash(x >> 1, 3, seed) * 4), seed);
       height = 0.3 + streak * 0.7; tone = beastHash(x >> 1, y >> 4, seed + 2);
+    } else if (kind === 'pebbled') {
+      // Large rounded scales with small ones packed between, their borders bent so no two look stamped.
+      const near = (pu, pv, n, salt) => {
+        let first = 9, second = 9, t = 0.5;
+        for (let dj = -1; dj <= 1; dj += 1) for (let di = -1; di <= 1; di += 1) {
+          const i = Math.floor(pu) + di, j = Math.floor(pv) + dj, a = ((i % n) + n) % n, b = ((j % n) + n) % n;
+          const d = Math.hypot(pu - i - 0.1 - beastHash(a, b, salt) * 0.8, pv - j - 0.1 - beastHash(a, b, salt + 1) * 0.8) * (0.75 + beastHash(a, b, salt + 2) * 0.55);
+          if (d < first) { second = first; first = d; t = beastHash(a, b, salt + 3); } else if (d < second) second = d;
+        }
+        return [beastSmooth(0, 0.22, second - first) * (1 - first * 0.45), t];
+      };
+      const bend = (k) => Math.sin((u * k / cells) * Math.PI * 2) * 0.22 + Math.sin((v * (k + 1) / cells) * Math.PI * 2) * 0.18;
+      const big = near(u * 0.5 + bend(3) * 0.5, v * 0.5 + bend(2) * 0.5, cells / 2, seed), small = near(u * 2 + bend(5), v * 2 + bend(4), cells * 2, seed + 9);
+      const patch = beastSmooth(0.3, 0.75, big[1]);
+      height = beastClamp(0.06 + beastMix(small[0] * 0.55 + big[0] * 0.2, big[0] * 0.8 + small[0] * 0.2, patch) + (beastHash(x, y, seed) - 0.5) * 0.06);
+      tone = beastMix(small[1], big[1], patch);
     } else if (kind === 'scales') {
       // Overlapping shields, pointing along u; the nearer row lies over the next.
       let best = -1;
@@ -910,7 +930,31 @@ function beastGeometry(THREE, bag) {
 
 /* Adds a sculpted surface to a bag, with skin weights and colour: darker back, banded belly, mottling, soft shade. */
 function beastPaint(bag, surface, plan, tones, { mouth, upper, soft = 0.07, bone, ground = true } = {}) {
-  const { position, normal, field } = surface, start = bag.position.length / 3, spec = plan.spec;
+  const { position: smooth, normal: flat, field, index } = surface, start = bag.position.length / 3, spec = plan.spec;
+  let position = smooth, normal = flat;
+  if (spec.folds) {
+    // Creases ring the neck, tail and limbs where skin bunches; knobbed lumps cover the back and head.
+    const deep = spec.folds * (bone !== undefined ? 0.55 : 1), ridge = (v) => (1 - Math.abs(v * 2 - 1)) ** 3;
+    position = smooth.slice();
+    for (let i = 0; i < smooth.length; i += 3) {
+      const x = smooth[i], y = smooth[i + 1], z = smooth[i + 2];
+      const warp = beastNoise(x * 2.2, y * 2.2, z * 2.2) * 2.4 + beastNoise(x * 6, y * 6, z * 6) * 0.8;
+      const crease = ridge(beastNoise(z * 9 + warp * 1.5, y * 3.2 + warp, x * 3.2)) * beastSmooth(0.35, 0.65, beastNoise(x * 1.7 + 4, y * 1.7, z * 1.7));
+      const lump = beastSmooth(0.55, 0.85, beastNoise(x * 8.5, y * 8.5, z * 8.5)) * beastSmooth(-0.1, 0.6, flat[i + 1]);
+      const slab = beastNoise(x * 3.3 + 7, y * 3.3, z * 3.3) - 0.5;
+      const out = deep * (slab * 0.05 + lump * 0.03 + beastNoise(x * 19, y * 19, z * 19) * 0.009 - crease * 0.032);
+      for (let a = 0; a < 3; a += 1) position[i + a] += flat[i + a] * out;
+    }
+    normal = new Array(smooth.length).fill(0);
+    for (let i = 0; i < index.length; i += 3) {
+      const [p, q, r] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3];
+      const ax = position[q] - position[p], ay = position[q + 1] - position[p + 1], az = position[q + 2] - position[p + 2];
+      const bx = position[r] - position[p], by = position[r + 1] - position[p + 1], bz = position[r + 2] - position[p + 2];
+      const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      for (const k of [p, q, r]) { normal[k] += nx; normal[k + 1] += ny; normal[k + 2] += nz; }
+    }
+    for (let i = 0; i < normal.length; i += 3) { const long = Math.hypot(normal[i], normal[i + 1], normal[i + 2]) || 1; normal[i] /= long; normal[i + 1] /= long; normal[i + 2] /= long; }
+  }
   const tall = plan.points[plan.chest].at[1];
   for (let i = 0; i < position.length; i += 3) {
     const x = position[i], y = position[i + 1], z = position[i + 2], nx = normal[i], ny = normal[i + 1], nz = normal[i + 2];
@@ -984,7 +1028,7 @@ function beastPaint(bag, surface, plan, tones, { mouth, upper, soft = 0.07, bone
     const t = shade * (0.78 + mottle * 0.44);
     beastPoint(bag, [x, y, z], [nx, ny, nz], [colour[0] * t, colour[1] * t, colour[2] * t], skin, [z, y], [spec.fur || spec.coat || spec.fish || wet ? 0 : belly, wet]);
   }
-  for (const i of surface.index) bag.index.push(start + i);
+  for (const i of index) bag.index.push(start + i);
 }
 
 /* Tufts of hair lying back along the skin, each a thin curved blade that moves with what is under it. */
@@ -1100,7 +1144,7 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
   for (const s of [1, -1]) {
     // Eyes sit in their sockets: a bright iris with a slit, and a lid over the top.
     const m = h.mammal, bird = h.beak;
-    const er = H * (m ? m.eye * 0.9 : bird ? 0.085 : 0.092), centre = m ? at(s * W * 0.74, H * 0.13, L * 0.42) : bird ? at(s * W * 0.84, H * 0.1, L * 0.34) : at(s * W * 0.74, H * 0.165, L * 0.37), look = beastUnit(m ? [s * m.look[0], m.look[1], m.look[2]] : [s, 0.08, 0.42]);
+    const er = H * (m ? m.eye * 0.9 : bird ? 0.085 : h.eye || 0.078), centre = m ? at(s * W * 0.74, H * 0.13, L * 0.42) : bird ? at(s * W * 0.84, H * 0.1, L * 0.34) : at(s * W * 0.74, H * 0.165, L * 0.37), look = beastUnit(m ? [s * m.look[0], m.look[1], m.look[2]] : [s, 0.08, 0.42]);
     const surface = beastTouch(upSurface.field, beastAdd(centre, beastMul(look, H * 0.5)), beastMul(look, -1), H, 0.004);
     const eye = surface ? beastAdd(surface, beastMul(look, -er * (m?.shark ? 0.6 : 0.28))) : centre;
     const slit = m ? m.slit : bird || plan.kind === 'giant' ? 1 : 0.28;
@@ -1136,9 +1180,10 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
       const edge = beastTouch(surface.field, [s * W * 1.5, y, zz], [-s, 0, 0], W * 1.5, 0.003);
       if (!edge) continue;
       const big = (k > 0.66 && k < 0.86 ? 1.9 * fang : 0.75 + random() * 0.5) * (h.short && i === 0 && !upper ? 2.6 : 1);
-      const long = H * 0.13 * big * toothSize, root = [edge[0] - s * inset, upper ? lip + H * 0.03 : lip - H * 0.06, zz];
+      const age = random(), ivory = [beastLerp(tooth[0], [0.16, 0.09, 0.03], age), beastLerp(tooth[1], [0.55, 0.43, 0.22], age * 0.8)];
+      const long = H * 0.13 * big * (0.7 + random() * 0.55) * toothSize, root = [edge[0] - s * inset, upper ? lip + H * 0.03 : lip - H * 0.06, zz];
       const dir = upper ? -1 : 1, out = h.short && !upper && i === 0 ? s * H * 0.09 : s * H * 0.012;
-      beastTube(hard, [root, [root[0] + out, root[1] + dir * long * 0.62, root[2] + long * 0.05], [root[0] + out * 1.3, root[1] + dir * long, root[2] - long * 0.16]], H * 0.028 * (0.7 + big * 0.3) * toothSize, 0.0008, upper ? head : jaw, tooth, { sides: 6, steps: 7 });
+      beastTube(hard, [root, [root[0] + out, root[1] + dir * long * 0.62, root[2] + long * 0.05], [root[0] + out * 1.3, root[1] + dir * long, root[2] - long * 0.16]], H * 0.028 * (0.7 + big * 0.3) * toothSize, 0.0008, upper ? head : jaw, ivory, { sides: 6, steps: 7 });
     }
   }
   // Front teeth round the tip of the snout.
@@ -1593,13 +1638,13 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
 
   const size = quality > 0 ? 512 : 256;
   const skinKind = spec.fur ? (name === 'spider' ? 'chitin' : 'fur') : name === 'giant' ? 'hide' : name === 'dinosaur' ? 'hide' : 'scales';
-  const look = spec.look || {}, map = beastTexture(THREE, beastSkinMap(look.map || skinKind, seed, size), size);
-  const repeat = look.repeat ?? ({ dragon: 1.05, wyvern: 1.25, drake: 0.95, dinosaur: 1.25, raptor: 2.6, giant: 2.1, spider: 3.2 }[name] || 3);
+  const look = spec.look || {}, map = beastTexture(THREE, beastSkinMap(look.map || spec.skin || skinKind, seed, size), size);
+  const repeat = look.repeat ?? ({ dragon: 1.05, wyvern: 1.25, drake: 0.95, dinosaur: 0.95, raptor: 2.6, giant: 2.1, spider: 3.2 }[name] || 3);
   const chest = plan.points[plan.chest], lungs = { beastLungs: { value: new THREE.Vector4(0, chest.at[1], chest.at[2] - chest.r * 0.6, chest.r * 1.5) }, beastBreath: { value: 0 } };
   const materials = {
-    hide: beastHide(THREE, map, { repeat, lungs, grain: look.grain ?? (spec.fur && !spec.spider ? 0.45 : 1), depth: (look.depth ?? (name === 'spider' ? 0.004 : spec.fur ? 0.004 : name === 'giant' ? 0.026 : name === 'dinosaur' ? 0.018 : name === 'raptor' ? 0.012 : 0.028)) * scale, roughness: look.roughness ?? (spec.fur && !spec.spider ? 0.85 : name === 'spider' ? 0.45 : name === 'giant' ? 0.85 : 0.56), metalness: look.metalness ?? (spec.fur || spec.coat || name === 'giant' ? 0 : 0.18), plates: look.plates ?? (spec.fur && !spec.spider ? 0.001 : { raptor: 14, giant: 0.001, spider: 9, dragon: 4.4 }[name] ?? 5) }),
+    hide: beastHide(THREE, map, { repeat, lungs, grain: look.grain ?? (spec.fur && !spec.spider ? 0.45 : spec.skin ? 0.8 : 1), depth: (look.depth ?? (name === 'spider' ? 0.004 : spec.fur ? 0.004 : name === 'giant' ? 0.026 : name === 'dinosaur' ? 0.026 : name === 'raptor' ? 0.012 : 0.028)) * scale, roughness: look.roughness ?? (spec.fur && !spec.spider ? 0.85 : name === 'spider' ? 0.45 : name === 'giant' ? 0.85 : 0.56), metalness: look.metalness ?? (spec.fur || spec.coat || spec.skin || name === 'giant' ? 0 : 0.18), plates: look.plates ?? (spec.fur && !spec.spider ? 0.001 : { raptor: 14, giant: 0.001, spider: 9, dragon: 4.4 }[name] ?? 5) }),
     hard: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: name === 'spider' ? 0.82 : name === 'giant' ? 0.8 : 0.48, metalness: 0.05, envMapIntensity: name === 'spider' ? 0.2 : 0.6 }),
-    eyes: new THREE.MeshBasicMaterial({ vertexColors: true }),
+    eyes: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, envMapIntensity: 1.4 }),
     fur: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }),
     plume: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }),
   };

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "960f19967b620d8ff0803921f0ca6ca27403e40e",
+  "source_sha": "3dab5dfe1372ceffaac5cb5c0b3710501cf2b64a",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "dba01c88e3a093b27f1ddbeed914a1a69146db3f95ebec65e3aa446ed58ba6a7"
+      "sha256": "94b2c7ccb4039b554748e3850d0867622fc23e05fc0976e155f940c2f2c16ef0"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28795,7 +28795,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "487fa0da593ed5194574dd19b809cb938b4301f64c45d11602ebb2ad262944fd"
+      "sha256": "848e5d97f4bb19e0ab35b14f87803220bb57d4cba8c1bd459ce288d03e3349e3"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersMagic.ts",
@@ -29567,7 +29567,7 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "sha256": "40532690b703d85a480f70d3172b5f7114a5595653f6e631eae3f5c556ad5e8b"
+      "sha256": "729ba18334996afef7ae8afdc2128b8cd4c00dc612cb1ae98c5c4ccb245d215b"
     },
     {
       "path": "frontend/src/lib/game/brain.d.ts",
@@ -56030,21 +56030,21 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 1079,
+      "line": 1123,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 1641,
+      "line": 1686,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 2286,
+      "line": 2331,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
