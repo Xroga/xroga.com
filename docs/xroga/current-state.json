@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "d93e8c691b2fb6be368dc786c4b7911b4f3c106b30c8d20aeb6b1fbf224b6d00",
+      "sha256": "e4bdba98815dced87870c087a97c46be58455798dd26cb427e85483ef653199f",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -134411,7 +134411,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:43"
+        "frontend/src/lib/browserBuilder/helpers.ts:44"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -135369,7 +135369,7 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/codeHelper.test.ts:4",
-        "frontend/src/lib/browserBuilder/helpers.ts:29"
+        "frontend/src/lib/browserBuilder/helpers.ts:30"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -135474,7 +135474,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:46"
+        "frontend/src/lib/browserBuilder/helpers.ts:47"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -137314,7 +137314,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:31"
+        "frontend/src/lib/browserBuilder/helpers.ts:32"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -137357,7 +137357,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:32"
+        "frontend/src/lib/browserBuilder/helpers.ts:33"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -137533,7 +137533,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:47"
+        "frontend/src/lib/browserBuilder/helpers.ts:48"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -137691,7 +137691,7 @@
       "id": "surface:d334657eb8f07c30118b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "51d3a276bc038b494a16ae989d7e6366eff245284d2cf5eaebc572f809d2f299",
+      "sha256": "a941b2874fe03114c7d9d2658bc9405b84f9b3a7f251a22894c4e293672ef0d6",
       "symbols": [
         "APPROVALS",
         "COMPUTER_LIBRARIES",
@@ -137748,6 +137748,7 @@
         "./helpersGame",
         "./helpersMagic",
         "./helpersParts",
+        "./helpersPlants",
         "./helpersProduct",
         "./helpersShape",
         "./helpersSite",
@@ -137785,6 +137786,7 @@
         "frontend/src/lib/browserBuilder/helpersGame.ts",
         "frontend/src/lib/browserBuilder/helpersMagic.ts",
         "frontend/src/lib/browserBuilder/helpersParts.ts",
+        "frontend/src/lib/browserBuilder/helpersPlants.ts",
         "frontend/src/lib/browserBuilder/helpersProduct.ts",
         "frontend/src/lib/browserBuilder/helpersShape.ts",
         "frontend/src/lib/browserBuilder/helpersSite.ts",
@@ -137919,7 +137921,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:38",
+        "frontend/src/lib/browserBuilder/helpers.ts:39",
         "frontend/src/lib/browserBuilder/helpers3d.test.ts:5",
         "frontend/src/lib/model3d/model3d.test.ts:7"
       ],
@@ -137965,7 +137967,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:42",
+        "frontend/src/lib/browserBuilder/helpers.ts:43",
         "frontend/src/lib/browserBuilder/helpersAi.test.ts:4"
       ],
       "reachable": true,
@@ -138013,7 +138015,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:41",
+        "frontend/src/lib/browserBuilder/helpers.ts:42",
         "frontend/src/lib/browserBuilder/helpersAssets.test.ts:3",
         "frontend/src/lib/browserBuilder/helpersSound.test.ts:4"
       ],
@@ -138058,7 +138060,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:60"
+        "frontend/src/lib/browserBuilder/helpers.ts:62"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138098,7 +138100,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:56"
+        "frontend/src/lib/browserBuilder/helpers.ts:57"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138140,7 +138142,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:30",
+        "frontend/src/lib/browserBuilder/helpers.ts:31",
         "frontend/src/lib/film/film.test.ts:5",
         "frontend/src/lib/film/page.test.ts:4"
       ],
@@ -138167,7 +138169,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "d067f2c8b46d04b5bbd92f3c11d9adb1b20fa4634cf881861e6dfe321db6da74",
+      "sha256": "848e5d97f4bb19e0ab35b14f87803220bb57d4cba8c1bd459ce288d03e3349e3",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -138185,10 +138187,9 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:54",
+        "frontend/src/lib/browserBuilder/helpers.ts:55",
         "frontend/src/lib/game/city.test.ts:8",
         "frontend/src/lib/game/clay.test.ts:3",
-        "frontend/src/lib/game/elephants.test.ts:3",
         "frontend/src/lib/game/fracture.test.ts:3",
         "frontend/src/lib/game/modelcheck.test.ts:3",
         "frontend/src/lib/game/nodes.test.ts:4"
@@ -138204,7 +138205,6 @@
       "testCoverage": [
         "frontend/src/lib/game/city.test.ts",
         "frontend/src/lib/game/clay.test.ts",
-        "frontend/src/lib/game/elephants.test.ts",
         "frontend/src/lib/game/fracture.test.ts",
         "frontend/src/lib/game/modelcheck.test.ts",
         "frontend/src/lib/game/nodes.test.ts"
@@ -138238,7 +138238,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:59"
+        "frontend/src/lib/browserBuilder/helpers.ts:61"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138322,7 +138322,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:58"
+        "frontend/src/lib/browserBuilder/helpers.ts:59"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138381,6 +138381,49 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:70eab77d6f947bb2c76f",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersPlants.ts",
+      "sha256": "657f0c1d6be5d9815626eade08d15957f38d3b0813ef8e987909625028145cf5",
+      "symbols": [
+        "XROGA_PLANTS"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/agents/page.tsx",
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/browserBuilder/helpers.ts:60",
+        "frontend/src/lib/browserBuilder/helpersPlants.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/helpersPlants.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:1d0da5e3e6b068f4733e",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersProduct.ts",
@@ -138403,7 +138446,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:52",
+        "frontend/src/lib/browserBuilder/helpers.ts:53",
         "frontend/src/lib/browserBuilder/helpersProduct.test.ts:3",
         "frontend/src/lib/chatExtras.test.ts:6"
       ],
@@ -138448,7 +138491,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:53"
+        "frontend/src/lib/browserBuilder/helpers.ts:54"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138488,7 +138531,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:57"
+        "frontend/src/lib/browserBuilder/helpers.ts:58"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138533,7 +138576,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:40",
+        "frontend/src/lib/browserBuilder/helpers.ts:41",
         "frontend/src/lib/browserBuilder/helpersSound.test.ts:5"
       ],
       "reachable": true,
@@ -138577,7 +138620,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:39",
+        "frontend/src/lib/browserBuilder/helpers.ts:40",
         "frontend/src/lib/browserBuilder/helpersWorld.test.ts:4"
       ],
       "reachable": true,
@@ -138621,7 +138664,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:49"
+        "frontend/src/lib/browserBuilder/helpers.ts:50"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138725,7 +138768,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:55",
+        "frontend/src/lib/browserBuilder/helpers.ts:56",
         "frontend/src/lib/browserBuilder/libraries.test.ts:5"
       ],
       "reachable": true,
@@ -139099,7 +139142,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:34"
+        "frontend/src/lib/browserBuilder/helpers.ts:35"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -139142,7 +139185,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:48"
+        "frontend/src/lib/browserBuilder/helpers.ts:49"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -139564,7 +139607,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:35"
+        "frontend/src/lib/browserBuilder/helpers.ts:36"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -140667,7 +140710,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:27"
+        "frontend/src/lib/browserBuilder/helpers.ts:28"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -140999,7 +141042,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:36",
+        "frontend/src/lib/browserBuilder/helpers.ts:37",
         "frontend/src/lib/browserBuilder/shopDesk.test.ts:4"
       ],
       "reachable": true,
@@ -141045,7 +141088,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:37",
+        "frontend/src/lib/browserBuilder/helpers.ts:38",
         "frontend/src/lib/browserBuilder/shopHelper.test.ts:4"
       ],
       "reachable": true,
@@ -141089,7 +141132,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:50"
+        "frontend/src/lib/browserBuilder/helpers.ts:51"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -141130,7 +141173,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:44"
+        "frontend/src/lib/browserBuilder/helpers.ts:45"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -141475,7 +141518,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:51"
+        "frontend/src/lib/browserBuilder/helpers.ts:52"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -141516,7 +141559,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:45"
+        "frontend/src/lib/browserBuilder/helpers.ts:46"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -141557,7 +141600,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:28"
+        "frontend/src/lib/browserBuilder/helpers.ts:29"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -141600,7 +141643,7 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/engines.test.ts:8",
-        "frontend/src/lib/browserBuilder/helpers.ts:61"
+        "frontend/src/lib/browserBuilder/helpers.ts:63"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -152004,7 +152047,7 @@
       "id": "surface:aa963868246bbcbe6810",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/beasts.js",
-      "sha256": "d4e2bebf01eb774ea54818118bb993fe8d755343befa886b5df63f5f14a1996e",
+      "sha256": "729ba18334996afef7ae8afdc2128b8cd4c00dc612cb1ae98c5c4ccb245d215b",
       "symbols": [
         "A",
         "B",
@@ -152029,7 +152072,6 @@
         "also",
         "angle",
         "ankle",
-        "arc",
         "arm",
         "arms",
         "at",
@@ -152163,7 +152205,6 @@
         "col",
         "colour",
         "colours",
-        "cols",
         "corner",
         "cos",
         "count",
@@ -152281,7 +152322,6 @@
         "hardStart",
         "hb",
         "head",
-        "head1",
         "headQ",
         "headStart",
         "height",
@@ -152609,7 +152649,6 @@
         "trees",
         "tries",
         "trim",
-        "trunk",
         "trunkAt",
         "tuckQ",
         "tucked",
@@ -152672,8 +152711,7 @@
       "entryPoints": [],
       "callers": [
         "frontend/src/lib/game/beasts.test.ts:4",
-        "frontend/src/lib/game/creatures.js:7",
-        "frontend/src/lib/game/elephants.test.ts:10"
+        "frontend/src/lib/game/creatures.js:7"
       ],
       "reachable": false,
       "persistenceDependencies": [],
@@ -152684,8 +152722,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "frontend/src/lib/game/beasts.test.ts",
-        "frontend/src/lib/game/elephants.test.ts"
+        "frontend/src/lib/game/beasts.test.ts"
       ],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
@@ -161909,6 +161946,67 @@
         "frontend/src/lib/game/physics.test.ts",
         "frontend/src/lib/game/play.test.ts"
       ],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:5233ce169cd7b130289a",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/game/plantkit.js",
+      "sha256": "511d7032dced47e68fcce674bbdecf325f91df46f346688f7b19efaf9fc040d4",
+      "symbols": [
+        "at",
+        "catalog",
+        "check",
+        "clock",
+        "field",
+        "geometry",
+        "group",
+        "key",
+        "kind",
+        "kinds",
+        "library",
+        "material",
+        "mesh",
+        "mine",
+        "n",
+        "names",
+        "near",
+        "options",
+        "part",
+        "place",
+        "plant",
+        "plantKit",
+        "random",
+        "roughness",
+        "scale",
+        "shape",
+        "shapes",
+        "size",
+        "skin",
+        "skins",
+        "turn",
+        "up",
+        "v",
+        "wind"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
@@ -208437,6 +208535,51 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:ff4ffff497f30bc56955",
+      "subsystem": "backend_infrastructure",
+      "sourcePath": "scripts/xroga/vendor-plants.mjs",
+      "sha256": "10477b57a96895aa6b502170dd883220e636abb4c3174dc8276eeda62c080969",
+      "symbols": [
+        "at",
+        "body",
+        "commit",
+        "head",
+        "kit",
+        "notice",
+        "source",
+        "text"
+      ],
+      "imports": [
+        "esbuild",
+        "node:fs",
+        "node:path",
+        "node:url"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "esbuild",
+        "node:fs",
+        "node:path",
+        "node:url"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:57ac0568ca77895c0177",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/verify-phase-one.mjs",
@@ -225202,9 +225345,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e539704b9cf7720dfadd",
+      "id": "finding:cd5f315de5fda580394a",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "line": 103,
+      "line": 105,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -230562,7 +230705,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:20ae3a11b3814171761e",
+      "id": "finding:b5790e52e7d6f04cf55b",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230572,7 +230715,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f1cfd4fff12bae3ef766",
+      "id": "finding:d7f567d6534ca8287d9e",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230582,7 +230725,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6617dce8adf1707a52ef",
+      "id": "finding:d8efa3702d699e9a703f",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230592,7 +230735,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f0c4236826bbb6de3ff0",
+      "id": "finding:f60c60566fc44d57f42e",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230602,7 +230745,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1e12c71a84489bdd6d59",
+      "id": "finding:6475da976593810e57dc",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230612,7 +230755,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e7af856fea7b896a9882",
+      "id": "finding:78d3c08c5cd77fb011ba",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
@@ -247563,6 +247706,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:b76edf3fc3cd2fe4ec9d",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersPlants.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:700e2978e591918e1cdc",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersProduct.test.ts",
       "declaredTests": 10,
@@ -248961,13 +249111,6 @@
       "id": "test-suite:da1eec39c9b23a5c9dd6",
       "sourcePath": "frontend/src/lib/game/effects.test.ts",
       "declaredTests": 5,
-      "skipLocations": [],
-      "focusLocations": []
-    },
-    {
-      "id": "test-suite:2feb27420271b5546746",
-      "sourcePath": "frontend/src/lib/game/elephants.test.ts",
-      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
