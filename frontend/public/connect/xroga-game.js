@@ -30224,7 +30224,86 @@ async function solidKit(THREE, { library } = {}) {
   };
 }
 
-async function riggedCreature(THREE, loaders, kind = 'dragon', { size, height, detail = 1, colour, roughness, normalMap, move = 'idle', base = RIGGED_URL } = {}) {
+/*
+ * Surface detail for a creature, worked out in the shader from where each point is on the resting body, so it moves with
+ * the skin and needs no picture. Cells make scales, shell and hide; streaks make feathers; fur also grows real strands,
+ * as layers of the body pushed outward with holes between the hairs.
+ */
+const CREATURE_SKINS = {
+  // cells across the longest side, stretch of a cell, how deep, roughness, darkening between cells, mottling
+  scales: { cells: 90, stretch: [1, 1, 1], depth: 0.55, roughness: 0.48, seam: 0.45, mottle: 0.35 },
+  hide: { cells: 120, stretch: [1, 1, 1], depth: 0.35, roughness: 0.78, seam: 0.22, mottle: 0.45 },
+  chitin: { cells: 34, stretch: [1, 1, 1], depth: 0.4, roughness: 0.28, seam: 0.5, mottle: 0.3 },
+  wet: { cells: 160, stretch: [1, 1, 1], depth: 0.12, roughness: 0.22, seam: 0.08, mottle: 0.4 },
+  feathers: { cells: 55, stretch: [1.6, 1, 0.45], depth: 0.5, roughness: 0.62, seam: 0.35, mottle: 0.3 },
+  fur: { cells: 70, stretch: [1.4, 1, 0.6], depth: 0.25, roughness: 0.85, seam: 0.12, mottle: 0.35, strands: 420, long: 0.012, layers: 16 },
+};
+const SKIN_OF = { dragon: 'scales', trex: 'scales', kaiju: 'hide', monster: 'hide', demon: 'hide', spider: 'fur', snake: 'scales', shark: 'wet', whale: 'wet', horse: 'fur', fox: 'fur', dog: 'fur', cat: 'fur', panda: 'fur', eagle: 'feathers', seagull: 'feathers', bird: 'feathers' };
+
+const FUR_OF = { horse: 0.3, spider: 0.7, fox: 1.5, panda: 1.3 };
+
+const SKIN_GLSL = `
+uniform float uCell, uDepth, uSeam, uMottle; uniform vec3 uStretch; varying vec3 vRest;
+vec3 skinHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+vec2 skinCells(vec3 p) { vec3 base = floor(p), at = fract(p); float near = 8.0, next = 8.0;
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 n = vec3(x, y, z); vec3 d = n + skinHash(base + n) - at; float l = dot(d, d);
+    if (l < near) { next = near; near = l; } else if (l < next) next = l; }
+  return vec2(sqrt(near), sqrt(next) - sqrt(near)); }
+float skinNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(skinHash(i).x, skinHash(i + vec3(1, 0, 0)).x, f.x), mix(skinHash(i + vec3(0, 1, 0)).x, skinHash(i + vec3(1, 1, 0)).x, f.x), f.y),
+    mix(mix(skinHash(i + vec3(0, 0, 1)).x, skinHash(i + vec3(1, 0, 1)).x, f.x), mix(skinHash(i + vec3(0, 1, 1)).x, skinHash(i + vec3(1, 1, 1)).x, f.x), f.y), f.z); }
+`;
+
+/** creatureSkin(THREE, model, 'scales', { size: 1, scaleOf: 1 }): surface detail on every mesh of a loaded body. */
+function creatureSkin(THREE, model, type, { size = 1, fur = 1 } = {}) {
+  const look = CREATURE_SKINS[type];
+  if (!look) throw new Error('creatureSkin has ' + Object.keys(CREATURE_SKINS).join(', ') + ', not ' + type);
+  const meshes = []; model.traverse((o) => { if (o.isMesh && !o.userData.furLayer) meshes.push(o); });
+  model.updateMatrixWorld(true);
+  const bounds = new THREE.Box3(), whole = new THREE.Vector3();
+  for (const mesh of meshes) { mesh.geometry.computeBoundingBox(); bounds.union(mesh.geometry.boundingBox); }
+  const longest = Math.max(...bounds.getSize(whole).toArray()) || 1, cell = longest / look.cells;
+  for (const mesh of meshes) {
+    const shared = {
+      uCell: { value: 1 / cell }, uStretch: { value: new THREE.Vector3(...look.stretch) }, uSeam: { value: look.seam }, uMottle: { value: look.mottle },
+      uDepth: { value: (size / look.cells) * look.depth },
+    };
+    const dress = (material, layer = 0) => {
+      material.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, shared, { uLayer: { value: layer }, uLong: { value: longest * (look.long || 0) * fur }, uStrand: { value: (look.strands || 0) / longest } });
+        shader.vertexShader = 'uniform float uLayer, uLong; varying vec3 vRest;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;\n transformed += normalize(objectNormal) * uLayer * uLong;');
+        shader.fragmentShader = 'uniform float uLayer, uStrand;\n' + SKIN_GLSL + shader.fragmentShader
+          .replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 skinAt = vRest * uCell * uStretch; vec2 skinCell = skinCells(skinAt);
+          float skinFar = clamp(1.35 - length(fwidth(skinAt)) * 2.2, 0.0, 1.0);
+          float skinSeam = smoothstep(0.0, 0.16, skinCell.y);
+          float skinBlotch = skinNoise(vRest * uCell * 0.11) * 0.65 + skinNoise(vRest * uCell * 0.33) * 0.35;
+          diffuseColor.rgb *= mix(1.0, mix(1.0 - uSeam, 1.06, skinSeam), skinFar) * mix(1.0 - uMottle, 1.0 + uMottle * 0.6, skinBlotch);
+          if (uLayer > 0.0) { if (skinNoise(vRest * uStrand) < 0.28 + uLayer * 0.62) discard; diffuseColor.rgb *= 0.6 + uLayer * 0.75; }`)
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          { float h = (skinSeam * 0.6 + (1.0 - skinCell.x) * 0.4) * uDepth * skinFar;
+            vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1);
+            normal = normalize(abs(det) * normal - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }`);
+      };
+      material.customProgramCacheKey = () => 'xroga-creature-' + type + (layer > 0 ? '-fur' : '');
+      material.needsUpdate = true;
+      return material;
+    };
+    const own = [mesh.material].flat().map((m) => { const made = m.clone(); made.roughness = look.roughness; made.metalness = 0; return dress(made); });
+    mesh.material = Array.isArray(mesh.material) ? own : own[0];
+    for (let i = 1; i <= (look.layers || 0); i += 1) {
+      const coats = own.map((m) => dress(m.clone(), i / look.layers));
+      const coat = mesh.isSkinnedMesh ? new THREE.SkinnedMesh(mesh.geometry, Array.isArray(mesh.material) ? coats : coats[0]) : new THREE.Mesh(mesh.geometry, Array.isArray(mesh.material) ? coats : coats[0]);
+      if (mesh.isSkinnedMesh) coat.bind(mesh.skeleton, mesh.bindMatrix);
+      coat.userData.furLayer = i; coat.frustumCulled = false; coat.receiveShadow = true;
+      coat.position.copy(mesh.position); coat.quaternion.copy(mesh.quaternion); coat.scale.copy(mesh.scale);
+      mesh.parent.add(coat);
+    }
+  }
+  return model;
+}
+
+async function riggedCreature(THREE, loaders, kind = 'dragon', { size, height, detail = 1, colour, roughness, normalMap, skin = SKIN_OF[kind], move = 'idle', base = RIGGED_URL } = {}) {
   const found = RIGGED_KINDS[kind];
   if (!found) throw new Error('riggedCreature has ' + Object.keys(RIGGED_KINDS).join(', ') + ', not ' + kind);
   const GLTFLoader = loaders?.GLTFLoader || loaders;
@@ -30253,6 +30332,8 @@ async function riggedCreature(THREE, loaders, kind = 'dragon', { size, height, d
   const k = height ? height / (span.y || 1) : (size || longest) / (Math.max(span.x, span.y, span.z) || 1);
   model.scale.multiplyScalar(k);
   model.position.set(-middle.x * k, -box.min.y * k, -middle.z * k);
+  if (skin) creatureSkin(THREE, model, skin, { size: Math.max(span.x, span.y, span.z) * k, fur: FUR_OF[kind] || 1 });
+  if (skin && roughness !== undefined) model.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) m.roughness = roughness; });
   const mixer = new THREE.AnimationMixer(model), clips = new Map(), names = (RIGGED_MOVES[family] || '').split(' ').filter(Boolean);
   let now = null, asked = 0;
   const pick = (name) => names.find((n) => n === name) || names.find((n) => n.startsWith(name + '-')) || names.find((n) => n.includes(name));
@@ -38948,5 +39029,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();

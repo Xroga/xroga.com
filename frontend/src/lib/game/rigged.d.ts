@@ -10,3 +10,5 @@ export function holdWeapon(THREE: any, figure: any, weapon: any, options?: Recor
 export const WEAPONS: Record<string, number>;
 export function vrmAvatar(THREE: any, loaders: any, url: string, options?: Record<string, unknown>): Promise<any>;
 export function solidKit(THREE: any, options?: Record<string, unknown>): Promise<any>;
+export function creatureSkin(THREE: any, model: any, type: string, options?: { size?: number; fur?: number }): any;
+export const CREATURE_SKINS: Record<string, Record<string, unknown>>;
