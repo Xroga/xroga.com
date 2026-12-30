@@ -39,13 +39,16 @@ const rawAddress = (entry, path) => {
 
 const words = (text) => [...new Set(text.toLowerCase().split(/[^a-z0-9+#]+/).filter((word) => word.length > 1))];
 
+/** A word counts where one begins, so "cad" finds CadQuery and not "academy". */
+const begins = (text, word) => new RegExp(`(^|[^a-z])${word.replace(/[+.#-]/g, '\\$&')}`).test(text);
+
 export function search(list, query) {
   const wanted = words(query);
   return list.map((entry) => {
-    const name = `${entry.name} ${entry.repo}`.toLowerCase(), about = `${entry.about} ${entry.get}`.toLowerCase();
-    const files = entry.files.map((path) => ({ path, hits: wanted.filter((word) => path.toLowerCase().includes(word)).length }))
+    const name = `${entry.name} ${entry.repo} ${entry.name.replace(/([a-z])([A-Z])/g, '$1 $2')}`.toLowerCase(), about = `${entry.about} ${entry.get}`.toLowerCase();
+    const files = entry.files.map((path) => ({ path, hits: wanted.filter((word) => begins(path.toLowerCase(), word)).length }))
       .filter((file) => file.hits).sort((a, b) => b.hits - a.hits).slice(0, 4);
-    const score = wanted.reduce((sum, word) => sum + (name.includes(word) ? 6 : 0) + (about.includes(word) ? 2 : 0), 0) + files.reduce((sum, file) => sum + file.hits, 0);
+    const score = wanted.reduce((sum, word) => sum + (begins(name, word) ? 6 : 0) + (begins(about, word) ? 2 : 0), 0) + files.reduce((sum, file) => sum + file.hits, 0);
     return { entry, files: files.map((file) => file.path), score };
   }).filter((one) => one.score).sort((a, b) => b.score - a.score).slice(0, 8);
 }

@@ -51,6 +51,9 @@ function answerText(result: unknown): string {
   return `${isError ? 'The tool refused: ' : ''}${said || 'It answered nothing.'}`;
 }
 
+/** A word counts where one begins, so "cad" finds CadQuery and not "academy". */
+const begins = (text: string, word: string) => new RegExp(`(^|[^a-z])${word.replace(/[+.#-]/g, '\\$&')}`).test(text);
+
 const REGISTRY = 'https://registry.modelcontextprotocol.io/v0.1/servers';
 
 /** Searches the public registry of tool servers. Only the words go out, and only to the registry. */
@@ -66,7 +69,7 @@ export async function findToolServers(words: string, signal?: AbortSignal, get: 
       if (!server?.name) continue;
       const text = `${server.name} ${server.description ?? ''}`.toLowerCase();
       const reach = server.remotes?.find((remote) => remote.url)?.url ?? server.packages?.map((pack) => `${pack.registryType} ${pack.identifier}`)[0] ?? '';
-      found.set(server.name, { about: (server.description ?? '').slice(0, 200), reach, hits: each.filter((one) => text.includes(one)).length });
+      found.set(server.name, { about: (server.description ?? '').slice(0, 200), reach, hits: each.filter((one) => begins(text, one)).length });
     }
   }
   const best = [...found].sort((a, b) => b[1].hits - a[1].hits).slice(0, 25);
@@ -84,9 +87,9 @@ export async function findProjects(words: string, signal?: AbortSignal, get: typ
   if (!response.ok) throw new Error(`the catalogue answered ${response.status}`);
   const list = (await response.json()) as Array<{ name: string; host: string; repo: string; licence: string; about: string; get: string; files: string[] }>;
   const found = list.map((entry) => {
-    const name = `${entry.name} ${entry.repo}`.toLowerCase(), about = `${entry.about} ${entry.get}`.toLowerCase();
-    const files = entry.files.map((path) => ({ path, hits: wanted.filter((word) => path.toLowerCase().includes(word)).length })).filter((file) => file.hits).sort((a, b) => b.hits - a.hits);
-    const score = wanted.reduce((sum, word) => sum + (name.includes(word) ? 6 : 0) + (about.includes(word) ? 2 : 0), 0) + files.slice(0, 4).reduce((sum, file) => sum + file.hits, 0);
+    const name = `${entry.name} ${entry.repo} ${entry.name.replace(/([a-z])([A-Z])/g, '$1 $2')}`.toLowerCase(), about = `${entry.about} ${entry.get}`.toLowerCase();
+    const files = entry.files.map((path) => ({ path, hits: wanted.filter((word) => begins(path.toLowerCase(), word)).length })).filter((file) => file.hits).sort((a, b) => b.hits - a.hits);
+    const score = wanted.reduce((sum, word) => sum + (begins(name, word) ? 6 : 0) + (begins(about, word) ? 2 : 0), 0) + files.slice(0, 4).reduce((sum, file) => sum + file.hits, 0);
     return { entry, files: (files.length ? files.map((file) => file.path) : entry.files).slice(0, 8), score };
   }).filter((one) => one.score).sort((a, b) => b.score - a.score).slice(0, 12);
   if (!found.length) return 'Nothing in the catalogue is about that; "open: <keywords>" searches all of GitHub.';

@@ -79,6 +79,9 @@ function startOf(server) {
   return null;
 }
 
+// A word counts where one begins, so "cad" does not match "academy".
+const begins = (text, word) => new RegExp(`(^|[^a-z])${word}`).test(text);
+
 async function find(words) {
   const terms = [...new Set(words.join(' ').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2))].slice(0, 6);
   if (!terms.length) { console.log('write: find <words about the job or program>'); return 2; }
@@ -87,7 +90,7 @@ async function find(words) {
   const answers = await Promise.allSettled(terms.map(registry));
   if (answers.every((a) => a.status === 'rejected')) throw answers[0].reason;
   for (const answer of answers) for (const server of answer.value ?? []) found.set(server.name, server);
-  const score = (server) => terms.reduce((sum, t) => sum + (server.name.toLowerCase().includes(t) ? 2 : 0) + (String(server.description).toLowerCase().includes(t) ? 1 : 0), 0);
+  const score = (server) => terms.reduce((sum, t) => sum + (begins(server.name.toLowerCase(), t) ? 2 : 0) + (begins(String(server.description).toLowerCase(), t) ? 1 : 0), 0);
   const best = [...found.values()].map((server) => ({ server, start: startOf(server) })).filter((one) => one.start)
     .sort((a, b) => score(b.server) - score(a.server)).slice(0, 12);
   if (!best.length) { console.log('nothing found that starts without an account or key; try the program\'s own name'); return 0; }
