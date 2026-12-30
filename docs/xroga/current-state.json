@@ -233311,6 +233311,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:622310d258e3e252ba58",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/judge-in-line.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:2d120665bdaad1411dab",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/keep-download.test.ts",
       "declaredTests": 3,
