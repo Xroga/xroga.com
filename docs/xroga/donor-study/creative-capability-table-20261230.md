@@ -112,3 +112,43 @@ Later the same day: trimming and joining a person's own video was built (`footag
 | three-gpu-pathtracer (MIT) | built earlier | photo renders | had (`photoRender`), denoising added |
 | JoltPhysics (MIT) | README; used through its official web build 1.1.2 | rigid bodies, ragdolls, joints, vehicles, soft bodies | rigid bodies, ragdolls with joint limits and joints built (`joltWorld`), checked in Chromium; its vehicles and soft bodies not wired (Xroga has its own car and cloth) |
 | Game-Anything (MIT) | README, capability and service lists | 29 local game tools: effects, narrative, economy, shop, chat, server, replay | Xroga has effects, sound, gamepad, saving, multiplayer, replay. Not built: in-app purchase rehearsal, translation packs, native console and store kits. Its tool code was not read line by line |
+
+## The 25 repos for people, creatures, materials and worlds (added 12-30)
+
+Licences were read from the repositories. "Data" means CC0 art is loaded at a fixed version; no donor code is copied
+from GPL, AGPL or unclear sources. Checked = seen rendering in Chromium. None has yet been exercised by a signed-in
+Workspace build.
+
+| Repo | Licence | What Xroga has now | Where |
+| --- | --- | --- | --- |
+| makehumancommunity/makehuman | code AGPL, assets CC0 | Data: base body, shape and expression files, skeleton, weights, eyes. Own loader, hair, clothing, skin. Checked | `sculptedPerson` |
+| makehumancommunity/mpfb2 | code GPL, assets CC0 | Same data family; its Blender tools are the computer agent's side. Nothing copied | - |
+| Upliner/CharMorph | not stated for reuse | Idea only (morph sliders): the face measurements of `sculptedPerson` | `sculptedPerson` |
+| kblood/CharacterCreator | GPL-3.0 | Idea only. No character-creator screen is built; a build can make one from the options | - |
+| saturday06/VRM-Addon-for-Blender | MIT | Blender add-on; VRM files it writes load in Builder | `vrmAvatar` |
+| pixiv/three-vrm | MIT | Used from a fixed CDN version. Checked with its sample avatar | `vrmAvatar` |
+| Mesh2Motion/mesh2motion-app | code MIT, art CC0 | Data: creatures, people, 60 weapons and their movements. Own loader, transfer, layering. Checked | `riggedCreature`, `borrowMoves`, `weaponModel`, `holdWeapon` |
+| Mesh2Motion assets | CC0 | Same art as above | same |
+| maria-korosteleva/GarmentCode | MIT | Idea only: garments cut from the body along pattern lines. No sewing patterns or drape simulation | `sculptedPerson` clothes |
+| OpenSew | address not found | Not studied | - |
+| elalish/manifold | Apache-2.0 | Used from a fixed CDN version. Checked | `solidKit` |
+| PixarAnimationStudios/OpenSubdiv | Modified Apache | Not copied: subdivision was already in Builder; own skin-keeping smoothing added | `subdivide`, `smoothSkinned` |
+| jpcy/xatlas | MIT | Not added: nothing in Builder bakes textures that would need unwrapping | - |
+| huxingyi/dust3d | MIT | Idea: ball-skeleton modelling | `craft` blend |
+| InteractiveComputerGraphics/PositionBasedDynamics | MIT | Not added: cloth of this kind was already in Builder | `cloth`, `clothSheet` |
+| guillaumeblanc/ozz-animation | MIT | Idea: movement layers on part of a body | `riggedCreature().over` |
+| wjakob/instant-meshes | BSD | Not added: retopology has no use yet in a build | - |
+| armory3d/armorpaint | not confirmed | Not added: no paint-on-model tool | - |
+| RodZill4/material-maker | MIT | Not added: procedural surfaces were already in Builder | surfaces kits |
+| google/filament | Apache-2.0 | Not added: physically based drawing and path tracing are already there | `photoRender` |
+| AcademySoftwareFoundation/openvdb | Apache-2.0 | Idea, earlier: ray-marched volumes | `volume` |
+| Mindwerks/worldengine | MIT | Own version: plates, rain shadow, rivers, climates, towns. Checked | `planWorld` |
+| Auburn/FastNoise2 | MIT | Own version of the noise kinds | `fieldNoise` |
+| ProcThreeTree / proctree.js | address not found / none stated | Not added: trees were already in Builder | flora kits |
+| domlysz/BlenderGIS | GPL-3.0 | Own code for the idea: real ground from open elevation tiles. Checked (Matterhorn) | `realLand` |
+
+Also added from the list of gaps: a game interface with bars, objectives, turning map, talk with choices and
+inventory (`gameScreen`, Xroga's own).
+
+Limits that remain: sculpted people have painted skin without photographed textures, close-fitting clothing and
+simple shoes; creature and weapon models are stylised with few triangles.

@@ -31102,6 +31102,74 @@ function planWorld({ seed = 1, size = 257, span = 2000, height = 200, sea = 0.42
   };
 }
 
+/* The map tile a place falls in, and where within it. */
+function tileOf(lat, lon, zoom) {
+  const n = 2 ** zoom, rad = (lat * Math.PI) / 180;
+  return { x: ((lon + 180) / 360) * n, y: ((1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2) * n };
+}
+
+/**
+ * The ground of a real place, from open elevation tiles (AWS Terrain Tiles; credit "Terrain: Mapzen, AWS Open Data"
+ * on screen): const land = await realLand(THREE, { lat: 45.976, lon: 7.658, span: 8000 }); scene.add(land.mesh);
+ * land.heightAt(x, z). North is -z, one unit is one metre, and the middle of the land is at the place asked for.
+ */
+async function realLand(THREE, { lat, lon, span = 6000, size = 257, exaggerate = 1, colour, tiles = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' } = {}) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85) throw new Error('realLand needs lat between -85 and 85, and lon');
+  const metresAcross = 40075016 * Math.cos((lat * Math.PI) / 180);
+  const zoom = Math.max(1, Math.min(14, Math.round(Math.log2((metresAcross * (size - 1)) / (span * 256)))));
+  const middle = tileOf(lat, lon, zoom), half = (span / metresAcross) * 2 ** zoom / 2;
+  const x0 = Math.floor(middle.x - half), x1 = Math.floor(middle.x + half), y0 = Math.floor(middle.y - half), y1 = Math.floor(middle.y + half);
+  const sheet = document.createElement('canvas'); sheet.width = (x1 - x0 + 1) * 256; sheet.height = (y1 - y0 + 1) * 256;
+  const g = sheet.getContext('2d', { willReadFrequently: true }), wait = [];
+  for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) wait.push(new Promise((done, fail) => {
+    const image = new Image(); image.crossOrigin = 'anonymous';
+    image.onload = () => { g.drawImage(image, (x - x0) * 256, (y - y0) * 256); done(); };
+    image.onerror = () => fail(new Error('elevation tile ' + zoom + '/' + x + '/' + y + ' could not be had'));
+    image.src = tiles + zoom + '/' + x + '/' + y + '.png';
+  }));
+  await Promise.all(wait);
+  const data = g.getImageData(0, 0, sheet.width, sheet.height).data;
+  const raw = (px, py) => { const i = (Math.max(0, Math.min(sheet.height - 1, py)) * sheet.width + Math.max(0, Math.min(sheet.width - 1, px))) * 4; return data[i] * 256 + data[i + 1] + data[i + 2] / 256 - 32768; };
+  const heights = new Float32Array(size * size);
+  for (let j = 0; j < size; j += 1) for (let i = 0; i < size; i += 1) {
+    const px = (middle.x - half + (i / (size - 1)) * half * 2 - x0) * 256, py = (middle.y - half + (j / (size - 1)) * half * 2 - y0) * 256;
+    const a = Math.floor(px), b = Math.floor(py), u = px - a, v = py - b;
+    heights[j * size + i] = (raw(a, b) * (1 - u) + raw(a + 1, b) * u) * (1 - v) + (raw(a, b + 1) * (1 - u) + raw(a + 1, b + 1) * u) * v;
+  }
+  const low = heights.reduce((m, h) => Math.min(m, h), Infinity), high = heights.reduce((m, h) => Math.max(m, h), -Infinity);
+  const floor = Math.max(0, low), cell = span / (size - 1);
+  for (let i = 0; i < heights.length; i += 1) heights[i] = (heights[i] - floor) * exaggerate;
+  const position = new Float32Array(size * size * 3), tint = new Float32Array(size * size * 3), uv = new Float32Array(size * size * 2), index = [];
+  for (let j = 0; j < size; j += 1) for (let i = 0; i < size; i += 1) {
+    const k = j * size + i;
+    position.set([i * cell - span / 2, heights[k], j * cell - span / 2], k * 3);
+    uv.set([i / (size - 1), 1 - j / (size - 1)], k * 2);
+    if (i < size - 1 && j < size - 1) index.push(k, k + size, k + 1, k + 1, k + size, k + size + 1);
+  }
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  shape.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  shape.setIndex(index);
+  shape.computeVertexNormals();
+  const normal = shape.attributes.normal, c = new THREE.Color();
+  for (let k = 0; k < size * size; k += 1) {
+    const real = heights[k] / exaggerate + floor, steep = 1 - normal.getY(k), snow = 5300 - Math.abs(lat) * 48;
+    c.set(colour ? colour(real, steep, lat) : real <= 0.5 ? '#2a5f86' : real > snow + steep * 1400 ? '#eef2f5' : steep > 0.18 ? '#776e66' : real > snow - 900 ? '#8b8a70' : '#557a3e');
+    c.multiplyScalar(0.92 + (((k * 7919) % 101) / 101) * 0.16);
+    tint.set([c.r, c.g, c.b], k * 3);
+  }
+  shape.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+  const mesh = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  mesh.receiveShadow = mesh.castShadow = true; mesh.name = 'land';
+  return {
+    mesh, heights, size, span, zoom, lowest: low, highest: high, seaLevel: (0 - floor) * exaggerate,
+    heightAt(x, z) {
+      const u = Math.max(0, Math.min(size - 1.001, (x + span / 2) / cell)), v = Math.max(0, Math.min(size - 1.001, (z + span / 2) / cell)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * size + i;
+      return a + b <= 1 ? heights[k] + (heights[k + 1] - heights[k]) * a + (heights[k + size] - heights[k]) * b : heights[k + size + 1] + (heights[k + size] - heights[k + size + 1]) * (1 - a) + (heights[k + 1] - heights[k + size + 1]) * (1 - b);
+    },
+  };
+}
+
 /*
  * A whole space combat game in one call: original greebled fighters and a dreadnought with lit windows, a cloudy
  * planet with an atmosphere rim, a ringed giant, a painted nebula, an asteroid field, lasers, homing missiles,
@@ -38827,5 +38895,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();
