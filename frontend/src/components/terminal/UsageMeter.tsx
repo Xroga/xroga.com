@@ -5,9 +5,9 @@ import { AnchoredPortalPopover } from '@/components/ui/AnchoredPortalPopover';
 import { api } from '@/lib/api';
 import styles from './usageMeter.module.css';
 import Link from 'next/link';
-import { creditsLeft, OUT_OF_CREDITS, usageTone, usedPercent } from './usageGauge';
+import { creditsLeft, OUT_OF_CREDITS, planLine, usageStatus, usageTone, usedPercent } from './usageGauge';
 
-type Usage = { capacityRemainingPercent: number | null; availableNowPercent: number | null; nextUnlockAt: string | null; endsAt?: string | null };
+type Usage = { capacityRemainingPercent: number | null; availableNowPercent: number | null; nextUnlockAt: string | null; endsAt?: string | null; state?: string };
 
 /** When the credits come back, in the reader's own time; empty when the plan does not say. */
 function resetText(usage: Usage | null) {
@@ -89,6 +89,7 @@ export function UsageMeter({ beside = false }: { /** The smaller one beside the 
           <div className={styles.heading}><strong>Plan usage</strong>{resets && !Number.isNaN(resets.getTime()) ? <span>More at {resets.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span> : null}</div>
           <Row label="Available now" remaining={usage?.availableNowPercent ?? null} />
           <Row label="Whole plan" remaining={usage?.capacityRemainingPercent ?? null} />
+          {planLine(usage) || usageStatus(usage) ? <p className={styles.plan}><span>{planLine(usage)}</span><strong data-ready={left === 0 ? 'no' : 'yes'}>{usageStatus(usage)}</strong></p> : null}
           {left === 0 ? <OutOfCredits usage={usage} /> : null}
         </div>
       </AnchoredPortalPopover>
