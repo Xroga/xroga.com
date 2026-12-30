@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "999c16f7208f7dbb2ed9ef2cef852685b9f6af8a",
+  "source_sha": "3a7583a722bd428514b21d0f6861e174cecdec45",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "d93e8c691b2fb6be368dc786c4b7911b4f3c106b30c8d20aeb6b1fbf224b6d00"
+      "sha256": "e4bdba98815dced87870c087a97c46be58455798dd26cb427e85483ef653199f"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28767,7 +28767,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "51d3a276bc038b494a16ae989d7e6366eff245284d2cf5eaebc572f809d2f299"
+      "sha256": "a941b2874fe03114c7d9d2658bc9405b84f9b3a7f251a22894c4e293672ef0d6"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers3d.ts",
@@ -28795,7 +28795,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "d067f2c8b46d04b5bbd92f3c11d9adb1b20fa4634cf881861e6dfe321db6da74"
+      "sha256": "848e5d97f4bb19e0ab35b14f87803220bb57d4cba8c1bd459ce288d03e3349e3"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersMagic.ts",
@@ -28812,6 +28812,10 @@
     {
       "path": "frontend/src/lib/browserBuilder/helpersPhonemes.ts",
       "sha256": "46e1307d5c2fb14b3df5baaa2805bc18af45796a095d666293ea9d4145c6ecec"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersPlants.ts",
+      "sha256": "657f0c1d6be5d9815626eade08d15957f38d3b0813ef8e987909625028145cf5"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersProduct.ts",
@@ -29567,7 +29571,7 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "sha256": "d4e2bebf01eb774ea54818118bb993fe8d755343befa886b5df63f5f14a1996e"
+      "sha256": "729ba18334996afef7ae8afdc2128b8cd4c00dc612cb1ae98c5c4ccb245d215b"
     },
     {
       "path": "frontend/src/lib/game/brain.d.ts",
@@ -29876,6 +29880,10 @@
     {
       "path": "frontend/src/lib/game/physics.js",
       "sha256": "f18e0ef5c3c5e172f7b1c83c53687868fa19b50608cf310c1a5478ccc0f95f1f"
+    },
+    {
+      "path": "frontend/src/lib/game/plantkit.js",
+      "sha256": "511d7032dced47e68fcce674bbdecf325f91df46f346688f7b19efaf9fc040d4"
     },
     {
       "path": "frontend/src/lib/game/platform2d.d.ts",
@@ -38894,7 +38902,7 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "line": 274,
+      "line": 276,
       "credentialsInUrl": false
     },
     {
@@ -56030,21 +56038,21 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 1162,
+      "line": 1123,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 1756,
+      "line": 1686,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 2403,
+      "line": 2331,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56955,6 +56963,20 @@
     {
       "path": "frontend/src/lib/game/physics.js",
       "line": 169,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/plantkit.js",
+      "line": 8,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/plantkit.js",
+      "line": 8,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

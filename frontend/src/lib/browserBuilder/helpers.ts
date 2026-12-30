@@ -13,6 +13,7 @@
  *  xroga-game  bodies that fall and collide, controls, sound, saving, levels, characters and playing together (lib/game)
  *  xroga-engines  the same level as a Godot or Unity project (lib/game/engines.js)
  *  xroga-site  moving backgrounds and the other effects of an expensive website (lib/site)
+ *  xroga-plants  190 species of flowers, shrubs, ferns, crops, climbers, hedges, water plants and corals for games
  *  xroga-parts  working tabs, liquid shapes, lit cards and a scroll that tells a story (lib/site)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-film  original 2D and 3D animated films from a description, and one object to turn around (lib/film)
@@ -56,6 +57,7 @@ import { withImportMap } from './libraries';
 import { XROGA_ENGINES } from './helpersEngines';
 import { XROGA_SITE } from './helpersSite';
 import { XROGA_PARTS } from './helpersParts';
+import { XROGA_PLANTS } from './helpersPlants';
 import { XROGA_MAGIC } from './helpersMagic';
 import { XROGA_AUDIT } from './helpersAudit';
 import { WORK_LIBRARIES } from './workLibraries';
@@ -1066,6 +1068,7 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-charts': XROGA_CHARTS,
   'xroga-clothing': XROGA_CLOTHING,
   'xroga-parts': XROGA_PARTS,
+  'xroga-plants': XROGA_PLANTS,
   'xroga-magic': XROGA_MAGIC,
   'xroga-audit': XROGA_AUDIT,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
