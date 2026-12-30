@@ -16,6 +16,9 @@ export function firstSentence(text: string | undefined, max = 160): string | und
   return cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).replace(/[,;:\s]+$/, '') + '…';
 }
 
+/** A title or sentence quoted inside another sentence keeps one full stop, the outer one. */
+const quoted = (text: string): string => `“${text.replace(/[.!?。।\s]+$/u, '')}”`;
+
 /**
  * One short line saying what is happening now and why, read only from the session's own state: the files the model has
  * started, the failure being repaired, the model's own report. Where the state holds nothing to say (planning has no event
@@ -26,16 +29,16 @@ export function phaseWhy(session: BuildSession, running: boolean): string | unde
   if (session.status === 'writing') {
     const current = session.writing?.at(-1);
     const step = session.plan.find((item) => item.status === 'active' && item.title && !/^(Build|Fixing|Checking)/.test(item.title));
-    if (current) return `Writing ${current}${step ? `, for “${step.title}”` : ''}. Each file appears here as soon as it is started.`;
+    if (current) return step ? `Writing ${current}, for ${quoted(step.title)}.` : undefined;
     // No file has started yet: say what the server has really reported about the thinking so far.
     const thinking = session.reasoning;
     if (thinking && (thinking.characters > 0 || thinking.effort)) return `${thinking.again ? 'The first try thought for a long time and wrote nothing, so it was started again. ' : ''}Thinking it through${thinking.effort && thinking.effort !== 'none' ? ` at ${thinking.effort} effort` : ''}${thinking.characters > 0 ? `: ${thinking.characters.toLocaleString('en-US')} characters of reasoning so far` : ''}. The first file shows here as soon as it is started.`;
-    return step ? `Writing the code for “${step.title}”.` : undefined;
+    return step ? `Writing the code for ${quoted(step.title)}.` : undefined;
   }
   if (session.status === 'checking') {
     const tried = session.check?.checked.length;
     const said = firstSentence(session.report, 140);
-    return `Opening the app and trying it${said ? `, to confirm what the model reported: “${said}”` : ', to catch what does not work before you see it'}${tried ? ` (${tried} ${tried === 1 ? 'check' : 'checks'} done so far)` : ''}.`;
+    return `Opening the app and trying it${said ? `, to confirm what the model reported: “${said}”` : ', to catch what does not work before you see it'}${tried ? ` (${tried} ${tried === 1 ? 'check' : 'checks'} done so far)` : ''}.`.replace(/\.”\.$/, '”.');
   }
   if (session.status === 'repairing') {
     const failure = (session.check?.failures ?? []).find((text) => text && !/^On screen when it failed/.test(text));

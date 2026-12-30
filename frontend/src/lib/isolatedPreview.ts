@@ -3,6 +3,27 @@ export const PREVIEW_FRAME_SANDBOX = 'allow-scripts allow-forms allow-popups all
 
 /** What each previewed build saved, held by the workspace so that reloading its preview keeps it, as the published site would. */
 const saved = new Map<string, Array<[string, string]>>();
+/**
+ * The same is kept for this browser tab: reloading the whole workspace emptied a built to-do list, so it looked as if the app
+ * did not save (seen live, 2026-12-30). Only the workspace reads it; the sealed frame is handed its own build's entries.
+ */
+const KEPT = 'xroga-preview-data:';
+const KEPT_MOST = 500_000;
+const isPair = (pair: unknown): pair is [string, string] => Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string';
+function recall(key: string): Array<[string, string]> {
+  try {
+    const value: unknown = JSON.parse(window.sessionStorage.getItem(KEPT + key) ?? '[]');
+    return Array.isArray(value) ? value.filter(isPair) : [];
+  } catch { return []; }
+}
+function keep(key: string, entries: Array<[string, string]>): void {
+  try {
+    const text = JSON.stringify(entries);
+    // Too much to keep is dropped rather than leaving an older copy to come back.
+    if (entries.length && text.length <= KEPT_MOST) window.sessionStorage.setItem(KEPT + key, text);
+    else window.sessionStorage.removeItem(KEPT + key);
+  } catch { /* A full or blocked store leaves the data in memory. */ }
+}
 let listening = false;
 function listenForSaved(): void {
   if (listening || typeof window === 'undefined') return;
@@ -11,7 +32,9 @@ function listenForSaved(): void {
     const data = event.data as { xrogaSaved?: unknown; xrogaData?: unknown; entries?: unknown } | null;
     // Only a sealed frame (no origin of its own) speaks this way, and only about a build the workspace itself showed.
     if (event.origin !== 'null' || !data || typeof data.xrogaData !== 'string' || !saved.has(data.xrogaData) || !Array.isArray(data.entries)) return;
-    saved.set(data.xrogaData, data.entries.filter((pair): pair is [string, string] => Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string'));
+    const entries = data.entries.filter(isPair);
+    saved.set(data.xrogaData, entries);
+    keep(data.xrogaData, entries);
   });
 }
 
@@ -20,7 +43,7 @@ function memoryStorage(key?: string): string {
   let seed: Array<[string, string]> = [];
   if (key) {
     listenForSaved();
-    seed = saved.get(key) ?? [];
+    seed = saved.get(key) ?? recall(key);
     saved.set(key, seed);
   }
   const written = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
