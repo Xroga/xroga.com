@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "cd7de1f1675450c83e06df80115f9f7f910a09f8b45f08ac6968695f36f7d04c",
+  "sourceTreeDigest": "31eb6e21873f739f12fb2312b1b32b70a260a2abf3ec6c25f25c3097cd0c5767",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -6276,7 +6276,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
+          "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6308,7 +6308,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
+          "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6325,7 +6325,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "file": "frontend/src/lib/computer/store.ts",
-      "line": 99,
+      "line": 113,
       "entryPoint": "helper",
       "transport": "fetch",
       "callee": "fetch",
