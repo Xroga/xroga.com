@@ -29929,6 +29929,7 @@ async function joltWorld(THREE, { scene, gravity = -9.81, library } = {}) {
  * scene.add(dragon.object); await dragon.play('fly-flap'); each frame dragon.update(dt). dragon.names lists its
  * movements; dragon.bones.head etc. can be turned or have things hung from them.
  */
+
 const RIGGED_URL = 'https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/';
 // [file, whose movements, longest side in metres]
 const RIGGED_KINDS = {
@@ -30105,7 +30106,37 @@ const WEAPONS = {
   Knife_1: 0.28, Knife_2: 0.3, dagger_A: 0.4, dagger_B: 0.42, sword_A: 1, sword_B: 1.05, sword_C: 1.1, sword_D: 1, sword_E: 1.2, sword_F: 1.3, odache: 1.6, axe_A: 0.7, axe_B: 0.9, axe_C: 1.2,
   hammer_A: 0.7, hammer_B: 0.95, hammer_C: 1.2, halberd: 2.2, spear_A: 2.1, staff_A: 1.7, staff_B: 1.7, wand_A: 0.4, bow_A_withString: 1.3, bow_B_withString: 1.5, arrow_A: 0.75, arrow_B: 0.75,
   shield_A: 0.65, shield_B: 0.8, shield_C: 1, Sickle: 0.5, Shovel: 1.1, fistweapon_A: 0.25, fistweapon_B: 0.3,
+  // Photo-scanned, public domain (Poly Haven).
+  katana_scan: 1, sword_scan: 1.45, saber_scan: 0.94, dagger_scan: 0.35, knife_scan: 0.22, machete_scan: 0.75, mace_scan: 0.63,
+  warhammer_scan: 0.71, axe_scan: 0.63, felling_axe_scan: 0.7, hatchet_scan: 0.29, shield_scan: 1.39, rifle_scan: 1.23, pistol_scan: 0.22,
 };
+
+/* The scanned ones: Poly Haven's name, where the hand holds it (how far along its width and up its height), and the
+ * parts to take when the file also lays spare pieces beside it. */
+const SCANNED_WEAPONS = {
+  katana_scan: ['antique_katana_01', 0.5, 0.14], sword_scan: ['antique_estoc', 0.5, 0.11], saber_scan: ['wooden_handle_saber', 0.5, 0.1],
+  dagger_scan: ['ornate_medieval_dagger', 0.5, 0.17, /^ornate_medieval_dagger$/], knife_scan: ['fish_knife', 0.5, 0.28], machete_scan: ['machete', 0.5, 0.1],
+  mace_scan: ['ornate_medieval_mace', 0.5, 0.18], warhammer_scan: ['ornate_war_hammer', 0.5, 0.18], axe_scan: ['wooden_axe', 0.5, 0.15],
+  felling_axe_scan: ['wooden_axe_02', 0.5, 0.15], hatchet_scan: ['hatchet', 0.5, 0.2], shield_scan: ['kite_shield', 0.5, 0.55],
+  rifle_scan: ['bolt_action_rifle_7_62', 0.31, 0.3], pistol_scan: ['service_pistol', 0.2, 0.3, /_(pistol|slide|hammer|trigger)_a$/],
+};
+
+/* A scanned weapon with the grip brought to the middle of its own group, at its true size unless length is asked. */
+async function scannedWeapon(THREE, GLTFLoader, name, length) {
+  const [id, along, up, parts] = SCANNED_WEAPONS[name];
+  const found = await havenModel(THREE, GLTFLoader, id), model = found.children[0];
+  if (parts) {
+    const spare = [];
+    model.traverse((o) => { if (o.isMesh && !parts.test(o.name) && !parts.test(o.parent?.name || '')) spare.push(o); });
+    for (const o of spare) o.parent.remove(o);
+  }
+  found.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(found), span = box.getSize(new THREE.Vector3()), middle = box.getCenter(new THREE.Vector3());
+  model.position.x -= box.min.x + span.x * along; model.position.y -= box.min.y + span.y * up; model.position.z -= middle.z;
+  const object = new THREE.Group(); object.name = name; object.add(found);
+  found.scale.setScalar(length ? length / (Math.max(span.x, span.y, span.z) || 1) : 1);
+  return object;
+}
 
 /**
  * One of the modelled weapons and tools (CC0, from Mesh2Motion): const sword = await weaponModel(THREE, loaders,
@@ -30115,6 +30146,7 @@ const WEAPONS = {
 async function weaponModel(THREE, loaders, name = 'sword_A', { length, finish = 'physical', base = RIGGED_URL } = {}) {
   if (!WEAPONS[name]) throw new Error('weaponModel has ' + Object.keys(WEAPONS).join(', ') + ', not ' + name);
   const GLTFLoader = loaders?.GLTFLoader || loaders;
+  if (SCANNED_WEAPONS[name]) return scannedWeapon(THREE, GLTFLoader, name, length);
   const loader = new GLTFLoader();
   if (loaders.MeshoptDecoder) loader.setMeshoptDecoder(loaders.MeshoptDecoder);
   const { scene } = await loader.loadAsync(base + 'props/' + name + '.glb');
