@@ -31193,13 +31193,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "6718c4b8751dc47f8db5a3e942f7f8be4fa55085d6aa0b2601dde515e3b8ab47",
+      "sourceSha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b",
       "callIds": [
-        "6d00edc330778a27d7f2",
-        "9afbb99eb45d82f70d18",
-        "100f4b07bc6b3aba1531",
-        "434361446fcef45f7f4c",
-        "30fd01148bf0c8ab056b"
+        "5f3cdcd545400705707b",
+        "e610d95c29060fc604b1",
+        "f43a7c1dbe5220639252",
+        "f6a38dcd9cd4144d196e",
+        "b91c2e9751de44f8ef83"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31208,17 +31208,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "6718c4b8751dc47f8db5a3e942f7f8be4fa55085d6aa0b2601dde515e3b8ab47"
+          "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "6718c4b8751dc47f8db5a3e942f7f8be4fa55085d6aa0b2601dde515e3b8ab47"
+          "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "6718c4b8751dc47f8db5a3e942f7f8be4fa55085d6aa0b2601dde515e3b8ab47"
+          "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
         }
       ],
       "dbCallReview20261225": {
@@ -31239,11 +31239,6 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
-      },
-      "securityRecheck20261230": {
-        "previousSourceSha256": "94baa4ae0bfd5ed7acdb0f7d7f2b5986343e1b7e409076e9a77ae63006424ca9",
-        "review": "The five calls in this record read the same; this change added one import of a fixed text line about tool servers and put that line into a prompt string.",
-        "limit": "Source read only, by the coding agent. No separate human code review is claimed."
       }
     },
     {

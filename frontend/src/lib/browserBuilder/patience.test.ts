@@ -25,3 +25,13 @@ test('a test is given up only after its time in view, with nothing heard', () =>
   pass(1);
   assert.equal(gone, 1);
 });
+
+test('a test that keeps reporting and never finishes is given up after its whole allowance', () => {
+  const { view, page, pass } = clockwork();
+  let gone = 0;
+  const clock = patience(view, page, 3_000, () => gone++, 10_000);
+  for (let second = 0; second < 9; second++) { pass(1); clock.heard(); }
+  assert.equal(gone, 0);
+  pass(1);
+  assert.equal(gone, 1);
+});
