@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "f43a9a5a5a721e2ba470013438c498001e7c313d",
+  "source_sha": "8f6df923c3744cdc95ee2923f49c310ae57f7aaf",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "9c2c66f6e993ee714befa97bcb79715b774315a3949e5f6e5320794a2457215c"
+      "sha256": "8f69f23be8bdbfa8c6fb72dc17f1680d7d05dabe05ac617d61f03532b0d13c6b"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28767,7 +28767,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "6705c484f3c029b115dec5655484b8f6a7eec4bb2d59a8b54bfe781a40b22b0e"
+      "sha256": "50f8e4c8e8f892f5eee37a66b991c1072bc43940e3f05db7da45d43b41a968ff"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers3d.ts",
@@ -28836,6 +28836,14 @@
     {
       "path": "frontend/src/lib/browserBuilder/helpersSound.ts",
       "sha256": "12a2fed82e55be0ebd9577af1751349f30dfeac7f2ce49b4602626a94af312aa"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersWeather.ts",
+      "sha256": "d889c066a75f649112c1e65cf58ba9a13c5ae98c232e0e4d04f2f1bdc8b56483"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersWildlife.ts",
+      "sha256": "7c03c2e4859b7dec905409106c142a81cf1ca9d1a5663c103c6b0da32a5e8028"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersWorld.ts",
@@ -30120,6 +30128,14 @@
     {
       "path": "frontend/src/lib/game/volume.js",
       "sha256": "f60fcc98e743cca92ee192774263199a11762bbc940834717de5b5b94ea29267"
+    },
+    {
+      "path": "frontend/src/lib/game/weatherkit.js",
+      "sha256": "e9087b1c615bf9a8e584630b01675b2c5442aeb6cf2c76e941f94a8fbd901c50"
+    },
+    {
+      "path": "frontend/src/lib/game/wildlifekit.js",
+      "sha256": "22bf43092054fcf85947898ed567ed68c7cb099582429581c6cd0ef9a4246ed0"
     },
     {
       "path": "frontend/src/lib/game/wilds.d.ts",
@@ -38910,7 +38926,7 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "line": 277,
+      "line": 279,
       "credentialsInUrl": false
     },
     {
@@ -57664,6 +57680,13 @@
     {
       "path": "frontend/src/lib/game/trail.js",
       "line": 22,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/wildlifekit.js",
+      "line": 7,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

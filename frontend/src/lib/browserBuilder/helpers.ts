@@ -59,6 +59,8 @@ import { XROGA_SITE } from './helpersSite';
 import { XROGA_PARTS } from './helpersParts';
 import { XROGA_PLANTS } from './helpersPlants';
 import { XROGA_ANIMALS } from './helpersAnimals';
+import { XROGA_WILDLIFE } from './helpersWildlife';
+import { XROGA_WEATHER } from './helpersWeather';
 import { XROGA_MAGIC } from './helpersMagic';
 import { XROGA_AUDIT } from './helpersAudit';
 import { WORK_LIBRARIES } from './workLibraries';
@@ -1071,6 +1073,8 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-parts': XROGA_PARTS,
   'xroga-plants': XROGA_PLANTS,
   'xroga-animals': XROGA_ANIMALS,
+  'xroga-wildlife': XROGA_WILDLIFE,
+  'xroga-weather': XROGA_WEATHER,
   'xroga-magic': XROGA_MAGIC,
   'xroga-audit': XROGA_AUDIT,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },

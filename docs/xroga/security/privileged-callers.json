@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 274,
-    "persistenceCandidates": 1628,
+    "persistenceCandidates": 1629,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 536,
+    "reviewRequired": 537,
     "reviewedCandidates": 1092,
-    "unresolvedSafetyCandidates": 585,
+    "unresolvedSafetyCandidates": 586,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 536,
+    "REVIEW_REQUIRED": 537,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 311,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1552,
+    "unresolvedCandidateBoundaries": 1553,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -8680,6 +8680,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "9a4b5ad2bcfcd8185e59"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "0210f97115ddb5de7587"
       },
       {
@@ -11173,6 +11177,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "0d7b2e129b59bd57a577"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "9a4b5ad2bcfcd8185e59"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15777,10 +15785,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1628,
+    "currentCallers": 1629,
     "structuredVerified": 76,
-    "structuredUnproven": 1552,
-    "manualUnresolved": 585,
+    "structuredUnproven": 1553,
+    "manualUnresolved": 586,
     "manualUnsupported": 967,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -45965,6 +45973,17 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "2e9a41191f92f7d784949ce97f5433c4f1532f79083cf6c970377356d72cae26"
+    },
+    {
+      "id": "9a4b5ad2bcfcd8185e59",
+      "path": "frontend/src/lib/game/wildlifekit.js",
+      "line": 87,
+      "enclosing": "motions",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "22bf43092054fcf85947898ed567ed68c7cb099582429581c6cd0ef9a4246ed0"
     },
     {
       "id": "0210f97115ddb5de7587",
