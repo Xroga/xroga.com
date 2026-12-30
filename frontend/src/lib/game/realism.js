@@ -314,6 +314,34 @@ function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, ta
 }
 
 /**
+ * Takes the speckle out of a traced picture and leaves its edges: each point becomes the mean of the neighbours that
+ * look like it, over widening rings (the à-trous filter). strength is how unlike a neighbour may be, in levels of 255.
+ */
+function denoise(data, width, height, { strength = 24, rounds = 3 } = {}) {
+  let from = Uint8ClampedArray.from(data);
+  const near = 1 / (2 * strength * strength), kernel = [0.375, 0.25, 0.0625];
+  for (let round = 0; round < rounds; round += 1) {
+    const to = Uint8ClampedArray.from(from), step = 1 << round;
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+      const at = (y * width + x) * 4, r = from[at], g = from[at + 1], b = from[at + 2];
+      let sr = 0, sg = 0, sb = 0, all = 0;
+      for (let j = -2; j <= 2; j += 1) {
+        const yy = y + j * step; if (yy < 0 || yy >= height) continue;
+        for (let k = -2; k <= 2; k += 1) {
+          const xx = x + k * step; if (xx < 0 || xx >= width) continue;
+          const n = (yy * width + xx) * 4, dr = from[n] - r, dg = from[n + 1] - g, db = from[n + 2] - b;
+          const w = kernel[j < 0 ? -j : j] * kernel[k < 0 ? -k : k] * Math.exp(-(dr * dr + dg * dg + db * db) * near);
+          sr += from[n] * w; sg += from[n + 1] * w; sb += from[n + 2] * w; all += w;
+        }
+      }
+      to[at] = sr / all; to[at + 1] = sg / all; to[at + 2] = sb / all;
+    }
+    from = to;
+  }
+  return from;
+}
+
+/**
  * A still as a film renderer makes it: light is followed as it bounces, so shadows are soft, metal and glass reflect
  * what is really round them and colour spills from surface to surface. const still = await photoRender(THREE, { scene,
  * camera, onProgress }); then still.canvas, or still.url() to show or save. It draws on its own canvas and leaves the
@@ -347,9 +375,16 @@ async function photoRender(THREE, { scene, camera, width = 1280, height = 720, s
     return renderer.domElement;
   };
   await draw();
-  return { canvas: renderer.domElement, draw, url: (type = 'image/png') => renderer.domElement.toDataURL(type), dispose() { tracer.dispose(); above?.dispose(); renderer.dispose(); } };
+  // The picture without its speckle: url() gives this one. { clean: false } gives it as traced.
+  const cleaned = () => {
+    const out = document.createElement('canvas'); out.width = width; out.height = height;
+    const c = out.getContext('2d', { willReadFrequently: true }); c.drawImage(renderer.domElement, 0, 0);
+    const picture = c.getImageData(0, 0, width, height); picture.data.set(denoise(picture.data, width, height)); c.putImageData(picture, 0, 0);
+    return out;
+  };
+  return { canvas: renderer.domElement, draw, cleaned, url: (type = 'image/png', { clean = true } = {}) => (clean ? cleaned() : renderer.domElement).toDataURL(type), dispose() { tracer.dispose(); above?.dispose(); renderer.dispose(); } };
 }
 
-export { realLook, photoRender };
+export { realLook, photoRender, denoise };
 // For tests only: not part of what an app imports.
 export { postSharpness };

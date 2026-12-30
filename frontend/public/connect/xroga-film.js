@@ -1160,6 +1160,24 @@ function blurred(c, draw, time, each, samples, spare) {
   }
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sheet, 0, 0); c.restore();
 }
+/**
+ * Takes a plain backdrop (green or blue screen) out of picture pixels, in place: keyOut(picture.data, { key: '#00d040' }).
+ * near is how close to the key colour is fully gone, soft how far the edge fades; the key's glow on the subject's edge
+ * is taken off too.
+ */
+function keyOut(data, { key = '#00d040', near = 0.14, soft = 0.12 } = {}) {
+  const c = [1, 3, 5].map((at) => parseInt(key.slice(at, at + 2), 16));
+  // Compared by colour and not by brightness, so a shaded fold of the screen goes as well.
+  const colour = (r, g, b) => [-0.169 * r - 0.331 * g + 0.5 * b, 0.5 * r - 0.419 * g - 0.081 * b];
+  const [ku, kv] = colour(...c), main = c.indexOf(Math.max(...c));
+  for (let i = 0; i < data.length; i += 4) {
+    const [u, v] = colour(data[i], data[i + 1], data[i + 2]), far = Math.hypot(u - ku, v - kv) / 255;
+    const keep = Math.min(1, Math.max(0, (far - near) / Math.max(0.001, soft)));
+    data[i + 3] *= keep;
+    if (keep < 1 || far < near + soft * 2) { const others = Math.max(data[i + ((main + 1) % 3)], data[i + ((main + 2) % 3)]); if (data[i + main] > others) data[i + main] = others; }
+  }
+  return data;
+}
 
 /**
  * A recorded line made to sound different: lower or higher at the same pace, a machine, a telephone, a hall. These are
@@ -2038,5 +2056,5 @@ function showObject({ stage, THREE, model, light = 'studio', turn = true, varian
     stop() { running = false; renderer.dispose(); pinned?.holder.remove(); element.remove(); },
   };
 }
-window.xrogaFilm = { makeFilm, showObject, checkFilm, makeSprites };
+window.xrogaFilm = { makeFilm, showObject, checkFilm, makeSprites, keyOut };
 })();

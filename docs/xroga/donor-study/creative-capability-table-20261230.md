@@ -73,3 +73,21 @@ Read: what the repo is for. Not read: code, on purpose (licence).
 | Capability | Status |
 |---|---|
 | Motion from a written description | built, Xroga's own: the model writes poses (`poseClip`, `teach`) |
+
+## Film and rendering repos
+These are very large C++ and Python projects. "Read" for them means their feature areas, not their source line by line.
+| Repo | What it offers | Status in Xroga |
+|---|---|---|
+| blender (GPL: ideas only) | modelling, cut and join, bevel, subdivide, materials, rigging, particles, cloth, compositor | subdivide, bevel, cloth, particles, grade had; cut and join built (`combine`); node editors and simulation to build |
+| cycles (Apache) | path tracing | built earlier (`photoRender`, three-gpu-pathtracer) |
+| oidn (Apache) | denoising traced pictures | built, Xroga's own à-trous filter (`denoise`); far simpler than the trained network |
+| openvdb (Apache) | volumes | built, Xroga's own marched density grid (`game/volume.js`); no sparse grids or simulation |
+| openexr (BSD) | high-range pictures | to build (three.js has an EXR writer) |
+| OpenColorIO (BSD) | colour management, LUTs | had: `.cube` LUTs and grades |
+| MaterialX (Apache) | standard surface materials | had: clear coat, sheen, glass, pearl through three.js |
+| OpenUSD (its own licence) | scene exchange | had: GLB export; USDZ export to build |
+| optix-dev | NVIDIA ray tracing | not possible without that graphics card |
+| FFmpeg, x264 (LGPL/GPL: ideas only) | encode, filters, green screen | encoding had (WebCodecs, mediabunny); green screen built (`keyOut`); trim and join of a person's own video to build |
+| numpy, scipy, cpython, opencv, oneTBB | numeric, vision and threading libraries | not features of a browser build; camera motion capture had. Python in the page (Pyodide) to build |
+| Poly-Haven Public-API (AGPL; assets CC0) | models, surfaces, skies | had |
+| curl, modelcontextprotocol | downloads; tool protocol | had on the server |

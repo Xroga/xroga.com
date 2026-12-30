@@ -208,4 +208,18 @@ async function modelFromPicture(THREE, picture, { high = 2, detail = 220, thickn
   return mesh;
 }
 
-export { boxUV, importModel, smooth, subdivide, modelFromPicture };
+/**
+ * One solid cut from, joined to or crossed with another: const wall = await combine(THREE, wallMesh, 'subtract',
+ * doorMesh). how is 'add', 'subtract' or 'intersect'; both must be closed meshes and are taken where they stand.
+ */
+async function combine(THREE, a, how, b, { library } = {}) {
+  const kinds = { add: 'ADDITION', subtract: 'SUBTRACTION', intersect: 'INTERSECTION' };
+  if (!kinds[how]) throw new Error("combine() joins with 'add', 'subtract' or 'intersect', not " + how);
+  const made = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ `https://esm.sh/three-bvh-csg@0.0.17?deps=three@0.${THREE.REVISION.replace(/\D.*$/, '')}.0,three-mesh-bvh@0.7.8`);
+  const [one, two] = [a, b].map((mesh) => { mesh.updateMatrixWorld(true); const brush = new made.Brush(mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), mesh.material); brush.updateMatrixWorld(); return brush; });
+  const result = new made.Evaluator().evaluate(one, two, made[kinds[how]]);
+  result.castShadow = result.receiveShadow = true;
+  return result;
+}
+
+export { boxUV, importModel, smooth, subdivide, modelFromPicture, combine };
