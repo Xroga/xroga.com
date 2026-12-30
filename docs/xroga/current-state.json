@@ -106764,7 +106764,7 @@
       "id": "surface:8cd95fb7b73c05af3831",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "frontend/src/components/integrations/PluginPermissionControl.tsx",
-      "sha256": "d32185b983776e52f2d0e8e2fa509bcfd5ca2cd17d234eea4fa5050400e5a227",
+      "sha256": "344101e850752e9e8e03a93e7bbfb089707fd09f5222e6461b2c47d38c8b4b4a",
       "symbols": [
         "PERMISSION_OPTIONS",
         "PluginPermissionControl",
@@ -123547,7 +123547,7 @@
       "id": "surface:61cbb9e00ab323cc018a",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/ModelAppPermissions.tsx",
-      "sha256": "982cd973fc45e7d3bd177526be63cdbdb76b108a267492503ec8c9bc2a771724",
+      "sha256": "fce9ff18e73b14894bef22325a7d83483c75ed95c0f61cd31924451590172c49",
       "symbols": [
         "ModelAppPermissions",
         "active",
@@ -135223,7 +135223,7 @@
       "id": "surface:0935f84e8dcc72b96442",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/cardNotes.ts",
-      "sha256": "56952113a448ed5e98330ee1b74d06d38e60912a04827f3af51c710ef7084773",
+      "sha256": "0a8b429651fba4e9ded0943ce25af7835d3b972f7db4a3c9db4011157d904355",
       "symbols": [
         "at",
         "changedFiles",
@@ -135243,6 +135243,7 @@
         "parts",
         "phaseWhy",
         "plural",
+        "quoted",
         "reason",
         "said",
         "seconds",

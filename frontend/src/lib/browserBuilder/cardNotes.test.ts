@@ -71,5 +71,6 @@ test('the live headline names the real file, step and counts', () => {
 test('while it writes, the second line says which step the file is for and repeats no stock sentence', () => {
   const writing = { ...base, status: 'writing' as const, writing: ['cart.js'] };
   assert.equal(phaseWhy({ ...writing, plan: [{ id: 's', title: 'Cart', status: 'active' }] }, true), 'Writing cart.js, for “Cart”.');
+  assert.equal(phaseWhy({ ...writing, plan: [{ id: 's', title: 'Cart, saved.', status: 'active' }] }, true), 'Writing cart.js, for “Cart, saved”.');
   assert.equal(phaseWhy({ ...writing, plan: [] }, true), undefined);
 });

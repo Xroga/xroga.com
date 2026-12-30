@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "808a68a1e59edf2bf7ff193007cf3db734202751",
+  "source_sha": "c93e125f1a15efb0879b2daea742094fbc4c11e6",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -26891,7 +26891,7 @@
     },
     {
       "path": "frontend/src/components/integrations/PluginPermissionControl.tsx",
-      "sha256": "d32185b983776e52f2d0e8e2fa509bcfd5ca2cd17d234eea4fa5050400e5a227"
+      "sha256": "344101e850752e9e8e03a93e7bbfb089707fd09f5222e6461b2c47d38c8b4b4a"
     },
     {
       "path": "frontend/src/components/integrations/SupabaseConnectPanel.tsx",
@@ -27911,7 +27911,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ModelAppPermissions.tsx",
-      "sha256": "982cd973fc45e7d3bd177526be63cdbdb76b108a267492503ec8c9bc2a771724"
+      "sha256": "fce9ff18e73b14894bef22325a7d83483c75ed95c0f61cd31924451590172c49"
     },
     {
       "path": "frontend/src/components/terminal/ModelCard.tsx",
@@ -28579,7 +28579,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/cardNotes.ts",
-      "sha256": "56952113a448ed5e98330ee1b74d06d38e60912a04827f3af51c710ef7084773"
+      "sha256": "0a8b429651fba4e9ded0943ce25af7835d3b972f7db4a3c9db4011157d904355"
     },
     {
       "path": "frontend/src/lib/browserBuilder/codeHelper.ts",
