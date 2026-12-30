@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "4cfbfeffa1a9a5a3b4fc420ac1d770ef46300806177e7581748c942071a80072",
+  "sourceTreeDigest": "d66777007aae6d29f765bb619a122306a618cc19a741d5b987c7e7543fab4f2b",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -601,12 +601,12 @@
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "const url = TOOL_SERVERS[where]?.url;",
-          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
         },
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "requestInit: { redirect: 'error' }",
-          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
         },
         {
           "path": "backend/src/ai/toolServers.test.ts",
@@ -633,12 +633,12 @@
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "const url = TOOL_SERVERS[where]?.url;",
-          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
         },
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "requestInit: { redirect: 'error' }",
-          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
         },
         {
           "path": "backend/src/ai/toolServers.test.ts",
