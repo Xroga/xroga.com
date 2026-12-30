@@ -10,7 +10,12 @@
 //                                                        roughnessMap: engraving, grain, veins, cracks, filigree
 //   kit.feather({base, tip, shaft, rim, barbs})          {map, alphaMap, normalMap} of one real feather
 //   kit.fan(count, place(i) => ({at, dir, length, width, bend, color}), textures)   hundreds of feathers in layers
-//   kit.scales(mesh, {along, around, size, lift, material})   overlapping plates covering a swept form
+//   kit.scales(mesh, {along, around, size, lift, material, rim})  overlapping plates covering a swept form; rim is
+//                                                        the material of a raised lip on each
+//   kit.plate(outline, {depth, bevel, holes, bend})      a drawn outline with thickness and bevel: guards, crests, leaves
+//   kit.inlay(paths, z(x,y), {radius, material})         engraved and filigree lines as raised geometry on a face
+//   kit.plume({bend, splits, barbs})                     one solid feather (fan(..., {solid: true}) uses it)
+//   kit.gem(radius, {stone, metal, claws, oval})         a cut stone set in a collar with claws
 //   kit.studio(renderer, scene, {sky, panels})           a dark room with hard bright panels, so metal looks like metal
 //   kit.motes(count, radius, color, size)                drifting sparks; call .step(seconds)
 //   kit.frame(camera, object, {fill, yaw, pitch, roll})  a close, tilted hero view that fills the picture
@@ -180,9 +185,12 @@
         }
         stem(g, s, '#fff');
       });
-      alphaMap.colorSpace = THREE.NoColorSpace;
+      // The cut-out goes into the colour picture's own alpha, so it survives a GLB export and a clay render.
+      const colour = map.image.getContext('2d'), painted = colour.getImageData(0, 0, size, size), cut = alphaMap.image.getContext('2d').getImageData(0, 0, size, size);
+      for (let i = 3; i < painted.data.length; i += 4) painted.data[i] = cut.data[i - 3];
+      colour.putImageData(painted, 0, 0);
       const { normalMap } = relief(size, (g, s) => { vanes(g, s, '#d0d0d0', 3); stem(g, s, '#fff'); }, 3);
-      return { map, alphaMap, normalMap };
+      return { map, normalMap };
     }
 
     /** A feather or leaf lying along +y from its root, one unit long, curving out of its plane by `bend`. */
@@ -195,9 +203,9 @@
       return geometry;
     }
 
-    function fan(count, place, textures, { bend = 0.18, material } = {}) {
-      const surface = material ?? new THREE.MeshPhysicalMaterial({ ...textures, side: THREE.DoubleSide, alphaTest: 0.5, roughness: 0.45, metalness: 0.15, sheen: 0.6, sheenColor: new THREE.Color('#ff9ad1') });
-      const mesh = new THREE.InstancedMesh(quill(bend), surface, count);
+    function fan(count, place, textures, { bend = 0.18, material, solid = false } = {}) {
+      const surface = material ?? new THREE.MeshPhysicalMaterial({ ...textures, side: THREE.DoubleSide, alphaTest: 0.5, transparent: false, roughness: 0.45, metalness: 0.15, sheen: 0.6, sheenColor: new THREE.Color('#ff9ad1') });
+      const mesh = new THREE.InstancedMesh(solid ? plume({ bend }) : quill(bend), surface, count);
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), white = new THREE.Color('#fff');
       for (let i = 0; i < count; i++) {
         const { at, dir, length = 1, width = length * 0.28, color, roll = 0 } = place(i);
@@ -210,7 +218,7 @@
       return mesh;
     }
 
-    function scales(target, { along = 22, around = 14, size = 0.09, lift = 0.35, material } = {}) {
+    function scales(target, { along = 22, around = 14, size = 0.09, lift = 0.35, material, rim } = {}) {
       // For a mesh made by sweep(): its vertices are rows along the form.
       const { position, normal, uv } = target.geometry.attributes;
       const plate = new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -230,12 +238,110 @@
         m.scale(new V(size, size, size)).setPosition(new V().fromBufferAttribute(position, v));
         mesh.setMatrixAt(k++, m);
       }
-      return mesh;
+      if (!rim) return mesh;
+      // A raised lip round the free edge of every plate, in its own material (gold on leather, bone on skin).
+      const lip = new THREE.TorusGeometry(1, 0.07, 8, 28, Math.PI);
+      lip.rotateX(Math.PI / 2);
+      lip.scale(1, 1, 1.25);
+      lip.translate(0, 0.03, 0);
+      const edges = new THREE.InstancedMesh(lip, rim, along * around);
+      for (let i = 0; i < along * around; i++) { mesh.getMatrixAt(i, m); edges.setMatrixAt(i, m); }
+      return new THREE.Group().add(mesh, edges);
     }
 
-    function studio(renderer, scene, { sky = '#1a0626', panels = [['#fff1d6', 6, [4, 5, 3]], ['#ff4fa0', 4, [-5, 1, -2]], ['#7a5cff', 3, [3, -3, -4]], ['#ffffff', 2, [-3, 4, 4]]] } = {}) {
+    /**
+     * A flat shape drawn as an outline, given depth and a bevel, then bent: guards, wings of metal, leaves, crests,
+     * fins, armour. outline is [[x,y],...] smoothed into curves; holes the same; bend(x, y) moves a point out of plane.
+     */
+    function plate(outline, { depth = 0.08, bevel = 0.025, holes = [], smooth = true, bend, detail = 6 } = {}) {
+      const trace = (points, path) => {
+        const list = points.map((p) => new THREE.Vector2(...p));
+        path.moveTo(list[0].x, list[0].y);
+        if (smooth) path.splineThru([...list.slice(1), list[0]]); else list.slice(1).forEach((p) => path.lineTo(p.x, p.y));
+        return path;
+      };
+      const form = trace(outline, new THREE.Shape());
+      form.holes = holes.map((hole) => trace(hole, new THREE.Path()));
+      let geometry = new THREE.ExtrudeGeometry(form, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 24 * detail / 6, steps: 2 });
+      geometry.translate(0, 0, -depth / 2);
+      if (bend) {
+        const p = geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + bend(p.getX(i), p.getY(i)));
+        geometry.computeVertexNormals();
+      }
+      return geometry;
+    }
+
+    /**
+     * Engraving and filigree as real geometry: raised lines that lie on a surface, so they show in the clay render
+     * and catch light. Each path is [[x,y],...] in the flat plane of a plate; z(x, y) says where its face is.
+     */
+    function inlay(paths, z, { radius = 0.008, material, taper = true } = {}) {
+      const group = new THREE.Group();
+      for (const path of paths) {
+        const curve = new THREE.CatmullRomCurve3(path.map(([x, y]) => new V(x, y, 0)));
+        const points = curve.getPoints(48).map((p) => new V(p.x, p.y, z(p.x, p.y)));
+        group.add(new THREE.Mesh(sweep(points, (t) => radius * (taper ? Math.max(0.15, Math.sin(Math.PI * (0.08 + t * 0.92))) : 1), { segments: 96, sides: 8 }), material));
+      }
+      return group;
+    }
+
+    /** A feather as solid geometry along +y, one unit long: a raised shaft, grooved barbs and a split edge. */
+    function plume({ bend = 0.16, splits = 3, barbs = 26 } = {}) {
+      const columns = 16, rows = 110, position = [], uv = [], index = [];
+      const half = (v) => 0.5 * Math.pow(Math.sin(Math.PI * Math.min(0.985, 0.04 + v * 0.945)), 0.65);
+      for (const face of [1, -1]) {
+        const base = position.length / 3;
+        for (let i = 0; i <= rows; i++) for (let j = 0; j <= columns; j++) {
+          const v = i / rows, u = (j / columns) * 2 - 1;
+          let w = half(v);
+          for (let k = 1; k <= splits; k++) w *= 1 - 0.45 * Math.exp(-((v - k / (splits + 1.6) - (u > 0 ? 0.03 : 0)) ** 2) / 0.00012) * Math.abs(u) ** 3;
+          const groove = Math.abs(((v * barbs - Math.abs(u) * 3.2) % 1 + 1) % 1 - 0.5);
+          const thick = 0.022 * (1 - v * 0.8) * Math.exp(-u * u / 0.012) + 0.006 * (1 - Math.abs(u)) + 0.005 * groove * (1 - Math.abs(u));
+          position.push(u * w, v + Math.abs(u) * 0.05 * (1 - v), v * v * bend - u * u * 0.04 + face * thick);
+          uv.push(0.5 + u * w, v);
+        }
+        for (let i = 0; i < rows; i++) for (let j = 0; j < columns; j++) {
+          const a = base + i * (columns + 1) + j, b = a + columns + 1;
+          index.push(...(face > 0 ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1]));
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geometry.setIndex(index);
+      geometry.computeVertexNormals();
+      return geometry;
+    }
+
+    /** A cut stone in a metal collar with claws. Faces +z. */
+    function gem(radius, { stone, metal, claws = 4, oval = 1.4 } = {}) {
+      const group = new THREE.Group();
+      const cut = new THREE.LatheGeometry([[0, -0.45], [1, 0], [0.9, 0.2], [0.62, 0.45], [0, 0.45]].map(([x, y]) => new THREE.Vector2(x * radius, y * radius)), 10);
+      cut.rotateX(Math.PI / 2);
+      const jewel = new THREE.Mesh(cut.toNonIndexed(), stone);
+      jewel.geometry.computeVertexNormals();
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.08, radius * 0.17, 16, 64), metal);
+      group.add(jewel, collar);
+      for (let i = 0; i < claws; i++) {
+        const a = (i / claws) * Math.PI * 2 + Math.PI / claws, at = (r, z) => [Math.cos(a) * radius * r, Math.sin(a) * radius * r, radius * z];
+        group.add(new THREE.Mesh(sweep([at(1.25, 0), at(1.12, 0.35), at(0.72, 0.45)], (t) => radius * 0.13 * (1 - t * 0.7), { segments: 24, sides: 10 }), metal));
+      }
+      group.scale.y = oval;
+      return group;
+    }
+
+    function studio(renderer, scene, { sky = '#1a0626', panels = [['#fff1d6', 6, [4, 5, 3]], ['#ffe3b0', 3.5, [-2, 2, 7]], ['#bfd4ff', 2.5, [6, -1, 2]], ['#ff4fa0', 4, [-5, 1, -2]], ['#7a5cff', 3, [3, -3, -4]], ['#ffffff', 2, [-3, 4, 4]]] } = {}) {
       const room = new THREE.Scene();
-      room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ color: sky, side: THREE.BackSide })));
+      // A sky that is bright above and dim below: metal and glass have something to reflect from every side.
+      const dome = new THREE.SphereGeometry(20, 48, 24), tone = [], low = new THREE.Color(sky), high = new THREE.Color('#cdbfd8'), middle = new THREE.Color(sky).lerp(high, 0.3);
+      for (let i = 0; i < dome.attributes.position.count; i++) {
+        const y = dome.attributes.position.getY(i) / 20;
+        const c = y > 0 ? middle.clone().lerp(high, y) : middle.clone().lerp(low, Math.min(1, -y * 2));
+        tone.push(c.r, c.g, c.b);
+      }
+      dome.setAttribute('color', new THREE.Float32BufferAttribute(tone, 3));
+      room.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
       for (const [colour, strength, at] of panels) {
         const panel = new THREE.Mesh(new THREE.PlaneGeometry(4, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(strength), side: THREE.DoubleSide }));
         panel.position.set(...at).setLength(9);
@@ -280,6 +386,6 @@
       camera.lookAt(centre);
     }
 
-    return { sweep, blade, paint, relief, feather, quill, fan, scales, studio, motes, frame };
+    return { sweep, blade, plate, inlay, plume, gem, paint, relief, feather, quill, fan, scales, studio, motes, frame };
   };
 })();
