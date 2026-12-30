@@ -371,9 +371,28 @@ function quotaError(message: string, code = 'OUT_OF_TOKENS'): Error {
   return err;
 }
 
+type BillingCycle = { state: string; availableNowPercent: number | null };
+let billingCycle: ((userId: string) => Promise<BillingCycle>) | undefined;
+
+/** The billing side hands its reader in here: this file must not import it, as the website type-checks this file. */
+export function useBillingCycle(read: (userId: string) => Promise<BillingCycle>): void { billingCycle = read; }
+
+/**
+ * Whether the person's billing cycle still has capacity open. That cycle is what the usage meter shows and what every
+ * paid model call reserves from. The monthly counter above is older and is not told of a promotion or plan change, so
+ * on its own it refused people whose meter showed most of their plan left.
+ */
+async function billingCycleCovers(userId: string): Promise<boolean> {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return false;
+  try {
+    const cycle = await billingCycle?.(userId);
+    return ['free_active', 'promotional_active', 'paid_active'].includes(cycle?.state ?? '') && (cycle?.availableNowPercent ?? 0) > 0;
+  } catch { return false; }
+}
+
 export async function assertHasQuota(userId: string): Promise<UsageSnapshot> {
   const usage = await getUsage(userId);
-  if (usage.creditRemainingUsd <= 0) {
+  if (usage.creditRemainingUsd <= 0 && !await billingCycleCovers(userId)) {
     throw quotaError(
       'Monthly AI credit exhausted — upgrade your plan or wait for next month’s rollover.',
     );

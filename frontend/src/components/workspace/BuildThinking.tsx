@@ -9,7 +9,7 @@ import { inPlainWords } from '@/lib/browserBuilder/summary';
 import { lineChanges } from '@/lib/browserBuilder/lineChanges';
 import { asAdded } from '@/components/code/DiffView';
 import type { BuildSession } from '@/lib/browserBuilder/loop';
-import { changedFiles, phaseWhy } from '@/lib/browserBuilder/cardNotes';
+import { changedFiles, doingNow, phaseWhy } from '@/lib/browserBuilder/cardNotes';
 
 const LOOKED = {
   web: ['research', 'Searched the web for'], docs: ['research', 'Read the documentation for'], open: ['research', 'Opened'],
@@ -24,7 +24,6 @@ const lookedText = (kind: string, said: string, what: string) => {
   const own = kind === 'docs' ? OWN.find(([form]) => form.test(what)) : undefined;
   return own ? what.replace(own[0], own[1]) : `${said} ${what}`;
 };
-const NOW_DOING = { planning: 'Thinking', writing: 'Writing the files', checking: 'Running and checking it', repairing: 'Fixing what failed' } as const;
 
 /** What one check looked at and what it found, in words, from the check's own report. */
 function found(check: string, session: BuildSession): string {
@@ -113,7 +112,7 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   // What went wrong is said in everyday words; the raw message stays in the terminal for whoever wants it.
   // While the build is still working, what a check found is being fixed and is not shown: only a problem that is left is.
   if (!running) [...new Set(session.check?.failures.map(inPlainWords))].filter(Boolean).forEach((text, index) => stream.push({ type: 'step', loose: true, id: 'fail:' + index, family: 'issue', state: 'failed', text }));
-  const doing = session.after ? 'Waiting for the change before this one' : NOW_DOING[session.status as keyof typeof NOW_DOING];
+  const doing = session.after ? 'Waiting for the change before this one' : doingNow(session);
   // One line for the phase now running, read from the session's own state. Planning has no event to report yet, so it says nothing.
   const why = running && session.after ? 'I start on this as soon as the change before it is finished, so that both are in the result.' : phaseWhy(session, running);
   if (why) say('now', why);

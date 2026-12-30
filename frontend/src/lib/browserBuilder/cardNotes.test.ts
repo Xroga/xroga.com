@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { changedFiles, closingSummary, firstSentence, phaseWhy } from './cardNotes';
-import { newBuildSession } from './loop';
+import { changedFiles, closingSummary, doingNow, firstSentence, phaseWhy } from './cardNotes';
+import { newBuildSession, type BuildSession } from './loop';
 
 const base = { ...newBuildSession('a', 'a calculator'), files: { 'index.html': '<p>', 'app.js': 'x' }, base: { 'app.js': 'x' } };
 
@@ -55,4 +55,15 @@ test('before any file starts, the card says what the server really reported abou
   assert.match(said, /high effort/);
   assert.match(said, /12,345 characters/);
   assert.equal(phaseWhy({ ...session, reasoning: undefined }, true), undefined);
+});
+
+test('the live headline names the real file, step and counts', () => {
+  const base = { request: 'a  furniture shop', plan: [{ id: 'a', title: 'Showroom', status: 'done' }, { id: 'b', title: 'Cart', status: 'active' }], files: { 'index.html': 'x' } };
+  const at = (more: object) => doingNow({ ...base, ...more } as unknown as BuildSession);
+  assert.equal(at({ status: 'planning' }), 'Planning: a furniture shop');
+  assert.equal(at({ status: 'writing', writing: ['cart.js'] }), 'Writing cart.js · 1 file so far');
+  assert.equal(at({ status: 'writing' }), 'Step 2 of 2: Cart');
+  assert.equal(at({ status: 'checking' }), 'Testing 1 file just written in your browser');
+  assert.equal(at({ status: 'repairing', check: { failures: ['boom'], checked: [] } }), 'Fixing 1 problem the test found');
+  assert.equal(at({ status: 'done' }), undefined);
 });

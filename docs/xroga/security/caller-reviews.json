@@ -1253,9 +1253,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
+      "sourceSha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad",
       "callIds": [
-        "165a9107b9cd07cf4c61"
+        "5288ec6bfc17fd3fffad"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -3113,9 +3113,9 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sourceSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
+      "sourceSha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad",
       "callIds": [
-        "1358667ba958cfd043fa"
+        "dddcfd6435d26e8b0166"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
@@ -9045,7 +9045,7 @@
     },
     {
       "path": "backend/src/ai/quota.ts",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "callIds": [
         "8a94da52025c2b7b1179",
         "8282621ce665ad902215"
@@ -9256,7 +9256,7 @@
     },
     {
       "path": "backend/src/ai/quota.ts",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "callIds": [
         "2c2cf82c6d5811b8e088",
         "87b12fa266825c4eaf2b"
@@ -9328,7 +9328,7 @@
     },
     {
       "path": "backend/src/ai/quota.ts",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "callIds": [
         "d00f6c8c7fe51243c8b3",
         "9b071cf0e579b4415528",
@@ -31193,15 +31193,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8",
+      "sourceSha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337",
       "callIds": [
-        "03faafec05deea0838fc",
-        "1a26f1d70d4891717f2c",
-        "8ac6fd3e75f175a2abf2",
-        "1699964195fb241b0649",
-        "d4a6101a8700f08180c9",
-        "0769f3b7edbd5f952df1",
-        "1b6acc5cf468131b0fbe"
+        "a50b558864ed7270e5c0",
+        "bc2f16af700f95ad42ca",
+        "b4f75d5af2a0a5ce9e90",
+        "7f374813ce5c37805cb0",
+        "37a652de4f65e91bfd07"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31210,17 +31208,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+          "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+          "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+          "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
         }
       ],
       "dbCallReview20261225": {

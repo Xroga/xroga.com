@@ -18,4 +18,18 @@ export const creditsLeft = (usage: { capacityRemainingPercent: number | null; av
   return Math.max(0, Math.min(100, Math.ceil(whole)));
 };
 
+const PLAN_NAMES: Record<string, string> = { free_active: 'Free plan', promotional_active: 'Promotional plan', paid_active: 'Pro plan' };
+
+/** Which plan the figures belong to and when its cycle ends, so a person can tell what they are looking at. */
+export const planLine = (usage: { state?: string; endsAt?: string | null } | null) => {
+  const name = PLAN_NAMES[usage?.state ?? ''];
+  if (!name) return '';
+  const end = Date.parse(usage?.endsAt ?? '');
+  return Number.isNaN(end) ? name : `${name} · renews or ends ${new Date(end).toLocaleDateString([], { day: 'numeric', month: 'short' })}`;
+};
+
+/** Whether work can be started now, in words. Empty while the figures are unknown. */
+export const usageStatus = (usage: { availableNowPercent: number | null } | null) =>
+  usage?.availableNowPercent == null ? '' : usage.availableNowPercent > 0 ? 'Ready to use' : 'Paused until more opens';
+
 export const OUT_OF_CREDITS = 'Your credits are used up.';

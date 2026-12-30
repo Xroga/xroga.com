@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "e5629571c7e77eac4ec5c959cc553bfdc5c778d4ceb63cd9ad3b6be2861f21b5",
+  "reviewRegistrySha256": "25698deb0d3d255ece5e0a75a17b506c3d1153d8220f2e592b5300dd0f16cbe1",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -10,17 +10,17 @@
     "privilegedFactorySites": 274,
     "persistenceCandidates": 1627,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 533,
-    "reviewedCandidates": 1094,
-    "unresolvedSafetyCandidates": 582,
+    "reviewRequired": 535,
+    "reviewedCandidates": 1092,
+    "unresolvedSafetyCandidates": 584,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 533,
+    "REVIEW_REQUIRED": 535,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
-    "NOT_PERSISTENCE": 313,
+    "NOT_PERSISTENCE": 311,
     "REVIEWED_GAP": 49
   },
   "acceptance": {
@@ -4148,31 +4148,31 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "03faafec05deea0838fc"
+        "id": "a50b558864ed7270e5c0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1a26f1d70d4891717f2c"
+        "id": "7f374813ce5c37805cb0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "8ac6fd3e75f175a2abf2"
+        "id": "4b577bebbba1b3b8f960"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1699964195fb241b0649"
+        "id": "bc2f16af700f95ad42ca"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d4a6101a8700f08180c9"
+        "id": "b4f75d5af2a0a5ce9e90"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "0769f3b7edbd5f952df1"
+        "id": "403faf536c255c3931b8"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1b6acc5cf468131b0fbe"
+        "id": "37a652de4f65e91bfd07"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -4428,15 +4428,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "96ac26ddc91bee2a2754"
+        "id": "413118e617055498e1b0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "165a9107b9cd07cf4c61"
+        "id": "5288ec6bfc17fd3fffad"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1358667ba958cfd043fa"
+        "id": "dddcfd6435d26e8b0166"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9564,6 +9564,14 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "4b577bebbba1b3b8f960"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "403faf536c255c3931b8"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "194ca7b7a3ef2c8e0476"
       },
       {
@@ -9748,7 +9756,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "96ac26ddc91bee2a2754"
+        "id": "413118e617055498e1b0"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11924,31 +11932,23 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "03faafec05deea0838fc"
+        "id": "a50b558864ed7270e5c0"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1a26f1d70d4891717f2c"
+        "id": "7f374813ce5c37805cb0"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "8ac6fd3e75f175a2abf2"
+        "id": "bc2f16af700f95ad42ca"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1699964195fb241b0649"
+        "id": "b4f75d5af2a0a5ce9e90"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "d4a6101a8700f08180c9"
-      },
-      {
-        "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "0769f3b7edbd5f952df1"
-      },
-      {
-        "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1b6acc5cf468131b0fbe"
+        "id": "37a652de4f65e91bfd07"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -12064,11 +12064,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "165a9107b9cd07cf4c61"
+        "id": "5288ec6bfc17fd3fffad"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "1358667ba958cfd043fa"
+        "id": "dddcfd6435d26e8b0166"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -15772,8 +15772,8 @@
     "currentCallers": 1627,
     "structuredVerified": 76,
     "structuredUnproven": 1551,
-    "manualUnresolved": 582,
-    "manualUnsupported": 969,
+    "manualUnresolved": 584,
+    "manualUnsupported": 967,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
   },
@@ -16001,7 +16001,7 @@
       }
     },
     {
-      "id": "03faafec05deea0838fc",
+      "id": "a50b558864ed7270e5c0",
       "path": "backend/src/ai/browserBuilderStep.ts",
       "line": 231,
       "enclosing": "unnamedPage",
@@ -16009,7 +16009,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8",
+      "sourceSha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16017,23 +16017,23 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           }
         ]
       }
     },
     {
-      "id": "1a26f1d70d4891717f2c",
+      "id": "7f374813ce5c37805cb0",
       "path": "backend/src/ai/browserBuilderStep.ts",
       "line": 310,
       "enclosing": "needed",
@@ -16041,7 +16041,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8",
+      "sourceSha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16049,55 +16049,34 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           }
         ]
       }
     },
     {
-      "id": "8ac6fd3e75f175a2abf2",
+      "id": "4b577bebbba1b3b8f960",
       "path": "backend/src/ai/browserBuilderStep.ts",
       "line": 339,
       "enclosing": "readBuilderStep",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
-      "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8",
-      "semanticReview": {
-        "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
-        "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
-        "evidence": [
-          {
-            "path": "backend/src/ai/browserBuilderStep.ts",
-            "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
-          },
-          {
-            "path": "backend/src/ai/browserBuilderStep.ts",
-            "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
-          },
-          {
-            "path": "backend/src/ai/browserBuilderStep.ts",
-            "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
-          }
-        ]
-      }
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
     },
     {
-      "id": "1699964195fb241b0649",
+      "id": "bc2f16af700f95ad42ca",
       "path": "backend/src/ai/browserBuilderStep.ts",
       "line": 352,
       "enclosing": "readBuilderStep",
@@ -16105,7 +16084,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8",
+      "sourceSha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16113,23 +16092,23 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           }
         ]
       }
     },
     {
-      "id": "d4a6101a8700f08180c9",
+      "id": "b4f75d5af2a0a5ce9e90",
       "path": "backend/src/ai/browserBuilderStep.ts",
       "line": 430,
       "enclosing": "renames",
@@ -16137,7 +16116,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8",
+      "sourceSha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16145,55 +16124,34 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           }
         ]
       }
     },
     {
-      "id": "0769f3b7edbd5f952df1",
+      "id": "403faf536c255c3931b8",
       "path": "backend/src/ai/browserBuilderStep.ts",
       "line": 459,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
-      "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8",
-      "semanticReview": {
-        "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
-        "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
-        "evidence": [
-          {
-            "path": "backend/src/ai/browserBuilderStep.ts",
-            "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
-          },
-          {
-            "path": "backend/src/ai/browserBuilderStep.ts",
-            "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
-          },
-          {
-            "path": "backend/src/ai/browserBuilderStep.ts",
-            "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
-          }
-        ]
-      }
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
     },
     {
-      "id": "1b6acc5cf468131b0fbe",
+      "id": "37a652de4f65e91bfd07",
       "path": "backend/src/ai/browserBuilderStep.ts",
       "line": 548,
       "enclosing": "wordSearch",
@@ -16201,7 +16159,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8",
+      "sourceSha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16209,17 +16167,17 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+            "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
           }
         ]
       }
@@ -17566,26 +17524,26 @@
       "sourceSha256": "de4010d2303668a054309b454e9d23c988143bf7889a8e9eb4d9c678f1645a6c"
     },
     {
-      "id": "96ac26ddc91bee2a2754",
+      "id": "413118e617055498e1b0",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 1417,
+      "line": 1418,
       "enclosing": "answerChat",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b"
+      "sourceSha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad"
     },
     {
-      "id": "165a9107b9cd07cf4c61",
+      "id": "5288ec6bfc17fd3fffad",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4344,
+      "line": 4345,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
+      "sourceSha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -17598,15 +17556,15 @@
       }
     },
     {
-      "id": "1358667ba958cfd043fa",
+      "id": "dddcfd6435d26e8b0166",
       "path": "backend/src/ai/pipeline.ts",
-      "line": 4528,
+      "line": 4529,
       "enclosing": "runBuildPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
+      "sourceSha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad",
       "semanticReview": {
         "authority": "Inspected the receiver and surrounding expression in runBuildPipeline. This specific call uses the built-in Array or Buffer conversion, not the adjacent database, object storage or provider transport.",
         "reason": "Exclude only this in-memory conversion from the privileged persistence register. Attachment fetches, uploads, encoding of credentials, cryptography, resource authority and downstream external actions retain their separate security obligations. Native reasoning alignment changes only answer options and their canonical output reservation. These two in-memory conversion expressions remain byte-identical. No new persistence call, authority or security certification is inferred. The tenant dispatch test verifies reservation and wire maxima match.",
@@ -18451,7 +18409,7 @@
       "target": "user_token_usage",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "Usage admission reads one exact server-actor row, validates returned owner, known plan, period and finite nonnegative numeric evidence. Missing configuration, missing row, malformed values and transport/store errors fail closed with QUOTA_UNAVAILABLE503. No paid default or memory entitlement override. This read is not a spend reservation.",
         "reason": "Exact read boundary VERIFIED at01bd07160817927799a043bbfb46d2c433ab85a8 disposable38822065088: dedicated real owner rows return distinct balances, zero budget denies, deleted usage row returns503 and other owner remains unchanged. Focused malformed/configuration/substituted-owner negatives pass. This disposition closes only truthful owner-bound read evidence, not caller-wide authorization, reservation, atomic accounting or concurrent spending.",
@@ -18472,7 +18430,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "Usage admission reads one exact server-actor row, validates returned owner, known plan, period and finite nonnegative numeric evidence. Missing configuration, missing row, malformed values and transport/store errors fail closed with QUOTA_UNAVAILABLE503. No paid default or memory entitlement override. This read is not a spend reservation.",
         "reason": "Exact read boundary VERIFIED at01bd07160817927799a043bbfb46d2c433ab85a8 disposable38822065088: dedicated real owner rows return distinct balances, zero budget denies, deleted usage row returns503 and other owner remains unchanged. Focused malformed/configuration/substituted-owner negatives pass. This disposition closes only truthful owner-bound read evidence, not caller-wide authorization, reservation, atomic accounting or concurrent spending.",
@@ -18493,7 +18451,7 @@
       "target": "set_user_ai_plan_budget",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "No active production consumer exists for this export and none is invented. Every callable invocation now requires the original WeakSet-issued tenant context before SDK access. syncPlanBudget derives only that subject, delegates the unchanged fixed service-only set_user_ai_plan_budget RPC and reads the existing owner-bound validated usage row to confirm exact tier/budget before touching its local usage floor. activatePaidCycle requires its input subject to equal that issued actor and snapshots all input, including Dates, before waits. Its unchanged canonical service-only activation routine retains owner-keyed advisory serialization and returns the paid cycle. The helper validates exact original subject, UUID, paid kind, evidence reference and captured period before reading only that same subject status. All other accounting/pacing/read functions and module bytes are independently identical to accepted5722.",
         "reason": "Four exact dormant original007 callable budget contracts verified at f703fd6a46b441d7d7a4e58abb0a371e50ead020, disposable39408219627/job118579265766 and aggregate39408219586. Original issued context, exact captured subject and payment period, full paid-cycle receipt, owner/tier/budget read-back, actual two-owner concurrent replay, browser denial and forced SQL rollback/recovery pass. Four complete21-stage branch/integrated baselines pass. No active payment producer is invented, no real provider payment is made, and Phase3 grant/approval/financial authority isn't certified.",
@@ -18522,7 +18480,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "No active production consumer exists for this export and none is invented. Every callable invocation now requires the original WeakSet-issued tenant context before SDK access. syncPlanBudget derives only that subject, delegates the unchanged fixed service-only set_user_ai_plan_budget RPC and reads the existing owner-bound validated usage row to confirm exact tier/budget before touching its local usage floor. activatePaidCycle requires its input subject to equal that issued actor and snapshots all input, including Dates, before waits. Its unchanged canonical service-only activation routine retains owner-keyed advisory serialization and returns the paid cycle. The helper validates exact original subject, UUID, paid kind, evidence reference and captured period before reading only that same subject status. All other accounting/pacing/read functions and module bytes are independently identical to accepted5722.",
         "reason": "Four exact dormant original007 callable budget contracts verified at f703fd6a46b441d7d7a4e58abb0a371e50ead020, disposable39408219627/job118579265766 and aggregate39408219586. Original issued context, exact captured subject and payment period, full paid-cycle receipt, owner/tier/budget read-back, actual two-owner concurrent replay, browser denial and forced SQL rollback/recovery pass. Four complete21-stage branch/integrated baselines pass. No active payment producer is invented, no real provider payment is made, and Phase3 grant/approval/financial authority isn't certified.",
@@ -18551,7 +18509,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "The actual producer set is the issued-owner pipeline and server business/agent/planner callbacks already traced for provider reservations. No route accepts a meter userId from the client. The selected method parameters are immutable primitives. readUsageRow first verifies exact original owner and current configured durable evidence. All three fixed increment/model/ledger RPCs retain exactly that owner and current period, and the final getUsage uses the same owner. Authenticated status separately obtains requireUserId(req), not a query actor. Browser roles have no execute grant on the exact legacy RPC signatures.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Four original tenant writer/factory sites only. Actual two fresh Auth owners retain distinct counters and ledger entries, concurrent same-owner deltas persist without changing the other owner, real HTTP status ignores forged user/tenant query and denies anonymous access, catalog proves the exact routines exist with browser EXECUTE denied, actual browser calls cannot mutate either owner, and missing durable owner evidence denies before additional ledger rows. This does not certify split-write atomicity, reliable acknowledgement after later RPC failure, retry/credit policy, dormant syncPlanBudget or canonical008 spending authority. Those independent concerns remain in the existing review history and later-phase mappings, never turned into another owner grant. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -18572,7 +18530,7 @@
       "target": "increment_user_token_usage",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "The actual producer set is the issued-owner pipeline and server business/agent/planner callbacks already traced for provider reservations. No route accepts a meter userId from the client. The selected method parameters are immutable primitives. readUsageRow first verifies exact original owner and current configured durable evidence. All three fixed increment/model/ledger RPCs retain exactly that owner and current period, and the final getUsage uses the same owner. Authenticated status separately obtains requireUserId(req), not a query actor. Browser roles have no execute grant on the exact legacy RPC signatures.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Four original tenant writer/factory sites only. Actual two fresh Auth owners retain distinct counters and ledger entries, concurrent same-owner deltas persist without changing the other owner, real HTTP status ignores forged user/tenant query and denies anonymous access, catalog proves the exact routines exist with browser EXECUTE denied, actual browser calls cannot mutate either owner, and missing durable owner evidence denies before additional ledger rows. This does not certify split-write atomicity, reliable acknowledgement after later RPC failure, retry/credit policy, dormant syncPlanBudget or canonical008 spending authority. Those independent concerns remain in the existing review history and later-phase mappings, never turned into another owner grant. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -18593,7 +18551,7 @@
       "target": "merge_user_model_usage",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "The actual producer set is the issued-owner pipeline and server business/agent/planner callbacks already traced for provider reservations. No route accepts a meter userId from the client. The selected method parameters are immutable primitives. readUsageRow first verifies exact original owner and current configured durable evidence. All three fixed increment/model/ledger RPCs retain exactly that owner and current period, and the final getUsage uses the same owner. Authenticated status separately obtains requireUserId(req), not a query actor. Browser roles have no execute grant on the exact legacy RPC signatures.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Four original tenant writer/factory sites only. Actual two fresh Auth owners retain distinct counters and ledger entries, concurrent same-owner deltas persist without changing the other owner, real HTTP status ignores forged user/tenant query and denies anonymous access, catalog proves the exact routines exist with browser EXECUTE denied, actual browser calls cannot mutate either owner, and missing durable owner evidence denies before additional ledger rows. This does not certify split-write atomicity, reliable acknowledgement after later RPC failure, retry/credit policy, dormant syncPlanBudget or canonical008 spending authority. Those independent concerns remain in the existing review history and later-phase mappings, never turned into another owner grant. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -18614,7 +18572,7 @@
       "target": "insert_ai_usage_ledger",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "The actual producer set is the issued-owner pipeline and server business/agent/planner callbacks already traced for provider reservations. No route accepts a meter userId from the client. The selected method parameters are immutable primitives. readUsageRow first verifies exact original owner and current configured durable evidence. All three fixed increment/model/ledger RPCs retain exactly that owner and current period, and the final getUsage uses the same owner. Authenticated status separately obtains requireUserId(req), not a query actor. Browser roles have no execute grant on the exact legacy RPC signatures.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Four original tenant writer/factory sites only. Actual two fresh Auth owners retain distinct counters and ledger entries, concurrent same-owner deltas persist without changing the other owner, real HTTP status ignores forged user/tenant query and denies anonymous access, catalog proves the exact routines exist with browser EXECUTE denied, actual browser calls cannot mutate either owner, and missing durable owner evidence denies before additional ledger rows. This does not certify split-write atomicity, reliable acknowledgement after later RPC failure, retry/credit policy, dormant syncPlanBudget or canonical008 spending authority. Those independent concerns remain in the existing review history and later-phase mappings, never turned into another owner grant. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
