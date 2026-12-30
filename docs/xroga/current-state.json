@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "e4bdba98815dced87870c087a97c46be58455798dd26cb427e85483ef653199f",
+      "sha256": "09e2bb509729339e021e6e03de7a1e2c94f20bf3bcb7930b9c79731c58fc8c02",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -137693,7 +137693,7 @@
       "id": "surface:d334657eb8f07c30118b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "a941b2874fe03114c7d9d2658bc9405b84f9b3a7f251a22894c4e293672ef0d6",
+      "sha256": "6705c484f3c029b115dec5655484b8f6a7eec4bb2d59a8b54bfe781a40b22b0e",
       "symbols": [
         "APPROVALS",
         "COMPUTER_LIBRARIES",
@@ -137743,6 +137743,7 @@
         "./graphHelper",
         "./helpers3d",
         "./helpersAi",
+        "./helpersAnimals",
         "./helpersAssets",
         "./helpersAudit",
         "./helpersEngines",
@@ -137781,6 +137782,7 @@
         "frontend/src/lib/browserBuilder/graphHelper.ts",
         "frontend/src/lib/browserBuilder/helpers3d.ts",
         "frontend/src/lib/browserBuilder/helpersAi.ts",
+        "frontend/src/lib/browserBuilder/helpersAnimals.ts",
         "frontend/src/lib/browserBuilder/helpersAssets.ts",
         "frontend/src/lib/browserBuilder/helpersAudit.ts",
         "frontend/src/lib/browserBuilder/helpersEngines.ts",
@@ -137991,6 +137993,49 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:85483fc6cfed0e654f87",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersAnimals.ts",
+      "sha256": "14277d13b5467c6e724e4f0bbdd8036322b9b034a45713adc75aecb84d1af46a",
+      "symbols": [
+        "XROGA_ANIMALS"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/agents/page.tsx",
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/browserBuilder/helpers.ts:61",
+        "frontend/src/lib/browserBuilder/helpersAnimals.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/helpersAnimals.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:9d130350fddaf9f96386",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersAssets.ts",
@@ -138062,7 +138107,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:62"
+        "frontend/src/lib/browserBuilder/helpers.ts:63"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138240,7 +138285,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:61"
+        "frontend/src/lib/browserBuilder/helpers.ts:62"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -141645,7 +141690,7 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/engines.test.ts:8",
-        "frontend/src/lib/browserBuilder/helpers.ts:63"
+        "frontend/src/lib/browserBuilder/helpers.ts:64"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -151412,6 +151457,45 @@
       "testCoverage": [
         "frontend/src/lib/game/engines.test.ts"
       ],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:f17343e287944b9ace9e",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/game/animalkit.js",
+      "sha256": "c7609e181a3890e75dc94b3d9e8760fc8013cb66b750a109ea94b22243e42ad4",
+      "symbols": [
+        "address",
+        "animalKit",
+        "create",
+        "found",
+        "known",
+        "library",
+        "map",
+        "own",
+        "source",
+        "startWorker",
+        "threeAddress",
+        "workers"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
@@ -208537,6 +208621,55 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:b9911c4e2f582f85414c",
+      "subsystem": "backend_infrastructure",
+      "sourcePath": "scripts/xroga/vendor-animals.mjs",
+      "sha256": "a47abe2437d4ee769b737f1a8e2c82fb578109e983bf62ae69028f9d7a4f30b7",
+      "symbols": [
+        "SH",
+        "at",
+        "body",
+        "code",
+        "commit",
+        "entry",
+        "head",
+        "kit",
+        "marker",
+        "notice",
+        "source",
+        "text"
+      ],
+      "imports": [
+        "esbuild",
+        "node:fs",
+        "node:path",
+        "node:url"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "esbuild",
+        "node:fs",
+        "node:path",
+        "node:url"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:ff4ffff497f30bc56955",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/vendor-plants.mjs",
@@ -223291,6 +223424,7 @@
       "definitions": [
         "backend/src/ai/work/run.ts:49",
         "backend/src/services/integrations/customApi.ts:577",
+        "frontend/src/lib/game/animalkit.js:22",
         "frontend/src/lib/model3d/attached.ts:46",
         "frontend/src/lib/model3d/shapes.ts:30",
         "frontend/src/lib/video/cameraWatch.ts:57"
@@ -223300,6 +223434,7 @@
       "consumers": [
         "backend/src/ai/work/run.ts:49",
         "backend/src/services/integrations/customApi.ts:577",
+        "frontend/src/lib/game/animalkit.js:22",
         "frontend/src/lib/model3d/attached.ts:46",
         "frontend/src/lib/model3d/shapes.ts:30",
         "frontend/src/lib/video/cameraWatch.ts:57"
@@ -225347,9 +225482,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:cd5f315de5fda580394a",
+      "id": "finding:9dc20dec911046a81834",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "line": 105,
+      "line": 107,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -247690,6 +247825,13 @@
       "id": "test-suite:5d57e4a17ff1c20cc193",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersAi.test.ts",
       "declaredTests": 20,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:407b18c091777178d273",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersAnimals.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
