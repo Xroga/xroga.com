@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "e621ca52fe2418b3a903f63cddaf6416696bde3242a8a8106389441e6caa548d",
+      "sha256": "24776a6043a86c28a72a0f91daceda914681b3266e154c4171e335d0f19e27fe",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -4380,7 +4380,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "b1ad51bf9a2c91c47c6f2ceebf8f9a5728d79e81c5eb78877e36aa4fc22c9ba7",
+      "sha256": "50303099df7d8b3902728fcfdefa78318501a42854e0e68d950c4356831fd6c0",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -138167,7 +138167,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "e4b9b0e78ec39268d838ca95a0297d62113c0f231a53967981b3bef514210f98",
+      "sha256": "70301087f368cefff9ba0a070dee4a8fa55554145a83e730e15cc786dcda6b63",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -138187,6 +138187,7 @@
       "callers": [
         "frontend/src/lib/browserBuilder/helpers.ts:54",
         "frontend/src/lib/game/city.test.ts:8",
+        "frontend/src/lib/game/modelcheck.test.ts:3",
         "frontend/src/lib/game/nodes.test.ts:4"
       ],
       "reachable": true,
@@ -138199,6 +138200,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/game/city.test.ts",
+        "frontend/src/lib/game/modelcheck.test.ts",
         "frontend/src/lib/game/nodes.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -159443,6 +159445,90 @@
         "declared-host:storage.googleapis.com",
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm"
       ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:43a971956711fe299032",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/game/modelcheck.js",
+      "sha256": "74105e944943d8675b534756085f307654278e12bc385a124c9bf922caa3b111",
+      "symbols": [
+        "a",
+        "b",
+        "box",
+        "c",
+        "cells",
+        "checkParts",
+        "copies",
+        "copy",
+        "corner",
+        "count",
+        "cuts",
+        "d",
+        "dx",
+        "dy",
+        "dz",
+        "every",
+        "find",
+        "floating",
+        "gap",
+        "group",
+        "has",
+        "here",
+        "i",
+        "index",
+        "joined",
+        "key",
+        "main",
+        "matrix",
+        "measured3",
+        "mine",
+        "name",
+        "nearest",
+        "other",
+        "out",
+        "p",
+        "partPoints",
+        "parts",
+        "points",
+        "position",
+        "q",
+        "roots",
+        "s",
+        "seen",
+        "size",
+        "span",
+        "step",
+        "t",
+        "thin",
+        "triangles",
+        "u",
+        "v",
+        "volume",
+        "w",
+        "whole",
+        "x",
+        "y",
+        "z"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
       "authBoundary": [],
       "tenantBoundary": [],
       "approvalBoundary": [],
@@ -208559,7 +208645,7 @@
       "id": "surface:e11232ea767f923ddde8",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-shape-helper.mjs",
-      "sha256": "555ea04caedf2bca98f2248b619e331ca44db4b8411184c33177076473ff4423",
+      "sha256": "7bfd361c752e0e396e0fb15a2cdb6250afd827d6b99c9471a88122b135c2f4ed",
       "symbols": [
         "PACKED",
         "engine",
@@ -224886,9 +224972,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ea88daa1a0f0985ad153",
+      "id": "finding:26f3c9d8415976a3f91d",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "line": 97,
+      "line": 99,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -224896,7 +224982,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:940bebae006367b4ec9d",
+      "id": "finding:4281cfca5b42899d5a8b",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 40,
       "kind": "SIMULATE",
@@ -224906,7 +224992,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4c40c98f25c90a1263d0",
+      "id": "finding:ab91d999bc08bfc76d93",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 62,
       "kind": "PLACEHOLDER",
@@ -230226,7 +230312,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d7dee406efc424d0015d",
+      "id": "finding:b1dbed84024d7aa5d49b",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230236,7 +230322,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c8f5209128bd285bebce",
+      "id": "finding:0ebf0860471e6e9698dc",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230246,7 +230332,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:af54df3c5239c806a0fb",
+      "id": "finding:978b9f3f0276ad2e6644",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230256,7 +230342,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:418d13bafb2220c317a4",
+      "id": "finding:615d1550761111901cbf",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230266,7 +230352,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:42637dbf2140c06010f0",
+      "id": "finding:440b131a2baeb14fb005",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230276,7 +230362,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:84cf0f48c3b687fd85c9",
+      "id": "finding:6bbdb0422c05cc7c6d9e",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230286,7 +230372,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:bf52b810b2dcc8b70c18",
+      "id": "finding:0073fc0076a57badb380",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230296,7 +230382,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fd5bfd96a7ec4f64c17d",
+      "id": "finding:805565e49e9f1c9cb14a",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
@@ -248708,6 +248794,13 @@
       "id": "test-suite:7790d1695baaa20636c5",
       "sourcePath": "frontend/src/lib/game/lush.test.ts",
       "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:9e80f4e06e16a30ab327",
+      "sourcePath": "frontend/src/lib/game/modelcheck.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
