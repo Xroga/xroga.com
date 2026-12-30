@@ -5790,7 +5790,7 @@
       "id": "surface:1b4f27cce13dc4167515",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "sha256": "c917dd232b6f95661676605e349483077578f898dc3bfae7317c3cd1b0448d4a",
+      "sha256": "ca8f41e14c7a4c28331acf8dbb6f8963474817a26d48bb077ac5efed97e648bd",
       "symbols": [
         "COMPUTER_SKILLS",
         "CROSSWALK",
@@ -222805,9 +222805,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5dd55db7a356dcf83364",
+      "id": "finding:357c5697db58802ce8a3",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 250,
+      "line": 252,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -222815,9 +222815,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:582fcc3f00e4e5520208",
+      "id": "finding:b0763c95589b60dabc3a",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 250,
+      "line": 252,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -222825,9 +222825,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c885fa57fbb5d31656d7",
+      "id": "finding:f24e8f2a7649de823045",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 251,
+      "line": 253,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -222835,9 +222835,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ea7a9857046a9ad5bec8",
+      "id": "finding:4c8d1a4c472caf8cfd66",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 287,
+      "line": 289,
       "kind": "SIMULATE",
       "reachable": true,
       "state": "PARTIAL",
@@ -222845,9 +222845,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:cd4e9ad17d0f01055425",
+      "id": "finding:134387fbe315950d7456",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 288,
+      "line": 290,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -222855,9 +222855,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7e61538696a0add87d3a",
+      "id": "finding:f030b4e4b4ab28a0089f",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 303,
+      "line": 305,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -222865,9 +222865,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:26e2d92d9e394649a655",
+      "id": "finding:1b9b1f3d1007fca81432",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 303,
+      "line": 305,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -222875,27 +222875,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4589d25c6cfb79aee571",
-      "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 311,
-      "kind": "SIMULATION",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:123f60f77ce146f38009",
-      "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 311,
-      "kind": "SIMULATION",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:e70717df46e5e8331821",
+      "id": "finding:a484d29077956f86712b",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 313,
       "kind": "SIMULATION",
@@ -222905,9 +222885,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:32ecba7d79f853c59383",
+      "id": "finding:e17ecd74d6313f6d4857",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 317,
+      "line": 313,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -222915,9 +222895,29 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5d25a9492e440bb545be",
+      "id": "finding:6c4242b0e6d5795bab93",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 333,
+      "line": 315,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:efb52dff3261ea47b158",
+      "sourcePath": "backend/src/ai/computerSkills.ts",
+      "line": 319,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:e69b8c2ad0467d570f38",
+      "sourcePath": "backend/src/ai/computerSkills.ts",
+      "line": 335,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -222925,9 +222925,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:afbbc49d0b8569f64073",
+      "id": "finding:5016f47a1e99affbb7ec",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 333,
+      "line": 335,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
