@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "94baa4ae0bfd5ed7acdb0f7d7f2b5986343e1b7e409076e9a77ae63006424ca9",
+      "sha256": "ad2c2e3de10bacbd0d654317e585d1cb90f65d8930412066aefd3ffbc4bc5185",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3002,6 +3002,7 @@
         "GENERATED",
         "KEEP_GAME",
         "LARGE",
+        "LATER_REPORT",
         "LEAN",
         "LOOKUP_ROOM",
         "MEMBER",
@@ -138498,7 +138499,7 @@
       "id": "surface:9d078d6ec4efbfbce191",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "a9ecdb1385215c98f4f2336d7e48b4e1d8262ed6f384d5cfcc1ff51b1652a246",
+      "sha256": "60af38646ec7abd561639e19112358e80df4c5be0be3c1b03ef6e566909f7afe",
       "symbols": [
         "AGAIN",
         "ART_PASSES",
@@ -222421,9 +222422,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:409146f8643633ca26cb",
+      "id": "finding:dd6f3810ea9b2f4b2149",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 137,
+      "line": 139,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -235678,7 +235679,7 @@
     {
       "id": "test-suite:81f70af2ad9d34a9f065",
       "sourcePath": "backend/src/ai/browserBuilderStep.test.ts",
-      "declaredTests": 31,
+      "declaredTests": 32,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -243588,7 +243589,7 @@
     {
       "id": "test-suite:696f2fdca6751d5ead21",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.test.ts",
-      "declaredTests": 27,
+      "declaredTests": 28,
       "skipLocations": [],
       "focusLocations": []
     },

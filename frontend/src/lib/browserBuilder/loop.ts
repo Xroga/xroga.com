@@ -617,7 +617,8 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // A change returns only what it touched; everything else stays as it was.
         const { files, removed: gone } = taken(Object.keys(written).length || unapplied.length || removed.length ? { ...(session.written?.length ? session.files : session.base), ...written } : session.written?.length ? session.files : written, removed, written);
         // The first reply says what is being made; a continuation of it does not replace that.
-        if (report && !(session.written?.length && session.report)) await keep({ report });
+        // A later pass of a new build describes all of it and replaces the half-way words; of a change, the first words stay.
+        if (report && !(session.written?.length && session.report && Object.keys(session.base ?? {}).length)) await keep({ report });
         // A large new build is cut off by its length with the page written and its files not: those files are written at the
         // same time from that page, as for any new page, instead of one after another.
         if (partial && fresh && !unapplied.length && /<\/html>/i.test(files['index.html'] ?? '') && linkedFiles(files['index.html'] ?? '').some((name) => withHelpers(files)[name] === undefined)) {

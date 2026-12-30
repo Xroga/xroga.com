@@ -233,3 +233,9 @@ test('the writer who reports beside others is asked to describe the whole build,
   assert.doesNotMatch(asked(true), /say in plain words what you changed/);
   assert.doesNotMatch(asked(false), /describe the whole finished result/);
 });
+
+test('a later pass of work already begun is asked to describe the whole result', () => {
+  const asked = JSON.stringify(builderStepMessages(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'a tea shop page', plan: [], files: { 'styles.css': 'a{}' }, written: ['styles.css'] })));
+  assert.match(asked, /describe the whole result they now have/);
+  assert.doesNotMatch(asked, /say in plain words what you changed/);
+});
