@@ -238,11 +238,8 @@ export async function getProviderEntitlementStatus(userId: string): Promise<Enti
     const entitlement = Number(row.entitlement_micro_usd);
     const committed = Number(row.settled_micro_usd) + Number(row.reserved_micro_usd) + Number(row.accounting_safety_hold_micro_usd);
     const expired = now >= new Date(row.ends_at) || row.status === 'expired';
-    // A cycle is stamped by the database, whose clock can be a moment ahead of this server's: one opened by the call above
-    // must not read as not yet started, with nothing available.
-    const startsAt = new Date(row.starts_at), ahead = startsAt.getTime() - now.getTime();
     const unlocked = unlockedEntitlementMicroUsd({
-      startsAt, now: ahead > 0 && ahead < 60_000 ? startsAt : now, pacing: row.pacing, purpose: 'daily_work',
+      startsAt: new Date(row.starts_at), now, pacing: row.pacing, purpose: 'daily_work',
       acceleratedUnlockMicroUsd: Number(row.accelerated_unlock_micro_usd),
       entitlementMicroUsd: entitlement,
     });
