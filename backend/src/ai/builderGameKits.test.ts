@@ -30,7 +30,7 @@ test('the kits a request calls for are listed first, and none are lost', () => {
 });
 
 test('every registered capability names functions the helper really has', () => {
-  const helper = ['helpersGame.ts', 'helpersPlants.ts'].map((file) => readFileSync(new URL(`../../../frontend/src/lib/browserBuilder/${file}`, import.meta.url), 'utf8')).join('\n');
+  const helper = ['helpersGame.ts', 'helpersPlants.ts', 'helpersAnimals.ts'].map((file) => readFileSync(new URL(`../../../frontend/src/lib/browserBuilder/${file}`, import.meta.url), 'utf8')).join('\n');
   assert.equal(new Set(GAME_KITS.map((kit) => kit.id)).size, GAME_KITS.length);
   for (const kit of GAME_KITS) for (const name of kit.exports) assert.match(helper, new RegExp(`function ${name}\\b`), `${kit.id}: ${name}`);
 });

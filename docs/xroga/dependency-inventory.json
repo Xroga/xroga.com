@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "56b5229277328d1202b62995a6ca349cf28e174c",
+  "source_sha": "a4aa9c20efc69ee4eeeb0dd3bb255b65c39396a7",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "e4bdba98815dced87870c087a97c46be58455798dd26cb427e85483ef653199f"
+      "sha256": "09e2bb509729339e021e6e03de7a1e2c94f20bf3bcb7930b9c79731c58fc8c02"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28767,7 +28767,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "a941b2874fe03114c7d9d2658bc9405b84f9b3a7f251a22894c4e293672ef0d6"
+      "sha256": "6705c484f3c029b115dec5655484b8f6a7eec4bb2d59a8b54bfe781a40b22b0e"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers3d.ts",
@@ -28776,6 +28776,10 @@
     {
       "path": "frontend/src/lib/browserBuilder/helpersAi.ts",
       "sha256": "6221841cb3ff09d404030cf51db1d0bb066a2b003aaf4f291f4a32280f11918b"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersAnimals.ts",
+      "sha256": "14277d13b5467c6e724e4f0bbdd8036322b9b034a45713adc75aecb84d1af46a"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAssets.ts",
@@ -29540,6 +29544,10 @@
     {
       "path": "frontend/src/lib/game/actors.js",
       "sha256": "64c9c7fe87485ed9fb799ba7589298eacd3f2b411f2b43f0d42b8c305adca698"
+    },
+    {
+      "path": "frontend/src/lib/game/animalkit.js",
+      "sha256": "c7609e181a3890e75dc94b3d9e8760fc8013cb66b750a109ea94b22243e42ad4"
     },
     {
       "path": "frontend/src/lib/game/arena.d.ts",
@@ -38902,7 +38910,7 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "line": 276,
+      "line": 277,
       "credentialsInUrl": false
     },
     {
@@ -55997,6 +56005,13 @@
     {
       "path": "frontend/src/lib/formatAiMarkdown.tsx",
       "line": 1724,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/animalkit.js",
+      "line": 24,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
