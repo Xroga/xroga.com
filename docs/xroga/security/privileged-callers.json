@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 274,
-    "persistenceCandidates": 1627,
+    "persistenceCandidates": 1628,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 535,
+    "reviewRequired": 536,
     "reviewedCandidates": 1092,
-    "unresolvedSafetyCandidates": 584,
+    "unresolvedSafetyCandidates": 585,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 535,
+    "REVIEW_REQUIRED": 536,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 311,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1551,
+    "unresolvedCandidateBoundaries": 1552,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -8284,6 +8284,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "4af468add99f0f1f89fa"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "c82c0672abcc3754c3a8"
       },
       {
@@ -10773,6 +10777,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "c6dedd94046ba4ea02f2"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "4af468add99f0f1f89fa"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15769,10 +15777,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1627,
+    "currentCallers": 1628,
     "structuredVerified": 76,
-    "structuredUnproven": 1551,
-    "manualUnresolved": 584,
+    "structuredUnproven": 1552,
+    "manualUnresolved": 585,
     "manualUnsupported": 967,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -44868,6 +44876,17 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "d30bd88b94d897be7ebdd668dec1d05677af441d90eac054fa0c5c083b34abf8"
+    },
+    {
+      "id": "4af468add99f0f1f89fa",
+      "path": "frontend/src/lib/game/clay.js",
+      "line": 147,
+      "enclosing": "clayModel",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "93099d11b152df4cf2b4b5ede68de108044a1f3a0ed4020b91a39330c7de4018"
     },
     {
       "id": "c82c0672abcc3754c3a8",

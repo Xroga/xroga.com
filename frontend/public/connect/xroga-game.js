@@ -2830,6 +2830,286 @@ function checkParts(THREE, model) {
 }
 
 /**
+ * Breaks a solid into convex pieces (a Voronoi cut), for walls that burst, rocks that split and glass that shatters.
+ * Xroga's own. A convex mesh keeps its own shape; any other is cut from the box around it.
+ */
+const cutSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cutDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cutCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/** The faces of a convex solid on the near side of a plane, closed again where it was cut. */
+function cutFaces(faces, normal, offset, eps) {
+  const kept = [], rim = new Map();
+  let cut = false;
+  for (const face of faces) {
+    const side = face.map((p) => cutDot(normal, p) - offset);
+    if (side.every((d) => d <= eps)) { kept.push(face); face.forEach((p, i) => { if (side[i] >= -eps) rim.set(p.map((v) => Math.round(v / eps)).join(), p); }); continue; }
+    cut = true;
+    const part = [];
+    face.forEach((p, i) => {
+      const next = (i + 1) % face.length, q = face[next], a = side[i], b = side[next];
+      if (a <= eps) { part.push(p); if (a >= -eps) rim.set(p.map((v) => Math.round(v / eps)).join(), p); }
+      if ((a < -eps && b > eps) || (a > eps && b < -eps)) {
+        const t = a / (a - b), at = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+        part.push(at); rim.set(at.map((v) => Math.round(v / eps)).join(), at);
+      }
+    });
+    if (part.length > 2) kept.push(part);
+  }
+  if (!cut || rim.size < 3 || !kept.length) return kept;
+  const lid = [...rim.values()], mid = lid.reduce((s, p) => [s[0] + p[0] / lid.length, s[1] + p[1] / lid.length, s[2] + p[2] / lid.length], [0, 0, 0]);
+  const first = cutSub(lid[0], mid), across = cutCross(normal, first), angle = (p) => Math.atan2(cutDot(cutSub(p, mid), across), cutDot(cutSub(p, mid), first) * Math.hypot(...normal));
+  lid.sort((a, b) => angle(a) - angle(b));
+  kept.push(lid);
+  return kept;
+}
+
+/**
+ * breakApart(THREE, mesh, { pieces, at, seed, inside }): an array of meshes that together fill the given mesh, each
+ * centred on its own middle and placed where it was in the world, ready for a physics world. at: the point of impact
+ * (world), round which the pieces are smaller; inside: a material for the broken faces. The mesh is left as it was.
+ * Each piece has userData { volume, away: unit direction from the point of impact }.
+ */
+function breakApart(THREE, mesh, { pieces = 24, at, seed = 1, inside } = {}) {
+  mesh.updateMatrixWorld(true);
+  const position = mesh.geometry.attributes.position, index = mesh.geometry.index, v = new THREE.Vector3();
+  const corner = (i) => v.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld).toArray();
+  const count = index ? index.count : position.count, box = new THREE.Box3().setFromObject(mesh);
+  const span = box.getSize(new THREE.Vector3()).length() || 1, eps = span * 1e-6;
+  let solid = [];
+  for (let i = 0; i + 2 < count; i += 3) {
+    const face = [corner(i), corner(i + 1), corner(i + 2)];
+    if (Math.hypot(...cutCross(cutSub(face[1], face[0]), cutSub(face[2], face[0]))) > eps * eps) solid.push(face);
+  }
+  // Convex means no corner lies in front of any face; a mirrored mesh has its faces turned, so both ways are tried.
+  const points = solid.flat(), every = Math.max(1, Math.floor(points.length / 600));
+  const convex = solid.length >= 4 && solid.every((face) => {
+    const n = cutCross(cutSub(face[1], face[0]), cutSub(face[2], face[0])), length = Math.hypot(...n), d = cutDot(n, face[0]);
+    for (let i = 0; i < points.length; i += every) if ((cutDot(n, points[i]) - d) / length > span * 1e-4) return false;
+    return true;
+  });
+  if (!convex) {
+    const c = [];
+    for (let i = 0; i < 8; i += 1) c.push([(i & 1 ? box.max : box.min).x, (i & 2 ? box.max : box.min).y, (i & 4 ? box.max : box.min).z]);
+    solid = [[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]].map((face) => face.map((i) => c[i]));
+  }
+  let state = (Math.floor(seed) % 2147483646) + 1;
+  const random = () => ((state = (state * 48271) % 2147483647) - 1) / 2147483646;
+  const hit = at ? [at.x ?? at[0], at.y ?? at[1], at.z ?? at[2]] : null;
+  const low = box.min.toArray(), size = box.getSize(new THREE.Vector3()).toArray();
+  // Cut points are kept inside the solid, so every one of them makes a piece.
+  const planes = solid.map((face) => { const n = cutCross(cutSub(face[1], face[0]), cutSub(face[2], face[0])), length = Math.hypot(...n) || 1, unit = n.map((x) => x / length); return [unit, cutDot(unit, face[0])]; });
+  const turn = planes.length && planes.every(([n, d]) => cutDot(n, box.getCenter(v).toArray()) <= d + eps) ? 1 : -1;
+  const within = (p) => planes.every(([n, d]) => turn * (cutDot(n, p) - d) < 0);
+  const seeds = [];
+  for (let tries = 0; seeds.length < Math.max(2, Math.floor(pieces)) && tries < pieces * 60; tries += 1) {
+    let p = low.map((n, k) => n + random() * size[k]);
+    // Half the pieces are drawn toward the impact, so it breaks finer there.
+    if (hit && seeds.length % 2) { const near = random() * 0.6; p = p.map((n, k) => hit[k] + (n - hit[k]) * near); }
+    if (within(p)) seeds.push(p);
+  }
+  const centre = box.getCenter(new THREE.Vector3()).toArray(), outer = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  const made = [];
+  seeds.forEach((own, i) => {
+    let faces = solid.map((face) => face.slice()), skin = faces.length;
+    const original = new Set(faces.map((f) => cutCross(cutSub(f[1], f[0]), cutSub(f[2], f[0])).map((n, _, all) => Math.round((n / (Math.hypot(...all) || 1)) * 1e3)).concat(Math.round(cutDot(cutCross(cutSub(f[1], f[0]), cutSub(f[2], f[0])), f[0]) / (Math.hypot(...cutCross(cutSub(f[1], f[0]), cutSub(f[2], f[0]))) || 1) / eps / 100)).join()));
+    for (let j = 0; j < seeds.length && faces.length; j += 1) {
+      if (i === j) continue;
+      const normal = cutSub(seeds[j], own), length = Math.hypot(...normal);
+      if (length <= eps) { if (j < i) faces = []; continue; }
+      const unit = normal.map((n) => n / length);
+      faces = cutFaces(faces, unit, cutDot(unit, own.map((n, k) => (n + seeds[j][k]) / 2)), eps);
+    }
+    if (faces.length < 4) return;
+    const shell = [], core = [];
+    let volume = 0;
+    const mid = [0, 0, 0];
+    const anchor = faces[0][0];
+    for (const face of faces) {
+      const n = cutCross(cutSub(face[1], face[0]), cutSub(face[2], face[0])), length = Math.hypot(...n) || 1;
+      const key = n.map((x) => Math.round((x / length) * 1e3)).concat(Math.round(cutDot(n, face[0]) / length / eps / 100)).join();
+      const into = original.has(key) ? shell : core;
+      for (let k = 1; k + 1 < face.length; k += 1) {
+        const tri = [face[0], face[k], face[k + 1]];
+        into.push(...tri);
+        const part = cutDot(cutSub(tri[0], anchor), cutCross(cutSub(tri[1], anchor), cutSub(tri[2], anchor))) / 6;
+        volume += part;
+        for (let c = 0; c < 3; c += 1) mid[c] += part * (anchor[c] + tri[0][c] + tri[1][c] + tri[2][c]) / 4;
+      }
+    }
+    if (Math.abs(volume) <= eps ** 3) return;
+    const middle = mid.map((n) => n / volume);
+    const flat = [...shell, ...core].flatMap((p) => cutSub(p, middle));
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(flat, 3));
+    geometry.computeVertexNormals();
+    geometry.addGroup(0, shell.length, 0);
+    geometry.addGroup(shell.length, core.length, 1);
+    const chunk = new THREE.Mesh(geometry, [outer, inside || outer]);
+    chunk.position.fromArray(middle);
+    chunk.castShadow = chunk.receiveShadow = true;
+    const away = cutSub(middle, hit || centre), far = Math.hypot(...away) || 1;
+    chunk.userData = { volume: Math.abs(volume), away: away.map((n) => n / far) };
+    made.push(chunk);
+  });
+  return made;
+}
+
+/**
+ * Sculpts one smooth body from simple round parts, the way clay is blended, and gives it bones: any animal, monster,
+ * robot or object of any shape, with colour that flows from part to part. Method after Mesh Editor's clay tool
+ * (Apache-2.0); written for three.js.
+ */
+const clayMix = (a, b, k) => { if (k <= 0) return Math.min(a, b); const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+
+function clayPart(part, mirrored) {
+  const flip = (p) => (mirrored ? [-p[0], p[1], p[2]] : p.slice());
+  const a = flip(part.from || part.at || [0, 0, 0]), b = part.to ? flip(part.to) : a;
+  const size = part.size ? part.size.map((n) => n / 2) : null;
+  const r = part.r ?? (size ? Math.min(...size) : 0.1), r2 = part.r2 ?? r;
+  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], long = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
+  const reach = size ? size : [Math.max(r, r2), Math.max(r, r2), Math.max(r, r2)];
+  const bone = part.bone && mirrored ? part.bone.replace(/(Left|_l\b|L\b)$/, (s) => ({ Left: 'Right', _l: '_r', L: 'R' }[s])) : part.bone;
+  return {
+    bone, cut: !!part.cut, colour: part.colour ?? part.color ?? '#b9b2a6', blend: part.blend,
+    low: a.map((v, i) => Math.min(v, b[i]) - reach[i]), high: a.map((v, i) => Math.max(v, b[i]) + reach[i]),
+    far(x, y, z) {
+      if (size) {
+        // An ellipsoid: close enough to the true distance near its surface.
+        const k0 = Math.hypot((x - a[0]) / size[0], (y - a[1]) / size[1], (z - a[2]) / size[2]);
+        const k1 = Math.hypot((x - a[0]) / size[0] ** 2, (y - a[1]) / size[1] ** 2, (z - a[2]) / size[2] ** 2);
+        return k1 ? (k0 * (k0 - 1)) / k1 : -Math.min(...size);
+      }
+      const t = long ? Math.max(0, Math.min(1, ((x - a[0]) * ab[0] + (y - a[1]) * ab[1] + (z - a[2]) * ab[2]) / long)) : 0;
+      return Math.hypot(x - a[0] - ab[0] * t, y - a[1] - ab[1] * t, z - a[2] - ab[2] * t) - (r + (r2 - r) * t);
+    },
+  };
+}
+
+/**
+ * clayModel(THREE, parts, { bones, blend, detail, mirror, roughness, metalness }): parts are { from, to, r, r2 } (a
+ * tapered limb), { at, r } (a ball) or { at, size: [w, h, d] } (an egg shape), each with colour, and optionally bone,
+ * blend, mirror (also made at -x; a bone ending L, _l or Left gets its R twin) and cut (carved away: mouths, sockets).
+ * bones: { name: { at: [x, y, z], parent } } makes it a skinned figure. detail is cells along the longest side.
+ * Gives { object, mesh,
+ * bones: { name: THREE.Bone }, triangles, loose }. loose lists the middle of every piece that did not join the body:
+ * move those parts inward. Turn bones each frame to move it.
+ */
+function clayModel(THREE, parts, { bones, blend, detail = 96, mirror = false, roughness = 0.75, metalness = 0 } = {}) {
+  const made = [];
+  for (const part of parts) {
+    made.push(clayPart(part, false));
+    const at = part.from || part.at || [0, 0, 0], end = part.to || at;
+    if ((part.mirror ?? mirror) && (Math.abs(at[0]) > 1e-6 || Math.abs(end[0]) > 1e-6)) made.push(clayPart(part, true));
+  }
+  const solid = made.filter((p) => !p.cut);
+  if (!solid.length) throw new Error('clayModel needs at least one part that is not a cut');
+  const low = [0, 1, 2].map((i) => Math.min(...solid.map((p) => p.low[i]))), high = [0, 1, 2].map((i) => Math.max(...solid.map((p) => p.high[i])));
+  const span = Math.max(...high.map((v, i) => v - low[i])), cell = span / Math.max(16, Math.min(220, detail));
+  const soft = blend ?? span * 0.025, pad = cell * 3;
+  const origin = low.map((v) => v - pad), count = high.map((v, i) => Math.ceil((v - low[i] + pad * 2) / cell) + 1);
+  const [nx, ny, nz] = count, total = nx * ny * nz, field = new Float32Array(total).fill(1e6);
+  // Each part is only measured where it can matter, so many parts stay quick.
+  for (const part of [...solid, ...made.filter((p) => p.cut)]) {
+    const k = part.blend ?? soft, margin = k + cell * 3;
+    const from = part.low.map((v, i) => Math.max(0, Math.floor((v - margin - origin[i]) / cell))), to = part.high.map((v, i) => Math.min(count[i] - 1, Math.ceil((v + margin - origin[i]) / cell)));
+    for (let z = from[2]; z <= to[2]; z += 1) for (let y = from[1]; y <= to[1]; y += 1) for (let x = from[0]; x <= to[0]; x += 1) {
+      const i = x + nx * (y + ny * z), d = part.far(origin[0] + x * cell, origin[1] + y * cell, origin[2] + z * cell);
+      field[i] = part.cut ? -clayMix(-field[i], d, k) : clayMix(field[i], d, k);
+    }
+  }
+  // Surface nets: one corner in every cell the surface passes through, joined across every edge it crosses.
+  const corners = new Int32Array(total).fill(-1), position = [], step = [1, nx, nx * ny];
+  for (let z = 0; z < nz - 1; z += 1) for (let y = 0; y < ny - 1; y += 1) for (let x = 0; x < nx - 1; x += 1) {
+    const base = x + nx * (y + ny * z);
+    let inside = 0;
+    for (let c = 0; c < 8; c += 1) if (field[base + (c & 1) + (c & 2 ? nx : 0) + (c & 4 ? nx * ny : 0)] < 0) inside += 1;
+    if (!inside || inside === 8) continue;
+    const sum = [0, 0, 0];
+    let crossings = 0;
+    for (let c = 0; c < 8; c += 1) for (let axis = 0; axis < 3; axis += 1) {
+      if (c & (1 << axis)) continue;
+      const i = base + (c & 1) + (c & 2 ? nx : 0) + (c & 4 ? nx * ny : 0), a = field[i], b = field[i + step[axis]];
+      if ((a < 0) === (b < 0)) continue;
+      const t = a / (a - b);
+      for (let k = 0; k < 3; k += 1) sum[k] += [x + (c & 1), y + ((c >> 1) & 1), z + ((c >> 2) & 1)][k] + (k === axis ? t : 0);
+      crossings += 1;
+    }
+    corners[base] = position.length / 3;
+    position.push(...sum.map((v, k) => origin[k] + (v / crossings) * cell));
+  }
+  const index = [];
+  for (let z = 1; z < nz - 1; z += 1) for (let y = 1; y < ny - 1; y += 1) for (let x = 1; x < nx - 1; x += 1) {
+    const i = x + nx * (y + ny * z);
+    for (let axis = 0; axis < 3; axis += 1) {
+      const inHere = field[i] < 0;
+      if (inHere === (field[i + step[axis]] < 0)) continue;
+      const u = step[(axis + 1) % 3], v = step[(axis + 2) % 3];
+      const q = [corners[i - u - v], corners[i - v], corners[i], corners[i - u]];
+      if (q.some((n) => n < 0)) continue;
+      if (!inHere) q.reverse();
+      index.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    }
+  }
+  const points = position.length / 3, colour = new Float32Array(points * 3), tint = new THREE.Color();
+  const names = bones ? Object.keys(bones) : [], skinIndex = new Uint16Array(points * 4), skinWeight = new Float32Array(points * 4);
+  const tints = made.map((p) => new THREE.Color(p.colour));
+  for (let n = 0; n < points; n += 1) {
+    const x = position[n * 3], y = position[n * 3 + 1], z = position[n * 3 + 2];
+    const fars = made.map((p) => p.far(x, y, z)), nearest = Math.min(...fars.map((d) => Math.abs(d)));
+    let all = 0;
+    tint.setRGB(0, 0, 0);
+    const held = new Map();
+    made.forEach((p, i) => {
+      // Parts near this point share its colour and its bones, the nearest most.
+      const share = Math.exp(-(Math.abs(fars[i]) - nearest) / Math.max(soft * 0.35, cell));
+      if (share < 1e-3) return;
+      all += share; tint.r += tints[i].r * share; tint.g += tints[i].g * share; tint.b += tints[i].b * share;
+      const bone = names.indexOf(p.bone);
+      if (bone >= 0 && !p.cut) held.set(bone, Math.max(held.get(bone) || 0, share));
+    });
+    colour.set([tint.r / all, tint.g / all, tint.b / all], n * 3);
+    const best = [...held].sort((a, b) => b[1] - a[1]).slice(0, 4), weight = best.reduce((s, b) => s + b[1], 0);
+    if (weight) best.forEach(([bone, share], k) => { skinIndex[n * 4 + k] = bone; skinWeight[n * 4 + k] = share / weight; });
+    else skinWeight[n * 4] = 1;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness });
+  const object = new THREE.Group(), made3 = {};
+  let mesh;
+  if (names.length) {
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
+    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
+    mesh = new THREE.SkinnedMesh(geometry, material);
+    for (const name of names) { made3[name] = new THREE.Bone(); made3[name].name = name; }
+    for (const name of names) {
+      const { at = [0, 0, 0], parent } = bones[name], up = bones[parent]?.at;
+      made3[name].position.set(...(up ? at.map((v, i) => v - up[i]) : at));
+      (made3[parent] || mesh).add(made3[name]);
+    }
+    object.add(mesh);
+    object.updateMatrixWorld(true);
+    mesh.bind(new THREE.Skeleton(names.map((name) => made3[name])));
+    mesh.frustumCulled = false;
+  } else {
+    mesh = new THREE.Mesh(geometry, material);
+    object.add(mesh);
+  }
+  mesh.castShadow = mesh.receiveShadow = true;
+  // More than one piece means a part was placed too far from the body to blend into it.
+  const root = Array.from({ length: points }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+  for (let i = 0; i < index.length; i += 3) { root[find(index[i])] = find(index[i + 1]); root[find(index[i + 1])] = find(index[i + 2]); }
+  const bits = new Map();
+  for (let n = 0; n < points; n += 1) { const bit = bits.get(find(n)) || { count: 0, at: [0, 0, 0] }; bit.count += 1; for (let k = 0; k < 3; k += 1) bit.at[k] += position[n * 3 + k]; bits.set(find(n), bit); }
+  const loose = [...bits.values()].sort((a, b) => b.count - a.count).slice(1).map((bit) => bit.at.map((v) => Math.round((v / bit.count) * 1000) / 1000));
+  return { object, mesh, bones: made3, triangles: index.length / 3, loose };
+}
+
+/**
  * How characters think, and how a game camera moves. Xroga's own code, plain JavaScript, no download. The behaviour tree
  * follows the node kinds of BehaviorTree.CPP and LimboAI (both MIT); the camera rigs follow what Phantom Camera (MIT)
  * offers. No code of theirs is used.
@@ -39405,5 +39685,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, nodeModel, nodeHelp, checkParts, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, nodeModel, nodeHelp, checkParts, breakApart, clayModel, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();

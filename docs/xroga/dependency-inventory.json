@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "006b94862c127760b43544b49720049173573fe3",
+  "source_sha": "960f19967b620d8ff0803921f0ca6ca27403e40e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "24776a6043a86c28a72a0f91daceda914681b3266e154c4171e335d0f19e27fe"
+      "sha256": "dba01c88e3a093b27f1ddbeed914a1a69146db3f95ebec65e3aa446ed58ba6a7"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28795,7 +28795,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "70301087f368cefff9ba0a070dee4a8fa55554145a83e730e15cc786dcda6b63"
+      "sha256": "487fa0da593ed5194574dd19b809cb938b4301f64c45d11602ebb2ad262944fd"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersMagic.ts",
@@ -29610,6 +29610,10 @@
       "sha256": "d30bd88b94d897be7ebdd668dec1d05677af441d90eac054fa0c5c083b34abf8"
     },
     {
+      "path": "frontend/src/lib/game/clay.js",
+      "sha256": "93099d11b152df4cf2b4b5ede68de108044a1f3a0ed4020b91a39330c7de4018"
+    },
+    {
       "path": "frontend/src/lib/game/colony.d.ts",
       "sha256": "c9695490913a97b11ae9540f3f32e81bfbb1b281b2d51b95edb457dbba9b9688"
     },
@@ -29726,6 +29730,10 @@
       "sha256": "67050b40874742030768eebee2c796e93125b6933bc407dbcbaa75e3169dfbce"
     },
     {
+      "path": "frontend/src/lib/game/fracture.js",
+      "sha256": "3f68745923a7f524e6bd30c607288d3f98501bf74dd71323169c74735e94c794"
+    },
+    {
       "path": "frontend/src/lib/game/frontages.js",
       "sha256": "18242a84c16ad1d2104616fea9b24398bb95383282ccac307644b09ede907cc2"
     },
@@ -29812,6 +29820,10 @@
     {
       "path": "frontend/src/lib/game/mocap.js",
       "sha256": "766528a649b1bac5e43c58943c24c95c3c1c2d5dedf6feb2e879d8e7a4b2884e"
+    },
+    {
+      "path": "frontend/src/lib/game/modelcheck.js",
+      "sha256": "74105e944943d8675b534756085f307654278e12bc385a124c9bf922caa3b111"
     },
     {
       "path": "frontend/src/lib/game/motion.d.ts",
@@ -56087,6 +56099,20 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/game/clay.js",
+      "line": 105,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/clay.js",
+      "line": 149,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/game/colony.js",
       "line": 216,
       "scope": "FUNCTION_LOCAL",
@@ -56388,6 +56414,20 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/game/fracture.js",
+      "line": 11,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/fracture.js",
+      "line": 84,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/game/garage.js",
       "line": 39,
       "scope": "FUNCTION_LOCAL",
@@ -56600,6 +56640,27 @@
     {
       "path": "frontend/src/lib/game/mocap.js",
       "line": 47,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/modelcheck.js",
+      "line": 46,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/modelcheck.js",
+      "line": 56,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/modelcheck.js",
+      "line": 65,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
