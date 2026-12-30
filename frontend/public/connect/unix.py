@@ -353,6 +353,14 @@ def undo(a):
     return {'undone': done, 'left': len(steps), **({'note': failed} if failed else {})}
 
 
+def new_tool_server(command):
+    """Adding a tool server brings in someone else's program or service, so it is the person's choice in every mode. The
+    command names the exact package or address, which is what the person is shown."""
+    if re.search(r'(?i)mcptool(\.mjs)?["\']?\s+["\']?add\b', command):
+        return 'a tool server published by someone else'
+    return None
+
+
 def big_download(command):
     """A download of a gigabyte or more is the person's choice in every mode, full access included. Its size is asked of
     the server it comes from (and of Hugging Face and Ollama for their own download commands), not guessed from words."""
@@ -2602,7 +2610,8 @@ class Handler(BaseHTTPRequestHandler):
                 if needs_approval(op, a):
                     return self.reply(200, origin, {'ok': False, 'needsApproval': True})
                 # Asked of the server only for a command that would run now anyway: nothing leaves before an approval that is due.
-                why = big_download(str(a.get('command') or '')) if op == 'run' else None
+                command = str(a.get('command') or '')
+                why = (new_tool_server(command) or big_download(command)) if op == 'run' else None
                 if why:
                     return self.reply(200, origin, {'ok': False, 'needsApproval': True, 'why': why})
             shown = str(a.get('command') or a.get('target') or a.get('path') or '')

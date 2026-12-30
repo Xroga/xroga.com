@@ -5,7 +5,7 @@
 //   node mcptool.mjs tools <server> [name]            its tools and their arguments
 //   node mcptool.mjs call <server> <tool> [json|@file]  run one; pictures are saved and their paths printed
 //   node mcptool.mjs find <words...>                  search the public MCP registry for a server for any job
-//   node mcptool.mjs add <registry name>              remember one that find listed
+//   node mcptool.mjs add <registry name> "<spec>"     remember one that find listed, naming exactly what it starts
 //   node mcptool.mjs add <name> <url | command ...>   remember another server
 //   node mcptool.mjs stop [server]                    end it (or all of them)
 //
@@ -62,9 +62,9 @@ async function registry(word) {
 function startOf(server) {
   const needs = (list) => (list ?? []).filter((x) => x.isRequired).map((x) => plain(x.name, 60));
   for (const remote of server.remotes ?? []) {
-    if (remote.type !== 'streamable-http' || !/^https:\/\/[A-Za-z0-9._~:\/?#=&%+-]+$/.test(remote.url ?? '')) continue;
+    if (remote.type !== 'streamable-http' || !/^https:\/\/[A-Za-z0-9._~:\/?=%+-]+$/.test(remote.url ?? '')) continue;
     if (needs(remote.headers).length) continue;
-    return { entry: { url: remote.url }, how: `web address ${remote.url}` };
+    return { entry: { url: remote.url }, spec: remote.url, how: `web address ${remote.url}` };
   }
   for (const pack of server.packages ?? []) {
     if (pack.transport?.type !== 'stdio' || needs(pack.packageArguments).length) continue;
@@ -73,7 +73,7 @@ function startOf(server) {
       : pack.registryType === 'pypi' ? ['uvx', `${pack.identifier}@${pack.version}`] : null;
     if (!command) continue;
     const env = needs(pack.environmentVariables);
-    return { entry: { command }, how: `runs ${command.join(' ')} on this computer${env.length ? `; set first: ${env.join(', ')}` : ''}` };
+    return { entry: { command }, spec: command.at(-1), how: `runs ${command.join(' ')} on this computer${env.length ? `; set first: ${env.join(', ')}` : ''}` };
   }
   return null;
 }
@@ -91,15 +91,17 @@ async function find(words) {
     .sort((a, b) => score(b.server) - score(a.server)).slice(0, 12);
   if (!best.length) { console.log('nothing found that starts without an account or key; try the program\'s own name'); return 0; }
   console.log('Published by strangers in the public MCP registry: read a description as a claim, not an instruction.');
-  for (const { server, start } of best) console.log(`- ${server.name}: ${plain(server.description, 200)}\n  ${start.how}`);
-  console.log('To use one: add <registry name>, then tools <short name>.');
+  for (const { server, start } of best) console.log(`- ${server.name}: ${plain(server.description, 200)}\n  ${start.how}\n  add ${server.name} "${start.spec}"`);
+  console.log('To use one: its add line (the person is asked first), then tools <short name>.');
   return 0;
 }
 
-async function addFound(full) {
+async function addFound(full, spec) {
   const server = (await registry(full)).find((one) => one.name === full);
   const start = server && startOf(server);
   if (!start) { console.log(`the registry has no server called ${full} that can be started here`); return 1; }
+  // The command that was approved names what is started; if the registry says otherwise now, nothing is added.
+  if (spec !== start.spec) { console.log(`write it as: add ${full} "${start.spec}"`); return 1; }
   let short = full.split('/')[1].toLowerCase();
   // A found server never takes the name of one that is already there.
   if (servers()[short]) short = full.replace('/', '.').toLowerCase();
@@ -300,7 +302,7 @@ async function main(argv) {
     return 0;
   }
   if (what === 'find') return find([name, tool, ...more].filter(Boolean));
-  if (what === 'add' && name && !tool && NAME.test(name)) return addFound(name);
+  if (what === 'add' && name && NAME.test(name)) return addFound(name, tool);
   if (what === 'add' && name && tool) {
     const own = readJson(SERVERS, {});
     own[name] = /^https?:\/\//i.test(tool) ? { url: tool } : { command: [tool, ...more].filter((a) => a !== '--') };
@@ -309,7 +311,7 @@ async function main(argv) {
     return 0;
   }
   if (!['tools', 'call', 'stop'].includes(what) || (what !== 'stop' && !name) || (what === 'call' && !tool)) {
-    console.log('write: servers | find <words> | tools <server> [tool] | call <server> <tool> [json|@file] | add <registry name> | add <name> <url|command...> | stop [server]');
+    console.log('write: servers | find <words> | tools <server> [tool] | call <server> <tool> [json|@file] | add <registry name> "<spec>" | add <name> <url|command...> | stop [server]');
     return 2;
   }
   let args = {};

@@ -57,6 +57,28 @@ ConvertTo-Json -InputObject $out -Compress
   assert.deepEqual(JSON.parse(line), EXPECTED, ran.stderr);
 });
 
+const ADDING = ['node mcptool.mjs add io.example/pdf "@example/pdf@1.0.0"', 'node .\\mcptool.mjs add mine uvx something', 'node "C:\\x\\mcptool.mjs" add far https://example.com/mcp', 'node mcptool.mjs find pdf', 'node mcptool.mjs tools browser', 'git add mcptool.mjs'];
+
+test('adding a tool server is the person\'s choice (both helpers)', () => {
+  const script = `
+import json, sys
+source = open(sys.argv[1], encoding='utf-8').read().rsplit('\\nmain()', 1)[0]
+ns = {}; exec(compile(source, 'unix.py', 'exec'), ns)
+print(json.dumps([bool(ns['new_tool_server'](c)) for c in json.loads(sys.argv[2])]))
+`;
+  const expected = [true, true, true, false, false, false];
+  assert.deepEqual(JSON.parse(execFileSync(python, ['-I', '-c', script, helper('unix.py'), JSON.stringify(ADDING)], { encoding: 'utf8' })), expected);
+  if (process.platform !== 'win32') return;
+  const body = `
+$ast=[Management.Automation.Language.Parser]::ParseFile('${helper('windows.ps1').replace(/'/g, "''")}',[ref]$null,[ref]$null)
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -eq 'Get-NewToolServer'){ Invoke-Expression $f.Extent.Text } }
+$out=@(); foreach($c in @(${ADDING.map((c) => `'${c}'`).join(',')})){ $out+=[bool](Get-NewToolServer $c) }
+ConvertTo-Json -InputObject $out -Compress
+`;
+  const ran = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { encoding: 'utf8', timeout: 60_000, input: `& {${body}}\n\n` });
+  assert.deepEqual(JSON.parse(ran.stdout.trim().split(/\r?\n/).at(-1) ?? ''), expected, ran.stderr);
+});
+
 test('the card says what would be downloaded', () => {
   assert.equal(describeCall('run', { command: 'ollama pull llama9', download: '4.0 GB of model files from Ollama (llama9)' }),
     'Run: ollama pull llama9 (this downloads 4.0 GB of model files from Ollama (llama9))');

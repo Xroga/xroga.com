@@ -155,6 +155,13 @@ function Test-Autostart($path) {
   try { $full = Resolve-Safe ([string]$path); return ($full -match $autostartPaths) -or ((Get-RealPath $full) -match $autostartPaths) } catch { return $false }   # the tool itself refuses a bad path
 }
 
+# Adding a tool server brings in someone else's program or service, so it is the person's choice in every mode. The
+# command names the exact package or address, which is what the person is shown.
+function Get-NewToolServer([string]$command) {
+  if ($command -match '(?i)mcptool(\.mjs)?["'']?\s+["'']?add\b') { return 'a tool server published by someone else' }
+  return $null
+}
+
 # A download of a gigabyte or more is the person's choice in every mode, full access included. Its size is asked of the
 # server it comes from (and of Hugging Face and Ollama for their own download commands), not guessed from the words.
 function Get-BigDownload([string]$command) {
@@ -3305,7 +3312,8 @@ function Receive-Request($client) {
       if ($request.approved -ne $true) {
         if (Test-NeedsApproval $op $a) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true }; return }
         # Asked of the server only for a command that would run now anyway: nothing leaves before an approval that is due.
-        $why = if ($op -eq 'run') { Get-BigDownload ([string]$a.command) } else { $null }
+        $why = if ($op -eq 'run') { Get-NewToolServer ([string]$a.command) } else { $null }
+        if (-not $why -and $op -eq 'run') { $why = Get-BigDownload ([string]$a.command) }
         if ($why) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true; why = $why }; return }
       }
       # Allowed once in "Approve for me", a window stays allowed until the connection closes. A step that sends, pays or deletes asks again.
