@@ -1,11 +1,36 @@
 /** Generated code is previewed in a frame with no origin of its own, so it cannot reach Xroga's sign-in or storage. */
 export const PREVIEW_FRAME_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals';
 
-/** Storage a built page expects is kept in memory for the life of the preview, so it keeps working. */
-const MEMORY_STORAGE = "<script>['localStorage','sessionStorage'].forEach(function(name){try{window[name].length}catch(e){var kept=new Map();"
-  + "Object.defineProperty(window,name,{configurable:true,value:{getItem:function(k){k=String(k);return kept.has(k)?kept.get(k):null},"
-  + "setItem:function(k,v){kept.set(String(k),String(v))},removeItem:function(k){kept.delete(String(k))},clear:function(){kept.clear()},"
-  + "key:function(i){return Array.from(kept.keys())[i]||null},get length(){return kept.size}}})}})</script>";
+/** What each previewed build saved, held by the workspace so that reloading its preview keeps it, as the published site would. */
+const saved = new Map<string, Array<[string, string]>>();
+let listening = false;
+function listenForSaved(): void {
+  if (listening || typeof window === 'undefined') return;
+  listening = true;
+  window.addEventListener('message', (event) => {
+    const data = event.data as { xrogaSaved?: unknown; xrogaData?: unknown; entries?: unknown } | null;
+    // Only a sealed frame (no origin of its own) speaks this way, and only about a build the workspace itself showed.
+    if (event.origin !== 'null' || !data || typeof data.xrogaData !== 'string' || !saved.has(data.xrogaData) || !Array.isArray(data.entries)) return;
+    saved.set(data.xrogaData, data.entries.filter((pair): pair is [string, string] => Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string'));
+  });
+}
+
+/** Storage a built page expects is kept in memory, so it keeps working. With a key, what it saves outlives a reload. */
+function memoryStorage(key?: string): string {
+  let seed: Array<[string, string]> = [];
+  if (key) {
+    listenForSaved();
+    seed = saved.get(key) ?? [];
+    saved.set(key, seed);
+  }
+  const written = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+  return "<script>['localStorage','sessionStorage'].forEach(function(name){try{window[name].length}catch(e){"
+    + "var key=" + written(key ?? '') + ",kept=new Map(name==='localStorage'?" + written(seed) + ":[]);"
+    + "var tell=function(){if(!key||name!=='localStorage')return;try{parent.postMessage({xrogaData:key,entries:Array.from(kept)},'*')}catch(x){}};"
+    + "Object.defineProperty(window,name,{configurable:true,value:{getItem:function(k){k=String(k);return kept.has(k)?kept.get(k):null},"
+    + "setItem:function(k,v){kept.set(String(k),String(v));tell()},removeItem:function(k){kept.delete(String(k));tell()},clear:function(){kept.clear();tell()},"
+    + "key:function(i){return Array.from(kept.keys())[i]||null},get length(){return kept.size}}})}})</script>";
+}
 
 /**
  * A page with no origin of its own may not change its address or set a cookie: both throw a SecurityError. Pages
@@ -35,9 +60,10 @@ const SECTION_LINKS = "<script>window.addEventListener('click',function(e){if(e.
 const HIDDEN_STAYS = '<style>[hidden]:not([hidden="until-found"]){display:none!important}</style>';
 
 /** The stand-in is placed first, before any of the page's own code runs. */
-export function withMemoryStorage(page: string): string {
+export function withMemoryStorage(page: string, key?: string): string {
   const head = /<head[^>]*>/i.exec(page);
-  return head ? page.slice(0, head.index + head[0].length) + MEMORY_STORAGE + HISTORY_AND_COOKIE + CLIPBOARD_FALLBACK + SECTION_LINKS + HIDDEN_STAYS + page.slice(head.index + head[0].length) : MEMORY_STORAGE + HISTORY_AND_COOKIE + CLIPBOARD_FALLBACK + SECTION_LINKS + HIDDEN_STAYS + page;
+  const stands = memoryStorage(key) + HISTORY_AND_COOKIE + CLIPBOARD_FALLBACK + SECTION_LINKS + HIDDEN_STAYS;
+  return head ? page.slice(0, head.index + head[0].length) + stands + page.slice(head.index + head[0].length) : stands + page;
 }
 
 /**

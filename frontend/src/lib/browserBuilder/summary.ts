@@ -65,7 +65,7 @@ export function buildOutcome(session: BuildSession): string {
     session.status === 'cancelled' ? 'It was stopped before it was finished; going on with it is a change to this build.'
       : session.status === 'needs_reader' ? `It stopped and is waiting for the person${session.question ? `: ${short([session.question])}` : '.'}`
         : session.status !== 'done' ? 'It is still being worked on.'
-          : failures.length ? 'It finished with problems.' : 'It finished and passed the checks that could be run.',
+          : failures.length ? 'It finished with problems.' : !session.check?.checked.length && session.check?.unchecked.length ? 'It finished, but nothing could run it, so it is untested.' : 'It finished and passed the checks that could be run.',
     failures.length ? `Still failing: ${short(failures)}` : '',
     session.repairs ? `Repair rounds already made: ${session.repairs}.` : '',
     session.unapplied?.length ? `Changes that did not reach the files: ${short(session.unapplied)}` : '',
@@ -110,6 +110,6 @@ export function buildSummary(session: BuildSession): string {
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
     checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), untried),
     finished || failures.length ? '' : `### {arrow-right-circle blue} What to do next\nSend **continue** and I will finish the remaining steps from these files.`,
-    !finished ? '' : unresolved ? `**Built, with ${unresolved} ${unresolved === 1 ? 'check' : 'checks'} still not passing.** Ask me to fix ${unresolved === 1 ? 'it' : 'them'} and I will try another way.` : untried.length ? '**Built, and it passed every check that could be run.** What was not checked is listed above.' : '**Complete.**',
+    !finished ? '' : unresolved ? `**Built, with ${unresolved} ${unresolved === 1 ? 'check' : 'checks'} still not passing.** Ask me to fix ${unresolved === 1 ? 'it' : 'them'} and I will try another way.` : untried.length && !session.check?.checked.length ? '**Built, but not run.** Nothing here could run it, so it is untested; why is listed above.' : untried.length ? '**Built, and it passed every check that could be run.** What was not checked is listed above.' : '**Complete.**',
   ].filter(Boolean).join('\n\n');
 }

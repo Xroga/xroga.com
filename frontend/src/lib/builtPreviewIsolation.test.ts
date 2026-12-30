@@ -24,3 +24,19 @@ test('a built page that saves data still works, in memory, before its own code r
   assert.equal(store.getItem('count'), '2');
   assert.equal(store.length, 1);
 });
+
+test('what a previewed build saves is given back when its preview is loaded again, and only to that build', () => {
+  const heard: Array<(event: { origin: string; data: unknown }) => void> = [];
+  Object.assign(globalThis, { window: { addEventListener: (_: string, listen: (event: { origin: string; data: unknown }) => void) => heard.push(listen) } });
+  const load = (key: string) => {
+    const script = /<script>(\['localStorage'[\s\S]*?)<\/script>/.exec(withMemoryStorage('<html><head></head><body></body></html>', key))![1]!;
+    const window: Record<string, unknown> = {};
+    for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { configurable: true, get() { throw new Error('SecurityError'); } });
+    runInNewContext(script, { window, parent: { postMessage: (data: unknown) => heard.forEach((listen) => listen({ origin: 'null', data: JSON.parse(JSON.stringify(data)) })) }, Map, Array, Object, String });
+    return window.localStorage as { setItem(k: string, v: string): void; getItem(k: string): string | null };
+  };
+  load('one').setItem('tasks', '</script><b>');
+  assert.equal(load('one').getItem('tasks'), '</script><b>');
+  assert.equal(load('two').getItem('tasks'), null);
+  delete (globalThis as { window?: unknown }).window;
+});
