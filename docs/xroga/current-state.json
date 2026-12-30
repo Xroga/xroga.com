@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "54d51513bb21043be81069da8632152905f4d6347cf3ecb0bb82a131c706f4b9",
+      "sha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -5117,6 +5117,41 @@
       "testCoverage": [
         "backend/src/ai/codeMap.test.ts"
       ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:c3d376d1b1d34378a3ab",
+      "subsystem": "ai_execution",
+      "sourcePath": "backend/src/ai/codeToolsSkill.ts",
+      "sha256": "6a875d0b700e0a9ec9aeb9577cf3e5e9909d8982f344a88a82b39b076f6b329e",
+      "symbols": [
+        "CODE_TOOLS_ENTRY",
+        "CODE_TOOLS_PLACE",
+        "CODE_TOOLS_TEXT"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
+      ],
+      "callers": [
+        "backend/src/ai/skillLibrary.ts:6"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -19433,7 +19468,7 @@
       "id": "surface:c55eb28f7b694a6244c5",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/skillLibrary.ts",
-      "sha256": "f9a2b3ef8ef43ba6ad2c35fe936b1c54678de02926d248e74784aa1cd4019380",
+      "sha256": "0835f518182f156e91d08262c0bd229cf0d939a05ecb520dac05b67fb11c965c",
       "symbols": [
         "Entry",
         "FILLER",
@@ -19486,9 +19521,12 @@
         "words"
       ],
       "imports": [
+        "./codeToolsSkill.js",
         "node:fs"
       ],
-      "runtimeImports": [],
+      "runtimeImports": [
+        "backend/src/ai/codeToolsSkill.ts"
+      ],
       "entryPoints": [
         "backend/src/index.ts",
         "scripts/security/verify-oci-federation.ts"
@@ -19498,6 +19536,7 @@
         "backend/src/ai/openSource.ts:11",
         "backend/src/ai/pipeline.ts:30",
         "backend/src/ai/savedSkill.test.ts:3",
+        "backend/src/ai/selfKnowledge.test.ts:3",
         "backend/src/ai/serviceCatalog.test.ts:7",
         "backend/src/ai/skillLibrary.computer.test.ts:3",
         "backend/src/routes/browserBuilder.ts:63",
@@ -19515,6 +19554,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/savedSkill.test.ts",
+        "backend/src/ai/selfKnowledge.test.ts",
         "backend/src/ai/serviceCatalog.test.ts",
         "backend/src/ai/skillLibrary.computer.test.ts"
       ],
@@ -23972,13 +24012,14 @@
       "id": "surface:8d690784f1b9a43cabcd",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/universal/productTruth.ts",
-      "sha256": "4581abb066e09666a5df808572c6716dd043833766b34deea76fb85370d077e5",
+      "sha256": "f06bbd71dd4d4ecf4059d038025b3fd1157757e52dcb7720eacfd3bec2291b55",
       "symbols": [
         "APPS_TRUTH",
         "BUILDER_TRUTH",
         "LATER_TRUTH",
         "OWN_DEVICE_TRUTH",
         "PLANNER_PRODUCT_RULES",
+        "REPOSITORY_TRUTH",
         "availability",
         "currentProductTruth",
         "currentPublicProductTruth",
@@ -24000,6 +24041,7 @@
       "callers": [
         "backend/src/ai/answerVideos.test.ts:51",
         "backend/src/ai/pipeline.ts:210",
+        "backend/src/ai/selfKnowledge.test.ts:4",
         "backend/src/ai/universal/abilitiesTold.test.ts:3",
         "backend/src/ai/universal/capabilityReadiness.test.ts:4",
         "backend/src/ai/universal/semanticRequestPlanner.ts:3",
@@ -24015,6 +24057,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/answerVideos.test.ts",
+        "backend/src/ai/selfKnowledge.test.ts",
         "backend/src/ai/universal/abilitiesTold.test.ts",
         "backend/src/ai/universal/capabilityReadiness.test.ts"
       ],
@@ -106774,7 +106817,7 @@
       "id": "surface:8cd95fb7b73c05af3831",
       "subsystem": "integrations_actions_credentials",
       "sourcePath": "frontend/src/components/integrations/PluginPermissionControl.tsx",
-      "sha256": "d32185b983776e52f2d0e8e2fa509bcfd5ca2cd17d234eea4fa5050400e5a227",
+      "sha256": "344101e850752e9e8e03a93e7bbfb089707fd09f5222e6461b2c47d38c8b4b4a",
       "symbols": [
         "PERMISSION_OPTIONS",
         "PluginPermissionControl",
@@ -123557,7 +123600,7 @@
       "id": "surface:61cbb9e00ab323cc018a",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/ModelAppPermissions.tsx",
-      "sha256": "982cd973fc45e7d3bd177526be63cdbdb76b108a267492503ec8c9bc2a771724",
+      "sha256": "fce9ff18e73b14894bef22325a7d83483c75ed95c0f61cd31924451590172c49",
       "symbols": [
         "ModelAppPermissions",
         "active",
@@ -126149,7 +126192,7 @@
       "id": "surface:4e3ff2c489e8fda9f71f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/UsageMeter.tsx",
-      "sha256": "89e6bd28d1aea91b25bcb1015f480dc73b45d287fb76d5004616a02fc9b55e16",
+      "sha256": "c150cfd2299a8656e2c35eb4fe141188c6f48b8f4fa93bde9c1de6ad0b921385",
       "symbols": [
         "Gauge",
         "OutOfCredits",
@@ -128381,7 +128424,7 @@
       "id": "surface:6f916f3a5fdb616a71c1",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/usageGauge.ts",
-      "sha256": "7f91c335fa29f34472cb765bf8063bc4458af06874a88ce2bfa6134c61b31b49",
+      "sha256": "1350418b3aa73a6663af06bddd621deecc38e444f8e47105756058ea6542aba7",
       "symbols": [
         "OUT_OF_CREDITS",
         "PLAN_NAMES",
@@ -135233,7 +135276,7 @@
       "id": "surface:0935f84e8dcc72b96442",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/cardNotes.ts",
-      "sha256": "b69ab3aebc637218809a3b265d35613b88fea6a989446ca1d0a3efa1a616044c",
+      "sha256": "0a8b429651fba4e9ded0943ce25af7835d3b972f7db4a3c9db4011157d904355",
       "symbols": [
         "at",
         "changedFiles",
@@ -135253,6 +135296,7 @@
         "parts",
         "phaseWhy",
         "plural",
+        "quoted",
         "reason",
         "said",
         "seconds",
@@ -138713,7 +138757,7 @@
       "id": "surface:9d078d6ec4efbfbce191",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "79f9aae993464252aeb2cc92a4f2eab39bce2d2f1ddb4b5d23064ef65f602b7f",
+      "sha256": "97f549fd976f22d832937fb10aa7041ec5885e96d54bc60900b2f9a2c43babfe",
       "symbols": [
         "AGAIN",
         "ART_PASSES",
@@ -167992,22 +168036,30 @@
       "id": "surface:d7ce83d66d0c3957a420",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/isolatedPreview.ts",
-      "sha256": "7dc42b0f37a76e3151157c42c78a4137a3cc37d67385dbc5d353804a045689f8",
+      "sha256": "cdbec8501caa048173c0a9a2728de98a17cee8f2aea9af9f6527b0c0ceed3243",
       "symbols": [
         "CLIPBOARD_FALLBACK",
         "HIDDEN_STAYS",
         "HISTORY_AND_COOKIE",
+        "KEPT",
+        "KEPT_MOST",
         "PREVIEW_FRAME_SANDBOX",
         "SECTION_LINKS",
         "data",
+        "entries",
         "head",
+        "isPair",
+        "keep",
         "listenForSaved",
         "listening",
         "memoryStorage",
         "needsEngineFrame",
+        "recall",
         "saved",
         "seed",
         "stands",
+        "text",
+        "value",
         "withMemoryStorage",
         "written"
       ],
@@ -205753,7 +205805,7 @@
       "id": "surface:9aef8b5e408e0ae1ea9f",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/skill-index.mjs",
-      "sha256": "30a24177bb30873633a55c9eb55b756c97fdaf87ce571fd1436d9f32c51fcf90",
+      "sha256": "2bad7f422821c3b6c8dde5a7c1fa4c924c34fe6d59801e67c74310dce9fa3258",
       "symbols": [
         "REPOSITORIES",
         "about",
@@ -222822,7 +222874,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e551574f01bfea04ebd2",
+      "id": "finding:4d0bd0ea87f96befd8bc",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 140,
       "kind": "SIMULATION",
@@ -237743,6 +237795,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:eef919761979ceffc17e",
+      "sourcePath": "backend/src/ai/selfKnowledge.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:325370404e95e34c88f6",
       "sourcePath": "backend/src/ai/serviceCatalog.test.ts",
       "declaredTests": 5,
@@ -243919,7 +243978,7 @@
     {
       "id": "test-suite:b155fd39c922be1543c2",
       "sourcePath": "frontend/src/lib/browserBuilder/cardNotes.test.ts",
-      "declaredTests": 9,
+      "declaredTests": 10,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -245748,7 +245807,7 @@
     {
       "id": "test-suite:6fdc37942770b1b546fe",
       "sourcePath": "frontend/src/lib/isolatedPreview.test.ts",
-      "declaredTests": 1,
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -246952,7 +247011,7 @@
     {
       "id": "test-suite:2f3642f1ae40595c0f18",
       "sourcePath": "frontend/src/lib/usageMeter.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
