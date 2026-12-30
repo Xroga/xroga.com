@@ -1,3 +1,4 @@
+import { watchModel } from './inspect.js';
 // The part of xroga-wildlife a game calls. It is pasted after the animaJS bundle by scripts/xroga/vendor-wildlife.mjs,
 // which provides wildlifeLibrary(THREE) and WILDLIFE_BASE.
 
@@ -267,7 +268,10 @@ function wildlifeKit(THREE, options = {}) {
           group.place(there.pose);
         }
         group.finish();
-        holder.traverse((o) => { if (o.isMesh && !o.userData.wild) { o.userData.wild = true; if (o.isSkinnedMesh) [].concat(o.material).forEach((m) => { m.shadowSide = THREE.BackSide; }); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+        let fresh = false;
+        holder.traverse((o) => { if (o.isMesh && !o.userData.wild) { o.userData.wild = true; fresh = true; if (o.isSkinnedMesh) [].concat(o.material).forEach((m) => { m.shadowSide = THREE.BackSide; }); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+        // One of the herd is what is looked at closely.
+        if (fresh) watchModel(object, lib.animalSpecies[key].name, () => ({ middle: positions[0].clone(), size: model.span * size * 1.1 }));
       },
       dispose() { group.dispose(); object.removeFromParent(); },
     };

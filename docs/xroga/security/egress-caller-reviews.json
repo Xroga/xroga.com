@@ -7154,7 +7154,7 @@
     {
       "id": "078ebf34a540721248e5",
       "callSha256": "26e9dcb23b028584b2910a2035b1c8709b60f5841d55607d531e6e2ca1e69955",
-      "sourceFileSha256": "64c9c7fe87485ed9fb799ba7589298eacd3f2b411f2b43f0d42b8c305adca698",
+      "sourceFileSha256": "9f46c3ed5dd955f2000a838786f036f82678495431b353ab538515b929add0a8",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -7162,7 +7162,7 @@
         {
           "path": "frontend/src/lib/game/actors.js",
           "marker": "async function soundtrack(",
-          "sha256": "64c9c7fe87485ed9fb799ba7589298eacd3f2b411f2b43f0d42b8c305adca698"
+          "sha256": "9f46c3ed5dd955f2000a838786f036f82678495431b353ab538515b929add0a8"
         }
       ],
       "securityRecheck20261226": {

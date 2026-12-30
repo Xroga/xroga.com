@@ -229,7 +229,7 @@ async function human(THREE, loaders, who = 'Male_Adult_01', { high = 1.75, moves
   const pace = (name) => { const clip = got.find((c) => c.name === name), hips = model.getObjectByName('Bip01'); if (!clip?.travel || !hips) return undefined; model.updateMatrixWorld(true); return (clip.travel * hips.parent.getWorldScale(new THREE.Vector3()).x * (high / size_)) / clip.duration; };
   const speeds = { walkSpeed: pace('walk'), runSpeed: pace('run') };
   for (const key of Object.keys(speeds)) if (!(speeds[key] > 0.3 && speeds[key] < 12)) delete speeds[key];
-  const person = make(THREE, { scene: model, animations: got }, { high, ...speeds, ...more });
+  const person = make(THREE, { scene: model, animations: got }, { high, name: who, ...speeds, ...more });
   /* Another of the same person, sharing the shapes and pictures: copy(clone) with clone from three/addons/utils/SkeletonUtils.js. */
   person.copy = (clone) => make(THREE, { scene: clone(model), animations: got }, { high, ...speeds, ...more });
   person.pace = speeds;

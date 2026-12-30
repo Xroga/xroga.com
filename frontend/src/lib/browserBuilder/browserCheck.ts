@@ -390,12 +390,13 @@ export const ACT = 'var __played=window.__before;window.__before=async function(
 /** Three moments of a build on a desktop screen, one under the other: how it opens, how it is after being played, and in
  * the middle of its action, for the look-over. */
 export async function lookAtGame(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
-  const [opened, played, acting] = await Promise.all([
+  const [opened, played, acting, models] = await Promise.all([
     shoot(files, 'window.__before=function(){return new Promise(function(done){setTimeout(done,3000)})};window.__quality=0.8;', signal, page),
     shoot(files, PLAY + 'window.__quality=0.8;', signal, page),
     shoot(files, PLAY + ACT + 'window.__quality=0.8;', signal, page),
+    shoot(files, PLAY + SHEET + 'window.__quality=0.85;', signal, page),
   ]);
-  const moments = [opened, played, acting].filter((picture): picture is string => Boolean(picture));
+  const moments = [opened, played, acting, models].filter((picture): picture is string => Boolean(picture));
   const both = moments.length > 1 ? await stacked(moments, page).catch(() => undefined) : undefined;
   // The server takes no larger a picture than this.
   return [both, played, opened].find((picture) => picture && picture.length < MOST_PICTURE);
@@ -422,6 +423,9 @@ async function stacked(pictures: string[], page: Document): Promise<string | und
     if (joined.length < MOST_PICTURE) return joined;
   }
 }
+
+/** Then close views of every creature and character the kits made, when there are any; nothing otherwise. */
+export const SHEET = 'var __moved=window.__before;window.__before=async function(){await __moved();if(!window.__xrogaSheet||!window.__xrogaSheet())window.__empty=1};';
 
 async function shoot(files: BuildFiles, before: string, signal: AbortSignal | undefined, page: Document): Promise<string | undefined> {
   const kind = projectKind(files), wide = 1280, nonce = Math.random().toString(36).slice(2), home = kind === 'site' ? sitePage(files) : undefined;

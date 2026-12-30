@@ -8,6 +8,7 @@
  *
  * const game = dragonFlight(THREE, { renderer, scene, camera });  each frame: game.update(dt); game.render();
  */
+import { watchModel } from './inspect.js';
 
 import { outdoorLight } from './atmosphere.js';
 import { lens } from './world.js';
@@ -2046,6 +2047,7 @@ function beast(THREE, { kind = 'dragon', design, seed = 1, colours, colors, scal
   seat.position.set(0, massTop * 0.96, 0.22); chestBone.add(seat);
   me.seat = seat;
   me.move(0);
+  watchModel(object, own);
   return me;
 }
 

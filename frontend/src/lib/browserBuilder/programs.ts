@@ -95,7 +95,7 @@ const CANVASES = 'var copies=clone.querySelectorAll("canvas");[].forEach.call(do
   + 'shown.style.boxSizing="border-box";shown.style.width=cw+"px";shown.style.height=ch+"px";shown.style.maxWidth="none";shown.style.maxHeight="none";shown.setAttribute("src",flat.toDataURL());copies[i].replaceWith(shown)}catch(e){}});';
 
 /** The page as it looks on this screen, drawn by the page itself: the document is copied into a picture and drawn on a canvas. */
-const SHOT = 'window.__shot=function(){return Promise.resolve(window.__before&&window.__before()).catch(function(){}).then(function(){return new Promise(function(resolve){try{var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
+const SHOT = 'window.__shot=function(){return Promise.resolve(window.__before&&window.__before()).catch(function(){}).then(function(){return new Promise(function(resolve){try{if(window.__empty)return resolve("");var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
   + 'var css="";[].forEach.call(document.styleSheets,function(s){try{[].forEach.call(s.cssRules,function(r){css+=r.cssText+" "})}catch(e){}});'
   + 'var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll("script,iframe,link"),function(e){e.remove()});'
   + CANVASES

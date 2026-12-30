@@ -2,6 +2,7 @@
  * What is seen and heard of the people in a game or film: Xroga's own code, plain JavaScript, no download. Weapons and
  * tools in the hands, rigged character files with their own movements, and spoken lines. three.js is handed in.
  */
+import { watchModel } from './inspect.js';
 
 import { peopleHand } from './humans.js';
 
@@ -86,7 +87,7 @@ const MOVES = { idle: /idle|stand|breath/i, walk: /walk/i, run: /run|sprint|jog/
  * walking and running by how fast it goes; act('wave', 'hit', 'cheer', 'jump' or 'down') plays once over them;
  * at(seconds, name) poses it exactly, for films. parts.rightHand takes hold(). has lists the movements found.
  */
-function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.6, runSpeed = 4.5 } = {}) {
+function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.6, runSpeed = 4.5, name: called } = {}) {
   const scene = gltf.scene, root = new THREE.Group(), body = new THREE.Group(); body.add(scene); root.add(body);
   const box = new THREE.Box3().setFromObject(scene), tall = box.max.y - box.min.y || 1, size = high / tall;
   body.scale.setScalar(size); body.position.y = -box.min.y * size; body.rotation.y = turned;
@@ -137,6 +138,7 @@ function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.
     pace: { walkSpeed, runSpeed },
     dispose() { mixer.stopAllAction(); root.parent?.remove(root); },
   };
+  watchModel(root, called || scene.name || 'character');
   return me;
 }
 
