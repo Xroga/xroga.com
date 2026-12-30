@@ -1181,13 +1181,13 @@ export class RunManager {
       conversation = await getConversation(command.conversationId);
       // A message to a paused or stopped task carries that task on with the new words added: it shows in the chat and the run picks up from its checkpoint
       // at once. Before, it was refused ("Resume or stop the saved task first"), so the message never appeared and nothing ran (tester, 2026-12-23).
-      if (XROGA_PRODUCT && conversation && !this.#runs.has(conversation.id) && text) {
+      if (XROGA_PRODUCT && conversation && !this.#runs.has(conversation.id) && (text || command.attachments.length)) {
         const saved = await getRun(conversation.id);
-        if (saved?.canonicalBrowserRunId && (saved.status === 'interrupted' || saved.status === 'capped')) {
+        if (saved?.canonicalBrowserRunId && ['interrupted', 'capped', 'awaiting_user'].includes(saved.status)) {
           if (!(await this.#takeUp(connection, conversation.id))) return;
           // Files sent to a paused task go with its message; they were dropped here before.
           const { files, warnings } = await this.#takeAttachments(conversation.id, conversation, command.attachments);
-          const entry = await appendEntry(conversation.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text }, ...files] } });
+          const entry = await appendEntry(conversation.id, { type: 'message', message: { role: 'user', parts: [...(text ? [{ type: 'text' as const, text }] : []), ...files] } });
           this.emit(conversation.id, {
             type: 'message_end',
             entry: {
@@ -2142,14 +2142,19 @@ export class RunManager {
           // The wall-clock segment is renewed before it ends, by the server, while the run is alive; there is no total time limit.
           const arm = (remaining: number): void => {
             if (deadline) clearTimeout(deadline);
-            const renewIn = remaining - 6 * 60_000;
-            deadline = setTimeout(async () => {
+            const endsAt = Date.now() + remaining;
+            const renew = async (): Promise<void> => {
               const next = await canonical!.extend();
-              if (next.remainingMs > 8 * 60_000) arm(next.remainingMs);
-              else {
-                deadline = setTimeout(() => controller.abort(), Math.max(1_000, next.remainingMs || remaining - renewIn));
-              }
-            }, Math.max(1_000, renewIn));
+              // The run may have ended while the request was out: no timer is left behind for it.
+              if (controller.signal.aborted || (this.#runs.get(conversationId)?.runId ?? runId) !== runId) return;
+              if (next.remainingMs > 8 * 60_000) return arm(next.remainingMs);
+              // One lost request must not end a long task: it is asked again each minute while this segment still has time.
+              const left = next.remainingMs || endsAt - Date.now();
+              deadline = left > 45_000
+                ? setTimeout(() => void renew(), Math.min(60_000, left - 30_000))
+                : setTimeout(() => controller.abort(), Math.max(1_000, left));
+            };
+            deadline = setTimeout(() => void renew(), Math.max(1_000, remaining - 6 * 60_000));
           };
           renewDeadline = arm;
           arm(canonical.remainingMs);
