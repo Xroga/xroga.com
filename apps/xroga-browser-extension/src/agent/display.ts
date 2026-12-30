@@ -32,6 +32,7 @@ export function userDisplay(entry: EntryOf<'message'>): Extract<DisplayEntry, { 
     ...(attachments.length ? { attachments } : {}),
     ...(quotes.length ? { quotes } : {}),
     ...(outline ? { opened: true as const } : {}),
+    ...((entry as { added?: boolean }).added ? { added: true as const } : {}),
     at: entry.at,
   };
 }

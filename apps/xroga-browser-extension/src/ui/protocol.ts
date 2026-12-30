@@ -132,6 +132,8 @@ export type DisplayEntry =
       quotes?: Array<{ text: string; url: string; title: string }>;
       /** The page outline the loop sent with the message when the run began. */
       opened?: true;
+      /** Typed while the task ran: shown inside that task's block, not as a new request. */
+      added?: true;
       at: string;
     }
   | {

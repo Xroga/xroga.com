@@ -72,8 +72,9 @@ export class RunWriter {
     );
   }
 
-  userMessage(text: string, attached: MessagePart[] = []) {
-    return this.message({ role: 'user', parts: [...(text || !attached.length ? [{ type: 'text' as const, text }] : []), ...attached] });
+  userMessage(text: string, attached: MessagePart[] = [], added = false) {
+    const message = { role: 'user' as const, parts: [...(text || !attached.length ? [{ type: 'text' as const, text }] : []), ...attached] };
+    return added ? appendEntry(this.conversationId, { type: 'message', message, added: true }) : this.message(message);
   }
 
   /** A note with no tool result to carry it: an app-owned user message, flagged so it is never the user's. */

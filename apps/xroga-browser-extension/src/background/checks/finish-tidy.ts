@@ -40,7 +40,7 @@ defineCheck({
       await panel(page.id!, 'type-send', { text: 'And this too' });
       await waitForText(page.id!, 'Both handled.', 30_000);
       const chat = (await panel(page.id!, 'read')).body;
-      if (!chat.includes('First job') || !chat.includes('And this too')) throw new Error('the new message did not join: ' + chat.slice(-600));
+      if (!chat.includes('First job') || !chat.includes('Added to this task: And this too')) throw new Error('the new message did not join: ' + chat.slice(-600));
       return { ...report, joined: true };
     } finally {
       await chrome.tabs.remove(view.id!).catch(() => undefined);

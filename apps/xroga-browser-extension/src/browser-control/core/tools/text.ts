@@ -773,6 +773,10 @@ export async function set(ctx: ToolContext, args: SetArgs): Promise<ToolOutcome>
   });
 }
 
+/** Above this length text for a field is inserted, not typed. */
+const LONG_TEXT = 200;
+const BREAKS: ReadonlySet<string> = new Set(['\n', '\r', '\t']);
+
 export async function type(ctx: ToolContext, args: TypeArgs): Promise<ToolOutcome> {
   assertNoModal(ctx);
   await ctx.attach();
@@ -853,8 +857,15 @@ export async function type(ctx: ToolContext, args: TypeArgs): Promise<ToolOutcom
     const { evidence } = await written(() => withEvidence(ctx, target, args.expect, { masked }, () =>
       withKeyGuard(ctx, arm, judgeRelease, async keys => {
         ctx.tab().actionSeq++;
+        const long = !!target && chars.length > LONG_TEXT;
         for (let i = 0; i < chars.length; i++) {
-          const key = dispatchedKey(chars[i]);
+          // A long text into a field goes in line by line, not key by key: a brief typed one key at a time took two minutes (2026-12-31).
+          // Inserted text presses nothing, so only the line breaks stay keys and are judged.
+          let piece = chars[i]!;
+          if (long && !BREAKS.has(piece)) {
+            while (i + 1 < chars.length && !BREAKS.has(chars[i + 1]!)) piece += chars[++i];
+          }
+          const key = piece.length > 1 ? '' : dispatchedKey(piece);
           if (again && (key === 'Enter' || key === 'Space')) {
             await recheck(
               ctx,
@@ -864,8 +875,9 @@ export async function type(ctx: ToolContext, args: TypeArgs): Promise<ToolOutcom
               `${i} of ${chars.length} characters were sent; the rest was not.`,
             );
           }
-          const dialog = await keys.type(chars[i]);
-          if (i === 0 && actionTarget && !masked) actionPoint(ctx, actionTarget, 'type');
+          const first = i + 1 === [...piece].length;
+          const dialog = await keys.type(piece);
+          if (first && actionTarget && !masked) actionPoint(ctx, actionTarget, 'type');
           if (dialog && (i < chars.length - 1 || args.submit))
             interrupted(ctx, dialog, `${i + 1} of ${chars.length} characters were sent; the rest was not.`);
           if (dialog) return { dialog };

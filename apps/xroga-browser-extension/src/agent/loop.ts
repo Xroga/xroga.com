@@ -2196,9 +2196,9 @@ ${ledger}` : ''),
   async #deliverSteering(): Promise<void> {
     const sent = ((await this.options.takeSteering?.()) ?? []).map(m => (typeof m === 'string' ? { text: m, parts: [] } : m));
     for (const { text, parts = [] } of sent) {
-      const entry = await this.writer.userMessage(text, parts);
+      const entry = await this.writer.userMessage(text, parts, true);
       const attachments = parts.flatMap(p => (p.type === 'attachment' ? [{ id: p.id, name: p.name, mimeType: p.mimeType, size: p.size }] : []));
-      this.options.emit({ type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at, ...(attachments.length ? { attachments } : {}) } });
+      this.options.emit({ type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at, added: true, ...(attachments.length ? { attachments } : {}) } });
       // A file that arrives mid-task needs the tools that read it, which were not loaded for a request without files.
       if (attachments.length) await this.#inlineAttachments();
       if (attachments.length) this.#load(['read_attachment', 'read_file', 'read_pdf', 'convert_image', 'ocr']);

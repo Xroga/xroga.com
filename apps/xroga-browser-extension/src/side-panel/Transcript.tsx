@@ -33,8 +33,20 @@ export interface MessageActions {
 
 type AssistantEntry = Extract<DisplayEntry, { kind: 'assistant' }>;
 type Opened = { messageId: string };
-type RunItem = { kind: 'run'; id: string; replies: AssistantEntry[]; opened?: Opened; start: number };
-type Item = Exclude<DisplayEntry, AssistantEntry> | RunItem;
+type RunItem = { kind: 'run'; id: string; replies: AssistantEntry[]; opened?: Opened; start: number; added?: Array<Extract<DisplayEntry, { kind: 'user' }>> };
+type UserEntry = Extract<DisplayEntry, { kind: 'user' }>;
+/** A request with no reply yet keeps what was added to it under itself. */
+type Item = Exclude<DisplayEntry, AssistantEntry | UserEntry> | (UserEntry & { more?: UserEntry[] }) | RunItem;
+
+/** Something typed while the task ran, shown as part of it. */
+function Added({ m }: { m: UserEntry }) {
+  return (
+    <p data-role="added" className="ml-auto mt-2 w-fit rounded-lg border border-nb-border px-3 py-1.5 text-xs">
+      <span className="text-nb-muted">Added to this task: </span>
+      {m.text || m.attachments?.map(a => a.name).join(', ')}
+    </p>
+  );
+}
 
 /** When the run that wrote a reply began; a reply stored without it, from when its model call began. */
 function runStart(e: AssistantEntry): number {
@@ -66,6 +78,21 @@ function group(entries: DisplayEntry[]): { items: Item[]; floor: number; opened?
         opened = undefined;
       }
     } else {
+      // Something typed while the task ran joins that task's block: one request, one plan, one timer.
+      if (e.kind === 'user' && e.added) {
+        const run = items.findLast(i => i.kind === 'run' || i.kind === 'user');
+        if (run?.kind === 'run') {
+          (run.added ??= []).push(e);
+          // The replies after it belong to the same block, whatever notices came in between.
+          items.splice(items.indexOf(run), 1);
+          items.push(run);
+          continue;
+        }
+        if (run?.kind === 'user') {
+          items[items.indexOf(run)] = { ...run, more: [...(run.more ?? []), e] };
+          continue;
+        }
+      }
       if (e.kind === 'user') opened = e.opened ? { messageId: e.id } : undefined;
       items.push(e);
     }
@@ -298,6 +325,7 @@ function ItemView({
 }) {
   if (item.kind === 'user')
     return (
+      <>
       <UserMessage
         id={item.id}
         text={item.text}
@@ -307,6 +335,8 @@ function ItemView({
         now={now}
         actions={actions}
       />
+      {item.more?.map(m => <Added key={m.id} m={m} />)}
+      </>
     );
   if (item.kind === 'notice') {
     const tone =
@@ -525,6 +555,7 @@ function RunView({
     <div className="flex flex-col gap-2 text-sm" data-role="assistant">
       {/* As in the Workspace: one thinking line on top (held in view while working) that opens to every step, then the updates; the plan sits above them. */}
       {plan ? <PlanChecklist plan={plan} live={!!live} /> : null}
+      {item.added?.map(m => <Added key={m.id} m={m} />)}
       <div className={live ? 'sticky -top-4 z-10 bg-nb-bg py-1' : undefined}>
         <Activity
           rows={rows}
