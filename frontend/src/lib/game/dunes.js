@@ -868,7 +868,7 @@ function duneJourney(THREE, { renderer, scene, camera, parent, GLTFLoader, FBXLo
 
   const loading = (async () => {
     screen?.card(title, 'Gathering the traveller\u2026');
-    const [pack, person] = await Promise.all([motions || loadMotions(motionsBase ? { base: motionsBase } : {}), human(THREE, { GLTFLoader, FBXLoader, TGALoader }, who, { moves: [], high: 1.8, base: peopleBase })]);
+    const [pack, person] = await Promise.all([motions || loadMotions(motionsBase ? { base: motionsBase } : {}), human(THREE, { GLTFLoader, FBXLoader, TGALoader }, who, { moves: [], high: 1.8, base: peopleBase, look: 'classic' })]);
     if (gone) return;
     person.root.position.set(course.start.x, floorAt(course.start.x, course.start.z), course.start.z);
     world.add(person.root);

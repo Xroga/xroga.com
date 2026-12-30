@@ -2254,6 +2254,56 @@ async function hostedModel(THREE, loaders, url, moves, { detail, size, onProgres
   return { model, clips };
 }
 
+/*
+ * A cast chosen across the whole library, so two games, or two characters in one, are not the same faces.
+ * castPeople(6, { roles: ['police', 'business'], sex: 'female', seed: 'my story', not: ['Police_Female_01'] })
+ * gives six different names for human(). The same seed gives the same cast; with no seed the page's title is used.
+ * roles are the library's kinds ('adult', 'military', 'medical', 'child' ...); with none, grown people of every kind
+ * except swimwear and children. Asking for more than there are starts the list again.
+ */
+function castPeople(count = 1, { roles, sex, seed, not = [] } = {}) {
+  const wanted = roles && [].concat(roles).map((role) => String(role).toLowerCase());
+  let pool = Object.entries(KINDS).flatMap(([kind, many]) => {
+    const words = kind.toLowerCase().split('_'), role = words.find((word) => word !== 'male' && word !== 'female');
+    const fits = wanted ? wanted.includes(role) : role !== 'sports' && role !== 'child';
+    return fits && (!sex || words.includes(String(sex).toLowerCase())) ? Array.from({ length: many }, (_, i) => `${kind}_${String(i + 1).padStart(2, '0')}`) : [];
+  }).filter((who) => !not.includes(who));
+  if (!pool.length) throw new Error(`Nobody in the library is ${[sex, ...(wanted || [])].filter(Boolean).join(' ')}. Kinds: ${Object.keys(KINDS).join(', ')}`);
+  let state = 2166136261;
+  for (const letter of String(seed ?? globalThis.document?.title ?? 'cast')) state = Math.imul(state ^ letter.charCodeAt(0), 16777619) >>> 0;
+  const next = () => { state = (state + 0x6d2b79f5) >>> 0; let t = state; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let i = pool.length - 1; i > 0; i -= 1) { const j = Math.floor(next() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return Array.from({ length: Math.max(0, count) }, (_, i) => pool[i % pool.length]);
+}
+
+/*
+ * The library's flat materials made physical: skin, cloth and hair each catch light their own way, and the lamp the
+ * files carry inside each person goes (several people would otherwise flood a scene and flatten everyone in it). The
+ * scene's lights and environment then shape the person.
+ */
+function physicalLook(THREE, model) {
+  const lamps = [], made = new Map();
+  model.traverse((node) => { if (node.isLight) lamps.push(node); });
+  for (const lamp of lamps) lamp.parent.remove(lamp);
+  const better = (old) => {
+    if (!made.has(old)) {
+      const hair = /opacity/i.test(old.name), head = /head/i.test(old.name);
+      const material = new THREE.MeshPhysicalMaterial({ name: old.name, transparent: old.transparent, alphaTest: old.alphaTest, depthWrite: old.depthWrite, side: old.side, roughness: hair ? 0.5 : head ? 0.52 : 0.82, specularIntensity: head ? 0.6 : 0.4 });
+      for (const map of ['map', 'normalMap', 'alphaMap']) if (old[map]) material[map] = old[map];
+      if (!hair && !head) { material.sheen = 0.4; material.sheenRoughness = 0.8; }
+      if (material.map) material.map.anisotropy = 8;
+      made.set(old, material); old.dispose();
+    }
+    return made.get(old);
+  };
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    node.material = Array.isArray(node.material) ? node.material.map(better) : better(node.material);
+    node.castShadow = true; node.receiveShadow = true;
+  });
+  return model;
+}
+
 /** Where one person's files are: rocketboxFiles('Military_Male_01'). Throws on a name that is not in the library. */
 function rocketboxFiles(who = 'Male_Adult_01', base = ROCKETBOX) {
   const match = /^([A-Za-z]+_[A-Za-z]+)_(\d\d)$/.exec(who), many = match && KINDS[match[1]];
@@ -2328,18 +2378,21 @@ async function libraryModel(THREE, { FBXLoader, TGALoader }, who, { moves, detai
 
 /**
  * A real person as an actor(): const hero = await human(THREE, { FBXLoader, TGALoader }, 'Female_Adult_03',
- * { high: 1.75, moves: ['idle', 'walk', 'run'], detail: false }). The same calls as actor(): hero.root, hero.move({ speed,
+ * { high: 1.75, moves: ['idle', 'walk', 'run'], detail: true }). The same calls as actor(): hero.root, hero.move({ speed,
  * turn }, dt), hero.act('wave'), hero.at(seconds, 'walk'), hold(THREE, hero, 'rifle'). moves may name any movement file
  * without its m_ or f_, such as 'sit_chair_breathe_01'. detail also uses the fine surface pictures. The people in
  * HOSTED_PEOPLE with idle, walk, run, wave and cheer come from Xroga at about 2 MB each; anyone or anything else is 25
  * to 55 MB from the library (about twice that with detail), so say so on a loading screen and reuse people; for a
  * shipped app copy those files to its own hosting and pass base.
  */
-async function human(THREE, loaders, who = 'Male_Adult_01', { high = 1.75, moves = ['idle', 'walk', 'run'], detail = false, size = 1024, base, onProgress, make = actor, ...more } = {}) {
+async function human(THREE, loaders, who = 'Male_Adult_01', { high = 1.75, moves = ['idle', 'walk', 'run'], detail, size = 1024, base, onProgress, make = actor, look = 'real', ...more } = {}) {
   const url = hostedPerson(who, moves, { base, size });
+  // Fine surface pictures are free in a hosted file; from the library they double the download, so they are asked for.
+  detail ??= Boolean(url) && look === 'real';
   // A hosted file that cannot be had is no loss: the library still has the person.
   const hosted = url ? await hostedModel(THREE, loaders, url, moves, { detail, size, onProgress }).catch(() => null) : null;
   const { model, clips } = hosted || await libraryModel(THREE, loaders, who, { moves, detail, size, base, onProgress });
+  if (look === 'real') physicalLook(THREE, model);
   const got = clips.filter(Boolean), size_ = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y || 1;
   // The speed at which each recorded walk and run really covers ground, at this person's height.
   const pace = (name) => { const clip = got.find((c) => c.name === name), hips = model.getObjectByName('Bip01'); if (!clip?.travel || !hips) return undefined; model.updateMatrixWorld(true); return (clip.travel * hips.parent.getWorldScale(new THREE.Vector3()).x * (high / size_)) / clip.duration; };
@@ -2372,7 +2425,7 @@ async function peopleTake(THREE, who, { high = 1.75, moves = ['idle', 'walk', 'r
   const key = `${who}|${moves}|${size}`;
   if (!peopleKept.has(key)) {
     const cloner = loaders?.clone ? Promise.resolve(loaders.clone) : import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/utils/SkeletonUtils.js').then((found) => found.clone);
-    const loading = Promise.all([human(THREE, loaders, who, { moves, size, high: 1.75 }), cloner]);
+    const loading = Promise.all([human(THREE, loaders, who, { moves, size, high: 1.75, look: 'classic' }), cloner]);
     loading.catch(() => peopleKept.delete(key));
     peopleKept.set(key, loading);
   }
@@ -11849,7 +11902,7 @@ function duneJourney(THREE, { renderer, scene, camera, parent, GLTFLoader, FBXLo
 
   const loading = (async () => {
     screen?.card(title, 'Gathering the traveller\u2026');
-    const [pack, person] = await Promise.all([motions || loadMotions(motionsBase ? { base: motionsBase } : {}), human(THREE, { GLTFLoader, FBXLoader, TGALoader }, who, { moves: [], high: 1.8, base: peopleBase })]);
+    const [pack, person] = await Promise.all([motions || loadMotions(motionsBase ? { base: motionsBase } : {}), human(THREE, { GLTFLoader, FBXLoader, TGALoader }, who, { moves: [], high: 1.8, base: peopleBase, look: 'classic' })]);
     if (gone) return;
     person.root.position.set(course.start.x, floorAt(course.start.x, course.start.z), course.start.z);
     world.add(person.root);
@@ -12738,7 +12791,7 @@ function runnerScreen(parent, press) {
 
 /* A person from the hosted set, moved by the recorded clips with the weights and times chosen here. */
 async function runnerPerson(THREE, loaders, who, pack, base) {
-  const person = await human(THREE, loaders, who, { moves: [], high: 1.78, base });
+  const person = await human(THREE, loaders, who, { moves: [], high: 1.78, base, look: 'classic' });
   const fitted = fitMotions(THREE, person, pack), weights = new Map();
   const flat = []; person.root.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.frustumCulled = false; } if (node.isAmbientLight) flat.push(node); });
   for (const light of flat) light.removeFromParent();
@@ -15025,7 +15078,7 @@ function oceanWorld(THREE, { renderer, scene, camera, seed = 1, mood = 'golden',
   const seats = { boat: null, bird: null }, asked = {};
   const seatOn = (name, holder) => {
     if (person === false || !globalThis.document) return Promise.resolve();
-    asked[name] ||= human(THREE, loaders || {}, person, { high: 1.74, moves: ['idle'], detail: true }).then((made) => {
+    asked[name] ||= human(THREE, loaders || {}, person, { high: 1.74, moves: ['idle'], detail: true, look: 'classic' }).then((made) => {
       const seat = oceanSeat(THREE, holder, made);
       if (gone) seat.dispose(); else seats[name] = seat;
     }).catch((why) => { globalThis.console?.warn?.('ocean: the person could not be loaded', why?.message || why); });
@@ -26453,7 +26506,7 @@ function fightActor(THREE, spec, model, female) {
 
 /* The downloaded person, with materials that take the stage light. */
 async function fightFetch(THREE, loaders, spec, quality, onProgress) {
-  const person = await human(THREE, loaders, spec.who, { moves: [], detail: quality > 0, size: quality > 0 ? 1024 : 512, onProgress, make: (T, gltf) => ({ parts: {}, model: gltf.scene }) });
+  const person = await human(THREE, loaders, spec.who, { look: 'classic', moves: [], detail: quality > 0, size: quality > 0 ? 1024 : 512, onProgress, make: (T, gltf) => ({ parts: {}, model: gltf.scene }) });
   const swapped = new Map();
   person.model.traverse((node) => {
     if (!node.isMesh) return;
@@ -38895,5 +38948,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();

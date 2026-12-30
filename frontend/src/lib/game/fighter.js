@@ -1133,7 +1133,7 @@ function fightActor(THREE, spec, model, female) {
 
 /* The downloaded person, with materials that take the stage light. */
 async function fightFetch(THREE, loaders, spec, quality, onProgress) {
-  const person = await human(THREE, loaders, spec.who, { moves: [], detail: quality > 0, size: quality > 0 ? 1024 : 512, onProgress, make: (T, gltf) => ({ parts: {}, model: gltf.scene }) });
+  const person = await human(THREE, loaders, spec.who, { look: 'classic', moves: [], detail: quality > 0, size: quality > 0 ? 1024 : 512, onProgress, make: (T, gltf) => ({ parts: {}, model: gltf.scene }) });
   const swapped = new Map();
   person.model.traverse((node) => {
     if (!node.isMesh) return;
