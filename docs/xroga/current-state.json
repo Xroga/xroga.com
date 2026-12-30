@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "f55b6fe8e80e719ec86ce75d331850f848f3bb1a76582e8032cb8a88ffbdc636",
+      "sha256": "706be294b02c3adf8bda1d5b50c52fe666d42fa023a27e52564804912ba5d154",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -80368,7 +80368,7 @@
       "id": "surface:00069db1d185a39243c5",
       "subsystem": "frontend",
       "sourcePath": "frontend/next.config.mjs",
-      "sha256": "03bd75e9471901fee4d5594a9ff102ff1e03ea53dcec67f49d8432cc17aad271",
+      "sha256": "dafa3628d466ce5751f31f573c907445e988976d9814c4d9d8bc1a30f0fe6b03",
       "symbols": [
         "BROWSER_EMPLOYEES_DEMO_SOURCE",
         "CLARITY_DEMO_SOURCE",
@@ -80426,6 +80426,8 @@
         "declared-host:*.analytics.google.com",
         "declared-host:*.clarity.ms",
         "declared-host:*.google-analytics.com",
+        "declared-host:*.hf.co",
+        "declared-host:*.huggingface.co",
         "declared-host:*.supabase.co",
         "declared-host:127.0.0.1",
         "declared-host:3d.shep.bot",
@@ -80443,6 +80445,7 @@
         "declared-host:en.wikipedia.org",
         "declared-host:esm.sh",
         "declared-host:grab3d.com",
+        "declared-host:huggingface.co",
         "declared-host:latest.currency-api.pages.dev",
         "declared-host:polyfork.dev",
         "declared-host:thumb.wikimedia.org",
@@ -82713,7 +82716,7 @@
       "id": "surface:41f1a217bdd7df6425b2",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/app/(workspace)/layout.tsx",
-      "sha256": "f6613d88f8e4cc695c2f4a0a7516da360124b80b7638f03678fbdf26b447172c",
+      "sha256": "c91f5e4db695376a7eff549fb64ca2f935cdacda66097e425232b4b3d05e73ff",
       "symbols": [
         "WorkspaceLayout",
         "displayName",
@@ -82730,7 +82733,6 @@
         "@/components/layout/AppShell",
         "@/components/layout/WorkspaceIdentityContext",
         "@/components/providers/AppProviders",
-        "@/components/terminal/PreviewModels",
         "@/lib/supabase/server",
         "@/lib/userDisplayName",
         "@/lib/workspaceAccess",
@@ -82743,7 +82745,6 @@
         "frontend/src/components/layout/AppShell.tsx",
         "frontend/src/components/layout/WorkspaceIdentityContext.tsx",
         "frontend/src/components/providers/AppProviders.tsx",
-        "frontend/src/components/terminal/PreviewModels.tsx",
         "frontend/src/lib/supabase/server.ts",
         "frontend/src/lib/userDisplayName.ts",
         "frontend/src/lib/workspaceAccess.ts"
@@ -90773,7 +90774,7 @@
       ],
       "callers": [
         "frontend/src/app/(shell)/layout.tsx:6",
-        "frontend/src/app/(workspace)/layout.tsx:7"
+        "frontend/src/app/(workspace)/layout.tsx:6"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -90909,7 +90910,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/app/(workspace)/layout.tsx:11",
+        "frontend/src/app/(workspace)/layout.tsx:10",
         "frontend/src/components/layout/Sidebar.tsx:3",
         "frontend/src/components/terminal/TerminalChatBar.tsx:19"
       ],
@@ -107215,7 +107216,7 @@
       ],
       "callers": [
         "frontend/src/app/(shell)/layout.tsx:3",
-        "frontend/src/app/(workspace)/layout.tsx:5"
+        "frontend/src/app/(workspace)/layout.tsx:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -109051,7 +109052,7 @@
       ],
       "callers": [
         "frontend/src/app/(shell)/layout.tsx:7",
-        "frontend/src/app/(workspace)/layout.tsx:8",
+        "frontend/src/app/(workspace)/layout.tsx:7",
         "frontend/src/components/automations/AutomationsWorkspace.tsx:17",
         "frontend/src/components/automations/useDrafts.ts:3",
         "frontend/src/components/dashboard/DashboardHomeView.tsx:22",
@@ -115480,7 +115481,7 @@
       ],
       "callers": [
         "frontend/src/app/(shell)/layout.tsx:4",
-        "frontend/src/app/(workspace)/layout.tsx:6"
+        "frontend/src/app/(workspace)/layout.tsx:5"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -123927,65 +123928,27 @@
       "id": "surface:73075494597dfde1d44b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/PreviewDownload.tsx",
-      "sha256": "1e7a7d5c8fb74ba564dec27bffbd6742a8b0e66843e8e09ccec85d7e8d1a1e34",
+      "sha256": "0ca7a91c9a995b720a5f503fcf88006efa9f810d6a8b60e99bbeb079b0134a0f",
       "symbols": [
         "PreviewDownload",
         "file",
-        "listen"
+        "listen",
+        "models"
       ],
       "imports": [
         "@/lib/browserBuilder/previewDownload",
+        "@/lib/models/previewBridge",
         "react"
       ],
       "runtimeImports": [
-        "frontend/src/lib/browserBuilder/previewDownload.ts"
+        "frontend/src/lib/browserBuilder/previewDownload.ts",
+        "frontend/src/lib/models/previewBridge.ts"
       ],
       "entryPoints": [
         "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
         "frontend/src/components/terminal/DevWorkspacePanel.tsx:66"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "react"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:808be92b393ad72a3058",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/components/terminal/PreviewModels.tsx",
-      "sha256": "197b5859b7523ca9ef8713d75d5ba6cb77664f8838fb081a6f320fb2849f5bc9",
-      "symbols": [
-        "PreviewModels",
-        "answer",
-        "listen"
-      ],
-      "imports": [
-        "@/lib/models/previewBridge",
-        "react"
-      ],
-      "runtimeImports": [
-        "frontend/src/lib/models/previewBridge.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(workspace)/layout.tsx"
-      ],
-      "callers": [
-        "frontend/src/app/(workspace)/layout.tsx:1"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138338,7 +138301,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "150bf9204791f636ab36a60e2bab187dbcd16e7e843c4777fe8b9a4b9385164f",
+      "sha256": "9d4bc294908afc2b1709a7418ad1c1304d0b704dd2c3b2798514ba90872c52ef",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -146971,7 +146934,8 @@
         "frontend/src/lib/computer/mac.test.ts:39",
         "frontend/src/lib/computer/permission.test.ts:18",
         "frontend/src/lib/computer/runAttached.test.ts:41",
-        "frontend/src/lib/computer/terminalSession.ts:1"
+        "frontend/src/lib/computer/terminalSession.ts:1",
+        "frontend/src/lib/models/computerFetch.ts:19"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -157486,7 +157450,7 @@
       "id": "surface:527fee22cb594065d10f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/findmodel.js",
-      "sha256": "84086222f816b90c3bb5f9d7c02bc3c73a458df81a3dffa5690353b27d13bd63",
+      "sha256": "859e3a65d802501495d39f02ead0e71328ff47eb3830487d3212eae8ff5ab1e1",
       "symbols": [
         "GLTFLoader",
         "action",
@@ -176572,6 +176536,71 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:50754c000bfe52172a40",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/models/computerFetch.ts",
+      "sha256": "ef4da79c4dac490c304fd541c2b1802cf8857cddd20c99afcf81995fc45a8e5c",
+      "symbols": [
+        "ADDRESS",
+        "ASSETS",
+        "Answer",
+        "Computer",
+        "Job",
+        "LONGEST_WAIT",
+        "Piece",
+        "answer",
+        "at",
+        "bytes",
+        "computer",
+        "connected",
+        "fetchCommand",
+        "fetchOnComputer",
+        "folder",
+        "i",
+        "job",
+        "part",
+        "path",
+        "piece",
+        "response",
+        "sha256",
+        "size",
+        "started",
+        "system",
+        "tool"
+      ],
+      "imports": [
+        "./sources",
+        "@/lib/computer/store"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/computer/store.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/models/models.test.ts:6",
+        "frontend/src/lib/models/vault.ts:6"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/models/models.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:aa6ce80daa65acc92ee4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/models/previewBridge.ts",
@@ -176597,10 +176626,10 @@
         "frontend/src/lib/models/vault.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(workspace)/layout.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/terminal/PreviewModels.tsx:4",
+        "frontend/src/components/terminal/PreviewDownload.tsx:5",
         "frontend/src/lib/models/models.test.ts:5"
       ],
       "reachable": true,
@@ -176625,16 +176654,20 @@
       "id": "surface:43bd581adc032d0e0a1e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/models/sources.ts",
-      "sha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70",
+      "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80",
       "symbols": [
         "CACHE",
         "DAY",
         "DRAWN",
+        "FILLER",
         "GRAB3D",
         "GrabFile",
         "GrabModel",
+        "LIKENESS",
         "ModelChoice",
         "ModelWish",
+        "OBJAVERSE_FILES",
+        "OBJAVERSE_LIST",
         "SOURCES",
         "ShepResult",
         "Source",
@@ -176643,14 +176676,22 @@
         "error",
         "file",
         "fit",
+        "found",
+        "free",
         "glb",
         "grab3d",
         "grabCatalogue",
         "grabChoice",
         "has",
         "kept",
+        "line",
+        "lower",
         "moving",
+        "objaverse",
+        "objaverseChoices",
+        "objaverseList",
         "old",
+        "plain",
         "polyfork",
         "polyforkChoices",
         "q",
@@ -176664,21 +176705,23 @@
         "wanted",
         "wantedWords",
         "wantsDrawn",
-        "word"
+        "word",
+        "words"
       ],
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(workspace)/layout.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/models/models.test.ts:6",
-        "frontend/src/lib/models/vault.ts:5"
+        "frontend/src/lib/models/models.test.ts:7",
+        "frontend/src/lib/models/vault.ts:7"
       ],
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
-        "declared-host:grab3d.com"
+        "declared-host:grab3d.com",
+        "declared-host:huggingface.co"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -176699,12 +176742,13 @@
       "id": "surface:83d7357466e2302c2526",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/models/vault.ts",
-      "sha256": "8f4045f223a828bfcd67f50114578ab5f9ce6b31dfb2d48ae6a09ff4095e9d29",
+      "sha256": "9dea8fbabd771a2f99648f9a39e84c1666c7955112364af77ac67562d188ff33",
       "symbols": [
         "ALLOWED",
         "Deps",
         "FOLDER",
         "Found",
+        "HANDS_ON",
         "Kept",
         "MOST_BYTES",
         "at",
@@ -176715,9 +176759,10 @@
         "coming",
         "download",
         "error",
+        "fetched",
         "findModelFile",
+        "handedOn",
         "handle",
-        "hex",
         "isGlb",
         "length",
         "note",
@@ -176734,16 +176779,18 @@
         "written2"
       ],
       "imports": [
+        "./computerFetch",
         "./sources"
       ],
       "runtimeImports": [
+        "frontend/src/lib/models/computerFetch.ts",
         "frontend/src/lib/models/sources.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(workspace)/layout.tsx"
+        "frontend/src/app/(workspace)/workspace/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/models/models.test.ts:7",
+        "frontend/src/lib/models/models.test.ts:8",
         "frontend/src/lib/models/previewBridge.ts:5"
       ],
       "reachable": true,
@@ -186722,7 +186769,7 @@
         "frontend/src/app/(shell)/admin/page.tsx:2",
         "frontend/src/app/(shell)/dashboard/operations/page.tsx:4",
         "frontend/src/app/(shell)/layout.tsx:2",
-        "frontend/src/app/(workspace)/layout.tsx:4",
+        "frontend/src/app/(workspace)/layout.tsx:3",
         "frontend/src/app/admin/community/page.tsx:5",
         "frontend/src/app/admin/feedback/page.tsx:6",
         "frontend/src/app/api/private-files/[projectId]/[fileId]/route.ts:1",
@@ -189821,7 +189868,7 @@
       ],
       "callers": [
         "frontend/src/app/(shell)/layout.tsx:8",
-        "frontend/src/app/(workspace)/layout.tsx:9",
+        "frontend/src/app/(workspace)/layout.tsx:8",
         "frontend/src/lib/userDisplayName.test.ts:3"
       ],
       "reachable": true,
@@ -197681,7 +197728,7 @@
         "frontend/src/middleware.ts"
       ],
       "callers": [
-        "frontend/src/app/(workspace)/layout.tsx:10",
+        "frontend/src/app/(workspace)/layout.tsx:9",
         "frontend/src/lib/supabase/middleware.ts:6",
         "frontend/src/lib/workspaceAccess.test.ts:4"
       ],
@@ -226919,7 +226966,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:251efd166b1991334ff1",
+      "id": "finding:7183d95a2072c90cea83",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
       "line": 122,
       "kind": "SIMULATED",
@@ -232259,7 +232306,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:be67958172e027d266ca",
+      "id": "finding:6b86e831fa791ac12811",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232269,7 +232316,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8776efdae826a35a1b71",
+      "id": "finding:2020135a0ad83c115d35",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232279,7 +232326,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:be3d4c9c67c2ddd1b80d",
+      "id": "finding:dbbbeeec24d3069b23b6",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232289,7 +232336,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4f60045e44f58d6f1145",
+      "id": "finding:7da6b81907b232d86d40",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -232299,7 +232346,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:318fb74f29e1170fcc80",
+      "id": "finding:3a111efe0f5000dcff11",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -232309,7 +232356,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e5a52fef2e161862bea8",
+      "id": "finding:975945c2ba77bf6b89ca",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232319,7 +232366,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:27ffdf621aebb86a6fd0",
+      "id": "finding:814d98114a744341dc9e",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232329,7 +232376,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5f7a229c69162591a731",
+      "id": "finding:98ad97f7096f96c76f0f",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
@@ -237364,23 +237411,93 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:244637ffb07f54ec469d",
-      "sourcePath": "frontend/src/lib/models/sources.ts",
-      "line": 109,
+      "id": "frontend-call:93cd9802c23966406cf2",
+      "sourcePath": "frontend/src/lib/models/computerFetch.ts",
+      "line": 58,
       "callee": "fetch",
       "reachable": true
     },
     {
-      "id": "frontend-call:915c93f484e9a4362871",
+      "id": "frontend-call:dd6160b0bc92b3b3b4e3",
+      "sourcePath": "frontend/src/lib/models/computerFetch.ts",
+      "line": 76,
+      "callee": "fetchCommand",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:9da23f03267f472d1a0b",
+      "sourcePath": "frontend/src/lib/models/models.test.ts",
+      "line": 156,
+      "callee": "fetchCommand",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:251dc1ced8511a5d938f",
+      "sourcePath": "frontend/src/lib/models/models.test.ts",
+      "line": 157,
+      "callee": "fetchCommand",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:d34c0e7a2551f8894eef",
+      "sourcePath": "frontend/src/lib/models/models.test.ts",
+      "line": 158,
+      "callee": "fetchCommand",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:398b289f1fa4018a221c",
+      "sourcePath": "frontend/src/lib/models/models.test.ts",
+      "line": 159,
+      "callee": "fetchOnComputer",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:06d98be921ddf4555505",
+      "sourcePath": "frontend/src/lib/models/models.test.ts",
+      "line": 170,
+      "callee": "fetchOnComputer",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:9a6c1a742043640b2eb5",
       "sourcePath": "frontend/src/lib/models/sources.ts",
-      "line": 155,
+      "line": 111,
       "callee": "fetch",
       "reachable": true
     },
     {
-      "id": "frontend-call:cdede1ffda769276d6a0",
+      "id": "frontend-call:aa194ae311cdac93a6df",
+      "sourcePath": "frontend/src/lib/models/sources.ts",
+      "line": 181,
+      "callee": "fetch().then().catch",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:9609d14a47edf5795ea9",
+      "sourcePath": "frontend/src/lib/models/sources.ts",
+      "line": 181,
+      "callee": "fetch().then",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:482df75172eb0458cf81",
+      "sourcePath": "frontend/src/lib/models/sources.ts",
+      "line": 181,
+      "callee": "fetch",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:3aa4ab97ed3b7c3d410f",
+      "sourcePath": "frontend/src/lib/models/sources.ts",
+      "line": 217,
+      "callee": "fetch",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:c411768342a9d0c131e4",
       "sourcePath": "frontend/src/lib/models/vault.ts",
-      "line": 42,
+      "line": 50,
       "callee": "fetch",
       "reachable": true
     },
@@ -251440,7 +251557,7 @@
     {
       "id": "test-suite:c29db9ca7c9fd9e68212",
       "sourcePath": "frontend/src/lib/models/models.test.ts",
-      "declaredTests": 8,
+      "declaredTests": 12,
       "skipLocations": [],
       "focusLocations": []
     },
