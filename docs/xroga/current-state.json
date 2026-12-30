@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4",
+      "sha256": "c6da169900557a58130cba20b212a323597c7858c4fca5b5b107c543b970826c",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -4378,7 +4378,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "2e8f5368031489dd14a4ab60896c29ae63c6d6b61d2dbe70779a207fe6ac00ed",
+      "sha256": "609f9cdcce5391f1ea329aa19f3012e4f4cb8fa8e82e17bf50e4c27c66666f49",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -135118,6 +135118,47 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:2207f9de31acce115932",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/cc0Catalogue.ts",
+      "sha256": "f97f6e48e04a19893fd24d290d73fd27264e7d9957ce2fd8846425744b26deea",
+      "symbols": [
+        "CC0_COMMIT",
+        "CC0_MODELS"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/agents/page.tsx",
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/browserBuilder/helpersAssets.ts:1"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:4f87fd8f9f7e2840dd9d",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/codeHelper.ts",
@@ -137762,13 +137803,17 @@
       "id": "surface:9d130350fddaf9f96386",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersAssets.ts",
-      "sha256": "f58bab9def841001aa0cc4bada3bb50fe7456da409ecc4b696ca47ec07ff2852",
+      "sha256": "621cb991228dfbbc0eae2f2271263aedd85cbf42bde31828dd56e8ec59811c70",
       "symbols": [
         "ASSETS",
         "XROGA_ASSETS"
       ],
-      "imports": [],
-      "runtimeImports": [],
+      "imports": [
+        "./cc0Catalogue"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/browserBuilder/cc0Catalogue.ts"
+      ],
       "entryPoints": [
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/automations/page.tsx",
@@ -137782,6 +137827,7 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/helpers.ts:41",
+        "frontend/src/lib/browserBuilder/helpersAssets.test.ts:3",
         "frontend/src/lib/browserBuilder/helpersSound.test.ts:4"
       ],
       "reachable": true,
@@ -137793,6 +137839,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/browserBuilder/helpersAssets.test.ts",
         "frontend/src/lib/browserBuilder/helpersSound.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -207951,6 +207998,41 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:f6ec0c58115f83cfe645",
+      "subsystem": "backend_infrastructure",
+      "sourcePath": "scripts/xroga/write-cc0-catalogue.mjs",
+      "sha256": "1b281eaa3b3408903d56a5643f5b63906f05d8b0ea92c4b5200fb781285a32a9",
+      "symbols": [
+        "found",
+        "licences",
+        "lines",
+        "packs"
+      ],
+      "imports": [
+        "node:fs"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "node:fs"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:481d3e6beaa7c4f81487",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-connect-helpers.mts",
@@ -224475,7 +224557,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:67e938aba1cdfedcd60c",
+      "id": "finding:b20f7261504cba8dace1",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 74,
       "kind": "PLACEHOLDER",
@@ -224485,7 +224567,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ae0461ec442e844a6f8b",
+      "id": "finding:bcdcac9f6b960d4c151c",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 139,
       "kind": "SIMULATION",
@@ -224505,7 +224587,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f3037ff3a14448a333a2",
+      "id": "finding:5820219222ec0124c044",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 40,
       "kind": "SIMULATE",
@@ -224515,7 +224597,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:cac2035cd54b2cb38360",
+      "id": "finding:fb040cacb28d5047913e",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 62,
       "kind": "PLACEHOLDER",
@@ -246733,6 +246815,13 @@
       "id": "test-suite:5d57e4a17ff1c20cc193",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersAi.test.ts",
       "declaredTests": 20,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:461cdce5764854b0bb1a",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersAssets.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
