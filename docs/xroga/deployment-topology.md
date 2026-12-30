@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `44ef003d0fb7eed31c0a00382fabfef8b97d6be5`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `34c85e704548587d48757a13eacb6555bbe5e2dc`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -63,6 +63,7 @@ Source SHA: `44ef003d0fb7eed31c0a00382fabfef8b97d6be5`; exact current source/con
 | endpoint-api-nuget-org | Source-defined endpoint api.nuget.org | CONFIGURED_BUT_UNVERIFIED | api.nuget.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-openai-com | Source-defined endpoint api.openai.com | CONFIGURED_BUT_UNVERIFIED | api.openai.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-osv-dev | Source-defined endpoint api.osv.dev | CONFIGURED_BUT_UNVERIFIED | api.osv.dev | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-api-polyhaven-com | Source-defined endpoint api.polyhaven.com | CONFIGURED_BUT_UNVERIFIED | api.polyhaven.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-stripe-com | Source-defined endpoint api.stripe.com | CONFIGURED_BUT_UNVERIFIED | api.stripe.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-suno-ai | Source-defined endpoint api.suno.ai | CONFIGURED_BUT_UNVERIFIED | api.suno.ai | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-supabase-com | Source-defined endpoint api.supabase.com | CONFIGURED_BUT_UNVERIFIED | api.supabase.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -230,6 +231,7 @@ Source SHA: `44ef003d0fb7eed31c0a00382fabfef8b97d6be5`; exact current source/con
 | endpoint-repo-packagist-org | Source-defined endpoint repo.packagist.org | CONFIGURED_BUT_UNVERIFIED | repo.packagist.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-repo1-maven-org | Source-defined endpoint repo1.maven.org | CONFIGURED_BUT_UNVERIFIED | repo1.maven.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-rubygems-org | Source-defined endpoint rubygems.org | CONFIGURED_BUT_UNVERIFIED | rubygems.org | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-s3-amazonaws-com | Source-defined endpoint s3.amazonaws.com | CONFIGURED_BUT_UNVERIFIED | s3.amazonaws.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-schema-org | Source-defined endpoint schema.org | CONFIGURED_BUT_UNVERIFIED | schema.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-scs-owasp-org | Source-defined endpoint scs.owasp.org | CONFIGURED_BUT_UNVERIFIED | scs.owasp.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-sentry-io | Source-defined endpoint sentry.io | CONFIGURED_BUT_UNVERIFIED | sentry.io | NOT_INDEPENDENTLY_VERIFIED |
@@ -340,4 +342,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-2628 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+2674 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
