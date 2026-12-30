@@ -172,6 +172,7 @@ function fingerprint(value: unknown): string {
 
 const sorted = (files: BuildFiles) => Object.keys(files).sort().map((path) => [path, files[path]]);
 
+const LIVE_DRAW_MS = 200;
 const CHECK_STEP = 'check';
 
 const none = { files: {}, removed: [], unapplied: [], partial: false };
@@ -389,6 +390,11 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     // The reader chose to go on: failures met before are allowed one more attempt.
     session = { ...session, status: Object.keys(session.files).length ? 'checking' : session.plan.length ? 'writing' : 'planning', seen: [] };
   }
+  // Text arrives piece by piece from every writer at once. Drawing the whole build again for each piece stopped the
+  // page from answering, so what is streaming is drawn a few times a second; everything else is shown at once.
+  let due: ReturnType<typeof setTimeout> | undefined, drawn = 0;
+  const show = () => { clearTimeout(due); due = undefined; drawn = Date.now(); deps.onChange?.(session); };
+  const showSoon = () => { if (Date.now() - drawn >= LIVE_DRAW_MS) show(); else due ??= setTimeout(show, LIVE_DRAW_MS); };
   const keep = async (change: Partial<BuildSession>) => {
     const was = (name: string) => session.files[name] ?? session.base?.[name];
     const held = (session.locked ?? []).filter((name) => was(name) !== undefined);
@@ -396,14 +402,14 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     if (change.files && held.length) change = { ...change, files: { ...change.files, ...Object.fromEntries(held.map((name) => [name, was(name)!])) } };
     session = { ...session, ...(change.status || change.files ? { writing: change.status ? undefined : session.writing, reasoning: change.status ? undefined : session.reasoning, live: undefined } : {}), ...change };
     await deps.save({ ...session, live: undefined });
-    deps.onChange?.(session);
+    show();
   };
   if (deps.watch) deps.watch.file = (path) => { if (!signal?.aborted) void keep({ writing: [...new Set([...(session.writing ?? []), path])] }); };
   // The text of a file as it is written is for the screen only: it is not saved, and the finished file replaces it.
   if (deps.watch) deps.watch.text = (path, add) => {
     if (signal?.aborted) return;
     session = { ...session, live: { ...session.live, [path]: (session.live?.[path] ?? '') + add } };
-    deps.onChange?.(session);
+    showSoon();
   };
   if (deps.watch) deps.watch.plan = (steps) => { if (!signal?.aborted) void keep({ plan: applyModelPlan(session.plan, steps) }); };
   if (deps.watch) deps.watch.reasoning = (note) => { if (!signal?.aborted) void keep({ reasoning: { effort: note.effort ?? session.reasoning?.effort, characters: note.characters ?? session.reasoning?.characters ?? 0 } }); };

@@ -74,6 +74,28 @@ function moduleMap(files: BuildFiles, modules: ReadonlySet<string>, own: Record<
  * stylesheets and scripts put where the page links them. The sealed frame has no server to fetch them from.
  * `traced` names every script after its file, so an error can say where it happened; a page to download is left without.
  */
+/** A picture the build wrote, as an address the page can load without a server. */
+const pictureAddress = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg).replace(/['()]/g, (mark) => `%${mark.charCodeAt(0).toString(16)}`)}`;
+
+/**
+ * A preview is one page with no server behind it, so a picture file the build wrote would not load there, though it
+ * does once published. Where the page names the file, its contents take its place; where code puts the name together
+ * while running, the picture is given the contents when the name fails to load.
+ */
+function withPictures(page: string, files: BuildFiles): string {
+  const pictures = Object.keys(files).filter((file) => /\.svg$/i.test(file));
+  if (!pictures.length) return page;
+  let shown = page;
+  for (const file of pictures) {
+    const named = new RegExp(`(["'\`(])(?:\\.{0,2}/)*${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=["'\`)])`, 'g');
+    shown = shown.replace(named, (_all, open: string) => open + pictureAddress(files[file]!));
+  }
+  if (!/\.svg/i.test(shown.replace(/data:image\/svg\+xml[^"'\`)]*/g, ''))) return shown;
+  const all = JSON.stringify(Object.fromEntries(pictures.map((file) => [file, pictureAddress(files[file]!)]))).replace(/</g, '\\u003c');
+  const late = `<script>(function(){var all=${all};window.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!=='IMG')return;var found=all[(t.getAttribute('src')||'').replace(/^(\\.{0,2}\\/)+/,'')];if(found){e.stopImmediatePropagation();t.src=found}},true)})()</script>`;
+  return shown.replace(/<head(?:\s[^>]*)?>/i, (tag) => tag + late);
+}
+
 export function sitePage(files: BuildFiles, name: string | undefined = sitePages(files)[0], traced = false): string | undefined {
   const source = name === undefined ? undefined : files[name];
   if (name === undefined || source === undefined) return;
@@ -121,9 +143,9 @@ export function sitePage(files: BuildFiles, name: string | undefined = sitePages
     const map = moduleMap(files, modules, own, mark);
     page = page.replace(/<head(?:\s[^>]*)?>/i, (tag) => tag + map);
   }
-  if (!late.length) return page;
+  if (!late.length) return withPictures(page, files);
   const end = page.toLowerCase().lastIndexOf('</body>');
-  return end < 0 ? page + late.join('\n') : page.slice(0, end) + late.join('\n') + page.slice(end);
+  return withPictures(end < 0 ? page + late.join('\n') : page.slice(0, end) + late.join('\n') + page.slice(end), files);
 }
 
 /** Files a page points to inside the project but that were never written: the run alone does not show these. */

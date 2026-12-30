@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "6e8749501413fde36fcd1d9e1cab919f36c9355c9dfc705ef0283787d278e1fd",
+      "sha256": "94baa4ae0bfd5ed7acdb0f7d7f2b5986343e1b7e409076e9a77ae63006424ca9",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3009,6 +3009,7 @@
         "NEED_APP",
         "NEED_FILES",
         "NEXT_STEP",
+        "PICTURES",
         "PLAN_ASK",
         "PLAN_FIRST",
         "READY_FILES",
@@ -3021,6 +3022,7 @@
         "SYSTEM",
         "TESTED",
         "TESTS",
+        "WHOLE_REPORT",
         "addressesOf",
         "after",
         "agreement",
@@ -122131,7 +122133,7 @@
       "id": "surface:b8d1b0d4b81701631055",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "sha256": "e951e9a0d5167a94bc68c41086d786ae0ada9b0f8aaafd19f1b8e0879d58c806",
+      "sha256": "27a759ea3d189a5a3cce52f9cc557ce66eeff9dcf623e005830a986a5f965aff",
       "symbols": [
         "DevWorkspacePanel",
         "PROJECT_TAB",
@@ -122153,6 +122155,7 @@
         "f",
         "filtered",
         "frame",
+        "framed",
         "got",
         "heard",
         "html",
@@ -122182,6 +122185,7 @@
         "setBuilderProjectId",
         "setOpenFilePath",
         "setWorkspaceOpen",
+        "shownBuild",
         "stage",
         "status",
         "tabs",
@@ -130583,7 +130587,7 @@
       "id": "surface:7e2fb395db474219a49f",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "d71bcdd86cecd4206d4bf6d1aa64560f296edf005dbd8a104a3b3a5c444e3619",
+      "sha256": "d2fb364e96e9440c31c15c0fd8f0f7d23458c8655c4865d94a2f49e8afbeee28",
       "symbols": [
         "BrowserBuild",
         "BuildFileChange",
@@ -134574,7 +134578,7 @@
       "id": "surface:59b4982fa6c06a84b18a",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "4a4be9aa20cb44457373f8b19f3f673a3b019e56cc1600298543c8b0b0b119a6",
+      "sha256": "157167c12b3d9e42989149a42e6fc813f25e0256e47c8f8647b1a50eb531f17c",
       "symbols": [
         "IMPORTED",
         "MODULE_CODE",
@@ -134633,6 +134637,7 @@
         "moduleMap",
         "modules",
         "name",
+        "named",
         "names",
         "nonce",
         "notRun",
@@ -134647,7 +134652,9 @@
         "pages",
         "patience",
         "picture",
+        "pictureAddress",
         "pictureOfBuild",
+        "pictures",
         "placed",
         "plan",
         "pointedAtModules",
@@ -134664,6 +134671,7 @@
         "scripts",
         "shoot",
         "shot",
+        "shown",
         "sitePage",
         "sitePages",
         "source",
@@ -134682,7 +134690,8 @@
         "view",
         "waited",
         "wanted",
-        "wide"
+        "wide",
+        "withPictures"
       ],
       "imports": [
         "./loop",
@@ -134722,6 +134731,7 @@
         "frontend/src/lib/browserBuilder/pageFaults.test.ts:3",
         "frontend/src/lib/browserBuilder/parts.test.ts:3",
         "frontend/src/lib/browserBuilder/patience.test.ts:3",
+        "frontend/src/lib/browserBuilder/pictures.test.ts:3",
         "frontend/src/lib/browserBuilder/places.test.ts:5",
         "frontend/src/lib/browserBuilder/runner.ts:11",
         "frontend/src/lib/browserBuilder/summary.test.ts:47",
@@ -134743,6 +134753,7 @@
         "frontend/src/lib/browserBuilder/pageFaults.test.ts",
         "frontend/src/lib/browserBuilder/parts.test.ts",
         "frontend/src/lib/browserBuilder/patience.test.ts",
+        "frontend/src/lib/browserBuilder/pictures.test.ts",
         "frontend/src/lib/browserBuilder/places.test.ts",
         "frontend/src/lib/browserBuilder/summary.test.ts"
       ],
@@ -138487,7 +138498,7 @@
       "id": "surface:9d078d6ec4efbfbce191",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "519faa5c3b7f24e6fd35ffed2102c261f8b863eadcccd46a60dbcfa5ae62a180",
+      "sha256": "a9ecdb1385215c98f4f2336d7e48b4e1d8262ed6f384d5cfcc1ff51b1652a246",
       "symbols": [
         "AGAIN",
         "ART_PASSES",
@@ -138505,6 +138516,7 @@
         "HAVE_ALL",
         "KINDS",
         "Kind",
+        "LIVE_DRAW_MS",
         "LOOKED_CHARS",
         "Lookup",
         "METHODS",
@@ -138541,6 +138553,8 @@
         "design",
         "dir",
         "done",
+        "drawn",
+        "due",
         "earlier",
         "end",
         "error",
@@ -138629,6 +138643,8 @@
         "settled",
         "shares",
         "shots",
+        "show",
+        "showSoon",
         "shown",
         "size",
         "skills",
@@ -140918,7 +140934,7 @@
       "id": "surface:911b9b349b427627ab5b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.ts",
-      "sha256": "fac787077c2137dbb69ba41a1ad7c72faa55a4bfc599283cc4da42aa10e2489a",
+      "sha256": "91df8b41b6045b2aa1696f484bb80fb9fa05269f1fb13d93b296d8ff7fed242d",
       "symbols": [
         "HOME",
         "MADE_WITH",
@@ -167753,17 +167769,24 @@
       "id": "surface:d7ce83d66d0c3957a420",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/isolatedPreview.ts",
-      "sha256": "145edb9253451c838ced4fdf64e01c8fefde9b6d6caf10545ace64947f70947d",
+      "sha256": "7dc42b0f37a76e3151157c42c78a4137a3cc37d67385dbc5d353804a045689f8",
       "symbols": [
         "CLIPBOARD_FALLBACK",
         "HIDDEN_STAYS",
         "HISTORY_AND_COOKIE",
-        "MEMORY_STORAGE",
         "PREVIEW_FRAME_SANDBOX",
         "SECTION_LINKS",
+        "data",
         "head",
+        "listenForSaved",
+        "listening",
+        "memoryStorage",
         "needsEngineFrame",
-        "withMemoryStorage"
+        "saved",
+        "seed",
+        "stands",
+        "withMemoryStorage",
+        "written"
       ],
       "imports": [],
       "runtimeImports": [],
@@ -222388,9 +222411,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f5c657e3bf11ed7d7c49",
+      "id": "finding:67e938aba1cdfedcd60c",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 72,
+      "line": 74,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -222398,9 +222421,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:547fe6c19d97d58a9b15",
+      "id": "finding:409146f8643633ca26cb",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 133,
+      "line": 137,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -226068,9 +226091,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e0abf4a5c84d0daf5345",
+      "id": "finding:430916355545f634c160",
       "sourcePath": "frontend/src/components/terminal/DevWorkspacePanel.tsx",
-      "line": 554,
+      "line": 560,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -226708,7 +226731,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b0f380ca98ec633b15ce",
+      "id": "finding:c9e12d15ec2dbfd5073d",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.ts",
       "line": 110,
       "kind": "TODO",
@@ -235655,7 +235678,7 @@
     {
       "id": "test-suite:81f70af2ad9d34a9f065",
       "sourcePath": "backend/src/ai/browserBuilderStep.test.ts",
-      "declaredTests": 30,
+      "declaredTests": 31,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -243565,7 +243588,7 @@
     {
       "id": "test-suite:696f2fdca6751d5ead21",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.test.ts",
-      "declaredTests": 26,
+      "declaredTests": 27,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -243642,6 +243665,13 @@
     {
       "id": "test-suite:98986cc1a69dd6e453d1",
       "sourcePath": "frontend/src/lib/browserBuilder/picker.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:dd05c7d7edc7cd1f1963",
+      "sourcePath": "frontend/src/lib/browserBuilder/pictures.test.ts",
       "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
@@ -243915,7 +243945,7 @@
     {
       "id": "test-suite:588ea463e70c8a77b798",
       "sourcePath": "frontend/src/lib/builtPreviewIsolation.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },

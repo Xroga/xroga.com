@@ -104,3 +104,11 @@ Later the same day: trimming and joining a person's own video was built (`footag
 | mcp-for-blender (GPL: ideas only) | README | control of Blender | computer agent's side; Builder writes Blender scripts and GLB |
 | codex (Apache) | not read | coding agent | to read |
 | claude-code (no open licence) | not read; ideas only | coding agent | to read |
+
+## Four repos the founder added on 12-30
+| Repo | What was read | What it offers | Status in Xroga |
+|---|---|---|---|
+| img2threejs (Apache) | main skill, construction rules | a model from one picture: lathe, loft, sweep, holes, smooth union, fix-the-worst-difference loop | most shapes had in `craft()`; welded soft volumes built (`blend`); the picture loop added to the guidance. Its staged Python gates and paid mesh service are not used |
+| three-gpu-pathtracer (MIT) | built earlier | photo renders | had (`photoRender`), denoising added |
+| JoltPhysics (MIT) | README; used through its official web build 1.1.2 | rigid bodies, ragdolls, joints, vehicles, soft bodies | rigid bodies, ragdolls with joint limits and joints built (`joltWorld`), checked in Chromium; its vehicles and soft bodies not wired (Xroga has its own car and cloth) |
+| Game-Anything (MIT) | README, capability and service lists | 29 local game tools: effects, narrative, economy, shop, chat, server, replay | Xroga has effects, sound, gamepad, saving, multiplayer, replay. Not built: in-app purchase rehearsal, translation packs, native console and store kits. Its tool code was not read line by line |

@@ -107,7 +107,66 @@ function boulder(THREE, { radius = 0.5, rough = 0.35, seed = 1, squash = 0.75 })
   return g;
 }
 
+/**
+ * Soft volumes blendSkin into one skin: of is a list of balls { at, radius } and limbs { from, to, radius, end (radius
+ * at the far end) }; smooth is how far apart two still flow into each other. For bodies, creatures, clouds of foliage.
+ */
+function blendSkin(THREE, { of, smooth = 0.15, detail = 56 }) {
+  if (!of?.length) throw new Error('blend needs a list of balls and limbs in of');
+  const bits = of.map((b) => { const a = b.from || b.at || [0, 0, 0], z = b.to || a, r = b.radius ?? 0.25; return { a, d: [z[0] - a[0], z[1] - a[1], z[2] - a[2]], r, r2: b.end ?? r }; });
+  const k = Math.max(1e-4, smooth);
+  const far = (x, y, z) => {
+    let best = Infinity;
+    for (const { a, d, r, r2 } of bits) {
+      const px = x - a[0], py = y - a[1], pz = z - a[2], l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+      const t = l ? Math.max(0, Math.min(1, (px * d[0] + py * d[1] + pz * d[2]) / l)) : 0;
+      const here = Math.hypot(px - d[0] * t, py - d[1] * t, pz - d[2] * t) - (r + (r2 - r) * t);
+      const h = Math.max(0, k - Math.abs(best - here)) / k;
+      best = Math.min(best, here) - h * h * k * 0.25;
+    }
+    return best;
+  };
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const { a, d, r, r2 } of bits) for (let i = 0; i < 3; i += 1) { const reach = Math.max(r, r2) + k; lo[i] = Math.min(lo[i], a[i] - reach, a[i] + d[i] - reach); hi[i] = Math.max(hi[i], a[i] + reach, a[i] + d[i] + reach); }
+  const cell = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / Math.max(12, Math.min(128, detail));
+  const n = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1);
+  const at = (x, y, z) => (z * n[1] + y) * n[0] + x;
+  const value = new Float32Array(n[0] * n[1] * n[2]);
+  for (let z = 0; z < n[2]; z += 1) for (let y = 0; y < n[1]; y += 1) for (let x = 0; x < n[0]; x += 1) value[at(x, y, z)] = far(lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell);
+  // One point in each cell the surface passes through, at the middle of where it crosses the cell's edges.
+  const made = new Int32Array(value.length).fill(-1), points = [], index = [];
+  const edges = [];
+  for (let a = 0; a < 8; a += 1) for (const bit of [1, 2, 4]) if (!(a & bit)) edges.push([a, a | bit]);
+  for (let z = 0; z < n[2] - 1; z += 1) for (let y = 0; y < n[1] - 1; y += 1) for (let x = 0; x < n[0] - 1; x += 1) {
+    const c = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => value[at(x + (i & 1), y + ((i >> 1) & 1), z + ((i >> 2) & 1))]);
+    let sx = 0, sy = 0, sz = 0, hits = 0;
+    for (const [a, b] of edges) {
+      if ((c[a] < 0) === (c[b] < 0)) continue;
+      const t = c[a] / (c[a] - c[b]), m = (i) => ((a >> i) & 1) + (((b >> i) & 1) - ((a >> i) & 1)) * t;
+      sx += m(0); sy += m(1); sz += m(2); hits += 1;
+    }
+    if (!hits) continue;
+    made[at(x, y, z)] = points.length / 3;
+    points.push(lo[0] + (x + sx / hits) * cell, lo[1] + (y + sy / hits) * cell, lo[2] + (z + sz / hits) * cell);
+  }
+  // A square across every grid edge that the surface crosses, facing outward.
+  for (let z = 0; z < n[2] - 1; z += 1) for (let y = 0; y < n[1] - 1; y += 1) for (let x = 0; x < n[0] - 1; x += 1) {
+    const here = [x, y, z], v = value[at(x, y, z)];
+    for (let axis = 0; axis < 3; axis += 1) {
+      const u = (axis + 1) % 3, w = (axis + 2) % 3;
+      if (!here[u] || !here[w]) continue;
+      const next = here.slice(); next[axis] += 1;
+      if ((v < 0) === (value[at(...next)] < 0)) continue;
+      const corner = (du, dw) => { const q = here.slice(); q[u] -= du; q[w] -= dw; return made[at(...q)]; };
+      const [a, b, c, d] = [corner(1, 1), corner(0, 1), corner(0, 0), corner(1, 0)];
+      if (v < 0) index.push(a, b, c, a, c, d); else index.push(a, c, b, a, d, c);
+    }
+  }
+  return meshOf(THREE, points, index);
+}
+
 function formed(THREE, part) {
+  if (part.shape === 'blend') return blendSkin(THREE, part);
   if (part.shape === 'loft') {
     const sections = [...(part.sections || [])].sort((a, b) => a.z - b.z);
     if (sections.length < 2) throw new Error('loft needs two sections or more');
@@ -304,4 +363,4 @@ function craft(THREE, spec = {}, { seed = 1, shade = 0.55 } = {}) {
 
 export { craft };
 // For tests only: not part of what an app imports.
-export { creased, ringOutline, placements, CRAFT_FINISHES };
+export { creased, ringOutline, placements, blendSkin, CRAFT_FINISHES };
