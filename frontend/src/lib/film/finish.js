@@ -92,7 +92,7 @@ function blurred(c, draw, time, each, samples, spare) {
  * near is how close to the key colour is fully gone, soft how far the edge fades; the key's glow on the subject's edge
  * is taken off too.
  */
-function keyOut(data, { key = '#00d040', near = 0.14, soft = 0.12 } = {}) {
+function keyOut(data, { key = '#00d040', near = 0.16, soft = 0.12 } = {}) {
   const c = [1, 3, 5].map((at) => parseInt(key.slice(at, at + 2), 16));
   // Compared by colour and not by brightness, so a shaded fold of the screen goes as well.
   const colour = (r, g, b) => [-0.169 * r - 0.331 * g + 0.5 * b, 0.5 * r - 0.419 * g - 0.081 * b];
