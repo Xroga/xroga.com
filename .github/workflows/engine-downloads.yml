@@ -1,0 +1,87 @@
+# Builds three free 3D engines at pinned versions, so people need no compiler.
+# The programs are their authors' work under the MIT licence; notices ship with them.
+name: Engine downloads
+
+on:
+  push:
+    branches: [claude/engine-downloads]
+    paths:
+      - '.github/workflows/engine-downloads.yml'
+      - 'scripts/xroga/engine-notices.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - { runner: windows-latest, name: windows-x64, ext: '.exe' }
+          - { runner: ubuntu-22.04, name: linux-x64, ext: '' }
+          - { runner: macos-latest, name: macos-arm64, ext: '' }
+        engine:
+          - { name: geomeshy, repo: LucasLuchetta/GeoMeshy, ref: a6c60c228091453746777f4843a343d1a84c5790, package: geomeshy-cli }
+          - { name: rootcause, repo: wrong-nebula/rootcause, ref: 3c993c50bb1ac86576d937660b1fc7a65131b9a1, package: rootcause-cli }
+          - { name: bonedry, repo: wrong-nebula/bonedry, ref: d9e347466d24891163e0ead9c23fe6a5d262b4a3, package: bonedry-cli }
+    runs-on: ${{ matrix.os.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: xroga
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ matrix.engine.repo }}
+          ref: ${{ matrix.engine.ref }}
+          path: engine
+      - name: Build
+        shell: bash
+        working-directory: engine
+        env:
+          RUSTFLAGS: ${{ matrix.os.name == 'windows-x64' && '-C target-feature=+crt-static' || '' }}
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          cargo build --release -p ${{ matrix.engine.package }}
+          mkdir -p ../out
+          cp target/release/${{ matrix.engine.name }}${{ matrix.os.ext }} ../out/${{ matrix.engine.name }}-${{ matrix.os.name }}${{ matrix.os.ext }}
+          ../out/${{ matrix.engine.name }}-${{ matrix.os.name }}${{ matrix.os.ext }} --help | head -5
+      - name: Licence notices
+        if: matrix.os.name == 'linux-x64'
+        shell: bash
+        working-directory: engine
+        run: |
+          cargo metadata --format-version 1 > ../metadata.json
+          python3 ../xroga/scripts/xroga/engine-notices.py ../metadata.json ../crates.txt
+          { echo "${{ matrix.engine.name }}: https://github.com/${{ matrix.engine.repo }} at ${{ matrix.engine.ref }}"; cat LICENSE* ; cat ../crates.txt; } > ../out/${{ matrix.engine.name }}-LICENSES.txt
+          if [ -f SKILL.md ]; then cp SKILL.md ../out/${{ matrix.engine.name }}-SKILL.md; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.engine.name }}-${{ matrix.os.name }}
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd out
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          gh release create engines-v1 --repo "$REPO" --target "$GITHUB_SHA" --latest=false \
+            --title "3D engines, ready to run" \
+            --notes "GeoMeshy (LucasLuchetta), Rootcause and BoneDry (wrong-nebula), built unchanged from their sources at pinned commits. MIT licence; notices are in the LICENSES files. Xroga did not write these programs." *
