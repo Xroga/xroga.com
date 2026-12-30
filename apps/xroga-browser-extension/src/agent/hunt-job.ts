@@ -34,7 +34,7 @@ export const HUNT_TOOL: AgentTool = {
       places: {
         type: 'array',
         items: { type: 'string', maxLength: 200 },
-        description: "Towns, cities, regions or countries, in the person's order",
+        description: "Towns, cities, regions or countries, in the person's order. The map walk needs kinds with them: places alone search nothing",
       },
       kinds: {
         type: 'array',

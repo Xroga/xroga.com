@@ -145,8 +145,9 @@ function hedgeAfter(): number {
 
 /** Posts per call for a model that answers one request at a time: each call costs seconds however few posts it holds, so it carries more. */
 export const SERIAL_BATCH = 50;
-/** A call in that line that has said nothing for this long is given up, so one silent request cannot hold the search and the person's next message. */
-const SERIAL_LIMIT_MS = 90_000;
+/** A backstop for a call in that line that never answers. It counts the wait behind other requests too, so it is long: the request itself is limited once it
+ * is sent (xroga/model), and a new message from the person ends the search at once. */
+const SERIAL_LIMIT_MS = 8 * 60_000;
 
 async function askOnce(model: ResolvedModel, offer: string, batch: PostForJudge[], stop: AbortSignal): Promise<Array<Judged | null> | null> {
   if (stop.aborted) return null;
