@@ -29,7 +29,7 @@ export function phaseWhy(session: BuildSession, running: boolean): string | unde
     if (current) return `Writing ${current}${step ? `, for “${step.title}”` : ''}. Each file appears here as soon as it is started.`;
     // No file has started yet: say what the server has really reported about the thinking so far.
     const thinking = session.reasoning;
-    if (thinking && (thinking.characters > 0 || thinking.effort)) return `Thinking it through${thinking.effort && thinking.effort !== 'none' ? ` at ${thinking.effort} effort` : ''}${thinking.characters > 0 ? `: ${thinking.characters.toLocaleString('en-US')} characters of reasoning so far` : ''}. The first file shows here as soon as it is started.`;
+    if (thinking && (thinking.characters > 0 || thinking.effort)) return `${thinking.again ? 'The first try thought for a long time and wrote nothing, so it was started again. ' : ''}Thinking it through${thinking.effort && thinking.effort !== 'none' ? ` at ${thinking.effort} effort` : ''}${thinking.characters > 0 ? `: ${thinking.characters.toLocaleString('en-US')} characters of reasoning so far` : ''}. The first file shows here as soon as it is started.`;
     return step ? `Writing the code for “${step.title}”.` : undefined;
   }
   if (session.status === 'checking') {

@@ -233,3 +233,17 @@ test('the writer who reports beside others is asked to describe the whole build,
   assert.doesNotMatch(asked(true), /say in plain words what you changed/);
   assert.doesNotMatch(asked(false), /describe the whole finished result/);
 });
+
+test('a later pass of work already begun is asked to describe the whole result', () => {
+  const asked = JSON.stringify(builderStepMessages(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'a tea shop page', plan: [], files: { 'styles.css': 'a{}' }, written: ['styles.css'] })));
+  assert.match(asked, /describe the whole result they now have/);
+  assert.doesNotMatch(asked, /say in plain words what you changed/);
+});
+
+test('writers sharing one new build think at high even when its plan judged it max, unless the person asked for max', () => {
+  const write = (request: string, part?: object) => builderStepLimits(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request, plan: [], effort: 'max', ...(part ? { part } : {}) })).reasoningMode;
+  const part = { files: ['index.html'], others: ['styles.css'], agreement: 'one page', first: true };
+  assert.equal(write('a luxury car showroom website', part), 'high');
+  assert.equal(write('a luxury car showroom website', undefined), 'max');
+  assert.equal(write('a luxury car showroom website, use max effort', part), 'max');
+});

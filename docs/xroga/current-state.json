@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "94baa4ae0bfd5ed7acdb0f7d7f2b5986343e1b7e409076e9a77ae63006424ca9",
+      "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3002,6 +3002,7 @@
         "GENERATED",
         "KEEP_GAME",
         "LARGE",
+        "LATER_REPORT",
         "LEAN",
         "LOOKUP_ROOM",
         "MEMBER",
@@ -3132,6 +3133,7 @@
         "readBuilderStep",
         "readFinished",
         "readParts",
+        "reasoningMode",
         "reliedOn",
         "renamed",
         "renames",
@@ -3151,6 +3153,7 @@
         "search",
         "services",
         "settled",
+        "share",
         "shares",
         "shellAsk",
         "shown",
@@ -29821,7 +29824,7 @@
         "backend/src/builder/data/databaseReport.test.ts:3",
         "backend/src/builder/providerBoundary.security.test.ts:143",
         "backend/src/builder/providerTransports.ts:23",
-        "backend/src/routes/browserBuilder.ts:602"
+        "backend/src/routes/browserBuilder.ts:605"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -31968,7 +31971,7 @@
         "backend/src/builder/phase2Bridge.ts:1",
         "backend/src/builder/providerBoundary.security.test.ts:142",
         "backend/src/builder/providerBoundary.security.test.ts:26",
-        "backend/src/routes/browserBuilder.ts:602"
+        "backend/src/routes/browserBuilder.ts:605"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -44990,7 +44993,7 @@
       "id": "surface:ea08b096180dea2a6dc7",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "sha256": "4c35e77ccf684250dff6f01a5682c6207044b66bfe573da5bd0476acd2ed7d87",
+      "sha256": "d7079069a1c39674f34065f15d4d1a584dea1e0c4fad4c8f077eb4a799b98ac4",
       "symbols": [
         "BEAT_EVERY_MS",
         "BEGIN_WRITING",
@@ -45065,6 +45068,7 @@
         "name",
         "named",
         "newRepository",
+        "next",
         "notes",
         "now",
         "open",
@@ -56857,7 +56861,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/routes/browserBuilder.ts:584",
+        "backend/src/routes/browserBuilder.ts:587",
         "backend/src/routes/phase1.ts:75",
         "backend/src/services/integrations/appWork.ts:26",
         "backend/src/services/integrations/businessAccounting.failure.test.ts:13",
@@ -60760,12 +60764,12 @@
         "backend/src/existingSource/change/production.ts:66",
         "backend/src/lib/publishingTransport.security.test.ts:9",
         "backend/src/lib/releaseReconcile.test.ts:6",
-        "backend/src/routes/browserBuilder.ts:438",
-        "backend/src/routes/browserBuilder.ts:456",
-        "backend/src/routes/browserBuilder.ts:469",
-        "backend/src/routes/browserBuilder.ts:509",
-        "backend/src/routes/browserBuilder.ts:572",
-        "backend/src/routes/browserBuilder.ts:624",
+        "backend/src/routes/browserBuilder.ts:441",
+        "backend/src/routes/browserBuilder.ts:459",
+        "backend/src/routes/browserBuilder.ts:472",
+        "backend/src/routes/browserBuilder.ts:512",
+        "backend/src/routes/browserBuilder.ts:575",
+        "backend/src/routes/browserBuilder.ts:627",
         "backend/src/routes/computer.ts:180",
         "backend/src/routes/github.ts:429",
         "backend/src/routes/github.ts:476",
@@ -64129,8 +64133,8 @@
         "backend/src/ai/pipeline.ts:4352",
         "backend/src/ai/tenantModelDispatch.ts:6",
         "backend/src/config/supabaseTransport.security.test.ts:6",
-        "backend/src/routes/browserBuilder.ts:599",
-        "backend/src/routes/browserBuilder.ts:636",
+        "backend/src/routes/browserBuilder.ts:602",
+        "backend/src/routes/browserBuilder.ts:639",
         "backend/src/routes/integrations.ts:21",
         "backend/src/routes/integrations.ts:661",
         "backend/src/routes/publish.ts:18",
@@ -134578,7 +134582,7 @@
       "id": "surface:59b4982fa6c06a84b18a",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "157167c12b3d9e42989149a42e6fc813f25e0256e47c8f8647b1a50eb531f17c",
+      "sha256": "cc6d17ab7d07a8a6859ca366b0f20d3a506314ad0dd38a522de332315c0ca39c",
       "symbols": [
         "IMPORTED",
         "MODULE_CODE",
@@ -134589,6 +134593,7 @@
         "PLAY",
         "PROGRAM_MS",
         "SILENCE_MS",
+        "WHOLE_TEST_MS",
         "again",
         "all",
         "alone",
@@ -134681,6 +134686,7 @@
         "tests",
         "tick",
         "timer",
+        "total",
         "tried",
         "triedDatabases",
         "tryPage",
@@ -135031,7 +135037,7 @@
       "id": "surface:0935f84e8dcc72b96442",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/cardNotes.ts",
-      "sha256": "4e25eff7455449529e54eaddd91f8db0e7691b979abcfdfd1aa135b4da0f3f2e",
+      "sha256": "e30eab49b314fb6347acdde1ac5f2eaf8c504b27bfe73a92462385ad460e1d5a",
       "symbols": [
         "changedFiles",
         "checks",
@@ -138498,7 +138504,7 @@
       "id": "surface:9d078d6ec4efbfbce191",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "a9ecdb1385215c98f4f2336d7e48b4e1d8262ed6f384d5cfcc1ff51b1652a246",
+      "sha256": "79f9aae993464252aeb2cc92a4f2eab39bce2d2f1ddb4b5d23064ef65f602b7f",
       "symbols": [
         "AGAIN",
         "ART_PASSES",
@@ -140082,7 +140088,7 @@
       "id": "surface:dc11f820014cfd00bc3d",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/runner.ts",
-      "sha256": "bac862920f0bf2780358b60d183c7ead7944d6853394cb83b6c5a805c703576e",
+      "sha256": "b67a6cdb6f51c188d9e38e29a712ec5693f63e31c185a046483e8a15a25a4419",
       "symbols": [
         "BuildView",
         "Deps",
@@ -207709,7 +207715,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:399e34318af0de0e4806",
+      "id": "registration:ecfcb1b41ade5d91f8cf",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
       "line": 157,
       "receiver": "router",
@@ -207723,9 +207729,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:e50133681cbbf010bd64",
+      "id": "registration:44a1d15de81bcfbb4f7a",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 410,
+      "line": 413,
       "receiver": "router",
       "method": "post",
       "path": "/cancel",
@@ -207737,9 +207743,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:11cbb2fe9abe639c020a",
+      "id": "registration:04a172566924b486d110",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 422,
+      "line": 425,
       "receiver": "router",
       "method": "post",
       "path": "/step/stop",
@@ -207751,9 +207757,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:249055c9790808abaa5e",
+      "id": "registration:c107a358508e24e7b69b",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 429,
+      "line": 432,
       "receiver": "router",
       "method": "get",
       "path": "/repository",
@@ -207765,9 +207771,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:d4df05a5c8f09492f5b1",
+      "id": "registration:8685e0ec2f8d8c266e63",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 451,
+      "line": 454,
       "receiver": "router",
       "method": "get",
       "path": "/branches",
@@ -207779,9 +207785,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:aa8620c1aee4716580fa",
+      "id": "registration:748e940a11e2f44971a6",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 464,
+      "line": 467,
       "receiver": "router",
       "method": "get",
       "path": "/history",
@@ -207793,9 +207799,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:e6fb6f77d0b14007bf6f",
+      "id": "registration:e96da0babedd4e9c45ad",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 498,
+      "line": 501,
       "receiver": "router",
       "method": "post",
       "path": "/look",
@@ -207808,9 +207814,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:0374f5c5a01ef00a867f",
+      "id": "registration:9edc47979b0cf9bbd8e0",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 541,
+      "line": 544,
       "receiver": "router",
       "method": "post",
       "path": "/packages",
@@ -207823,9 +207829,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:db5d83c9fd6271698c8a",
+      "id": "registration:66284b30b3012ca2e478",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 566,
+      "line": 569,
       "receiver": "router",
       "method": "post",
       "path": "/across",
@@ -207838,9 +207844,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:c87b84c99c3aaa20b789",
+      "id": "registration:12076f1ad0f2b435cd4a",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 619,
+      "line": 622,
       "receiver": "router",
       "method": "post",
       "path": "/repository",
@@ -207853,9 +207859,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:d32aab54c03aa6c3318a",
+      "id": "registration:dcfbc694d2dc82a4a587",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 633,
+      "line": 636,
       "receiver": "router",
       "method": "get",
       "path": "/supabase",
@@ -214206,8 +214212,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:68a0fab2dc7d84d2ccbe",
-      "registrationId": "registration:399e34318af0de0e4806",
+      "id": "route:0b562db928e87d855b67",
+      "registrationId": "registration:ecfcb1b41ade5d91f8cf",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
       "line": 157,
       "method": "POST",
@@ -214223,10 +214229,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:a554f7b7c4a9565c6998",
-      "registrationId": "registration:e50133681cbbf010bd64",
+      "id": "route:573af4462578a50614f4",
+      "registrationId": "registration:44a1d15de81bcfbb4f7a",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 410,
+      "line": 413,
       "method": "POST",
       "path": "/api/browser-builder/cancel",
       "mountChain": [
@@ -214240,10 +214246,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:bd1cda2e2ead26bc9051",
-      "registrationId": "registration:11cbb2fe9abe639c020a",
+      "id": "route:9caac8861eeeb8186498",
+      "registrationId": "registration:04a172566924b486d110",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 422,
+      "line": 425,
       "method": "POST",
       "path": "/api/browser-builder/step/stop",
       "mountChain": [
@@ -214257,10 +214263,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:a18e22aff3bf2d7af9c9",
-      "registrationId": "registration:249055c9790808abaa5e",
+      "id": "route:646527ee054da9072676",
+      "registrationId": "registration:c107a358508e24e7b69b",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 429,
+      "line": 432,
       "method": "GET",
       "path": "/api/browser-builder/repository",
       "mountChain": [
@@ -214274,10 +214280,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:413436b301c76cbc5665",
-      "registrationId": "registration:d4df05a5c8f09492f5b1",
+      "id": "route:28db230003148010d411",
+      "registrationId": "registration:8685e0ec2f8d8c266e63",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 451,
+      "line": 454,
       "method": "GET",
       "path": "/api/browser-builder/branches",
       "mountChain": [
@@ -214291,10 +214297,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:88b1866e68140454b61c",
-      "registrationId": "registration:aa8620c1aee4716580fa",
+      "id": "route:cfa6c0bac9fd4c8b8317",
+      "registrationId": "registration:748e940a11e2f44971a6",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 464,
+      "line": 467,
       "method": "GET",
       "path": "/api/browser-builder/history",
       "mountChain": [
@@ -214308,10 +214314,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:4aa63989a50b1b297caa",
-      "registrationId": "registration:e6fb6f77d0b14007bf6f",
+      "id": "route:84ef20164ffbb58ade72",
+      "registrationId": "registration:e96da0babedd4e9c45ad",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 498,
+      "line": 501,
       "method": "POST",
       "path": "/api/browser-builder/look",
       "mountChain": [
@@ -214325,10 +214331,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:1587e75b9bd02a96386d",
-      "registrationId": "registration:0374f5c5a01ef00a867f",
+      "id": "route:f99da8ead33301e0f56c",
+      "registrationId": "registration:9edc47979b0cf9bbd8e0",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 541,
+      "line": 544,
       "method": "POST",
       "path": "/api/browser-builder/packages",
       "mountChain": [
@@ -214342,10 +214348,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:0ea3e9f7d10940bb7036",
-      "registrationId": "registration:db5d83c9fd6271698c8a",
+      "id": "route:5c79e03e09c0e0612b16",
+      "registrationId": "registration:66284b30b3012ca2e478",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 566,
+      "line": 569,
       "method": "POST",
       "path": "/api/browser-builder/across",
       "mountChain": [
@@ -214359,10 +214365,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:6d8081d3f48a9e59c9a8",
-      "registrationId": "registration:c87b84c99c3aaa20b789",
+      "id": "route:144ef0523fd4b2f009ab",
+      "registrationId": "registration:12076f1ad0f2b435cd4a",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 619,
+      "line": 622,
       "method": "POST",
       "path": "/api/browser-builder/repository",
       "mountChain": [
@@ -214376,10 +214382,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:65d49008bed474190a0d",
-      "registrationId": "registration:d32aab54c03aa6c3318a",
+      "id": "route:3e4831533dd221a50ebd",
+      "registrationId": "registration:dcfbc694d2dc82a4a587",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
-      "line": 633,
+      "line": 636,
       "method": "GET",
       "path": "/api/browser-builder/supabase",
       "mountChain": [
@@ -220523,7 +220529,7 @@
       "state": "IMPLEMENTED_BUT_UNVERIFIED"
     },
     {
-      "id": "schedule:0a5dea004916cc6a0f35",
+      "id": "schedule:1c3acfb157c48022a322",
       "sourcePath": "backend/src/routes/browserBuilder.ts",
       "line": 337,
       "kind": "setInterval",
@@ -222421,9 +222427,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:409146f8643633ca26cb",
+      "id": "finding:dd6f3810ea9b2f4b2149",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 137,
+      "line": 139,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -235678,7 +235684,7 @@
     {
       "id": "test-suite:81f70af2ad9d34a9f065",
       "sourcePath": "backend/src/ai/browserBuilderStep.test.ts",
-      "declaredTests": 31,
+      "declaredTests": 33,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -243588,7 +243594,7 @@
     {
       "id": "test-suite:696f2fdca6751d5ead21",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.test.ts",
-      "declaredTests": 27,
+      "declaredTests": 28,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -243658,7 +243664,7 @@
     {
       "id": "test-suite:c9a74e23a317aab1cc0f",
       "sourcePath": "frontend/src/lib/browserBuilder/patience.test.ts",
-      "declaredTests": 1,
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },

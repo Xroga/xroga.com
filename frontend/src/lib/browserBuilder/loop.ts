@@ -62,7 +62,7 @@ export interface BuildSession {
   /** What each of those files holds so far. Shown while the step runs and never saved. */
   live?: Record<string, string>;
   /** What the server reported about the step now running before any file appeared: the effort and how much reasoning so far. */
-  reasoning?: { effort?: string; characters: number };
+  reasoning?: { effort?: string; characters: number; again?: number };
   id: string;
   request: string;
   status: BuildStatus;
@@ -157,7 +157,7 @@ export interface BuilderDeps {
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
   /** The loop sets `file` to hear each file's name as the model starts writing it. */
-  watch?: { file?: (path: string) => void; text?: (path: string, add: string) => void; plan?: (steps: string[]) => void; reasoning?: (note: { effort?: string; characters?: number }) => void };
+  watch?: { file?: (path: string) => void; text?: (path: string, add: string) => void; plan?: (steps: string[]) => void; reasoning?: (note: { effort?: string; characters?: number; again?: number }) => void };
 }
 
 export { newBuildSession } from './newSession';
@@ -415,7 +415,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     showSoon();
   };
   if (deps.watch) deps.watch.plan = (steps) => { if (!signal?.aborted) void keep({ plan: applyModelPlan(session.plan, steps) }); };
-  if (deps.watch) deps.watch.reasoning = (note) => { if (!signal?.aborted) void keep({ reasoning: { effort: note.effort ?? session.reasoning?.effort, characters: note.characters ?? session.reasoning?.characters ?? 0 } }); };
+  if (deps.watch) deps.watch.reasoning = (note) => { if (!signal?.aborted) void keep({ reasoning: { effort: note.effort ?? session.reasoning?.effort, again: note.again ?? session.reasoning?.again, characters: note.characters ?? session.reasoning?.characters ?? 0 } }); };
   const stopped = () => Boolean(signal?.aborted);
   /**
    * Every new look-up a step asks for is answered, as many as the work needs. Going round is what stops it, as in the
@@ -617,7 +617,8 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
         // A change returns only what it touched; everything else stays as it was.
         const { files, removed: gone } = taken(Object.keys(written).length || unapplied.length || removed.length ? { ...(session.written?.length ? session.files : session.base), ...written } : session.written?.length ? session.files : written, removed, written);
         // The first reply says what is being made; a continuation of it does not replace that.
-        if (report && !(session.written?.length && session.report)) await keep({ report });
+        // A later pass of a new build describes all of it and replaces the half-way words; of a change, the first words stay.
+        if (report && !(session.written?.length && session.report && Object.keys(session.base ?? {}).length)) await keep({ report });
         // A large new build is cut off by its length with the page written and its files not: those files are written at the
         // same time from that page, as for any new page, instead of one after another.
         if (partial && fresh && !unapplied.length && /<\/html>/i.test(files['index.html'] ?? '') && linkedFiles(files['index.html'] ?? '').some((name) => withHelpers(files)[name] === undefined)) {
