@@ -21,6 +21,8 @@ export interface BrokerHooks {
   conversationOf(tabId: number): string | null;
   /** The tab's address, for the site a card names (read by the extension, never from page text). */
   tabUrl(tabId: number): Promise<string>;
+  /** Whether the person has typed a message the task has not read yet: a question then takes it as the answer. */
+  typedAlready?(conversationId: string): boolean;
   /** "Allow on this site" was chosen on a write card. */
   remember(site: string): Promise<void>;
 }
@@ -133,6 +135,7 @@ export class PromptBroker {
       ask: async (request: AskRequest, signal: AbortSignal): Promise<AskAnswer> => {
         const conversationId = this.hooks.conversationOf(request.tabId);
         if (!conversationId) return { outcome: 'cancel' };
+        if (request.kind !== 'takeover' && this.hooks.typedAlready?.(conversationId)) return { outcome: 'continue', data: 'The answer is the message the person typed, which follows.' };
         const site = siteOf(await this.hooks.tabUrl(request.tabId));
         const answer = await this.open<AskAnswer>(
           conversationId,

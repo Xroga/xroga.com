@@ -371,8 +371,6 @@ export function App() {
     void settingsStorage.set(s => ({ ...s, defaultModel: next.model, reasoning: next.reasoning }));
   };
   const active = isActive(state.status);
-  // A queued message the person sent "now": the current step is stopped, then this goes out as the next message of the same conversation.
-  const [sendNow, setSendNow] = useState<string | null>(null);
   const ratingCard = useRatingCard(state.conversationId, state.startedAt, active, XROGA_PRODUCT || !!whatsNew);
   /** Sends a command the user gave that starts a run; with the rating card showing, it is their Maybe later. */
   const startRun = (command: PanelCommand) => {
@@ -489,15 +487,6 @@ export function App() {
     setQuotes([]);
     clearFiles();
   };
-
-  useEffect(() => {
-    if (sendNow === null || active) return;
-    const text = sendNow;
-    setSendNow(null);
-    sendMessage(text);
-    // sendMessage reads this render's state; it is meant to run once when the stopped task is idle.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sendNow, active]);
 
   const runShortcut = (s: SavedShortcut) => {
     if (XROGA_PRODUCT && !paired) return signIn();
@@ -776,12 +765,6 @@ export function App() {
         onDelete={item =>
           state.conversationId && client?.send({ type: 'unqueue', conversationId: state.conversationId, id: item.id })
         }
-        onSendNow={item => {
-          if (!state.conversationId || !client) return;
-          client.send({ type: 'unqueue', conversationId: state.conversationId, id: item.id });
-          setSendNow(item.text);
-          client.send({ type: 'stop', conversationId: state.conversationId });
-        }}
       />
       <TabBar
         tabs={XROGA_PRODUCT || !state.conversationId ? pendingTabs.map(p => ({ ...p, url: '', origin: 'user' as const })) : state.tabs}

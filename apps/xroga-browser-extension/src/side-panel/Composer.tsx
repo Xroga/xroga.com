@@ -461,8 +461,18 @@ export function Composer({
     if (text) el.style.height = `${Math.min(el.scrollHeight, MAX_INPUT_HEIGHT())}px`;
   }, [text]);
 
+  // Enter pressed while a file is still being read is kept and sent the moment it is ready, never dropped.
+  const [waitingToSend, setWaitingToSend] = useState(false);
+  useEffect(() => {
+    if (!waitingToSend || sendBlocked) return;
+    setWaitingToSend(false);
+    send();
+    // Runs once, when the wait ends, with what the composer holds then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitingToSend, sendBlocked]);
+
   const send = () => {
-    if (sendBlocked) return;
+    if (sendBlocked) return setWaitingToSend(true);
     if (onSignIn) {
       if (text.trim()) onSignIn();
       return;

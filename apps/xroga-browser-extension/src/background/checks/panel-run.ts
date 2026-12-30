@@ -46,7 +46,7 @@ defineCheck({
       await panel(id, 'type-send', { text: 'Read the page' });
       await sleep(300);
       await panel(id, 'type-send', { text: 'Also count the words' });
-      report.queued = (await until(body, b => b.includes('Sent when the current action finishes'), 'queued')).includes(
+      report.queued = (await until(body, b => b.includes('Added to this task: read at the next step'), 'queued')).includes(
         'Also count the words',
       );
       // The queue is in the run record too, so a worker restart would hand it back.

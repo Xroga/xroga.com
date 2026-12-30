@@ -182,7 +182,12 @@ export async function startXrogaModelRun(
             cut,
           );
           line.unsure = false;
-          if (!beside) answered = true;
+          if (!beside) {
+            answered = true;
+            // The line answers again: an earlier failed side question leaves nothing unverified.
+            requestInterrupted = false;
+            lastErrorCode = undefined;
+          }
           return completionStream(value as Completion);
         } catch (busy) {
           if (cut.aborted && sending) line.unsure = true;
@@ -251,6 +256,8 @@ export async function startXrogaModelRun(
       if (late.signal.aborted && !stop.aborted) return failed(error);
       // The server may already have charged or fenced this request. Never retry it.
       requestInterrupted = !signal.aborted;
+      // Whether the server counted this turn is not known: a refusal of the next number is then settled by asking where it stands.
+      line.unsure = true;
       lastErrorCode =
         typeof code === 'string' && /^[A-Z_]{3,64}$/.test(code)
           ? code

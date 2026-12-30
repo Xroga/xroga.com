@@ -18,6 +18,7 @@ import './injection-entry';
 import './two-runs';
 import './parallel-workers';
 import './batch-tool';
+import './self-repair';
 import './every-tool';
 import './repo-features';
 import './parallel-graph';

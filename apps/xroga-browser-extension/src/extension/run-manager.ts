@@ -5,6 +5,9 @@ import { capabilityNote, ON_DEMAND_TOOLS } from '@src/agent/capability-router';
 import { pdfName, printTab } from './page-pdf';
 import { spendOf } from './spend';
 import { clearCutOff, markCutOff, takeOne, takeToResume } from './auto-resume';
+import { CRASH_KEY, CRASH_NOTE, takeRestart, worthRestarting } from './crash-repair';
+import { chromeRepairStore, REPAIR_KEY } from '@src/agent/repair-memory';
+import { chromeExperienceStore, EXPERIENCE_KEY } from '@src/agent/experience';
 import { SWITCHED_OFF_REASON, switchedOff } from './restart-cause';
 import { jobAlerts } from '@src/agent/job-alerts';
 import { runPythonRepl } from '@src/agent/python-repl';
@@ -333,6 +336,7 @@ export class RunManager {
       conversationOf: tabId => this.#conversationOfSessionTab(tabId),
       tabUrl: async tabId => (await chrome.tabs.get(tabId).catch(() => null))?.url ?? '',
       remember: site => this.permissions.allow(site),
+      typedAlready: conversationId => (this.#queues.get(conversationId)?.length ?? 0) > 0,
     });
     // The layer's prompts for tabs a conversation's session holds come to the broker.
     addPromptRoute({ owns: tabId => this.#conversationOfSessionTab(tabId) !== null, prompt: this.broker.userPrompt() });
@@ -827,10 +831,23 @@ export class RunManager {
         }
         return;
       case 'queue': {
+        // The task is waiting on a question: what was typed is the answer, not something to hold until a card is clicked.
+        const question = this.broker.promptsOf(command.conversationId).find(p => p.kind === 'ask-input');
+        // The task ended or was parked while the panel still showed it working: nothing would ever take a queued message, so it is sent as a message now.
+        if (!question && !this.#runs.has(command.conversationId) && connection.tabId !== null) {
+          const conversation = await getConversation(command.conversationId);
+          if (conversation) {
+            return this.#send(connection, {
+              type: 'send', tabId: connection.tabId, conversationId: command.conversationId, text: command.text,
+              attachments: command.attachments, context: [], mode: conversation.mode, model: null, reasoning: 'none',
+            });
+          }
+        }
         const queue = this.#queues.get(command.conversationId) ?? [];
         queue.push({ id: command.id, text: command.text, attachments: command.attachments, at: new Date().toISOString() });
         this.#queues.set(command.conversationId, queue);
         this.#emitQueue(command.conversationId);
+        if (question) await this.broker.answer(question.id, { outcome: 'continue', data: 'The answer is the message the person typed, which follows.' });
         return;
       }
       case 'unqueue': {
@@ -1092,6 +1109,11 @@ export class RunManager {
         RATING_ANSWER_KEY,
         // Xroga's own local stores: workflow hints and run timings are the user's data too.
         HINTS_KEY,
+        // What was learned from the person's tasks.
+        REPAIR_KEY,
+        EXPERIENCE_KEY,
+        CRASH_KEY,
+        'xroga.taskRecipes',
         MEMORY_KEY,
         USER_SKILLS_KEY,
         PERF_KEY,
@@ -2101,6 +2123,7 @@ export class RunManager {
       // Counted here, before the model resolves, since every run that starts is counted when it ends.
       void count('runs.started');
       let end: LoopEnd | undefined;
+      let crashed = false;
       let canonical: Awaited<ReturnType<typeof startXrogaModelRun>> | undefined;
       // Adaptive: no reasoning on routine turns, high after an error, a result in doubt or a read-back of written work, max on a stall (measured 2026-11-23: 17 of 18 replica tasks, about a third to a half faster than high on routine work).
       // Adaptive, never above high (owner: no max). Planning turns and every turn after an error, a result in doubt or a read-back of written work run at high; routine
@@ -2293,6 +2316,10 @@ export class RunManager {
         const sourcesRefused = new Map<string, string>();
         const loop = new AgentLoop({
           selfCheck: true,
+          repair: chromeRepairStore,
+          experience: chromeExperienceStore,
+          // Any prompt on screen, this run's or a worker's: waiting for the person is never a hung call.
+          waitingOnPerson: () => [...this.#runs.keys()].some(id => this.broker.promptsOf(id).length > 0),
           pickPlaybooks: (task, signal) => neededPlaybooks(model, task, playbookCatalog(), signal),
           effort,
           timings,
@@ -2655,17 +2682,27 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         }
       } catch (error) {
         const message = error instanceof ModelUnavailable ? error.message : `The run failed: ${String(error)}`;
-        await this.#notice(conversationId, message, 'error');
-        record.outcome = 'failed';
-        await this.#setStatus(
-          record,
-          this.#connectionLost.has(conversationId) ||
-            this.#pauseRequested.has(conversationId) ||
-            (resumed && !canonical)
-            ? 'interrupted'
-            : 'failed',
-          message,
-        );
+        // A fault of ours, not a decision of the person's: the run is put down where it was and picked up again by itself.
+        crashed = XROGA_PRODUCT && !(error instanceof ModelUnavailable) && !controller.signal.aborted && !this.#pauseRequested.has(conversationId) &&
+          !this.#connectionLost.has(conversationId) && !this.#workerConversations.has(conversationId) && worthRestarting(error) &&
+          (await takeRestart(conversationId).catch(() => false));
+        if (crashed) {
+          console.warn('[self-repair] the run broke and is started again from its saved state:', error);
+          await this.#notice(conversationId, 'Something inside Xroga broke. It is starting this task again from its last step by itself.', 'info');
+          await this.#setStatus(record, 'interrupted', 'Starting again from the last step.');
+        } else {
+          await this.#notice(conversationId, message, 'error');
+          record.outcome = 'failed';
+          await this.#setStatus(
+            record,
+            this.#connectionLost.has(conversationId) ||
+              this.#pauseRequested.has(conversationId) ||
+              (resumed && !canonical)
+              ? 'interrupted'
+              : 'failed',
+            message,
+          );
+        }
       } finally {
         clearTimeout(deadline);
         void releaseLocations(run => run === conversationId).catch(() => undefined);
@@ -2693,7 +2730,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               ? assistant.message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('\n')
               : undefined);
           if (status === 'completed' && !result?.trim()) status = 'failed';
-          if (status !== 'cancelled') {
+          if (status !== 'cancelled' && !crashed) {
             void learnFromRun({
               conversationId,
               tabIds: record.tabs ?? [],
@@ -2707,6 +2744,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
             end?.status === 'awaiting_user' ||
             pausedByUser ||
             connectionLost ||
+            crashed ||
             canonical.requestInterrupted
           ) {
             postWorkspace({ type: 'paused', runId: finishedRunId });
@@ -2716,6 +2754,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               canonical.requestInterrupted &&
               !pausedByUser &&
               !connectionLost &&
+              !crashed &&
               !controller.signal.aborted &&
               // A request the network dropped (Wi-Fi gone, laptop asleep, connection reset) is the same kind of hiccup as a timeout: no decision, picked up again by itself.
               // So is a busy or briefly unreachable model or gateway (the server's own busy codes, a 5xx, a rate limit): those runs used to stop for good until
@@ -2778,9 +2817,12 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           void ratingStorage.set(u => afterFinishedRun(u, new Date(), conversationId)).catch(() => undefined);
         }
         this.#runs.delete(conversationId);
+        if (crashed) setTimeout(() => void this.#continue(conversationId, 'interrupted', CRASH_NOTE).catch(() => undefined), 2_000);
         this.#records.delete(conversationId);
-        // A message queued as the run was ending is sent now, as the next message. Stop gave the queue back already.
-        if (canonical && ['interrupted', 'capped', 'awaiting_user'].includes(record.status)) {
+        // A message queued as the run was ending is sent now, as the next message. Stop gave the queue back already. A run that is starting again keeps it.
+        if (crashed) {
+          this.#emitQueue(conversationId);
+        } else if (canonical && ['interrupted', 'capped', 'awaiting_user'].includes(record.status)) {
           const returned = this.#queues.get(conversationId)?.splice(0) ?? [];
           if (returned.length) this.#emitQueue(conversationId, returned);
         } else if (!controller.signal.aborted) await this.#sendQueued(conversationId);

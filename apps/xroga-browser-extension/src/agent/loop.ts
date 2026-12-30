@@ -12,6 +12,10 @@ import { SheetGuard, runSheetGuardTool } from './sheet-guard';
 import { TableStore, runTableTool, type TableMap } from './table-store';
 import { searchUrlToQuery } from './search-redirect';
 import { Coach } from './coach';
+import { RepairRun, changeRepairs, lessonsFor, siteOf as repairSite, type RepairStore, type Trouble } from './repair-memory';
+import { knownWay, rememberWay, renderWay, wayStep, type ExperienceStore } from './experience';
+import { researchRepair } from './repair-research';
+import { unhung } from './unhung';
 import { pagePlaybooks, playbookBody } from './skills';
 import { alternativesNote } from './capability-router';
 import { lookAhead } from './navigator';
@@ -132,10 +136,9 @@ const NOTE_NET_MS = 1_200;
 const within = <T>(work: Promise<T>, ms: number, fallback: T): Promise<T> => Promise.race([work, new Promise<T>(resolve => setTimeout(() => resolve(fallback), ms))]);
 
 /** Stop takes effect even when a tool never returns (a page or a browser call that hangs): the call is given up, not awaited. */
-function stoppable(layer: LayerPort, run: AbortSignal): LayerPort {
-  return {
-    call: (tool, args, signal = run) =>
-      new Promise((resolve, reject) => {
+function stoppable(layer: LayerPort, run: AbortSignal, waiting?: () => boolean): LayerPort {
+  const bounded = (tool: string, args: unknown, signal: AbortSignal) =>
+      new Promise<Awaited<ReturnType<LayerPort['call']>>>((resolve, reject) => {
         // The tool is told through the same signal and gets a moment to say what it had already done.
         let timer: ReturnType<typeof setTimeout> | undefined;
         const give = () => {
@@ -146,10 +149,16 @@ function stoppable(layer: LayerPort, run: AbortSignal): LayerPort {
         };
         if (signal.aborted) give();
         else signal.addEventListener('abort', give, { once: true });
-        layer.call(tool, args, signal).then(resolve, reject).finally(() => {
+        layer.call(tool, args as never, signal).then(resolve, reject).finally(() => {
           clearTimeout(timer);
           signal.removeEventListener('abort', give);
         });
+      });
+  return {
+    call: (tool, args, signal = run) =>
+      unhung(tool, signal, waiting, s => bounded(tool, args, s), minutes => {
+        const message = `This call gave no sign of life for ${minutes} minutes and was ended. What it did is unknown: look at the page before doing it again, and do this step another way.`;
+        return { ok: false, error: { code: 'TIMEOUT', message } as ProtocolError, text: `TIMEOUT: ${message}` };
       }),
     tabs: () => layer.tabs(),
     tabInfo: tabId => layer.tabInfo(tabId),
@@ -157,6 +166,11 @@ function stoppable(layer: LayerPort, run: AbortSignal): LayerPort {
   };
 }
 const STOP_GRACE_MS = 2_000;
+/** A read that failed for a passing reason is asked once more by code, with no model turn. Never a change to a page. */
+const PASSING = new Set(['TIMEOUT', 'STALE_DOCUMENT', 'FRAME_DETACHED', 'DEBUGGER_DETACHED', 'CAPTURE_FAILED', 'NODE_DETACHED']);
+/** Looks at the documentation in one run, and how long before the same failure is looked up again. */
+const REPAIR_LOOKS = 2;
+const REPAIR_AGAIN_MS = 24 * 60 * 60_000;
 /** These change no page, but each call builds on what the one before it kept: run together, one result overwrites the other. */
 /** Characters of the active page attached to the first turn. Further reading is a snapshot away. */
 const OPENING_OUTLINE_CHARS = 8_000;
@@ -239,6 +253,14 @@ export const NO_PROGRESS_STALLS = 4;
 export interface LoopOptions {
   /** The run checks itself: an independent end check of the request against the trace, and a coach look at the first change (product and eval runs set it; scripted tests have no reply for those calls). */
   selfCheck?: boolean;
+  /** Self-repair: what broke before and what got past it, shared by every run. Product runs give it; without it nothing is remembered or looked up. */
+  repair?: RepairStore;
+  /** How earlier requests were finished, so one like it starts there. Product runs give it. */
+  experience?: ExperienceStore;
+  /** Reads public documentation for self-repair. */
+  repairFetch?: FetchLike;
+  /** Whether the person is being asked something, so a waiting call is not taken for a hung one. */
+  waitingOnPerson?: () => boolean;
   /** The playbooks a request needs, read by the model from the request (product and eval runs pass neededPlaybooks); without it none are assumed. */
   pickPlaybooks?: (task: string, signal: AbortSignal) => Promise<Set<string> | null>;
   /** Where the run's named tables are kept (the table tool); without it they live only for the run. */
@@ -528,7 +550,7 @@ export class AgentLoop {
   readonly options: LoopOptions;
 
   constructor(options: LoopOptions) {
-    this.options = { ...options, layer: this.#sentOnce.layer(stoppable(options.layer, options.signal)) };
+    this.options = { ...options, layer: this.#sentOnce.layer(stoppable(options.layer, options.signal, options.waitingOnPerson)) };
     this.writer = new RunWriter(options.conversationId, options.runId);
     this.guards = new Guards(options.restore?.guards);
     this.#lookFirst = options.lookFirst === true;
@@ -1948,25 +1970,103 @@ ${ledger}` : ''),
     await this.writer.appNote(`Three turns in a row each made one lookup. Lookups that do not depend on each other go in ONE reply as several tool calls (they run at the same time)${workersOffered && !workersUsed ? ', and separate parts of the job (another service, another source, another side of the study) go to workers with start_parallel_tasks, which run in their own windows at the same time' : ''}. If the next lookup needs the last result, carry on as you are.`);
   }
 
+  async #lateAdvice(): Promise<void> {
+    for (const note of this.#repairNotes.splice(0)) await this.writer.appNote(note);
+  }
+
   async #paceNote(): Promise<void> {
+    await this.#offerWay().catch(() => undefined);
     await this.#planReminder();
     await this.#serialNote().catch(() => undefined);
+    const waitsFor = this.#coach.waitsFor;
     const why = this.#coach.due();
     if (!why || this.options.signal.aborted) return;
-    // One model call at a time per run: the server numbers a run's turns in order and takes only the next number, so the coach is asked between turns (and only when the run is in trouble), never beside the run.
+    // A look for trouble or slowness runs beside the run and its advice is read with a later request, so thinking about it never holds the work. (The model
+    // route puts it on a helper run, or queues it behind the run's own requests.) The check of the first change is waited for: it is there to stop a wrong one.
+    const look = this.#coachLook(why);
+    if (waitsFor) await look;
+  }
+
+  async #coachLook(why: string): Promise<void> {
     try {
       const branch = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
       // The request being worked on now is the newest one the person wrote, not the conversation's first (a follow-up such as "add the next 300 to the same sheet" was judged against the old task).
       const task = this.#askedText || ([...branch].reverse().find(e => e.message.role === 'user' && !e.appOwned)?.message.parts.map(p => (p.type === 'text' ? p.text : '')).join(String.fromCharCode(10)) ?? '');
       if (!task) return;
-      const note = await this.#coach.look(this.options.model, task, branch, why, this.options.signal);
-      if (note) await this.writer.appNote(`Coach: ${why} ${note.advice} This is advice, not an order; use it if it fits.`);
+      const note = await this.#coach.look(this.options.model, task, branch, why, AbortSignal.any([this.options.signal, this.#repairStop.signal]));
+      if (note && !this.#repairStop.signal.aborted) this.#repairNotes.push(`Coach: ${why} ${note.advice} This is advice, not an order; use it if it fits.`);
     } catch {
       /* the coach never holds a run up */
     }
   }
 
   #lastSaid = '';
+
+  #repairRun: RepairRun | null | undefined;
+  #repairNotes: string[] = [];
+  #repairLooks = 0;
+  #repairStop = new AbortController();
+
+  get #repair(): RepairRun | null {
+    return (this.#repairRun ??= this.options.repair ? new RepairRun(this.options.repair) : null);
+  }
+
+  /** What the last call teaches the shared memory, and whether its failure is worth a look at the documentation. */
+  async #learnRepair(outcome: CallOutcome): Promise<void> {
+    const repair = this.#repair;
+    if (!repair || outcome.skipped) return;
+    const args = (outcome.call.input ?? {}) as Record<string, unknown>;
+    const tab = outcome.result?.page?.tabId ?? (typeof args.tabId === 'number' ? args.tabId : this.#boundTab ?? this.#activeTab);
+    const { note, trouble } = await repair.observe({
+      tool: outcome.call.toolName,
+      input: args,
+      failed: outcome.isError,
+      errorCode: outcome.result?.error?.code,
+      text: typeof outcome.text === 'string' ? outcome.text : '',
+      url: outcome.result?.page?.url ?? (typeof args.url === 'string' ? args.url : tab !== null ? this.#seen.get(tab) : undefined),
+      effect: outcome.result?.receipt?.effect?.verdict === 'none' ? 'none' : outcome.result?.receipt?.effect?.verdict === 'changed' ? 'changed' : 'unknown',
+      readOnly: outcome.kind === 'read' || outcome.kind === 'control',
+    });
+    if (note) this.#repairNotes.push(note);
+    if (trouble && this.options.selfCheck && this.#repairLooks < REPAIR_LOOKS) {
+      this.#repairLooks++;
+      // The documentation look covers this trouble: the coach is not asked about the same calls.
+      this.#coach.defer();
+      void this.#lookUpRepair(trouble).catch(() => undefined);
+    }
+  }
+
+  /** Beside the run, never awaited by it: the answer is read with the next request after it arrives. */
+  async #lookUpRepair(trouble: Trouble): Promise<void> {
+    const store = this.options.repair!;
+    const due = await changeRepairs(store, map => {
+      const r = map[trouble.key];
+      if (!r || Date.now() - (r.docsAt ?? 0) < REPAIR_AGAIN_MS) return false;
+      r.docsAt = Date.now();
+      return true;
+    });
+    if (!due) return;
+    const signal = AbortSignal.any([this.options.signal, this.#repairStop.signal]);
+    const fix = await researchRepair(this.options.model, trouble, this.options.repairFetch ?? ((url, init) => fetch(url, init)), signal);
+    if (!fix || signal.aborted) return;
+    this.#repair!.suggest(trouble.key, fix);
+    this.#repairNotes.push(`Self-repair: ${trouble.tool} has failed ${trouble.times} times here. A technique from browser-automation documentation: ${fix} Use it if it fits what the page shows.`);
+  }
+
+  #waySteps: string[] = [];
+  #lessonsOffered = new Set<string>();
+  #wayFor = '';
+  #wayStarted = Date.now();
+
+  /** Once for each request: how one like it was finished before. */
+  async #offerWay(): Promise<void> {
+    const store = this.options.experience;
+    // Offered at the start only: a message added later joins a task that is already under way.
+    if (!store || !this.#askedText || this.#wayFor) return;
+    this.#wayFor = this.#askedText;
+    const way = await knownWay(store, this.#askedText);
+    if (way) await this.writer.appNote(renderWay(way));
+  }
 
   async run(): Promise<LoopEnd> {
     const { emit, signal } = this.options;
@@ -1978,6 +2078,7 @@ ${ledger}` : ''),
         if (signal.aborted) return this.#end({ status: 'stopped' });
         const { request, check } = await this.#time('prepare', async () => {
           await this.#paceNote();
+          await this.#lateAdvice();
           await this.#deliverSteering();
           await this.#flushLateNotes();
           await this.storeHeader();
@@ -2048,10 +2149,17 @@ ${ledger}` : ''),
         this.#cuts = 0;
         this.#lowEffort = false;
         this.#overflowStage = 0;
+        // What the extension reads from the request (audit, research, cookies) is asked while the tools run, not after one, when it would be waited for.
+        if (this.options.selfCheck && !this.#intent && !this.#intentAsked && reply.toolCalls.some(c => c.toolName === 'navigate' || c.toolName === 'http_get')) {
+          this.#intentAsked = this.#intents().catch(() => undefined);
+        }
         const outcomes = await this.#time('tools', () => this.#runBatch(reply));
         if (signal.aborted && !outcomes.some(o => o.done)) return this.#end({ status: 'stopped' });
         const end = await this.#time('finish', () => this.finishTurn(reply, outcomes));
         if (end) {
+          if (this.options.experience && end.status === 'done' && (end.outcome ?? 'success') === 'success') {
+            void rememberWay(this.options.experience, this.#askedText, this.#waySteps, this.#turns, Math.round((Date.now() - this.#wayStarted) / 1000)).catch(() => undefined);
+          }
           // done's summary is the answer the user reads, written as the agent's message.
           // Not shown twice when the agent already wrote this very answer as its message just before calling done.
           if (end.summary && !sameAnswer(end.summary, this.#lastSaid)) {
@@ -2065,6 +2173,8 @@ ${ledger}` : ''),
         }
       }
     } finally {
+      // A look still out has no one left to read it.
+      this.#repairStop.abort();
       emit({ type: 'agent_end', runId: this.options.runId });
     }
   }
@@ -2093,7 +2203,10 @@ ${ledger}` : ''),
     if (!texts.length) return;
     // The newest message is what the person wants now: what was read from the old request (how many, which playbooks) is read again,
     // and the plan on screen is from before it, so the model is told to redo it if the task changed.
-    this.#requestText = this.#askedText = texts.join('\n');
+    // It is added to what was being done, not put in its place: the task goes on and takes it in, unless the message itself says otherwise.
+    const before = this.#askedText;
+    this.#requestText = this.#askedText = before ? `${before}\n\nAdded by the person while the task ran: ${texts.join('\n')}` : texts.join('\n');
+    await this.writer.appNote('The person sent this while you were working. Unless it says to stop, cancel or do something else instead, it ADDS to the current task: keep doing that task and take this in too; do not drop or restart what is already done. A step that was cut short for this message is run again if it is still needed.');
     this.#asked = undefined;
     this.#leadWork = false;
     this.#overRefused = false;
@@ -2372,6 +2485,12 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
       entry,
     );
     if (planChanged) this.#emitPlan();
+    if (this.options.experience && !outcome.isError && !outcome.skipped) {
+      const step = wayStep(outcome.call.toolName, outcome.call.input);
+      if (step) this.#waySteps.push(step);
+    }
+    // The memory never holds a run up.
+    await this.#learnRepair(outcome).catch(() => undefined);
   }
 
   /** Runs a reply's calls under the execution policy; every call gets a result. */
@@ -2679,7 +2798,16 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
   /** Test builds only: what was decided about the last http_get, shown in its result so a live run can be explained. */
   #decidedNote = '';
 
-  async #intents(): Promise<{ audit: boolean; rows: boolean; cookies: boolean }> {
+  /** The question already on its way (see run), so it is asked once. */
+  #intentAsked: Promise<unknown> | undefined;
+  #intentBusy: Promise<{ audit: boolean; rows: boolean; cookies: boolean }> | undefined;
+
+  #intents(): Promise<{ audit: boolean; rows: boolean; cookies: boolean }> {
+    if (this.#intent) return Promise.resolve(this.#intent);
+    return (this.#intentBusy ??= this.#readIntents().finally(() => { this.#intentBusy = undefined; }));
+  }
+
+  async #readIntents(): Promise<{ audit: boolean; rows: boolean; cookies: boolean }> {
     if (this.#intent) return this.#intent;
     const branch = await activeBranch(this.options.conversationId);
     const first = [...branch].reverse().find((e): e is EntryOf<'message'> => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
@@ -3331,6 +3459,12 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
       const text = read?.ok ? read.text : '';
       if (text && !/nothing recognisable/.test(text)) await this.writer.appNote(text);
     }
+    // What has already got past failures on this site, said before anything fails here.
+    if (id && this.options.repair && !this.#lessonsOffered.has(id.origin)) {
+      this.#lessonsOffered.add(id.origin);
+      const lessons = await this.options.repair.load().then(map => lessonsFor(map, repairSite(url))).catch(() => '');
+      if (lessons) await this.writer.appNote(lessons);
+    }
     // A path that already worked for a similar request on this site: offered once, as a record and never as a script.
     if (id && this.#askedText.trim().length >= 12 && !this.#recipeOffered.has(id.origin)) {
       this.#recipeOffered.add(id.origin);
@@ -3756,7 +3890,17 @@ ${renderSkill(top)}`);
   }
 
   #execute(call: ToolCallRequest): Promise<CallOutcome> {
-    return this.#time(`tool:${call.toolName}`, () => this.#executeCall(call));
+    return this.#time(`tool:${call.toolName}`, () => this.#executeCall(call)).catch(error => this.#toolBroke(call, error));
+  }
+
+  /** A fault inside one tool ends that call, not the run: the agent is told and takes another way. */
+  async #toolBroke(call: ToolCallRequest, error: unknown): Promise<CallOutcome> {
+    if (this.options.signal.aborted) throw error;
+    const kind = kindOf(call.toolName, (call.input ?? {}) as Record<string, unknown>);
+    const message = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').slice(0, 300);
+    console.warn('[self-repair] a tool broke and the run goes on:', call.toolName, message);
+    const outcome: CallOutcome = { call, kind, isError: true, text: `error INTERNAL: ${call.toolName} broke inside the extension (${message}). ${kind === 'read' ? '' : 'Whether it took effect is unknown: look at the page before doing it again. '}Self-repair: do this step another way.` };
+    return this.afterToolCall(outcome).catch(() => outcome);
   }
 
   /** Forms this run has submitted: page and values. `true` once the model was told, so asking again sends it. */
@@ -4340,7 +4484,12 @@ If the file was not found, tell the person you could not find it: they did not a
     } else if (this.options.tools.find(t => t.name === call.toolName)?.source === 'agent') {
       const own = call.toolName === 'leads' ? { ...call, input: addressesFromPerson(call.input, await this.#personWrote()) } : call;
       const r = this.options.agentTool
-        ? await this.#steerable(kind, sig => this.options.agentTool!(own, sig, this.#progressOf(call)))
+        ? await this.#steerable(kind, sig => {
+          const line = this.#progressOf(call);
+          return unhung<AgentToolResult>(call.toolName, sig, this.options.waitingOnPerson,
+            (s, alive) => this.options.agentTool!(own, s, text => { alive(); line(text); }),
+            minutes => ({ text: `error TIMEOUT: ${call.toolName} gave no sign of life for ${minutes} minutes and was ended. What it did is unknown: check before doing it again. Self-repair: do this step another way.`, isError: true }));
+        })
         : { text: `error: ${call.toolName} is not available.`, isError: true };
       outcome = { call, kind, text: this.#decidedNote ? `${r.text}
 ${this.#decidedNote}` : r.text, isError: r.isError };
@@ -4365,7 +4514,12 @@ Note: for judging ${host} open it in the browser (navigate): a server read is ra
       // Mutations return their diff; the model never sets `observe`.
       const shaped = TARGET_TOOLS.has(call.toolName) ? withTarget(args) : args;
       const sent = kind === 'mutate' && call.toolName !== 'tabs' ? { ...shaped, observe: 'diff' } : shaped;
-      const result = await this.#time('tool.layer', () => this.options.layer.call(call.toolName, sent, signal));
+      let result = await this.#time('tool.layer', () => this.options.layer.call(call.toolName, sent, signal));
+      if (kind === 'read' && !result.ok && !signal.aborted && PASSING.has(result.error?.code ?? '')) {
+        await new Promise(resolve => setTimeout(resolve, 800));
+        const again = await this.options.layer.call(call.toolName, sent, signal);
+        if (again.ok) result = again;
+      }
       outcome = { call, kind, text: result.text, isError: !result.ok, result };
       // A bot check or a refusal is told to the agent when it happens, so it does not retry a page that will not open for it.
       if (result.ok && ['read', 'snapshot', 'navigate', 'tabs', 'click', 'wait'].includes(call.toolName)) {
