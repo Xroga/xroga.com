@@ -23115,7 +23115,7 @@
       "id": "surface:f07a5b784b2b2665f284",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/toolServers.ts",
-      "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d",
+      "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf",
       "symbols": [
         "CATALOG",
         "ConnectToolServer",
@@ -23128,6 +23128,7 @@
         "answerText",
         "answers",
         "args",
+        "begins",
         "best",
         "client",
         "connect",
