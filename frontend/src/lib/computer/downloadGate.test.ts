@@ -86,7 +86,7 @@ test('the card says what would be downloaded', () => {
 });
 
 test('nothing is asked of a download server before an approval that is already due', () => {
-  for (const [name, gate, probe] of [['windows.ps1', 'if (Test-NeedsApproval $op $a)', 'Get-BigDownload ([string]$a.command)'], ['unix.py', 'if needs_approval(op, a):', "big_download(str(a.get('command')"]] as const) {
+  for (const [name, gate, probe] of [['windows.ps1', 'if (Test-NeedsApproval $op $a)', 'Get-BigDownload ([string]$a.command)'], ['unix.py', 'if needs_approval(op, a):', "big_download(command)) if op"]] as const) {
     const text = readFileSync(helper(name), 'utf8');
     assert.ok(text.indexOf(gate) > 0 && text.indexOf(gate) < text.indexOf(probe), name);
   }
