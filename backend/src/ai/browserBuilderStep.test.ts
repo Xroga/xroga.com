@@ -240,8 +240,10 @@ test('a later pass of work already begun is asked to describe the whole result',
   assert.doesNotMatch(asked, /say in plain words what you changed/);
 });
 
-test('a new build is written at high even when its plan judged it max, unless the person asked for max', () => {
-  const write = (request: string) => builderStepLimits(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request, plan: [], effort: 'max' })).reasoningMode;
-  assert.equal(write('a luxury car showroom website'), 'high');
-  assert.equal(write('a luxury car showroom website, use max effort'), 'max');
+test('writers sharing one new build think at high even when its plan judged it max, unless the person asked for max', () => {
+  const write = (request: string, part?: object) => builderStepLimits(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request, plan: [], effort: 'max', ...(part ? { part } : {}) })).reasoningMode;
+  const part = { files: ['index.html'], others: ['styles.css'], agreement: 'one page', first: true };
+  assert.equal(write('a luxury car showroom website', part), 'high');
+  assert.equal(write('a luxury car showroom website', undefined), 'max');
+  assert.equal(write('a luxury car showroom website, use max effort', part), 'max');
 });
