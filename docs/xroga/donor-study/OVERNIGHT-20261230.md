@@ -60,3 +60,20 @@ Builder side of image-to-3D, rigging and asset libraries belongs to the creative
 | img2threejs, three-gpu-pathtracer, JoltPhysics, Game-Anything | Builder side, with the creative engine session | Not part of this change |
 
 A tool server added with `mcptool.mjs add` asks the person in every permission mode. The check reads the command, so a renamed copy of the client is not caught.
+
+## Third list (video, materials, hair, motion, reconstruction and finishing), same day
+
+| Repository | How Xroga has it | State |
+|---|---|---|
+| Kim2091/patina-toolset | Ready tool server `materials` (pinned commit), method `pbr-materials` | **Passed**: 26 tools listed; a layered copper material with every map rendered on Intel Iris Xe |
+| xinntao/Real-ESRGAN | Method `finishing`, official Windows release | **Passed**: 256 to 1024 pixels on Iris Xe, 16 s |
+| RenderKit/oidn | Method `finishing`, official Windows release | **Passed** on the processor: picture error cut from 0.0099 to 0.0021. The GPU path did not start here |
+| perfanalytics/pose2sim | Method `motion-capture` | **Incomplete**: installs and imports (1.5 GB); no video processed |
+| open-mmlab/mmpose | Named in `motion-capture` | Not run; needs mmcv |
+| Wan-Video/Wan2.2 | Method `generated-video` | **Not run**: smallest model wants 24 GB of NVIDIA memory; this PC has none |
+| OpenMOSS/MOVA | Method `generated-video` | **Not run**: 12 GB NVIDIA and about 77 GB of memory at the least |
+| alla2001/material-painter, Calla-Ji/materialcreator | Named in `pbr-materials` with their releases | Not run; Material Painter is GPL-3.0, run only |
+| thekesslereffect/groomlab, WebODM/OpenSplat | Catalogue only (`repos.mjs`) | Not built: no ready download; OpenSplat is AGPL |
+| gaoypeng/3dcodebench | Catalogue only | Not run: needs a model key of its own |
+
+None of the above has been run from a signed-in Workspace job, and no result has yet been compared with the six reference videos.
