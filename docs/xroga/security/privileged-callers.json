@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "377fb95ecb16cc9a9f17ebab734f568bf465d7c3004bedbbe9f74e3433411490",
+  "reviewRegistrySha256": "0686d35a3f1433c0d5aff3982731d6ad931584f52e63644187331ac9dee359d5",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -8188,7 +8188,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "04836be2b35a9c5ffe22"
+        "id": "74b7e474fb8a1ae83b99"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -15408,7 +15408,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "04836be2b35a9c5ffe22"
+        "id": "74b7e474fb8a1ae83b99"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -44338,15 +44338,15 @@
       "sourceSha256": "b743d6d424a7fae6e8ac0807eab0279b634fc8afaf1ab5a536c4db318e1c49dc"
     },
     {
-      "id": "04836be2b35a9c5ffe22",
+      "id": "74b7e474fb8a1ae83b99",
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 67,
+      "line": 81,
       "enclosing": "pairingKey",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1",
+      "sourceSha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06",
       "semanticReview": {
         "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
         "reason": "Lines 52 (pairingKey): the static scanner matched the method name from.",
@@ -44354,7 +44354,7 @@
           {
             "path": "frontend/src/lib/computer/store.ts",
             "marker": "Array.from(crypto.getRandomValues(new Uint8Array(32)), byte",
-            "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
+            "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
           }
         ]
       }

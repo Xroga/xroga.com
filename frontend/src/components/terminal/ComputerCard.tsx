@@ -51,6 +51,7 @@ export default function ComputerCard() {
         <p className={styles.action}>{pending.text}</p>
         <div className={styles.buttons}>
           <button type="button" className={styles.primary} onClick={() => pending.answer(true)}>Allow</button>
+          {pending.always ? <button type="button" className={styles.secondary} onClick={pending.always} title="Allow this and do not ask again until this task is finished">Always allow</button> : null}
           <button type="button" className={styles.secondary} onClick={() => pending.answer(false)}>Don&apos;t allow</button>
         </div>
       </section>

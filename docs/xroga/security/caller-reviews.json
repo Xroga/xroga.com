@@ -33502,9 +33502,9 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sourceSha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1",
+      "sourceSha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06",
       "callIds": [
-        "04836be2b35a9c5ffe22"
+        "74b7e474fb8a1ae83b99"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
@@ -33513,7 +33513,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "Array.from(crypto.getRandomValues(new Uint8Array(32)), byte",
-          "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
+          "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
         }
       ],
       "backlogReview20261225": {
