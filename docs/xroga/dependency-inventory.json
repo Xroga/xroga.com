@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "a4aa9c20efc69ee4eeeb0dd3bb255b65c39396a7",
+  "source_sha": "321e5b627bc1b2c763cb7684d0b375c43430f249",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "09e2bb509729339e021e6e03de7a1e2c94f20bf3bcb7930b9c79731c58fc8c02"
+      "sha256": "6af4875dd024ec5410f6467ae17688efe9db5fe8efc00c7f34d7937e9d9a59f9"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28779,7 +28779,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAnimals.ts",
-      "sha256": "14277d13b5467c6e724e4f0bbdd8036322b9b034a45713adc75aecb84d1af46a"
+      "sha256": "fff0e8ad9956e84b3137721b3b39332fe727f0c48b3ed31cdf25ba47a84ffb71"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAssets.ts",
@@ -28799,7 +28799,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "848e5d97f4bb19e0ab35b14f87803220bb57d4cba8c1bd459ce288d03e3349e3"
+      "sha256": "6d7c72667a42363379cfeb1732811b93b81d3dd2eeec1c25e6973481b95f96f1"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersMagic.ts",
@@ -29547,7 +29547,7 @@
     },
     {
       "path": "frontend/src/lib/game/animalkit.js",
-      "sha256": "c7609e181a3890e75dc94b3d9e8760fc8013cb66b750a109ea94b22243e42ad4"
+      "sha256": "d324f951769f9acc3cb4ed63199e28294cffb086ec4cc2495c73c96dfc5c4562"
     },
     {
       "path": "frontend/src/lib/game/arena.d.ts",
@@ -29579,7 +29579,7 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "sha256": "729ba18334996afef7ae8afdc2128b8cd4c00dc612cb1ae98c5c4ccb245d215b"
+      "sha256": "77026242de2ff97762e54e02188caef17b69207baa268c8df95bcbc6ddde9db3"
     },
     {
       "path": "frontend/src/lib/game/brain.d.ts",
@@ -56060,14 +56060,14 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 1686,
+      "line": 1724,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 2331,
+      "line": 2369,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

@@ -8264,7 +8264,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5da139001bfddbdf85fc"
+        "id": "f1abb0e36b95da118fe5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10760,7 +10760,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5da139001bfddbdf85fc"
+        "id": "f1abb0e36b95da118fe5"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -44823,15 +44823,15 @@
       "sourceSha256": "06f467fba95602e0952b8e6cbea6999f98c87f4071361c3b3625ddfdc373e1b2"
     },
     {
-      "id": "5da139001bfddbdf85fc",
+      "id": "f1abb0e36b95da118fe5",
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 2169,
+      "line": 2207,
       "enclosing": "dragonFlightScenery",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "729ba18334996afef7ae8afdc2128b8cd4c00dc612cb1ae98c5c4ccb245d215b"
+      "sourceSha256": "77026242de2ff97762e54e02188caef17b69207baa268c8df95bcbc6ddde9db3"
     },
     {
       "id": "b0376d5fbcd6ceb84316",

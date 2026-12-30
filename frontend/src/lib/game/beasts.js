@@ -1138,8 +1138,9 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
   const lip = skull.lip;
   const hornPath = (s, from, dirs, r, ridged = 1) => {
     const path = [at(s * from[0], from[1], from[2])];
-    for (const d of dirs) path.push(beastAdd(path[path.length - 1], [s * d[0], d[1], d[2]]));
-    beastTube(hard, path, r, r * 0.04, head, horn, { sides: 10, steps: 18, ridged });
+    const size = h.hornSize ?? 1;
+    for (const d of dirs) path.push(beastAdd(path[path.length - 1], [s * d[0] * size, d[1] * size, d[2] * size]));
+    beastTube(hard, path, r * Math.sqrt(size), r * 0.04, head, horn, { sides: 10, steps: 18, ridged });
   };
   for (const s of [1, -1]) {
     // Eyes sit in their sockets: a bright iris with a slit, and a lid over the top.
@@ -1147,14 +1148,14 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
     const er = H * (m ? m.eye * 0.9 : bird ? 0.085 : h.eye || 0.078), centre = m ? at(s * W * 0.74, H * 0.13, L * 0.42) : bird ? at(s * W * 0.84, H * 0.1, L * 0.34) : at(s * W * 0.74, H * 0.165, L * 0.37), look = beastUnit(m ? [s * m.look[0], m.look[1], m.look[2]] : [s, 0.08, 0.42]);
     const surface = beastTouch(upSurface.field, beastAdd(centre, beastMul(look, H * 0.5)), beastMul(look, -1), H, 0.004);
     const eye = surface ? beastAdd(surface, beastMul(look, -er * (m?.shark ? 0.6 : 0.28))) : centre;
-    const slit = m ? m.slit : bird || plan.kind === 'giant' ? 1 : 0.28;
+    const slit = h.pupil === 'round' ? 1 : h.pupil === 'slit' ? 0.28 : m ? m.slit : bird || plan.kind === 'giant' ? 1 : 0.28;
     beastBall(eyes, eye, er, head, tones.eye, {
       rows: 18, cols: 24,
       paint: (n) => {
         const front = beastDot(n, look), right = beastUnit(beastCross([0, 1, 0], look)), u = beastDot(n, right), v = n[1] - look[1] * front;
         if (plan.kind === 'spider') return tones.eye;
         if (front < 0.45) return beastMul(tones.eye, 0.12);
-        const pupil = Math.hypot(u / slit, v) < (slit < 1 ? 0.5 : m ? 0.34 : 0.3);
+        const pupil = h.pupil === 'bar' ? Math.hypot(u, v / 0.3) < 0.55 : Math.hypot(u / slit, v) < (slit < 1 ? 0.5 : m ? 0.34 : 0.3);
         return pupil ? [0.004, 0.003, 0.002] : beastMul(tones.eye, 0.55 + 0.75 * beastSmooth(0.55, 0.1, Math.hypot(u, v)) + (beastHash(Math.round(u * 30), Math.round(v * 30), 4) - 0.5) * 0.3);
       },
     });
@@ -1220,6 +1221,12 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
     } else if (style === 'brow') {
       for (let i = 0; i < 4; i += 1) hornPath(s, [W * (0.7 - i * 0.07), H * (0.42 - i * 0.02), L * (0.3 + i * 0.09)], [[0.015, H * 0.09 * (1 - i * 0.18), -L * 0.04]], H * 0.06, 0);
       for (let i = 0; i < 6; i += 1) hornPath(s, [W * 0.24, H * (0.26 - i * 0.012), L * (0.52 + i * 0.07)], [[0.008, H * 0.045, -L * 0.012]], H * 0.032, 0);
+    } else if (style === 'ram') {
+      hornPath(s, [W * 0.66, H * 0.3, L * 0.1], [[0.12, H * 0.2, -L * 0.14], [0.14, -H * 0.04, -L * 0.18], [0.08, -H * 0.34, -L * 0.04], [0.04, -H * 0.2, L * 0.16], [0.03, H * 0.08, L * 0.1]], H * 0.19, 1);
+    } else if (style === 'crown') {
+      for (let i = 0; i < 6; i += 1) hornPath(s, [W * (0.2 + i * 0.13), H * (0.4 - i * 0.05), L * (0.16 - i * 0.02)], [[0.02 + i * 0.012, H * (0.3 - i * 0.02), -L * 0.08], [0.01, H * 0.18, -L * 0.05]], H * 0.065, 0);
+    } else if (style === 'spire') {
+      if (s === 1) hornPath(s, [0, H * 0.4, L * 0.3], [[0, H * 0.34, L * 0.12], [0, H * 0.3, L * 0.1], [0, H * 0.22, L * 0.07]], H * 0.1, 1);
     } else if (style === 'crest') {
       for (let i = 0; i < 9; i += 1) hornPath(s, [W * 0.4, H * 0.34, L * (0.3 - i * 0.045)], [[0.02, H * (0.34 + i * 0.03), -L * 0.14], [0.012, H * 0.14, -L * 0.2]], H * 0.028, 0);
     } else if (style === 'giant') {
@@ -1232,7 +1239,7 @@ function beastFace(plan, skull, upSurface, lowSurface, hard, eyes, tones, seed) 
       beastTube(hard, [beastAdd(base, [0, H * 0.08, W * 0.12]), beastAdd(mid, [0, 0, W * 0.11]), beastAdd(tip, [0, -H * 0.1, W * 0.04])], W * 0.21, 0.002, head, [beastMul(tones.gum, 0.8), tones.gum], { sides: 9, steps: 8, flat: 0.2, up: [1, 0, 0.3] });
     }
   }
-  if (style === 'dragon') hornPath(1, [0, H * 0.22, L * 0.82], [[0, H * 0.2, -L * 0.04], [0, H * 0.1, -L * 0.1]], H * 0.07);
+  if (style === 'dragon' && h.hornSize !== 0) hornPath(1, [0, H * 0.22, L * 0.82], [[0, H * 0.2, -L * 0.04], [0, H * 0.1, -L * 0.1]], H * 0.07);
   if (h.nose) beastBall(hard, at(0, H * 0.015, L * 0.955), H * 0.085, head, tones.nose || [0.012, 0.01, 0.01], { squash: [Math.min(2, W * m.mw / H * 3.6), 0.8, 0.75] });
 }
 
@@ -1617,8 +1624,39 @@ function beastTones(THREE, spec, colours = {}) {
  * dive, flap }) each frame animates it (and sets height on the ground). play('attack' | 'roar' | 'hit' | 'die');
  * breathe(true) pours fire; mouth(v) is the mouth in the world; burns(point) is whether the fire reaches it.
  */
-function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, quality = 1, ground, sun = [0.5, 0.35, -0.6] } = {}) {
-  const own = beastKind(kind), spec = BEAST_KINDS[own], name = spec.base || own;
+/*
+ * One game's own version of a kind, so that two games with a dragon do not get the same dragon. design: { proportions
+ * (as in defineBeast), horns: a style or 'none', hornSize, teeth, fang, eye (size, about 0.08 of the head), pupil: 'slit' |
+ * 'round' | 'bar', head: { L, W, H } as multipliers, spikes: size multiplier or false, wings: span multiplier or false,
+ * stripes: bands, or any field of a kind }.
+ */
+function beastDesign(kind, design) {
+  const own = beastKind(kind);
+  if (!design) return own;
+  const { proportions, horns, hornSize, teeth, fang, eye, pupil, head = {}, spikes, wings, ...changes } = design;
+  const from = BEAST_KINDS[own];
+  let mark = 0;
+  for (const c of JSON.stringify(design)) mark = (mark * 31 + c.charCodeAt(0)) >>> 0;
+  const name = own + '~' + mark.toString(36);
+  if (BEAST_KINDS[name]) return name;
+  const skull = {};
+  for (const [key, value] of Object.entries({ horns, hornSize, teeth, fang, eye, pupil })) if (value !== undefined) skull[key] = value;
+  defineBeast(name, { like: own, proportions, ...changes });
+  const spec = BEAST_KINDS[name];
+  spec.head = { ...spec.head, ...skull, L: spec.head.L * (head.L ?? 1), W: spec.head.W * (head.W ?? 1), H: spec.head.H * (head.H ?? 1) };
+  if (spikes === false) delete spec.spikes;
+  else if (spikes !== undefined) spec.spikes = { ...(spec.spikes || { from: 2, to: 13, size: 0.2 }), size: (from.spikes?.size || 0.2) * spikes };
+  if (wings === false) delete spec.wings;
+  else if (wings !== undefined && spec.wings) {
+    const w = spec.wings, [sx, sy, sz] = w.shoulder;
+    const out = ([x, y, z]) => [sx + (x - sx) * wings, sy + (y - sy) * wings, sz + (z - sz) * wings];
+    spec.wings = { ...w, elbow: out(w.elbow), wrist: out(w.wrist), tips: w.tips.map(out) };
+  }
+  return name;
+}
+
+function beast(THREE, { kind = 'dragon', design, seed = 1, colours, colors, scale = 1, quality = 1, ground, sun = [0.5, 0.35, -0.6] } = {}) {
+  const own = beastDesign(kind, design), spec = BEAST_KINDS[own], name = spec.base || own;
   const tones = beastTones(THREE, spec, colours || colors);
   if (spec.head.mammal) Object.assign(tones, { mouth: beastMul(tones.mouth, 0.35), gum: beastMul(tones.gum, 0.35) });
   if (spec.hoof || spec.small) Object.assign(tones, { mouth: beastMul(tones.body, 0.3), gum: beastMul(tones.body, 0.3) });
@@ -2475,4 +2513,4 @@ function dragonFlight(THREE, { renderer, scene, camera, seed = 3, kind = 'dragon
 
 export { beast, dragonFlight, defineBeast };
 // For tests only: not part of what an app imports.
-export { BEAST_ACTIONS, BEAST_KINDS, beastKind, beastPlan, beastMeshes, beastReach, beastStride, beastSculpt, beastSkinMap, beastMass, dragonFlightLand, dragonFlightStep, dragonFlightThrough, dragonFlightCourse };
+export { BEAST_ACTIONS, BEAST_KINDS, beastDesign, beastKind, beastPlan, beastMeshes, beastReach, beastStride, beastSculpt, beastSkinMap, beastMass, dragonFlightLand, dragonFlightStep, dragonFlightThrough, dragonFlightCourse };

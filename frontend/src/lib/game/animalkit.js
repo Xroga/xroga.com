@@ -23,7 +23,22 @@ function animalKit(THREE, { threeUrl } = {}) {
   };
   const own = new Set();
   /* kind: a name from animals.species. Options: seed, quality hero|high|medium|low|crowd, variant, sex, age, ground, water, position, heading. */
-  async function create(kind, options = {}) {
+  // Coat length that reads as real fur at game distance, found by rendering; a game sets its own with fur.length.
+  const COAT = { deer: 1.6, horse: 1.5, cow: 1.5, goat: 1.4, lion: 1.1, pig: 1.3, cheetah: 1.3, wolf: 1.2, dog: 1.2, boar: 1.2, rabbit: 1.2, rat: 1.2, fox: 1.15, cat: 1.1 };
+  async function create(kind, { fur, shape, soft, ...options } = {}) {
+    const made = shape || soft !== undefined ? { ...options, overrides: { ...options.overrides, ...(shape && { shape }), ...(soft !== undefined && { soft }) } } : options;
+    const animal = await build(kind, made);
+    const length = fur?.length ?? COAT[kind] ?? 1;
+    animal.object.traverse((part) => {
+      const u = part.material?.uniforms;
+      if (!u?.uFurScale) return;
+      u.uFurScale.value *= length;
+      u.uClumpDensity.value *= fur?.clumps ?? 1;
+      u.uStrandDensity.value *= fur?.strands ?? 1;
+    });
+    return animal;
+  }
+  async function build(kind, options) {
     const known = library.listSpecies();
     if (!known.includes(kind)) throw new Error(`No animal called "${kind}". The animals here are: ${known.join(', ')}.`);
     if (workers && !own.has(kind) && options.worker !== false) {
