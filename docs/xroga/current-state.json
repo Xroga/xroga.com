@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "5c216083592119781e5011ed30ee7c13e8e251e7b2a122609d9b1cef10e91d08",
+      "sha256": "94baa4ae0bfd5ed7acdb0f7d7f2b5986343e1b7e409076e9a77ae63006424ca9",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3009,6 +3009,7 @@
         "NEED_APP",
         "NEED_FILES",
         "NEXT_STEP",
+        "PICTURES",
         "PLAN_ASK",
         "PLAN_FIRST",
         "READY_FILES",
@@ -134577,7 +134578,7 @@
       "id": "surface:59b4982fa6c06a84b18a",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "4a4be9aa20cb44457373f8b19f3f673a3b019e56cc1600298543c8b0b0b119a6",
+      "sha256": "157167c12b3d9e42989149a42e6fc813f25e0256e47c8f8647b1a50eb531f17c",
       "symbols": [
         "IMPORTED",
         "MODULE_CODE",
@@ -134636,6 +134637,7 @@
         "moduleMap",
         "modules",
         "name",
+        "named",
         "names",
         "nonce",
         "notRun",
@@ -134650,7 +134652,9 @@
         "pages",
         "patience",
         "picture",
+        "pictureAddress",
         "pictureOfBuild",
+        "pictures",
         "placed",
         "plan",
         "pointedAtModules",
@@ -134667,6 +134671,7 @@
         "scripts",
         "shoot",
         "shot",
+        "shown",
         "sitePage",
         "sitePages",
         "source",
@@ -134685,7 +134690,8 @@
         "view",
         "waited",
         "wanted",
-        "wide"
+        "wide",
+        "withPictures"
       ],
       "imports": [
         "./loop",
@@ -134725,6 +134731,7 @@
         "frontend/src/lib/browserBuilder/pageFaults.test.ts:3",
         "frontend/src/lib/browserBuilder/parts.test.ts:3",
         "frontend/src/lib/browserBuilder/patience.test.ts:3",
+        "frontend/src/lib/browserBuilder/pictures.test.ts:3",
         "frontend/src/lib/browserBuilder/places.test.ts:5",
         "frontend/src/lib/browserBuilder/runner.ts:11",
         "frontend/src/lib/browserBuilder/summary.test.ts:47",
@@ -134746,6 +134753,7 @@
         "frontend/src/lib/browserBuilder/pageFaults.test.ts",
         "frontend/src/lib/browserBuilder/parts.test.ts",
         "frontend/src/lib/browserBuilder/patience.test.ts",
+        "frontend/src/lib/browserBuilder/pictures.test.ts",
         "frontend/src/lib/browserBuilder/places.test.ts",
         "frontend/src/lib/browserBuilder/summary.test.ts"
       ],
@@ -222403,9 +222411,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f5c657e3bf11ed7d7c49",
+      "id": "finding:67e938aba1cdfedcd60c",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 72,
+      "line": 74,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -222413,9 +222421,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e79f803a265a065d44bf",
+      "id": "finding:409146f8643633ca26cb",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 135,
+      "line": 137,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -243657,6 +243665,13 @@
     {
       "id": "test-suite:98986cc1a69dd6e453d1",
       "sourcePath": "frontend/src/lib/browserBuilder/picker.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:dd05c7d7edc7cd1f1963",
+      "sourcePath": "frontend/src/lib/browserBuilder/pictures.test.ts",
       "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
