@@ -656,6 +656,10 @@ test('the effort goes back down as soon as what failed works', () => {
   const past = [run(bad), run(bad), run(good, 'a'), run(good, 'b'), run(good, 'c')];
   assert.equal(computerStepEffort({ ...base, turns: past }), 'none');
   assert.equal(computerStepEffort({ ...base, turns: [...past, run(bad, 'd'), run(bad, 'e')] }), 'max');
+  // The same file sent again word for word cost 100 s a time, three times running (dagger job, 2026-12-30): think at once.
+  const save = { tool: 'write' as const, args: { path: 'a.py', text: 'x' }, result: '{"written":1}' };
+  assert.equal(computerStepEffort({ ...base, turns: [save] }), 'none');
+  assert.equal(computerStepEffort({ ...base, turns: [save, save] }), 'high');
 });
 
 test('a summary of the conversation is never shown as the answer, and the work goes on', async () => {
@@ -905,6 +909,33 @@ test('a reply that only makes the changes already made is asked for again once, 
   const once = [edit];
   const made = await takeComputerStep([], async () => ({ text: once.shift()!, finishReason: 'stop' }) as never, []);
   assert.equal(made && 'tool' in made && made.tool, 'edit');
+});
+
+test('a working task thinks on every step; its first reply does not wait for that', async () => {
+  const { workingEffort } = await import('./computerStep.js');
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a dagger', computer: '{}', earlier: [] };
+  const turns = [{ tool: 'run' as const, args: {}, result: '{"exitCode":0}' }];
+  assert.equal(workingEffort({ ...base, turns: [] }), 'none');
+  assert.equal(workingEffort({ ...base, turns }), 'high');
+  assert.equal(workingEffort({ ...base, turns, broken: 2 }), 'none');
+});
+
+test('the same file sent twice over is run, not saved a third time', async () => {
+  const write = JSON.stringify({ tool: 'write', args: { path: 'C:/w/make.py', text: 'print(1)' } });
+  const saved = { tool: 'write' as const, args: { path: 'C:/w/make.py', text: 'print(1)' }, result: '{"written":8}' };
+  const ran = { tool: 'run' as const, args: { command: 'python make.py --quick' }, result: '{"exitCode":0}' };
+  const ask = async () => ({ text: write, finishReason: 'stop' }) as never;
+  const moved = await takeComputerStep([], ask, [ran, saved]);
+  assert.ok(moved && 'tool' in moved && moved.tool === 'run' && moved.args.command === 'python make.py --quick');
+  // With nothing that ever used the file, what was sent is taken as before.
+  const kept = await takeComputerStep([], ask, [saved]);
+  assert.equal(kept && 'tool' in kept && kept.tool, 'write');
+});
+
+test('a command set beside the details of a write is not dropped', () => {
+  const read = readComputerStep(JSON.stringify({ tool: 'write', args: { path: 'a.py', text: 'x' }, command: 'python a.py' })) as { tool: string; next?: Array<{ tool?: string }> };
+  assert.equal(read.tool, 'write');
+  assert.equal(read.next?.[0]?.tool, 'run');
 });
 
 test('a finished answer with a lone backslash is read, not asked for again; a call still is', () => {
