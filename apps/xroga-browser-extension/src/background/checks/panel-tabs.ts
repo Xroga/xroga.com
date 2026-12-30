@@ -22,7 +22,7 @@ defineCheck({
     await seedFixtureModel();
     await scriptReplies([
       { toolCalls: [{ name: 'tabs', input: { action: 'open', url: `${FIXTURE_ORIGIN}/c-effects.html` } }] },
-      { toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'Opened the effects page.' } }] },
+      { toolCalls: [{ name: 'done', input: { outcome: 'partial', summary: 'Opened the effects page.' } }] },
     ]);
     const start = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
     const other = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/index.html`, active: false });

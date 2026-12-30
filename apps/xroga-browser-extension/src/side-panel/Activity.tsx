@@ -96,7 +96,7 @@ export function Activity({ rows, phase, start, end, group, bare }: {
   /** The running line only; its steps are already listed above it. */
   bare?: boolean;
 }) {
-  const [liveOpen, setLiveOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const open = phase ? liveOpen : historyOpen;
   const now = useNow(!!phase);

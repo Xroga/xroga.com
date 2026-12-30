@@ -170,6 +170,7 @@ const STOP_GRACE_MS = 2_000;
 const PASSING = new Set(['TIMEOUT', 'STALE_DOCUMENT', 'FRAME_DETACHED', 'DEBUGGER_DETACHED', 'CAPTURE_FAILED', 'NODE_DETACHED']);
 /** Looks at the documentation in one run, and how long before the same failure is looked up again. */
 /** A request for dozens of things or more, or one that asks for agents or parallel work. */
+const CLOSE_ASKED = /clos|band\b|bandh|hata|बंद|हटा|بند/i;
 const MANY_ITEMS = /\b([3-9]\d|\d{3,})\b|\b(agents?|workers?|parallel)\b/i;
 const REPAIR_LOOKS = 2;
 const REPAIR_AGAIN_MS = 24 * 60 * 60_000;
@@ -4427,7 +4428,10 @@ If the file was not found, tell the person you could not find it: they did not a
     } else if (call.toolName === 'macro') {
       outcome = await this.#macroTool(call, kind, args);
     } else if (call.toolName === 'browser_data') {
-      const r = await runBrowserData(args);
+      // Closing the person's tabs takes their own words: a page cannot ask for it.
+      const r = args.action === 'tabs_close' && !CLOSE_ASKED.test(this.#askedText)
+        ? { text: 'error: the person did not ask to close tabs. Ask them with ask_user first.', isError: true }
+        : await runBrowserData(args);
       outcome = { call, kind, isError: r.isError, text: this.options.layer.wrap(r.text, { site: 'browser data' }) };
     } else if (call.toolName === 'record_demo') {
       outcome = await this.#recordDemo(call, kind, args);

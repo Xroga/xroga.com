@@ -62,6 +62,8 @@ export function startingTools(full: AgentTool[], request: string, known: { guida
   const rest = full.filter(t => !CORE_TOOLS.has(t.name));
   const fits = new Set(matchCapabilities(request, capabilityEntries(rest)).map(hit => hit.call.split(' ')[0]));
   for (const name of [...namedTools(known.guidance ?? '', rest), ...(known.files ? FILE_TOOLS : [])]) fits.add(name);
+  // Asked to close tabs: the one tool that closes many at once is there from the first reply.
+  if (/tab|टैब|ٹیب/i.test(request) && /clos|band|बंद|بند/i.test(request)) fits.add('browser_data');
   // Client, job and business hunting is paid for on every turn it is offered: left out when the request plainly is not about that.
   // Only a plain English request is judged this way; in any other script the words cannot be read, so the tools stay.
   const hunting = !/^[\x00-\x7F\u2018-\u201D\u2026]*$/.test(request) || HUNT_WORDS.test(`${request}\n${known.guidance ?? ''}`);
