@@ -29727,7 +29727,6 @@ function volume(THREE, options = {}) {
  * const world = await joltWorld(THREE, { scene }); world.add(floor, { fixed: true }); world.add(crate);
  * const doll = world.ragdoll({ at: [0, 1, 0] }); doll.push([40, 20, 0]); each frame world.step(dt).
  */
-const JOLT_URL = 'https://cdn.jsdelivr.net/npm/jolt-physics@1.1.2/dist/jolt-physics.wasm-compat.js';
 // A person in metres: [name, parent, centre height, sideways, half length, radius, lies along x, joint height, joint sideways, swing, twist]
 const DOLL = [
   ['hips', '', 1.0, 0, 0.06, 0.13, true],
@@ -29742,7 +29741,7 @@ const DOLL = [
 ];
 
 async function joltWorld(THREE, { scene, gravity = -9.81, library } = {}) {
-  const made = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ JOLT_URL);
+  const made = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/jolt-physics@1.1.2/dist/jolt-physics.wasm-compat.js');
   const J = await made.default();
   const STILL = 0, LOOSE = 1;
   const pairs = new J.ObjectLayerPairFilterTable(2);
