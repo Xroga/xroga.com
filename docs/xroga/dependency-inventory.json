@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "3956154ca7291a925fcb95fce8cd259ab2bf6ae6",
+  "source_sha": "759a3a2a540e093da022a1378a6259d11403a89d",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -27825,7 +27825,7 @@
     },
     {
       "path": "frontend/src/components/terminal/ComputerCard.tsx",
-      "sha256": "01e42d82dd6fbc9e233d7926d084c670133308c9e1f8dad20a03230710f97d6e"
+      "sha256": "0e8adbd3df23eaaee77f75a7d39c92b0e7e81760d5df719ddafd7574cda26152"
     },
     {
       "path": "frontend/src/components/terminal/ComputerTerminal.tsx",
@@ -29197,7 +29197,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
+      "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
     },
     {
       "path": "frontend/src/lib/computer/terminalSession.ts",
