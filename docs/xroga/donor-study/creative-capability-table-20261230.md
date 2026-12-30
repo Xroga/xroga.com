@@ -91,3 +91,16 @@ These are very large C++ and Python projects. "Read" for them means their featur
 | numpy, scipy, cpython, opencv, oneTBB | numeric, vision and threading libraries | not features of a browser build; camera motion capture had. Python in the page (Pyodide) to build |
 | Poly-Haven Public-API (AGPL; assets CC0) | models, surfaces, skies | had |
 | curl, modelcontextprotocol | downloads; tool protocol | had on the server |
+
+Later the same day: trimming and joining a person's own video was built (`footage` in `game/cinema.js`).
+
+## Game studio, agent and engine-control repos
+| Repo | What was read | What it offers | Status in Xroga |
+|---|---|---|---|
+| awesome-gamedev-agent-skills (Apache) | skill files, turned into guides | game-making skills | built earlier as guides |
+| Claude-Code-Game-Studios (MIT) | agents, skills and rules, turned into guides | studio roles, design and review checklists | rules built as guides; staged review by picture had |
+| genex-desktop, -tools, -plugins (MIT) | README, eval briefs, web rules, cover advice | preview-driven game checking; pinned test briefs | checking had; briefs to use for Workspace testing |
+| unity-mcp, Unreal_mcp (MIT) | tool lists | control of the Unity and Unreal editors | needs the editor on the person's computer: computer agent's side |
+| mcp-for-blender (GPL: ideas only) | README | control of Blender | computer agent's side; Builder writes Blender scripts and GLB |
+| codex (Apache) | not read | coding agent | to read |
+| claude-code (no open licence) | not read; ideas only | coding agent | to read |

@@ -158,7 +158,8 @@ async function record(canvas, movie, draw, { fps = 30, sound, audio, mediabunny,
       await output.start();
       const writing = track?.add(audio), frames = Math.max(1, Math.round(movie.long * fps));
       for (let i = 0; i < frames; i += 1) {
-        draw?.(movie.seek(i / fps), i / fps);
+        const shown = await movie.seek(i / fps);
+        draw?.(shown, i / fps);
         await video.add(i / fps, 1 / fps);
         if (i % 15 === 0) { onProgress?.(i / frames); await new Promise((next) => clock.setTimeout(next)); }
       }
@@ -184,4 +185,69 @@ async function record(canvas, movie, draw, { fps = 30, sound, audio, mediabunny,
   return new Blob(parts, { type: recorder.mimeType || type || 'video/webm' });
 }
 
-export { film, grade, record };
+/**
+ * A person's own videos cut into one: const cut = await footage([{ file, from: 2, to: 8, title: 'Day one' },
+ * { file: other, speed: 2 }], { width: 1280, height: 720, mix: 0.5 }); then await cut.seek(t) draws the frame at t on
+ * cut.canvas, and record(cut.canvas, cut, null, { mediabunny, audio: cut.audio }) saves it with its sound. file is a
+ * File from an input or a same-origin url; from and to are seconds; mix is how long one dissolves into the next.
+ */
+async function footage(parts, { width = 1280, height = 720, mix = 0.5, fit = 'cover', document: page = globalThis.document, Offline = globalThis.OfflineAudioContext, rate = 48000 } = {}) {
+  const canvas = page.createElement('canvas'); canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  const clips = [];
+  let long = 0;
+  for (const part of [].concat(parts)) {
+    const video = page.createElement('video'), url = typeof part.file === 'string' ? part.file : URL.createObjectURL(part.file);
+    video.muted = true; video.preload = 'auto'; video.playsInline = true;
+    await new Promise((done, failed) => { video.onloadeddata = done; video.onerror = () => failed(new Error('This video cannot be opened here: ' + (part.file?.name || part.file))); video.src = url; });
+    // A recording made in a browser may not say how long it is until it has been sought to its end.
+    if (!Number.isFinite(video.duration)) await new Promise((done) => { video.ondurationchange = () => { if (Number.isFinite(video.duration)) done(); }; video.currentTime = 1e9; });
+    const from = Math.max(0, part.from || 0), to = Math.min(video.duration, part.to ?? video.duration), speed = part.speed || 1;
+    if (!(to > from)) throw new Error('A part has no length: from ' + from + ' to ' + to);
+    const length = (to - from) / speed, at = Math.max(0, long - (clips.length ? mix : 0));
+    clips.push({ video, url, from, speed, at, length, title: part.title, fit: part.fit || fit, volume: part.volume ?? 1, file: part.file });
+    long = at + length;
+  }
+  const goTo = (video, time) => new Promise((done) => {
+    if (Math.abs(video.currentTime - time) < 1e-4 && video.readyState >= 2) return done();
+    video.onseeked = () => done(); video.currentTime = time;
+  });
+  async function seek(t) {
+    ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
+    for (const [i, clip] of clips.entries()) {
+      const into = t - clip.at;
+      if (into < 0 || into > clip.length) continue;
+      await goTo(clip.video, Math.min(clip.from + into * clip.speed, clip.video.duration - 0.001));
+      const { videoWidth: w, videoHeight: h } = clip.video, scale = (clip.fit === 'contain' ? Math.min : Math.max)(width / w, height / h);
+      ctx.globalAlpha = i && mix ? Math.min(1, into / mix) : 1;
+      ctx.drawImage(clip.video, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
+      if (clip.title) {
+        ctx.font = `700 ${Math.round(height * 0.065)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = height * 0.012; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.fillStyle = '#fff'; ctx.lineJoin = 'round';
+        ctx.strokeText(clip.title, width / 2, height * 0.86, width * 0.9); ctx.fillText(clip.title, width / 2, height * 0.86, width * 0.9);
+      }
+    }
+    ctx.globalAlpha = 1;
+    return canvas;
+  }
+  let audio = null;
+  if (Offline) {
+    const mixed = new Offline(2, Math.max(1, Math.ceil(long * rate)), rate);
+    let heard = false;
+    for (const [i, clip] of clips.entries()) {
+      let sound;
+      try { sound = await mixed.decodeAudioData(await (typeof clip.file === 'string' ? (await fetch(clip.file)).arrayBuffer() : clip.file.arrayBuffer())); } catch { continue; }
+      const source = mixed.createBufferSource(), gain = mixed.createGain(), end = clip.at + clip.length;
+      source.buffer = sound; source.playbackRate.value = clip.speed;
+      gain.gain.setValueAtTime(i && mix ? 0 : clip.volume, clip.at);
+      if (i && mix) gain.gain.linearRampToValueAtTime(clip.volume, clip.at + mix);
+      if (i < clips.length - 1 && mix) { gain.gain.setValueAtTime(clip.volume, end - mix); gain.gain.linearRampToValueAtTime(0, end); }
+      source.connect(gain); gain.connect(mixed.destination); source.start(clip.at, clip.from, clip.length * clip.speed);
+      heard = true;
+    }
+    if (heard) audio = await mixed.startRendering();
+  }
+  await seek(0);
+  return { canvas, long, audio, seek, dispose() { for (const clip of clips) { clip.video.removeAttribute('src'); if (typeof clip.file !== 'string') URL.revokeObjectURL(clip.url); } } };
+}
+
+export { film, grade, record, footage };
