@@ -347,7 +347,8 @@ router.post('/step', (req, res, next) => {
         reasoningOnlyStops += 1;
         thought = 0; firstAt = 0; answeredAt = 0;
         messages.push({ role: 'user', content: BEGIN_WRITING });
-        result = await callModel(limits.reasoningMode, builderLaneKey(body.data.attempt, 'direct'));
+        // Asked again at the same depth, a call that had only thought spent another ten minutes the same way.
+        result = await callModel(limits.reasoningMode === 'max' ? 'high' : limits.reasoningMode, builderLaneKey(body.data.attempt, 'direct'));
       }
     } finally { if (watchThinking) clearInterval(watchThinking); quiet.done(); }
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.

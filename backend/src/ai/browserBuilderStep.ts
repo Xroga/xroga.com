@@ -208,7 +208,10 @@ export function builderStepLimits(step: BuilderStep): { reasoningMode: Reasoning
   // 2026-12-29): a simple page may need none. Without that judgement it is written at high. A change to what exists stays
   // quick. `written` marks a later pass of the same new build.
   const creating = step.step === 'write' && (!step.files || Boolean(step.written?.length));
-  return { reasoningMode: creating && !step.effort ? higherEffort(settled, 'high') : settled, maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
+  // Writing something new at max thought for ten minutes a writer and wrote nothing (seen live 2026-12-30): the plan's own
+  // judgement goes no higher than high here. The person's own words still reach max, and so does a repair that failed twice.
+  const reasoningMode = !creating ? settled : !step.effort ? higherEffort(settled, 'high') : settled === 'max' && settleEffort(step.request, 0) !== 'max' ? 'high' : settled;
+  return { reasoningMode, maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
 }
 
 const safePath = (name: string) => /^[A-Za-z0-9_.@[(][A-Za-z0-9_ .@()[\]+\-/]{0,190}$/.test(name) && !name.split('/').some(part => !part || part === '..' || part === '.' || part === '.git');

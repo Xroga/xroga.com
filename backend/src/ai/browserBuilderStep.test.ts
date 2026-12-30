@@ -239,3 +239,9 @@ test('a later pass of work already begun is asked to describe the whole result',
   assert.match(asked, /describe the whole result they now have/);
   assert.doesNotMatch(asked, /say in plain words what you changed/);
 });
+
+test('a new build is written at high even when its plan judged it max, unless the person asked for max', () => {
+  const write = (request: string) => builderStepLimits(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request, plan: [], effort: 'max' })).reasoningMode;
+  assert.equal(write('a luxury car showroom website'), 'high');
+  assert.equal(write('a luxury car showroom website, use max effort'), 'max');
+});
