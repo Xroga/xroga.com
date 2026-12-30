@@ -335,7 +335,7 @@ export const skillCatalogue = (): string => COMPUTER_SKILLS.map(skill => `${skil
  * The playbooks the model asked for by id always come. The words of the task only attach likely ones ahead of time,
  * to save it a reply; they never decide what may be done or which playbooks can be had.
  */
-export function pickComputerSkills(request: string, limit = 3, asked: string[] = []): ComputerSkill[] {
+export function pickComputerSkills(request: string, limit = Infinity, asked: string[] = []): ComputerSkill[] {
   const chosen = asked.flatMap(id => COMPUTER_SKILLS.filter(skill => skill.id === id.trim()));
   const likely = matchByWords(request, limit).filter(skill => !chosen.includes(skill));
   return [...new Set([...chosen, ...likely])];
@@ -360,5 +360,6 @@ function matchByWords(request: string, limit: number): ComputerSkill[] {
     }
     return { skill, score };
   }).filter(item => item.score > 1.2).sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit).map(item => item.skill);
+  // As many as the job calls for: every method that fits at least a quarter as well as the best one, with no count.
+  return scored.filter(item => item.score >= scored[0]!.score / 4).slice(0, limit).map(item => item.skill);
 }
