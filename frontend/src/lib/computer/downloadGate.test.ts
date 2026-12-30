@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { describeCall } from './agent';
@@ -60,4 +61,11 @@ test('the card says what would be downloaded', () => {
   assert.equal(describeCall('run', { command: 'ollama pull llama9', download: '4.0 GB of model files from Ollama (llama9)' }),
     'Run: ollama pull llama9 (this downloads 4.0 GB of model files from Ollama (llama9))');
   assert.equal(describeCall('run', { command: 'dir' }), 'Run: dir');
+});
+
+test('nothing is asked of a download server before an approval that is already due', () => {
+  for (const [name, gate, probe] of [['windows.ps1', 'if (Test-NeedsApproval $op $a)', 'Get-BigDownload ([string]$a.command)'], ['unix.py', 'if needs_approval(op, a):', "big_download(str(a.get('command')"]] as const) {
+    const text = readFileSync(helper(name), 'utf8');
+    assert.ok(text.indexOf(gate) > 0 && text.indexOf(gate) < text.indexOf(probe), name);
+  }
 });

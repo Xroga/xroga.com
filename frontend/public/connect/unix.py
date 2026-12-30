@@ -2599,8 +2599,11 @@ class Handler(BaseHTTPRequestHandler):
             op, a = str(request.get('tool')), request.get('args') or {}
             # "approved" is set by the website only after the person presses Allow; the model cannot send it.
             if request.get('approved') is not True:
+                if needs_approval(op, a):
+                    return self.reply(200, origin, {'ok': False, 'needsApproval': True})
+                # Asked of the server only for a command that would run now anyway: nothing leaves before an approval that is due.
                 why = big_download(str(a.get('command') or '')) if op == 'run' else None
-                if why or needs_approval(op, a):
+                if why:
                     return self.reply(200, origin, {'ok': False, 'needsApproval': True, 'why': why})
             shown = str(a.get('command') or a.get('target') or a.get('path') or '')
             print(time.strftime('%H:%M:%S'), '', op, '', hide(shown), flush=True)

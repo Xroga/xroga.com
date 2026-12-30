@@ -144,6 +144,7 @@ const RESULT_CHARS = 59_000;
 const HISTORY_CHARS = 160_000;
 
 export function describeCall(name: string, args: Record<string, unknown>): string {
+  if (args.again === true) { const { again, ...rest } = args; return `${describeCall(name, rest)} (this was already done once in this task)`; }
   const path = String(args.path ?? '');
   if (name === 'computers') return args.action === 'remove' ? `Stop reaching "${String(args.name ?? '')}" over the internet` : `Let your Xroga account reach this computer over the internet as "${String(args.name ?? '')}"`;
   // Which computer it happens on is part of what is approved.
@@ -265,6 +266,8 @@ export function trimHistory(turns: Turn[], limit = HISTORY_CHARS): Turn[] {
 
 /** The jobs the other workers already finished in the steps being resumed, keyed like a live job, so a build, app call or browser job that
  *  was done before the page closed is answered from its result and never made or sent a second time. */
+const sameStep = (name: string, args: Record<string, unknown> = {}) => JSON.stringify([name, Object.keys(args).filter(key => key !== 'say').sort().map(key => [key, args[key]])]);
+
 export function receiptsFrom(turns: Turn[]): Map<string, unknown> {
   const found = new Map<string, unknown>();
   for (const turn of turns) {
@@ -306,6 +309,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   const seen = new Map<string, number>();
   /** What each specialist handed back, so an identical job is answered from it. A resumed task starts with what its finished steps already handed back. */
   const receipts = receiptsFrom(turns);
+  /** Steps that sent, paid, published or deleted for good and may have happened. The same one again is the person's choice,
+   *  whatever the permission mode: a lost answer or a forgetful step must not send or pay twice. */
+  const finals = new Set(turns.filter(turn => turn.args?.final === true && !/refused/.test(turn.result)).map(turn => sameStep(turn.tool, turn.args)));
   /** The whole text each file was last given in this task, to say plainly when the same text is sent again. */
   const written = new Map<string, string>();
   let queue: Line[] = [...deps.routine ?? []];
@@ -501,6 +507,15 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
               clock.person += now() - from;
             }
           };
+          if (args.final === true) {
+            const key = sameStep(name, args), again = finals.has(key);
+            if (again && !await approve(name, { ...args, again: true })) return { ok: false, error: 'This was already done once in this task and the person did not want it done again. Check what it did.' };
+            finals.add(key);
+            const got = again ? await send(true) : await send(false);
+            const last = got.needsApproval ? await approve(name, args) ? await send(true) : { ok: false, error: 'The person refused this action.' } : got;
+            if (!last.ok && /refused/.test(last.error ?? '')) finals.delete(key);
+            return last;
+          }
           const first = await send(false);
           if (!first.needsApproval) return first;
           return await approve(name, { ...args, download: first.why ?? undefined }) ? send(true) : { ok: false, error: 'The person refused this action.' };

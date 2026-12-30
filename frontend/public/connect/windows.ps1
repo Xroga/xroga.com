@@ -3303,8 +3303,10 @@ function Receive-Request($client) {
       if ($null -eq $a) { $a = New-Object PSObject }
       # "approved" is set by the website only after the person presses Allow; the model cannot send it.
       if ($request.approved -ne $true) {
+        if (Test-NeedsApproval $op $a) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true }; return }
+        # Asked of the server only for a command that would run now anyway: nothing leaves before an approval that is due.
         $why = if ($op -eq 'run') { Get-BigDownload ([string]$a.command) } else { $null }
-        if ($why -or (Test-NeedsApproval $op $a)) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true; why = $why }; return }
+        if ($why) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true; why = $why }; return }
       }
       # Allowed once in "Approve for me", a window stays allowed until the connection closes. A step that sends, pays or deletes asks again.
       if ($request.approved -eq $true -and $state.mode -eq 'auto' -and $a.final -ne $true) {
