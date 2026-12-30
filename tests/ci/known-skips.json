@@ -635,6 +635,16 @@
       "reason": "Tests Windows behaviour; the Linux baseline skips it, so it runs only when the suite is run on Windows.",
       "issue_or_command": "npm run test:frontend or npm run test --workspace=backend on a machine that meets the condition",
       "review_date": "2027-01-15"
+    },
+    {
+      "id": "1845b112146bb55a128a41628fd4a01b6fba3329efc72d031c2384a4f0bdbf5a",
+      "path": "frontend/src/lib/computer/blendertool.test.ts",
+      "title": "Blender is driven live: the scene stays, mistakes come back with their line, strangers are refused",
+      "condition": "!blender && 'Blender is not installed'",
+      "owner": "Xroga engineering",
+      "reason": "Drives a real Blender. CI has none installed, so there it is reported as skipped, not passed; it runs on a computer with Blender.",
+      "issue_or_command": "node --test frontend/src/lib/computer/blendertool.test.ts on a computer with Blender",
+      "review_date": "2027-01-15"
     }
   ]
 }
