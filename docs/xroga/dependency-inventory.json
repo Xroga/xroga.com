@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "196d9058aa9ff46bbe85689902924da42a7e9916",
+  "source_sha": "b5c4c620c7167f8d6311eac961fd2ab8e76ebee2",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21001,7 +21001,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "bb36914878c7da803a35b4bea223c3638c0f200a84ce5bef0cf72f14894917f8"
+      "sha256": "8184e011388a73fc042f2c8e423258112478e078f60f64bd48a852bce4c16337"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -21065,7 +21065,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "609f9cdcce5391f1ea329aa19f3012e4f4cb8fa8e82e17bf50e4c27c66666f49"
+      "sha256": "b1ad51bf9a2c91c47c6f2ceebf8f9a5728d79e81c5eb78877e36aa4fc22c9ba7"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -28773,7 +28773,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAssets.ts",
-      "sha256": "621cb991228dfbbc0eae2f2271263aedd85cbf42bde31828dd56e8ec59811c70"
+      "sha256": "acd4de536f1a31b9a379401730bc9434a1c2773fb8da0c0f55856e144d0b9a48"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAudit.ts",
@@ -28789,7 +28789,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "0f9a81b5eefac607fbb79d24af4bd30bf57b15c6961b47fa38f2fbfe6fa045d2"
+      "sha256": "e4b9b0e78ec39268d838ca95a0297d62113c0f231a53967981b3bef514210f98"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersMagic.ts",
@@ -29825,7 +29825,7 @@
     },
     {
       "path": "frontend/src/lib/game/nodes.js",
-      "sha256": "0133cf14c8f61a2586e61df6c14a5cec1cd2c3b36312cbe2951365a4f40f5fbb"
+      "sha256": "72c1b43167c31d0fad1aa70a2c0554673c64854ad53d51294f52ceebb681b301"
     },
     {
       "path": "frontend/src/lib/game/ocean.d.ts",

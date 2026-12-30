@@ -38,14 +38,14 @@ async function nodeEngine(code = false) {
  * example }]. There are about 250: generators, curves, sweeps, deformers, polygon and UV tools, scattering, booleans,
  * remeshing, heightfields, L-systems, textures and bakes. Give an exact type name to see that one.
  */
-async function nodeHelp(words, most = 8) {
+async function nodeHelp(words) {
   const { lib } = await nodeEngine();
   const asked = String(words).toLowerCase().split(/[^a-z0-9_]+/).filter(Boolean);
   const all = Object.values(lib.allNodeDefs());
   const exact = all.filter((d) => asked.includes(d.type));
   const scored = all.map((d) => ({ d, score: asked.reduce((sum, w) => sum + (d.type.includes(w) ? 3 : `${d.summary} ${(d.aliases || []).join(' ')}`.toLowerCase().includes(w) ? 1 : 0), 0) }))
     .filter((one) => one.score > 0 && !exact.includes(one.d)).sort((a, b) => b.score - a.score).map((one) => one.d);
-  return [...exact, ...scored].slice(0, most).map((d) => ({
+  return [...exact, ...scored].map((d) => ({
     type: d.type, summary: d.summary, inputs: (d.inputs || []).map((i) => i.name), example: d.example,
     params: Object.fromEntries(Object.entries(d.params || {}).map(([name, p]) => [name, [p.type, p.default !== undefined ? `default ${JSON.stringify(p.default)}` : '', p.desc || ''].filter(Boolean).join('; ')])),
   }));

@@ -102,17 +102,15 @@ function libraryList() {
 /**
  * Searches about 9,900 free (CC0) models by words: vehicles, weapons, buildings, nature, furniture, food, people,
  * animals, dinosaurs, monsters and more. Most are low-poly and flat coloured (Kenney, Quaternius, KayKit).
- * Gives [{ id, pack, name }], best first.
+ * Gives EVERY match as [{ id, pack, name, animated, blocky }], in pack order, not by preference: read them all and
+ * choose what suits this game. animated: its pack has movements. blocky: built from cubes.
  */
-function findAsset(words, most) {
+function findAsset(words) {
   const asked = String(words).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
-  return libraryList().map((m) => {
-    const name = m.name.toLowerCase().split(/[^a-z0-9]+/), pack = m.pack.toLowerCase();
-    const score = asked.reduce((sum, w) => sum + (name.includes(w) ? 6 : name.join(' ').includes(w) ? 3 : pack.includes(w) ? 1 : 0), 0);
-    // Of equal matches: one with movements first, a block-built one last unless blocks were asked for.
-    const kind = (pack.includes('animated') ? 0.6 : 0) - (/cube|voxel|block/.test(pack) && !/cube|voxel|block/.test(asked.join(' ')) ? 0.8 : 0);
-    return { m, score: score && score + kind - m.name.length / 1000 };
-  }).filter((found) => found.score > 0).sort((a, b) => b.score - a.score).slice(0, most || 12).map(({ m }) => ({ id: m.id, pack: m.pack, name: m.name }));
+  return libraryList().filter((m) => {
+    const text = (m.pack + ' ' + m.name).toLowerCase();
+    return asked.some((w) => text.includes(w));
+  }).map((m) => ({ id: m.id, pack: m.pack, name: m.name, animated: m.pack.includes('animated'), blocky: /cube|voxel|block/.test(m.pack) }));
 }
 /**
  * Loads one of them by its id, standing on y = 0 and centred. options: { height } or { size } (longest side), in metres;

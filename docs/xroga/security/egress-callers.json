@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "eadd221b9a0dc86b34354410e4affa680068702cb5a496ae7e7013267daab1e4",
+  "sourceTreeDigest": "e222940ae536171b22a0edd8c67317fd9cc3109125a022edf1af182a92618de0",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -6526,7 +6526,7 @@
         {
           "path": "frontend/src/lib/game/nodes.js",
           "marker": "async function nodeEngine(",
-          "sha256": "0133cf14c8f61a2586e61df6c14a5cec1cd2c3b36312cbe2951365a4f40f5fbb"
+          "sha256": "72c1b43167c31d0fad1aa70a2c0554673c64854ad53d51294f52ceebb681b301"
         }
       ]
     },
