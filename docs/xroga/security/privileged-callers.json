@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 274,
-    "persistenceCandidates": 1623,
+    "persistenceCandidates": 1625,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 531,
+    "reviewRequired": 533,
     "reviewedCandidates": 1092,
-    "unresolvedSafetyCandidates": 580,
+    "unresolvedSafetyCandidates": 582,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 531,
+    "REVIEW_REQUIRED": 533,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 311,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1547,
+    "unresolvedCandidateBoundaries": 1549,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -8372,6 +8372,14 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "c71a6c198c97eed2357f"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "a1d9572ed6a8d9c302c5"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "1f20876ba0c8b28dad1b"
       },
       {
@@ -8464,7 +8472,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "39d32435ad4da4598184"
+        "id": "9a1a127fb92c86887f6d"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8544,15 +8552,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9ab25b78a74faf285e12"
+        "id": "3d1330b4a5c90f0c8886"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7db8cd4e1857b6682ddf"
+        "id": "13d8c245322bc2a7fd7f"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2828cad84d37f38b59f5"
+        "id": "bf9018aff12ce2b36401"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10848,6 +10856,14 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "c71a6c198c97eed2357f"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "a1d9572ed6a8d9c302c5"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "1f20876ba0c8b28dad1b"
       },
       {
@@ -10940,7 +10956,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "39d32435ad4da4598184"
+        "id": "9a1a127fb92c86887f6d"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11020,15 +11036,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9ab25b78a74faf285e12"
+        "id": "3d1330b4a5c90f0c8886"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "7db8cd4e1857b6682ddf"
+        "id": "13d8c245322bc2a7fd7f"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "2828cad84d37f38b59f5"
+        "id": "bf9018aff12ce2b36401"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15737,10 +15753,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1623,
+    "currentCallers": 1625,
     "structuredVerified": 76,
-    "structuredUnproven": 1547,
-    "manualUnresolved": 580,
+    "structuredUnproven": 1549,
+    "manualUnresolved": 582,
     "manualUnsupported": 967,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -44890,7 +44906,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "60580260494289ce25883d634c54a9ba9e56e89797f58c77d7ab31dc12ba161f"
+      "sourceSha256": "3fe601f6800141a076a6b9b2d8ca7fa896b562c506d17ef6ab7d20f67b417a42"
     },
     {
       "id": "7b4e535a6c468147c30a",
@@ -44978,7 +44994,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
+      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
     },
     {
       "id": "f4b7ffeeb8edb16175f6",
@@ -44989,7 +45005,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
+      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
     },
     {
       "id": "9494814453ca7d4444bf",
@@ -45000,7 +45016,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
+      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
     },
     {
       "id": "a1276ac55566f5e9e546",
@@ -45011,7 +45027,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
+      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
     },
     {
       "id": "0398811810f5ec20536c",
@@ -45022,7 +45038,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
+      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
     },
     {
       "id": "aa067530bac04c935f5d",
@@ -45033,7 +45049,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
+      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
     },
     {
       "id": "40457e2ee4df7bfa199e",
@@ -45044,7 +45060,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
+      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
     },
     {
       "id": "2488c76eb32cbd7ebcdb",
@@ -45055,7 +45071,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
+      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
     },
     {
       "id": "edc7d1b9ef0430e48b2c",
@@ -45078,6 +45094,28 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "18242a84c16ad1d2104616fea9b24398bb95383282ccac307644b09ede907cc2"
+    },
+    {
+      "id": "c71a6c198c97eed2357f",
+      "path": "frontend/src/lib/game/humans.js",
+      "line": 100,
+      "enclosing": "castPeople",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "3eb12f2518fd0bb2f8e1f94e35b81ac7e0ec091bf13a149b203bb9e1b257f42e"
+    },
+    {
+      "id": "a1d9572ed6a8d9c302c5",
+      "path": "frontend/src/lib/game/humans.js",
+      "line": 107,
+      "enclosing": "castPeople",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "3eb12f2518fd0bb2f8e1f94e35b81ac7e0ec091bf13a149b203bb9e1b257f42e"
     },
     {
       "id": "1f20876ba0c8b28dad1b",
@@ -45209,7 +45247,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "53a2f63e85a882121f40",
@@ -45220,7 +45258,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "ca4d6b9f22c6aacb50df",
@@ -45231,7 +45269,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "7edfe9632a688187c056",
@@ -45242,7 +45280,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "4699bdb979fdb08a0229",
@@ -45253,7 +45291,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "baae694ee847e756b4f8",
@@ -45264,7 +45302,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "1786237bdff1bb6b2ac7",
@@ -45275,7 +45313,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "2b69799eab37accdd490",
@@ -45286,7 +45324,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "3d8e7132672935169083",
@@ -45297,7 +45335,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "b38b24dd3190b50d8bc9",
@@ -45308,7 +45346,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "f8a12964f629da4c4a2a",
@@ -45319,7 +45357,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "ee0dd1d2a810f43f723f",
@@ -45330,10 +45368,10 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
-      "id": "39d32435ad4da4598184",
+      "id": "9a1a127fb92c86887f6d",
       "path": "frontend/src/lib/game/ocean.js",
       "line": 1425,
       "enclosing": "oceanWorld",
@@ -45341,7 +45379,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "id": "5cba7039f4a335583cec",
@@ -45553,37 +45591,37 @@
       "sourceSha256": "8fc8c501d04585e68833330e1608644a39b72960b6052e6dc3d3f198c4de0cea"
     },
     {
-      "id": "9ab25b78a74faf285e12",
+      "id": "3d1330b4a5c90f0c8886",
       "path": "frontend/src/lib/game/rigged.js",
-      "line": 38,
+      "line": 40,
       "enclosing": "smoothSkinned",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3a0452d376ec8d229ec977fd3c3e1755a57583e53613d47738d8b9a3d138e4a4"
+      "sourceSha256": "468d0565598e86ac2c7c986f7a1f7ef9d2ac5a49181dd65c7ce8015b7aac8881"
     },
     {
-      "id": "7db8cd4e1857b6682ddf",
+      "id": "13d8c245322bc2a7fd7f",
       "path": "frontend/src/lib/game/rigged.js",
-      "line": 38,
+      "line": 40,
       "enclosing": "smoothSkinned",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3a0452d376ec8d229ec977fd3c3e1755a57583e53613d47738d8b9a3d138e4a4"
+      "sourceSha256": "468d0565598e86ac2c7c986f7a1f7ef9d2ac5a49181dd65c7ce8015b7aac8881"
     },
     {
-      "id": "2828cad84d37f38b59f5",
+      "id": "bf9018aff12ce2b36401",
       "path": "frontend/src/lib/game/rigged.js",
-      "line": 81,
+      "line": 83,
       "enclosing": "smoothSkinned",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3a0452d376ec8d229ec977fd3c3e1755a57583e53613d47738d8b9a3d138e4a4"
+      "sourceSha256": "468d0565598e86ac2c7c986f7a1f7ef9d2ac5a49181dd65c7ce8015b7aac8881"
     },
     {
       "id": "c8b6f1ecc3ea29bbe193",
