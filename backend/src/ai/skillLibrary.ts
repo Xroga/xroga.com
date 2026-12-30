@@ -79,10 +79,14 @@ export function savedSkill(request: string, notes: string, building = false): st
     const met = new Set(about.filter(near)).size;
     return { line, fit: met || (!about.length && building ? 0.5 : 0) };
   }).filter((one) => one.fit).sort((a, b) => b.fit - a.fit);
-  return ranked[0] ? skillNamed(ranked[0].line) : request;
+  // Every saved skill that fits comes along, closest first, so their strengths are used together.
+  const places = [...new Set(ranked.flatMap((one) => skillsAsked(one.line)))].slice(0, TOGETHER);
+  return places.length ? places.map(skillNamed).join('\n') : request;
 }
-/** Only the first skill of a note, as a short text that names it. */
-const skillNamed = (line: string) => { const [owner, name, ...folder] = skillsAsked(line)[0]!.split('/'); return `skill https://github.com/${owner}/${name}${folder.length ? `/tree/HEAD/${folder.join('/')}` : ''}`; };
+/** As many saved skills as one build reads at once. */
+const TOGETHER = 4;
+/** A skill as a short text that names it. */
+const skillNamed = (place: string) => { const [owner, name, ...folder] = place.split('/'); return `skill https://github.com/${owner}/${name}${folder.length ? `/tree/HEAD/${folder.join('/')}` : ''}`; };
 
 /** What a message asks to work by, ready for the instructions. Nothing is fetched when no skill is named. */
 export async function askedSkillNotes(text: string, get: typeof fetch = fetch): Promise<string> {
