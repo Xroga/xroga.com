@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "54d51513bb21043be81069da8632152905f4d6347cf3ecb0bb82a131c706f4b9",
+      "sha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -167983,22 +167983,30 @@
       "id": "surface:d7ce83d66d0c3957a420",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/isolatedPreview.ts",
-      "sha256": "7dc42b0f37a76e3151157c42c78a4137a3cc37d67385dbc5d353804a045689f8",
+      "sha256": "cdbec8501caa048173c0a9a2728de98a17cee8f2aea9af9f6527b0c0ceed3243",
       "symbols": [
         "CLIPBOARD_FALLBACK",
         "HIDDEN_STAYS",
         "HISTORY_AND_COOKIE",
+        "KEPT",
+        "KEPT_MOST",
         "PREVIEW_FRAME_SANDBOX",
         "SECTION_LINKS",
         "data",
+        "entries",
         "head",
+        "isPair",
+        "keep",
         "listenForSaved",
         "listening",
         "memoryStorage",
         "needsEngineFrame",
+        "recall",
         "saved",
         "seed",
         "stands",
+        "text",
+        "value",
         "withMemoryStorage",
         "written"
       ],
@@ -222736,7 +222744,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e551574f01bfea04ebd2",
+      "id": "finding:4d0bd0ea87f96befd8bc",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 140,
       "kind": "SIMULATION",
@@ -245662,7 +245670,7 @@
     {
       "id": "test-suite:6fdc37942770b1b546fe",
       "sourcePath": "frontend/src/lib/isolatedPreview.test.ts",
-      "declaredTests": 1,
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "c93e125f1a15efb0879b2daea742094fbc4c11e6",
+  "source_sha": "fe95afba448a88723a76335b5cba3bcb58fa5cf9",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20915,7 +20915,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "54d51513bb21043be81069da8632152905f4d6347cf3ecb0bb82a131c706f4b9"
+      "sha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -30031,7 +30031,7 @@
     },
     {
       "path": "frontend/src/lib/isolatedPreview.ts",
-      "sha256": "7dc42b0f37a76e3151157c42c78a4137a3cc37d67385dbc5d353804a045689f8"
+      "sha256": "cdbec8501caa048173c0a9a2728de98a17cee8f2aea9af9f6527b0c0ceed3243"
     },
     {
       "path": "frontend/src/lib/itemMeta.ts",
