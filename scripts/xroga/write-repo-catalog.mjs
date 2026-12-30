@@ -48,6 +48,11 @@ const GET = {
   groomlab: 'build with CMake and Visual Studio; no ready download', pose2sim: 'uv pip install pose2sim (about 1.5 GB)', mmpose: 'pip with mmcv; NVIDIA advised',
   OpenSplat: 'build with CMake and LibTorch; the processor works, slowly', oidn: 'zip from its releases page; bin/oidnDenoise.exe', 'Real-ESRGAN': 'ready Windows zip on its releases page, any graphics chip',
   '3dcodebench': 'pip install -r requirements.txt; a benchmark that scores generated Blender work',
+  'three.js': 'npm three, or an importmap from cdn.jsdelivr.net/npm/three@0.180.0 with no install', drei: 'npm @react-three/drei with react-three-fiber', postprocessing: 'npm postprocessing with three', 'react-three-fiber': 'npm @react-three/fiber with react and three',
+  'Babylon.js': 'npm @babylonjs/core', engine: 'npm playcanvas', rapier: 'npm @dimforge/rapier3d-compat', 'cdmx-eagle': 'open its page; raw WebGPU example', 'material-maker': 'ready builds on its releases page',
+  TRELLIS: 'NVIDIA card 16 GB; large weights', 'ACE-Step-1.5': 'its installer; large weights, graphics card advised', kokoro: 'pip install kokoro soundfile; runs on the processor', ZzFX: 'copy its one small script', 'Tone.js': 'npm tone', jsfxr: 'npm jsfxr',
+  rigby2d: 'run from its source', sculta: 'build with cargo', 'unity-mcp': 'inside Unity, as its README says', Unreal_mcp: 'inside Unreal Engine, as its README says', godot: 'winget install GodotEngine.GodotEngine',
+  Skills: 'read the skill files', 'awesome-gamedev-agent-skills': 'read the skill files', 'Claude-Code-Game-Studios': 'read the skill files', phaser: 'npm phaser', pixijs: 'npm pixi.js', colyseus: 'npm colyseus',
   'tree-tools-addon': 'Blender add-on', 'TerraForge---Procedural-Terrain-Generation': 'terrain generator from its source',
 };
 
