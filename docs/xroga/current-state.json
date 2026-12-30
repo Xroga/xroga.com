@@ -5825,7 +5825,7 @@
       "id": "surface:1b4f27cce13dc4167515",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "sha256": "68e426097f0ba5a12035a860067d083405af0ff34c05719e0fef89accf2ff530",
+      "sha256": "98889233bcfc53d12a1dadd23c3bbb4ad31ad74d9a897dbe6d6768ca21230637",
       "symbols": [
         "COMPUTER_SKILLS",
         "CROSSWALK",
@@ -5893,7 +5893,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "67eacc60eed6fb8dd7baa95d9783b7d4ad391866f50d55cb1179f04a31f8f3d2",
+      "sha256": "0c26af8bb53b9d47121fefa268fe89588de4d8152246ad85bbf65ad20ac8fe6f",
       "symbols": [
         "ACTION",
         "CALCULATE",
@@ -206491,10 +206491,79 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:94edddd3678c81be1551",
+      "subsystem": "backend_infrastructure",
+      "sourcePath": "scripts/xroga/write-repo-apis.mjs",
+      "sha256": "e2980d8fa999f45ec64f7a4e4a30575b88514a7b51d5fa71c52f8eb7301be4e6",
+      "symbols": [
+        "MOST",
+        "PERMISSIVE",
+        "SKIP",
+        "SOURCE",
+        "add",
+        "all",
+        "apiIn",
+        "before",
+        "catalogue",
+        "clones",
+        "commandsIn",
+        "commentBefore",
+        "empty",
+        "entry",
+        "files",
+        "first",
+        "found",
+        "full",
+        "index",
+        "line",
+        "list",
+        "m",
+        "names",
+        "note",
+        "one",
+        "out",
+        "path",
+        "read",
+        "sentence",
+        "start",
+        "text",
+        "toolsIn",
+        "total",
+        "unique"
+      ],
+      "imports": [
+        "node:fs",
+        "node:path",
+        "node:url"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "node:fs",
+        "node:path",
+        "node:url"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:17c5a4303c9ce8f38d1f",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-repo-catalog.mjs",
-      "sha256": "a4378149266662dd49f59492f80c1b577160246ed39f9100ea4d75b233569a24",
+      "sha256": "57cfe5a6fdd0121eda837a14c3993a6c11dfa3783bfd855109de6117f076236d",
       "symbols": [
         "GET",
         "MOST",
@@ -222795,6 +222864,13 @@
       "hasSchedule": false
     },
     {
+      "id": "workflow:7341b969e4bd4a210f34",
+      "sourcePath": ".github/workflows/engine-downloads.yml",
+      "sha256": "056152d49e818c68fc11ed7835fd87b347f306a16a4b1ebc6816285d81238868",
+      "sourceEntrypoints": [],
+      "hasSchedule": false
+    },
+    {
       "id": "workflow:be44f8d808d435e3748e",
       "sourcePath": ".github/workflows/feedback-rls.yml",
       "sha256": "f8e8eb43daa6d0ef6f94960143be6f484822732d825ff44f2830fd8b35b218a6",
@@ -223002,9 +223078,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8d77dc732da09182c44e",
+      "id": "finding:27adb1914c237a681de0",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 252,
+      "line": 260,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -223012,9 +223088,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:640afa7652dec9e58658",
+      "id": "finding:2ad0ed7005a627f2a4aa",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 252,
+      "line": 260,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -223022,9 +223098,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f372591b0cbf148680b0",
+      "id": "finding:0d48f038de200caf1fe7",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 253,
+      "line": 261,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -223032,9 +223108,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1b3a38fd612383e643b9",
+      "id": "finding:f78c6be2b1cca0e05fe5",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 289,
+      "line": 297,
       "kind": "SIMULATE",
       "reachable": true,
       "state": "PARTIAL",
@@ -223042,9 +223118,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:973ab802175b95755e59",
+      "id": "finding:14f374e58fdb00a84126",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 290,
+      "line": 298,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -223052,27 +223128,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:0e4fc29b5a22eac78ad2",
-      "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 305,
-      "kind": "SIMULATION",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:5f69a488b0a416c1e4cb",
-      "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 305,
-      "kind": "SIMULATION",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:0156f7cdd028309cd070",
+      "id": "finding:ec410c144eb7bf62d3c3",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 313,
       "kind": "SIMULATION",
@@ -223082,7 +223138,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f6ddd680ceaa147ea492",
+      "id": "finding:570e6f500e8d7bfec8ac",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 313,
       "kind": "SIMULATION",
@@ -223092,9 +223148,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:408fa94b645f1ea3d9e9",
+      "id": "finding:cc1d244370595391365b",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 315,
+      "line": 321,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -223102,9 +223158,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:90bf30f4bd67d8642cdf",
+      "id": "finding:05832dd18c1d813fcfa4",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 319,
+      "line": 321,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -223112,9 +223168,29 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:644ec8b8870904945906",
+      "id": "finding:bbde87b5cff809d60ad6",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 335,
+      "line": 323,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:70f030c841aba6f903a3",
+      "sourcePath": "backend/src/ai/computerSkills.ts",
+      "line": 327,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:450350e75e211e5ce804",
+      "sourcePath": "backend/src/ai/computerSkills.ts",
+      "line": 343,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
@@ -223122,9 +223198,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:45e5ce3a5cea6e2eebc5",
+      "id": "finding:2f08852de0462323aba9",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "line": 335,
+      "line": 343,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
