@@ -233453,7 +233453,7 @@
     {
       "id": "test-suite:146cd5a86ddf7349ee12",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/leads-enrich.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -233887,7 +233887,7 @@
     {
       "id": "test-suite:4a31df3ebc233a055b7d",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/repair.test.ts",
-      "declaredTests": 25,
+      "declaredTests": 29,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -235161,6 +235161,13 @@
     {
       "id": "test-suite:ffb1806d9c2a0bcfdc58",
       "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/downloads.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:ac7a07b9d396abecafe0",
+      "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/finish-tidy.test.ts",
       "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
