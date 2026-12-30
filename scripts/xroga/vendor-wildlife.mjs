@@ -17,7 +17,7 @@ const commit = (() => {
   const head = read(join(source, '.git/HEAD'));
   return head.startsWith('ref: ') ? read(join(source, '.git', head.slice(5))) : head;
 })();
-const entry = `export { loadAnimalPack } from './loader.js';
+const entry = `export { loadAnimalPack, loadAnimalSculpt, sculptKeys } from './loader.js';
 export { addCloseDetail } from './detail.js';
 export { makeAnimalMotion, makeAnimalGroup, makeAnimalView, makeSurface, makeFrame, animalSpecies } from './index.js';`;
 const loader = { name: 'loader', setup(b) { b.onResolve({ filter: /^three\/addons\// }, (a) => ({ path: join(three, 'examples/jsm', a.path.slice('three/addons/'.length)) })); } };

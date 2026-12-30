@@ -15,6 +15,9 @@ test('its model packs come from the one commit the code was built from', () => {
   const commit = /Wildlife: animaJS, ([0-9a-f]{40})/.exec(body)?.[1];
   assert.ok(commit);
   assert.ok(body.includes(`https://raw.githubusercontent.com/maxliebscher/animaJS/${commit}/assets`));
-  // The optional sculpted animals were made with a paid service and are not offered.
-  assert.doesNotMatch(body, /extras\/sculpts/);
+});
+
+test('the twelve sculpted animals, the most lifelike, are what a game gets for those kinds', () => {
+  assert.match(body, /extras\/sculpts/);
+  assert.match(body, /choices\.sculpt !== false/);
 });

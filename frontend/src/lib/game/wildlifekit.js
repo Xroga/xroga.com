@@ -5,9 +5,23 @@ function wildlifeKit(THREE, options = {}) {
   const lib = wildlifeLibrary(THREE);
   const base = options.base || WILDLIFE_BASE;
   const packs = new Map();
+  const antlered = new Set(['red-deer', 'fallow-deer', 'sika-deer', 'roe-deer', 'eurasian-elk', 'reindeer']);
   const view = lib.makeAnimalView({ nearSpans: 14, maxDistance: options.maxDistance || 250 });
   const unseen = new THREE.PerspectiveCamera();
   const list = Object.values(lib.animalSpecies).map((s) => ({ kind: s.key, name: s.name, latin: s.latin, pack: s.pack }));
+
+  // Twelve animals also come sculpted, with painted coats and faces that read as real. They are used by default.
+  const sculpted = new Set(lib.sculptKeys);
+  const sculptBase = base.replace(/assets\/?$/, 'extras/sculpts');
+  function loadSculpt(key) {
+    const id = 'sculpt:' + key;
+    if (!packs.has(id)) {
+      const pending = lib.loadAnimalSculpt(sculptBase, key).then((models) => { for (const model of models.values()) lib.addCloseDetail(model); return models; });
+      pending.catch(() => packs.delete(id));
+      packs.set(id, pending);
+    }
+    return packs.get(id);
+  }
 
   function load(pack) {
     if (!packs.has(pack)) {
@@ -31,7 +45,8 @@ function wildlifeKit(THREE, options = {}) {
   async function create(kind, choices = {}) {
     const key = lib.animalSpecies[kind] ? kind : find(kind)[0];
     if (!key) throw new Error('wildlifeKit has no animal "' + kind + '". kinds() lists all ' + list.length + '.');
-    const model = (await load(lib.animalSpecies[key].pack)).get(key);
+    const real = sculpted.has(key) && choices.sculpt !== false;
+    const model = (await (real ? loadSculpt(key) : load(lib.animalSpecies[key].pack))).get(key);
     const size = choices.scale || 1;
     const at = choices.at || { x: 0, z: 0 };
     const heading = choices.heading || 0;
@@ -75,9 +90,6 @@ function wildlifeKit(THREE, options = {}) {
     const spread = choices.spread || model.radius * size * 1.8 * Math.sqrt(count);
     const object = new THREE.Group();
     object.name = 'wildlife:' + key;
-    object.scale.setScalar(size);
-    object.position.set(at.x, 0, at.z);
-    object.rotation.y = -heading;
     const holder = new THREE.Group();
     object.add(holder);
     const group = lib.makeAnimalGroup(holder, model, count);
@@ -107,9 +119,16 @@ function wildlifeKit(THREE, options = {}) {
       });
     }
     let samples = motions();
+    const positions = Array.from({ length: count }, () => new THREE.Vector3(at.x, 0, at.z));
+    const upright = new THREE.Vector3(0, 1, 0);
+    const placed = Array.from({ length: count }, () => ({ pose: {}, forward: new THREE.Vector3(), up: new THREE.Vector3() }));
 
     return {
       kind: key,
+      sculpted: real,
+      // Where each one is in the world, after update(): for cameras, pick-ups, hunting and collisions.
+      positions,
+      get position() { return positions[0]; },
       name: lib.animalSpecies[key].name,
       object,
       play(next) { if (next !== activity) { activity = next; samples = motions(); } },
@@ -124,10 +143,25 @@ function wildlifeKit(THREE, options = {}) {
       },
       update(seconds, camera) {
         now = seconds;
+        // A camera moved this frame has not told three.js yet: without this, animals in front of it are left out.
+        if (camera) camera.updateMatrixWorld();
         group.reset(view.update(camera || unseen));
-        for (const sample of samples) {
-          const pose = sample({ seconds });
-          if (pose) group.place(pose);
+        for (let i = 0; i < samples.length; i++) {
+          const sample = samples[i];
+          // A head carrying antlers stops short of the ground, or the tines go into it.
+          const low = choices.lookDown === undefined ? (activity === 'graze' && antlered.has(key) ? 0.62 : undefined) : choices.lookDown;
+          const pose = sample(low === undefined ? { seconds } : { seconds, lookDown: low });
+          if (!pose) continue;
+          // The library places a body in the world, whatever its parent does: the chart is turned and moved here.
+          const [wx, wz] = toWorld(pose.position.x, pose.position.z);
+          positions[i].set(wx, pose.position.y * size, wz);
+          const there = placed[i];
+          Object.assign(there.pose, pose);
+          there.pose.position = positions[i];
+          there.pose.forward = there.forward.copy(pose.forward).applyAxisAngle(upright, -heading);
+          there.pose.up = there.up.copy(pose.up).applyAxisAngle(upright, -heading);
+          if (size !== 1) there.pose.scale = size * (pose.scale === undefined || pose.scale === null ? 1 : pose.scale);
+          group.place(there.pose);
         }
         group.finish();
         holder.traverse((o) => { if (o.isMesh && !o.userData.wild) { o.userData.wild = true; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
