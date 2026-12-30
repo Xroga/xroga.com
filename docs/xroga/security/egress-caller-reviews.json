@@ -8016,52 +8016,84 @@
       "review": "GET of public CC0 body shape files; the address defaults to one fixed GitHub commit and can be changed only by the app's own code. No key and no person data sent. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
     },
     {
+      "id": "0e35ca191a7e759d6a29",
+      "callSha256": "aa0e3fc344589aefb42e13f783587574d25f4da861cb8770f81615cbfca08a32",
+      "sourceFileSha256": "ef4da79c4dac490c304fd541c2b1802cf8857cddd20c99afcf81995fc45a8e5c",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/computerFetch.ts",
+          "marker": "export async function fetchOnComputer(",
+          "sha256": "ef4da79c4dac490c304fd541c2b1802cf8857cddd20c99afcf81995fc45a8e5c"
+        }
+      ],
+      "review": "POST to the paired helper on this computer (127.0.0.1) with the pairing key, as the Computer Agent does. Only run/output/read/write; the command is built here from a file name and an address that both must match fixed patterns (grab3d.com/dl only), so no model or page text reaches the shell. Sent only when the person chose a mode that does not ask for everyday steps. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
       "id": "b2c511a4cb5e2da5871d",
       "callSha256": "ebf4a7492f59a3fcf50662635a1d01fb9e876a1b05bdcfb43db2cdb7101ab924",
-      "sourceFileSha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70",
+      "sourceFileSha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_NO_XROGA_AUTHORITY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
       "evidence": [
         {
           "path": "frontend/src/lib/models/sources.ts",
           "marker": "export async function grabCatalogue(",
-          "sha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70"
+          "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80"
         }
       ],
-      "review": "GET of the public Grab3D catalogue at a fixed address; no key, cookie or person data sent. The answer is data: a file address from it is checked again in vault.ts before anything is fetched. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+      "review": "GET of the public Grab3D catalogue at a fixed address; no key, cookie or person data sent. A file address from it is checked again before anything is fetched. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
     },
     {
       "id": "fb4c6cff9e427d3bd87e",
-      "callSha256": "2940eb63a93352d9aa011452cc8b01ea34e82f93caccfe7515417180494ec975",
-      "sourceFileSha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70",
+      "callSha256": "f650d85af66d5ece7459d14b4c62a6ffeddb2fcf2d34705d9260c5de4528ebf5",
+      "sourceFileSha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_NO_XROGA_AUTHORITY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/sources.ts",
+          "marker": "const objaverse: Source",
+          "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80"
+        }
+      ],
+      "review": "GET of the model list shipped with this site (same origin, fixed path). Nothing about the person is sent. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "328f12694dac83b99ccf",
+      "callSha256": "2940eb63a93352d9aa011452cc8b01ea34e82f93caccfe7515417180494ec975",
+      "sourceFileSha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
       "evidence": [
         {
           "path": "frontend/src/lib/models/sources.ts",
           "marker": "const polyfork: Source",
-          "sha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70"
+          "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80"
         }
       ],
-      "review": "GET search on 3d.shep.bot at a fixed origin; only the few words naming the wanted object are sent, URL-encoded; no key, cookie or account data. Those words come from a generated game through the preview bridge (80 characters, 40 asks per frame). Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+      "review": "GET search on 3d.shep.bot at a fixed origin; only the few words naming the wanted object are sent; no key, cookie or account data. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
     },
     {
       "id": "1ed97952648f2ef3173b",
-      "callSha256": "f9b941eb4763b349759eda9ae00adb8499892f953eb667bd14b3f164498af7f6",
-      "sourceFileSha256": "8f4045f223a828bfcd67f50114578ab5f9ce6b31dfb2d48ae6a09ff4095e9d29",
+      "callSha256": "35c0381e0563298ea1a9124d486b2488c4d3e6ee0ab073e11111f83fcd3e279c",
+      "sourceFileSha256": "9dea8fbabd771a2f99648f9a39e84c1666c7955112364af77ac67562d188ff33",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
-      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_NO_XROGA_AUTHORITY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
       "evidence": [
         {
           "path": "frontend/src/lib/models/vault.ts",
           "marker": "export const ALLOWED",
-          "sha256": "8f4045f223a828bfcd67f50114578ab5f9ce6b31dfb2d48ae6a09ff4095e9d29"
+          "sha256": "9dea8fbabd771a2f99648f9a39e84c1666c7955112364af77ac67562d188ff33"
         }
       ],
-      "review": "GET of one model file. The address must match the two-host allow-list beside the call (grab3d.com/dl, polyfork.dev/cdn), redirects are refused, no credentials are sent, the size is bounded and the bytes are only stored and parsed as a GLB, never executed. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+      "review": "GET of one model file. The address must match the allow-list beside the call (grab3d.com/dl, polyfork.dev/cdn, the Objaverse folder on huggingface.co); redirects are refused except to Hugging Face file hosts; no credentials are sent; size bounded; bytes are stored and parsed as a GLB, never executed. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
     }
   ]
 }

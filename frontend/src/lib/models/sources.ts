@@ -3,6 +3,8 @@
  *
  * Grab3D (CC0): 3,800 models, its realistic animals among them. Its catalogue may be read by a web page; on 2026-12-31
  * its model files still could not be, so asking for one fails until Grab3D allows it, and then works with no change here.
+ * Objaverse (CC0 and CC BY): Sketchfab uploads that Hugging Face serves to any web page. Searched in the short list
+ * shipped with the site (public/game-assets/objaverse), so nobody downloads the whole index.
  * Polyfork (CC BY 4.0): low-poly drawn models, found through 3d.shep.bot; a web page may read both.
  */
 export interface ModelChoice {
@@ -16,7 +18,7 @@ export interface ModelChoice {
   /** Longest real side in metres, when the source gives it. */
   metres?: number;
   triangles?: number;
-  source: 'Grab3D' | 'Polyfork';
+  source: 'Grab3D' | 'Objaverse' | 'Polyfork';
   licence: 'CC0-1.0' | 'CC-BY-4.0';
   /** What must stay on screen with the model. */
   credit?: string;
@@ -124,6 +126,66 @@ const grab3d: Source = {
   },
 };
 
+/* ---------- Objaverse ---------- */
+
+export const OBJAVERSE_LIST = '/game-assets/objaverse/index.txt';
+const OBJAVERSE_FILES = 'https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs';
+/** A picture or part of a thing is not the thing, unless the words ask for it. */
+const LIKENESS = /\b(statue|sculpture|skull|skeleton|bust|toy|teddy|plush|figurine|monument|seated|marble|bronze|head|logo|icon|armou?r|anthro|furry|vrchat|avatar|gun|gunmodel|pistol|firearm|rifle|mutant|robot|mech)\b/i;
+/** Words in an upload's name that say nothing about what it is. */
+const FILLER = /\b(animation|animated|rigged|free|model|download|textured|pbr|walk|run|fly|flying|swimming|idle|attack|fast|loop|cycle|v\d+)\b/gi;
+
+/** One line: folder, id, name, author, flags, triangles, tenths of a megabyte, likes, extra words. */
+export function objaverseChoices(list: string, wish: ModelWish): ModelChoice[] {
+  const drawn = wantsDrawn(wish.words), words = wantedWords(wish.words);
+  if (!words.length) return [];
+  const found: Array<{ score: number; choice: ModelChoice }> = [];
+  for (const line of list.split('\n')) {
+    const lower = line.toLowerCase();
+    // Most lines hold none of the words; those are passed over before any splitting.
+    if (!lower.includes(words[0])) continue;
+    const [folder, id, name, author, flags, triangles, size, likes, extra] = line.split('\t');
+    if (!/^000-\d{3}$/.test(folder) || !/^[A-Za-z0-9]{20,32}$/.test(id) || !flags || flags.includes('d') !== drawn) continue;
+    // "Animated Swimming Great White Shark Loop" is as much the shark as "Great White Shark" is.
+    const plain = name.replace(FILLER, (word) => (words.includes(word.toLowerCase()) ? word : ' ')).trim();
+    let score = fit(wish.words, plain, extra);
+    if (!score) continue;
+    const moving = flags.includes('a');
+    if (moving && !wish.still) score += 4;
+    if (LIKENESS.test(`${name} ${extra}`) && !LIKENESS.test(wish.words)) score -= 14;
+    if (wish.detail === 'light' && Number(size) <= 80) score += 3;
+    else if (Number(size) > 400) score -= 2;
+    // An uploader who calls it an animal, or realistic, usually means the living thing and not a picture of one.
+    if (/\b(realistic|animals?|wildlife|mammal|predator|nature)\b/i.test(`${name} ${extra}`)) score += 5;
+    // What many people liked is far likelier to be a good model.
+    score += 4 * Math.log10(1 + Number(likes));
+    const free = flags.startsWith('c');
+    found.push({ score, choice: {
+      file: `objaverse-${id}.glb`,
+      name,
+      url: `${OBJAVERSE_FILES}/${folder}/${id}.glb`,
+      animations: [],
+      triangles: Number(triangles),
+      source: 'Objaverse',
+      licence: free ? 'CC0-1.0' : 'CC-BY-4.0',
+      credit: free ? undefined : `"${name}" by ${author}, CC BY 4.0, sketchfab.com/3d-models/${id}`,
+    } });
+  }
+  return found.sort((a, b) => b.score - a.score || a.choice.file.localeCompare(b.choice.file)).slice(0, 3).map((one) => one.choice);
+}
+
+let objaverseList: Promise<string> | undefined;
+const objaverse: Source = {
+  name: 'Objaverse',
+  async find(wish) {
+    objaverseList ??= fetch(OBJAVERSE_LIST).then(async (response) => {
+      if (!response.ok) throw new Error(`The model list answered ${response.status}.`);
+      return response.text();
+    }).catch((error) => { objaverseList = undefined; throw error; });
+    return objaverseChoices(await objaverseList, wish);
+  },
+};
+
 /* ---------- Polyfork, through 3d.shep.bot ---------- */
 
 interface ShepResult { provider: string; nativeId: string; title: string; tags?: string[] }
@@ -158,4 +220,4 @@ const polyfork: Source = {
   },
 };
 
-export const SOURCES: readonly Source[] = [grab3d, polyfork];
+export const SOURCES: readonly Source[] = [grab3d, objaverse, polyfork];

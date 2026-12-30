@@ -1,0 +1,9 @@
+index.txt is a search list made on 2026-12-31 from the metadata of Objaverse 1.0
+(https://huggingface.co/datasets/allenai/objaverse, Allen Institute for AI, ODC-BY 1.0).
+
+It holds no models. Each line names one Sketchfab upload, kept only when its uploader marked it CC0 or CC BY 4.0, with
+the uploader's name for the credit. A model is downloaded from Hugging Face by the person's own browser when a project
+asks for it. The licence on each model is the one its uploader chose; Xroga has not checked that claim.
+
+Columns: folder, id, name, author, flags (c = CC0, b = CC BY, a = animated, d = drawn style), triangles,
+size in tenths of a megabyte, likes, extra words.

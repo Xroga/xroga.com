@@ -18,6 +18,7 @@ flowchart LR
   historical_moonshot["Moonshot - LEGACY"]
   historical_zhipu["Zhipu - LEGACY"]
   endpoint_127_0_0_1["Source-defined endpoint 127.0.0.1 - LOCAL_ONLY"]
+  endpoint_3d_shep_bot["Source-defined endpoint 3d.shep.bot - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_about_meta_com["Source-defined endpoint about.meta.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_accounts_google_com["Source-defined endpoint accounts.google.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_addons_mozilla_org["Source-defined endpoint addons.mozilla.org - CONFIGURED_BUT_UNVERIFIED"]
@@ -166,6 +167,7 @@ flowchart LR
   endpoint_github_com["Source-defined endpoint github.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_gitlab_com["Source-defined endpoint gitlab.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_google_gemini_github_io["Source-defined endpoint google-gemini.github.io - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_grab3d_com["Source-defined endpoint grab3d.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_gui_opengame_io["Source-defined endpoint gui.opengame.io - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_hardhat_org["Source-defined endpoint hardhat.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_hex_pm["Source-defined endpoint hex.pm - CONFIGURED_BUT_UNVERIFIED"]
@@ -210,6 +212,7 @@ flowchart LR
   endpoint_pkg_go_dev["Source-defined endpoint pkg.go.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_play_google_com["Source-defined endpoint play.google.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_pollinations_ai["Source-defined endpoint pollinations.ai - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_polyfork_dev["Source-defined endpoint polyfork.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_polygon_technology["Source-defined endpoint polygon.technology - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_postgresql_org["Source-defined endpoint postgresql.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_posthog_com["Source-defined endpoint posthog.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -315,6 +318,7 @@ flowchart LR
   api --> cloudflare_voice
   credential_store --> supabase
   api -. "source host/reference; unverified" .-> endpoint_127_0_0_1
+  frontend -. "source host/reference; unverified" .-> endpoint_3d_shep_bot
   frontend -. "source host/reference; unverified" .-> endpoint_about_meta_com
   api -. "source host/reference; unverified" .-> endpoint_accounts_google_com
   frontend -. "source host/reference; unverified" .-> endpoint_addons_mozilla_org
@@ -463,6 +467,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_github_com
   api -. "source host/reference; unverified" .-> endpoint_gitlab_com
   frontend -. "source host/reference; unverified" .-> endpoint_google_gemini_github_io
+  frontend -. "source host/reference; unverified" .-> endpoint_grab3d_com
   api -. "source host/reference; unverified" .-> endpoint_gui_opengame_io
   api -. "source host/reference; unverified" .-> endpoint_hardhat_org
   api -. "source host/reference; unverified" .-> endpoint_hex_pm
@@ -507,6 +512,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_pkg_go_dev
   api -. "source host/reference; unverified" .-> endpoint_play_google_com
   frontend -. "source host/reference; unverified" .-> endpoint_pollinations_ai
+  frontend -. "source host/reference; unverified" .-> endpoint_polyfork_dev
   frontend -. "source host/reference; unverified" .-> endpoint_polygon_technology
   frontend -. "source host/reference; unverified" .-> endpoint_postgresql_org
   frontend -. "source host/reference; unverified" .-> endpoint_posthog_com

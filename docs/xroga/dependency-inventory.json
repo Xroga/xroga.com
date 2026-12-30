@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "d30afd07a33070c4e068fc1be0edeae59e1eb47b",
+  "source_sha": "8feac1a01d70da6fe1ba8762570e9811413358a0",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -1086,6 +1086,40 @@
         "frontend/src/lib/computer/store.ts",
         "frontend/src/lib/supabase/authBuildRealm.mjs",
         "frontend/src/lib/supabase/config.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-3d-shep-bot",
+      "provider": "Source-defined endpoint 3d.shep.bot",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/models/sources.ts"
+      ],
+      "hostnames": [
+        "3d.shep.bot"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/models/sources.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -6654,6 +6688,40 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-grab3d-com",
+      "provider": "Source-defined endpoint grab3d.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/models/sources.ts"
+      ],
+      "hostnames": [
+        "grab3d.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/models/sources.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-gui-opengame-io",
       "provider": "Source-defined endpoint gui.opengame.io",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -6867,7 +6935,8 @@
       "state": "CONFIGURED_BUT_UNVERIFIED",
       "runtime_owner": "backend/API or explicitly proposed component",
       "config_sources": [
-        "frontend/src/components/homepage-next/phase1/providerMarks.ts"
+        "frontend/src/components/homepage-next/phase1/providerMarks.ts",
+        "frontend/src/lib/models/sources.ts"
       ],
       "hostnames": [
         "huggingface.co"
@@ -6888,7 +6957,8 @@
       "failure_mode": "Safe user-facing failure required; internal details restricted",
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
-        "frontend/src/components/homepage-next/phase1/providerMarks.ts"
+        "frontend/src/components/homepage-next/phase1/providerMarks.ts",
+        "frontend/src/lib/models/sources.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -8251,6 +8321,40 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/components/integrations/FreeApiOptionsPanel.tsx"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-polyfork-dev",
+      "provider": "Source-defined endpoint polyfork.dev",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/models/sources.ts"
+      ],
+      "hostnames": [
+        "polyfork.dev"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/models/sources.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -21093,7 +21197,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "df39a1f4ad2a4904a3ab5a48ccf2d73e7199b582d928d6f7efc6461ad2fcbc01"
+      "sha256": "706be294b02c3adf8bda1d5b50c52fe666d42fa023a27e52564804912ba5d154"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28057,7 +28161,7 @@
     },
     {
       "path": "frontend/src/components/terminal/PreviewDownload.tsx",
-      "sha256": "1e7a7d5c8fb74ba564dec27bffbd6742a8b0e66843e8e09ccec85d7e8d1a1e34"
+      "sha256": "0ca7a91c9a995b720a5f503fcf88006efa9f810d6a8b60e99bbeb079b0134a0f"
     },
     {
       "path": "frontend/src/components/terminal/PreviewProblem.tsx",
@@ -28837,7 +28941,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "684a6aaba57f8a16e32bf5ded1d4d2797fb0599eeff8dbd90e635a2169f657c6"
+      "sha256": "9d4bc294908afc2b1709a7418ad1c1304d0b704dd2c3b2798514ba90872c52ef"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGeology.ts",
@@ -29788,6 +29892,10 @@
       "sha256": "87a672d209b9c9c5cad8b51d3498796a1b97d299f5e6fe30de74eb5dec471eaf"
     },
     {
+      "path": "frontend/src/lib/game/findmodel.js",
+      "sha256": "859e3a65d802501495d39f02ead0e71328ff47eb3830487d3212eae8ff5ab1e1"
+    },
+    {
       "path": "frontend/src/lib/game/flora.d.ts",
       "sha256": "f28c911e81a887c4fe4cb0b43f799dd2c447d4ad78267d447da9379891c07be3"
     },
@@ -30546,6 +30654,22 @@
     {
       "path": "frontend/src/lib/modelHandoff.ts",
       "sha256": "f4e011fd3e7dc1effe2c74a0bfef81bede80ac4339731861ebfc972623b2f678"
+    },
+    {
+      "path": "frontend/src/lib/models/computerFetch.ts",
+      "sha256": "ef4da79c4dac490c304fd541c2b1802cf8857cddd20c99afcf81995fc45a8e5c"
+    },
+    {
+      "path": "frontend/src/lib/models/previewBridge.ts",
+      "sha256": "04f885c927484fb656e8cfa75b74b140773cfa538d96aea702ea7117a7815690"
+    },
+    {
+      "path": "frontend/src/lib/models/sources.ts",
+      "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80"
+    },
+    {
+      "path": "frontend/src/lib/models/vault.ts",
+      "sha256": "9dea8fbabd771a2f99648f9a39e84c1666c7955112364af77ac67562d188ff33"
     },
     {
       "path": "frontend/src/lib/nativeWorkSkills.ts",
@@ -40288,6 +40412,41 @@
       "protocol": "https:",
       "path": "frontend/src/lib/messageShare.ts",
       "line": 50,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "grab3d.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 53,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "grab3d.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 89,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "huggingface.co",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 132,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "polyfork.dev",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 203,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "3d.shep.bot",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 217,
       "credentialsInUrl": false
     },
     {
@@ -58587,6 +58746,13 @@
       "path": "frontend/src/lib/model3d/voxUsd.ts",
       "line": 136,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/models/vault.ts",
+      "line": 93,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },

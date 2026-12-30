@@ -1,5 +1,5 @@
 /**
- * A model asked for by words, from a free source, kept on the person's computer by the Workspace (lib/models). The game
+ * A model asked for by words, from a free source (CC0 or CC BY), kept on the person's computer by the Workspace (lib/models). The game
  * runs sealed, so it asks the Workspace and gets the file's bytes back. Outside the Workspace (a published copy), or when
  * no source can deliver, the answer is null and the game uses something else.
  *
@@ -54,7 +54,7 @@ async function findModel(THREE, loaders, words, { size, height, detail = 'full',
   const mixer = new THREE.AnimationMixer(model), names = gltf.animations.map((c) => c.name);
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model, true), span = box.getSize(new THREE.Vector3()), middle = box.getCenter(new THREE.Vector3());
-  const k = height ? height / (span.y || 1) : (size || got.metres || Math.max(span.x, span.y, span.z)) / (Math.max(span.x, span.y, span.z) || 1);
+  const k = height ? height / (span.y || 1) : (size || got.metres || 2) / (Math.max(span.x, span.y, span.z) || 1);
   const stand = new THREE.Group(); stand.scale.setScalar(k);
   model.position.sub(new THREE.Vector3(middle.x, box.min.y, middle.z));
   stand.add(model); object.add(stand);

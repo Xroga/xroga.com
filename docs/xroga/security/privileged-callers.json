@@ -8,16 +8,16 @@
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 274,
-    "persistenceCandidates": 1632,
+    "persistenceCandidates": 1633,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 538,
+    "reviewRequired": 539,
     "reviewedCandidates": 1094,
-    "unresolvedSafetyCandidates": 587,
+    "unresolvedSafetyCandidates": 588,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 538,
+    "REVIEW_REQUIRED": 539,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 313,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1556,
+    "unresolvedCandidateBoundaries": 1557,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -9036,6 +9036,10 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "6f4ba6a68abc8f494def"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "9aa4701b60dd0b6b7a44"
       },
       {
@@ -11533,6 +11537,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "a49833dbbf1d839f2eff"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "6f4ba6a68abc8f494def"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15809,10 +15817,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1632,
+    "currentCallers": 1633,
     "structuredVerified": 76,
-    "structuredUnproven": 1556,
-    "manualUnresolved": 587,
+    "structuredUnproven": 1557,
+    "manualUnresolved": 588,
     "manualUnsupported": 969,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -47225,6 +47233,17 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "83a6c6b89a1a060f79701ed3b5528b5d7c1d32a7a0ba8c02069b3ccc6f02119e"
+    },
+    {
+      "id": "6f4ba6a68abc8f494def",
+      "path": "frontend/src/lib/models/computerFetch.ts",
+      "line": 68,
+      "enclosing": "<module>",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "ef4da79c4dac490c304fd541c2b1802cf8857cddd20c99afcf81995fc45a8e5c"
     },
     {
       "id": "5aca617b7c728856e53e",

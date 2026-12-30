@@ -1,7 +1,9 @@
 /**
  * Models kept on the person's own computer. A file streams from its publisher straight into this browser's private
- * folder (never whole in memory), is checked, and is used again by every later project. Nothing passes through Xroga.
+ * folder, is checked, and is used again by every later project. When a publisher refuses web pages, the person's own
+ * computer fetches the file instead (computerFetch.ts). Nothing passes through Xroga.
  */
+import { fetchOnComputer, sha256 as hex } from './computerFetch';
 import { SOURCES, type ModelChoice, type ModelWish, type Source } from './sources';
 
 const FOLDER = 'xroga-assets';
@@ -9,7 +11,9 @@ const FOLDER = 'xroga-assets';
 export const MOST_BYTES = 120 * 1024 * 1024;
 
 /** The only addresses a model is ever fetched from, whatever a catalogue answers. */
-export const ALLOWED = /^https:\/\/(grab3d\.com\/dl\/[a-z0-9-]+\/|polyfork\.dev\/cdn\/)[a-z0-9-]+\.glb$/;
+export const ALLOWED = /^https:\/\/(grab3d\.com\/dl\/[a-z0-9-]+\/|polyfork\.dev\/cdn\/|huggingface\.co\/datasets\/allenai\/objaverse\/resolve\/main\/glbs\/000-\d{3}\/(?=[A-Za-z0-9]+\.glb))[A-Za-z0-9-]+\.glb$/;
+/** Hugging Face hands a file over from its own file hosts; nothing else may redirect. */
+const HANDS_ON = /^https:\/\/([a-z0-9.-]+\.)?(huggingface\.co|hf\.co)\//;
 
 export interface Kept extends ModelChoice { bytes: number; sha256: string; savedAt: string }
 
@@ -18,10 +22,11 @@ export interface Deps {
   /** The private folder; the browser's own when not given. */
   folder?: () => Promise<FileSystemDirectoryHandle>;
   estimate?: () => Promise<{ quota?: number; usage?: number }>;
+  /** Fetches on the person's computer what a page may not; undefined when no computer may be used. */
+  computer?: (choice: ModelChoice, most: number) => Promise<ArrayBuffer | undefined>;
 }
 
 const browserFolder = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(FOLDER, { create: true });
-const hex = async (bytes: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
 const isGlb = (bytes: ArrayBuffer) => bytes.byteLength > 12 && new DataView(bytes).getUint32(0, true) === 0x46546c67 && new DataView(bytes).getUint32(8, true) === bytes.byteLength;
 
 /** The kept copy, only when it is still the whole file that was saved. */
@@ -39,7 +44,18 @@ async function readKept(choice: ModelChoice, at: FileSystemDirectoryHandle): Pro
 
 async function download(choice: ModelChoice, at: FileSystemDirectoryHandle, deps: Deps): Promise<ArrayBuffer> {
   if (!ALLOWED.test(choice.url)) throw new Error('not-allowed');
-  const response = await fetch(choice.url, { credentials: 'omit', redirect: 'error' });
+  const handedOn = choice.source === 'Objaverse';
+  let response: Response;
+  try {
+    response = await fetch(choice.url, { credentials: 'omit', redirect: handedOn ? 'follow' : 'error' });
+  } catch (error) {
+    // A browser reports a refused cross-site read as a TypeError. The person's own computer is not bound by that rule.
+    if (!(error instanceof TypeError)) throw error;
+    const fetched = await (deps.computer ?? fetchOnComputer)(choice, MOST_BYTES);
+    if (!fetched) throw error;
+    response = new Response(fetched, { headers: { 'content-length': String(fetched.byteLength) } });
+  }
+  if (response.url && handedOn && !HANDS_ON.test(response.url)) throw new Error('not-allowed');
   if (!response.ok || !response.body) throw new Error(`http-${response.status}`);
   const length = choice.bytes ?? (Number(response.headers.get('content-length')) || 0);
   if (length > MOST_BYTES) throw new Error('too-large');
