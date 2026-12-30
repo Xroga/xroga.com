@@ -146132,7 +146132,7 @@
       "id": "surface:d9d4649892775c8f84e9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "71c1f03bb81616fa9123f3aff9cd3659fae052c737f770ba7d6c0e9d5253ee16",
+      "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06",
       "symbols": [
         "APP_MODE",
         "ComputerState",
@@ -146190,7 +146190,6 @@
         "over",
         "pairingKey",
         "piece",
-        "post",
         "problem",
         "programs",
         "reach",
@@ -220839,9 +220838,9 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:9925ce47aa562d9df9ab",
+      "id": "schedule:ba4cdff79990e07fd05e",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 350,
+      "line": 346,
       "kind": "setInterval",
       "symbol": "run",
       "reachable": true,
@@ -231253,16 +231252,16 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:caaa1e0721cf35ec0e6f",
+      "id": "frontend-call:75520e6b73455a0012d5",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 122,
+      "line": 113,
       "callee": "fetch",
       "reachable": true
     },
     {
-      "id": "frontend-call:f329b690e36aea1c5b13",
+      "id": "frontend-call:1484296ddc973a6e7d1d",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 154,
+      "line": 150,
       "callee": "api.phase1.plan",
       "reachable": true
     },

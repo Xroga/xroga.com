@@ -1,6 +1,6 @@
 # Secret and environment name inventory
 
-Values are forbidden. Source SHA: `8ccf055fe2abe6affb37d4895423cf6cf4a74a71`. Names and source discovery do not prove that a capability is configured or accepted.
+Values are forbidden. Source SHA: `22a8ff625886c8ae8d9ae8403def81d794068e31`. Names and source discovery do not prove that a capability is configured or accepted.
 
 | Name | Classification | Requirement | Dependency |
 | --- | --- | --- | --- |

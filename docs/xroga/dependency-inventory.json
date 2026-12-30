@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "8ccf055fe2abe6affb37d4895423cf6cf4a74a71",
+  "source_sha": "22a8ff625886c8ae8d9ae8403def81d794068e31",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -28987,7 +28987,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "71c1f03bb81616fa9123f3aff9cd3659fae052c737f770ba7d6c0e9d5253ee16"
+      "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
     },
     {
       "path": "frontend/src/lib/computer/terminalSession.ts",

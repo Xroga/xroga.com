@@ -33502,7 +33502,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sourceSha256": "71c1f03bb81616fa9123f3aff9cd3659fae052c737f770ba7d6c0e9d5253ee16",
+      "sourceSha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06",
       "callIds": [
         "74b7e474fb8a1ae83b99"
       ],
@@ -33513,7 +33513,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "Array.from(crypto.getRandomValues(new Uint8Array(32)), byte",
-          "sha256": "71c1f03bb81616fa9123f3aff9cd3659fae052c737f770ba7d6c0e9d5253ee16"
+          "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
         }
       ],
       "backlogReview20261225": {

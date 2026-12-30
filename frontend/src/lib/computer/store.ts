@@ -109,23 +109,19 @@ export async function browserBlocks(): Promise<boolean> {
   return false;
 }
 
-async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body: unknown, signal?: AbortSignal): Promise<ToolAnswer> {
-  const answer = await post(path, body, signal);
-  // A helper that asks although the person allows more may have restarted or been set by another tab. It is told the
-  // choice again and the step, of which nothing was done, is sent once more. What it still asks about is shown.
-  if (path !== '/tool' || !answer.needsApproval || (body as { approved?: boolean }).approved || !state.modeKnown || state.mode === 'ask') return answer;
-  await post('/mode', { mode: state.mode }, signal);
-  return post(path, body, signal);
-}
-
-async function post(path: '/tool' | '/mode' | '/disconnect' | '/update', body: unknown, signal?: AbortSignal): Promise<ToolAnswer> {
+async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body: unknown, signal?: AbortSignal, again = false): Promise<ToolAnswer> {
   const response = await fetch(`${HELPER}${path}`, {
     method: 'POST', signal, cache: 'no-store', credentials: 'omit',
     headers: { authorization: `Bearer ${pairingKey()}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
   if (response.status === 401) throw Object.assign(new Error('This browser is not paired with the computer that is connected. Choose "Connect my computer" here and open the file it gives once: the connection that is open stays, and both browsers can use it.'), { final: true });
-  return response.json() as Promise<ToolAnswer>;
+  const answer = await response.json() as ToolAnswer;
+  // A helper that asks although the person allows more may have restarted or been set by another tab. It is told the
+  // choice again and the step, of which nothing was done, is sent once more. What it still asks about is shown.
+  if (again || path !== '/tool' || !answer.needsApproval || (body as { approved?: boolean }).approved || !state.modeKnown || state.mode === 'ask') return answer;
+  await helper('/mode', { mode: state.mode }, signal);
+  return helper(path, body, signal, true);
 }
 
 /** What is installed, asked once and again after each task. The computer takes a few seconds the first time, so it is asked early. */

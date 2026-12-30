@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "49888810f63a0cd802d8a98ae6df68c14633b8e39577667eb5e14ea67927cfaa",
+  "reviewRegistrySha256": "0686d35a3f1433c0d5aff3982731d6ad931584f52e63644187331ac9dee359d5",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -44346,7 +44346,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "71c1f03bb81616fa9123f3aff9cd3659fae052c737f770ba7d6c0e9d5253ee16",
+      "sourceSha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06",
       "semanticReview": {
         "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
         "reason": "Lines 52 (pairingKey): the static scanner matched the method name from.",
@@ -44354,7 +44354,7 @@
           {
             "path": "frontend/src/lib/computer/store.ts",
             "marker": "Array.from(crypto.getRandomValues(new Uint8Array(32)), byte",
-            "sha256": "71c1f03bb81616fa9123f3aff9cd3659fae052c737f770ba7d6c0e9d5253ee16"
+            "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
           }
         ]
       }
