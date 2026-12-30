@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "6af4875dd024ec5410f6467ae17688efe9db5fe8efc00c7f34d7937e9d9a59f9",
+      "sha256": "9c2c66f6e993ee714befa97bcb79715b774315a3949e5f6e5320794a2457215c",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -137996,7 +137996,7 @@
       "id": "surface:85483fc6cfed0e654f87",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersAnimals.ts",
-      "sha256": "fff0e8ad9956e84b3137721b3b39332fe727f0c48b3ed31cdf25ba47a84ffb71",
+      "sha256": "b2dde543f6d0046e0702ba142dfb2acd1e302407591e938b091f143df5c1a2d7",
       "symbols": [
         "XROGA_ANIMALS"
       ],
@@ -151468,9 +151468,8 @@
       "id": "surface:f17343e287944b9ace9e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/animalkit.js",
-      "sha256": "d324f951769f9acc3cb4ed63199e28294cffb086ec4cc2495c73c96dfc5c4562",
+      "sha256": "99e73a0ab0f4eae979467e108971bdaa8677a84fa4b01a44827d38157fd2ce1b",
       "symbols": [
-        "COAT",
         "address",
         "animal",
         "animalKit",
@@ -208631,7 +208630,7 @@
       "id": "surface:b9911c4e2f582f85414c",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/vendor-animals.mjs",
-      "sha256": "b1bc695378c9d80a7fdbdf5fd140e99f21e086d3d2a27d9b30848805d022061a",
+      "sha256": "240a71e7c1425a1322f6eef013c97eafb9e9d214ea3e96b49ea0d72067f045d2",
       "symbols": [
         "SH",
         "at",
@@ -225491,7 +225490,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b01e50aade28557fc63a",
+      "id": "finding:536779c079515e841cb4",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
       "line": 107,
       "kind": "SIMULATED",
@@ -247840,7 +247839,7 @@
     {
       "id": "test-suite:407b18c091777178d273",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersAnimals.test.ts",
-      "declaredTests": 1,
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
