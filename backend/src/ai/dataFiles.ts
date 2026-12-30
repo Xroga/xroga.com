@@ -6,8 +6,9 @@
 import { fork, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { DataFile, DataKind, DataResult, DataTable } from './dataEngine.js';
-import { startProgressStep } from './progressChannel.js';
-import { readWork, runWork, type WorkAccess } from './work/run.js';
+import { cutPartial, startProgressStep } from './progressChannel.js';
+import { splitNativeOpenUiAnswer } from './nativeOpenUi.js';
+import { beforeBlocks, readWork, runWork, type WorkAccess } from './work/run.js';
 
 export function dataKind(name: string, mimeType = ''): DataKind | undefined {
   const plain = name.replace(/\.gz$/i, '');
@@ -314,18 +315,30 @@ export function streamWithoutBlocks(send: (text: string) => void): { delta(text:
   };
 }
 
+/** Text before a work block that is at least this long is part of the answer, not a word about what comes next. */
+const ANSWER_LENGTH = 300;
+
 export async function answerFromData<T extends { text: string }>(session: DataSession | undefined, call: (turns: Array<{ role: 'assistant' | 'user'; content: string }>) => Promise<T>, clean: (text: string) => string = (text) => text, ask?: Ask, work?: Omit<WorkAccess, 'session'>): Promise<T> {
   const turns: Array<{ role: 'assistant' | 'user'; content: string }> = [];
   // Work goes on for as long as each request is a new one. The same request made again is told so, and a third time ends it.
   const met = new Map<string, number>();
+  // An answer sometimes writes its whole text and only then asks for a figure. What was written stays part of the answer.
+  let kept = '';
+  const withKept = (text: string) => !kept || text.trimStart().startsWith('{') || text.includes(kept.slice(0, 80)) ? text : `${kept}\n\n${text}`;
   for (let round = 1; ; round += 1) {
-    const reply = await call(turns);
+    // While a later round is written, the reader goes on seeing what was already there.
+    const reply = await (kept ? cutPartial(withKept, () => call(turns)) : call(turns));
     const queries = session ? readQueries(reply.text) : [], labels = session && ask ? readLabels(reply.text) : [], jobs = work ? readWork(reply.text) : [];
-    if (!queries.length && !labels.length && !jobs.length) return reply;
+    if (!queries.length && !labels.length && !jobs.length) return kept ? { ...reply, text: withKept(reply.text) } : reply;
     const same = JSON.stringify([queries, labels, jobs]), times = (met.get(same) ?? 0) + 1;
     met.set(same, times);
     if (round > MOST_ROUNDS || times > 2) return { ...reply, text: 'I could not finish the calculation for this question. Please ask for one figure at a time.' };
+    // A line announcing the calculation is not an answer; anything longer is.
+    const before = splitNativeOpenUiAnswer(beforeBlocks(reply.text)).text.trim();
+    const added = before.length >= ANSWER_LENGTH && !kept.includes(before.slice(0, 80));
+    if (added) kept = kept ? `${kept}\n\n${before}` : before;
     turns.push({ role: 'assistant', content: reply.text }, { role: 'user', content: clean([labels.length ? await runLabels(session!, labels, ask!) : '', queries.length ? await runQueries(session!, queries) : '', jobs.length ? await runWork(jobs, { ...work!, session }) : ''].filter(Boolean).join('\n\n'))
+      + (added ? '\n\nWhat you wrote before the block is already on the reader\u2019s screen and stays there. Write only what comes after it, without repeating it.' : '')
       + (round === MOST_ROUNDS || times === 2 ? '\n\nAnswer the reader now from these results. Nothing more can be calculated; say what could not be calculated.' : '\n\nAnswer the reader now, or ask for more in the same way when something is still missing or failed.') });
   }
 }

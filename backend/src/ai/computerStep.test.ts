@@ -122,8 +122,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 89);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 89);
+  assert.equal(COMPUTER_SKILLS.length, 92);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 92);
 });
 
 test('a running server is used, and nothing of the person is ended for room', () => {
@@ -901,4 +901,13 @@ test('a reply that only makes the changes already made is asked for again once, 
   const once = [edit];
   const made = await takeComputerStep([], async () => ({ text: once.shift()!, finishReason: 'stop' }) as never, []);
   assert.equal(made && 'tool' in made && made.tool, 'edit');
+});
+
+test('a finished answer with a lone backslash is read, not asked for again; a call still is', () => {
+  const answer = String.raw`{"done":"There are \(88\) ways: \frac{8}{2} \times 22, saved in C:\Users\temp.","status":"complete"}`;
+  const read = readComputerStep(answer) as { done?: string } | undefined;
+  assert.equal(read?.done, String.raw`There are \(88\) ways: \frac{8}{2} \times 22, saved in C:\Users\temp.`);
+  const call = String.raw`{"tool":"run","args":{"command":"dir C:\Users\me"}}`;
+  assert.equal(readComputerStep(call), undefined);
+  assert.equal(whyUnusable(call), 'backslash');
 });

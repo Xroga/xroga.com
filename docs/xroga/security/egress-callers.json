@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "ed0f82a5851e248529ff3608ec348d9d5f922ad4133720348b6b94131d12f31d",
+  "sourceTreeDigest": "fc41eb52e37cf66c20e058ad6bd95b2388b3a24f55c2533e9a96d9a0c1c98fa3",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -141,7 +141,7 @@
     {
       "id": "cd32b9179c814992d1ff",
       "file": "backend/src/ai/dataFiles.ts",
-      "line": 87,
+      "line": 88,
       "entryPoint": "start",
       "transport": "subprocess-or-dynamic-execution",
       "callee": "fork",
@@ -156,14 +156,14 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
+          "sha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538"
         }
       ]
     },
     {
       "id": "5c6d72c81b3ea1375224",
       "file": "backend/src/ai/dataFiles.ts",
-      "line": 103,
+      "line": 104,
       "entryPoint": "ask",
       "transport": "send",
       "callee": "own.send",
@@ -178,14 +178,14 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
+          "sha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538"
         }
       ]
     },
     {
       "id": "ed13ec3af485b9a1fd36",
       "file": "backend/src/ai/dataFiles.ts",
-      "line": 302,
+      "line": 303,
       "entryPoint": "show",
       "transport": "send",
       "callee": "send",
@@ -200,7 +200,7 @@
         {
           "path": "backend/src/ai/dataFiles.ts",
           "marker": "['xroga-data-engine']",
-          "sha256": "6af21059c5098db33ab78ccf42a7b722cb926c3a9143d7ff21dc7cd4bec8e467"
+          "sha256": "8c1601d9df95a11ccd4ea15c5ee607a1ce64a7a006c33f52a89974ec2caa5538"
         }
       ]
     },

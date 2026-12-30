@@ -1,3 +1,4 @@
+(() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
 
 /**
@@ -275,3 +276,4 @@ function deflicker(frames, around) {
   });
 }
 window.xrogaImage = { blankPicture, readPicture, savePicture, resizePicture, cropPicture, turnPicture, adjust, matchColours, blurPicture, sharpenPicture, findEdges, colourMask, cutOut, invertMask, growMask, paste, paletteOf, inbetween, deflicker };
+})();
