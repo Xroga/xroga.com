@@ -1,7 +1,8 @@
+import { createContext, Script } from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { HELPERS, withHelpers } from './helpers';
+import { HELPERS, COMPUTER_LIBRARIES, computerCopy, withHelpers } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const load = (name: string) => { const helper = HELPERS[name]!; return new Function(`${helper.body}return { ${helper.names.join(', ')} };`)() as any; };
@@ -160,11 +161,18 @@ test('video: scenes overlap by their change, keyframes ease, and the file starts
 });
 
 test('the copies the computer downloads are the ones builds get', () => {
-  for (const name of ['image', 'soundlab', 'video', 'effects', 'graph', 'mesh', 'tools', 'splat', 'app']) {
+  for (const name of COMPUTER_LIBRARIES) {
     const file = `xroga-${name}.js`;
-    const made = withHelpers({ 'index.html': `<script src="${file}"></script>` })[file]!;
+    const made = computerCopy(name);
     assert.equal(readFileSync(new URL(`../../../public/connect/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), made.replace(/\r\n/g, '\n'), file);
   }
+});
+
+test('the computer can load several of its libraries into one page', () => {
+  const window: Record<string, unknown> = {};
+  const scope = createContext({ window, console, TextEncoder, TextDecoder, setTimeout, performance, crypto, URL, Blob, navigator: {}, addEventListener() {}, document: { createElement: () => ({ getContext: () => null }) } });
+  for (const name of COMPUTER_LIBRARIES) new Script(computerCopy(name), { filename: `xroga-${name}.js` }).runInContext(scope);
+  for (const name of ['xrogaGame', 'xrogaFilm', 'xrogaWorld', 'xrogaShape']) assert.ok(window[name], name);
 });
 
 test('splats are read from both file kinds, and a form checks what is typed', () => {

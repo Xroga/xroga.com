@@ -1,3 +1,4 @@
+(() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
 
 /**
@@ -222,3 +223,4 @@ function summarize(rows, o) {
   });
 }
 window.xrogaTools = { zipFiles, unzipFiles, xmlText, parseXml, makeXlsx, readXlsx, makeDocx, toBase64Url, fromBase64Url, fingerprint, sign, signatureIsRight, makeToken, readToken, summarize };
+})();

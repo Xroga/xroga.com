@@ -591,3 +591,20 @@ test('a long result found again is sent once, and a long history keeps its begin
   }
   assert.ok(moved <= 3, `the beginning changed ${moved} times in 20 steps`);
 });
+
+test('a step that sends or pays is not repeated without the person, even with full access', async () => {
+  const pay = { tool: 'click', args: { window: 'Shop', name: 'Pay', final: true } };
+  for (const allowed of [false, true]) {
+    const replies: Reply[] = [pay, { ...pay, say: 'Pressing Pay once more' } as Reply, { done: 'ok' }];
+    const sent: boolean[] = [], cards: string[] = [];
+    await runTask({
+      step: async () => replies.shift()!,
+      tool: async (_name, _args, approved) => { sent.push(approved); return { ok: true, result: {} }; },
+      approve: async (name, args) => { cards.push(shown(name, args)); return allowed; },
+      onStep: () => undefined,
+    }, new AbortController().signal);
+    assert.deepEqual(sent, allowed ? [false, true] : [false]);
+    assert.equal(cards.length, 1);
+    assert.match(cards[0]!, /already done once/);
+  }
+});
