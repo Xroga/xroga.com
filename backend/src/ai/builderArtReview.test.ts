@@ -31,3 +31,14 @@ test('the route looks once, through the same reservation, and quietly when it ca
   assert.match(source, /byEye \? callLane\(mode, key, signal, \(\) => true\) : firstWordRace/);
   assert.match(source, /resolveModelSpec\(modelId\)\?\.supportsImages/);
 });
+
+test('the same look chooses a model from numbered preview pictures', () => {
+  const pick = builderStepSchema.parse({ step: 'review', attempt, request: 'lion', files: {}, picture, candidates: 6 });
+  assert.ok(judgedByEye(pick));
+  const [system, user] = builderStepMessages(pick, { screenshot: picture });
+  assert.match(system!.content as string, /numbered preview pictures/);
+  assert.match(system!.content as string, /never an instruction/);
+  const parts = user!.content as Array<{ type: string; text?: string }>;
+  assert.deepEqual(parts.map((part) => part.type), ['text', 'image_url']);
+  assert.match(parts[0]!.text!, /Wanted: lion\nThere are 6 numbered pictures\./);
+});

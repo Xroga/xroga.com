@@ -8032,9 +8032,41 @@
       "review": "POST to the paired helper on this computer (127.0.0.1) with the pairing key, as the Computer Agent does. Only run/output/read/write; the command is built here from a file name and an address that both must match fixed patterns (grab3d.com/dl only), so no model or page text reaches the shell. Sent only when the person chose a mode that does not ask for everyday steps. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
     },
     {
+      "id": "476ae3c6f8b140faaaf7",
+      "callSha256": "524b43fac64dc47068317a7d59eb17d985568f0cf7398cf7e9d0600465ab5125",
+      "sourceFileSha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/eye.ts",
+          "marker": "async function preview(",
+          "sha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a"
+        }
+      ],
+      "review": "Looks at preview pictures before a model is chosen. GETs go to api.sketchfab.com with an id matching a fixed pattern, or to an address required to be on media.sketchfab.com; no credentials. The POST is the signed-in builder step on Xroga itself, carrying only the few words asked for and the public preview pictures; its answer is read only as numbers into the list already held. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "d8f9c31ded956197208a",
+      "callSha256": "0eafa41a73cbf7b63f36e79eb391bfe8a799fb842b80e5c4b4e9b78cd43cfa0c",
+      "sourceFileSha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/eye.ts",
+          "marker": "export async function checkByEye(",
+          "sha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a"
+        }
+      ],
+      "review": "Looks at preview pictures before a model is chosen. GETs go to api.sketchfab.com with an id matching a fixed pattern, or to an address required to be on media.sketchfab.com; no credentials. The POST is the signed-in builder step on Xroga itself, carrying only the few words asked for and the public preview pictures; its answer is read only as numbers into the list already held. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
       "id": "b2c511a4cb5e2da5871d",
       "callSha256": "ebf4a7492f59a3fcf50662635a1d01fb9e876a1b05bdcfb43db2cdb7101ab924",
-      "sourceFileSha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80",
+      "sourceFileSha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -8042,7 +8074,7 @@
         {
           "path": "frontend/src/lib/models/sources.ts",
           "marker": "export async function grabCatalogue(",
-          "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80"
+          "sha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba"
         }
       ],
       "review": "GET of the public Grab3D catalogue at a fixed address; no key, cookie or person data sent. A file address from it is checked again before anything is fetched. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
@@ -8050,7 +8082,7 @@
     {
       "id": "fb4c6cff9e427d3bd87e",
       "callSha256": "f650d85af66d5ece7459d14b4c62a6ffeddb2fcf2d34705d9260c5de4528ebf5",
-      "sourceFileSha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80",
+      "sourceFileSha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -8058,7 +8090,7 @@
         {
           "path": "frontend/src/lib/models/sources.ts",
           "marker": "const objaverse: Source",
-          "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80"
+          "sha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba"
         }
       ],
       "review": "GET of the model list shipped with this site (same origin, fixed path). Nothing about the person is sent. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
@@ -8066,7 +8098,7 @@
     {
       "id": "328f12694dac83b99ccf",
       "callSha256": "2940eb63a93352d9aa011452cc8b01ea34e82f93caccfe7515417180494ec975",
-      "sourceFileSha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80",
+      "sourceFileSha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -8074,7 +8106,7 @@
         {
           "path": "frontend/src/lib/models/sources.ts",
           "marker": "const polyfork: Source",
-          "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80"
+          "sha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba"
         }
       ],
       "review": "GET search on 3d.shep.bot at a fixed origin; only the few words naming the wanted object are sent; no key, cookie or account data. Source read on 2026-12-31 by the assistant; no separate human review is claimed."

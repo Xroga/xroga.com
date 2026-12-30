@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test, { mock } from 'node:test';
+import { checkByEye } from './eye';
 import { modelAnswerer, modelAsk } from './previewBridge';
 import { fetchCommand, fetchOnComputer } from './computerFetch';
 import { grabChoice, objaverseChoices, polyforkChoices, rankGrab, type GrabModel, type ModelChoice, type Source } from './sources';
@@ -126,7 +127,7 @@ test('only a sealed preview is answered, with a copy of the bytes', async () => 
 test('the Workspace page may reach each source, and answers previews', () => {
   const root = join(__dirname, '../../..');
   const config = readFileSync(join(root, 'next.config.mjs'), 'utf8');
-  for (const host of ['https://grab3d.com', 'https://3d.shep.bot', 'https://polyfork.dev', 'https://huggingface.co', 'https://*.hf.co']) assert.ok(config.includes(`'${host}'`), host);
+  for (const host of ['https://grab3d.com', 'https://3d.shep.bot', 'https://polyfork.dev', 'https://api.sketchfab.com', 'https://media.sketchfab.com', 'https://huggingface.co', 'https://*.hf.co']) assert.ok(config.includes(`'${host}'`), host);
   assert.match(readFileSync(join(root, 'src/components/terminal/PreviewDownload.tsx'), 'utf8'), /modelAnswerer\(\)/);
 });
 
@@ -178,4 +179,21 @@ test('the vault takes what the computer fetched when the page is refused', async
   const found = await findModelFile({ words: 'shark' }, { sources: [source('Grab3D', choice('shark', { bytes: 48 }))], computer: async () => glb(48).buffer as ArrayBuffer, folder: at.open, estimate: roomy });
   assert.ok(found.ok && found.bytes.byteLength === 48);
   assert.ok(at.files.has('shark.glb.json'));
+});
+
+test('a look at the pictures drops what only shares the name, and is not paid for twice', async () => {
+  const lions = ['statue', 'lion', 'gone'].map((name, index) => choice(name, { file: `objaverse-${String(index).repeat(32)}.glb`, source: 'Objaverse' }));
+  const kept = new Map<string, string>();
+  const memory = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value); } };
+  let looks = 0;
+  const deps = (answer: string[]) => ({ memory, pictures: async () => [new Blob(['a']), new Blob(['b']), undefined], sheet: async () => 'data:image/jpeg;base64,AAAA', ask: async (_words: string, _sheet: string, count: number) => { looks += 1; assert.equal(count, 2); return answer; } });
+  assert.deepEqual((await checkByEye('lion', lions, deps(['2']))).map((one) => one.name), ['lion']);
+  assert.deepEqual((await checkByEye('Lion', lions, deps(['1']))).map((one) => one.name), ['lion']);
+  assert.equal(looks, 1);
+  assert.deepEqual(await checkByEye('tiger', lions, deps(['none'])), []);
+  // Nothing could look, or it answered nonsense: the order by name stands and nothing is remembered.
+  assert.deepEqual(await checkByEye('bear', lions, deps([])), lions);
+  assert.deepEqual(await checkByEye('bear', lions, { ...deps([]), ask: async () => { throw new Error('signed out'); } }), lions);
+  assert.equal(kept.size, 1);
+  assert.equal(Object.keys(JSON.parse(kept.get('xroga-model-looks')!)).length, 2);
 });

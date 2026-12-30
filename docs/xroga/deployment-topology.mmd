@@ -61,6 +61,7 @@ flowchart LR
   endpoint_api_openai_com["Source-defined endpoint api.openai.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_osv_dev["Source-defined endpoint api.osv.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_polyhaven_com["Source-defined endpoint api.polyhaven.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_api_sketchfab_com["Source-defined endpoint api.sketchfab.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_stripe_com["Source-defined endpoint api.stripe.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_suno_ai["Source-defined endpoint api.suno.ai - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_supabase_com["Source-defined endpoint api.supabase.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -361,6 +362,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_api_openai_com
   api -. "source host/reference; unverified" .-> endpoint_api_osv_dev
   frontend -. "source host/reference; unverified" .-> endpoint_api_polyhaven_com
+  frontend -. "source host/reference; unverified" .-> endpoint_api_sketchfab_com
   api -. "source host/reference; unverified" .-> endpoint_api_stripe_com
   api -. "source host/reference; unverified" .-> endpoint_api_suno_ai
   api -. "source host/reference; unverified" .-> endpoint_api_supabase_com

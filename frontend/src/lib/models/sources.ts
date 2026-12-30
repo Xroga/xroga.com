@@ -7,6 +7,8 @@
  * shipped with the site (public/game-assets/objaverse), so nobody downloads the whole index.
  * Polyfork (CC BY 4.0): low-poly drawn models, found through 3d.shep.bot; a web page may read both.
  */
+import { checkByEye } from './eye';
+
 export interface ModelChoice {
   /** The name the file is kept under on this computer. */
   file: string;
@@ -136,7 +138,7 @@ const LIKENESS = /\b(statue|sculpture|skull|skeleton|bust|toy|teddy|plush|figuri
 const FILLER = /\b(animation|animated|rigged|free|model|download|textured|pbr|walk|run|fly|flying|swimming|idle|attack|fast|loop|cycle|v\d+)\b/gi;
 
 /** One line: folder, id, name, author, flags, triangles, tenths of a megabyte, likes, extra words. */
-export function objaverseChoices(list: string, wish: ModelWish): ModelChoice[] {
+export function objaverseChoices(list: string, wish: ModelWish, most = 3): ModelChoice[] {
   const drawn = wantsDrawn(wish.words), words = wantedWords(wish.words);
   if (!words.length) return [];
   const found: Array<{ score: number; choice: ModelChoice }> = [];
@@ -171,7 +173,7 @@ export function objaverseChoices(list: string, wish: ModelWish): ModelChoice[] {
       credit: free ? undefined : `"${name}" by ${author}, CC BY 4.0, sketchfab.com/3d-models/${id}`,
     } });
   }
-  return found.sort((a, b) => b.score - a.score || a.choice.file.localeCompare(b.choice.file)).slice(0, 3).map((one) => one.choice);
+  return found.sort((a, b) => b.score - a.score || a.choice.file.localeCompare(b.choice.file)).slice(0, most).map((one) => one.choice);
 }
 
 let objaverseList: Promise<string> | undefined;
@@ -182,7 +184,8 @@ const objaverse: Source = {
       if (!response.ok) throw new Error(`The model list answered ${response.status}.`);
       return response.text();
     }).catch((error) => { objaverseList = undefined; throw error; });
-    return objaverseChoices(await objaverseList, wish);
+    // Nine go to be looked at, since some of the best names turn out to be something else.
+    return (await checkByEye(wish.words, objaverseChoices(await objaverseList, wish, 9))).slice(0, 3);
   },
 };
 

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "8feac1a01d70da6fe1ba8762570e9811413358a0",
+  "source_sha": "1cb0f3e2f8cc24b6f0aae1f54fe778629eb230c9",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -2674,6 +2674,40 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/lib/game/real.js"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-api-sketchfab-com",
+      "provider": "Source-defined endpoint api.sketchfab.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/models/eye.ts"
+      ],
+      "hostnames": [
+        "api.sketchfab.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/models/eye.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -21141,7 +21175,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "8037e4910eec8d10c78c6bb8054c5807e9a7593edb0d410234b3fdef35b7bdc0"
+      "sha256": "52c11edebc117b7d8a7eca91b8da75dccbd5bab56b55cc3402618370c03d3d0d"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -30660,12 +30694,16 @@
       "sha256": "ef4da79c4dac490c304fd541c2b1802cf8857cddd20c99afcf81995fc45a8e5c"
     },
     {
+      "path": "frontend/src/lib/models/eye.ts",
+      "sha256": "aec98bd84da7f2752c18a83311aeb4716ee6cf42916b856393ede2c763c0614a"
+    },
+    {
       "path": "frontend/src/lib/models/previewBridge.ts",
       "sha256": "04f885c927484fb656e8cfa75b74b140773cfa538d96aea702ea7117a7815690"
     },
     {
       "path": "frontend/src/lib/models/sources.ts",
-      "sha256": "39671dd6c3d0972245e0486c36213db0e3fb055c06e4f20dd36238261a67ae80"
+      "sha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba"
     },
     {
       "path": "frontend/src/lib/models/vault.ts",
@@ -40415,38 +40453,45 @@
       "credentialsInUrl": false
     },
     {
-      "hostname": "grab3d.com",
+      "hostname": "api.sketchfab.com",
       "protocol": "https:",
-      "path": "frontend/src/lib/models/sources.ts",
-      "line": 53,
+      "path": "frontend/src/lib/models/eye.ts",
+      "line": 27,
       "credentialsInUrl": false
     },
     {
       "hostname": "grab3d.com",
       "protocol": "https:",
       "path": "frontend/src/lib/models/sources.ts",
-      "line": 89,
+      "line": 55,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "grab3d.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 91,
       "credentialsInUrl": false
     },
     {
       "hostname": "huggingface.co",
       "protocol": "https:",
       "path": "frontend/src/lib/models/sources.ts",
-      "line": 132,
+      "line": 134,
       "credentialsInUrl": false
     },
     {
       "hostname": "polyfork.dev",
       "protocol": "https:",
       "path": "frontend/src/lib/models/sources.ts",
-      "line": 203,
+      "line": 206,
       "credentialsInUrl": false
     },
     {
       "hostname": "3d.shep.bot",
       "protocol": "https:",
       "path": "frontend/src/lib/models/sources.ts",
-      "line": 217,
+      "line": 220,
       "credentialsInUrl": false
     },
     {
@@ -42133,91 +42178,91 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 295,
+      "line": 300,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 310,
+      "line": 315,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 352,
+      "line": 357,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 360,
+      "line": 365,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 360,
+      "line": 365,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 368,
+      "line": 373,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 459,
+      "line": 464,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 475,
+      "line": 480,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 475,
+      "line": 480,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 492,
+      "line": 497,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 492,
+      "line": 497,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 554,
+      "line": 559,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 608,
+      "line": 613,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -58745,6 +58790,13 @@
     {
       "path": "frontend/src/lib/model3d/voxUsd.ts",
       "line": 136,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/models/eye.ts",
+      "line": 85,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
