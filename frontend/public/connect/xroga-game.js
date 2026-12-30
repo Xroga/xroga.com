@@ -257,6 +257,587 @@ function openWorld(options = {}) {
 }
 
 /**
+ * Game sound effects made from numbers: a port of jsfxr (Eric Fredricksen, Chris McCormick; public domain, Unlicense),
+ * itself after DrPetter's sfxr. sfx('laser', 7) gives the samples of one effect; the same seed gives the same sound.
+ */
+const SFX_KINDS = { coin: 'pickupCoin', laser: 'laserShoot', explosion: 'explosion', powerup: 'powerUp', hit: 'hitHurt', jump: 'jump', blip: 'blipSelect', synth: 'synth', click: 'click', random: 'random' };
+
+function sfx(kind = 'coin', seed = 1, changes = {}) {
+  if (!SFX_KINDS[kind]) throw new Error('No sound effect is called ' + kind + '. There is: ' + Object.keys(SFX_KINDS).join(', '));
+  let state = (Math.imul(seed + 1, 2654435761) ^ 0x5bd1e995) >>> 0;
+  const R = () => { state = (state + 0x6d2b79f5) | 0; let x = Math.imul(state ^ (state >>> 15), state | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const SQUARE = 0, SAWTOOTH = 1, SINE = 2, NOISE = 3, OVERSAMPLING = 8, masterVolume = 1;
+  const sqr = (x) => x * x, cube = (x) => x * x * x, frnd = (range) => R() * range, rndr = (from, to) => R() * (to - from) + from, rnd = (max) => Math.floor(R() * (max + 1));
+  function Params() {
+    this.oldParams = true;  // Note what structure this is
+
+    // Wave shape
+    this.wave_type = SQUARE;
+
+    // Envelope
+    this.p_env_attack = 0;   // Attack time
+    this.p_env_sustain = 0.3;  // Sustain time
+    this.p_env_punch = 0;    // Sustain punch
+    this.p_env_decay = 0.4;    // Decay time
+
+    // Tone
+    this.p_base_freq = 0.3;    // Start frequency
+    this.p_freq_limit = 0;   // Min frequency cutoff
+    this.p_freq_ramp = 0;    // Slide (SIGNED)
+    this.p_freq_dramp = 0;   // Delta slide (SIGNED)
+    // Vibrato
+    this.p_vib_strength = 0; // Vibrato depth
+    this.p_vib_speed = 0;    // Vibrato speed
+
+    // Tonal change
+    this.p_arp_mod = 0;      // Change amount (SIGNED)
+    this.p_arp_speed = 0;    // Change speed
+
+    // Square wave duty (proportion of time signal is high vs. low)
+    this.p_duty = 0;         // Square duty
+    this.p_duty_ramp = 0;    // Duty sweep (SIGNED)
+
+    // Repeat
+    this.p_repeat_speed = 0; // Repeat speed
+
+    // Flanger
+    this.p_pha_offset = 0;   // Flanger offset (SIGNED)
+    this.p_pha_ramp = 0;     // Flanger sweep (SIGNED)
+
+    // Low-pass filter
+    this.p_lpf_freq = 1;     // Low-pass filter cutoff
+    this.p_lpf_ramp = 0;     // Low-pass filter cutoff sweep (SIGNED)
+    this.p_lpf_resonance = 0;// Low-pass filter resonance
+    // High-pass filter
+    this.p_hpf_freq = 0;     // High-pass filter cutoff
+    this.p_hpf_ramp = 0;     // High-pass filter cutoff sweep (SIGNED)
+
+    // Sample parameters
+    this.sound_vol = 0.5;
+    this.sample_rate = 44100;
+    this.sample_size = 8;
+  }
+  Params.prototype.pickupCoin = function () {
+    this.wave_type = SAWTOOTH;
+    this.p_base_freq = 0.4 + frnd(0.5);
+    this.p_env_attack = 0;
+    this.p_env_sustain = frnd(0.1);
+    this.p_env_decay = 0.1 + frnd(0.4);
+    this.p_env_punch = 0.3 + frnd(0.3);
+    if (rnd(1)) {
+      this.p_arp_speed = 0.5 + frnd(0.2);
+      this.p_arp_mod = 0.2 + frnd(0.4);
+    }
+    return this;
+  }
+
+  Params.prototype.laserShoot = function () {
+    this.wave_type = rnd(2);
+    if(this.wave_type === SINE && rnd(1))
+      this.wave_type = rnd(1);
+    if (rnd(2) === 0) {
+      this.p_base_freq = 0.3 + frnd(0.6);
+      this.p_freq_limit = frnd(0.1);
+      this.p_freq_ramp = -0.35 - frnd(0.3);
+    } else {
+      this.p_base_freq = 0.5 + frnd(0.5);
+      this.p_freq_limit = this.p_base_freq - 0.2 - frnd(0.6);
+      if (this.p_freq_limit < 0.2) this.p_freq_limit = 0.2;
+      this.p_freq_ramp = -0.15 - frnd(0.2);
+    }
+    if (this.wave_type === SAWTOOTH)
+      this.p_duty = 1;
+    if (rnd(1)) {
+      this.p_duty = frnd(0.5);
+      this.p_duty_ramp = frnd(0.2);
+    } else {
+      this.p_duty = 0.4 + frnd(0.5);
+      this.p_duty_ramp = -frnd(0.7);
+    }
+    this.p_env_attack = 0;
+    this.p_env_sustain = 0.1 + frnd(0.2);
+    this.p_env_decay = frnd(0.4);
+    if (rnd(1))
+      this.p_env_punch = frnd(0.3);
+    if (rnd(2) === 0) {
+      this.p_pha_offset = frnd(0.2);
+      this.p_pha_ramp = -frnd(0.2);
+    }
+    //if (rnd(1))
+      this.p_hpf_freq = frnd(0.3);
+
+    return this;
+  }
+
+  Params.prototype.explosion = function () {
+    this.wave_type = NOISE;
+    if (rnd(1)) {
+      this.p_base_freq = sqr(0.1 + frnd(0.4));
+      this.p_freq_ramp = -0.1 + frnd(0.4);
+    } else {
+      this.p_base_freq = sqr(0.2 + frnd(0.7));
+      this.p_freq_ramp = -0.2 - frnd(0.2);
+    }
+    if (rnd(4) === 0)
+      this.p_freq_ramp = 0;
+    if (rnd(2) === 0)
+      this.p_repeat_speed = 0.3 + frnd(0.5);
+    this.p_env_attack = 0;
+    this.p_env_sustain = 0.1 + frnd(0.3);
+    this.p_env_decay = frnd(0.5);
+    if (rnd(1)) {
+      this.p_pha_offset = -0.3 + frnd(0.9);
+      this.p_pha_ramp = -frnd(0.3);
+    }
+    this.p_env_punch = 0.2 + frnd(0.6);
+    if (rnd(1)) {
+      this.p_vib_strength = frnd(0.7);
+      this.p_vib_speed = frnd(0.6);
+    }
+    if (rnd(2) === 0) {
+      this.p_arp_speed = 0.6 + frnd(0.3);
+      this.p_arp_mod = 0.8 - frnd(1.6);
+    }
+
+    return this;
+  }
+
+  Params.prototype.powerUp = function () {
+    if (rnd(1)) {
+      this.wave_type = SAWTOOTH;
+      this.p_duty = 1;
+    } else {
+      this.p_duty = frnd(0.6);
+    }
+    this.p_base_freq = 0.2 + frnd(0.3);
+    if (rnd(1)) {
+      this.p_freq_ramp = 0.1 + frnd(0.4);
+      this.p_repeat_speed = 0.4 + frnd(0.4);
+    } else {
+      this.p_freq_ramp = 0.05 + frnd(0.2);
+      if (rnd(1)) {
+        this.p_vib_strength = frnd(0.7);
+        this.p_vib_speed = frnd(0.6);
+      }
+    }
+    this.p_env_attack = 0;
+    this.p_env_sustain = frnd(0.4);
+    this.p_env_decay = 0.1 + frnd(0.4);
+
+    return this;
+  }
+
+  Params.prototype.hitHurt = function () {
+    this.wave_type = rnd(2);
+    if (this.wave_type === SINE)
+      this.wave_type = NOISE;
+    if (this.wave_type === SQUARE)
+      this.p_duty = frnd(0.6);
+    if (this.wave_type === SAWTOOTH)
+      this.p_duty = 1;
+    this.p_base_freq = 0.2 + frnd(0.6);
+    this.p_freq_ramp = -0.3 - frnd(0.4);
+    this.p_env_attack = 0;
+    this.p_env_sustain = frnd(0.1);
+    this.p_env_decay = 0.1 + frnd(0.2);
+    if (rnd(1))
+      this.p_hpf_freq = frnd(0.3);
+    return this;
+  }
+
+  Params.prototype.jump = function () {
+    this.wave_type = SQUARE;
+    this.p_duty = frnd(0.6);
+    this.p_base_freq = 0.3 + frnd(0.3);
+    this.p_freq_ramp = 0.1 + frnd(0.2);
+    this.p_env_attack = 0;
+    this.p_env_sustain = 0.1 + frnd(0.3);
+    this.p_env_decay = 0.1 + frnd(0.2);
+    if (rnd(1))
+      this.p_hpf_freq = frnd(0.3);
+    if (rnd(1))
+      this.p_lpf_freq = 1 - frnd(0.6);
+    return this;
+  }
+
+  Params.prototype.blipSelect = function () {
+    this.wave_type = rnd(1);
+    if (this.wave_type === SQUARE)
+      this.p_duty = frnd(0.6);
+    else
+      this.p_duty = 1;
+    this.p_base_freq = 0.2 + frnd(0.4);
+    this.p_env_attack = 0;
+    this.p_env_sustain = 0.1 + frnd(0.1);
+    this.p_env_decay = frnd(0.2);
+    this.p_hpf_freq = 0.1;
+    return this;
+  }
+
+  Params.prototype.synth = function () {
+    this.wave_type = rnd(1);
+    this.p_base_freq = [0.2723171360931539, 0.19255692561524382, 0.13615778746815113][rnd(2)];
+    this.p_env_attack = rnd(4) > 3 ? frnd(0.5) : 0;
+    this.p_env_sustain = frnd(1);
+    this.p_env_punch = frnd(1);
+    this.p_env_decay = frnd(0.9) + 0.1;
+    this.p_arp_mod = [0, 0, 0, 0, -0.3162, 0.7454, 0.7454][rnd(6)];
+    this.p_arp_speed = frnd(0.5) + 0.4;
+    this.p_duty = frnd(1);
+    this.p_duty_ramp = rnd(2) == 2 ? frnd(1) : 0;
+    this.p_lpf_freq = [1, 0.9 * frnd(1) * frnd(1) + 0.1][rnd(1)];
+    this.p_lpf_ramp = rndr(-1, 1);
+    this.p_lpf_resonance = frnd(1);
+    this.p_hpf_freq = rnd(3) == 3 ? frnd(1) : 0;
+    this.p_hpf_ramp = rnd(3) == 3 ? frnd(1) : 0;
+    return this;
+  }
+
+  Params.prototype.tone = function () {
+    this.wave_type = SINE;
+    this.p_base_freq = 0.35173364; // 440 Hz
+    this.p_env_attack = 0;
+    this.p_env_sustain = 0.6641; // 1 sec
+    this.p_env_decay = 0;
+    this.p_env_punch = 0;
+    return this;
+  }
+
+  Params.prototype.click = function() {
+    const base = ["explosion", "hitHurt"][rnd(1)];
+    this[base]();
+    if (rnd(1)) {
+      this.p_freq_ramp = -0.5 + frnd(1.0);
+    }
+    if (rnd(1)) {
+      this.p_env_sustain = (frnd(0.4) + 0.2) * this.p_env_sustain;
+      this.p_env_decay = (frnd(0.4) + 0.2) * this.p_env_decay;
+    }
+    if (rnd(3) == 0) {
+      this.p_env_attack = frnd(0.3);
+    }
+    this.p_base_freq = 1 - frnd(0.25);
+    this.p_hpf_freq = 1 - frnd(0.1);
+    return this;
+  }
+
+  Params.prototype.random = function () {
+    this.wave_type = rnd(3);
+    if (rnd(1))
+      this.p_base_freq = cube(frnd(2) - 1) + 0.5;
+    else
+      this.p_base_freq = sqr(frnd(1));
+    this.p_freq_limit = 0;
+    this.p_freq_ramp = Math.pow(frnd(2) - 1, 5);
+    if (this.p_base_freq > 0.7 && this.p_freq_ramp > 0.2)
+      this.p_freq_ramp = -this.p_freq_ramp;
+    if (this.p_base_freq < 0.2 && this.p_freq_ramp < -0.05)
+      this.p_freq_ramp = -this.p_freq_ramp;
+    this.p_freq_dramp = Math.pow(frnd(2) - 1, 3);
+    this.p_duty = frnd(2) - 1;
+    this.p_duty_ramp = Math.pow(frnd(2) - 1, 3);
+    this.p_vib_strength = Math.pow(frnd(2) - 1, 3);
+    this.p_vib_speed = rndr(-1, 1);
+    this.p_env_attack = cube(rndr(-1, 1));
+    this.p_env_sustain = sqr(rndr(-1, 1));
+    this.p_env_decay = rndr(-1, 1);
+    this.p_env_punch = Math.pow(frnd(0.8), 2);
+    if (this.p_env_attack + this.p_env_sustain + this.p_env_decay < 0.2) {
+      this.p_env_sustain += 0.2 + frnd(0.3);
+      this.p_env_decay += 0.2 + frnd(0.3);
+    }
+    this.p_lpf_resonance = rndr(-1, 1);
+    this.p_lpf_freq = 1 - Math.pow(frnd(1), 3);
+    this.p_lpf_ramp = Math.pow(frnd(2) - 1, 3);
+    if (this.p_lpf_freq < 0.1 && this.p_lpf_ramp < -0.05)
+      this.p_lpf_ramp = -this.p_lpf_ramp;
+    this.p_hpf_freq = Math.pow(frnd(1), 5);
+    this.p_hpf_ramp = Math.pow(frnd(2) - 1, 5);
+    this.p_pha_offset = Math.pow(frnd(2) - 1, 3);
+    this.p_pha_ramp = Math.pow(frnd(2) - 1, 3);
+    this.p_repeat_speed = frnd(2) - 1;
+    this.p_arp_speed = frnd(2) - 1;
+    this.p_arp_mod = frnd(2) - 1;
+    return this;
+  }
+  function SoundEffect(ps) { this.init(ps); }
+  SoundEffect.prototype.init = function (ps) {
+    this.parameters = ps;
+    this.initForRepeat();  // First time through, this is a bit of a misnomer
+
+    // Waveform shape
+    this.waveShape = parseInt(ps.wave_type);
+
+    // Filter
+    this.fltw = Math.pow(ps.p_lpf_freq, 3) * 0.1;
+    this.enableLowPassFilter = (ps.p_lpf_freq != 1);
+    this.fltw_d = 1 + ps.p_lpf_ramp * 0.0001;
+    this.fltdmp = 5 / (1 + Math.pow(ps.p_lpf_resonance, 2) * 20) *
+      (0.01 + this.fltw);
+    if (this.fltdmp > 0.8) this.fltdmp=0.8;
+    this.flthp = Math.pow(ps.p_hpf_freq, 2) * 0.1;
+    this.flthp_d = 1 + ps.p_hpf_ramp * 0.0003;
+
+    // Vibrato
+    this.vibratoSpeed = Math.pow(ps.p_vib_speed, 2) * 0.01;
+    this.vibratoAmplitude = ps.p_vib_strength * 0.5;
+
+    // Envelope
+    this.envelopeLength = [
+      Math.floor(ps.p_env_attack * ps.p_env_attack * 100000),
+      Math.floor(ps.p_env_sustain * ps.p_env_sustain * 100000),
+      Math.floor(ps.p_env_decay * ps.p_env_decay * 100000)
+    ];
+    this.envelopePunch = ps.p_env_punch;
+
+    // Flanger
+    this.flangerOffset = Math.pow(ps.p_pha_offset, 2) * 1020;
+    if (ps.p_pha_offset < 0) this.flangerOffset = -this.flangerOffset;
+    this.flangerOffsetSlide = Math.pow(ps.p_pha_ramp, 2) * 1;
+    if (ps.p_pha_ramp < 0) this.flangerOffsetSlide = -this.flangerOffsetSlide;
+
+    // Repeat
+    this.repeatTime = Math.floor(Math.pow(1 - ps.p_repeat_speed, 2) * 20000
+                                 + 32);
+    if (ps.p_repeat_speed === 0)
+      this.repeatTime = 0;
+
+    this.gain = Math.exp(ps.sound_vol) - 1;
+
+    this.sampleRate = ps.sample_rate;
+    this.bitsPerChannel = ps.sample_size;
+  }
+
+  SoundEffect.prototype.initForRepeat = function() {
+    var ps = this.parameters;
+    this.elapsedSinceRepeat = 0;
+
+    this.period = 100 / (ps.p_base_freq * ps.p_base_freq + 0.001);
+    this.periodMax = 100 / (ps.p_freq_limit * ps.p_freq_limit + 0.001);
+    this.enableFrequencyCutoff = (ps.p_freq_limit > 0);
+    this.periodMult = 1 - Math.pow(ps.p_freq_ramp, 3) * 0.01;
+    this.periodMultSlide = -Math.pow(ps.p_freq_dramp, 3) * 0.000001;
+
+    this.dutyCycle = 0.5 - ps.p_duty * 0.5;
+    this.dutyCycleSlide = -ps.p_duty_ramp * 0.00005;
+
+    if (ps.p_arp_mod >= 0)
+      this.arpeggioMultiplier = 1 - Math.pow(ps.p_arp_mod, 2) * .9;
+    else
+      this.arpeggioMultiplier = 1 + Math.pow(ps.p_arp_mod, 2) * 10;
+    this.arpeggioTime = Math.floor(Math.pow(1 - ps.p_arp_speed, 2) * 20000 + 32);
+    if (ps.p_arp_speed === 1)
+      this.arpeggioTime = 0;
+  }
+
+  SoundEffect.prototype.getRawBuffer = function () {
+    var fltp = 0;
+    var fltdp = 0;
+    var fltphp = 0;
+
+    var noise_buffer = Array(32);
+    for (var i = 0; i < 32; ++i)
+      noise_buffer[i] = R() * 2 - 1;
+
+    var envelopeStage = 0;
+    var envelopeElapsed = 0;
+
+    var vibratoPhase = 0;
+
+    var phase = 0;
+    var ipp = 0;
+    var flanger_buffer = Array(1024);
+    for (var i = 0; i < 1024; ++i)
+      flanger_buffer[i] = 0;
+
+    var num_clipped = 0;
+
+    var buffer = [];
+    var normalized = [];
+
+    var sample_sum = 0;
+    var num_summed = 0;
+    var summands = Math.floor(44100 / this.sampleRate);
+
+    for(var t = 0; ; ++t) {
+
+      // Repeats
+      if (this.repeatTime != 0 && ++this.elapsedSinceRepeat >= this.repeatTime)
+        this.initForRepeat();
+
+      // Arpeggio (single)
+      if(this.arpeggioTime != 0 && t >= this.arpeggioTime) {
+        this.arpeggioTime = 0;
+        this.period *= this.arpeggioMultiplier;
+      }
+
+      // Frequency slide, and frequency slide slide!
+      this.periodMult += this.periodMultSlide;
+      this.period *= this.periodMult;
+      if(this.period > this.periodMax) {
+        this.period = this.periodMax;
+        if (this.enableFrequencyCutoff)
+          break;
+      }
+
+      // Vibrato
+      var rfperiod = this.period;
+      if (this.vibratoAmplitude > 0) {
+        vibratoPhase += this.vibratoSpeed;
+        rfperiod = this.period * (1 + Math.sin(vibratoPhase) * this.vibratoAmplitude);
+      }
+      var iperiod = Math.floor(rfperiod);
+      if (iperiod < OVERSAMPLING) iperiod = OVERSAMPLING;
+
+      // Square wave duty cycle
+      this.dutyCycle += this.dutyCycleSlide;
+      if (this.dutyCycle < 0) this.dutyCycle = 0;
+      if (this.dutyCycle > 0.5) this.dutyCycle = 0.5;
+
+      // Volume envelope
+      if (++envelopeElapsed > this.envelopeLength[envelopeStage]) {
+        envelopeElapsed = 0;
+        if (++envelopeStage > 2)
+          break;
+      }
+      var env_vol;
+      var envf = envelopeElapsed / Math.max(1, this.envelopeLength[envelopeStage]);
+      if (envelopeStage === 0) {         // Attack
+        env_vol = envf;
+      } else if (envelopeStage === 1) {  // Sustain
+        env_vol = 1 + (1 - envf) * 2 * this.envelopePunch;
+      } else {                           // Decay
+        env_vol = 1 - envf;
+      }
+
+      // Flanger step
+      this.flangerOffset += this.flangerOffsetSlide;
+      var iphase = Math.abs(Math.floor(this.flangerOffset));
+      if (iphase > 1023) iphase = 1023;
+
+      if (this.flthp_d != 0) {
+        this.flthp *= this.flthp_d;
+        if (this.flthp < 0.00001)
+          this.flthp = 0.00001;
+        if (this.flthp > 0.1)
+          this.flthp = 0.1;
+      }
+
+      // 8x oversampling
+      var sample = 0;
+      for (var si = 0; si < OVERSAMPLING; ++si) {
+        var sub_sample = 0;
+        phase++;
+        if (phase >= iperiod) {
+          phase %= iperiod;
+          if (this.waveShape === NOISE)
+            for(var i = 0; i < 32; ++i)
+              noise_buffer[i] = R() * 2 - 1;
+        }
+
+        // Base waveform
+        var fp = phase / iperiod;
+        if (this.waveShape === SQUARE) {
+          if (fp < this.dutyCycle)
+            sub_sample=0.5;
+          else
+            sub_sample=-0.5;
+        } else if (this.waveShape === SAWTOOTH) {
+          if (fp < this.dutyCycle)
+            sub_sample = -1 + 2 * fp/this.dutyCycle;
+          else
+            sub_sample = 1 - 2 * (fp-this.dutyCycle)/(1-this.dutyCycle);
+        } else if (this.waveShape === SINE) {
+          sub_sample = Math.sin(fp * 2 * Math.PI);
+        } else if (this.waveShape === NOISE) {
+          sub_sample = noise_buffer[Math.floor(phase * 32 / iperiod)];
+        } else {
+          throw "ERROR: Bad wave type: " + this.waveShape;
+        }
+
+        // Low-pass filter
+        var pp = fltp;
+        this.fltw *= this.fltw_d;
+        if (this.fltw < 0) this.fltw = 0;
+        if (this.fltw > 0.1) this.fltw = 0.1;
+        if (this.enableLowPassFilter) {
+          fltdp += (sub_sample - fltp) * this.fltw;
+          fltdp -= fltdp * this.fltdmp;
+        } else {
+          fltp = sub_sample;
+          fltdp = 0;
+        }
+        fltp += fltdp;
+
+        // High-pass filter
+        fltphp += fltp - pp;
+        fltphp -= fltphp * this.flthp;
+        sub_sample = fltphp;
+
+        // Flanger
+        flanger_buffer[ipp & 1023] = sub_sample;
+        sub_sample += flanger_buffer[(ipp - iphase + 1024) & 1023];
+        ipp = (ipp + 1) & 1023;
+
+        // final accumulation and envelope application
+        sample += sub_sample * env_vol;
+      }
+
+      // Accumulate samples appropriately for sample rate
+      sample_sum += sample;
+      if (++num_summed >= summands) {
+        num_summed = 0;
+        sample = sample_sum / summands;
+        sample_sum = 0;
+      } else {
+        continue;
+      }
+
+      sample = sample / OVERSAMPLING * masterVolume;
+      sample *= this.gain;
+
+      // store the original normalized floating point sample
+      normalized.push(sample);
+
+      if (this.bitsPerChannel === 8) {
+        // Rescale [-1, 1) to [0, 256)
+        sample = Math.floor((sample + 1) * 128);
+        if (sample > 255) {
+          sample = 255;
+          ++num_clipped;
+        } else if (sample < 0) {
+          sample = 0;
+          ++num_clipped;
+        }
+        buffer.push(sample);
+      } else {
+        // Rescale [-1, 1) to [-32768, 32768)
+        sample = Math.floor(sample * (1<<15));
+        if (sample >= (1<<15)) {
+          sample = (1 << 15)-1;
+          ++num_clipped;
+        } else if (sample < -(1<<15)) {
+          sample = -(1 << 15);
+          ++num_clipped;
+        }
+        buffer.push(sample & 0xFF);
+        buffer.push((sample >> 8) & 0xFF);
+      }
+    }
+    
+    return {
+      "buffer": buffer,
+      "normalized": normalized,
+      "clipped": num_clipped,
+    }
+  }
+  const made = new Params();
+  made[SFX_KINDS[kind]]();
+  Object.assign(made, { sample_size: 16, sound_vol: 0.25 }, changes);
+  return { samples: Float32Array.from(new SoundEffect(made).getRawBuffer().normalized), rate: made.sample_rate };
+}
+
+/**
  * The parts a game needs besides its bodies: Xroga's own code, plain JavaScript, no download. Every part works alone and none decides what the game is.
  * Loop, controls (keys, touch, controller), sound and music made from numbers, saving, levels from text or a seed, ways through a level, thinking enemies,
  * a camera, a person who walks, sparks, and playing together.
@@ -317,7 +898,8 @@ function controls(element, { actions = {}, stick = true, look = true, dead = 0.1
 
 const SOUNDS = { jump: { wave: 'square', from: 220, to: 520, long: 0.16 }, land: { noise: 1, low: 500, long: 0.09, loud: 0.5 }, step: { noise: 1, low: 900, long: 0.05, loud: 0.25 }, coin: { wave: 'square', notes: [988, 1319], long: 0.32, loud: 0.5 }, hit: { noise: 0.7, wave: 'sawtooth', from: 200, to: 60, low: 2200, long: 0.18 }, blast: { noise: 1, from: 120, to: 30, low: 1200, lowTo: 80, long: 0.9 }, shot: { noise: 0.5, wave: 'sawtooth', from: 900, to: 120, long: 0.14 }, laser: { wave: 'sawtooth', from: 1400, to: 180, long: 0.22 }, power: { wave: 'triangle', notes: [523, 659, 784, 1047], long: 0.5 }, lose: { wave: 'triangle', notes: [392, 330, 262, 196], long: 0.9 }, win: { wave: 'triangle', notes: [523, 659, 784, 1047, 784, 1047], long: 1 }, tap: { wave: 'sine', from: 700, to: 500, long: 0.05, loud: 0.5 }, door: { noise: 0.4, wave: 'sine', from: 110, to: 70, low: 400, long: 0.5 }, splash: { noise: 1, low: 3000, lowTo: 400, long: 0.5, loud: 0.7 } };
 /**
- * Sounds and music from numbers, no files. sounds() starts silent and wakes at the first tap or key. play('coin') or play({ wave, from, to, notes, noise, low, long, loud }, { side: -1 to 1, far: metres, loud, pitch });
+ * Sounds and music from numbers, no files. sounds() starts silent and wakes at the first tap or key. play({ sfx: 'laser',
+ * seed: 3 }) is a richly synthesised effect (coin, laser, explosion, powerup, hit, jump, blip, synth, click); play('coin') or play({ wave, from, to, notes, noise, low, long, loud }, { side: -1 to 1, far: metres, loud, pitch });
  * hum({ from, low, noise }) is a sound that goes on (motor, wind): set({ pitch, loud }) and stop(); music({ beat: 110, lines: [{ wave, loud, notes: 'C4 - E4 G4' }, { drums: 'k h s h' }] }) loops until stop();
  * notes are letters, - holds the last one, . is a rest; k, s, h, c are kick, snare, hat, clap. volume and quiet are settings to keep with the save.
  */
@@ -334,7 +916,19 @@ function sounds({ volume = 0.6, make = () => new (globalThis.AudioContext || glo
   const pitchOf = (name) => { const m = /^([A-G])([#b]?)(-?\d)$/.exec(name); if (!m) return 0; const n = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (Number(m[3]) - 4) * 12; return 440 * 2 ** ((n - 9) / 12); }, DRUMS = { k: { wave: 'sine', from: 150, to: 40, long: 0.22, loud: 1.2 }, s: { noise: 0.8, wave: 'triangle', from: 190, to: 120, low: 6000, long: 0.16 }, h: { noise: 0.6, low: 14000, long: 0.05, loud: 0.35 }, c: { noise: 1, low: 5000, long: 0.12, loud: 0.6 } };
   return {
     names: Object.keys(SOUNDS), pitchOf, wake, get ready() { return Boolean(ctx); }, get volume() { return level; }, set volume(v) { level = clampTo(v, 0, 1); if (out && !quiet) out.gain.value = level; }, get quiet() { return quiet; }, set quiet(v) { quiet = Boolean(v); if (out) out.gain.value = quiet ? 0 : level; },
-    play(what, how) { if (!ctx) return; const o = typeof what === 'string' ? SOUNDS[what] : what; if (o) voice(o, ctx.currentTime, how); },
+    play(what, how = {}) {
+      if (!ctx) return;
+      // A synthesised effect: { sfx: 'laser', seed: 3 }.
+      if (what?.sfx) {
+        const made = sfx(what.sfx, what.seed, what.changes), source = ctx.createBufferSource(), gain = ctx.createGain();
+        source.buffer = ctx.createBuffer(1, Math.max(1, made.samples.length), made.rate); source.buffer.getChannelData(0).set(made.samples);
+        source.playbackRate.value = how.pitch ?? 1; gain.gain.value = ((what.loud ?? 0.8) * (how.loud ?? 1)) / (1 + (how.far || 0) * 0.12);
+        source.connect(gain);
+        if (how.side && ctx.createStereoPanner) { const pan = ctx.createStereoPanner(); pan.pan.value = clampTo(how.side, -1, 1); gain.connect(pan); pan.connect(out); } else gain.connect(out);
+        source.start(); return;
+      }
+      const o = typeof what === 'string' ? SOUNDS[what] : what; if (o) voice(o, ctx.currentTime, how);
+    },
     hum(o = {}) { if (!ctx) return { set() {}, stop() {} }; const osc = ctx.createOscillator(), n = ctx.createBufferSource(), ng = ctx.createGain(), low = ctx.createBiquadFilter(), g = ctx.createGain(); osc.type = o.wave || 'sawtooth'; osc.frequency.value = o.from || 60; n.buffer = white; n.loop = true; ng.gain.value = o.noise ?? 0.2; low.type = 'lowpass'; low.frequency.value = o.low || 500; g.gain.value = (o.loud ?? 0.2) * 0.5; osc.connect(low); n.connect(ng); ng.connect(low); low.connect(g); g.connect(out); osc.start(); n.start(); return { set({ pitch = 1, loud = 1 }) { osc.frequency.setTargetAtTime((o.from || 60) * pitch, ctx.currentTime, 0.05); low.frequency.setTargetAtTime((o.low || 500) * pitch, ctx.currentTime, 0.05); g.gain.setTargetAtTime((o.loud ?? 0.2) * 0.5 * loud, ctx.currentTime, 0.05); }, stop() { g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); osc.stop(ctx.currentTime + 0.4); n.stop(ctx.currentTime + 0.4); } }; },
     music({ beat = 110, lines = [], loud = 0.5 }) {
       tune?.stop(); const read = lines.map((l) => ({ ...l, list: String(l.drums ?? l.notes).trim().split(/\s+/) })), each = 60 / beat / 2; let at = 0, i = 0, g, id;
@@ -902,22 +1496,38 @@ function film(camera, shots, { over, onEnd, onShot } = {}) {
 
 /**
  * The look of a film over a three.js scene: const look = grade(THREE, renderer, { glow: 0.6, edge: 0.35, warm: 0.1,
- * contrast: 1.08, colour: 1.05, grain: 0.03, bars: 0 }). look.render(scene, camera, seconds) instead of
+ * contrast: 1.08, colour: 1.05, grain: 0.03, bars: 0, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], focus: 0,
+ * aperture: 0.6 }). focus is the distance in metres that stays sharp, the rest blurring as through a lens. look.render(scene, camera, seconds) instead of
  * renderer.render; look.set({...}) any time. Light spills from bright places, corners darken, and bars frames it as
  * cinema. On a slow device set glow to 0 or call renderer.render.
  */
 function grade(THREE, renderer, options = {}) {
-  const o = { glow: 0.6, edge: 0.35, warm: 0.1, contrast: 1.08, colour: 1.05, grain: 0.03, bars: 0, ...options };
-  const uniforms = { map: { value: null }, texel: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, ...Object.fromEntries(['glow', 'edge', 'warm', 'contrast', 'colour', 'grain', 'bars'].map((k) => [k, { value: o[k] }])) };
+  const o = { glow: 0.6, edge: 0.35, warm: 0.1, contrast: 1.08, colour: 1.05, grain: 0.03, bars: 0, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], focus: 0, aperture: 0.6, ...options };
+  const triple = (value) => new THREE.Vector3(...(Array.isArray(value) ? value : [value, value, value]));
+  const uniforms = { map: { value: null }, texel: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, ...Object.fromEntries(['glow', 'edge', 'warm', 'contrast', 'colour', 'grain', 'bars', 'focus', 'aperture'].map((k) => [k, { value: o[k] }])), lift: { value: triple(o.lift) }, gamma: { value: triple(o.gamma) }, gain: { value: triple(o.gain) }, depth: { value: null }, range: { value: new THREE.Vector2(0.1, 1000) } };
   const material = new THREE.ShaderMaterial({
     uniforms, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D map; uniform vec2 texel; uniform float time, glow, edge, warm, contrast, colour, grain, bars; varying vec2 at;
+    fragmentShader: `uniform sampler2D map; uniform vec2 texel; uniform float time, glow, edge, warm, contrast, colour, grain, bars, focus, aperture; uniform vec3 lift, gamma, gain; uniform sampler2D depth; uniform vec2 range; varying vec2 at;
+      float away(vec2 p) { float z = texture2D(depth, p).x * 2.0 - 1.0; return 2.0 * range.x * range.y / (range.y + range.x - z * (range.y - range.x)); }
+      // How far a point is out of focus, 0 sharp to 1, as a lens with this opening would see it.
+      float soft(vec2 p) { return clamp(abs(1.0 - focus / away(p)) * aperture, 0.0, 1.0); }
       vec3 bright(vec2 p) { vec3 c = texture2D(map, p).rgb; return max(c - 0.75, 0.0) * 4.0; }
       void main() {
         vec3 c = texture2D(map, at).rgb;
+        if (focus > 0.0) {
+          float mine = soft(at); vec3 sum = c; float weight = 1.0;
+          for (int i = 1; i < 48; i++) {
+            float a = float(i) * 2.399963, r = sqrt(float(i) / 48.0) * 22.0; vec2 p = at + vec2(cos(a), sin(a)) * r * texel;
+            // A sharp thing in front never smears into what is behind it.
+            float spread = away(p) > away(at) ? min(soft(p), mine) : soft(p);
+            float w = step(r, spread * 22.0 + 0.5); sum += texture2D(map, p).rgb * w; weight += w;
+          }
+          c = sum / weight;
+        }
         if (glow > 0.0) { vec3 sum = vec3(0.0); for (int i = 0; i < 16; i++) { float a = float(i) * 2.399963, r = sqrt(float(i) + 0.5) * 5.0; sum += bright(at + vec2(cos(a), sin(a)) * r * texel); } c += sum / 16.0 * glow; }
         float grey = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(grey), c, colour);
+        c = pow(max(c * gain + lift * (1.0 - c), 0.0), 1.0 / max(gamma, vec3(0.05)));
         c = (c - 0.5) * contrast + 0.5; c *= vec3(1.0 + warm * 0.5, 1.0, 1.0 - warm * 0.5);
         c *= 1.0 - edge * smoothstep(0.35, 0.85, distance(at, vec2(0.5)));
         c += (fract(sin(dot(at + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * grain;
@@ -929,12 +1539,19 @@ function grade(THREE, renderer, options = {}) {
   const scene = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material), size = new THREE.Vector2();
   scene.add(sheet);
   const target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType });
+  if (o.focus && THREE.DepthTexture) target.depthTexture = new THREE.DepthTexture(1, 1);
   return {
-    set(more) { for (const [k, v] of Object.entries(more)) if (uniforms[k]) uniforms[k].value = v; },
+    set(more) {
+      for (const [k, v] of Object.entries(more)) {
+        if (!uniforms[k]) continue;
+        if (k === 'lift' || k === 'gamma' || k === 'gain') uniforms[k].value.copy(triple(v)); else uniforms[k].value = v;
+      }
+      if (uniforms.focus.value && !target.depthTexture && THREE.DepthTexture) { target.depthTexture = new THREE.DepthTexture(1, 1); target.dispose(); }
+    },
     render(world, camera, seconds = 0) {
       renderer.getDrawingBufferSize(size);
       if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
-      uniforms.texel.value.set(1 / size.x, 1 / size.y); uniforms.time.value = seconds; uniforms.map.value = target.texture;
+      uniforms.texel.value.set(1 / size.x, 1 / size.y); uniforms.time.value = seconds; uniforms.map.value = target.texture; uniforms.depth.value = target.depthTexture || null; uniforms.range.value.set(camera.near || 0.1, camera.far || 1000);
       renderer.setRenderTarget(target); renderer.render(world, camera); renderer.setRenderTarget(null); renderer.render(scene, eye);
     },
     dispose() { target.dispose(); material.dispose(); sheet.geometry.dispose(); },
@@ -945,8 +1562,35 @@ function grade(THREE, renderer, options = {}) {
  * A film as a video file, made in the browser: await record(canvas, movie, draw, { fps: 30, sound: MediaStream, rate:
  * 8e6, onProgress }). It plays once from the start in real time and gives a Blob (webm, or mp4 where the browser makes
  * it). Words on the page are not part of the canvas: draw them into it, or give movie.subtitles() beside the file.
+ *
+ * Better, and what to use on any laptop: give mediabunny (import * as mediabunny from 'mediabunny'; make the renderer
+ * with preserveDrawingBuffer: true) and every frame is drawn and written one by one, so a slow device only takes longer
+ * and no frame is lost. Sound then goes in as audio: an AudioBuffer of the whole film.
  */
-async function record(canvas, movie, draw, { fps = 30, sound, rate = 8e6, onProgress, make = globalThis.MediaRecorder, clock = globalThis } = {}) {
+async function record(canvas, movie, draw, { fps = 30, sound, audio, mediabunny, rate = 8e6, onProgress, make = globalThis.MediaRecorder, clock = globalThis } = {}) {
+  if (mediabunny && !sound && typeof globalThis.VideoEncoder !== 'undefined') {
+    const { width, height } = canvas, codec = await mediabunny.getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width, height });
+    if (codec) {
+      const mp4 = codec === 'avc';
+      const output = new mediabunny.Output({ format: mp4 ? new mediabunny.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mediabunny.WebMOutputFormat(), target: new mediabunny.BufferTarget() });
+      const video = new mediabunny.CanvasSource(canvas, { codec, bitrate: rate });
+      output.addVideoTrack(video, { frameRate: fps });
+      const heard = audio && await mediabunny.getFirstEncodableAudioCodec(mp4 ? ['aac', 'opus'] : ['opus'], { numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate });
+      const track = heard ? new mediabunny.AudioBufferSource({ codec: heard, bitrate: 160_000 }) : null;
+      if (track) output.addAudioTrack(track);
+      await output.start();
+      const writing = track?.add(audio), frames = Math.max(1, Math.round(movie.long * fps));
+      for (let i = 0; i < frames; i += 1) {
+        draw?.(movie.seek(i / fps), i / fps);
+        await video.add(i / fps, 1 / fps);
+        if (i % 15 === 0) { onProgress?.(i / frames); await new Promise((next) => clock.setTimeout(next)); }
+      }
+      await writing;
+      await output.finalize();
+      onProgress?.(1);
+      return new Blob([output.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' });
+    }
+  }
   if (!make || !canvas.captureStream) throw new Error('This browser cannot save video from a page');
   const stream = canvas.captureStream(fps);
   for (const track of sound?.getAudioTracks?.() || []) stream.addTrack(track);
@@ -1069,6 +1713,8 @@ function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.
   let once, onceName = '', left = 0;
   const me = {
     root, mixer, has: Object.keys(found), parts: { rightHand: hand },
+    /* A movement made with poseClip, played by name with act(). */
+    teach(name, clip) { found[name] = mixer.clipAction(clip); if (!me.has.includes(name)) me.has.push(name); return me; },
     act(name) {
       const action = found[name]; if (!action) return false;
       once?.fadeOut(0.15); once = action; onceName = name; left = action.getClip().duration;
@@ -1133,6 +1779,14 @@ async function soundtrack(movie, lines = {}, { music, musicLoud = 0.25, context,
   let playing = [];
   return {
     stream: out.stream, context: audio,
+    /* The whole film's sound as one buffer, for saving frame by frame: record(..., { mediabunny, audio: await track.mix() }). */
+    mix(rate = 48000, Offline = globalThis.OfflineAudioContext) {
+      const all = new Offline(2, Math.max(1, Math.ceil(at * rate)), rate);
+      const add = (buffer, when, loud, loop) => { const source = all.createBufferSource(), gain = all.createGain(); source.buffer = buffer; source.loop = Boolean(loop); gain.gain.value = loud; source.connect(gain); gain.connect(all.destination); source.start(when); };
+      for (const line of voiced) add(line.buffer, line.at, 1);
+      if (tune) add(tune, 0, musicLoud, true);
+      return all.startRendering();
+    },
     start(from = 0) {
       this.stop(); audio.resume?.();
       const play = (buffer, when, loud, loop) => { const source = audio.createBufferSource(), gain = audio.createGain(); source.buffer = buffer; source.loop = Boolean(loop); gain.gain.value = loud; source.connect(gain); gain.connect(out); gain.connect(audio.destination); source.start(audio.currentTime + Math.max(0, when - from), Math.max(0, Math.min(from - when, buffer.duration))); source.stop(audio.currentTime + movie.long - from); playing.push(source); };
@@ -1159,11 +1813,75 @@ const SURFACES = {
   metal: { a: [116, 122, 128], b: [86, 90, 96], rough: 0.42, metal: 0.85, relief: 0.6, speck: 0.2 },
   rust: { a: [138, 82, 48], b: [84, 60, 50], rough: 0.72, metal: 0.55, relief: 1.3, speck: 0.4 },
   fabric: { a: [104, 112, 84], b: [80, 88, 66], rough: 1, relief: 0.9, speck: 0.5 },
+  marble: { a: [226, 222, 214], b: [138, 134, 132], rough: 0.18, relief: 0.2, speck: 0.08, pattern: 'veins', count: [3, 3] },
+  stone: { a: [140, 134, 122], b: [88, 84, 78], rough: 0.95, relief: 2.6, speck: 0.35, pattern: 'cells', count: [5, 5], gap: 0.06 },
+  tiles: { a: [214, 214, 208], b: [180, 182, 180], rough: 0.25, relief: 1.6, speck: 0.08, pattern: 'tiles', count: [4, 4], gap: 0.03, gapColour: [112, 112, 108] },
+  leather: { a: [122, 78, 48], b: [86, 52, 32], rough: 0.6, relief: 1.1, speck: 0.2, pattern: 'cells', count: [22, 22], gap: 0.08 },
+  scales: { a: [72, 128, 92], b: [34, 66, 52], rough: 0.45, metal: 0.25, relief: 2.4, speck: 0.15, pattern: 'scales', count: [10, 12] },
+  plates: { a: [132, 140, 150], b: [96, 102, 112], rough: 0.38, metal: 0.85, relief: 1.6, speck: 0.12, pattern: 'hex', count: [6, 6], gap: 0.07 },
+  carbon: { a: [52, 54, 58], b: [22, 23, 26], rough: 0.3, metal: 0.4, relief: 1.2, speck: 0.05, pattern: 'weave', count: [16, 16] },
+  lava: { a: [70, 40, 34], b: [34, 22, 22], rough: 0.85, relief: 2.4, speck: 0.3, pattern: 'cells', count: [5, 5], gap: 0.09, gapColour: [255, 122, 24], glow: 1 },
+  snow: { a: [244, 247, 252], b: [208, 218, 234], rough: 0.7, relief: 1, speck: 0.12 },
+  water: { a: [46, 118, 142], b: [18, 70, 100], rough: 0.08, relief: 1.2, speck: 0.03, pattern: 'waves', count: [5, 7] },
 };
+
+const rgb = (value, or) => (Array.isArray(value) ? value : /^#[0-9a-f]{6}$/i.test(value) ? [1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16)) : or);
+
+/** A surface by name, or one described for this game: any colours, finish and pattern, starting from the nearest named one. */
+function surfaceOf(kind) {
+  if (typeof kind === 'string') return SURFACES[kind] || SURFACES.concrete;
+  const base = SURFACES[kind?.like] || SURFACES.concrete, s = { ...base, ...kind };
+  s.a = rgb(kind?.a, base.a); s.b = rgb(kind?.b, base.b); s.gapColour = rgb(kind?.gapColour, base.gapColour);
+  if (kind?.pattern) { delete s.bricks; delete s.planks; delete s.grain; }
+  return s;
+}
+
+/** Where one point of a tile falls in a pattern: how much it is a groove, a height, and a number for its cell. */
+function patternAt(s, u, v, hash) {
+  const [across, down] = [].concat(s.count || 6, s.count || 6).slice(0, 2).map((n) => Math.max(1, Math.round(n))), gap = s.gap ?? 0.04;
+  const x = u * across, y = v * down, wrap = (i, n) => ((i % n) + n) % n;
+  if (s.pattern === 'tiles' || s.pattern === 'brick') {
+    const row = Math.floor(y), sx = x + (s.pattern === 'brick' ? (wrap(row, 2)) * 0.5 : 0), fx = sx % 1, fy = y % 1;
+    return { groove: fx < gap || fy < gap * (s.pattern === 'brick' ? 2.4 : 1), lift: 0, cell: hash(wrap(Math.floor(sx), across), wrap(row, down)) };
+  }
+  if (s.pattern === 'cells' || s.pattern === 'hex') {
+    const hex = s.pattern === 'hex', cx = Math.floor(x), cy = Math.floor(y);
+    let first = 9, second = 9, cell = 0;
+    for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) {
+      const gx = cx + i, gy = cy + j, hx = wrap(gx, across), hy = wrap(gy, down);
+      const px = gx + (hex ? 0.25 + wrap(gy, 2) * 0.5 : hash(hx, hy)), py = gy + (hex ? 0.5 : hash(hy + 31, hx + 17));
+      const d = Math.hypot(x - px, y - py);
+      if (d < first) { second = first; first = d; cell = hash(hx + 7, hy + 3); } else if (d < second) second = d;
+    }
+    return { groove: second - first < gap, lift: Math.min(1, (second - first) * 1.6) * 0.3, cell };
+  }
+  if (s.pattern === 'scales') {
+    // Overlapping round scales: the nearest row that covers the point lies on top.
+    for (let row = Math.floor(y) - 1; row <= Math.floor(y) + 1; row += 1) {
+      const shift = wrap(row, 2) * 0.5, column = Math.floor(x - shift + 0.5), dx = x - shift - column, dy = y - row, d = Math.hypot(dx * 1.7, dy * 0.9);
+      if (d < 1) return { groove: d > 0.9, lift: (1 - d) * 0.5, cell: hash(wrap(column, across), wrap(row, down)) };
+    }
+    return { groove: true, lift: 0, cell: 0 };
+  }
+  if (s.pattern === 'weave') {
+    const over = wrap(Math.floor(x) + Math.floor(y), 2) === 0, f = over ? y % 1 : x % 1;
+    return { groove: false, lift: Math.sin(f * Math.PI) * 0.4 - 0.2, cell: over ? 0.8 : 0.25 };
+  }
+  if (s.pattern === 'waves') {
+    const wave = Math.sin((y + Math.sin(u * Math.PI * 2 * across) * 0.35) * Math.PI * 2);
+    return { groove: false, lift: wave * 0.2, cell: 0.5 + wave * 0.4 };
+  }
+  if (s.pattern === 'veins') {
+    const turn = Math.sin(u * Math.PI * 2 * across + Math.sin(v * Math.PI * 2 * down) * 2.4 + Math.sin((u + v) * Math.PI * 2 * 3) * 1.3);
+    return { groove: false, lift: 0, cell: Math.min(1, Math.abs(turn) * 2.2) };
+  }
+  return null;
+}
 
 /** The same tileable picture every time: height (0 to 1) and colour of a surface, as pixel arrays. */
 function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
-  const s = SURFACES[kind] || SURFACES.concrete, height = new Float32Array(size * size), colour = new Uint8ClampedArray(size * size * 4);
+  const s = surfaceOf(kind), height = new Float32Array(size * size), colour = new Uint8ClampedArray(size * size * 4);
+  const glow = s.glow ? new Uint8ClampedArray(size * size * 4).map((_, at) => (at % 4 === 3 ? 255 : 0)) : null;
   const hash = (x, y) => { let h = Math.imul(x ^ (seed * 374761393), 668265263) ^ Math.imul(y, 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const value = (x, y, cells) => { const fx = (x / size) * cells, fy = (y / size) * cells, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy, at = (i, j) => hash((i + cells) % cells, (j + cells) % cells), soft = (t) => t * t * (3 - 2 * t); const top = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * soft(u), low = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * soft(u); return top + (low - top) * soft(v); };
   for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
@@ -1171,25 +1889,53 @@ function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
     if (s.grain) n = value(x, y, 5) * 0.25 + value((x * 9) % size, y, 9) * 0.35 + value((x * 31) % size, y, 7) * 0.4;
     if (s.bricks) { const [across, down] = s.bricks, row = Math.floor((y / size) * down), bx = ((x / size) * across + (row % 2) * 0.5) % 1, by = ((y / size) * down) % 1; if (bx < 0.035 || by < 0.09) mortar = 1; else n = n * 0.6 + hash(Math.floor((x / size) * across + (row % 2) * 0.5) % across, row) * 0.4; }
     if (s.planks && ((x / size) * s.planks) % 1 < 0.025) mortar = 1;
+    const made = s.pattern ? patternAt(s, x / size, y / size, hash) : null;
+    if (made) { if (made.groove) mortar = 1; n = n * 0.45 + made.cell * 0.55; }
     const grit = (hash(x, y) - 0.5) * s.speck, i = y * size + x, t = Math.min(1, Math.max(0, n * 1.6 - 0.3 + grit * 0.6));
-    height[i] = mortar ? 0.1 : 0.45 + n * 0.5 + grit * 0.25;
-    for (let k = 0; k < 3; k += 1) colour[i * 4 + k] = mortar ? (s.planks ? s.b[k] * 0.45 : 168 - k * 6 + grit * 60) : s.b[k] + (s.a[k] - s.b[k]) * t + grit * 26;
+    height[i] = mortar ? 0.1 : 0.45 + n * 0.5 + grit * 0.25 + (made ? made.lift : 0);
+    for (let k = 0; k < 3; k += 1) colour[i * 4 + k] = mortar ? (s.gapColour ? s.gapColour[k] + grit * 40 : s.planks || s.pattern ? s.b[k] * 0.45 : 168 - k * 6 + grit * 60) : s.b[k] + (s.a[k] - s.b[k]) * t + grit * 26;
+    if (mortar && s.glow) for (let k = 0; k < 3; k += 1) glow[i * 4 + k] = s.gapColour[k];
     colour[i * 4 + 3] = 255;
+  }
+  // Use: grime gathered in patches and in the joints, and scratches through the top of it.
+  const wear = Math.max(0, Math.min(1, s.wear || 0));
+  if (wear) {
+    for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+      const i = y * size + x;
+      // Bent by a finer noise, so no patch shows the squares it was made from.
+      const bx = (x + (value(x, y, 13) - 0.5) * size * 0.14 + size) % size, by = (y + (value(x, y, 11) - 0.5) * size * 0.14 + size) % size, patch = value(bx, by, 4) * 0.62 + value(bx, by, 9) * 0.26 + value(x, y, 61) * 0.12;
+      const grime = wear * Math.min(1, Math.max(0, (patch - 0.44) * 2.4) + (height[i] < 0.2 ? 0.5 : 0));
+      colour[i * 4] *= 1 - grime * 0.45; colour[i * 4 + 1] *= 1 - grime * 0.5; colour[i * 4 + 2] *= 1 - grime * 0.55;
+    }
+    for (let n = 0; n < Math.round(wear * size * 0.3); n += 1) {
+      const from = [hash(n, 7) * size, hash(n, 11) * size], way = hash(n, 13) * Math.PI * 2, long = (0.03 + hash(n, 17) ** 2 * 0.22) * size;
+      for (let d = 0; d < long; d += 1) {
+        const x = Math.floor(from[0] + Math.cos(way) * d + size * 2) % size, y = Math.floor(from[1] + Math.sin(way) * d + size * 2) % size, i = y * size + x;
+        const deep = Math.sin((d / long) * Math.PI);
+        height[i] -= deep * 0.12;
+        for (let k = 0; k < 3; k += 1) colour[i * 4 + k] += (190 - colour[i * 4 + k]) * deep * 0.45;
+      }
+    }
   }
   const normal = new Uint8ClampedArray(size * size * 4), at = (x, y) => height[((y + size) % size) * size + ((x + size) % size)];
   for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
     const dx = (at(x - 1, y) - at(x + 1, y)) * s.relief * 2, dy = (at(x, y + 1) - at(x, y - 1)) * s.relief * 2, l = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
     normal[i] = (dx / l) * 127 + 128; normal[i + 1] = (dy / l) * 127 + 128; normal[i + 2] = (1 / l) * 127 + 128; normal[i + 3] = 255;
   }
-  return { size, colour, normal, rough: s.rough, metal: s.metal || 0 };
+  return { size, colour, normal, glow, rough: s.rough, metal: s.metal || 0 };
 }
 
 /**
  * A material with grain and relief: matter(THREE, 'concrete', 'asphalt', 'ground', 'sand', 'grass', 'brick', 'wood',
- * 'metal', 'rust' or 'fabric', { repeat: 4, tint: '#fff', seed }). repeat is how often it tiles across a face.
+ * 'metal', 'rust', 'fabric', 'marble', 'stone', 'tiles', 'leather', 'scales', 'plates', 'carbon', 'lava', 'snow' or 'water',
+ * { repeat: 4, tint: '#fff', seed, wear }). repeat is how often it tiles across a face. Any other surface is described instead of
+ * named: matter(THREE, { like: 'stone', a: '#4a6', b: '#132', gapColour: '#0ff', glow: 1, rough, metal, relief, speck,
+ * pattern: 'tiles' | 'brick' | 'cells' | 'hex' | 'scales' | 'weave' | 'waves' | 'veins', count: [8, 8], gap: 0.05 }),
+ * wear: 0 to 1 (scratches and grime, on any of them),
+ * with clearcoat (car paint, lacquer), sheen (cloth), transmission (glass, water) or iridescence (beetle, pearl), 0 to 1.
  */
-function matter(THREE, kind = 'concrete', { repeat = 1, tint = '#ffffff', seed = 1, size = 256, make = (w) => Object.assign(globalThis.document.createElement('canvas'), { width: w, height: w }) } = {}) {
-  const pixels = surfacePixels(kind, size, seed);
+function matter(THREE, kind = 'concrete', { repeat = 1, tint = '#ffffff', seed = 1, wear = 0, size = 256, make = (w) => Object.assign(globalThis.document.createElement('canvas'), { width: w, height: w }) } = {}) {
+  const pixels = surfacePixels(wear ? { ...(typeof kind === 'string' ? { like: kind } : kind), wear } : kind, size, seed);
   const texture = (data, colour) => {
     const canvas = make(size), g = canvas.getContext('2d'), image = g.createImageData(size, size);
     image.data.set(data); g.putImageData(image, 0, 0);
@@ -1197,7 +1943,12 @@ function matter(THREE, kind = 'concrete', { repeat = 1, tint = '#ffffff', seed =
     if (colour) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  return new THREE.MeshStandardMaterial({ color: tint, map: texture(pixels.colour, true), normalMap: texture(pixels.normal, false), roughness: pixels.rough, metalness: pixels.metal });
+  // The finer surfaces of a film renderer, when the description asks for them.
+  const finer = typeof kind === 'object' && ['clearcoat', 'sheen', 'transmission', 'iridescence'].filter((name) => kind[name] !== undefined);
+  const material = new (finer && finer.length && THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial)({ color: tint, map: texture(pixels.colour, true), normalMap: texture(pixels.normal, false), roughness: pixels.rough, metalness: pixels.metal });
+  for (const name of finer || []) material[name] = kind[name];
+  if (pixels.glow) { material.emissive = new THREE.Color('#ffffff'); material.emissiveMap = texture(pixels.glow, true); }
+  return material;
 }
 
 /**
@@ -1888,6 +2639,109 @@ function cameraRig(THREE, camera) {
 }
 
 /**
+ * Pronunciation for spoken lines in languages whose spelling follows their sound: spoken('नमस्ते', 'h') gives the
+ * sounds (IPA) a voice reads. 'h' Hindi in Devanagari (spoken Urdu is written the same way here), 'e' Spanish,
+ * 'i' Italian. Xroga's own rules.
+ */
+const HINDI_CONSONANTS = { क: 'k', ख: 'kʰ', ग: 'ɡ', घ: 'ɡʰ', ङ: 'ŋ', च: 'ʧ', छ: 'ʧʰ', ज: 'ʤ', झ: 'ʤʰ', ञ: 'ɲ', ट: 'ʈ', ठ: 'ʈʰ', ड: 'ɖ', ढ: 'ɖʰ', ण: 'ɳ', त: 't', थ: 'tʰ', द: 'd', ध: 'dʰ', न: 'n', प: 'p', फ: 'pʰ', ब: 'b', भ: 'bʰ', म: 'm', य: 'j', र: 'ɾ', ल: 'l', व: 'ʋ', श: 'ʃ', ष: 'ʂ', स: 's', ह: 'h', ळ: 'ɭ' };
+/* The dot under a letter: the sounds Hindi took from Persian, Arabic and English. */
+const HINDI_DOTTED = { क: 'q', ख: 'x', ग: 'ɣ', ज: 'z', ड: 'ɽ', ढ: 'ɽʰ', फ: 'f' };
+const HINDI_VOWELS = { अ: 'ə', आ: 'aː', इ: 'ɪ', ई: 'iː', उ: 'ʊ', ऊ: 'uː', ऋ: 'ɾɪ', ए: 'eː', ऐ: 'ɛː', ओ: 'oː', औ: 'ɔː', ऑ: 'ɔ', ऍ: 'æ' };
+const HINDI_SIGNS = { 'ा': 'aː', 'ि': 'ɪ', 'ी': 'iː', 'ु': 'ʊ', 'ू': 'uː', 'ृ': 'ɾɪ', 'े': 'eː', 'ै': 'ɛː', 'ो': 'oː', 'ौ': 'ɔː', 'ॉ': 'ɔ', 'ॅ': 'æ' };
+
+function hindiWord(word) {
+  // One entry per syllable: its consonant, its vowel, whether the vowel is nasal and whether it is only understood.
+  const parts = [], letters = [...word.normalize('NFD')];
+  for (let i = 0; i < letters.length; i += 1) {
+    const letter = letters[i], last = parts[parts.length - 1];
+    if (HINDI_CONSONANTS[letter]) {
+      const dotted = letters[i + 1] === '़' && HINDI_DOTTED[letter];
+      if (letters[i + 1] === '़') i += 1;
+      parts.push({ c: dotted || HINDI_CONSONANTS[letter], v: 'ə', hidden: true });
+    } else if (HINDI_SIGNS[letter] && last) { last.v = HINDI_SIGNS[letter]; last.hidden = false; }
+    else if (letter === '्' && last) { last.v = ''; last.hidden = false; }
+    else if (HINDI_VOWELS[letter]) parts.push({ c: '', v: HINDI_VOWELS[letter] });
+    else if ((letter === 'ं' || letter === 'ँ') && last) { last.nasal = letter === 'ँ' ? 'vowel' : 'either'; }
+    else if (letter === 'ः') parts.push({ c: 'h', v: '' });
+  }
+  // The unwritten vowel is not said at the end of a word, nor between two sounded syllables.
+  const end = parts[parts.length - 1];
+  if (parts.length > 1 && end.hidden && !end.nasal) end.v = '';
+  for (let i = parts.length - 2; i > 0; i -= 1) {
+    const here = parts[i];
+    if (here.hidden && !here.nasal && here.v && parts[i - 1].v && !parts[i - 1].nasal && parts[i + 1].c && parts[i + 1].v) here.v = '';
+  }
+  return parts.map((part, i) => {
+    let nasal = '';
+    if (part.nasal) {
+      const next = parts[i + 1]?.c?.[0] || '';
+      const before = 'kɡqxɣ'.includes(next) && next ? 'ŋ' : 'pbm'.includes(next) && next ? 'm' : 'ʈɖ'.includes(next) && next ? 'ɳ' : 'ʧʤ'.includes(next) && next ? 'ɲ' : 'td'.includes(next) && next ? 'n' : '';
+      return part.c + part.v + (part.nasal === 'vowel' || !before ? '̃' : before);
+    }
+    return part.c + part.v + nasal;
+  }).join('');
+}
+
+function spanishWord(word) {
+  let out = '';
+  const w = word.toLowerCase();
+  const soft = (c) => c !== undefined && 'eiéí'.includes(c);
+  for (let i = 0; i < w.length; i += 1) {
+    const c = w[i], next = w[i + 1];
+    if (c === 'c' && next === 'h') { out += 'ʧ'; i += 1; }
+    else if (c === 'l' && next === 'l') { out += 'ʝ'; i += 1; }
+    else if (c === 'r' && next === 'r') { out += 'r'; i += 1; }
+    else if (c === 'q' && next === 'u') { out += 'k'; i += 1; }
+    else if (c === 'g' && next === 'u' && soft(w[i + 2])) { out += 'ɡ'; i += 1; }
+    else if (c === 'c') out += soft(next) ? 's' : 'k';
+    else if (c === 'g') out += soft(next) ? 'x' : 'ɡ';
+    else if (c === 'j') out += 'x';
+    else if (c === 'h') continue;
+    else if (c === 'ñ') out += 'ɲ';
+    else if (c === 'z') out += 's';
+    else if (c === 'v') out += 'b';
+    else if (c === 'y') out += next && 'aeiouáéíóú'.includes(next) ? 'ʝ' : 'i';
+    else if (c === 'x') out += 'ks';
+    else if (c === 'r') out += i === 0 ? 'r' : 'ɾ';
+    else if ('áéíóú'.includes(c)) out += 'ˈ' + 'aeiou'['áéíóú'.indexOf(c)];
+    else out += c === 'ü' ? 'w' : c;
+  }
+  return out;
+}
+
+function italianWord(word) {
+  let out = '';
+  const w = word.toLowerCase();
+  const soft = (c) => c !== undefined && 'eièéì'.includes(c);
+  const vowel = (c) => c !== undefined && 'aeiouàèéìòù'.includes(c);
+  for (let i = 0; i < w.length; i += 1) {
+    const c = w[i], next = w[i + 1];
+    if (c === 'g' && next === 'l' && w[i + 2] === 'i') { out += 'ʎ'; i += vowel(w[i + 3]) ? 2 : 1; }
+    else if (c === 'g' && next === 'n') { out += 'ɲ'; i += 1; }
+    else if (c === 's' && next === 'c' && soft(w[i + 2])) { out += 'ʃ'; i += w[i + 2] === 'i' && vowel(w[i + 3]) ? 2 : 1; }
+    else if ((c === 'c' || c === 'g') && next === 'h') { out += c === 'c' ? 'k' : 'ɡ'; i += 1; }
+    else if ((c === 'c' || c === 'g') && soft(next)) { out += c === 'c' ? 'ʧ' : 'ʤ'; if (next === 'i' && vowel(w[i + 2])) i += 1; }
+    else if (c === 'c' || c === 'q') out += 'k';
+    else if (c === 'g') out += 'ɡ';
+    else if (c === 'z') out += 'ts';
+    else if (c === 'r') out += 'ɾ';
+    else if (c === 'h') continue;
+    else if ('àèéìòù'.includes(c)) out += 'ˈ' + 'aɛeiɔu'['àèéìòù'.indexOf(c)];
+    else out += c;
+  }
+  return out;
+}
+
+const SPOKEN = { h: hindiWord, e: spanishWord, i: italianWord };
+
+function spoken(words, language) {
+  const say = SPOKEN[language];
+  if (!say) throw new Error('No pronunciation rules for ' + language);
+  return String(words).replace(/[।॥]/g, '.').replace(/[¿¡]/g, '')
+    .replace(language === 'h' ? /[\u0900-\u097f]+/g : /\p{Letter}+/gu, (word) => say(word));
+}
+
+/**
  * Spoken lines as real sound that goes into a saved film, mouths that move with them, and the film's timeline as a file
  * editing programs open. Xroga's own code. The voices are Kokoro-82M (model and voices Apache 2.0) run in the browser
  * by the kokoro-js package, fetched only when asked; the timeline is OpenTimelineIO's published JSON form.
@@ -1898,8 +2752,11 @@ const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 /**
  * Real audio for the lines of a film(): const lines = await recordedVoices(movie, { Mira: 'af_heart', Sam: 'am_michael' },
  * { onProgress }); const track = await soundtrack(movie, lines); record(..., { sound: track.stream }) and track.start().
- * Voices: af_heart, af_bella, af_nicole, am_michael, am_fenrir, am_puck (American), bf_emma, bm_george (British).
- * English only. The first use fetches about 90 MB, then the browser keeps it, so show what is loading.
+ * American English: af_heart af_bella af_nicole af_sarah af_nova af_sky af_alloy af_aoede af_jessica af_kore af_river,
+ * am_michael am_fenrir am_puck am_adam am_echo am_eric am_liam am_onyx am_santa. British: bf_emma bf_alice
+ * bf_isabella bf_lily bm_george bm_daniel bm_fable bm_lewis. Hindi (write the words in Devanagari; spoken Urdu
+ * too): hf_alpha hf_beta hm_omega hm_psi. Spanish: ef_dora em_alex em_santa. Italian: if_sara im_nicola. Write
+ * numbers as words outside English. Other languages have no recorded voice: show them as subtitles. The first use fetches about 90 MB, then the browser keeps it, so show what is loading.
  */
 async function recordedVoices(movie, cast = {}, { voice = 'af_heart', onProgress, engine } = {}) {
   const tts = engine || await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm').then(({ KokoroTTS }) => KokoroTTS.from_pretrained(MODEL, { dtype: 'q8', progress_callback: (p) => { if (p.status === 'progress') onProgress?.((p.progress || 0) / 100, p.file); } }));
@@ -1907,7 +2764,11 @@ async function recordedVoices(movie, cast = {}, { voice = 'af_heart', onProgress
   for (let i = 0; i < movie.shots.length; i += 1) {
     const shot = movie.shots[i];
     if (!shot.words) continue;
-    const audio = await tts.generate(shot.words, { voice: cast[shot.who] || voice });
+    const who = cast[shot.who] || voice;
+    // The engine reads English itself; for the others it is given the sounds.
+    const audio = /^[hei]/.test(who)
+      ? await tts.generate_from_ids(tts.tokenizer(spoken(shot.words, who[0]), { truncation: true }).input_ids, { voice: who })
+      : await tts.generate(shot.words, { voice: who });
     lines[i] = audio.toWav();
     onProgress?.((i + 1) / movie.shots.length, 'lines');
   }
@@ -2202,6 +3063,106 @@ function boxUV(THREE, geometry, size = 1) {
   flat.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   flat.computeVertexNormals();
   return flat;
+}
+
+/* Which parts of a picture are the thing in it: what is not see-through, or else what differs from the plain ground
+ * round the edge. A picture with no plain ground is all of it. */
+function pictureMask(data, width, height, near = 34) {
+  const size = width * height, mask = new Uint8Array(size).fill(1);
+  let clear = 0;
+  for (let i = 0; i < size; i += 1) if (data[i * 4 + 3] < 128) { mask[i] = 0; clear += 1; }
+  if (clear > size * 0.02) return { mask, cut: true };
+  const ground = new Uint8Array(size), queue = [], like = (a, b) => Math.hypot(data[a * 4] - data[b * 4], data[a * 4 + 1] - data[b * 4 + 1], data[a * 4 + 2] - data[b * 4 + 2]) < near;
+  const corner = [0, width - 1, size - width, size - 1];
+  if (corner.filter((c) => like(c, 0)).length < 3) return { mask, cut: false };
+  for (let x = 0; x < width; x += 1) queue.push(x, size - width + x);
+  for (let y = 0; y < height; y += 1) queue.push(y * width, y * width + width - 1);
+  for (const at of queue) if (like(at, 0)) ground[at] = 1;
+  for (let head = 0; head < queue.length; head += 1) {
+    const at = queue[head]; if (!ground[at]) continue;
+    const x = at % width;
+    for (const next of [x && at - 1, x < width - 1 && at + 1, at - width, at + width]) {
+      if (next === 0 || next === false || next < 0 || next >= size || ground[next] || !like(next, at) || !like(next, 0)) continue;
+      ground[next] = 1; queue.push(next);
+    }
+  }
+  const taken = ground.reduce((sum, v) => sum + v, 0);
+  if (taken < size * 0.05 || taken > size * 0.97) return { mask, cut: false };
+  for (let i = 0; i < size; i += 1) mask[i] = ground[i] ? 0 : 1;
+  return { mask, cut: true };
+}
+
+/* How far each point of a cut-out bulges: round like a limb where it is narrow, full where it is wide. */
+function pictureBulge(mask, width, height) {
+  const far = new Float32Array(width * height).map((_, i) => (mask[i] ? 1e9 : 0));
+  const at = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? 0 : far[y * width + x]);
+  const ease = (x, y, dx, dy) => Math.min(at(x, y), at(x + dx, y) + 1, at(x, y + dy) + 1, at(x + dx, y + dy) + 1.414, at(x - dx, y + dy) + 1.414);
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) if (mask[y * width + x]) far[y * width + x] = ease(x, y, -1, -1);
+  for (let y = height - 1; y >= 0; y -= 1) for (let x = width - 1; x >= 0; x -= 1) if (mask[y * width + x]) far[y * width + x] = ease(x, y, 1, 1);
+  const most = far.reduce((a, b) => Math.max(a, b), 0) || 1;
+  // The outermost points are the seam where front and back meet; the creases a distance leaves are eased away.
+  const round = far.map((d) => Math.sqrt(Math.max(0, (d - 1) * (2 * most - d - 1))));
+  for (let pass = 0; pass < 8; pass += 1) for (let y = 1; y < height - 1; y += 1) for (let x = 1; x < width - 1; x += 1) {
+    const i = y * width + x; if (far[i] > 1) round[i] = (round[i] * 2 + round[i - 1] + round[i + 1] + round[i - width] + round[i + width]) / 6;
+  }
+  return round;
+}
+
+/**
+ * A 3D model from one picture: const thing = await modelFromPicture(THREE, imageOrUrl, { high: 2, onProgress }). A thing on
+ * a plain or see-through ground comes out as a closed, rounded figure seen from both sides; a whole scene comes out as a
+ * relief. How near each part is comes from Depth Anything V2 Small (Apache 2.0) run in the browser, fetched only when
+ * asked (about 30 MB); depth: false leaves it out. It is what one view can give: the back is the front turned round, so
+ * it is for props, emblems, characters seen from the front, terrain and backdrops, not for a model to walk all round.
+ */
+async function modelFromPicture(THREE, picture, { high = 2, detail = 220, thickness = 1, depth = true, estimator, onProgress, make = (w, h) => Object.assign(globalThis.document.createElement('canvas'), { width: w, height: h }) } = {}) {
+  let image = picture;
+  if (typeof picture === 'string') { image = new globalThis.Image(); image.crossOrigin = 'anonymous'; image.src = picture; await image.decode(); }
+  const wide = image.naturalWidth || image.videoWidth || image.width, tall = image.naturalHeight || image.videoHeight || image.height;
+  const scale = Math.min(1, detail / Math.max(wide, tall)), width = Math.max(2, Math.round(wide * scale)), height = Math.max(2, Math.round(tall * scale));
+  const small = make(width, height), g = small.getContext('2d', { willReadFrequently: true }); g.drawImage(image, 0, 0, width, height);
+  const { mask, cut } = pictureMask(g.getImageData(0, 0, width, height).data, width, height);
+  let near;
+  if (depth) {
+    onProgress?.('measuring depth');
+    const read = estimator || await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/+esm').then(({ pipeline }) => pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small', { dtype: 'q8' }));
+    const full = make(wide, tall); full.getContext('2d').drawImage(image, 0, 0, wide, tall);
+    const { depth: map } = await read(full.toDataURL('image/png'));
+    near = new Float32Array(width * height);
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) near[y * width + x] = map.data[(Math.floor((y / height) * map.height) * map.width + Math.floor((x / width) * map.width)) * (map.channels || 1)] / 255;
+  }
+  const bulge = cut ? pictureBulge(mask, width, height) : null, one = high / height, place = [], uv = [], index = [];
+  let low = 1; if (near) for (let i = 0; i < near.length; i += 1) if (mask[i]) low = Math.min(low, near[i]);
+  const front = (i) => (bulge ? bulge[i] * one * 0.55 * thickness + (near ? (near[i] - low) * high * 0.12 * Math.min(1, bulge[i] / 6) : 0) : near ? (near[i] - low) * high * 0.35 * thickness : 0);
+  for (const side of bulge ? [1, -1] : [1]) {
+    const first = place.length / 3;
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+      const i = y * width + x;
+      place.push((x - (width - 1) / 2) * one, (height - 1 - y) * one, side * front(i));
+      // At the rim the colour is taken from a little way in, so the plain ground never shows along the seam.
+      let from = i;
+      if (bulge && mask[i]) for (let step = 0; step < 3; step += 1) {
+        const fx = from % width, fy = Math.floor(from / width);
+        from = [fx > 0 ? from - 1 : from, fx < width - 1 ? from + 1 : from, fy > 0 ? from - width : from, fy < height - 1 ? from + width : from].reduce((best, next) => (bulge[next] > bulge[best] ? next : best), from);
+        if (bulge[from] > 6) break;
+      }
+      const inward = bulge && mask[i] && bulge[i] < 6 ? from : i;
+      uv.push((inward % width) / (width - 1), 1 - Math.floor(inward / width) / (height - 1));
+    }
+    for (let y = 0; y < height - 1; y += 1) for (let x = 0; x < width - 1; x += 1) {
+      const a = first + y * width + x, b = a + 1, c = a + width, d = c + 1;
+      for (const three of [[a, c, b], [b, c, d]]) if (three.every((v) => mask[v - first])) index.push(...(side > 0 ? three : [three[0], three[2], three[1]]));
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(place, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index); geometry.computeVertexNormals();
+  const skin = make(wide, tall); skin.getContext('2d').drawImage(image, 0, 0, wide, tall);
+  const texture = new THREE.CanvasTexture(skin); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.75, side: THREE.DoubleSide }));
+  mesh.castShadow = mesh.receiveShadow = true; mesh.userData.cutOut = cut;
+  return mesh;
 }
 
 /*
@@ -2604,13 +3565,76 @@ function movements(THREE, bones, pose) {
   ];
 }
 
+/* A four-legged body from its box: long the way it lies, the head at the end that stands higher. Places are [along,
+ * up, across] shares: along from the tail (-1) to the nose (1), up of the height, across of half the width. */
+const FOUR_LEG_BONES = {
+  hips: [null, -0.45, 0.66, 0], spine: ['hips', 0, 0.66, 0], chest: ['spine', 0.42, 0.66, 0], neck: ['chest', 0.62, 0.74, 0], head: ['neck', 0.78, 0.86, 0], nose: ['head', 1, 0.82, 0],
+  tail: ['hips', -0.68, 0.68, 0], tailTip: ['tail', -1, 0.55, 0],
+  ...Object.fromEntries([['frontLeft', 'chest', 0.42, 1], ['frontRight', 'chest', 0.42, -1], ['backLeft', 'hips', -0.45, 1], ['backRight', 'hips', -0.45, -1]].flatMap(([leg, on, along, side]) => [
+    [leg + 'Leg', [on, along, 0.5, 0.55 * side]], [leg + 'Shin', [leg + 'Leg', along, 0.27, 0.55 * side]], [leg + 'Foot', [leg + 'Shin', along, 0.04, 0.55 * side]]])),
+};
+
+function fourRig(THREE, model) {
+  const meshes = []; model.traverse((n) => { if (n.isMesh) meshes.push(n); });
+  const all = meshes.map((mesh) => mesh.geometry.clone().applyMatrix4(mesh.matrixWorld));
+  const box = new THREE.Box3().setFromObject(model), min = box.min.toArray(), max = box.max.toArray();
+  const long = max[0] - min[0] > max[2] - min[2] ? 0 : 2, wide = 2 - long, mid = (min[long] + max[long]) / 2, half = (max[long] - min[long]) / 2 || 1, high = max[1] - min[1] || 1, centre = (min[wide] + max[wide]) / 2, side = (max[wide] - min[wide]) / 2 || 1;
+  const top = [min[1], min[1]];
+  for (const g of all) { const pos = g.attributes.position; for (let i = 0; i < pos.count; i += 1) { const v = [pos.getX(i), pos.getY(i), pos.getZ(i)], along = (v[long] - mid) / half; if (Math.abs(along) > 0.6) { const end = along > 0 ? 1 : 0; top[end] = Math.max(top[end], v[1]); } } }
+  const ahead = top[1] >= top[0] ? 1 : -1;
+  /* The animal's left, seen from where its nose points. */
+  const left = long === 2 ? ahead : -ahead;
+  const names = Object.keys(FOUR_LEG_BONES), places = {}, bones = {};
+  for (const name of names) {
+    const [, along, up, across] = FOUR_LEG_BONES[name], at = [0, min[1] + up * high, 0];
+    at[long] = mid + along * ahead * half; at[wide] = centre + across * left * side; places[name] = at;
+    bones[name] = new THREE.Bone(); bones[name].name = name;
+  }
+  for (const name of names) { const [parent] = FOUR_LEG_BONES[name], at = places[name], from = parent ? places[parent] : [0, 0, 0]; bones[name].position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]); if (parent) bones[parent].add(bones[name]); }
+  const scene = new THREE.Group(); scene.add(bones.hips); scene.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(names.map((n) => bones[n]));
+  const ends = new Set(['nose', 'tailTip']), spans = names.filter((n) => !ends.has(n)).map((name) => ({ name, at: names.indexOf(name), from: places[name], to: places[names.find((c) => FOUR_LEG_BONES[c][0] === name && !(name === 'hips' && c !== 'spine') && !(name === 'chest' && c !== 'neck')) || name] }));
+  meshes.forEach((mesh, m) => {
+    const geometry = all[m], pos = geometry.attributes.position, index = [], weight = [];
+    for (let i = 0; i < pos.count; i += 1) {
+      const p = [pos.getX(i), pos.getY(i), pos.getZ(i)], up = (p[1] - min[1]) / high, forward = ((p[long] - mid) * ahead) / half, toLeft = ((p[wide] - centre) * left) / side;
+      // Below the belly a point belongs to the one leg in its quarter; above it, to the body.
+      const leg = up < 0.45 ? (forward > 0 ? 'front' : 'back') + (toLeft > 0 ? 'Left' : 'Right') : '';
+      const near = spans.filter((sp) => (leg ? sp.name.startsWith(leg) : !/^(front|back)/.test(sp.name) || (up < 0.58 && /Leg$/.test(sp.name) && (sp.name.startsWith('front') === forward > 0) && (sp.name.includes('Left') === toLeft > 0))))
+        .map((sp) => [sp.at, 1 / (fromSegment(p, sp.from, sp.to) ** 4 + 1e-8)]).sort((a, b) => b[1] - a[1]).slice(0, 2);
+      const total = near.reduce((sum, [, w]) => sum + w, 0);
+      index.push(near[0][0], near[1]?.[0] ?? 0, 0, 0); weight.push(near[0][1] / total, near[1] ? near[1][1] / total : 0, 0, 0);
+    }
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+    const skin = new THREE.SkinnedMesh(geometry, mesh.material); skin.castShadow = true; scene.add(skin); skin.bind(skeleton);
+  });
+  /* A leg swings about the line across the body; a positive turn about it takes a hanging leg backwards. */
+  const axis = new THREE.Vector3(); axis.setComponent(wide, left);
+  const make = (name, seconds, swings) => {
+    const times = Array.from({ length: 17 }, (_, i) => (i / 16) * seconds);
+    return new THREE.AnimationClip(name, seconds, swings.map(([bone, swing, at = 0, lean = 0, round = 'side']) => new THREE.QuaternionKeyframeTrack(`${bone}.quaternion`, times, times.flatMap((t) => new THREE.Quaternion().setFromAxisAngle(round === 'up' ? new THREE.Vector3(0, 1, 0) : axis, lean + swing * Math.sin((t / seconds + at) * Math.PI * 2)).toArray()))));
+  };
+  /* at: where in the stride each foot is, as shares of it. */
+  const stride = (swing, bend, at) => Object.entries(at).flatMap(([leg, when]) => [[leg + 'Leg', swing, when], [leg + 'Shin', bend, when + 0.25, /^front/.test(leg) ? bend : -bend]]);
+  const animations = [
+    make('idle', 3.2, [['neck', 0.05], ['head', 0.06, 0.3], ['tail', 0.35, 0, 0, 'up']]),
+    make('walk', 1.2, [...stride(0.34, 0.28, { backLeft: 0, frontLeft: 0.75, backRight: 0.5, frontRight: 0.25 }), ['neck', 0.05, 0.1], ['tail', 0.2, 0, 0, 'up']]),
+    make('run', 0.6, [...stride(0.7, 0.5, { backLeft: 0, backRight: 0.1, frontLeft: 0.5, frontRight: 0.6 }), ['spine', 0.14, 0.2], ['neck', 0.12, 0.5], ['tail', 0.25, 0.3]]),
+  ];
+  return { scene, bones, pose: 'four', ahead: [long === 0 ? ahead : 0, 0, long === 2 ? ahead : 0], animations };
+}
+
 /**
  * Gives a model a skeleton and movements: const rigged = autoRig(THREE, meshOrGroup, { pose: 'T' or 'down' }). The
  * result is what actor() takes: const hero = actor(THREE, rigged, { high: 1.8 }); hero.move(...). Also usable with
  * followPose() for camera motion capture. bones holds them by name.
+ * For a four-legged model (horse, dog, cat, cow, a beast) give { legs: 4 }: it gets idle, walk and a gallop, and
+ * ahead says which way its nose points.
  */
-function autoRig(THREE, model, { pose } = {}) {
+function autoRig(THREE, model, { pose, legs = 2 } = {}) {
   model.updateMatrixWorld(true);
+  if (legs === 4) return fourRig(THREE, model);
   const meshes = []; model.traverse((n) => { if (n.isMesh) meshes.push(n); });
   if (!meshes.length) throw new Error('There is no mesh in this model to give bones to');
   const box = new THREE.Box3().setFromObject(model), min = box.min.toArray(), max = box.max.toArray();
@@ -2632,6 +3656,89 @@ function autoRig(THREE, model, { pose } = {}) {
     const skin = new THREE.SkinnedMesh(geometry, mesh.material); skin.castShadow = true; scene.add(skin); skin.bind(skeleton);
   }
   return { scene, bones, pose: stance, animations: movements(THREE, bones, stance) };
+}
+
+/* The names the common skeletons give each part: Mixamo, Rocketbox, autoRig and the usual game exports. */
+const POSE_PARTS = { hips: /^(hips|pelvis)$/, spine: /^spine0?1?$/, chest: /^(chest|spine0?[23])$/, neck: /^neck0?1?$/, head: /^head$/, Arm: /^(arm|upperarm)$/, ForeArm: /^(forearm|lowerarm)$/, Hand: /^hand$/, Leg: /^(upleg|upperleg|thigh)$/, Shin: /^(shin|calf|lowerleg)$/, Foot: /^foot$/ };
+const POSE_LIMBS = ['leftArm', 'leftForeArm', 'leftHand', 'rightArm', 'rightForeArm', 'rightHand', 'leftLeg', 'leftShin', 'leftFoot', 'rightLeg', 'rightShin', 'rightFoot'];
+/* Standing easy, x to the character's right, y up, z ahead: what a limb does when no pose says otherwise. */
+const POSE_EASY = { leftArm: [-0.14, -1, 0], leftForeArm: [-0.08, -1, 0.12], rightArm: [0.14, -1, 0], rightForeArm: [0.08, -1, 0.12], leftLeg: [-0.03, -1, 0], leftShin: [-0.02, -1, -0.02], rightLeg: [0.03, -1, 0], rightShin: [0.02, -1, -0.02] };
+
+function posePartsOf(root) {
+  const all = [];
+  root.traverse((node) => { if (node.name) all.push(node); });
+  const found = {};
+  // Real bones first: a mesh or group may share a part's name.
+  for (const node of all.sort((a, b) => Number(!a.isBone) - Number(!b.isBone))) {
+    let name = node.name.toLowerCase().replace(/^.*:|mixamorig\d*|bip0?0?1|armature/g, '').replace(/[\s_.\-]+/g, ' ').trim();
+    let side = '';
+    const sided = /^(left|right|l|r)\s+|\s+(left|right|l|r)$|^(left|right)/.exec(name);
+    if (sided) { side = (sided[1] || sided[2] || sided[3])[0] === 'l' ? 'left' : 'right'; name = name.replace(sided[0], ''); }
+    name = name.replace(/\s+/g, '');
+    // In Mixamo and its like "Leg" is the shin and "UpLeg" the thigh; autoRig calls the thigh "Leg".
+    if (name === 'leg') name = all.some((o) => /up.?leg/i.test(o.name)) ? 'shin' : 'thigh';
+    for (const [part, like] of Object.entries(POSE_PARTS)) {
+      const limb = /^[A-Z]/.test(part);
+      if (limb !== Boolean(side) || !like.test(name)) continue;
+      found[limb ? side + part : part] ??= node;
+    }
+  }
+  return found;
+}
+
+/**
+ * A movement nobody recorded, written as poses: const clip = poseClip(THREE, hero, [{ t: 0 }, { t: 0.3, rightArm:
+ * [0.3, 0.8, -0.4], chest: [-10, 35, 0] }, { t: 0.55, rightArm: [-0.4, -0.2, 1], chest: [20, -30, 0], rise: -0.08 }]);
+ * then hero.teach('slash', clip); hero.act('slash'). A limb is the direction it points: x to the character's right,
+ * y up, z ahead. hips, spine, chest, neck and head are [bend forward, turn right, lean right] in degrees. rise moves
+ * the hips up (or down) and ahead moves them forward, both as shares of the hip height. A part a pose leaves out keeps
+ * what the pose before it had. Works on any person with a skeleton, whatever it stands in when it is loaded.
+ */
+function poseClip(THREE, person, poses, { name = 'move' } = {}) {
+  const root = person.root || person.scene || person, parts = posePartsOf(root);
+  if (!parts.hips) throw new Error('This model has no skeleton with hips to pose');
+  person.mixer?.stopAllAction();
+  root.updateMatrixWorld(true);
+  const at = (node) => node.getWorldPosition(new THREE.Vector3()), turnOf = (node) => node.getWorldQuaternion(new THREE.Quaternion());
+  const pair = parts.leftLeg && parts.rightLeg ? 'Leg' : 'Arm', up = new THREE.Vector3(0, 1, 0);
+  if (!parts['left' + pair] || !parts['right' + pair]) throw new Error('This skeleton has no left and right limbs to tell its front from its back');
+  const right = at(parts['right' + pair]).sub(at(parts['left' + pair])).setY(0).normalize(), front = new THREE.Vector3().crossVectors(up, right);
+  const rest = new Map(Object.values(parts).map((node) => [node, { q: node.quaternion.clone(), p: node.position.clone() }]));
+  const high = at(parts.hips).y - Math.min(...Object.values(parts).map((node) => at(node).y)) || 1;
+  /* Turns a bone by a turn measured in the world, keeping what its parents have already done. */
+  const put = (node, turn) => { const world = turn.multiply(turnOf(node)); node.quaternion.copy(turnOf(node.parent).invert().multiply(world)); node.updateMatrixWorld(true); };
+  const angle = (axis, degrees) => new THREE.Quaternion().setFromAxisAngle(axis, (degrees * Math.PI) / 180);
+  const sorted = [...poses].sort((a, b) => a.t - b.t), times = sorted.map((pose) => pose.t), turns = new Map([...rest.keys()].map((node) => [node, []])), places = [];
+  const held = { ...POSE_EASY };
+  for (const pose of sorted) {
+    Object.assign(held, pose);
+    for (const [node, { q, p }] of rest) { node.quaternion.copy(q); node.position.copy(p); }
+    root.updateMatrixWorld(true);
+    const moved = at(parts.hips).addScaledVector(up, (held.rise || 0) * high).addScaledVector(front, (held.ahead || 0) * high);
+    parts.hips.position.copy(parts.hips.parent.worldToLocal(moved));
+    parts.hips.updateMatrixWorld(true);
+    for (const part of ['hips', 'spine', 'chest', 'neck', 'head']) {
+      if (!parts[part] || !held[part]) continue;
+      const [bend = 0, turn = 0, lean = 0] = held[part];
+      put(parts[part], angle(up, -turn).multiply(angle(front, lean)).multiply(angle(right.clone().negate(), bend)));
+    }
+    for (const limb of POSE_LIMBS) {
+      const node = parts[limb]; if (!node || !held[limb]) continue;
+      const next = parts[limb.replace(/(ForeArm|Arm|Leg|Shin)$/, (part) => ({ Arm: 'ForeArm', ForeArm: 'Hand', Leg: 'Shin', Shin: 'Foot' })[part])];
+      const child = next && next !== node ? next : node.children.find((c) => c.isBone);
+      if (!child) continue;
+      const [x, y, z] = held[limb];
+      const want = new THREE.Vector3().addScaledVector(right, x).addScaledVector(up, y).addScaledVector(front, z).normalize();
+      put(node, new THREE.Quaternion().setFromUnitVectors(at(child).sub(at(node)).normalize(), want));
+    }
+    for (const [node, list] of turns) list.push(...node.quaternion.toArray());
+    places.push(...parts.hips.position.toArray());
+  }
+  for (const [node, { q, p }] of rest) { node.quaternion.copy(q); node.position.copy(p); }
+  root.updateMatrixWorld(true);
+  const tracks = [...turns].map(([node, values]) => new THREE.QuaternionKeyframeTrack(`${node.name}.quaternion`, times, values));
+  tracks.push(new THREE.VectorKeyframeTrack(`${parts.hips.name}.position`, times, places));
+  return new THREE.AnimationClip(name, times[times.length - 1], tracks);
 }
 
 /**
@@ -3135,6 +4242,27 @@ const CAR_CREDIT = 'Car: “Car Concept” by Eric Chadwick / Darmstadt Graphics
 // Poly Haven keeps a model's shapes in an 8k folder, but for these in a 4k one.
 const FOUR = ['painted_wooden_bench', 'shrub_01', 'modular_street_seating', 'WetFloorSign_01'];
 
+const catalogues = new Map();
+
+/**
+ * Searches the whole of Poly Haven (public domain) by words: const found = await findModels('wooden chair'), or
+ * { type: 'textures' }. Gives [{ name, title, tags, metres }], best first; pass name to havenModel or scannedSurface.
+ * A page that uses it shows "Powered by Poly Haven".
+ */
+async function findModels(words, { type = 'models', most = 8 } = {}) {
+  if (!catalogues.has(type)) {
+    const load = fetch(`https://api.polyhaven.com/assets?type=${type}`).then((r) => { if (!r.ok) throw new Error(`Poly Haven answered ${r.status}`); return r.json(); });
+    load.catch(() => catalogues.delete(type));
+    catalogues.set(type, load);
+  }
+  const all = await catalogues.get(type), asked = String(words).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
+  const scored = Object.entries(all).map(([name, a]) => {
+    const own = `${name} ${a.name}`.toLowerCase(), more = `${(a.categories || []).join(' ')} ${(a.tags || []).join(' ')}`.toLowerCase();
+    return { score: asked.reduce((sum, w) => sum + (own.includes(w) ? 3 : more.includes(w) ? 1 : 0), 0), name, title: a.name, tags: a.tags, metres: a.dimensions?.map((mm) => Math.round(mm) / 1000) };
+  }).filter((a) => a.score > 0);
+  return scored.sort((a, b) => b.score - a.score).slice(0, most).map(({ score, ...a }) => a);
+}
+
 /** A scanned surface from Poly Haven by name: { map, normalMap, roughnessMap }, each repeating every `metres`. */
 async function scannedSurface(THREE, name, { repeat = 1, anisotropy = 8 } = {}) {
   const loader = new THREE.TextureLoader();
@@ -3155,7 +4283,9 @@ async function scannedSurface(THREE, name, { repeat = 1, anisotropy = 8 } = {}) 
  */
 async function havenModel(THREE, GLTFLoader, name) {
   const manager = new THREE.LoadingManager(), shapes = FOUR.includes(name) ? '4k' : '8k';
-  manager.setURLModifier((url) => url
+  // Where this model's own files are; a model the list cannot be had for is looked for where they usually are.
+  const own = await fetch(`https://api.polyhaven.com/files/${name}`).then((r) => r.json()).then((files) => files.gltf['1k'].gltf).catch(() => null);
+  manager.setURLModifier((url) => own ? Object.entries(own.include).find(([path]) => url.endsWith(path))?.[1].url ?? url : url
     .replace(`/Models/gltf/1k/${name}/textures/`, `/Models/jpg/1k/${name}/`)
     .replace(`/Models/gltf/1k/${name}/${name}.bin`, `/Models/gltf/${shapes}/${name}/${name}.bin`));
   const { scene } = await new GLTFLoader(manager).loadAsync(`${HAVEN}/Models/gltf/1k/${name}/${name}_1k.gltf`);
@@ -18044,7 +19174,45 @@ function beastKind(kind) {
   const k = String(kind || '').toLowerCase();
   if (BEAST_KINDS[k]) return k;
   const also = { trex: 'dinosaur', 't-rex': 'dinosaur', tyrannosaurus: 'dinosaur', dino: 'dinosaur', velociraptor: 'raptor', warg: 'wolf', direwolf: 'wolf', dog: 'wolf', fox: 'wolf', troll: 'giant', bigcat: 'cat', 'big cat': 'cat', puma: 'cat', lioness: 'cat', cougar: 'cat', jaguar: 'leopard', pony: 'horse', stallion: 'horse', mare: 'horse', grizzly: 'bear', beast: 'bear', stag: 'deer', elk: 'deer', reindeer: 'deer', bird: 'eagle', hawk: 'eagle', falcon: 'eagle', orca: 'shark', golem: 'giant', ogre: 'giant', tarantula: 'spider', lizard: 'drake', serpent: 'wyvern' };
-  return also[k] || 'dragon';
+  if (also[k]) return also[k];
+  if (!k) return 'dragon';
+  // Never another animal in its place: a creature with no body yet is described once with defineBeast.
+  throw new Error(`No body called "${kind}" yet. Make it first: defineBeast('${kind}', { like, proportions, colours }) with like the nearest of ${Object.keys(BEAST_KINDS).join(', ')}.`);
+}
+
+/*
+ * A creature of any name, made from the nearest body: defineBeast('elephant', { like: 'bear', proportions: { wide: 1.4,
+ * legs: 1.3, head: 1.3 }, colours: { body: '#8a8580' }, walk: 1, run: 4 }). proportions multiply the body: long, tall,
+ * wide, legs, neck, tail, head, thick (every radius). Any other field (spine, masses, legs, wings, head, colours, look,
+ * fur, spikes) replaces or adds to the one copied. Returns the name, to pass to beast() as kind.
+ */
+function defineBeast(name, { like = 'wolf', proportions = {}, colours, head, ...changes } = {}) {
+  const from = BEAST_KINDS[beastKind(like)], spec = JSON.parse(JSON.stringify(from));
+  const { long = 1, tall = 1, wide = 1, legs = 1, neck = 1, tail = 1, thick = 1 } = proportions, skull = proportions.head ?? 1;
+  const hipZ = spec.spine[spec.hips][0], chestZ = spec.spine[spec.chest][0], chestY = spec.spine[spec.chest][1];
+  // Longer legs lift the whole body by what the hind leg gains.
+  const lift = spec.legs.length ? spec.legs[0].joints[0][1] * (legs - 1) : 0, last = spec.spine.length - 1;
+  const point = ([x, y, z]) => [x * wide, (y * legs) * tall, z * long];
+  spec.spine = spec.spine.map(([z, y, r], i) => {
+    const forward = i > spec.chest ? chestZ + (z - chestZ) * neck : i < spec.hips ? hipZ + (z - hipZ) * tail : z;
+    const up = i > spec.chest ? chestY + (y - chestY) * neck : y;
+    return [forward * long, (up + lift) * tall, r * thick * (i === last ? skull : 1)];
+  });
+  spec.masses = (spec.masses || []).map((m) => ({ ...m, o: [m.o[0] * wide, m.o[1] * thick, m.o[2] * long], r: [m.r[0] * wide * thick, m.r[1] * thick, m.r[2] * long] }));
+  spec.legs = spec.legs.map((leg) => ({ ...leg, joints: leg.joints.map(point), r: leg.r.map((r) => r * thick), toe: leg.toe ? leg.toe * thick : leg.toe }));
+  const raised = ([x, y, z]) => [x * wide, (y + lift) * tall, z * long];
+  if (spec.arms) spec.arms = { ...spec.arms, joints: spec.arms.joints.map(raised), r: spec.arms.r.map((r) => r * thick) };
+  if (spec.wings) { const w = spec.wings; spec.wings = { ...w, shoulder: raised(w.shoulder), elbow: raised(w.elbow), wrist: raised(w.wrist), tips: w.tips.map(raised), flank: raised(w.flank) }; }
+  spec.head = { ...spec.head, L: spec.head.L * skull, W: spec.head.W * skull, H: spec.head.H * skull, ...head };
+  // The fineness of the surface follows the size, so a huge body costs no more to sculpt than a small one.
+  const size = Math.cbrt(long * tall * wide);
+  spec.cell *= Math.max(1, size); spec.head.cell *= Math.max(1, skull);
+  spec.colours = { ...spec.colours, ...colours };
+  spec.base = from.base || beastKind(like);
+  const key = String(name).toLowerCase();
+  if (BEAST_KINDS[key] && !BEAST_KINDS[key].base) throw new Error(`"${name}" is already a kind: use it, or give yours another name.`);
+  BEAST_KINDS[key] = { ...spec, ...changes };
+  return key;
 }
 
 /*
@@ -18133,7 +19301,7 @@ function beastPlan(kind = 'dragon', seed = 1) {
     shapes.push(beastLimb(beastLerp(shoulder, points[chest].at, 0.55), beastLerp(shoulder, elbow, 0.22), w.r * 1.35, w.r * 0.9, a, { group: group++, k: 0.1 }));
     wings.push({ side: s, ids: [a, b, c], shoulder, elbow, wrist, fingers, flank: side(w.flank, s), r: w.r });
   }
-  return { kind: name, spec, joints, shapes, ids, points, legs, arms, wings, hips, chest, head: ids[last] };
+  return { kind: spec.base || name, spec, joints, shapes, ids, points, legs, arms, wings, hips, chest, head: ids[last] };
 }
 
 /* ---------------------------------------------------------------- the head: skull, jaws, eyes, horns */
@@ -19110,13 +20278,13 @@ function beastTones(THREE, spec, colours = {}) {
  * breathe(true) pours fire; mouth(v) is the mouth in the world; burns(point) is whether the fire reaches it.
  */
 function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, quality = 1, ground, sun = [0.5, 0.35, -0.6] } = {}) {
-  const name = beastKind(kind), spec = BEAST_KINDS[name];
+  const own = beastKind(kind), spec = BEAST_KINDS[own], name = spec.base || own;
   const tones = beastTones(THREE, spec, colours || colors);
   if (spec.head.mammal) Object.assign(tones, { mouth: beastMul(tones.mouth, 0.35), gum: beastMul(tones.gum, 0.35) });
   if (spec.hoof || spec.small) Object.assign(tones, { mouth: beastMul(tones.body, 0.3), gum: beastMul(tones.body, 0.3) });
-  const made = beastMeshes(name, seed, tones, quality), { plan, parts } = made;
+  const made = beastMeshes(own, seed, tones, quality), { plan, parts } = made;
   const object = new THREE.Group(), tilt = new THREE.Group();
-  object.name = `beast-${name}`; object.add(tilt); object.scale.setScalar(scale);
+  object.name = `beast-${own}`; object.add(tilt); object.scale.setScalar(scale);
 
   const bones = plan.joints.map((j) => { const b = new THREE.Bone(); b.name = j.name; return b; });
   plan.joints.forEach((j, i) => {
@@ -19226,7 +20394,7 @@ function beast(THREE, { kind = 'dragon', seed = 1, colours, colors, scale = 1, q
   let started = false;
 
   const me = {
-    object, kind: name, bones, meshes, skeleton, plan,
+    object, kind: own, bones, meshes, skeleton, plan,
     height: (plan.points[plan.points.length - 1].at[1] + spec.head.H) * scale,
     length: (plan.points[plan.points.length - 1].at[2] - plan.points[0].at[2] + spec.head.L) * scale,
     walk: spec.walk * scale, run: spec.run * scale,
@@ -30529,12 +31697,23 @@ function vegSoil(THREE, size, height, seed, open) {
   return mesh;
 }
 
+/* Where the far trees stand: a jittered grid from the edge of the walked square out to the edge of the ground. */
+function vegFarTrees(size, seed, { apart = 6, keep } = {}) {
+  const r = dice(seed + 17), spots = [], inner = size / 2, outer = size * 1.45;
+  for (let z = -outer; z < outer; z += apart) for (let x = -outer; x < outer; x += apart) {
+    const at = { x: x + r.between(0, apart), z: z + r.between(0, apart), turn: r.between(0, 6.28), size: r.between(0.8, 1.35), tint: r.next(), pick: Math.floor(r.next() * 1e6) };
+    if (Math.max(Math.abs(at.x), Math.abs(at.z)) < inner + 1 || vegNoise(at.x * 0.035, at.z * 0.035, 0, seed) < 0.34 || (keep && !keep(at.x, at.z))) continue;
+    spots.push(at);
+  }
+  return spots;
+}
+
 /**
  * const land = lushLand(THREE, { scene, renderer, height: (x, z) => 0, size: 120, seed: 1 }); each frame
  * land.update(dt, camera). clear is a list of { x, z, r } circles to leave empty; keep(x, z) returning false keeps
  * paths and water free. land.obstacles lists trunks and boulders for collision.
  */
-function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed = 1, kinds = ['oak', 'birch', 'pine'], trees = 150, bushes = 220, ferns = 420, rocks = 60, grass = 1, ground = true, clear = [], keep, wind = 1, quality = 1 } = {}) {
+function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed = 1, kinds = ['oak', 'birch', 'pine'], trees = 210, bushes = 380, ferns = 700, rocks = 60, grass = 1, ground = true, clear = [], keep, wind = 1, quality = 1 } = {}) {
   const group = new THREE.Group(), made = [], obstacles = [], r = dice(seed + 100);
   const air = { vegTime: { value: 0 }, vegWind: { value: new THREE.Vector3(0.9, 0.44, wind) }, vegSunWay: { value: new THREE.Vector3(0.4, 0.7, 0.3).normalize() }, vegSunColour: { value: new THREE.Color(1, 0.95, 0.85) } };
   const own = (...things) => { made.push(...things); return things[0]; };
@@ -30566,8 +31745,8 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
     leaves[name] = leafSkin(leafMap);
     for (let v = 0; v < 3; v += 1) {
       const bones = vegSkeleton(name, seed * 31 + k * 7 + v), reach = Math.max(2, (bones.high - bones.crown[1]) * 1.15);
-      const nearWood = vegWood(THREE, bones, (tier) => [10, 6, 4][tier]), nearLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, quality < 1 ? 2 : 1, quality < 1 ? 1.35 : 1, v);
-      const midWood = vegWood(THREE, bones, (tier) => [6, 3, 0][tier]), midLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, 4, 2, v);
+      const nearWood = vegWood(THREE, bones, (tier) => [10, 6, 4][tier]), nearLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, quality < 1 ? 2 : 1, quality < 1 ? 1.65 : 1.28, v);
+      const midWood = vegWood(THREE, bones, (tier) => [6, 3, 0][tier]), midLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, 4, 2.5, v);
       const model = { bones, lods: [[nearWood, nearLeaf], [midWood, midLeaf]], name, places: [] };
       if (renderer) model.portrait = vegPortrait(THREE, renderer, nearWood, nearLeaf, barkMap, leafMap, bones.high);
       models.push(model);
@@ -30582,9 +31761,22 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
       own(model.portrait.target);
       const picture = own(vegAlive(new THREE.MeshStandardMaterial({ map: model.portrait.target.texture, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }), air, true));
       picture.alphaToCoverage = true;
-      model.meshes.push([instanced(vegCrossed(THREE, model.portrait.half, model.bones.high), picture, many, { shadow: false })]);
+      const flat = vegCrossed(THREE, model.portrait.half, model.bones.high);
+      model.meshes.push([instanced(flat, picture, many, { shadow: false })]);
+      model.far = { flat, picture };
     }
     for (const s of model.places) obstacles.push({ x: s.x, z: s.z, r: model.bones.limbs[0].radii[1] * s.size + 0.12 });
+  }
+
+  // Beyond the walked land the forest goes on to the horizon, as pictures of the near trees: a few triangles each.
+  if (ground && trees) {
+    const far = vegFarTrees(size, seed + 9, { apart: quality < 1 ? 9 : 6, keep });
+    models.forEach((model, m) => {
+      const here = far.filter((spot) => spot.pick % models.length === m);
+      if (!model.far || !here.length) return;
+      const mesh = instanced(model.far.flat, model.far.picture, here.length, { shadow: false });
+      for (const spot of here) put(mesh, spot);
+    });
   }
 
   // Under the trees: bushes, ferns and boulders.
@@ -31070,8 +32262,9 @@ void main() {
 
 const POST_FILM = `
 uniform sampler2D colourMap, shadeMap, mirrorMap, glowMap, depthMap;
-uniform vec2 texel;
-uniform float exposure, bloom, contrast, saturation, warmth, vignette, grain, time, mirrors, view;
+uniform vec2 texel, sunAt;
+uniform vec3 rayColour;
+uniform float exposure, bloom, contrast, saturation, warmth, vignette, grain, time, mirrors, view, rays;
 varying vec2 vUv;
 vec3 film(vec3 v) {
   const mat3 into = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
@@ -31089,6 +32282,17 @@ void main() {
   c += shade.gba * clamp(c * 2.0 + 0.04, 0.0, 1.0);
   if (mirrors > 0.0) { vec4 m = texture2D(mirrorMap, vUv); c = mix(c, m.rgb, m.a); }
   c += texture2D(glowMap, vUv).rgb * bloom;
+  // Shafts of light: the open sky seen on the way from here to the sun, so whatever stands before it cuts them.
+  if (rays > 0.0) {
+    vec2 way = (sunAt - vUv) / 48.0, at = vUv + way * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    float lit = 0.0, weight = 1.0, all = 0.0;
+    for (int i = 0; i < 48; i++) {
+      vec2 off = at - sunAt;
+      lit += weight * step(0.99999, texture2D(depthMap, at).x) * smoothstep(0.55, 0.0, length(off));
+      all += weight; weight *= 0.965; at += way;
+    }
+    c += rayColour * (lit / all) * rays * 0.3;
+  }
   // A little sharpening against the softness of drawing small.
   vec3 near = texture2D(colourMap, vUv + vec2(texel.x, 0.0)).rgb + texture2D(colourMap, vUv - vec2(texel.x, 0.0)).rgb + texture2D(colourMap, vUv + vec2(0.0, texel.y)).rgb + texture2D(colourMap, vUv - vec2(0.0, texel.y)).rgb;
   float here = dot(texture2D(colourMap, vUv).rgb, vec3(0.3, 0.6, 0.1)), round = dot(near, vec3(0.3, 0.6, 0.1)) * 0.25;
@@ -31120,8 +32324,8 @@ function postSharpness(scale, ms, target = 24, floor = 0.6) {
  * look.setSize(w, h) on resize. wet: 0 to 1 mirrors level ground. quality 0, 1 or 2. auto keeps the frame rate by
  * drawing a little smaller when the device cannot keep up.
  */
-function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, targetMs = 24, sun, shade = 1, contact = 0.55, bounce = 0.6, radius = 0.8, wet = 0, bloom = 0.12, threshold = 1.1, exposure, contrast = 0.22, saturation = 1.06, warmth = 0.7, vignette = 0.28, grain = 0.018 } = {}) {
-  const set = { quality, auto, shade, contact, bounce, radius, wet, bloom, threshold, contrast, saturation, warmth, vignette, grain, view: 0 };
+function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, targetMs = 24, sun, shade = 1, contact = 0.55, bounce = 0.6, radius = 0.8, wet = 0, rays = 0, bloom = 0.12, threshold = 1.1, exposure, contrast = 0.22, saturation = 1.06, warmth = 0.7, vignette = 0.28, grain = 0.018 } = {}) {
+  const set = { quality, auto, shade, contact, bounce, radius, wet, rays, bloom, threshold, contrast, saturation, warmth, vignette, grain, view: 0 };
   const flat = new THREE.BufferGeometry();
   flat.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const screen = new THREE.Mesh(flat), stage = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -31134,11 +32338,11 @@ function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, ta
     mirror: pass(POST_MIRROR, { ...place(), colourMap: null, world: new THREE.Matrix4(), upView: new THREE.Vector3(0, 1, 0), wet }),
     shrink: pass(POST_SHRINK, { from: null, texel: new THREE.Vector2(), floor_: 0 }),
     grow: pass(POST_GROW, { from: null, texel: new THREE.Vector2() }),
-    film: pass(POST_FILM, { colourMap: null, shadeMap: null, mirrorMap: null, glowMap: null, depthMap: null, texel: new THREE.Vector2(), exposure: 1, bloom, contrast, saturation, warmth, vignette, grain, time: 0, mirrors: 0, view: 0 }),
+    film: pass(POST_FILM, { colourMap: null, shadeMap: null, mirrorMap: null, glowMap: null, depthMap: null, texel: new THREE.Vector2(), exposure: 1, bloom, contrast, saturation, warmth, vignette, grain, time: 0, mirrors: 0, view: 0, rays: 0, sunAt: new THREE.Vector2(0.5, 1), rayColour: new THREE.Color() }),
   };
   passes.grow.blending = THREE.AdditiveBlending; passes.grow.transparent = true;
   const buffer = (w, h, more = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...more });
-  const size = new THREE.Vector2();
+  const size = new THREE.Vector2(), ahead = new THREE.Vector3(), toSun = new THREE.Vector3();
   let main = null, shadeA, shadeB, mirrorBuffer, glow = [], scale = 1, found = null, clock = 0, frames = 0, spent = 0, last = 0;
 
   function build() {
@@ -31210,11 +32414,58 @@ function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, ta
       const f = passes.film.uniforms;
       f.colourMap.value = main.texture; f.shadeMap.value = shadeA.texture; f.mirrorMap.value = mirrorBuffer.texture; f.glowMap.value = glow[0].texture; f.texel.value.set(1 / main.width, 1 / main.height);
       f.exposure.value = exposure ?? renderer.toneMappingExposure ?? 1; f.bloom.value = set.bloom; f.contrast.value = set.contrast; f.saturation.value = set.saturation; f.warmth.value = set.warmth; f.vignette.value = set.vignette; f.grain.value = set.grain; f.time.value = clock; f.mirrors.value = wetNow; f.view.value = set.view;
+      // The sun's place on the screen; the shafts fade as the view turns away from it.
+      toSun.copy(s.sunView.value);
+      f.rays.value = 0;
+      if (set.rays > 0 && toSun.z < -0.05) {
+        ahead.copy(toSun).multiplyScalar(1000).applyMatrix4(camera.projectionMatrix);
+        f.sunAt.value.set(ahead.x * 0.5 + 0.5, ahead.y * 0.5 + 0.5);
+        f.rays.value = set.rays * Math.min(1, (-toSun.z - 0.05) * 2);
+        if (light?.color) f.rayColour.value.copy(light.color); else f.rayColour.value.setRGB(1, 0.92, 0.78);
+        f.depthMap.value = main.depthTexture;
+      }
       draw(passes.film, null);
       renderer.autoClear = autoClear;
     },
     dispose() { release(); flat.dispose(); for (const p of Object.values(passes)) p.dispose(); },
   };
+}
+
+/**
+ * A still as a film renderer makes it: light is followed as it bounces, so shadows are soft, metal and glass reflect
+ * what is really round them and colour spills from surface to surface. const still = await photoRender(THREE, { scene,
+ * camera, onProgress }); then still.canvas, or still.url() to show or save. It draws on its own canvas and leaves the
+ * game's renderer alone. The renderer (three-gpu-pathtracer, MIT) is fetched only when asked. Getting it ready takes up to
+ * two or three minutes the first time on an ordinary laptop; the picture itself is quick after that, so keep the
+ * returned draw(camera) for further views. Not for frames of play.
+ */
+async function photoRender(THREE, { scene, camera, width = 1280, height = 720, samples = 200, exposure = 1, sky = ['#7fa8e8', '#d8d2c4'], onProgress, library } = {}) {
+  const made = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ `https://esm.sh/three-gpu-pathtracer@0.0.23?deps=three@0.${THREE.REVISION.replace(/\D.*$/, '')}.0,three-mesh-bvh@0.7.8`);
+  const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true });
+  renderer.setSize(width, height, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure;
+  const tracer = new made.WebGLPathTracer(renderer);
+  Object.assign(tracer, { renderDelay: 0, fadeDuration: 0, minSamples: 1, dynamicLowRes: false, filterGlossyFactor: 0.5 });
+  tracer.tiles.set(1, 1);
+  // With no surroundings of its own a scene is lit by an open sky, so shade is not black and metal has something to show.
+  let above;
+  if (!scene.environment) { above = new made.GradientEquirectTexture(); above.topColor.set(sky[0]); above.bottomColor.set(sky[1]); above.update(); }
+  const draw = async (view = camera, count = samples) => {
+    const had = [scene.environment, scene.background];
+    if (above) { scene.environment = above; if (!scene.background) scene.background = above; }
+    try {
+      view.updateMatrixWorld();
+      tracer.setScene(scene, view);
+      const stop = Date.now() + 600000;
+      while (tracer.samples < count && Date.now() < stop) {
+        tracer.renderSample();
+        onProgress?.(Math.min(1, tracer.samples / count), tracer.isCompiling ? 'preparing' : 'rendering');
+        await new Promise((next) => setTimeout(next, tracer.isCompiling ? 120 : 0));
+      }
+    } finally { [scene.environment, scene.background] = had; }
+    return renderer.domElement;
+  };
+  await draw();
+  return { canvas: renderer.domElement, draw, url: (type = 'image/png') => renderer.domElement.toDataURL(type), dispose() { tracer.dispose(); above?.dispose(); renderer.dispose(); } };
 }
 
 // For tests only: not part of what an app imports.
@@ -35472,5 +36723,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, craft, autoRig, joints, skinWeights, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, skateRun, colonyWar, duel, openCity, sideScroller, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();
