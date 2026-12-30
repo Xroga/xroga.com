@@ -4277,7 +4277,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "94b2c7ccb4039b554748e3850d0867622fc23e05fc0976e155f940c2f2c16ef0",
+      "sha256": "d93e8c691b2fb6be368dc786c4b7911b4f3c106b30c8d20aeb6b1fbf224b6d00",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -4380,7 +4380,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "50303099df7d8b3902728fcfdefa78318501a42854e0e68d950c4356831fd6c0",
+      "sha256": "70a743f18272f5782039c1f170541ce475d793c2ab1d0fbaf0011dd9c10f7f6e",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -138167,7 +138167,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "848e5d97f4bb19e0ab35b14f87803220bb57d4cba8c1bd459ce288d03e3349e3",
+      "sha256": "d067f2c8b46d04b5bbd92f3c11d9adb1b20fa4634cf881861e6dfe321db6da74",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -138188,6 +138188,7 @@
         "frontend/src/lib/browserBuilder/helpers.ts:54",
         "frontend/src/lib/game/city.test.ts:8",
         "frontend/src/lib/game/clay.test.ts:3",
+        "frontend/src/lib/game/elephants.test.ts:3",
         "frontend/src/lib/game/fracture.test.ts:3",
         "frontend/src/lib/game/modelcheck.test.ts:3",
         "frontend/src/lib/game/nodes.test.ts:4"
@@ -138203,6 +138204,7 @@
       "testCoverage": [
         "frontend/src/lib/game/city.test.ts",
         "frontend/src/lib/game/clay.test.ts",
+        "frontend/src/lib/game/elephants.test.ts",
         "frontend/src/lib/game/fracture.test.ts",
         "frontend/src/lib/game/modelcheck.test.ts",
         "frontend/src/lib/game/nodes.test.ts"
@@ -152002,7 +152004,7 @@
       "id": "surface:aa963868246bbcbe6810",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/beasts.js",
-      "sha256": "729ba18334996afef7ae8afdc2128b8cd4c00dc612cb1ae98c5c4ccb245d215b",
+      "sha256": "d4e2bebf01eb774ea54818118bb993fe8d755343befa886b5df63f5f14a1996e",
       "symbols": [
         "A",
         "B",
@@ -152027,6 +152029,7 @@
         "also",
         "angle",
         "ankle",
+        "arc",
         "arm",
         "arms",
         "at",
@@ -152160,6 +152163,7 @@
         "col",
         "colour",
         "colours",
+        "cols",
         "corner",
         "cos",
         "count",
@@ -152277,6 +152281,7 @@
         "hardStart",
         "hb",
         "head",
+        "head1",
         "headQ",
         "headStart",
         "height",
@@ -152604,6 +152609,7 @@
         "trees",
         "tries",
         "trim",
+        "trunk",
         "trunkAt",
         "tuckQ",
         "tucked",
@@ -152666,7 +152672,8 @@
       "entryPoints": [],
       "callers": [
         "frontend/src/lib/game/beasts.test.ts:4",
-        "frontend/src/lib/game/creatures.js:7"
+        "frontend/src/lib/game/creatures.js:7",
+        "frontend/src/lib/game/elephants.test.ts:10"
       ],
       "reachable": false,
       "persistenceDependencies": [],
@@ -152677,7 +152684,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "frontend/src/lib/game/beasts.test.ts"
+        "frontend/src/lib/game/beasts.test.ts",
+        "frontend/src/lib/game/elephants.test.ts"
       ],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
@@ -225194,7 +225202,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5a5fb99a5927b53c4044",
+      "id": "finding:e539704b9cf7720dfadd",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
       "line": 103,
       "kind": "SIMULATED",
@@ -225204,7 +225212,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4281cfca5b42899d5a8b",
+      "id": "finding:48ec24aa15065d0ff01e",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 40,
       "kind": "SIMULATE",
@@ -225214,7 +225222,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ab91d999bc08bfc76d93",
+      "id": "finding:8d0f37cd8df44a124043",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 62,
       "kind": "PLACEHOLDER",
@@ -230554,7 +230562,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:b5790e52e7d6f04cf55b",
+      "id": "finding:20ae3a11b3814171761e",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230564,7 +230572,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d7f567d6534ca8287d9e",
+      "id": "finding:f1cfd4fff12bae3ef766",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230574,7 +230582,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d8efa3702d699e9a703f",
+      "id": "finding:6617dce8adf1707a52ef",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -230584,7 +230592,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f60c60566fc44d57f42e",
+      "id": "finding:f0c4236826bbb6de3ff0",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230594,7 +230602,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6475da976593810e57dc",
+      "id": "finding:1e12c71a84489bdd6d59",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -230604,7 +230612,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:78d3c08c5cd77fb011ba",
+      "id": "finding:e7af856fea7b896a9882",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
@@ -248953,6 +248961,13 @@
       "id": "test-suite:da1eec39c9b23a5c9dd6",
       "sourcePath": "frontend/src/lib/game/effects.test.ts",
       "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2feb27420271b5546746",
+      "sourcePath": "frontend/src/lib/game/elephants.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
