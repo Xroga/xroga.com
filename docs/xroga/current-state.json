@@ -233318,6 +233318,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:816d464b8230c1e40d47",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/hunt-tools.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:fad21f6a357d4a618242",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/hunt-web.test.ts",
       "declaredTests": 13,
