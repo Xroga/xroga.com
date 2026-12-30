@@ -479,7 +479,7 @@ export const builds = createRunner(
           if (typeof line.writing === 'string') watch.file?.(line.writing);
           else if (typeof line.text === 'string' && typeof line.add === 'string') watch.text?.(line.text, line.add);
           else if (Array.isArray(line.plan)) watch.plan?.(line.plan.filter((step): step is string => typeof step === 'string'));
-          else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}) });
+          else if (typeof line.effort === 'string' || typeof line.thought === 'number') watch.reasoning?.({ ...(typeof line.effort === 'string' ? { effort: line.effort } : {}), ...(typeof line.thought === 'number' ? { characters: line.thought } : {}), ...(typeof line.again === 'number' ? { again: line.again } : {}) });
         }, alive, { 'X-Xroga-Trace': trace, ...(turn ? { 'X-Xroga-Turn': turn.id } : {}) }).then((answered) => {
         const learned = (answered as { learned?: { note: string; replaces?: string } } | undefined)?.learned;
         if (account && learned) keepHabit(account, learned);

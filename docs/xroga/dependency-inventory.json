@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "db08ab8777e56adbb063d3d7b0a79b32e8b19c76",
+  "source_sha": "b9bd4ece12be5472a88fd3bab458cf675a266a4b",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -22899,7 +22899,7 @@
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "sha256": "cdab6544bc2c02a143b79e2f3a1a54e067f25531ec15c350f08ea355c4554089"
+      "sha256": "d7079069a1c39674f34065f15d4d1a584dea1e0c4fad4c8f077eb4a799b98ac4"
     },
     {
       "path": "backend/src/routes/browserDocuments.ts",
@@ -28363,7 +28363,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/cardNotes.ts",
-      "sha256": "4e25eff7455449529e54eaddd91f8db0e7691b979abcfdfd1aa135b4da0f3f2e"
+      "sha256": "e30eab49b314fb6347acdde1ac5f2eaf8c504b27bfe73a92462385ad460e1d5a"
     },
     {
       "path": "frontend/src/lib/browserBuilder/codeHelper.ts",
@@ -28539,7 +28539,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "60af38646ec7abd561639e19112358e80df4c5be0be3c1b03ef6e566909f7afe"
+      "sha256": "79f9aae993464252aeb2cc92a4f2eab39bce2d2f1ddb4b5d23064ef65f602b7f"
     },
     {
       "path": "frontend/src/lib/browserBuilder/mediaHelper.ts",
@@ -28627,7 +28627,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/runner.ts",
-      "sha256": "bac862920f0bf2780358b60d183c7ead7944d6853394cb83b6c5a805c703576e"
+      "sha256": "b67a6cdb6f51c188d9e38e29a712ec5693f63e31c185a046483e8a15a25a4419"
     },
     {
       "path": "frontend/src/lib/browserBuilder/searchHelper.ts",
@@ -48867,14 +48867,14 @@
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 409,
+      "line": 411,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 575,
+      "line": 577,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

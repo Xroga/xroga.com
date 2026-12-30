@@ -203,7 +203,7 @@ router.post('/step', (req, res, next) => {
     if (!lines || res.destroyed || now - beatAt < BEAT_EVERY_MS) return;
     beatAt = now;
     if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-    res.write(JSON.stringify({ alive: received.length, thought, ...(effort ? { effort } : {}) }) + '\n');
+    res.write(JSON.stringify({ alive: received.length, thought, ...(effort ? { effort } : {}), ...(reasoningOnlyStops ? { again: reasoningOnlyStops } : {}) }) + '\n');
   };
   const reply = (status: number, body: object) => {
     if (res.destroyed || res.writableEnded) return;
@@ -348,7 +348,9 @@ router.post('/step', (req, res, next) => {
         thought = 0; firstAt = 0; answeredAt = 0;
         messages.push({ role: 'user', content: BEGIN_WRITING });
         // Asked again at the same depth, a call that had only thought spent another ten minutes the same way.
-        result = await callModel(limits.reasoningMode === 'max' ? 'high' : limits.reasoningMode, builderLaneKey(body.data.attempt, 'direct'));
+        const next = limits.reasoningMode === 'max' ? 'high' : limits.reasoningMode;
+        effort = next;
+        result = await callModel(next, builderLaneKey(body.data.attempt, 'direct'));
       }
     } finally { if (watchThinking) clearInterval(watchThinking); quiet.done(); }
     // Sizes and times only, so a slow step can be traced to the model or to us; no request or reply text.

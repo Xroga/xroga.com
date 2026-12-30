@@ -62,7 +62,7 @@ export interface BuildSession {
   /** What each of those files holds so far. Shown while the step runs and never saved. */
   live?: Record<string, string>;
   /** What the server reported about the step now running before any file appeared: the effort and how much reasoning so far. */
-  reasoning?: { effort?: string; characters: number };
+  reasoning?: { effort?: string; characters: number; again?: number };
   id: string;
   request: string;
   status: BuildStatus;
@@ -157,7 +157,7 @@ export interface BuilderDeps {
   save(session: BuildSession): Promise<void>;
   onChange?(session: BuildSession): void;
   /** The loop sets `file` to hear each file's name as the model starts writing it. */
-  watch?: { file?: (path: string) => void; text?: (path: string, add: string) => void; plan?: (steps: string[]) => void; reasoning?: (note: { effort?: string; characters?: number }) => void };
+  watch?: { file?: (path: string) => void; text?: (path: string, add: string) => void; plan?: (steps: string[]) => void; reasoning?: (note: { effort?: string; characters?: number; again?: number }) => void };
 }
 
 export { newBuildSession } from './newSession';
@@ -415,7 +415,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     showSoon();
   };
   if (deps.watch) deps.watch.plan = (steps) => { if (!signal?.aborted) void keep({ plan: applyModelPlan(session.plan, steps) }); };
-  if (deps.watch) deps.watch.reasoning = (note) => { if (!signal?.aborted) void keep({ reasoning: { effort: note.effort ?? session.reasoning?.effort, characters: note.characters ?? session.reasoning?.characters ?? 0 } }); };
+  if (deps.watch) deps.watch.reasoning = (note) => { if (!signal?.aborted) void keep({ reasoning: { effort: note.effort ?? session.reasoning?.effort, again: note.again ?? session.reasoning?.again, characters: note.characters ?? session.reasoning?.characters ?? 0 } }); };
   const stopped = () => Boolean(signal?.aborted);
   /**
    * Every new look-up a step asks for is answered, as many as the work needs. Going round is what stops it, as in the
