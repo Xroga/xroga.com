@@ -27,3 +27,6 @@
 .link:hover { color: var(--foreground); text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .button, .needle, .bar span { transition: none; } }
 .beside { display: flex; flex-shrink: 0; margin-left: auto; }
+.plan { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 4px; font-size: 11px; color: var(--muted); }
+.plan strong { color: #22c55e; white-space: nowrap; }
+.plan strong[data-ready='no'] { color: #f0523f; }
