@@ -6,6 +6,9 @@ import { defineCheck } from './registry';
 import { sleep, waitForLoad } from './helpers';
 import { FIXTURE_PROVIDER, panel, scriptReplies, seedFixtureModel } from './panel-chat';
 
+// Workers carry the full tool list, which no longer fits the small fixture window.
+const ROOMY_PROVIDER = { ...FIXTURE_PROVIDER, models: [{ name: 'fixture-model', overrides: { contextWindow: 128_000 } }] };
+
 const FIXTURES = 'http://localhost:8787';
 const status = { when: 'GRAPH-PARENT', toolCalls: [{ name: 'parallel_task_status', input: { waitSeconds: 15 } }] };
 const worker = (tag: string, summary: string, delayMs: number) => [
@@ -19,7 +22,7 @@ defineCheck({
   description: 'Two independent workers run together; a third that comes after both starts afterwards with their results.',
   async run() {
     await seedFixtureModel();
-    await chrome.storage.local.set({ 'nb.providers': [FIXTURE_PROVIDER] });
+    await chrome.storage.local.set({ 'nb.providers': [ROOMY_PROVIDER] });
     await chrome.storage.local.remove('xroga_parallel_jobs_v1');
     await scriptReplies([
       {
@@ -106,7 +109,7 @@ defineCheck({
     } finally {
       for (const t of [view, page]) await chrome.tabs.remove(t.id!).catch(() => undefined);
       await chrome.storage.local.remove('xroga_parallel_jobs_v1');
-      await chrome.storage.local.set({ 'nb.providers': [FIXTURE_PROVIDER] });
+      await chrome.storage.local.set({ 'nb.providers': [ROOMY_PROVIDER] });
     }
   },
 });
