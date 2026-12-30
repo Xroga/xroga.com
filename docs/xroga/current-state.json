@@ -233998,6 +233998,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:aeac2b704235251fe7ee",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/unanswered-call.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:e633d0d410bb6bf0d330",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/user-skills.test.ts",
       "declaredTests": 6,
@@ -234827,6 +234834,20 @@
       "id": "test-suite:9a8e3262a9140c116172",
       "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/prompt-broker.test.ts",
       "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2fd1d9d7a55f0b519539",
+      "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/restart-cause.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:2807fd419c9bdb7473e2",
+      "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/run-model.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
