@@ -30046,6 +30046,131 @@ function borrowMoves(THREE, source, target) {
   };
 }
 
+// Name and real length in metres. Guns lie along their barrel, blades and hafts stand along their length.
+const WEAPONS = {
+  AK: 0.87, SMG: 0.6, Pistol: 0.22, Revolver: 0.3, Revolver_Small: 0.2, Shotgun: 1, Sniper: 1.2, Sniper_2: 1.15, RocketLauncher: 1.1, GrenadeLauncher: 0.75, ShortCannon: 0.9,
+  Knife_1: 0.28, Knife_2: 0.3, dagger_A: 0.4, dagger_B: 0.42, sword_A: 1, sword_B: 1.05, sword_C: 1.1, sword_D: 1, sword_E: 1.2, sword_F: 1.3, odache: 1.6, axe_A: 0.7, axe_B: 0.9, axe_C: 1.2,
+  hammer_A: 0.7, hammer_B: 0.95, hammer_C: 1.2, halberd: 2.2, spear_A: 2.1, staff_A: 1.7, staff_B: 1.7, wand_A: 0.4, bow_A_withString: 1.3, bow_B_withString: 1.5, arrow_A: 0.75, arrow_B: 0.75,
+  shield_A: 0.65, shield_B: 0.8, shield_C: 1, Sickle: 0.5, Shovel: 1.1, fistweapon_A: 0.25, fistweapon_B: 0.3,
+};
+
+/**
+ * One of the modelled weapons and tools (CC0, from Mesh2Motion): const sword = await weaponModel(THREE, loaders,
+ * 'sword_C'); scene.add(sword). Its surfaces are given a physical finish so that light runs along the metal; pass
+ * finish: 'as made' to keep the file's own.
+ */
+async function weaponModel(THREE, loaders, name = 'sword_A', { length, finish = 'physical', base = RIGGED_URL } = {}) {
+  if (!WEAPONS[name]) throw new Error('weaponModel has ' + Object.keys(WEAPONS).join(', ') + ', not ' + name);
+  const GLTFLoader = loaders?.GLTFLoader || loaders;
+  const loader = new GLTFLoader();
+  if (loaders.MeshoptDecoder) loader.setMeshoptDecoder(loaders.MeshoptDecoder);
+  const { scene } = await loader.loadAsync(base + 'props/' + name + '.glb');
+  const box = new THREE.Box3().setFromObject(scene), span = box.getSize(new THREE.Vector3());
+  const object = new THREE.Group(); object.name = name; object.add(scene);
+  const k = (length || WEAPONS[name]) / (Math.max(span.x, span.y, span.z) || 1);
+  scene.scale.multiplyScalar(k);
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    if (finish !== 'physical') return;
+    for (const m of [o.material].flat()) {
+      const c = m.color || { r: 0.5, g: 0.5, b: 0.5 }, grey = !m.map && Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 0.12;
+      // Grey parts are steel, the rest wood, leather or paint.
+      m.metalness = grey && c.r > 0.08 ? 0.92 : 0.05;
+      m.roughness = grey ? 0.28 : 0.6;
+      m.needsUpdate = true;
+    }
+  });
+  return object;
+}
+
+/** Puts a weapon in the hand of a figure: holdWeapon(figure, sword), figure from riggedCreature, sculptedPerson or any rigged model. */
+function holdWeapon(THREE, figure, weapon, { hand = 'R', turn = [0, 0, 0], shift = [0, 0, 0] } = {}) {
+  const root = figure.model || figure.root || figure.object || figure;
+  let bone;
+  root.traverse((o) => { if (!bone && o.isBone && boneRole(o.name) === hand + 'hand') bone = o; });
+  if (!bone) throw new Error('holdWeapon found no hand on that figure');
+  bone.updateWorldMatrix(true, false);
+  const size = bone.getWorldScale(new THREE.Vector3()).x || 1;
+  // Which way the fingers and the thumb lie in this hand, read from its own finger bones. The files have the grip at
+  // their middle point, barrels along x and blades along y.
+  let middle, thumb;
+  bone.traverse((o) => { const role = o === bone ? '' : boneRole(o.name); if (role === hand + 'middle1') middle = o; if (role === hand + 'thumb1') thumb = o; });
+  const fingers = middle ? middle.position.clone().normalize() : new THREE.Vector3(0, 1, 0);
+  const side = thumb ? thumb.position.clone().normalize() : new THREE.Vector3(0, 0, 1);
+  side.addScaledVector(fingers, -side.dot(fingers)).normalize();
+  weapon.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fingers, side, new THREE.Vector3().crossVectors(fingers, side)));
+  weapon.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)));
+  weapon.scale.setScalar(1 / size);
+  weapon.position.copy(middle ? middle.position : fingers.clone().multiplyScalar(0.09 / size)).multiplyScalar(0.75);
+  weapon.position.add(new THREE.Vector3(...shift).divideScalar(size));
+  bone.add(weapon);
+  return bone;
+}
+
+/**
+ * An anime avatar (VRM, as made in VRoid and others) with spring hair, expressions and eyes, through three-vrm (MIT):
+ * const a = await vrmAvatar(THREE, loaders, url); scene.add(a.object); a.express('happy'); a.update(dt).
+ * Recorded movements: borrowMoves(THREE, source, a.object).
+ */
+async function vrmAvatar(THREE, loaders, url, { library } = {}) {
+  const VRM = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://esm.sh/@pixiv/three-vrm@3.4.4?deps=three@0.188.0');
+  const GLTFLoader = loaders?.GLTFLoader || loaders;
+  const loader = new GLTFLoader();
+  if (loaders.MeshoptDecoder) loader.setMeshoptDecoder(loaders.MeshoptDecoder);
+  loader.register((parser) => new VRM.VRMLoaderPlugin(parser, { autoUpdateHumanBones: false }));
+  const gltf = await loader.loadAsync(url), vrm = gltf.userData.vrm;
+  if (!vrm) throw new Error('that file is not a VRM avatar');
+  VRM.VRMUtils.rotateVRM0?.(vrm);
+  vrm.scene.traverse((o) => { o.frustumCulled = false; if (o.isMesh) o.castShadow = true; });
+  const object = new THREE.Group(); object.add(vrm.scene);
+  return {
+    object, model: vrm.scene, vrm,
+    express(name, strength = 1) { for (const e of vrm.expressionManager?.expressions || []) if (!/blink|look/i.test(e.expressionName)) e.weight = e.expressionName === name ? strength : 0; },
+    look(target) { if (vrm.lookAt) vrm.lookAt.target = target; },
+    update(dt) { vrm.update(dt); },
+  };
+}
+
+/**
+ * Exact solid modelling with Manifold (Apache-2.0): parts that always join into watertight shapes.
+ * const m = await solidKit(THREE); const body = m.cut(m.box(2, 1, 1), m.cylinder(0.3, 2)); scene.add(new THREE.Mesh(m.geometry(body), material));
+ */
+async function solidKit(THREE, { library } = {}) {
+  const made = library || await (async () => {
+    const got = await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/manifold-3d@3.2.1/manifold.js');
+    const wasm = await got.default({ locateFile: () => 'https://cdn.jsdelivr.net/npm/manifold-3d@3.2.1/manifold.wasm' });
+    wasm.setup();
+    return wasm;
+  })();
+  const { Manifold, CrossSection } = made;
+  const place = (solid, at, turn) => { let out = solid; if (turn) out = out.rotate(turn); if (at) out = out.translate(at); return out; };
+  return {
+    Manifold, CrossSection,
+    box: (x, y, z, at, turn) => place(Manifold.cube([x, y, z], true), at, turn),
+    ball: (r, at, parts = 48) => place(Manifold.sphere(r, parts), at),
+    cylinder: (r, long, at, turn, top = r, parts = 48) => place(Manifold.cylinder(long, r, top, parts, true), at, turn),
+    /** A flat outline [[x, y], ...] given depth, or turned round the upright axis. */
+    extrude: (points, depth, at, turn) => place(Manifold.extrude(new CrossSection([points]), depth, 0, 0, [1, 1], true), at, turn),
+    revolve: (points, at, parts = 64) => place(Manifold.revolve(new CrossSection([points]), parts).rotate([-90, 0, 0]), at),
+    join: (...solids) => Manifold.union(solids),
+    cut: (from, ...away) => away.reduce((a, b) => a.subtract(b), from),
+    common: (a, b) => a.intersect(b),
+    wrap: (...solids) => Manifold.hull(solids),
+    /** The solid as three.js geometry; round smooths it, keeping edges sharper than sharp degrees. */
+    geometry(solid, { round = 0, sharp = 40 } = {}) {
+      const out = round ? solid.calculateNormals(0, sharp).smoothByNormals(0).refine(round) : solid;
+      const mesh = out.getMesh(), stride = mesh.numProp, points = new Float32Array((mesh.vertProperties.length / stride) * 3);
+      for (let i = 0; i < points.length / 3; i += 1) points.set(mesh.vertProperties.subarray(i * stride, i * stride + 3), i * 3);
+      const shape = new THREE.BufferGeometry();
+      shape.setAttribute('position', new THREE.BufferAttribute(points, 3));
+      shape.setIndex(new THREE.BufferAttribute(mesh.triVerts.slice(), 1));
+      const flat = shape.toNonIndexed(); flat.computeVertexNormals();
+      return flat;
+    },
+  };
+}
+
 async function riggedCreature(THREE, loaders, kind = 'dragon', { size, height, detail = 1, colour, roughness, normalMap, move = 'idle', base = RIGGED_URL } = {}) {
   const found = RIGGED_KINDS[kind];
   if (!found) throw new Error('riggedCreature has ' + Object.keys(RIGGED_KINDS).join(', ') + ', not ' + kind);
@@ -30105,12 +30230,30 @@ async function riggedCreature(THREE, loaders, kind = 'dragon', { size, height, d
       now = { name, action, then: once ? then : null };
       return true;
     },
+    /** Over what the legs are doing, the arms and trunk do something else: play('run'); over('sword-attack', { once: true }). */
+    async over(wanted, { fade = 0.2, once = true } = {}) {
+      const name = pick(wanted);
+      if (!name || !now) return false;
+      const [top, under] = await Promise.all([fetchClip(name), fetchClip(now.name)]);
+      const upper = (track) => /^(spine|neck|head|clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/i.test(track.name);
+      const legs = mixer.clipAction(new THREE.AnimationClip(now.name + ':legs', under.duration, under.tracks.filter((t) => !upper(t))));
+      const arms = mixer.clipAction(new THREE.AnimationClip(name + ':arms', top.duration, top.tracks.filter(upper)));
+      const whole = now.action, running = now.name;
+      legs.reset().play(); legs.time = whole.time; whole.stop();
+      arms.reset(); arms.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); arms.fadeIn(fade).play();
+      now = { name: running, action: legs };
+      if (once) {
+        const done = (e) => { if (e.action !== arms) return; mixer.removeEventListener('finished', done); if (now?.action === legs) { whole.reset().play(); whole.time = legs.time; legs.stop(); now = { name: running, action: whole }; } arms.fadeOut(fade); };
+        mixer.addEventListener('finished', done);
+      }
+      return true;
+    },
     update(dt) {
       mixer.update(dt);
       if (now?.then && now.action.time >= now.action.getClip().duration - 1e-3) { const next = now.then; now.then = null; me.play(next); }
     },
   };
-  await me.play(move, { fade: 0 });
+  if (!(await me.play(move, { fade: 0 }))) await me.play('idle', { fade: 0 });
   return me;
 }
 
@@ -30607,6 +30750,356 @@ async function sculptedPerson(THREE, {
   };
   me.update(0);
   return me;
+}
+
+/**
+ * A game's interface over its picture: bars, objectives, a map that turns with the player, an inventory, talk with
+ * choices, prompts and messages. The game says what it looks like; nothing here is one game's style.
+ *
+ * const ui = gameScreen({ theme: { accent: '#e8b450', panel: 'rgba(12,14,18,.72)', font: 'Cinzel, serif' } });
+ * ui.bar('health', { value: 1, colour: '#c0392b' }); ui.objective('gate', 'Find the north gate'); ui.say(...)
+ */
+const esc = (text) => String(text ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** Where a point of the world falls on a round or square map that has the player at its middle, facing up. */
+function mapSpot(player, heading, point, reach, size) {
+  const dx = point.x - player.x, dz = point.z - player.z, c = Math.cos(heading), s = Math.sin(heading);
+  // Heading 0 faces -z, and turns towards -x, as a three.js object turning about y does.
+  const right = dx * c - dz * s, ahead = -dx * s - dz * c, k = size / 2 / reach;
+  const far = Math.hypot(right, ahead) / reach, held = far > 0.92 ? 0.92 / far : 1;
+  return { x: size / 2 + right * held * k, y: size / 2 - ahead * held * k, beyond: far > 0.92 };
+}
+
+/** Puts things into stacks: returns how many would not fit. */
+function stackItems(slots, item, size) {
+  let left = item.count ?? 1;
+  const most = item.stack ?? 99;
+  for (const slot of slots) if (slot && slot.id === item.id && left) { const take = Math.min(left, most - slot.count); slot.count += take; left -= take; }
+  for (let i = 0; i < size && left; i += 1) if (!slots[i]) { const take = Math.min(left, most); slots[i] = { ...item, count: take }; left -= take; }
+  return left;
+}
+
+function gameScreen({ parent, theme = {}, slots = 20, keys = { inventory: 'KeyI' } } = {}) {
+  const host = parent || document.body;
+  const t = { accent: '#e8b450', ink: '#f3f1ea', panel: 'rgba(10,12,16,.66)', edge: 'rgba(255,255,255,.14)', font: 'system-ui, sans-serif', radius: '10px', ...theme };
+  const id = 'gs' + Math.floor(Math.random() * 1e9).toString(36);
+  const style = document.createElement('style');
+  style.textContent = `#${id}{position:fixed;inset:0;pointer-events:none;font-family:${t.font};color:${t.ink};z-index:20;text-shadow:0 1px 2px #000a}
+#${id} .p{background:${t.panel};border:1px solid ${t.edge};border-radius:${t.radius};backdrop-filter:blur(6px)}
+#${id} .bars{position:absolute;left:18px;bottom:18px;display:flex;flex-direction:column;gap:7px;width:min(280px,36vw)}
+#${id} .bar{position:relative;height:13px;overflow:hidden;transform:skewX(-8deg)}
+#${id} .bar i,#${id} .bar b{position:absolute;inset:0;transform-origin:left;transition:transform .15s}
+#${id} .bar b{background:#fff;opacity:.55;transition:transform .7s .25s}
+#${id} .bar span{position:relative;font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding-left:8px;line-height:12px;display:block}
+#${id} .goals{position:absolute;right:18px;top:18px;padding:10px 14px;max-width:300px;font-size:13px}
+#${id} .goals div{margin:4px 0;display:flex;gap:8px}#${id} .goals div:before{content:'◆';color:${t.accent}}
+#${id} .goals .done{opacity:.5;text-decoration:line-through}
+#${id} canvas{position:absolute;left:18px;top:18px;width:170px;height:170px;border-radius:50%;border:2px solid ${t.edge};background:${t.panel}}
+#${id} .hint{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);padding:7px 14px;font-size:14px;white-space:nowrap}
+#${id} .hint kbd{border:1px solid ${t.accent};color:${t.accent};border-radius:5px;padding:0 7px;margin-right:8px;font-family:inherit}
+#${id} .note{position:absolute;left:50%;top:16%;transform:translateX(-50%);font-size:clamp(20px,3vw,34px);letter-spacing:.08em;white-space:nowrap;opacity:0;transition:opacity .5s}
+#${id} .talk{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(720px,92vw);padding:16px 20px;pointer-events:auto;font-size:16px;line-height:1.55}
+#${id} .talk h4{margin:0 0 6px;color:${t.accent};font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+#${id} button{font:inherit;color:${t.ink};background:transparent;border:1px solid ${t.edge};border-radius:${t.radius};padding:7px 12px;margin:8px 8px 0 0;cursor:pointer}
+#${id} button:hover,#${id} button:focus{border-color:${t.accent};color:${t.accent}}
+#${id} .bag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px;pointer-events:auto;display:grid;grid-template-columns:repeat(5,64px);gap:8px}
+#${id} .bag button{width:64px;height:64px;margin:0;padding:2px;font-size:11px;position:relative;overflow:hidden}
+#${id} .bag em{position:absolute;right:4px;bottom:2px;font-style:normal;color:${t.accent}}
+#${id} [hidden]{display:none}`;
+  const root = document.createElement('div');
+  root.id = id;
+  root.innerHTML = '<div class="bars"></div><div class="goals p" hidden></div><canvas width="340" height="340" hidden></canvas><div class="hint p" hidden></div><div class="note"></div><div class="talk p" hidden></div><div class="bag p" hidden></div>';
+  document.head.appendChild(style); host.appendChild(root);
+  const [bars, goals, map, hint, note, talk, bag] = root.children;
+  const meters = new Map(), objectives = new Map(), bagSlots = [], choose = new Set();
+  let noteTimer = null, typing = null, closeTalk = null;
+
+  const drawBag = () => {
+    bag.innerHTML = Array.from({ length: slots }, (_, i) => { const it = bagSlots[i]; return `<button data-i="${i}">${it ? `${it.icon ? `<img src="${esc(it.icon)}" width="56" height="56" alt="">` : esc(it.name || it.id)}${it.count > 1 ? `<em>${it.count}</em>` : ''}` : ''}</button>`; }).join('');
+  };
+  bag.addEventListener('click', (e) => { const i = e.target.closest('button')?.dataset.i; if (bagSlots[i]) choose.forEach((fn) => fn(bagSlots[i], Number(i))); });
+  const onKey = (e) => { if (e.code === keys.inventory) me.inventory(bag.hidden); else if (e.code === 'Escape' && !bag.hidden) me.inventory(false); };
+  addEventListener('keydown', onKey);
+
+  const me = {
+    element: root,
+    /** bar('stamina', { value: 0.6, colour: '#3b8', label: 'Stamina' }); call again to change it. */
+    bar(name, { value, colour, label } = {}) {
+      let m = meters.get(name);
+      if (!m) {
+        const el = document.createElement('div');
+        el.className = 'bar p'; el.innerHTML = '<b></b><i></i><span></span>';
+        bars.appendChild(el);
+        m = { el, lag: el.children[0], fill: el.children[1], text: el.children[2], value: 1 };
+        m.fill.style.background = t.accent; m.text.textContent = label ?? name;
+        meters.set(name, m);
+      }
+      if (colour) m.fill.style.background = colour;
+      if (label !== undefined) m.text.textContent = label;
+      if (value !== undefined) { m.value = Math.max(0, Math.min(1, value)); m.fill.style.transform = m.lag.style.transform = `scaleX(${m.value})`; }
+      return m.value;
+    },
+    objective(key, text, { done = false } = {}) {
+      if (text === null) objectives.delete(key); else objectives.set(key, { text: text ?? objectives.get(key)?.text, done });
+      goals.hidden = !objectives.size;
+      goals.innerHTML = [...objectives.values()].map((o) => `<div class="${o.done ? 'done' : ''}">${esc(o.text)}</div>`).join('');
+    },
+    /** Each frame: map({ x, z }, heading, [{ x, z, colour, size }], { reach: 80, land: canvas, landSpan }). */
+    map(player, heading, marks = [], { reach = 80, land, landSpan } = {}) {
+      map.hidden = false;
+      const g = map.getContext('2d'), size = map.width;
+      g.clearRect(0, 0, size, size); g.save(); g.beginPath(); g.arc(size / 2, size / 2, size / 2, 0, 7); g.clip();
+      if (land && landSpan) {
+        g.translate(size / 2, size / 2); g.rotate(heading); const k = size / (reach * 2);
+        g.drawImage(land, (-landSpan / 2 - player.x) * k, (-landSpan / 2 - player.z) * k, landSpan * k, landSpan * k);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+      }
+      for (const mark of marks) { const s = mapSpot(player, heading, mark, reach, size); g.fillStyle = mark.colour || t.accent; g.globalAlpha = s.beyond ? 0.55 : 1; g.beginPath(); g.arc(s.x, s.y, mark.size || 7, 0, 7); g.fill(); }
+      g.globalAlpha = 1; g.fillStyle = t.ink; g.beginPath(); g.moveTo(size / 2, size / 2 - 12); g.lineTo(size / 2 + 8, size / 2 + 9); g.lineTo(size / 2 - 8, size / 2 + 9); g.fill();
+      g.restore();
+    },
+    prompt(text, key = 'E') { hint.hidden = !text; if (text) hint.innerHTML = `<kbd>${esc(key)}</kbd>${esc(text)}`; },
+    message(text, seconds = 2.5) { note.textContent = text; note.style.opacity = '1'; clearTimeout(noteTimer); noteTimer = setTimeout(() => { note.style.opacity = '0'; }, seconds * 1000); },
+    /** const picked = await say('Mira', 'The bridge is gone.', ['Another way?', 'Leave']); resolves with the choice's place. */
+    say(who, text, choices = ['Continue'], { speed = 55 } = {}) {
+      closeTalk?.(-1);
+      talk.hidden = false;
+      talk.innerHTML = `<h4>${esc(who)}</h4><p style="margin:0;min-height:1.6em"></p><nav>${choices.map((c, i) => `<button data-i="${i}">${i + 1}. ${esc(c)}</button>`).join('')}</nav>`;
+      const line = talk.children[1];
+      let shown = 0;
+      clearInterval(typing);
+      typing = setInterval(() => { shown += 1; line.textContent = String(text).slice(0, shown); if (shown >= String(text).length) clearInterval(typing); }, 1000 / speed);
+      return new Promise((resolve) => {
+        const finish = (i) => { clearInterval(typing); talk.hidden = true; talk.onclick = null; removeEventListener('keydown', press); closeTalk = null; resolve(i); };
+        const press = (e) => { const i = Number(e.key) - 1; if (i >= 0 && i < choices.length) finish(i); };
+        talk.onclick = (e) => { const i = e.target.closest('button')?.dataset.i; if (i !== undefined) finish(Number(i)); else line.textContent = String(text); };
+        addEventListener('keydown', press);
+        closeTalk = finish;
+      });
+    },
+    give(item) { const left = stackItems(bagSlots, item, slots); drawBag(); return left; },
+    take(itemId, count = 1) {
+      if (bagSlots.reduce((s, x) => s + (x?.id === itemId ? x.count : 0), 0) < count) return false;
+      for (let i = bagSlots.length - 1; i >= 0 && count; i -= 1) if (bagSlots[i]?.id === itemId) { const n = Math.min(count, bagSlots[i].count); bagSlots[i].count -= n; count -= n; if (!bagSlots[i].count) bagSlots[i] = undefined; }
+      drawBag();
+      return true;
+    },
+    has: (itemId) => bagSlots.reduce((s, x) => s + (x?.id === itemId ? x.count : 0), 0),
+    items: () => bagSlots.filter(Boolean).map((x) => ({ ...x })),
+    onUse(fn) { choose.add(fn); return () => choose.delete(fn); },
+    inventory(open = true) { drawBag(); bag.hidden = !open; },
+    dispose() { removeEventListener('keydown', onKey); clearInterval(typing); clearTimeout(noteTimer); closeTalk?.(-1); root.remove(); style.remove(); },
+  };
+  drawBag();
+  return me;
+}
+
+/**
+ * A whole land worked out from a seed: moving plates that push up mountain ranges, weather that rains on the windward
+ * side and leaves the far side dry, rivers that always find the sea, climates, and places to settle. Xroga's own
+ * code, after the ideas of WorldEngine (MIT) and the kinds of noise in FastNoise2 (MIT).
+ *
+ * const world = planWorld({ seed: 7, span: 2000, height: 220 });
+ * scene.add(world.mesh(THREE)); world.heightAt(x, z); world.biomeAt(x, z); world.sites; world.picture();
+ */
+const BIOMES = [
+  ['sea', '#1f4f7a'], ['shallows', '#3f86a8'], ['beach', '#d9c795'], ['desert', '#d3ad6a'], ['savanna', '#a9a35a'], ['grassland', '#6e9a47'],
+  ['forest', '#3d7038'], ['rainforest', '#245c2d'], ['taiga', '#40604c'], ['tundra', '#8d9280'], ['rock', '#77706a'], ['snow', '#eef2f5'], ['river', '#3b7fa8'],
+];
+
+/** Kinds of noise over a plane: smooth(x, y), layered, sharp ridges, cells (distance to the nearest point) and warped. */
+function fieldNoise(seed = 1) {
+  const hash = (x, y, k = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed + k, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+  const smooth = (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+    const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10), dot = (a, b, du, dv) => { const g = hash(a, b) * Math.PI * 2; return Math.cos(g) * du + Math.sin(g) * dv; };
+    const p = dot(i, j, u, v), q = dot(i + 1, j, u - 1, v), r = dot(i, j + 1, u, v - 1), s = dot(i + 1, j + 1, u - 1, v - 1), a = ease(u), b = ease(v);
+    return (p + (q - p) * a) * (1 - b) * 1.41 + (r + (s - r) * a) * b * 1.41;
+  };
+  const layered = (x, y, octaves = 5, gain = 0.5) => { let sum = 0, size = 1, all = 0, f = 1; for (let o = 0; o < octaves; o += 1) { sum += smooth(x * f + o * 17.3, y * f - o * 9.1) * size; all += size; size *= gain; f *= 2.03; } return sum / all; };
+  const ridged = (x, y, octaves = 5) => { let sum = 0, size = 0.5, f = 1, last = 1; for (let o = 0; o < octaves; o += 1) { let n = 1 - Math.abs(smooth(x * f + o * 5.7, y * f + o * 3.3)); n *= n; sum += n * size * last; last = n; size *= 0.5; f *= 2.1; } return sum; };
+  const cells = (x, y) => {
+    let first = 9, second = 9, id = 0, px = 0, py = 0;
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      const a = Math.floor(x) + dx, b = Math.floor(y) + dy, qx = a + hash(a, b, 1), qy = b + hash(a, b, 2), d = Math.hypot(qx - x, qy - y);
+      if (d < first) { second = first; first = d; id = hash(a, b, 3); px = qx; py = qy; } else if (d < second) second = d;
+    }
+    return { near: first, edge: second - first, id, x: px, y: py };
+  };
+  const warped = (x, y, by = 1.2) => layered(x + layered(x + 5.2, y + 1.3, 3) * by, y + layered(x - 3.1, y + 7.9, 3) * by);
+  return { smooth, layered, ridged, cells, warped, hash };
+}
+
+/* The cells in order of height from the edge inwards, each drained towards the neighbour it was reached from. */
+function drainLand(heights, n) {
+  const filled = Float32Array.from(heights), to = new Int32Array(n * n).fill(-1), seen = new Uint8Array(n * n), order = [];
+  const heap = [];
+  const push = (i) => { heap.push(i); let c = heap.length - 1; while (c) { const p = (c - 1) >> 1; if (filled[heap[p]] <= filled[heap[c]]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { let m = c; for (const k of [c * 2 + 1, c * 2 + 2]) if (k < heap.length && filled[heap[k]] < filled[heap[m]]) m = k; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top; };
+  for (let i = 0; i < n * n; i += 1) { const x = i % n, y = (i / n) | 0; if (!x || !y || x === n - 1 || y === n - 1) { seen[i] = 1; push(i); } }
+  while (heap.length) {
+    const i = pop(), x = i % n, y = (i / n) | 0;
+    order.push(i);
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      const a = x + dx, b = y + dy, j = b * n + a;
+      if (a < 0 || b < 0 || a >= n || b >= n || seen[j]) continue;
+      seen[j] = 1; to[j] = i;
+      // A hollow is filled just enough to run out again.
+      if (filled[j] <= filled[i]) filled[j] = filled[i] + 1e-5;
+      push(j);
+    }
+  }
+  return { filled, to, order };
+}
+
+function planWorld({ seed = 1, size = 257, span = 2000, height = 200, sea = 0.42, plates = 9, mountains = 1, warmth = 0.5, wet = 0.5, wind = 1, island = 0.85, rivers = 1, settlements = 6 } = {}) {
+  const n = size, noise = fieldNoise(seed), heights = new Float32Array(n * n);
+  for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) {
+    const u = x / (n - 1), v = y / (n - 1);
+    const wu = u * plates ** 0.5 + noise.layered(u * 4, v * 4, 3) * 0.55, wv = v * plates ** 0.5 + noise.layered(u * 4 + 9, v * 4 - 4, 3) * 0.55;
+    const plate = noise.cells(wu, wv);
+    // Where two plates close on each other the land is thrown up in a range.
+    const push = noise.hash(Math.floor(plate.id * 997), 3, 5) - 0.45;
+    const range = Math.max(0, 1 - plate.edge * 3.2) * Math.max(0, push + 0.25) * mountains;
+    let h = 0.46 + noise.warped(u * 3.1, v * 3.1, 1.1) * 0.55 + (plate.id - 0.5) * 0.14 + range * (0.25 + noise.ridged(u * 8, v * 8, 4) * 0.6);
+    const edge = Math.hypot(u - 0.5, v - 0.5) * 2;
+    h -= island * Math.max(0, edge - 0.55) ** 2 * 2.6;
+    heights[y * n + x] = h;
+  }
+  let top = -Infinity, low = Infinity;
+  for (const h of heights) { top = Math.max(top, h); low = Math.min(low, h); }
+  // The sea covers the share of the land asked for.
+  const sorted = Float32Array.from(heights).sort(), level = sorted[Math.floor(sea * (sorted.length - 1))];
+  for (let i = 0; i < heights.length; i += 1) {
+    const h = heights[i];
+    // Lowlands are broad and peaks steep, as worn land is.
+    heights[i] = h > level ? ((h - level) / (top - level || 1)) ** 1.6 : -((level - h) / (level - low || 1)) * 0.35;
+  }
+  // Loose rock slides off the steepest points, as it does on real slopes.
+  const steepest = (height > 0 ? (span / (n - 1)) * 1.1 : 1) / height;
+  for (let round = 0; round < 24; round += 1) for (let y = 1; y < n - 1; y += 1) for (let x = 1; x < n - 1; x += 1) {
+    const i = y * n + x;
+    for (const j of [i - 1, i + 1, i - n, i + n]) { const extra = heights[i] - heights[j] - steepest; if (extra > 0) { heights[i] -= extra * 0.2; heights[j] += extra * 0.2; } }
+  }
+  const { to, order } = drainLand(heights, n);
+
+  // Weather: air picks up water over the sea and lets it go as it is pushed uphill.
+  const moisture = new Float32Array(n * n), temperature = new Float32Array(n * n);
+  for (let y = 0; y < n; y += 1) {
+    let carried = 0.7 * wet * 2;
+    for (let s = 0; s < n; s += 1) {
+      const x = wind >= 0 ? s : n - 1 - s, i = y * n + x, h = heights[i];
+      if (h <= 0) carried = Math.min(1.2, carried + 0.02);
+      const before = s ? heights[i - Math.sign(wind || 1)] : h, climb = Math.max(0, h - before);
+      const rain = carried * Math.min(0.5, 0.004 + climb * 2.4);
+      carried -= rain;
+      moisture[i] = Math.min(1, wet * 0.5 + carried * 0.45 + rain * 6 + noise.layered(x / 40, y / 40, 4) * 0.3);
+      temperature[i] = Math.max(0, Math.min(1, warmth + 0.42 - Math.abs(y / (n - 1) - 0.72) * 0.85 - Math.max(0, h) * 0.75 + noise.layered(x / 55 + 30, y / 55, 3) * 0.12));
+    }
+  }
+
+  // Rivers: water gathered from everything that drains through a cell.
+  const flow = new Float32Array(n * n);
+  for (let k = order.length - 1; k >= 0; k -= 1) { const i = order[k]; flow[i] += 0.3 + moisture[i]; if (to[i] >= 0) flow[to[i]] += flow[i]; }
+  const needed = (n * n) / (260 * Math.max(0.05, rivers));
+  const river = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i += 1) if (heights[i] > 0 && flow[i] > needed) river[i] = 1;
+  // A river bed lies below its banks and only ever falls towards the sea.
+  for (const i of order) if (river[i]) heights[i] = Math.max(0.0008, Math.min(heights[i] - 0.006, to[i] >= 0 && heights[to[i]] > 0 ? Math.max(heights[to[i]] + 0.0001, heights[i] - 0.012) : heights[i] - 0.006));
+
+  const biome = new Uint8Array(n * n);
+  const id = Object.fromEntries(BIOMES.map(([name], i) => [name, i]));
+  const slopeAt = (x, y) => Math.hypot(heights[y * n + Math.min(n - 1, x + 1)] - heights[y * n + Math.max(0, x - 1)], heights[Math.min(n - 1, y + 1) * n + x] - heights[Math.max(0, y - 1) * n + x]) * height / (2 * span / (n - 1));
+  for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) {
+    const i = y * n + x, h = heights[i], t = temperature[i], m = moisture[i];
+    let b;
+    if (h <= 0) b = h > -0.03 ? id.shallows : id.sea;
+    else if (river[i]) b = id.river;
+    else if (h * height < span * 0.0018 && slopeAt(x, y) < 0.35) b = id.beach;
+    else if (t < 0.18 || h > 0.72) b = id.snow;
+    else if (slopeAt(x, y) > 0.85 || h > 0.55) b = id.rock;
+    else if (t < 0.3) b = id.tundra;
+    else if (t < 0.45) b = m > 0.4 ? id.taiga : id.grassland;
+    else if (t > 0.66) b = m < 0.3 ? id.desert : m < 0.5 ? id.savanna : m > 0.72 ? id.rainforest : id.forest;
+    else b = m < 0.24 ? id.savanna : m < 0.55 ? id.grassland : id.forest;
+    biome[i] = b;
+  }
+
+  const cell = span / (n - 1);
+  const spot = (i) => ({ x: (i % n) * cell - span / 2, z: ((i / n) | 0) * cell - span / 2, y: Math.max(0, heights[i]) * height });
+  // Towns: level, dry, temperate, near water, and well apart.
+  const scored = [];
+  for (let y = 4; y < n - 4; y += 3) for (let x = 4; x < n - 4; x += 3) {
+    const i = y * n + x;
+    if (heights[i] <= 0 || river[i] || slopeAt(x, y) > 0.25) continue;
+    let water = 0;
+    for (let d = 2; d <= 6; d += 2) for (const j of [i - d, i + d, i - d * n, i + d * n]) if (river[j]) water += 2; else if (heights[j] <= 0) water += 1;
+    scored.push([Math.min(6, water) * 0.5 + 1 - Math.abs(temperature[i] - 0.55) * 2 - heights[i] * 1.5 + noise.hash(x, y, 9) * 0.5, i]);
+  }
+  scored.sort((a, b) => b[0] - a[0]);
+  const sites = [];
+  for (const [, i] of scored) { if (sites.length >= settlements) break; const s = spot(i); if (sites.every((o) => Math.hypot(o.x - s.x, o.z - s.z) > span / (settlements ** 0.5 + 2))) sites.push({ ...s, biome: BIOMES[biome[i]][0] }); }
+
+  const sample = (grid, x, z) => {
+    const u = Math.max(0, Math.min(n - 1.001, (x + span / 2) / cell)), v = Math.max(0, Math.min(n - 1.001, (z + span / 2) / cell)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * n + i;
+    // The same two triangles as the mesh, so that feet meet the ground drawn.
+    return a + b <= 1 ? grid[k] + (grid[k + 1] - grid[k]) * a + (grid[k + n] - grid[k]) * b : grid[k + n + 1] + (grid[k + n] - grid[k + n + 1]) * (1 - a) + (grid[k + 1] - grid[k + n + 1]) * (1 - b);
+  };
+  const colourOf = (i, x, y) => {
+    const hex = BIOMES[biome[i]][1], shade = 0.9 + noise.layered(x / 3.1, y / 3.1, 3) * 0.28 + noise.hash(x, y, 4) * 0.06;
+    return [1, 3, 5].map((k) => Math.min(255, parseInt(hex.slice(k, k + 2), 16) * shade));
+  };
+
+  return {
+    size: n, span, height, heights, temperature, moisture, river, biome, sites, noise,
+    heightAt: (x, z) => sample(heights, x, z) * height,
+    biomeAt(x, z) { const i = Math.round(Math.max(0, Math.min(n - 1, (z + span / 2) / cell))) * n + Math.round(Math.max(0, Math.min(n - 1, (x + span / 2) / cell))); return BIOMES[biome[i]][0]; },
+    /** Places of one climate, for planting and for animals: scatter('forest', 4000) gives [{ x, y, z }]. */
+    scatter(name, count, from = 1) {
+      const want = id[name], cellsOf = [];
+      for (let i = 0; i < n * n; i += 1) if (biome[i] === want) cellsOf.push(i);
+      let s = from * 7919 + 17; const random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      return cellsOf.length ? Array.from({ length: count }, () => { const i = cellsOf[Math.floor(random() * cellsOf.length)], p = spot(i), x = p.x + (random() - 0.5) * cell, z = p.z + (random() - 0.5) * cell; return { x, z, y: sample(heights, x, z) * height }; }) : [];
+    },
+    /** A canvas of the land from above, for a map screen or the small map. */
+    picture() {
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = n;
+      const g = canvas.getContext('2d'), img = g.createImageData(n, n);
+      for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) {
+        const i = y * n + x, light = heights[i] > 0 ? 1 + Math.max(-0.4, Math.min(0.4, (heights[i] - heights[Math.max(0, i - n - 1)]) * height / cell)) : 1;
+        const c = colourOf(i, x, y);
+        for (let k = 0; k < 3; k += 1) img.data[i * 4 + k] = Math.min(255, c[k] * light);
+        img.data[i * 4 + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      return canvas;
+    },
+    /** The ground as one mesh, coloured by climate, with a water surface at sea level. */
+    mesh(THREE, { water = true, roughness = 0.95 } = {}) {
+      const position = new Float32Array(n * n * 3), colour = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), index = [], c = new THREE.Color();
+      for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) {
+        const i = y * n + x, rgb = colourOf(i, x, y);
+        position.set([x * cell - span / 2, heights[i] * height, y * cell - span / 2], i * 3);
+        c.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+        colour.set([c.r, c.g, c.b], i * 3);
+        uv.set([x / (n - 1), y / (n - 1)], i * 2);
+        if (x < n - 1 && y < n - 1) index.push(i, i + n, i + 1, i + 1, i + n, i + n + 1);
+      }
+      const shape = new THREE.BufferGeometry();
+      shape.setAttribute('position', new THREE.BufferAttribute(position, 3));
+      shape.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+      shape.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      shape.setIndex(index);
+      shape.computeVertexNormals();
+      const group = new THREE.Group(), ground = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ vertexColors: true, roughness }));
+      ground.receiveShadow = true; ground.name = 'ground'; group.add(ground);
+      if (water) {
+        const surface = new THREE.Mesh(new THREE.PlaneGeometry(span * 3, span * 3), new THREE.MeshStandardMaterial({ color: '#2a6a93', roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.82 }));
+        surface.rotation.x = -Math.PI / 2; surface.name = 'water'; group.add(surface);
+      }
+      return group;
+    },
+  };
 }
 
 /*
@@ -38334,5 +38827,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, smoothSkinned, borrowMoves, boneRole, RIGGED_KINDS, RIGGED_MOVES, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();

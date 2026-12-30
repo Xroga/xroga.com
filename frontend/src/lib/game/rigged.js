@@ -176,6 +176,131 @@ function borrowMoves(THREE, source, target) {
   };
 }
 
+// Name and real length in metres. Guns lie along their barrel, blades and hafts stand along their length.
+const WEAPONS = {
+  AK: 0.87, SMG: 0.6, Pistol: 0.22, Revolver: 0.3, Revolver_Small: 0.2, Shotgun: 1, Sniper: 1.2, Sniper_2: 1.15, RocketLauncher: 1.1, GrenadeLauncher: 0.75, ShortCannon: 0.9,
+  Knife_1: 0.28, Knife_2: 0.3, dagger_A: 0.4, dagger_B: 0.42, sword_A: 1, sword_B: 1.05, sword_C: 1.1, sword_D: 1, sword_E: 1.2, sword_F: 1.3, odache: 1.6, axe_A: 0.7, axe_B: 0.9, axe_C: 1.2,
+  hammer_A: 0.7, hammer_B: 0.95, hammer_C: 1.2, halberd: 2.2, spear_A: 2.1, staff_A: 1.7, staff_B: 1.7, wand_A: 0.4, bow_A_withString: 1.3, bow_B_withString: 1.5, arrow_A: 0.75, arrow_B: 0.75,
+  shield_A: 0.65, shield_B: 0.8, shield_C: 1, Sickle: 0.5, Shovel: 1.1, fistweapon_A: 0.25, fistweapon_B: 0.3,
+};
+
+/**
+ * One of the modelled weapons and tools (CC0, from Mesh2Motion): const sword = await weaponModel(THREE, loaders,
+ * 'sword_C'); scene.add(sword). Its surfaces are given a physical finish so that light runs along the metal; pass
+ * finish: 'as made' to keep the file's own.
+ */
+async function weaponModel(THREE, loaders, name = 'sword_A', { length, finish = 'physical', base = RIGGED_URL } = {}) {
+  if (!WEAPONS[name]) throw new Error('weaponModel has ' + Object.keys(WEAPONS).join(', ') + ', not ' + name);
+  const GLTFLoader = loaders?.GLTFLoader || loaders;
+  const loader = new GLTFLoader();
+  if (loaders.MeshoptDecoder) loader.setMeshoptDecoder(loaders.MeshoptDecoder);
+  const { scene } = await loader.loadAsync(base + 'props/' + name + '.glb');
+  const box = new THREE.Box3().setFromObject(scene), span = box.getSize(new THREE.Vector3());
+  const object = new THREE.Group(); object.name = name; object.add(scene);
+  const k = (length || WEAPONS[name]) / (Math.max(span.x, span.y, span.z) || 1);
+  scene.scale.multiplyScalar(k);
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    if (finish !== 'physical') return;
+    for (const m of [o.material].flat()) {
+      const c = m.color || { r: 0.5, g: 0.5, b: 0.5 }, grey = !m.map && Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 0.12;
+      // Grey parts are steel, the rest wood, leather or paint.
+      m.metalness = grey && c.r > 0.08 ? 0.92 : 0.05;
+      m.roughness = grey ? 0.28 : 0.6;
+      m.needsUpdate = true;
+    }
+  });
+  return object;
+}
+
+/** Puts a weapon in the hand of a figure: holdWeapon(figure, sword), figure from riggedCreature, sculptedPerson or any rigged model. */
+function holdWeapon(THREE, figure, weapon, { hand = 'R', turn = [0, 0, 0], shift = [0, 0, 0] } = {}) {
+  const root = figure.model || figure.root || figure.object || figure;
+  let bone;
+  root.traverse((o) => { if (!bone && o.isBone && boneRole(o.name) === hand + 'hand') bone = o; });
+  if (!bone) throw new Error('holdWeapon found no hand on that figure');
+  bone.updateWorldMatrix(true, false);
+  const size = bone.getWorldScale(new THREE.Vector3()).x || 1;
+  // Which way the fingers and the thumb lie in this hand, read from its own finger bones. The files have the grip at
+  // their middle point, barrels along x and blades along y.
+  let middle, thumb;
+  bone.traverse((o) => { const role = o === bone ? '' : boneRole(o.name); if (role === hand + 'middle1') middle = o; if (role === hand + 'thumb1') thumb = o; });
+  const fingers = middle ? middle.position.clone().normalize() : new THREE.Vector3(0, 1, 0);
+  const side = thumb ? thumb.position.clone().normalize() : new THREE.Vector3(0, 0, 1);
+  side.addScaledVector(fingers, -side.dot(fingers)).normalize();
+  weapon.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fingers, side, new THREE.Vector3().crossVectors(fingers, side)));
+  weapon.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)));
+  weapon.scale.setScalar(1 / size);
+  weapon.position.copy(middle ? middle.position : fingers.clone().multiplyScalar(0.09 / size)).multiplyScalar(0.75);
+  weapon.position.add(new THREE.Vector3(...shift).divideScalar(size));
+  bone.add(weapon);
+  return bone;
+}
+
+/**
+ * An anime avatar (VRM, as made in VRoid and others) with spring hair, expressions and eyes, through three-vrm (MIT):
+ * const a = await vrmAvatar(THREE, loaders, url); scene.add(a.object); a.express('happy'); a.update(dt).
+ * Recorded movements: borrowMoves(THREE, source, a.object).
+ */
+async function vrmAvatar(THREE, loaders, url, { library } = {}) {
+  const VRM = library || await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://esm.sh/@pixiv/three-vrm@3.4.4?deps=three@0.188.0');
+  const GLTFLoader = loaders?.GLTFLoader || loaders;
+  const loader = new GLTFLoader();
+  if (loaders.MeshoptDecoder) loader.setMeshoptDecoder(loaders.MeshoptDecoder);
+  loader.register((parser) => new VRM.VRMLoaderPlugin(parser, { autoUpdateHumanBones: false }));
+  const gltf = await loader.loadAsync(url), vrm = gltf.userData.vrm;
+  if (!vrm) throw new Error('that file is not a VRM avatar');
+  VRM.VRMUtils.rotateVRM0?.(vrm);
+  vrm.scene.traverse((o) => { o.frustumCulled = false; if (o.isMesh) o.castShadow = true; });
+  const object = new THREE.Group(); object.add(vrm.scene);
+  return {
+    object, model: vrm.scene, vrm,
+    express(name, strength = 1) { for (const e of vrm.expressionManager?.expressions || []) if (!/blink|look/i.test(e.expressionName)) e.weight = e.expressionName === name ? strength : 0; },
+    look(target) { if (vrm.lookAt) vrm.lookAt.target = target; },
+    update(dt) { vrm.update(dt); },
+  };
+}
+
+/**
+ * Exact solid modelling with Manifold (Apache-2.0): parts that always join into watertight shapes.
+ * const m = await solidKit(THREE); const body = m.cut(m.box(2, 1, 1), m.cylinder(0.3, 2)); scene.add(new THREE.Mesh(m.geometry(body), material));
+ */
+async function solidKit(THREE, { library } = {}) {
+  const made = library || await (async () => {
+    const got = await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/manifold-3d@3.2.1/manifold.js');
+    const wasm = await got.default({ locateFile: () => 'https://cdn.jsdelivr.net/npm/manifold-3d@3.2.1/manifold.wasm' });
+    wasm.setup();
+    return wasm;
+  })();
+  const { Manifold, CrossSection } = made;
+  const place = (solid, at, turn) => { let out = solid; if (turn) out = out.rotate(turn); if (at) out = out.translate(at); return out; };
+  return {
+    Manifold, CrossSection,
+    box: (x, y, z, at, turn) => place(Manifold.cube([x, y, z], true), at, turn),
+    ball: (r, at, parts = 48) => place(Manifold.sphere(r, parts), at),
+    cylinder: (r, long, at, turn, top = r, parts = 48) => place(Manifold.cylinder(long, r, top, parts, true), at, turn),
+    /** A flat outline [[x, y], ...] given depth, or turned round the upright axis. */
+    extrude: (points, depth, at, turn) => place(Manifold.extrude(new CrossSection([points]), depth, 0, 0, [1, 1], true), at, turn),
+    revolve: (points, at, parts = 64) => place(Manifold.revolve(new CrossSection([points]), parts).rotate([-90, 0, 0]), at),
+    join: (...solids) => Manifold.union(solids),
+    cut: (from, ...away) => away.reduce((a, b) => a.subtract(b), from),
+    common: (a, b) => a.intersect(b),
+    wrap: (...solids) => Manifold.hull(solids),
+    /** The solid as three.js geometry; round smooths it, keeping edges sharper than sharp degrees. */
+    geometry(solid, { round = 0, sharp = 40 } = {}) {
+      const out = round ? solid.calculateNormals(0, sharp).smoothByNormals(0).refine(round) : solid;
+      const mesh = out.getMesh(), stride = mesh.numProp, points = new Float32Array((mesh.vertProperties.length / stride) * 3);
+      for (let i = 0; i < points.length / 3; i += 1) points.set(mesh.vertProperties.subarray(i * stride, i * stride + 3), i * 3);
+      const shape = new THREE.BufferGeometry();
+      shape.setAttribute('position', new THREE.BufferAttribute(points, 3));
+      shape.setIndex(new THREE.BufferAttribute(mesh.triVerts.slice(), 1));
+      const flat = shape.toNonIndexed(); flat.computeVertexNormals();
+      return flat;
+    },
+  };
+}
+
 async function riggedCreature(THREE, loaders, kind = 'dragon', { size, height, detail = 1, colour, roughness, normalMap, move = 'idle', base = RIGGED_URL } = {}) {
   const found = RIGGED_KINDS[kind];
   if (!found) throw new Error('riggedCreature has ' + Object.keys(RIGGED_KINDS).join(', ') + ', not ' + kind);
@@ -235,13 +360,31 @@ async function riggedCreature(THREE, loaders, kind = 'dragon', { size, height, d
       now = { name, action, then: once ? then : null };
       return true;
     },
+    /** Over what the legs are doing, the arms and trunk do something else: play('run'); over('sword-attack', { once: true }). */
+    async over(wanted, { fade = 0.2, once = true } = {}) {
+      const name = pick(wanted);
+      if (!name || !now) return false;
+      const [top, under] = await Promise.all([fetchClip(name), fetchClip(now.name)]);
+      const upper = (track) => /^(spine|neck|head|clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/i.test(track.name);
+      const legs = mixer.clipAction(new THREE.AnimationClip(now.name + ':legs', under.duration, under.tracks.filter((t) => !upper(t))));
+      const arms = mixer.clipAction(new THREE.AnimationClip(name + ':arms', top.duration, top.tracks.filter(upper)));
+      const whole = now.action, running = now.name;
+      legs.reset().play(); legs.time = whole.time; whole.stop();
+      arms.reset(); arms.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); arms.fadeIn(fade).play();
+      now = { name: running, action: legs };
+      if (once) {
+        const done = (e) => { if (e.action !== arms) return; mixer.removeEventListener('finished', done); if (now?.action === legs) { whole.reset().play(); whole.time = legs.time; legs.stop(); now = { name: running, action: whole }; } arms.fadeOut(fade); };
+        mixer.addEventListener('finished', done);
+      }
+      return true;
+    },
     update(dt) {
       mixer.update(dt);
       if (now?.then && now.action.time >= now.action.getClip().duration - 1e-3) { const next = now.then; now.then = null; me.play(next); }
     },
   };
-  await me.play(move, { fade: 0 });
+  if (!(await me.play(move, { fade: 0 }))) await me.play('idle', { fade: 0 });
   return me;
 }
 
-export { riggedCreature, smoothSkinned, borrowMoves, boneRole, RIGGED_KINDS, RIGGED_MOVES };
+export { riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES };
