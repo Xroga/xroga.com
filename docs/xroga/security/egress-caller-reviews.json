@@ -7005,8 +7005,8 @@
     },
     {
       "id": "7fad55b9d07af713afcc",
-      "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867",
+      "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
+      "sourceFileSha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7014,7 +7014,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
         }
       ],
       "securityRecheck20261226": {
@@ -7023,12 +7028,15 @@
         "review": "A step that needs approval is sent again only after the person agrees.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261230": {
+        "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
       }
     },
     {
       "id": "af0abea41c40ff8c8a2f",
-      "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867",
+      "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
+      "sourceFileSha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7036,7 +7044,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
         }
       ],
       "securityRecheck20261226": {
@@ -7045,6 +7058,9 @@
         "review": "A step that needs approval is sent again only after the person agrees.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261230": {
+        "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
       }
     },
     {
@@ -7796,6 +7812,127 @@
         "review": "Sends one look-over request, with a picture of the running game, to the builder step route.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      }
+    },
+    {
+      "id": "cb0baf9baa5b0f2af8dd",
+      "callSha256": "76a1af25e213a7ca71bdf31ebeecbf4222cdf631d66ca613b419fbeccff0a2c6",
+      "sourceFileSha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LIST_OF_PUBLIC_TOOL_SERVERS_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
+      "tenantAuthority": "NO_ACCOUNT_OR_CREDENTIAL_IS_SENT_THE_ARGUMENTS_THE_MODEL_WRITES_REACH_THESE_SERVERS",
+      "evidence": [
+        {
+          "path": "backend/src/ai/toolServers.ts",
+          "marker": "const url = TOOL_SERVERS[where]?.url;",
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
+        },
+        {
+          "path": "backend/src/ai/toolServers.ts",
+          "marker": "requestInit: { redirect: 'error' }",
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
+        },
+        {
+          "path": "backend/src/ai/toolServers.test.ts",
+          "marker": "a tool server is listed with its schemas, then called, then closed",
+          "sha256": "00ed51943aaac6b79b2a052758025337c8ea0812e2eff6c62d967ac019fbcb98"
+        }
+      ],
+      "review": "The address comes from a fixed list in the file, never from the request or the model; redirects are refused; calls end after 30 seconds. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed. Re-read 2026-12-30 by the coding agent after the project catalogue and registry search were added; no separate human code review is claimed."
+    },
+    {
+      "id": "7e6d21e95b76451b5723",
+      "callSha256": "d72a30321845b55b7f4279de2f4a23c301e20533e2b0d36f7ba44fa959a06dc9",
+      "sourceFileSha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LIST_OF_PUBLIC_TOOL_SERVERS_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
+      "tenantAuthority": "NO_ACCOUNT_OR_CREDENTIAL_IS_SENT_THE_ARGUMENTS_THE_MODEL_WRITES_REACH_THESE_SERVERS",
+      "evidence": [
+        {
+          "path": "backend/src/ai/toolServers.ts",
+          "marker": "const url = TOOL_SERVERS[where]?.url;",
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
+        },
+        {
+          "path": "backend/src/ai/toolServers.ts",
+          "marker": "requestInit: { redirect: 'error' }",
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
+        },
+        {
+          "path": "backend/src/ai/toolServers.test.ts",
+          "marker": "a tool server is listed with its schemas, then called, then closed",
+          "sha256": "00ed51943aaac6b79b2a052758025337c8ea0812e2eff6c62d967ac019fbcb98"
+        }
+      ],
+      "review": "The address comes from a fixed list in the file, never from the request or the model; redirects are refused; calls end after 30 seconds. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed. Re-read 2026-12-30 by the coding agent after the project catalogue and registry search were added; no separate human code review is claimed."
+    },
+    {
+      "id": "c2889e318d19df39ff51",
+      "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
+      "sourceFileSha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "await approve(name, args)",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        }
+      ],
+      "securityRecheck20261230": {
+        "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      }
+    },
+    {
+      "id": "fbd48846203cfe089f0c",
+      "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
+      "sourceFileSha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "await approve(name, args)",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        }
+      ],
+      "securityRecheck20261230": {
+        "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      }
+    },
+    {
+      "id": "f65e1b91696630c70cab",
+      "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
+      "sourceFileSha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "await approve(name, args)",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        }
+      ],
+      "securityRecheck20261230": {
+        "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
       }
     },
     {

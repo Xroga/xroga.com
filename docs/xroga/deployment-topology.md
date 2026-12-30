@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `f7902f52b36806b0e1a365392e93dd39326dea7c`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `759a3a2a540e093da022a1378a6259d11403a89d`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -63,7 +63,6 @@ Source SHA: `f7902f52b36806b0e1a365392e93dd39326dea7c`; exact current source/con
 | endpoint-api-nuget-org | Source-defined endpoint api.nuget.org | CONFIGURED_BUT_UNVERIFIED | api.nuget.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-openai-com | Source-defined endpoint api.openai.com | CONFIGURED_BUT_UNVERIFIED | api.openai.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-osv-dev | Source-defined endpoint api.osv.dev | CONFIGURED_BUT_UNVERIFIED | api.osv.dev | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-api-polyhaven-com | Source-defined endpoint api.polyhaven.com | CONFIGURED_BUT_UNVERIFIED | api.polyhaven.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-stripe-com | Source-defined endpoint api.stripe.com | CONFIGURED_BUT_UNVERIFIED | api.stripe.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-suno-ai | Source-defined endpoint api.suno.ai | CONFIGURED_BUT_UNVERIFIED | api.suno.ai | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-supabase-com | Source-defined endpoint api.supabase.com | CONFIGURED_BUT_UNVERIFIED | api.supabase.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -91,6 +90,7 @@ Source SHA: `f7902f52b36806b0e1a365392e93dd39326dea7c`; exact current source/con
 | endpoint-center2-conan-io | Source-defined endpoint center2.conan.io | CONFIGURED_BUT_UNVERIFIED | center2.conan.io | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-central-sonatype-com | Source-defined endpoint central.sonatype.com | CONFIGURED_BUT_UNVERIFIED | central.sonatype.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-chain-link | Source-defined endpoint chain.link | CONFIGURED_BUT_UNVERIFIED | chain.link | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-characters-opengame-io | Source-defined endpoint characters.opengame.io | CONFIGURED_BUT_UNVERIFIED | characters.opengame.io | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-cheatsheetseries-owasp-org | Source-defined endpoint cheatsheetseries.owasp.org | CONFIGURED_BUT_UNVERIFIED | cheatsheetseries.owasp.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-chrome-google-com | Source-defined endpoint chrome.google.com | CONFIGURED_BUT_UNVERIFIED | chrome.google.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-chromewebstore-googleapis-com | Source-defined endpoint chromewebstore.googleapis.com | CONFIGURED_BUT_UNVERIFIED | chromewebstore.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -134,6 +134,7 @@ Source SHA: `f7902f52b36806b0e1a365392e93dd39326dea7c`; exact current source/con
 | endpoint-docs-github-com | Source-defined endpoint docs.github.com | CONFIGURED_BUT_UNVERIFIED | docs.github.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-docs-google-com | Source-defined endpoint docs.google.com | CONFIGURED_BUT_UNVERIFIED | docs.google.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-docs-lovable-dev | Source-defined endpoint docs.lovable.dev | CONFIGURED_BUT_UNVERIFIED | docs.lovable.dev | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-docs-mcp-cloudflare-com | Source-defined endpoint docs.mcp.cloudflare.com | CONFIGURED_BUT_UNVERIFIED | docs.mcp.cloudflare.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-docs-python-org | Source-defined endpoint docs.python.org | CONFIGURED_BUT_UNVERIFIED | docs.python.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-docs-replit-com | Source-defined endpoint docs.replit.com | CONFIGURED_BUT_UNVERIFIED | docs.replit.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-docs-sui-io | Source-defined endpoint docs.sui.io | CONFIGURED_BUT_UNVERIFIED | docs.sui.io | NOT_INDEPENDENTLY_VERIFIED |
@@ -168,6 +169,7 @@ Source SHA: `f7902f52b36806b0e1a365392e93dd39326dea7c`; exact current source/con
 | endpoint-github-com | Source-defined endpoint github.com | CONFIGURED_BUT_UNVERIFIED | github.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-gitlab-com | Source-defined endpoint gitlab.com | CONFIGURED_BUT_UNVERIFIED | gitlab.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-google-gemini-github-io | Source-defined endpoint google-gemini.github.io | CONFIGURED_BUT_UNVERIFIED | google-gemini.github.io | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-gui-opengame-io | Source-defined endpoint gui.opengame.io | CONFIGURED_BUT_UNVERIFIED | gui.opengame.io | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-hardhat-org | Source-defined endpoint hardhat.org | CONFIGURED_BUT_UNVERIFIED | hardhat.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-hex-pm | Source-defined endpoint hex.pm | CONFIGURED_BUT_UNVERIFIED | hex.pm | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-hn-algolia-com | Source-defined endpoint hn.algolia.com | CONFIGURED_BUT_UNVERIFIED | hn.algolia.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -183,6 +185,7 @@ Source SHA: `f7902f52b36806b0e1a365392e93dd39326dea7c`; exact current source/con
 | endpoint-itunes-apple-com | Source-defined endpoint itunes.apple.com | CONFIGURED_BUT_UNVERIFIED | itunes.apple.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-jobs-example-com | Source-defined endpoint jobs.example.com | CONFIGURED_BUT_UNVERIFIED | jobs.example.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-latest-currency-api-pages-dev | Source-defined endpoint latest.currency-api.pages.dev | CONFIGURED_BUT_UNVERIFIED | latest.currency-api.pages.dev | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-learn-microsoft-com | Source-defined endpoint learn.microsoft.com | CONFIGURED_BUT_UNVERIFIED | learn.microsoft.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-linear-app | Source-defined endpoint linear.app | CONFIGURED_BUT_UNVERIFIED | linear.app | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-localai-io | Source-defined endpoint localai.io | CONFIGURED_BUT_UNVERIFIED | localai.io | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-localhost | Source-defined endpoint localhost | LOCAL_ONLY | localhost | NOT_INDEPENDENTLY_VERIFIED |
@@ -190,6 +193,8 @@ Source SHA: `f7902f52b36806b0e1a365392e93dd39326dea7c`; exact current source/con
 | endpoint-lovable-dev | Source-defined endpoint lovable.dev | CONFIGURED_BUT_UNVERIFIED | lovable.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-mailchimp-com | Source-defined endpoint mailchimp.com | CONFIGURED_BUT_UNVERIFIED | mailchimp.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-maps-google-com | Source-defined endpoint maps.google.com | CONFIGURED_BUT_UNVERIFIED | maps.google.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-mcp-context7-com | Source-defined endpoint mcp.context7.com | CONFIGURED_BUT_UNVERIFIED | mcp.context7.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-mcp-deepwiki-com | Source-defined endpoint mcp.deepwiki.com | CONFIGURED_BUT_UNVERIFIED | mcp.deepwiki.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-mcp-example-com | Source-defined endpoint mcp.example.com | CONFIGURED_BUT_UNVERIFIED | mcp.example.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-memory-invalid | Source-defined endpoint memory.invalid | CONFIGURED_BUT_UNVERIFIED | memory.invalid | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-metadata-google-internal | Source-defined endpoint metadata.google.internal | CONFIGURED_BUT_UNVERIFIED | metadata.google.internal | NOT_INDEPENDENTLY_VERIFIED |
@@ -225,7 +230,6 @@ Source SHA: `f7902f52b36806b0e1a365392e93dd39326dea7c`; exact current source/con
 | endpoint-repo-packagist-org | Source-defined endpoint repo.packagist.org | CONFIGURED_BUT_UNVERIFIED | repo.packagist.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-repo1-maven-org | Source-defined endpoint repo1.maven.org | CONFIGURED_BUT_UNVERIFIED | repo1.maven.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-rubygems-org | Source-defined endpoint rubygems.org | CONFIGURED_BUT_UNVERIFIED | rubygems.org | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-s3-amazonaws-com | Source-defined endpoint s3.amazonaws.com | CONFIGURED_BUT_UNVERIFIED | s3.amazonaws.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-schema-org | Source-defined endpoint schema.org | CONFIGURED_BUT_UNVERIFIED | schema.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-scs-owasp-org | Source-defined endpoint scs.owasp.org | CONFIGURED_BUT_UNVERIFIED | scs.owasp.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-sentry-io | Source-defined endpoint sentry.io | CONFIGURED_BUT_UNVERIFIED | sentry.io | NOT_INDEPENDENTLY_VERIFIED |
@@ -336,4 +340,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-2650 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+2626 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.

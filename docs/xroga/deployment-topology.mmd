@@ -87,6 +87,7 @@ flowchart LR
   endpoint_center2_conan_io["Source-defined endpoint center2.conan.io - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_central_sonatype_com["Source-defined endpoint central.sonatype.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_chain_link["Source-defined endpoint chain.link - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_characters_opengame_io["Source-defined endpoint characters.opengame.io - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_cheatsheetseries_owasp_org["Source-defined endpoint cheatsheetseries.owasp.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_chrome_google_com["Source-defined endpoint chrome.google.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_chromewebstore_googleapis_com["Source-defined endpoint chromewebstore.googleapis.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -130,6 +131,7 @@ flowchart LR
   endpoint_docs_github_com["Source-defined endpoint docs.github.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_docs_google_com["Source-defined endpoint docs.google.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_docs_lovable_dev["Source-defined endpoint docs.lovable.dev - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_docs_mcp_cloudflare_com["Source-defined endpoint docs.mcp.cloudflare.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_docs_python_org["Source-defined endpoint docs.python.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_docs_replit_com["Source-defined endpoint docs.replit.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_docs_sui_io["Source-defined endpoint docs.sui.io - CONFIGURED_BUT_UNVERIFIED"]
@@ -164,6 +166,7 @@ flowchart LR
   endpoint_github_com["Source-defined endpoint github.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_gitlab_com["Source-defined endpoint gitlab.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_google_gemini_github_io["Source-defined endpoint google-gemini.github.io - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_gui_opengame_io["Source-defined endpoint gui.opengame.io - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_hardhat_org["Source-defined endpoint hardhat.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_hex_pm["Source-defined endpoint hex.pm - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_hn_algolia_com["Source-defined endpoint hn.algolia.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -179,6 +182,7 @@ flowchart LR
   endpoint_itunes_apple_com["Source-defined endpoint itunes.apple.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_jobs_example_com["Source-defined endpoint jobs.example.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_latest_currency_api_pages_dev["Source-defined endpoint latest.currency-api.pages.dev - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_learn_microsoft_com["Source-defined endpoint learn.microsoft.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_linear_app["Source-defined endpoint linear.app - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_localai_io["Source-defined endpoint localai.io - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_localhost["Source-defined endpoint localhost - LOCAL_ONLY"]
@@ -186,6 +190,8 @@ flowchart LR
   endpoint_lovable_dev["Source-defined endpoint lovable.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_mailchimp_com["Source-defined endpoint mailchimp.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_maps_google_com["Source-defined endpoint maps.google.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_mcp_context7_com["Source-defined endpoint mcp.context7.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_mcp_deepwiki_com["Source-defined endpoint mcp.deepwiki.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_mcp_example_com["Source-defined endpoint mcp.example.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_memory_invalid["Source-defined endpoint memory.invalid - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_metadata_google_internal["Source-defined endpoint metadata.google.internal - CONFIGURED_BUT_UNVERIFIED"]
@@ -377,6 +383,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_center2_conan_io
   api -. "source host/reference; unverified" .-> endpoint_central_sonatype_com
   frontend -. "source host/reference; unverified" .-> endpoint_chain_link
+  api -. "source host/reference; unverified" .-> endpoint_characters_opengame_io
   frontend -. "source host/reference; unverified" .-> endpoint_cheatsheetseries_owasp_org
   api -. "source host/reference; unverified" .-> endpoint_chrome_google_com
   api -. "source host/reference; unverified" .-> endpoint_chromewebstore_googleapis_com
@@ -420,6 +427,7 @@ flowchart LR
   frontend -. "source host/reference; unverified" .-> endpoint_docs_github_com
   api -. "source host/reference; unverified" .-> endpoint_docs_google_com
   frontend -. "source host/reference; unverified" .-> endpoint_docs_lovable_dev
+  api -. "source host/reference; unverified" .-> endpoint_docs_mcp_cloudflare_com
   frontend -. "source host/reference; unverified" .-> endpoint_docs_python_org
   frontend -. "source host/reference; unverified" .-> endpoint_docs_replit_com
   frontend -. "source host/reference; unverified" .-> endpoint_docs_sui_io
@@ -454,6 +462,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_github_com
   api -. "source host/reference; unverified" .-> endpoint_gitlab_com
   frontend -. "source host/reference; unverified" .-> endpoint_google_gemini_github_io
+  api -. "source host/reference; unverified" .-> endpoint_gui_opengame_io
   api -. "source host/reference; unverified" .-> endpoint_hardhat_org
   api -. "source host/reference; unverified" .-> endpoint_hex_pm
   api -. "source host/reference; unverified" .-> endpoint_hn_algolia_com
@@ -469,6 +478,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_itunes_apple_com
   api -. "source host/reference; unverified" .-> endpoint_jobs_example_com
   frontend -. "source host/reference; unverified" .-> endpoint_latest_currency_api_pages_dev
+  api -. "source host/reference; unverified" .-> endpoint_learn_microsoft_com
   frontend -. "source host/reference; unverified" .-> endpoint_linear_app
   frontend -. "source host/reference; unverified" .-> endpoint_localai_io
   api -. "source host/reference; unverified" .-> endpoint_localhost
@@ -476,6 +486,8 @@ flowchart LR
   frontend -. "source host/reference; unverified" .-> endpoint_lovable_dev
   frontend -. "source host/reference; unverified" .-> endpoint_mailchimp_com
   frontend -. "source host/reference; unverified" .-> endpoint_maps_google_com
+  api -. "source host/reference; unverified" .-> endpoint_mcp_context7_com
+  api -. "source host/reference; unverified" .-> endpoint_mcp_deepwiki_com
   frontend -. "source host/reference; unverified" .-> endpoint_mcp_example_com
   api -. "source host/reference; unverified" .-> endpoint_memory_invalid
   api -. "source host/reference; unverified" .-> endpoint_metadata_google_internal
