@@ -243,6 +243,18 @@ export const SKILLS: Skill[] = [
     ].join('\n'),
   },
   {
+    id: 'code-mapping',
+    when: has(/\b(?:code ?base|source code|call(?:ers| graph)|call sites?|monorepo|architecture of (?:the|this) (?:code|project|repo)|(?:large|big|whole|entire) (?:repositor(?:y|ies)|repo|project)|how (?:does|is) (?:this|the) (?:code|repo(?:sitory)?|project))\b/i),
+    body: [
+      'Reading a code base fast: map it first, then read only what the map points to.',
+      '- A question about one or a few files, or a small repository: list the files and read what matters. Nothing else is needed.',
+      '- A large repository: get its whole file tree in one call (https://api.github.com/repos/OWNER/REPO/git/trees/HEAD?recursive=1), then the README, the manifest and the entry points. Choose files from the tree and read the ones that do not depend on each other together, not one at a time.',
+      '- To find where something is defined, who calls it and what a change affects, search many files in one run_repository script (read-only, at an exact commit) instead of opening them one by one. Keep what you learned and do not read the same file twice.',
+      '- For many questions about one code base on the person\u2019s own computer, these open-source programs build an index once: CodeGraph or codebase-memory-mcp (symbols, callers, what a change affects), Serena (rename and edit by symbol), code-review-graph (what a change touches), Graphify (code with documents and schemas). This browser cannot install or run them: suggest one only when it would really save the person time.',
+      '- Say which files the answer rests on, and what was not read.',
+    ].join('\n'),
+  },
+  {
     id: 'business-records',
     when: has(/\b(?:crm|customer records?|contact records?|leads?|deals?|pipeline|product listings?|inventory|orders? (?:list|dashboard)|wordpress|shopify|webflow|woocommerce|cms|add (?:a )?customers?|update (?:the )?products?)\b/i),
     body: [
