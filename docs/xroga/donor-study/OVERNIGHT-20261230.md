@@ -76,4 +76,4 @@ A tool server added with `mcptool.mjs add` asks the person in every permission m
 | thekesslereffect/groomlab, WebODM/OpenSplat | Catalogue only (`repos.mjs`) | Not built: no ready download; OpenSplat is AGPL |
 | gaoypeng/3dcodebench | Catalogue only | Not run: needs a model key of its own |
 
-None of the above has been run from a signed-in Workspace job, and no result has yet been compared with the six reference videos.
+First signed-in Workspace job (copper material, release 5ed8b93d): **passed** for the files (six maps at 1024 and a lit sphere, reading as aged copper). Found: it went on polishing for 48 minutes without exporting (stopped and asked; wording fixed so deliverables are saved first), it cloned the repository and used its command line instead of the ready tool server, and the chat listed the files but showed no picture (open). No result has yet been compared with the six reference videos.
