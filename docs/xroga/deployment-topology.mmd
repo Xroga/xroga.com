@@ -59,6 +59,7 @@ flowchart LR
   endpoint_api_nuget_org["Source-defined endpoint api.nuget.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_openai_com["Source-defined endpoint api.openai.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_osv_dev["Source-defined endpoint api.osv.dev - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_api_polyhaven_com["Source-defined endpoint api.polyhaven.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_stripe_com["Source-defined endpoint api.stripe.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_suno_ai["Source-defined endpoint api.suno.ai - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_supabase_com["Source-defined endpoint api.supabase.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -220,6 +221,7 @@ flowchart LR
   endpoint_repo_packagist_org["Source-defined endpoint repo.packagist.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_repo1_maven_org["Source-defined endpoint repo1.maven.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_rubygems_org["Source-defined endpoint rubygems.org - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_s3_amazonaws_com["Source-defined endpoint s3.amazonaws.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_schema_org["Source-defined endpoint schema.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_scs_owasp_org["Source-defined endpoint scs.owasp.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_sentry_io["Source-defined endpoint sentry.io - CONFIGURED_BUT_UNVERIFIED"]
@@ -347,6 +349,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_api_nuget_org
   api -. "source host/reference; unverified" .-> endpoint_api_openai_com
   api -. "source host/reference; unverified" .-> endpoint_api_osv_dev
+  frontend -. "source host/reference; unverified" .-> endpoint_api_polyhaven_com
   api -. "source host/reference; unverified" .-> endpoint_api_stripe_com
   api -. "source host/reference; unverified" .-> endpoint_api_suno_ai
   api -. "source host/reference; unverified" .-> endpoint_api_supabase_com
@@ -508,6 +511,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_repo_packagist_org
   api -. "source host/reference; unverified" .-> endpoint_repo1_maven_org
   api -. "source host/reference; unverified" .-> endpoint_rubygems_org
+  frontend -. "source host/reference; unverified" .-> endpoint_s3_amazonaws_com
   frontend -. "source host/reference; unverified" .-> endpoint_schema_org
   frontend -. "source host/reference; unverified" .-> endpoint_scs_owasp_org
   frontend -. "source host/reference; unverified" .-> endpoint_sentry_io
