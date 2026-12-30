@@ -7138,7 +7138,7 @@
     {
       "id": "078ebf34a540721248e5",
       "callSha256": "26e9dcb23b028584b2910a2035b1c8709b60f5841d55607d531e6e2ca1e69955",
-      "sourceFileSha256": "20b554f3c68938ad5e270fd7db96c77f39f98cbca634de4fbbedefc5278581a8",
+      "sourceFileSha256": "64c9c7fe87485ed9fb799ba7589298eacd3f2b411f2b43f0d42b8c305adca698",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -7146,7 +7146,7 @@
         {
           "path": "frontend/src/lib/game/actors.js",
           "marker": "async function soundtrack(",
-          "sha256": "20b554f3c68938ad5e270fd7db96c77f39f98cbca634de4fbbedefc5278581a8"
+          "sha256": "64c9c7fe87485ed9fb799ba7589298eacd3f2b411f2b43f0d42b8c305adca698"
         }
       ],
       "securityRecheck20261226": {
@@ -7189,7 +7189,7 @@
     {
       "id": "08705bfd9d2277bb8355",
       "callSha256": "2c082c17b87b6596720cc723acbc33b111ad331d575660c3eed51959e0faedfa",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7197,7 +7197,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7218,7 +7218,7 @@
     {
       "id": "110b944142fca7063271",
       "callSha256": "0451c807053f7d2aa7dbd6dd4c242bf779c8e1cabee16d1ef54083ee9cd397dd",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7226,7 +7226,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7247,7 +7247,7 @@
     {
       "id": "9d40bbbb6e59393f7ec4",
       "callSha256": "2a6a6e4acceb70ff38fc637c6e6c5f5ea815f0a8e23931cf8a3cda93d575dcee",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7255,7 +7255,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7276,7 +7276,7 @@
     {
       "id": "9f192f4339983fa49ccd",
       "callSha256": "5a616d2cf1e96699a5f604d7dbfffe4fceb8f3e4900acf576c0ff3568eb0d60e",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7284,7 +7284,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7305,7 +7305,7 @@
     {
       "id": "c64fa0b2f8f58157eccd",
       "callSha256": "a8ddb033c5c56697d580c6ccd5d674e41e21ef7cb7dd916bbcbb1f964cdc7851",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7313,7 +7313,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7334,7 +7334,7 @@
     {
       "id": "8dee4cb098bb2a5dab40",
       "callSha256": "2052b482bc66e538eb621cd99006e234a60709096031416600e97cfde79ec558",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7342,7 +7342,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7363,7 +7363,7 @@
     {
       "id": "5c2f279d41dbfa6f5cf7",
       "callSha256": "22e772ee9eb1beb61e0ac76e716f02654d2bb75166bdcd7374b74224027e8440",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7371,7 +7371,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7392,7 +7392,7 @@
     {
       "id": "5e562ac57e752d8d7fa3",
       "callSha256": "254e41a9e0d6aa39d29b4fa6217b96872dadd78a471cfb1fcb5fff794f065cac",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7400,7 +7400,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7421,7 +7421,7 @@
     {
       "id": "5751dae234d061e91b17",
       "callSha256": "bddcabb4d3e7b88af20a500dda24e302e09079f82b84d907a96017df45c5a0b6",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7429,7 +7429,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7450,7 +7450,7 @@
     {
       "id": "1494afceeb3c7171ee24",
       "callSha256": "a93a1138009ac95d4d31c0c2bbc0f361d48e200482d8233a591c0e314ccc5331",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7458,7 +7458,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7479,7 +7479,7 @@
     {
       "id": "ae335f98e7bf9312c531",
       "callSha256": "254e41a9e0d6aa39d29b4fa6217b96872dadd78a471cfb1fcb5fff794f065cac",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7487,7 +7487,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7508,7 +7508,7 @@
     {
       "id": "ddde52b3bab64f8e9b39",
       "callSha256": "a2bfa2a09d1d9e91802246a977c0504436130f9a538db6fb6fb3f8b88f7c126b",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7516,7 +7516,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7797,6 +7797,70 @@
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
+    },
+    {
+      "id": "981d59ba69898822456a",
+      "callSha256": "59590b078bf7040a221e1300bc19b383df1f4194e4e9abd754f626f55dab4c7a",
+      "sourceFileSha256": "b7df5cd488211b377fac0ac1fd395c249ae617f78f8d759275145abfcd64407f",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/cinema.js",
+          "marker": "async function footage(",
+          "sha256": "b7df5cd488211b377fac0ac1fd395c249ae617f78f8d759275145abfcd64407f"
+        }
+      ],
+      "review": "Reads the video, audio and picture addresses the generated app passes in (the person's own files). Runs in their page. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "3a4cc96155f4f216653f",
+      "callSha256": "33a67e36c919c8db997a70be5c0d5562d6eb2279d55c85222c87a85a35b30830",
+      "sourceFileSha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/real.js",
+          "marker": "async function findModels(",
+          "sha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe"
+        }
+      ],
+      "review": "GET to the public Poly Haven catalogue at a fixed origin; no key and no person data sent. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "ab542e957d32dc2ba729",
+      "callSha256": "40ec7a7dafae8f212a368905170b1cf4bcc868b6ae0f4689db90e277b7b7ebcc",
+      "sourceFileSha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/real.js",
+          "marker": "async function havenModel(",
+          "sha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe"
+        }
+      ],
+      "review": "GET of a public Poly Haven model list at a fixed origin; no key and no person data sent. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "2e6bd1868bd355b87f2c",
+      "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
+      "sourceFileSha256": "aa95b184375681adc238be85c7049f04b703deb35a9173819ce84018208b8f8b",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/sculpted.js",
+          "marker": "function sculptFile(",
+          "sha256": "aa95b184375681adc238be85c7049f04b703deb35a9173819ce84018208b8f8b"
+        }
+      ],
+      "review": "GET of public CC0 body shape files; the address defaults to one fixed GitHub commit and can be changed only by the app's own code. No key and no person data sent. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
     }
   ]
 }
