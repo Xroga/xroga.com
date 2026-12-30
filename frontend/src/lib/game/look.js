@@ -26,7 +26,7 @@ const SURFACES = {
   water: { a: [46, 118, 142], b: [18, 70, 100], rough: 0.08, relief: 1.2, speck: 0.03, pattern: 'waves', count: [5, 7] },
 };
 
-const rgb = (value, or) => (Array.isArray(value) ? value : /^#[0-9a-f]{6}$/i.test(value) ? [1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16)) : or);
+const rgb = (value, or) => (Array.isArray(value) ? value : /^#(?:[0-9a-f]{3}){1,2}$/i.test(value) ? [0, 1, 2].map((at) => parseInt(value.length === 4 ? value[at + 1].repeat(2) : value.slice(at * 2 + 1, at * 2 + 3), 16)) : or);
 
 /** A surface by name, or one described for this game: any colours, finish and pattern, starting from the nearest named one. */
 function surfaceOf(kind) {
@@ -72,6 +72,50 @@ function patternAt(s, u, v, hash) {
     const wave = Math.sin((y + Math.sin(u * Math.PI * 2 * across) * 0.35) * Math.PI * 2);
     return { groove: false, lift: wave * 0.2, cell: 0.5 + wave * 0.4 };
   }
+  if (s.pattern === 'scatter') {
+    // Loose pieces lying over one another: gravel, fallen leaves, scrap. Each has its own size, turn and length.
+    let top = 0, cell = 0;
+    for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) for (let n = 0; n < 2; n += 1) {
+      const gx = Math.floor(x) + i, gy = Math.floor(y) + j, hx = wrap(gx, across) + n * across, hy = wrap(gy, down);
+      const dx = x - gx - hash(hx, hy), dy = y - gy - hash(hy + 41, hx + 5), turn = hash(hx + 9, hy + 2) * Math.PI, long = 0.45 + hash(hx + 3, hy + 8) * 0.3;
+      const a = (dx * Math.cos(turn) + dy * Math.sin(turn)) / long, b = (dy * Math.cos(turn) - dx * Math.sin(turn)) / (long * (0.45 + hash(hx + 1, hy + 6) * 0.45));
+      const high = (1 - a * a - b * b) * (0.5 + hash(hx + 13, hy + 4) * 0.5);
+      if (high > top) { top = high; cell = hash(hx + 7, hy + 3); }
+    }
+    return { groove: top <= gap, lift: Math.sqrt(top) * 0.45, cell };
+  }
+  if (s.pattern === 'cracks') {
+    // The borders between patches, pushed about so that no line runs straight.
+    const bend = (a, b) => Math.sin(a * Math.PI * 2 * 2 + Math.sin(b * Math.PI * 2 * 3) * 1.4) * 0.08 + Math.sin(b * Math.PI * 2 * 9 + a * Math.PI * 2 * 7) * 0.025;
+    const px = x + bend(u, v), py = y + bend(v, u), cx = Math.floor(px), cy = Math.floor(py);
+    let first = 9, second = 9;
+    for (let j = -1; j <= 1; j += 1) for (let i = -1; i <= 1; i += 1) {
+      const gx = cx + i, gy = cy + j, d = Math.hypot(px - gx - hash(wrap(gx, across), wrap(gy, down)), py - gy - hash(wrap(gy, down) + 31, wrap(gx, across) + 17));
+      if (d < first) { second = first; first = d; } else if (d < second) second = d;
+    }
+    return { groove: second - first < gap, lift: 0, cell: 0.5 };
+  }
+  if (s.pattern === 'arcs') {
+    // Fan paving: rows of half circles of setts, each row set half a fan along.
+    for (let row = Math.floor(y); row <= Math.floor(y) + 2; row += 1) {
+      const shift = wrap(row, 2) * 0.5, column = Math.floor(x - shift + 0.5), dx = x - shift - column, dy = row - y, d = Math.hypot(dx, dy * 0.75);
+      if (dy >= 0 && d < 0.72) {
+        const ring = Math.floor(d * 6), round = Math.atan2(dy, dx) / Math.PI * (2 + ring * 2), fr = (d * 6) % 1, fa = wrap(round, 1);
+        return { groove: fr < gap * 4 || fa < gap * 3, lift: 0.1, cell: hash(wrap(column, across) * 13 + ring, wrap(row, down) * 7 + Math.floor(round)) };
+      }
+    }
+    return { groove: true, lift: 0, cell: 0 };
+  }
+  if (s.pattern === 'runes') {
+    // Carved signs made of strokes on a three by three grid, one in most squares.
+    const cx = wrap(Math.floor(x), across), cy = wrap(Math.floor(y), down), fx = (x % 1 - 0.22) / 0.56, fy = (y % 1 - 0.16) / 0.68;
+    let cut = false;
+    if (fx > -0.1 && fx < 1.1 && fy > -0.1 && fy < 1.1 && hash(cx + 19, cy + 23) > 0.15) for (let n = 0; n < 4 && !cut; n += 1) {
+      const dot = (k) => [Math.floor(hash(cx * 7 + n, cy * 11 + k) * 3) / 2, Math.floor(hash(cy * 5 + k, cx * 3 + n) * 3) / 2], a = dot(1), b = dot(2), vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((fx - a[0]) * vx + (fy - a[1]) * vy) / (vx * vx + vy * vy || 1)));
+      cut = Math.hypot(fx - a[0] - vx * t, fy - a[1] - vy * t) < Math.max(0.05, gap);
+    }
+    return { groove: cut, lift: 0, cell: 0.6 };
+  }
   if (s.pattern === 'veins') {
     const turn = Math.sin(u * Math.PI * 2 * across + Math.sin(v * Math.PI * 2 * down) * 2.4 + Math.sin((u + v) * Math.PI * 2 * 3) * 1.3);
     return { groove: false, lift: 0, cell: Math.min(1, Math.abs(turn) * 2.2) };
@@ -95,7 +139,7 @@ function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
     const grit = (hash(x, y) - 0.5) * s.speck, i = y * size + x, t = Math.min(1, Math.max(0, n * 1.6 - 0.3 + grit * 0.6));
     height[i] = mortar ? 0.1 : 0.45 + n * 0.5 + grit * 0.25 + (made ? made.lift : 0);
     for (let k = 0; k < 3; k += 1) colour[i * 4 + k] = mortar ? (s.gapColour ? s.gapColour[k] + grit * 40 : s.planks || s.pattern ? s.b[k] * 0.45 : 168 - k * 6 + grit * 60) : s.b[k] + (s.a[k] - s.b[k]) * t + grit * 26;
-    if (mortar && s.glow) for (let k = 0; k < 3; k += 1) glow[i * 4 + k] = s.gapColour[k];
+    if (mortar && s.glow && s.gapColour) for (let k = 0; k < 3; k += 1) glow[i * 4 + k] = s.gapColour[k];
     colour[i * 4 + 3] = 255;
   }
   // Use: grime gathered in patches and in the joints, and scratches through the top of it.
@@ -118,6 +162,7 @@ function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
       }
     }
   }
+  if (s.over) laid(s, size, seed, colour, height, value);
   const normal = new Uint8ClampedArray(size * size * 4), at = (x, y) => height[((y + size) % size) * size + ((x + size) % size)];
   for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
     const dx = (at(x - 1, y) - at(x + 1, y)) * s.relief * 2, dy = (at(x, y + 1) - at(x, y - 1)) * s.relief * 2, l = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
@@ -126,12 +171,28 @@ function surfacePixels(kind = 'concrete', size = 256, seed = 1) {
   return { size, colour, normal, glow, rough: s.rough, metal: s.metal || 0 };
 }
 
+/** A second surface laid on the first: moss in the joints, snow on the high parts, rust in patches. */
+function laid(s, size, seed, colour, height, value) {
+  const over = typeof s.over === 'string' ? { like: s.over } : s.over, amount = Math.max(0, Math.min(1, over.amount ?? 0.5)), where = over.where || 'patches';
+  const top = surfacePixels({ ...over, over: undefined }, size, seed + 101);
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    const i = y * size + x, patch = value(x, y, 5) * 0.6 + value(x, y, 13) * 0.28 + value(x, y, 47) * 0.12;
+    const lean = where === 'low' ? (0.55 - height[i]) * 1.6 : where === 'high' ? (height[i] - 0.62) * 1.6 : 0;
+    const cover = amount ? Math.max(0, Math.min(1, (patch + lean - (1 - amount)) * 5 + 0.5)) : 0;
+    for (let k = 0; k < 3; k += 1) colour[i * 4 + k] += (top.colour[i * 4 + k] - colour[i * 4 + k]) * cover;
+    // It has a little thickness of its own.
+    height[i] += cover * (0.08 + (value(x, y, 37) - 0.5) * 0.12);
+  }
+}
+
 /**
  * A material with grain and relief: matter(THREE, 'concrete', 'asphalt', 'ground', 'sand', 'grass', 'brick', 'wood',
  * 'metal', 'rust', 'fabric', 'marble', 'stone', 'tiles', 'leather', 'scales', 'plates', 'carbon', 'lava', 'snow' or 'water',
  * { repeat: 4, tint: '#fff', seed, wear }). repeat is how often it tiles across a face. Any other surface is described instead of
  * named: matter(THREE, { like: 'stone', a: '#4a6', b: '#132', gapColour: '#0ff', glow: 1, rough, metal, relief, speck,
- * pattern: 'tiles' | 'brick' | 'cells' | 'hex' | 'scales' | 'weave' | 'waves' | 'veins', count: [8, 8], gap: 0.05 }),
+ * pattern: 'tiles' | 'brick' | 'cells' | 'hex' | 'scales' | 'weave' | 'waves' | 'veins' | 'scatter' (gravel, leaves) |
+ * 'cracks' | 'arcs' (fan paving) | 'runes' (carved signs; with glow they light up), count: [8, 8], gap: 0.05 }),
+ * over: { like: 'grass', where: 'low' (in the joints) | 'high' (on top) | 'patches', amount: 0 to 1 } lays a second surface on it,
  * wear: 0 to 1 (scratches and grime, on any of them),
  * with clearcoat (car paint, lacquer), sheen (cloth), transmission (glass, water) or iridescence (beetle, pearl), 0 to 1.
  */
