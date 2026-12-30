@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "21fd41fded2453a507e0a36d8e62552285f44f3c",
+  "source_sha": "ef6af858ffa55efe1ca14ddd58c5dd4fe1ef4e75",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -28343,7 +28343,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "157167c12b3d9e42989149a42e6fc813f25e0256e47c8f8647b1a50eb531f17c"
+      "sha256": "cc6d17ab7d07a8a6859ca366b0f20d3a506314ad0dd38a522de332315c0ca39c"
     },
     {
       "path": "frontend/src/lib/browserBuilder/buildNotes.ts",
@@ -53935,14 +53935,14 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 282,
+      "line": 285,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 322,
+      "line": 325,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
