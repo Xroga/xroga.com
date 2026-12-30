@@ -233876,6 +233876,20 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:24a280009909a7b26c6f",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/repair-loop.test.ts",
+      "declaredTests": 7,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:4a31df3ebc233a055b7d",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/repair.test.ts",
+      "declaredTests": 25,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:7fcb65b572f11455da5c",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/repeat-detector.test.ts",
       "declaredTests": 9,
@@ -235251,6 +235265,13 @@
       "id": "test-suite:7be96916f1fe5b10a18e",
       "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/tab-tidy.test.ts",
       "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:5cedf5eed70c34202dfa",
+      "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/typed-answer.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
