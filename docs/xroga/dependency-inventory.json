@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "8721b17850dfae2313d42f74790d65cd793aa7c8",
+  "source_sha": "808a68a1e59edf2bf7ff193007cf3db734202751",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -28059,7 +28059,7 @@
     },
     {
       "path": "frontend/src/components/terminal/UsageMeter.tsx",
-      "sha256": "89e6bd28d1aea91b25bcb1015f480dc73b45d287fb76d5004616a02fc9b55e16"
+      "sha256": "c150cfd2299a8656e2c35eb4fe141188c6f48b8f4fa93bde9c1de6ad0b921385"
     },
     {
       "path": "frontend/src/components/terminal/VariantThumbGrid.tsx",
@@ -28191,7 +28191,7 @@
     },
     {
       "path": "frontend/src/components/terminal/usageGauge.ts",
-      "sha256": "7f91c335fa29f34472cb765bf8063bc4458af06874a88ce2bfa6134c61b31b49"
+      "sha256": "1350418b3aa73a6663af06bddd621deecc38e444f8e47105756058ea6542aba7"
     },
     {
       "path": "frontend/src/components/terminal/useButtonHints.ts",
@@ -28579,7 +28579,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/cardNotes.ts",
-      "sha256": "b69ab3aebc637218809a3b265d35613b88fea6a989446ca1d0a3efa1a616044c"
+      "sha256": "56952113a448ed5e98330ee1b74d06d38e60912a04827f3af51c710ef7084773"
     },
     {
       "path": "frontend/src/lib/browserBuilder/codeHelper.ts",
@@ -28755,7 +28755,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "79f9aae993464252aeb2cc92a4f2eab39bce2d2f1ddb4b5d23064ef65f602b7f"
+      "sha256": "97f549fd976f22d832937fb10aa7041ec5885e96d54bc60900b2f9a2c43babfe"
     },
     {
       "path": "frontend/src/lib/browserBuilder/mediaHelper.ts",

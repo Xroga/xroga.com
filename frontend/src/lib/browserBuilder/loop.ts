@@ -765,6 +765,7 @@ export async function runBuild(start: BuildSession, deps: BuilderDeps, signal?: 
     const reason = error instanceof Error ? error.message : 'A step failed.';
     const resumeAt = session.status;
     await keep({ status: 'needs_reader', question: reason });
-    return { ...session, status: 'needs_reader', question: reason + (resumeAt === 'planning' ? '' : ' The work so far is saved.') };
+    // The server's own message may already say the work is saved; it is not said twice.
+    return { ...session, status: 'needs_reader', question: reason + (resumeAt === 'planning' || /\byour work is saved\b/i.test(reason) ? '' : ' The work so far is saved.') };
   }
 }

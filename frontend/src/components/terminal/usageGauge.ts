@@ -28,8 +28,11 @@ export const planLine = (usage: { state?: string; endsAt?: string | null } | nul
   return Number.isNaN(end) ? name : `${name} · renews or ends ${new Date(end).toLocaleDateString([], { day: 'numeric', month: 'short' })}`;
 };
 
-/** Whether work can be started now, in words. Empty while the figures are unknown. */
-export const usageStatus = (usage: { availableNowPercent: number | null } | null) =>
-  usage?.availableNowPercent == null ? '' : usage.availableNowPercent > 0 ? 'Ready to use' : 'Paused until more opens';
+/** Whether work can be started now, in words. Empty while the figures are unknown; an ended plan is never called ready. */
+export const usageStatus = (usage: { availableNowPercent: number | null; state?: string } | null) => {
+  if (usage?.availableNowPercent == null) return '';
+  if (usage.state && !PLAN_NAMES[usage.state]) return 'Plan not active';
+  return usage.availableNowPercent > 0 ? 'Ready to use' : 'Paused until more opens';
+};
 
 export const OUT_OF_CREDITS = 'Your credits are used up.';
