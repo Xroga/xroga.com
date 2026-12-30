@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "c3267115e0de4fe2ce17de9cc4853ea415027565c1f7f819b33aede120c2f218",
+  "reviewRegistrySha256": "0686d35a3f1433c0d5aff3982731d6ad931584f52e63644187331ac9dee359d5",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 274,
-    "persistenceCandidates": 1627,
+    "persistenceCandidates": 1605,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 535,
+    "reviewRequired": 513,
     "reviewedCandidates": 1092,
-    "unresolvedSafetyCandidates": 584,
+    "unresolvedSafetyCandidates": 562,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 26
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 535,
+    "REVIEW_REQUIRED": 513,
     "SCOPED_BOUNDARY": 657,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 311,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1551,
+    "unresolvedCandidateBoundaries": 1529,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -4148,31 +4148,31 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6a729acb9e627963b808"
+        "id": "5f3cdcd545400705707b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "0fe6e21aeab4f1a6c0e8"
+        "id": "f6a38dcd9cd4144d196e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f5e315d52251d458a44a"
+        "id": "6c573638b18807723c5b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "0eaf4a767a94a2313040"
+        "id": "e610d95c29060fc604b1"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5c024c499153d507c326"
+        "id": "f43a7c1dbe5220639252"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "3fbdc0b1d1c119de0d1b"
+        "id": "e53abc3eeac468350a7c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2bc7f6fd80099cc4342a"
+        "id": "b91c2e9751de44f8ef83"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8188,7 +8188,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "04836be2b35a9c5ffe22"
+        "id": "74b7e474fb8a1ae83b99"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8236,14 +8236,6 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a744ed7d19ce46c60e25"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "495d611dccb9af5beedd"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
         "id": "b447cb762de886d96549"
       },
       {
@@ -8264,7 +8256,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "cc541be205e92e55dd18"
+        "id": "df83ab9f1c7a7d642475"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8372,14 +8364,6 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c71a6c198c97eed2357f"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "a1d9572ed6a8d9c302c5"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
         "id": "1f20876ba0c8b28dad1b"
       },
       {
@@ -8397,14 +8381,6 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "67c868187af25c288fcd"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "6c1d35c44e2eb4741cb4"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "96249661d7ea3f6b6616"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8480,7 +8456,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9a1a127fb92c86887f6d"
+        "id": "39d32435ad4da4598184"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8504,15 +8480,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c29850b62d7d69350e7b"
+        "id": "fecc0b0dcad122fd99c4"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1948787e3f054d741fb9"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "bae9509af6a64fdfc39f"
+        "id": "c2a8a5ed605aab77edfe"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8528,47 +8500,11 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2222b730e8e4ff61fd8c"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "ce43f02d89430c9d0dc8"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
         "id": "6d426523a129c193ce82"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "02deba864ffaeaf10e0d"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "9c58ff827e68d9281a61"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "5f36099005108b1d7991"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "e357eb758b03497eeb80"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "a1228b11c669ac4ee520"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "3d1330b4a5c90f0c8886"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "13d8c245322bc2a7fd7f"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "bf9018aff12ce2b36401"
+        "id": "90cc73d07e3f20fefd49"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8593,18 +8529,6 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "5ad08a190e5f6000794a"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "afb1f9b1bbadf907843a"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "fd68db4354534062880c"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "623ed5a1fdf46edb61c1"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8681,18 +8605,6 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "349c551fbfc127cd4913"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "3b2a5cdf50bfa5b7df43"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "bea72013b578f0323e2a"
-      },
-      {
-        "code": "MISSING_CALLER_REVIEW",
-        "id": "19d9c1e9c8291e386307"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9564,11 +9476,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "f5e315d52251d458a44a"
+        "id": "6c573638b18807723c5b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "3fbdc0b1d1c119de0d1b"
+        "id": "e53abc3eeac468350a7c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10732,14 +10644,6 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "a744ed7d19ce46c60e25"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "495d611dccb9af5beedd"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "b447cb762de886d96549"
       },
       {
@@ -10756,7 +10660,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "cc541be205e92e55dd18"
+        "id": "df83ab9f1c7a7d642475"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10864,14 +10768,6 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c71a6c198c97eed2357f"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "a1d9572ed6a8d9c302c5"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "1f20876ba0c8b28dad1b"
       },
       {
@@ -10889,14 +10785,6 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "67c868187af25c288fcd"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "6c1d35c44e2eb4741cb4"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "96249661d7ea3f6b6616"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10972,7 +10860,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9a1a127fb92c86887f6d"
+        "id": "39d32435ad4da4598184"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10996,15 +10884,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c29850b62d7d69350e7b"
+        "id": "fecc0b0dcad122fd99c4"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "1948787e3f054d741fb9"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "bae9509af6a64fdfc39f"
+        "id": "c2a8a5ed605aab77edfe"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11020,47 +10904,11 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "2222b730e8e4ff61fd8c"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "ce43f02d89430c9d0dc8"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "6d426523a129c193ce82"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "02deba864ffaeaf10e0d"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9c58ff827e68d9281a61"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5f36099005108b1d7991"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "e357eb758b03497eeb80"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "a1228b11c669ac4ee520"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "3d1330b4a5c90f0c8886"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "13d8c245322bc2a7fd7f"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "bf9018aff12ce2b36401"
+        "id": "90cc73d07e3f20fefd49"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11085,18 +10933,6 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "5ad08a190e5f6000794a"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "afb1f9b1bbadf907843a"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "fd68db4354534062880c"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "623ed5a1fdf46edb61c1"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11173,18 +11009,6 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "349c551fbfc127cd4913"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "3b2a5cdf50bfa5b7df43"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "bea72013b578f0323e2a"
-      },
-      {
-        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "19d9c1e9c8291e386307"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11932,23 +11756,23 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "6a729acb9e627963b808"
+        "id": "5f3cdcd545400705707b"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "0fe6e21aeab4f1a6c0e8"
+        "id": "f6a38dcd9cd4144d196e"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "0eaf4a767a94a2313040"
+        "id": "e610d95c29060fc604b1"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "5c024c499153d507c326"
+        "id": "f43a7c1dbe5220639252"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "2bc7f6fd80099cc4342a"
+        "id": "b91c2e9751de44f8ef83"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -15584,7 +15408,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "04836be2b35a9c5ffe22"
+        "id": "74b7e474fb8a1ae83b99"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -15769,10 +15593,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1627,
+    "currentCallers": 1605,
     "structuredVerified": 76,
-    "structuredUnproven": 1551,
-    "manualUnresolved": 584,
+    "structuredUnproven": 1529,
+    "manualUnresolved": 562,
     "manualUnsupported": 967,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -16001,7 +15825,7 @@
       }
     },
     {
-      "id": "6a729acb9e627963b808",
+      "id": "5f3cdcd545400705707b",
       "path": "backend/src/ai/browserBuilderStep.ts",
       "line": 230,
       "enclosing": "unnamedPage",
@@ -16009,7 +15833,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4",
+      "sourceSha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16017,31 +15841,31 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           }
         ]
       }
     },
     {
-      "id": "0fe6e21aeab4f1a6c0e8",
+      "id": "f6a38dcd9cd4144d196e",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 309,
+      "line": 307,
       "enclosing": "needed",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4",
+      "sourceSha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16049,42 +15873,42 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           }
         ]
       }
     },
     {
-      "id": "f5e315d52251d458a44a",
+      "id": "6c573638b18807723c5b",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 338,
+      "line": 336,
       "enclosing": "readBuilderStep",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+      "sourceSha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
     },
     {
-      "id": "0eaf4a767a94a2313040",
+      "id": "e610d95c29060fc604b1",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 351,
+      "line": 349,
       "enclosing": "readBuilderStep",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4",
+      "sourceSha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16092,31 +15916,31 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           }
         ]
       }
     },
     {
-      "id": "5c024c499153d507c326",
+      "id": "f43a7c1dbe5220639252",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 429,
+      "line": 427,
       "enclosing": "renames",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4",
+      "sourceSha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16124,42 +15948,42 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           }
         ]
       }
     },
     {
-      "id": "3fbdc0b1d1c119de0d1b",
+      "id": "e53abc3eeac468350a7c",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 458,
+      "line": 456,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+      "sourceSha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
     },
     {
-      "id": "2bc7f6fd80099cc4342a",
+      "id": "b91c2e9751de44f8ef83",
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 547,
+      "line": 545,
       "enclosing": "wordSearch",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4",
+      "sourceSha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b",
       "semanticReview": {
         "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
         "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
@@ -16167,17 +15991,17 @@
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(page.content.matchAll(pattern)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           },
           {
             "path": "backend/src/ai/browserBuilderStep.ts",
             "marker": "Array.from(text.matchAll(/```rename",
-            "sha256": "6f9a681c2c2e98b9b940238589073f5e9898762d7b82dc2e568858ce4a7ef2c4"
+            "sha256": "0e0b95a00dc9722b284df95e07bef625ee5839ce4b7e8a50bf917582c10f278b"
           }
         ]
       }
@@ -44368,7 +44192,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f8c498dde9ee1302e116cb90b43230ab029c96a26cc9432e446a28fc6c9f5dff"
+      "sourceSha256": "79f9aae993464252aeb2cc92a4f2eab39bce2d2f1ddb4b5d23064ef65f602b7f"
     },
     {
       "id": "955d9dbb7bdc6045ed9c",
@@ -44379,7 +44203,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f8c498dde9ee1302e116cb90b43230ab029c96a26cc9432e446a28fc6c9f5dff"
+      "sourceSha256": "79f9aae993464252aeb2cc92a4f2eab39bce2d2f1ddb4b5d23064ef65f602b7f"
     },
     {
       "id": "226254fa23932484b10a",
@@ -44390,7 +44214,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "f8c498dde9ee1302e116cb90b43230ab029c96a26cc9432e446a28fc6c9f5dff"
+      "sourceSha256": "79f9aae993464252aeb2cc92a4f2eab39bce2d2f1ddb4b5d23064ef65f602b7f"
     },
     {
       "id": "eab607c4d75f1e534484",
@@ -44514,15 +44338,15 @@
       "sourceSha256": "b743d6d424a7fae6e8ac0807eab0279b634fc8afaf1ab5a536c4db318e1c49dc"
     },
     {
-      "id": "04836be2b35a9c5ffe22",
+      "id": "74b7e474fb8a1ae83b99",
       "path": "frontend/src/lib/computer/store.ts",
-      "line": 67,
+      "line": 81,
       "enclosing": "pairingKey",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1",
+      "sourceSha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06",
       "semanticReview": {
         "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
         "reason": "Lines 52 (pairingKey): the static scanner matched the method name from.",
@@ -44530,7 +44354,7 @@
           {
             "path": "frontend/src/lib/computer/store.ts",
             "marker": "Array.from(crypto.getRandomValues(new Uint8Array(32)), byte",
-            "sha256": "92a8cfb5e985b9656854232bac431b5e1fba5816150f1e4cf52afbb6d619e7f1"
+            "sha256": "951cf318e264caa697d5e27bf93ccae05ebc86f8d7cdbf9f08d53422b9ee3f06"
           }
         ]
       }
@@ -44724,28 +44548,6 @@
       "sourceSha256": "33f8cc9a60b36f6cc12f948597fdb96e1016aacbbd5b3041a3a803a8653760e0"
     },
     {
-      "id": "a744ed7d19ce46c60e25",
-      "path": "frontend/src/lib/film/finish.js",
-      "line": 19,
-      "enclosing": "readCube",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8385d82c77ed34e055a5456bc417a99d6f1fc0d824bf78dbbb4fc078d0d0c672"
-    },
-    {
-      "id": "495d611dccb9af5beedd",
-      "path": "frontend/src/lib/film/finish.js",
-      "line": 30,
-      "enclosing": "gradePixels",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8385d82c77ed34e055a5456bc417a99d6f1fc0d824bf78dbbb4fc078d0d0c672"
-    },
-    {
       "id": "b447cb762de886d96549",
       "path": "frontend/src/lib/film/graphics.js",
       "line": 71,
@@ -44815,15 +44617,15 @@
       "sourceSha256": "06f467fba95602e0952b8e6cbea6999f98c87f4071361c3b3625ddfdc373e1b2"
     },
     {
-      "id": "cc541be205e92e55dd18",
+      "id": "df83ab9f1c7a7d642475",
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 2124,
+      "line": 2086,
       "enclosing": "dragonFlightScenery",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "40532690b703d85a480f70d3172b5f7114a5595653f6e631eae3f5c556ad5e8b"
+      "sourceSha256": "d2df8cacdcdcd5be9366b13edc3d0ac5888f6d21d67951a550921149f19c0adf"
     },
     {
       "id": "b0376d5fbcd6ceb84316",
@@ -44878,7 +44680,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "63ae5b6d570b9ab618f40a0626d08feefdcc8327b28b683a61d1d23558fce44a"
+      "sourceSha256": "8e91afb2cdafdf4b60efc3cfc9395246484ee033e62db043cfc27085a9d96ac9"
     },
     {
       "id": "c7873b61eca1b8dea3ed",
@@ -44922,7 +44724,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3fe601f6800141a076a6b9b2d8ca7fa896b562c506d17ef6ab7d20f67b417a42"
+      "sourceSha256": "60580260494289ce25883d634c54a9ba9e56e89797f58c77d7ab31dc12ba161f"
     },
     {
       "id": "7b4e535a6c468147c30a",
@@ -45010,7 +44812,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
+      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
     },
     {
       "id": "f4b7ffeeb8edb16175f6",
@@ -45021,7 +44823,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
+      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
     },
     {
       "id": "9494814453ca7d4444bf",
@@ -45032,7 +44834,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
+      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
     },
     {
       "id": "a1276ac55566f5e9e546",
@@ -45043,7 +44845,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
+      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
     },
     {
       "id": "0398811810f5ec20536c",
@@ -45054,7 +44856,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
+      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
     },
     {
       "id": "aa067530bac04c935f5d",
@@ -45065,7 +44867,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
+      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
     },
     {
       "id": "40457e2ee4df7bfa199e",
@@ -45076,7 +44878,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
+      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
     },
     {
       "id": "2488c76eb32cbd7ebcdb",
@@ -45087,7 +44889,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
+      "sourceSha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
     },
     {
       "id": "edc7d1b9ef0430e48b2c",
@@ -45110,28 +44912,6 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "18242a84c16ad1d2104616fea9b24398bb95383282ccac307644b09ede907cc2"
-    },
-    {
-      "id": "c71a6c198c97eed2357f",
-      "path": "frontend/src/lib/game/humans.js",
-      "line": 100,
-      "enclosing": "castPeople",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3eb12f2518fd0bb2f8e1f94e35b81ac7e0ec091bf13a149b203bb9e1b257f42e"
-    },
-    {
-      "id": "a1d9572ed6a8d9c302c5",
-      "path": "frontend/src/lib/game/humans.js",
-      "line": 107,
-      "enclosing": "castPeople",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "3eb12f2518fd0bb2f8e1f94e35b81ac7e0ec091bf13a149b203bb9e1b257f42e"
     },
     {
       "id": "1f20876ba0c8b28dad1b",
@@ -45187,28 +44967,6 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "d8fa206ef2af381326b699c013c3d228976950bce9695b40ce3b319acaa15993"
-    },
-    {
-      "id": "6c1d35c44e2eb4741cb4",
-      "path": "frontend/src/lib/game/lush.js",
-      "line": 508,
-      "enclosing": "vegMotes",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0495922b2e6a1b6e8a43876a9103b148c8ba3de88a63905dcf33599c853df86"
-    },
-    {
-      "id": "96249661d7ea3f6b6616",
-      "path": "frontend/src/lib/game/lush.js",
-      "line": 593,
-      "enclosing": "lushLand",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0495922b2e6a1b6e8a43876a9103b148c8ba3de88a63905dcf33599c853df86"
     },
     {
       "id": "43853058e2bc5c9aebbc",
@@ -45285,7 +45043,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "53a2f63e85a882121f40",
@@ -45296,7 +45054,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "ca4d6b9f22c6aacb50df",
@@ -45307,7 +45065,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "7edfe9632a688187c056",
@@ -45318,7 +45076,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "4699bdb979fdb08a0229",
@@ -45329,7 +45087,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "baae694ee847e756b4f8",
@@ -45340,7 +45098,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "1786237bdff1bb6b2ac7",
@@ -45351,7 +45109,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "2b69799eab37accdd490",
@@ -45362,7 +45120,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "3d8e7132672935169083",
@@ -45373,7 +45131,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "b38b24dd3190b50d8bc9",
@@ -45384,7 +45142,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "f8a12964f629da4c4a2a",
@@ -45395,7 +45153,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "ee0dd1d2a810f43f723f",
@@ -45406,10 +45164,10 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
-      "id": "9a1a127fb92c86887f6d",
+      "id": "39d32435ad4da4598184",
       "path": "frontend/src/lib/game/ocean.js",
       "line": 1425,
       "enclosing": "oceanWorld",
@@ -45417,7 +45175,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
+      "sourceSha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
     },
     {
       "id": "5cba7039f4a335583cec",
@@ -45475,37 +45233,26 @@
       "sourceSha256": "f7d5d43bdee47651230c61531936fe5443c4d530925756fd8541c3bfc3353b92"
     },
     {
-      "id": "c29850b62d7d69350e7b",
+      "id": "fecc0b0dcad122fd99c4",
       "path": "frontend/src/lib/game/play.js",
-      "line": 126,
+      "line": 112,
       "enclosing": "dungeon",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+      "sourceSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
     },
     {
-      "id": "1948787e3f054d741fb9",
+      "id": "c2a8a5ed605aab77edfe",
       "path": "frontend/src/lib/game/play.js",
-      "line": 142,
+      "line": 128,
       "enclosing": "land",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
-    },
-    {
-      "id": "bae9509af6a64fdfc39f",
-      "path": "frontend/src/lib/game/puppet.js",
-      "line": 35,
-      "enclosing": "puppet",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "254e998605429d2438ec5dc387e26cdc2ef166c4046423955cf6f04549229ca7"
+      "sourceSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
     },
     {
       "id": "cc589d89124b247cc734",
@@ -45541,28 +45288,6 @@
       "sourceSha256": "8f4f218899b2e04c4aafd4c134d2296ed86d654d904613fb1e29397a571c61f1"
     },
     {
-      "id": "2222b730e8e4ff61fd8c",
-      "path": "frontend/src/lib/game/realism.js",
-      "line": 321,
-      "enclosing": "denoise",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "7da932bb257ec177e8e5fd4b17f25ac616bb878247081e274f3b4dd322793d75"
-    },
-    {
-      "id": "ce43f02d89430c9d0dc8",
-      "path": "frontend/src/lib/game/realism.js",
-      "line": 324,
-      "enclosing": "denoise",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "7da932bb257ec177e8e5fd4b17f25ac616bb878247081e274f3b4dd322793d75"
-    },
-    {
       "id": "6d426523a129c193ce82",
       "path": "frontend/src/lib/game/rig.js",
       "line": 75,
@@ -45571,95 +45296,18 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8fc8c501d04585e68833330e1608644a39b72960b6052e6dc3d3f198c4de0cea"
+      "sourceSha256": "dd3f49ecb8ac9f93f01663137dc3cc6aa6c3959ec2c62f08c480ccbcc557cf28"
     },
     {
-      "id": "02deba864ffaeaf10e0d",
+      "id": "90cc73d07e3f20fefd49",
       "path": "frontend/src/lib/game/rig.js",
-      "line": 143,
-      "enclosing": "fourRig",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8fc8c501d04585e68833330e1608644a39b72960b6052e6dc3d3f198c4de0cea"
-    },
-    {
-      "id": "9c58ff827e68d9281a61",
-      "path": "frontend/src/lib/game/rig.js",
-      "line": 167,
-      "enclosing": "waveRig",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8fc8c501d04585e68833330e1608644a39b72960b6052e6dc3d3f198c4de0cea"
-    },
-    {
-      "id": "5f36099005108b1d7991",
-      "path": "frontend/src/lib/game/rig.js",
-      "line": 193,
-      "enclosing": "waveRig",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8fc8c501d04585e68833330e1608644a39b72960b6052e6dc3d3f198c4de0cea"
-    },
-    {
-      "id": "e357eb758b03497eeb80",
-      "path": "frontend/src/lib/game/rig.js",
-      "line": 200,
-      "enclosing": "waveRig",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8fc8c501d04585e68833330e1608644a39b72960b6052e6dc3d3f198c4de0cea"
-    },
-    {
-      "id": "a1228b11c669ac4ee520",
-      "path": "frontend/src/lib/game/rig.js",
-      "line": 233,
+      "line": 118,
       "enclosing": "autoRig",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "8fc8c501d04585e68833330e1608644a39b72960b6052e6dc3d3f198c4de0cea"
-    },
-    {
-      "id": "3d1330b4a5c90f0c8886",
-      "path": "frontend/src/lib/game/rigged.js",
-      "line": 40,
-      "enclosing": "smoothSkinned",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "468d0565598e86ac2c7c986f7a1f7ef9d2ac5a49181dd65c7ce8015b7aac8881"
-    },
-    {
-      "id": "13d8c245322bc2a7fd7f",
-      "path": "frontend/src/lib/game/rigged.js",
-      "line": 40,
-      "enclosing": "smoothSkinned",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "468d0565598e86ac2c7c986f7a1f7ef9d2ac5a49181dd65c7ce8015b7aac8881"
-    },
-    {
-      "id": "bf9018aff12ce2b36401",
-      "path": "frontend/src/lib/game/rigged.js",
-      "line": 83,
-      "enclosing": "smoothSkinned",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "468d0565598e86ac2c7c986f7a1f7ef9d2ac5a49181dd65c7ce8015b7aac8881"
+      "sourceSha256": "dd3f49ecb8ac9f93f01663137dc3cc6aa6c3959ec2c62f08c480ccbcc557cf28"
     },
     {
       "id": "c8b6f1ecc3ea29bbe193",
@@ -45726,39 +45374,6 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "5c7eb84b8a55106d9cf758c8fc788b8486d43fdef83948a6dece1f134d298cf8"
-    },
-    {
-      "id": "afb1f9b1bbadf907843a",
-      "path": "frontend/src/lib/game/screen.js",
-      "line": 64,
-      "enclosing": "gameScreen",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "a7373098db1a548cad832bfa66a26451129828f1aa017753fbc749dad8f0020b"
-    },
-    {
-      "id": "fd68db4354534062880c",
-      "path": "frontend/src/lib/game/sculpted.js",
-      "line": 173,
-      "enclosing": "sculptedPerson",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "aa95b184375681adc238be85c7049f04b703deb35a9173819ce84018208b8f8b"
-    },
-    {
-      "id": "623ed5a1fdf46edb61c1",
-      "path": "frontend/src/lib/game/sfx.js",
-      "line": 579,
-      "enclosing": "sfx",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "6d8e426078d075c529d5ad53931bcc3e8ef25cce1290387c1a5fb898dd8ffb84"
     },
     {
       "id": "57ac45fc7b8a03dc50ac",
@@ -45968,39 +45583,6 @@
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
       "sourceSha256": "ea0d453857ed279376dc3aa9c07d0b9299feab9ec79f8998de0e16ef01b0b57f"
-    },
-    {
-      "id": "3b2a5cdf50bfa5b7df43",
-      "path": "frontend/src/lib/game/worldplan.js",
-      "line": 39,
-      "enclosing": "drainLand",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "850974d28c8393986c1ece39eac7619658507627ba7e86b1171d756de24dd91e"
-    },
-    {
-      "id": "bea72013b578f0323e2a",
-      "path": "frontend/src/lib/game/worldplan.js",
-      "line": 76,
-      "enclosing": "planWorld",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "850974d28c8393986c1ece39eac7619658507627ba7e86b1171d756de24dd91e"
-    },
-    {
-      "id": "19d9c1e9c8291e386307",
-      "path": "frontend/src/lib/game/worldplan.js",
-      "line": 166,
-      "enclosing": "scatter",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "<dynamic>",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "850974d28c8393986c1ece39eac7619658507627ba7e86b1171d756de24dd91e"
     },
     {
       "id": "252c1e3eea32c88fbad9",

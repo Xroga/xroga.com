@@ -40,8 +40,8 @@ export interface ComputerState {
   mode: Mode;
   /** Whether `mode` is the person's own choice. Until then it is neither shown as theirs nor sent to the computer. */
   modeKnown: boolean;
-  /** An action that waits for the reader's Allow. */
-  pending?: { text: string; answer: (allowed: boolean) => void };
+  /** An action that waits for the reader's Allow. `always` allows it and everything else this task asks. */
+  pending?: { text: string; answer: (allowed: boolean) => void; always?: () => void };
   /** Set from the click on "Connect my computer" until the computer answers. */
   waiting?: { how: 'file' | 'open' | 'terminal'; command?: string; blocked?: boolean };
   computer: string;
@@ -60,6 +60,20 @@ export const shapeEarlier = (notes: string[], chat: string[]): string[] => [...(
 let folder: FolderHandle | undefined;
 const listeners = new Set<() => void>();
 const change = (patch: Partial<ComputerState>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
+/**
+ * One helper serves every open tab and holds one mode. A tab that still held the older choice pushed it back, so a
+ * person on Full access was asked again by a task in another tab (2026-12-30): the choice is told to all of them.
+ */
+const tabs = typeof window !== 'undefined' && typeof BroadcastChannel === 'function' ? new BroadcastChannel('xroga-computer-mode') : undefined;
+// Where a test runs this file, an open channel must not keep its process alive.
+(tabs as { unref?: () => void } | undefined)?.unref?.();
+if (tabs) tabs.onmessage = (event: MessageEvent) => {
+  const mode = event.data as Mode;
+  if (mode !== 'ask' && mode !== 'auto' && mode !== 'full') return;
+  chosenMode = mode;
+  change({ mode, modeKnown: true });
+  if (mode === 'full') state.pending?.answer(true);
+};
 
 export function pairingKey(): string {
   let key = localStorage.getItem(KEY_NAME);
@@ -95,14 +109,19 @@ export async function browserBlocks(): Promise<boolean> {
   return false;
 }
 
-async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body: unknown, signal?: AbortSignal): Promise<ToolAnswer> {
+async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body: unknown, signal?: AbortSignal, again = false): Promise<ToolAnswer> {
   const response = await fetch(`${HELPER}${path}`, {
     method: 'POST', signal, cache: 'no-store', credentials: 'omit',
     headers: { authorization: `Bearer ${pairingKey()}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
   if (response.status === 401) throw Object.assign(new Error('This browser is not paired with the computer that is connected. Choose "Connect my computer" here and open the file it gives once: the connection that is open stays, and both browsers can use it.'), { final: true });
-  return response.json() as Promise<ToolAnswer>;
+  const answer = await response.json() as ToolAnswer;
+  // A helper that asks although the person allows more may have restarted or been set by another tab. It is told the
+  // choice again and the step, of which nothing was done, is sent once more. What it still asks about is shown.
+  if (again || path !== '/tool' || !answer.needsApproval || (body as { approved?: boolean }).approved || !state.modeKnown || state.mode === 'ask') return answer;
+  await helper('/mode', { mode: state.mode }, signal);
+  return helper(path, body, signal, true);
 }
 
 /** What is installed, asked once and again after each task. The computer takes a few seconds the first time, so it is asked early. */
@@ -252,12 +271,15 @@ export const computer = {
     change({ mode, modeKnown: true });
     try {
       await xrogaConnect.permissionPolicy.update(APP_MODE[mode]);
+      tabs?.postMessage(mode);
     } catch (error) {
       chosenMode = before === mode ? chosenMode : undefined;
       change({ mode: before, modeKnown });
       throw error;
     }
     if (state.connected) await helper('/mode', { mode }).catch(() => change({ connected: false }));
+    // Choosing Full access while a step waits for Allow is that Allow.
+    if (mode === 'full') state.pending?.answer(true);
   },
   async disconnect() {
     state.pending?.answer(false);
@@ -317,6 +339,8 @@ export const computer = {
     const awake = stayAwake();
     // Read once, so the text sent with every step of this task stays the same and is not paid for again.
     let learned: string[] = [];
+    // The person's "Always allow" lasts until this task ends.
+    let allowAll = false;
     try { learned = learnedHints(saved?.request ?? request); } catch { /* storage may be unavailable */ }
     // While a task runs, the helper is asked every 10 seconds which mode it holds, and told again if it restarted and fell back to "ask".
     const keepMode = state.connected ? setInterval(() => void computer.check(), 10_000) : undefined;
@@ -388,11 +412,13 @@ export const computer = {
           ? folderTool(inFolder, state.mode, name, args, approved, toolSignal)
           : inParts(name, name === 'read' ? { ...args, base64: undefined } : args, sent => helper('/tool', { tool: name, args: sent, approved }, toolSignal)).then(answer => ofThatFile(name, args, answer)),
         approve: (name, args, approveSignal) => new Promise<boolean>(resolve => {
+          // A step already done once that would send or pay a second time is still the person's own choice.
+          if (allowAll && args.again !== true) return resolve(true);
           const answer = (allowed: boolean) => { change({ pending: undefined }); resolve(allowed); };
           approveSignal.addEventListener('abort', () => answer(false), { once: true });
           // In "Approve for me" one yes covers the ordinary work in that window; what it covers is said where it is given.
           const covers = state.mode === 'auto' && args.window && args.final !== true && ['click', 'type', 'keys', 'mouse'].includes(name);
-          change({ pending: { text: `${describeCall(name, args)}${args.final === true ? ' (this sends, pays, publishes or deletes for good)' : covers ? ' (and go on working in this window)' : ''}`, answer } });
+          change({ pending: { text: `${describeCall(name, args)}${args.final === true ? ' (this sends, pays, publishes or deletes for good)' : covers ? ' (and go on working in this window)' : ''}`, answer, ...(args.again === true ? {} : { always: () => { allowAll = true; answer(true); } }) } });
         }),
         measure: state.connected && !inFolder ? (args, measureSignal) => helper('/tool', { tool: 'measure', args, approved: false }, measureSignal) : undefined,
         posix: state.connected && !/"system":"Windows"/.test(state.computer),
