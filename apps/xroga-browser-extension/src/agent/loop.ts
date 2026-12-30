@@ -2209,7 +2209,7 @@ ${ledger}` : ''),
     // It is added to what was being done, not put in its place: the task goes on and takes it in, unless the message itself says otherwise.
     const before = this.#askedText;
     this.#requestText = this.#askedText = before ? `${before}\n\nAdded by the person while the task ran: ${texts.join('\n')}` : texts.join('\n');
-    await this.writer.appNote('The person sent this while you were working. Unless it says to stop, cancel or do something else instead, it ADDS to the current task: keep doing that task and take this in too; do not drop or restart what is already done. A step that was cut short for this message is run again if it is still needed.');
+    await this.writer.appNote('The person sent this while you were working. Unless it says to stop, cancel or do something else instead, it ADDS to the current task: keep doing that task and take this in too; do not drop or restart what is already done. A step that was cut short for this message is run again if it is still needed.' + (this.#plan.active ? ' Add what it asks to the plan on screen (plan set, finished items kept as done), and have the final summary cover it with the rest.' : ''));
     this.#asked = undefined;
     this.#leadWork = false;
     this.#overRefused = false;

@@ -523,7 +523,8 @@ function RunView({
   const activeText = Boolean(streaming?.text.trim());
   return (
     <div className="flex flex-col gap-2 text-sm" data-role="assistant">
-      {/* As in the Workspace: one thinking line on top (held in view while working) that opens to every step, then the updates, the plan last. */}
+      {/* As in the Workspace: one thinking line on top (held in view while working) that opens to every step, then the updates; the plan sits above them. */}
+      {plan ? <PlanChecklist plan={plan} live={!!live} /> : null}
       <div className={live ? 'sticky -top-4 z-10 bg-nb-bg py-1' : undefined}>
         <Activity
           rows={rows}
@@ -544,7 +545,6 @@ function RunView({
           </Fragment>
         );
       })}
-      {plan ? <PlanChecklist plan={plan} live={!!live} /> : null}
       {/* Model, tokens and cost stay in the conversation's record and are not shown for now. */}
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">

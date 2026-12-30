@@ -51,10 +51,11 @@ defineCheck({
         'Also count the words',
       );
       // The queue is in the run record too, so a worker restart would hand it back.
-      const scope = (await chrome.storage.session.get('nb.scope'))['nb.scope'] as
-        { tabs: Record<string, { conversationId: string }> } | undefined;
-      const stored = await getRun(scope?.tabs[id]?.conversationId ?? '');
-      report.queueStored = !!stored?.steering.some(q => q.text === 'Also count the words');
+      report.queueStored = !!(await until(async () => {
+        const scope = (await chrome.storage.session.get('nb.scope'))['nb.scope'] as { tabs: Record<string, { conversationId: string }> } | undefined;
+        const stored = await getRun(scope?.tabs[id]?.conversationId ?? '');
+        return stored?.steering.some(q => q.text === 'Also count the words') ? 'yes' : '';
+      }, Boolean, 'stored'));
       await waitForText(id, 'Answered with the steering.', 20_000);
       const requests = await ofTheRun();
       report.steeringDelivered = JSON.stringify(requests.at(-1)).includes('Also count the words');

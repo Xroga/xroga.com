@@ -1215,6 +1215,17 @@ export class RunManager {
         return;
       }
     }
+    // One task at a time takes everything typed: a new message never opens a second task beside a running one.
+    const running = command.conversationId ? null : await this.#runningIn(command.tabId);
+    if (running) {
+      await this.scope.add(running, command.tabId, 'start', { move: true });
+      await this.#subscribe(connection, command.tabId, running);
+      const queue = this.#queues.get(running) ?? [];
+      queue.push({ id: crypto.randomUUID(), text, attachments: command.attachments, at: new Date().toISOString() });
+      this.#queues.set(running, queue);
+      this.#emitQueue(running);
+      return;
+    }
     let conversation: Conversation | undefined;
     if (command.conversationId) {
       conversation = await getConversation(command.conversationId);
@@ -2080,6 +2091,7 @@ export class RunManager {
           actions: completedBrowserTools(record.runId, branch),
           localStatus: 'stopped',
         };
+        record.steering = [...(this.#queues.get(conversationId) ?? [])];
         await putRun(record);
       }
       await this.#settleBrowserFinish(record, true);
@@ -2116,7 +2128,7 @@ export class RunManager {
         runId,
         leafEntryId: conversation.leafId,
         status: 'running',
-        steering: [],
+        steering: [...(this.#queues.get(conversationId) ?? [])],
         turns: resumed?.turns ?? 0,
         usage: resumed?.usage ?? ZERO_USAGE,
         debt: restore?.debt ?? [],
@@ -2188,6 +2200,7 @@ export class RunManager {
             effort,
           );
           record.canonicalBrowserRunId = canonical.runId;
+          record.steering = [...(this.#queues.get(conversationId) ?? [])];
           await putRun(record);
           if (canonical.activeRunLimit) this.#activeRunLimits.set(conversationId, canonical.activeRunLimit);
           // The wall-clock segment is renewed before it ends, by the server, while the run is alive; there is no total time limit.
@@ -2244,6 +2257,7 @@ export class RunManager {
         record.model = await runModel(model.ref);
         if (record.model) {
           // Written now, so a run the restart cuts still counts its model's outcome.
+          record.steering = [...(this.#queues.get(conversationId) ?? [])];
           await putRun(record);
           void runStarted(record.model, model.reasoning, conversation.mode, model.profile.vision, this.#runs.size > 1);
         }
@@ -2809,7 +2823,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         const wasWorker = this.#workerConversations.has(conversationId);
         if (!wasWorker && !crashed && end?.status === 'done' && end.outcome === 'success' && !end.chat && !(this.#queues.get(conversationId)?.length)) {
           const closed = await this.scope.finish(conversationId, end.summary ?? '').catch(() => 0);
-          if (closed) await this.#notice(conversationId, `Task finished. I closed ${closed} tab${closed === 1 ? '' : 's'} I had opened and no longer need; your result and your own tabs are still open. What should I do next?`, 'info');
+          await this.#notice(conversationId, `Task finished.${closed ? ` I closed ${closed} tab${closed === 1 ? '' : 's'} I had opened and no longer need; your result and your own tabs are still open.` : ''} What should I do next?`, 'info');
         }
         if (this.#workerConversations.has(conversationId)) {
           const branch = await activeBranch(conversationId).catch(() => []);
@@ -2960,6 +2974,21 @@ The name ${asked} was not offered in this task. Do not search again: call one of
     const { files, warnings } = await this.#takeAttachments(conversationId, conversation, item.attachments);
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
     return { text: item.text, parts: files };
+  }
+
+  /** The task running in this tab's window, when exactly one is (workers are its own, not tasks of the person's). */
+  async #runningIn(tabId: number): Promise<string | null> {
+    const parents = [...this.#runs.keys()].filter(id => !this.#workerConversations.has(id));
+    // One task running anywhere takes it; with several, the one working in this window.
+    if (parents.length < 2) return parents[0] ?? null;
+    const windowId = (await chrome.tabs.get(tabId).catch(() => null))?.windowId;
+    const here: string[] = [];
+    for (const id of parents) {
+      for (const own of await this.scope.tabsOf(id)) {
+        if ((await chrome.tabs.get(own).catch(() => null))?.windowId === windowId) { here.push(id); break; }
+      }
+    }
+    return here.length === 1 ? here[0]! : null;
   }
 
   async #sendQueued(conversationId: string): Promise<void> {

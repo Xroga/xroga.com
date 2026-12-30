@@ -9,7 +9,7 @@ defineCheck({
   title: 'Tabs after a finished task',
   description: 'The group is removed and the tab the agent opened is closed; the person’s tab stays.',
   async run() {
-    await seedFixtureModel();
+    await seedFixtureModel(64000);
     const page = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
     await waitForLoad(page.id!);
     const view = await chrome.tabs.create({ url: chrome.runtime.getURL(`/sidepanel.html#tab=${page.id}`), active: true });
@@ -29,7 +29,19 @@ defineCheck({
         ungrouped: (await chrome.tabs.get(page.id!)).groupId === -1,
       };
       if (Object.values(report).some(v => !v)) throw new Error(JSON.stringify(report));
-      return report;
+
+      // A new message typed while a task runs joins that task, even from a fresh chat.
+      await scriptReplies([{ text: 'Working on the first.', delayMs: 5000 }, { text: 'Both handled.', run: true }]);
+      await panel(page.id!, 'type-send', { text: 'First job' });
+      await sleep(500);
+      await panel(page.id!, 'type-send', { text: '/new' });
+      await sleep(300);
+      await sleep(500);
+      await panel(page.id!, 'type-send', { text: 'And this too' });
+      await waitForText(page.id!, 'Both handled.', 30_000);
+      const chat = (await panel(page.id!, 'read')).body;
+      if (!chat.includes('First job') || !chat.includes('And this too')) throw new Error('the new message did not join: ' + chat.slice(-600));
+      return { ...report, joined: true };
     } finally {
       await chrome.tabs.remove(view.id!).catch(() => undefined);
       await chrome.tabs.remove(page.id!).catch(() => undefined);
