@@ -122,8 +122,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 94);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 94);
+  assert.equal(COMPUTER_SKILLS.length, 97);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 97);
 });
 
 test('a running server is used, and nothing of the person is ended for room', () => {
@@ -920,4 +920,9 @@ test('work that needs a tool server or a game asset finds the client for it', ()
 
 test('finding what is broken in a game finds the playtest method', () => {
   assert.ok(pickComputerSkills('playtest my game and find why the level is stuck and controls are broken', 4).some((skill) => skill.id === 'playtest'));
+});
+
+test('rigging and capturing a world each find their tools', () => {
+  assert.ok(pickComputerSkills('rig my dragon model and animate its wings', 4).some((skill) => skill.id === 'rig-animate'));
+  assert.ok(pickComputerSkills('turn the photos of my street into an explorable 3D scene', 5).some((skill) => skill.id === 'world-capture'));
 });
