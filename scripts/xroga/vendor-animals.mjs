@@ -16,12 +16,8 @@ const commit = (() => {
 })();
 // startWorker runs the library's own worker, so the worker needs no second copy of it.
 const entry = `export * from './index.js'; export const startWorker = () => { require('./worker.js'); };`;
-// Two additions to the library's build step. Muscle joins of four-legged animals are blended wider, which takes the lumps
-// off shoulders and hips; and params.shape scales the species' own proportion warps.
+// One addition to the library's build step: params.shape scales the species' own proportion warps.
 const changes = [
-  ['species.sculpt(model, rig, params);', `species.sculpt(model, rig, params);
-  const soft = params.soft ?? (species.plan === 'paws' || species.plan === 'hooves' ? 1.3 : 1);
-  if (soft !== 1) for (const p of model.prims) if (!p.carve && p.k >= 0.02) p.k *= soft;`],
   ['const warps = [...(params.warps || [])];', "const warps = (params.warps || []).map((w) => ({ ...w, k: w.k * (params.shape?.[w.type === 'scaleAbout' ? 'head' : w.type] ?? 1) }));"],
 ];
 const reshape = { name: 'reshape', setup(b) { b.onLoad({ filter: /build[\\/]pipeline\.js$/ }, (a) => ({ loader: 'js', contents: changes.reduce((s, [from, to]) => {

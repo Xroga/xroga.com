@@ -11,3 +11,8 @@ test('the animals library is plain script that defines the kit and keeps its lic
   assert.doesNotMatch(body, /shGetIrradianceAt/);
   assert.doesNotMatch(body, /\bfetch\(|XMLHttpRequest|\beval\(/);
 });
+
+test('a ready animal keeps the shape and coat the library was tuned to', () => {
+  // Thicker fur and wider muscle joins were tried as defaults and made real animals read as shaggy lumps.
+  assert.doesNotMatch(XROGA_ANIMALS.body, /\bCOAT\b|params\.soft/);
+});

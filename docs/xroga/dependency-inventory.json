@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "137a645ce1b42b701a20633c2442c026e06aa3b6",
+  "source_sha": "a44ec45551efcaeea91e3ff25e15f00c7acb0dfd",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "6af4875dd024ec5410f6467ae17688efe9db5fe8efc00c7f34d7937e9d9a59f9"
+      "sha256": "9c2c66f6e993ee714befa97bcb79715b774315a3949e5f6e5320794a2457215c"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28779,7 +28779,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAnimals.ts",
-      "sha256": "fff0e8ad9956e84b3137721b3b39332fe727f0c48b3ed31cdf25ba47a84ffb71"
+      "sha256": "b2dde543f6d0046e0702ba142dfb2acd1e302407591e938b091f143df5c1a2d7"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAssets.ts",
@@ -29547,7 +29547,7 @@
     },
     {
       "path": "frontend/src/lib/game/animalkit.js",
-      "sha256": "d324f951769f9acc3cb4ed63199e28294cffb086ec4cc2495c73c96dfc5c4562"
+      "sha256": "99e73a0ab0f4eae979467e108971bdaa8677a84fa4b01a44827d38157fd2ce1b"
     },
     {
       "path": "frontend/src/lib/game/arena.d.ts",
