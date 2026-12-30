@@ -32,6 +32,7 @@ const PRESETS = {
   'blender': { command: ['uvx', 'blender-mcp'], about: 'an open Blender that has the MCP for Blender add-on running' },
   'unity': { url: 'http://127.0.0.1:8080/mcp', about: 'an open Unity editor with the MCP for Unity package' },
   'unreal': { command: ['npx', '-y', 'ue-mcp'], about: 'an open Unreal editor with its bridge plugin' },
+  'gametest': { command: ['npx', '-y', '-p', 'game-anything@0.1.4', 'game-anything', 'creation-host'], about: 'play, replay and compare a web game in game/index.html with real inputs, find editable game parts and licensed media (Game-Anything, MIT)' },
   'repository': { command: ['npx', '-y', 'repomix@1.20.0', '--mcp'], about: 'pack and search a whole code repository (Repomix, MIT)' },
   'game-characters': { url: 'https://characters.opengame.io/mcp', about: 'rigged, textured game characters (GLB) with animations; free inside a game, not to be redistributed' },
   'game-ui': { url: 'https://gui.opengame.io/mcp', about: 'game interface screens in complete sets, as design reference' },

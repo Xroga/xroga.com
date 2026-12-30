@@ -42,7 +42,10 @@ print(json.dumps([ns['big_download'](c) for c in json.loads(sys.argv[2])]))
   assert.deepEqual(JSON.parse(out), EXPECTED);
 });
 
-test('a download of a gigabyte or more is found by measuring it (Windows helper)', { skip: process.platform !== 'win32' }, () => {
+// PowerShell 7 reads the same functions where Windows PowerShell is not there.
+const shell = process.platform === 'win32' ? 'powershell' : 'pwsh';
+
+test('a download of a gigabyte or more is found by measuring it (Windows helper)', () => {
   const body = `
 $ast=[Management.Automation.Language.Parser]::ParseFile('${helper('windows.ps1').replace(/'/g, "''")}',[ref]$null,[ref]$null)
 foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -eq 'Get-BigDownload'){ Invoke-Expression $f.Extent.Text } }
@@ -52,7 +55,7 @@ function ollama { }
 $out=@(); foreach($c in @(${COMMANDS.map((c) => `'${c}'`).join(',')})){ $out+=,(Get-BigDownload $c) }
 ConvertTo-Json -InputObject $out -Compress
 `;
-  const ran = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { encoding: 'utf8', timeout: 60_000, input: `& {${body}}\n\n` });
+  const ran = spawnSync(shell, ['-NoProfile', '-NonInteractive', '-Command', '-'], { encoding: 'utf8', timeout: 60_000, input: `& {${body}}\n\n` });
   const line = ran.stdout.trim().split(/\r?\n/).at(-1) ?? '';
   assert.deepEqual(JSON.parse(line), EXPECTED, ran.stderr);
 });
@@ -68,14 +71,13 @@ print(json.dumps([bool(ns['new_tool_server'](c)) for c in json.loads(sys.argv[2]
 `;
   const expected = [true, true, true, false, false, false];
   assert.deepEqual(JSON.parse(execFileSync(python, ['-I', '-c', script, helper('unix.py'), JSON.stringify(ADDING)], { encoding: 'utf8' })), expected);
-  if (process.platform !== 'win32') return;
   const body = `
 $ast=[Management.Automation.Language.Parser]::ParseFile('${helper('windows.ps1').replace(/'/g, "''")}',[ref]$null,[ref]$null)
 foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -eq 'Get-NewToolServer'){ Invoke-Expression $f.Extent.Text } }
 $out=@(); foreach($c in @(${ADDING.map((c) => `'${c}'`).join(',')})){ $out+=[bool](Get-NewToolServer $c) }
 ConvertTo-Json -InputObject $out -Compress
 `;
-  const ran = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { encoding: 'utf8', timeout: 60_000, input: `& {${body}}\n\n` });
+  const ran = spawnSync(shell, ['-NoProfile', '-NonInteractive', '-Command', '-'], { encoding: 'utf8', timeout: 60_000, input: `& {${body}}\n\n` });
   assert.deepEqual(JSON.parse(ran.stdout.trim().split(/\r?\n/).at(-1) ?? ''), expected, ran.stderr);
 });
 
