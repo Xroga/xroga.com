@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "2a1a8dcd3ced796ede97ab4f836edad8065c7886",
+  "source_sha": "f9f1b4640f3a0b1490ef4d253738e88db9290b80",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "f6b9535e62d9139545f50c74e2dac353b98f01bfd656dbc5c97f27387b932792"
+      "sha256": "e269c688ea32c6a4d715f1fb826b6a4e9b2efe82340baf265b83bd77712fe50a"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -28803,7 +28803,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "3d65553a7f414b402f7d03c061b0bee40045ab519e2503ea3ba99a881b25c0dd"
+      "sha256": "4fe3cb79b2a51557c3d425af11f0d2b03527d9375f6c01ea3de1c45736b11b04"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGeology.ts",
@@ -28851,7 +28851,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersWildlife.ts",
-      "sha256": "b99d8924ecb32e88bd6b426a1b57e500b018e252369019e78ccf7548d0aa59f8"
+      "sha256": "367da3ff9223d0654994b12edc06dc0d6eaead5ad0a5bbcc87d68837d1123df0"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersWorld.ts",
@@ -29595,7 +29595,7 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "sha256": "24f64011c19c89c48486a9a427630442ba6e4f33a32b75baa437876a84e09298"
+      "sha256": "12f92bb22a69c484880dacd97341a6b41b484b28bc661efe86dceca40170cdb4"
     },
     {
       "path": "frontend/src/lib/game/brain.d.ts",
@@ -29787,7 +29787,7 @@
     },
     {
       "path": "frontend/src/lib/game/inspect.js",
-      "sha256": "dd2d4ffd74dae7ba4211f6f08eb183feadb62a68c70b2e967b8ebd0a91d6b255"
+      "sha256": "15d3a003b239b59340e107f5ffdc9166a7d6afee0ff79cba4dda0869310b8225"
     },
     {
       "path": "frontend/src/lib/game/interior.js",
@@ -30114,6 +30114,10 @@
       "sha256": "2e9a41191f92f7d784949ce97f5433c4f1532f79083cf6c970377356d72cae26"
     },
     {
+      "path": "frontend/src/lib/game/toonlook.js",
+      "sha256": "9fd6cb0705f7f727d606246bf4c8abea418356b1be6dff960570043372c2f3bd"
+    },
+    {
       "path": "frontend/src/lib/game/traffic.d.ts",
       "sha256": "85a9168ef52a44ea5a9b163e739c1f67139c1f3b79d9db5b70be316075ee4019"
     },
@@ -30144,6 +30148,10 @@
     {
       "path": "frontend/src/lib/game/volume.js",
       "sha256": "f60fcc98e743cca92ee192774263199a11762bbc940834717de5b5b94ea29267"
+    },
+    {
+      "path": "frontend/src/lib/game/wayfinding.js",
+      "sha256": "b5aead50b73d4dc272e282e5350723da375566d9e6b5be15939dcd1bfd39ca72"
     },
     {
       "path": "frontend/src/lib/game/weatherkit.js",
@@ -56561,7 +56569,7 @@
     },
     {
       "path": "frontend/src/lib/game/inspect.js",
-      "line": 54,
+      "line": 70,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -57689,6 +57697,20 @@
     {
       "path": "frontend/src/lib/game/terrain.js",
       "line": 31,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/toonlook.js",
+      "line": 10,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/toonlook.js",
+      "line": 80,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

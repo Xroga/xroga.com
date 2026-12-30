@@ -5,6 +5,22 @@
  * then fix the worst fault first) follows GeoMeshy (MIT, Lucas Luchetta); the code is Xroga's own.
  */
 
+import { checkParts } from './modelcheck.js';
+
+/** What measuring finds wrong with a model built from parts: the parts that touch nothing, worst first. */
+function modelFaults(entry) {
+  const object = entry.object;
+  if (entry.around || !object.children || object.children.length < 2) return '';
+  let shape = null, skinned = false;
+  object.traverse((part) => { if (part.isSkinnedMesh) skinned = true; else if (!shape && part.isMesh && part.geometry.boundingBox) shape = part.geometry; });
+  if (skinned || !shape) return '';
+  const THREE = { Vector3: entry.middle.constructor, Matrix4: object.matrixWorld.constructor, Box3: shape.boundingBox.constructor };
+  try {
+    const loose = checkParts(THREE, object).floating.sort((a, b) => b.gap - a.gap);
+    return loose.length ? `FAULT, parts touching nothing: ${loose.slice(0, 4).map((part) => `${part.name} (${part.gap} from ${part.nearest})`).join(', ')}` : '';
+  } catch { return ''; }
+}
+
 /** Watches one model: `object` is its root in the scene, facing +z, and `name` is what it is. Returns the object. */
 function watchModel(object, name = 'model', around) {
   const here = globalThis;
@@ -84,7 +100,8 @@ function drawModelSheet() {
       MODEL_VIEWS.forEach(([, side, up, front], view) => {
         const camera = seen.camera.clone();
         camera.fov = 30; camera.aspect = source.width / source.height; camera.zoom = 1;
-        const away = row.size * 1.2;
+        // Far enough that a tall figure fits from crown to feet (the view is about as high as the model is across).
+        const away = row.size * 1.95;
         camera.near = Math.max(row.size / 100, 0.001); camera.far = Math.max(seen.camera.far, away * 4);
         const toward = right.clone().multiplyScalar(side).add(ahead.clone().multiplyScalar(front));
         toward.y += up;
@@ -98,7 +115,10 @@ function drawModelSheet() {
       });
       for (const other of hidden) other.object.visible = true;
       paint.fillStyle = '#ffffff'; paint.font = '16px system-ui, sans-serif';
-      paint.fillText(row.name, (index % across) * MODEL_VIEWS.length * wide + 6, Math.floor(index / across) * tall + 20);
+      const left = (index % across) * MODEL_VIEWS.length * wide + 6, top = Math.floor(index / across) * tall + 20;
+      paint.fillText(row.name, left, top);
+      const fault = modelFaults(row);
+      if (fault) { paint.fillStyle = '#ff5a4a'; paint.fillText(fault, left, top + 20, MODEL_VIEWS.length * wide - 12); }
     });
   } finally {
     renderer.setRenderTarget(before);

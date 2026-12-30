@@ -1680,6 +1680,21 @@ async function footage(parts, { width = 1280, height = 720, mix = 0.5, fit = 'co
  * then fix the worst fault first) follows GeoMeshy (MIT, Lucas Luchetta); the code is Xroga's own.
  */
 
+
+/** What measuring finds wrong with a model built from parts: the parts that touch nothing, worst first. */
+function modelFaults(entry) {
+  const object = entry.object;
+  if (entry.around || !object.children || object.children.length < 2) return '';
+  let shape = null, skinned = false;
+  object.traverse((part) => { if (part.isSkinnedMesh) skinned = true; else if (!shape && part.isMesh && part.geometry.boundingBox) shape = part.geometry; });
+  if (skinned || !shape) return '';
+  const THREE = { Vector3: entry.middle.constructor, Matrix4: object.matrixWorld.constructor, Box3: shape.boundingBox.constructor };
+  try {
+    const loose = checkParts(THREE, object).floating.sort((a, b) => b.gap - a.gap);
+    return loose.length ? `FAULT, parts touching nothing: ${loose.slice(0, 4).map((part) => `${part.name} (${part.gap} from ${part.nearest})`).join(', ')}` : '';
+  } catch { return ''; }
+}
+
 /** Watches one model: `object` is its root in the scene, facing +z, and `name` is what it is. Returns the object. */
 function watchModel(object, name = 'model', around) {
   const here = globalThis;
@@ -1759,7 +1774,8 @@ function drawModelSheet() {
       MODEL_VIEWS.forEach(([, side, up, front], view) => {
         const camera = seen.camera.clone();
         camera.fov = 30; camera.aspect = source.width / source.height; camera.zoom = 1;
-        const away = row.size * 1.2;
+        // Far enough that a tall figure fits from crown to feet (the view is about as high as the model is across).
+        const away = row.size * 1.95;
         camera.near = Math.max(row.size / 100, 0.001); camera.far = Math.max(seen.camera.far, away * 4);
         const toward = right.clone().multiplyScalar(side).add(ahead.clone().multiplyScalar(front));
         toward.y += up;
@@ -1773,7 +1789,10 @@ function drawModelSheet() {
       });
       for (const other of hidden) other.object.visible = true;
       paint.fillStyle = '#ffffff'; paint.font = '16px system-ui, sans-serif';
-      paint.fillText(row.name, (index % across) * MODEL_VIEWS.length * wide + 6, Math.floor(index / across) * tall + 20);
+      const left = (index % across) * MODEL_VIEWS.length * wide + 6, top = Math.floor(index / across) * tall + 20;
+      paint.fillText(row.name, left, top);
+      const fault = modelFaults(row);
+      if (fault) { paint.fillStyle = '#ff5a4a'; paint.fillText(fault, left, top + 20, MODEL_VIEWS.length * wide - 12); }
     });
   } finally {
     renderer.setRenderTarget(before);
@@ -1782,6 +1801,277 @@ function drawModelSheet() {
   }
   page.body.appendChild(sheet);
   return sheet;
+}
+
+/*
+ * A finished cartoon look for any model or whole scene: soft bands of light with a coloured rim, smooth surfaces
+ * instead of facets, and an ink outline that stays the same width on screen at any size. The idea of a smooth-normal
+ * toon pass with ink follows GeoMeshy's toon renderer (MIT, Lucas Luchetta); the code is Xroga's own.
+ */
+
+/** One normal for every place in space, so a surface made of separate faces still shades and inks as one. */
+function toonNormals(THREE, geometry) {
+  const at = geometry.attributes.position, own = geometry.attributes.normal || (geometry.computeVertexNormals(), geometry.attributes.normal);
+  const sums = new Map(), keys = new Array(at.count);
+  for (let i = 0; i < at.count; i += 1) {
+    const key = keys[i] = `${Math.round(at.getX(i) * 1e4)},${Math.round(at.getY(i) * 1e4)},${Math.round(at.getZ(i) * 1e4)}`;
+    let sum = sums.get(key);
+    if (!sum) sums.set(key, sum = [0, 0, 0]);
+    sum[0] += own.getX(i); sum[1] += own.getY(i); sum[2] += own.getZ(i);
+  }
+  const smooth = new Float32Array(at.count * 3);
+  for (let i = 0; i < at.count; i += 1) {
+    const [x, y, z] = sums.get(keys[i]), long = Math.hypot(x, y, z) || 1;
+    smooth.set([x / long, y / long, z / long], i * 3);
+  }
+  return new THREE.BufferAttribute(smooth, 3);
+}
+
+/** The normals to shade with: rounded where neighbouring faces nearly agree, unchanged at a hard edge or on a thin sheet. */
+function toonShading(THREE, geometry) {
+  const own = geometry.attributes.normal, round = geometry.attributes.toonNormal, out = new Float32Array(own.count * 3);
+  for (let i = 0; i < own.count; i += 1) {
+    const agree = own.getX(i) * round.getX(i) + own.getY(i) * round.getY(i) + own.getZ(i) * round.getZ(i);
+    const from = agree > 0.7 ? round : own;
+    out.set([from.getX(i), from.getY(i), from.getZ(i)], i * 3);
+  }
+  return new THREE.BufferAttribute(out, 3);
+}
+
+function toonRamp(THREE, bands) {
+  const data = new Uint8Array(64 * 4);
+  for (let i = 0; i < 64; i += 1) {
+    const at = i / 63 * bands, step = Math.floor(at), soft = Math.min(1, (at - step) * 5);
+    const level = Math.round(255 * Math.min(1, 0.42 + 0.58 * (step + soft * soft * (3 - 2 * soft)) / bands));
+    data.set([level, level, level, 255], i * 4);
+  }
+  const map = new THREE.DataTexture(data, 64, 1);
+  map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
+  return map;
+}
+
+/** The outline: the back of a slightly larger shell, grown on the screen so near and far lines match. */
+function toonInk(THREE, colour, width) {
+  // Set a little behind the surface, so a thin wing or sheet is not painted over by its own line.
+  const material = new THREE.MeshBasicMaterial({ color: colour, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
+  const uniforms = { inkWidth: { value: width } };
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 toonNormal; uniform float inkWidth;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec3 inkNormal = toonNormal;
+        #ifdef USE_SKINNING
+          inkNormal = vec4(skinMatrix * vec4(inkNormal, 0.0)).xyz;
+        #endif
+        #ifdef USE_INSTANCING
+          inkNormal = mat3(instanceMatrix) * inkNormal;
+        #endif
+        vec3 inkView = normalize(normalMatrix * inkNormal);
+        gl_Position.xy += normalize(inkView.xy + 1e-5) * inkWidth * clamp(5.0 / gl_Position.w, 0.3, 1.0) * gl_Position.w * vec2(projectionMatrix[0][0] / projectionMatrix[1][1], 1.0);`);
+  };
+  material.customProgramCacheKey = () => 'xroga-ink';
+  material.userData.uniforms = uniforms;
+  return material;
+}
+
+/**
+ * Gives everything under `root` the cartoon look. Call it once the meshes are there. `outline` is the line width as a
+ * share of the screen height (0 for none); `bands` how many steps of light; `rim` the colour of the edge light.
+ * Returns { outlines, setOutline(width), dispose() }.
+ */
+function cartoonLook(THREE, root, { outline = 0.0045, ink = '#231a22', bands = 3, rim = '#ffffff', rimStrength = 0.22, smooth = true } = {}) {
+  const ramp = toonRamp(THREE, bands), line = toonInk(THREE, ink, outline), outlines = [], restore = [];
+  const rimColour = new THREE.Color(rim), meshes = [], made = new Map();
+  const fuzz = [];
+  // Layers of fur drawn over a body belong to a real coat: a cartoon has its plain surface.
+  root.traverse((part) => { if (!part.isMesh || part.userData.toon || !part.geometry?.attributes.position) return; if ([].concat(part.material).some((m) => m.userData.fuzz)) { if (part.visible) { fuzz.push(part); part.visible = false; } } else meshes.push(part); });
+  const toon = (source) => {
+    if (made.has(source)) return made.get(source);
+    // A thin membrane, fin or sheet lights itself its own way; a flat toon colour and a line turn it into a black blade.
+    if (source.userData.sheet) return source;
+    // Glass, additive glows, sprites and custom shaders keep what they were given.
+    if (!source.isMeshStandardMaterial && !source.isMeshLambertMaterial && !source.isMeshPhongMaterial && !source.isMeshBasicMaterial) return source;
+    const material = new THREE.MeshToonMaterial({ color: source.color, map: source.map, gradientMap: ramp, vertexColors: source.vertexColors, side: source.side, transparent: source.transparent, opacity: source.opacity, alphaTest: source.alphaTest });
+    if (source.emissive) { material.emissive.copy(source.emissive); material.emissiveIntensity = source.emissiveIntensity; material.emissiveMap = source.emissiveMap; }
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { toonRim: { value: rimColour }, toonRimStrength: { value: rimStrength } });
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 toonRim; uniform float toonRimStrength;')
+        .replace('#include <opaque_fragment>', 'outgoingLight += toonRim * smoothstep(0.62, 0.86, 1.0 - abs(dot(normal, normalize(vViewPosition)))) * toonRimStrength;\n#include <opaque_fragment>');
+    };
+    // Only the far side casts into the shadow map, or the hard bands show the model's shadow on itself in patches.
+    material.shadowSide = THREE.BackSide;
+    material.customProgramCacheKey = () => 'xroga-toon';
+    made.set(source, material);
+    return material;
+  };
+  for (const mesh of meshes) {
+    const geometry = mesh.geometry, before = mesh.material, normal = geometry.attributes.normal;
+    if (!geometry.attributes.toonNormal) geometry.setAttribute('toonNormal', toonNormals(THREE, geometry));
+    if (smooth && geometry.attributes.normal) geometry.setAttribute('normal', toonShading(THREE, geometry));
+    mesh.material = Array.isArray(before) ? before.map(toon) : toon(before);
+    mesh.userData.toon = true;
+    // A cartoon body takes no shadow of its own (it still casts one on the ground): hard bands turn it into dirty patches.
+    const shaded = mesh.receiveShadow; mesh.receiveShadow = false;
+    restore.push(() => { mesh.receiveShadow = shaded; mesh.material = before; if (normal) geometry.setAttribute('normal', normal); delete mesh.userData.toon; });
+    const solid = [].concat(before).every((m) => !m.transparent && !m.userData.sheet);
+    if (!outline || !solid) continue;
+    let shell;
+    if (mesh.isSkinnedMesh) {
+      shell = new THREE.SkinnedMesh(geometry, line);
+      shell.bindMode = mesh.bindMode; shell.bind(mesh.skeleton, mesh.bindMatrix);
+    } else if (mesh.isInstancedMesh) {
+      shell = new THREE.InstancedMesh(geometry, line, mesh.count);
+      shell.instanceMatrix = mesh.instanceMatrix;
+    } else shell = new THREE.Mesh(geometry, line);
+    shell.userData.toon = true; shell.userData.ink = true;
+    shell.morphTargetInfluences = mesh.morphTargetInfluences; shell.morphTargetDictionary = mesh.morphTargetDictionary;
+    shell.frustumCulled = mesh.frustumCulled; shell.raycast = () => {};
+    // The line has no size of its own: whoever measures the model measures the model.
+    if (mesh.isSkinnedMesh) { shell.computeBoundingBox = () => { mesh.computeBoundingBox(); shell.boundingBox = mesh.boundingBox; }; shell.computeBoundingSphere = () => { mesh.computeBoundingSphere(); shell.boundingSphere = mesh.boundingSphere; }; }
+    mesh.add(shell);
+    outlines.push(shell);
+  }
+  return {
+    outlines,
+    setOutline(width) { line.userData.uniforms.inkWidth.value = width; for (const shell of outlines) shell.visible = width > 0; },
+    dispose() {
+      for (const shell of outlines) shell.parent?.remove(shell);
+      for (const undo of restore) undo();
+      for (const part of fuzz) part.visible = true;
+      for (const material of made.values()) material.dispose();
+      line.dispose(); ramp.dispose();
+    },
+  };
+}
+
+/*
+ * How characters get from here to there: paths around walls over any ground, and smooth steering that keeps them from
+ * walking through each other. Xroga's own code, plain JavaScript, no download; it does the job of Yuka's navigation
+ * and steering (MIT), with no code of theirs. Metres on the ground plane: { x, z }.
+ */
+
+/**
+ * The ground as a grid. blocked(x, z) says where nobody can stand; `cell` is the step of the grid and `radius` the room a
+ * walker needs from a wall. Returns { path(from, to), free(x, z), rebuild() }.
+ */
+function wayfinder({ minX = -50, minZ = -50, maxX = 50, maxZ = 50, cell = 1, radius = 0.4, blocked = () => false } = {}) {
+  const wide = Math.max(1, Math.ceil((maxX - minX) / cell)), deep = Math.max(1, Math.ceil((maxZ - minZ) / cell));
+  const shut = new Uint8Array(wide * deep);
+  const middle = (i) => ({ x: minX + (i % wide + 0.5) * cell, z: minZ + (Math.floor(i / wide) + 0.5) * cell });
+  const indexAt = (x, z) => Math.min(deep - 1, Math.max(0, Math.floor((z - minZ) / cell))) * wide + Math.min(wide - 1, Math.max(0, Math.floor((x - minX) / cell)));
+  const inside = (x, z) => x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+  const standable = (x, z) => inside(x, z) && !blocked(x, z) && !(radius > 0 && (blocked(x + radius, z) || blocked(x - radius, z) || blocked(x, z + radius) || blocked(x, z - radius)));
+  function rebuild() { for (let i = 0; i < shut.length; i += 1) { const at = middle(i); shut[i] = standable(at.x, at.z) ? 0 : 1; } }
+  rebuild();
+
+  /** Whether the straight line between two places stays clear of walls. */
+  function clear(a, b) {
+    const long = Math.hypot(b.x - a.x, b.z - a.z), steps = Math.ceil(long / (cell * 0.4));
+    for (let s = 1; s < steps; s += 1) if (!standable(a.x + (b.x - a.x) * s / steps, a.z + (b.z - a.z) * s / steps)) return false;
+    return true;
+  }
+  /** The open cell nearest to a place, for a start or a goal inside a wall. */
+  function nearest(start) {
+    if (!shut[start]) return start;
+    const sx = start % wide, sz = Math.floor(start / wide);
+    for (let ring = 1; ring < Math.max(wide, deep); ring += 1) {
+      let best = -1, far = Infinity;
+      for (let dz = -ring; dz <= ring; dz += 1) for (let dx = -ring; dx <= ring; dx += 1) {
+        const x = sx + dx, z = sz + dz;
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring || x < 0 || z < 0 || x >= wide || z >= deep || shut[z * wide + x]) continue;
+        if (dx * dx + dz * dz < far) { far = dx * dx + dz * dz; best = z * wide + x; }
+      }
+      if (best >= 0) return best;
+    }
+    return -1;
+  }
+
+  /** The way from one place to another as corner points, the last one the goal; [] when there is none. */
+  function path(from, to) {
+    if (standable(from.x, from.z) && standable(to.x, to.z) && clear(from, to)) return [{ x: to.x, z: to.z }];
+    const start = nearest(indexAt(from.x, from.z)), goal = nearest(indexAt(to.x, to.z));
+    if (start < 0 || goal < 0) return [];
+    const cost = new Float64Array(shut.length).fill(Infinity), came = new Int32Array(shut.length).fill(-1), done = new Uint8Array(shut.length);
+    const gx = goal % wide, gz = Math.floor(goal / wide);
+    const guess = (i) => { const dx = Math.abs(i % wide - gx), dz = Math.abs(Math.floor(i / wide) - gz); return Math.max(dx, dz) + 0.4142 * Math.min(dx, dz); };
+    // A heap of [estimate, cell]: the cheapest is always first.
+    const heap = [[guess(start), start]];
+    const push = (item) => { let i = heap.push(item) - 1; while (i > 0) { const up = (i - 1) >> 1; if (heap[up][0] <= item[0]) break; heap[i] = heap[up]; i = up; } heap[i] = item; };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { let i = 0; for (;;) { let low = i * 2 + 1; if (low >= heap.length) break; if (low + 1 < heap.length && heap[low + 1][0] < heap[low][0]) low += 1; if (heap[low][0] >= last[0]) break; heap[i] = heap[low]; i = low; } heap[i] = last; } return top; };
+    cost[start] = 0;
+    while (heap.length) {
+      const [, at] = pop();
+      if (at === goal) break;
+      if (done[at]) continue;
+      done[at] = 1;
+      const ax = at % wide, az = Math.floor(at / wide);
+      for (let dz = -1; dz <= 1; dz += 1) for (let dx = -1; dx <= 1; dx += 1) {
+        const x = ax + dx, z = az + dz, next = z * wide + x;
+        if ((!dx && !dz) || x < 0 || z < 0 || x >= wide || z >= deep || shut[next] || done[next]) continue;
+        // No squeezing between two corners that touch.
+        if (dx && dz && (shut[az * wide + x] || shut[z * wide + ax])) continue;
+        const total = cost[at] + (dx && dz ? 1.4142 : 1);
+        if (total < cost[next]) { cost[next] = total; came[next] = at; push([total + guess(next), next]); }
+      }
+    }
+    if (goal !== start && came[goal] < 0) return [];
+    const cells = [];
+    for (let at = goal; at >= 0; at = came[at]) cells.push(middle(at));
+    cells.reverse();
+    if (standable(to.x, to.z) && indexAt(to.x, to.z) === goal) cells[cells.length - 1] = { x: to.x, z: to.z };
+    // Keep only the corners: walk straight for as long as the way is clear.
+    const corners = [];
+    let here = { x: from.x, z: from.z };
+    for (let i = 0; i < cells.length; i += 1) {
+      if (i + 1 < cells.length && clear(here, cells[i + 1])) continue;
+      corners.push(cells[i]); here = cells[i];
+    }
+    return corners;
+  }
+  return { path, rebuild, free: standable };
+}
+
+/**
+ * One walker. step(seconds, others) moves it along its way, slowing as it arrives and keeping room from the others, and
+ * returns its speed: use position { x, z } and heading (radians, facing +z at 0) to place the model and pick idle, walk
+ * or run.
+ */
+function walker(finder, { x = 0, z = 0, speed = 3, turn = 8, room = 0.9, arrive = 1.2 } = {}) {
+  const me = {
+    position: { x, z }, velocity: { x: 0, z: 0 }, heading: 0, way: [], speed,
+    goTo(to) { me.way = finder ? finder.path(me.position, to) : [{ x: to.x, z: to.z }]; return me.way.length > 0; },
+    stop() { me.way = []; },
+    get moving() { return me.way.length > 0; },
+    step(seconds, others = []) {
+      const dt = Math.min(seconds, 0.05), at = me.position;
+      let wantX = 0, wantZ = 0;
+      while (me.way.length && Math.hypot(me.way[0].x - at.x, me.way[0].z - at.z) < (me.way.length > 1 ? 0.35 : 0.08)) me.way.shift();
+      if (me.way.length) {
+        const dx = me.way[0].x - at.x, dz = me.way[0].z - at.z, far = Math.hypot(dx, dz);
+        const pace = me.way.length > 1 ? me.speed : me.speed * Math.min(1, far / arrive);
+        wantX = dx / far * pace; wantZ = dz / far * pace;
+      }
+      for (const other of others) {
+        if (other === me) continue;
+        const dx = at.x - other.position.x, dz = at.z - other.position.z, far = Math.hypot(dx, dz);
+        if (far >= room || far < 1e-4) continue;
+        // Away from the other, and a little to one side so that two meeting head on do not stand face to face.
+        const push = (1 - far / room) * me.speed * 2;
+        wantX += (dx - dz * 0.6) / far * push; wantZ += (dz + dx * 0.6) / far * push;
+      }
+      const ease = 1 - Math.exp(-turn * dt);
+      me.velocity.x += (wantX - me.velocity.x) * ease; me.velocity.z += (wantZ - me.velocity.z) * ease;
+      const nx = at.x + me.velocity.x * dt, nz = at.z + me.velocity.z * dt;
+      // Along a wall rather than into it.
+      if (!finder || finder.free(nx, nz)) { at.x = nx; at.z = nz; } else if (finder.free(nx, at.z)) at.x = nx; else if (finder.free(at.x, nz)) at.z = nz;
+      const fast = Math.hypot(me.velocity.x, me.velocity.z);
+      if (fast > 0.15) { const want = Math.atan2(me.velocity.x, me.velocity.z); me.heading += Math.atan2(Math.sin(want - me.heading), Math.cos(want - me.heading)) * ease; }
+      return fast;
+    },
+  };
+  return me;
 }
 
 /**
@@ -21360,9 +21650,9 @@ function beast(THREE, { kind = 'dragon', design, seed = 1, colours, colors, scal
     plume: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }),
   };
   const shells = Math.round((spec.shells || 14) * (quality > 0 ? 1 : 0.6));
-  if (parts.shell.position.length) materials.shell = beastPelt(THREE, { length: spec.fur, density: spec.density || 180, shells, lungs });
+  if (parts.shell.position.length) { materials.shell = beastPelt(THREE, { length: spec.fur, density: spec.density || 180, shells, lungs }); materials.shell.userData.fuzz = true; }
   let veins = null;
-  if (parts.thin.position.length) { veins = beastVeins(THREE, seed); materials.thin = beastMembrane(THREE, veins, sun); }
+  if (parts.thin.position.length) { veins = beastVeins(THREE, seed); materials.thin = beastMembrane(THREE, veins, sun); materials.thin.userData.sheet = true; }
   // Eyes glow a little past white so the film picture blooms them.
   const glare = spec.head.mammal || spec.head.beak ? 1.05 : 1.7;
   materials.eyes.color.setScalar(glare);
@@ -39884,5 +40174,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, watchModel, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, nodeModel, nodeHelp, checkParts, breakApart, clayModel, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, watchModel, cartoonLook, wayfinder, walker, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, nodeModel, nodeHelp, checkParts, breakApart, clayModel, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();

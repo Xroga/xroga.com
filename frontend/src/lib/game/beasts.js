@@ -1691,9 +1691,9 @@ function beast(THREE, { kind = 'dragon', design, seed = 1, colours, colors, scal
     plume: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }),
   };
   const shells = Math.round((spec.shells || 14) * (quality > 0 ? 1 : 0.6));
-  if (parts.shell.position.length) materials.shell = beastPelt(THREE, { length: spec.fur, density: spec.density || 180, shells, lungs });
+  if (parts.shell.position.length) { materials.shell = beastPelt(THREE, { length: spec.fur, density: spec.density || 180, shells, lungs }); materials.shell.userData.fuzz = true; }
   let veins = null;
-  if (parts.thin.position.length) { veins = beastVeins(THREE, seed); materials.thin = beastMembrane(THREE, veins, sun); }
+  if (parts.thin.position.length) { veins = beastVeins(THREE, seed); materials.thin = beastMembrane(THREE, veins, sun); materials.thin.userData.sheet = true; }
   // Eyes glow a little past white so the film picture blooms them.
   const glare = spec.head.mammal || spec.head.beak ? 1.05 : 1.7;
   materials.eyes.color.setScalar(glare);

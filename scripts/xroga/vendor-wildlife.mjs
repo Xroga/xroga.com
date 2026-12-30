@@ -24,7 +24,7 @@ const loader = { name: 'loader', setup(b) { b.onResolve({ filter: /^three\/addon
 const { outputFiles: [out] } = await build({ plugins: [loader], stdin: { contents: entry, resolveDir: join(source, 'src'), loader: 'js' }, bundle: true, write: false, format: 'iife', globalName: 'wildlife', external: ['three'], minify: true, charset: 'ascii', legalComments: 'none', logLevel: 'silent' });
 const notices = [read(join(source, 'LICENSE')), read(join(source, 'assets/credits/InsectWorld.txt'))].join('\n\n');
 // Pasted as text, so the close-view watcher goes in beside the kit and neither imports the other.
-const kit = ['frontend/src/lib/game/inspect.js', 'frontend/src/lib/game/wildlifekit.js']
+const kit = ['frontend/src/lib/game/modelcheck.js', 'frontend/src/lib/game/inspect.js', 'frontend/src/lib/game/wildlifekit.js']
   .map((file) => read(at(file)).replace(/^(import|export \{).*\n?/gm, '').trim()).join('\n\n');
 const base = `https://raw.githubusercontent.com/maxliebscher/animaJS/${commit}/assets`;
 const body = `/*\nWildlife: animaJS, ${commit}\n${notices}\n*/\nconst WILDLIFE_BASE = '${base}';\nfunction wildlifeLibrary(THREE) {\nvar require = function () { return THREE; };\n${out.text.trim()}\nreturn wildlife;\n}\n\n${kit}\n`;
