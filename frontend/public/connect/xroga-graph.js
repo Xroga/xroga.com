@@ -1,3 +1,4 @@
+(() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
 
 /**
@@ -166,3 +167,4 @@ function graphEditor(element, graph, options) {
   return { draw: draw, remove: function () { svg.remove(); } };
 }
 window.xrogaGraph = { createGraph, graphEditor };
+})();

@@ -1099,6 +1099,16 @@ const LOADED = new RegExp(`<script\\b[^>]*\\ssrc\\s*=\\s*["']([^"']*?(${NAMED})\
 const IMPORTED = new RegExp(`(?:\\bfrom\\s+|\\bimport\\s*\\(\\s*|\\brequire\\(\\s*)["']((?:\\.{1,2}/|@/)[^"']*?(${NAMED}))(?:\\.js)?["']`, 'g');
 
 /** The manifest with what a helper imports, so the downloaded app installs it. */
+/** The libraries also served to the Computer Agent, from xroga.com/connect (scripts/xroga/write-connect-helpers.mts). */
+export const COMPUTER_LIBRARIES = ['image', 'soundlab', 'video', 'effects', 'graph', 'mesh', 'tools', 'splat', 'app',
+  'world', 'game', 'film', '3d', 'shape', 'motion', 'sound', 'assets', 'clothing', 'charts', 'engines', 'site', 'parts', 'magic'] as const;
+
+/** The copy of one of them for the computer: in a scope of its own, so that several can be loaded in one page. */
+export const computerCopy = (name: (typeof COMPUTER_LIBRARIES)[number]): string => {
+  const file = `xroga-${name}.js`, made = withHelpers({ 'index.html': `<script src="${file}"></script>` })[file]!;
+  return `(() => {\n${made}})();\n`;
+};
+
 function withDependencies(text: string, needs: Record<string, readonly [string, string]>): string {
   try {
     const manifest = JSON.parse(text);

@@ -1,3 +1,4 @@
+(() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
 
 /**
@@ -86,3 +87,4 @@ function appFor(element, o) {
   return { form: form, show: show };
 }
 window.xrogaApp = { appFor, appValues, appCsv, appField };
+})();

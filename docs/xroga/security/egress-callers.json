@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "56089d51eb839975ba35160ac653e6e9ccc74ecad09bf729aab7f0e142fad7ef",
+  "sourceTreeDigest": "013871f68dc0fdc1dd34fc46e7c68347de611d57f12226872b9e8dd7c72e1632",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -580,6 +580,70 @@
           "reboundOnBranch": {
             "previousSha256": "36172e6c457b960779d04020748d18cd13cee96dd131aceb07a7d2a6e729ff11"
           }
+        }
+      ]
+    },
+    {
+      "id": "cb0baf9baa5b0f2af8dd",
+      "file": "backend/src/ai/toolServers.ts",
+      "line": 35,
+      "entryPoint": "connect",
+      "transport": "network-or-dynamic-client",
+      "callee": "StreamableHTTPClientTransport",
+      "callSha256": "76a1af25e213a7ca71bdf31ebeecbf4222cdf631d66ca613b419fbeccff0a2c6",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LIST_OF_PUBLIC_TOOL_SERVERS_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
+      "tenantAuthority": "NO_ACCOUNT_OR_CREDENTIAL_IS_SENT_THE_ARGUMENTS_THE_MODEL_WRITES_REACH_THESE_SERVERS",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "backend/src/ai/toolServers.ts",
+          "marker": "const url = TOOL_SERVERS[where]?.url;",
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
+        },
+        {
+          "path": "backend/src/ai/toolServers.ts",
+          "marker": "requestInit: { redirect: 'error' }",
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
+        },
+        {
+          "path": "backend/src/ai/toolServers.test.ts",
+          "marker": "a tool server is listed with its schemas, then called, then closed",
+          "sha256": "00ed51943aaac6b79b2a052758025337c8ea0812e2eff6c62d967ac019fbcb98"
+        }
+      ]
+    },
+    {
+      "id": "7e6d21e95b76451b5723",
+      "file": "backend/src/ai/toolServers.ts",
+      "line": 40,
+      "entryPoint": "connect",
+      "transport": "callTool",
+      "callee": "client.callTool",
+      "callSha256": "d72a30321845b55b7f4279de2f4a23c301e20533e2b0d36f7ba44fa959a06dc9",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LIST_OF_PUBLIC_TOOL_SERVERS_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
+      "tenantAuthority": "NO_ACCOUNT_OR_CREDENTIAL_IS_SENT_THE_ARGUMENTS_THE_MODEL_WRITES_REACH_THESE_SERVERS",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "backend/src/ai/toolServers.ts",
+          "marker": "const url = TOOL_SERVERS[where]?.url;",
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
+        },
+        {
+          "path": "backend/src/ai/toolServers.ts",
+          "marker": "requestInit: { redirect: 'error' }",
+          "sha256": "5f73346eb22ae4d9bdde3aed8f5bad412c29637af9aac78a9d436d36f5e8f3bf"
+        },
+        {
+          "path": "backend/src/ai/toolServers.test.ts",
+          "marker": "a tool server is listed with its schemas, then called, then closed",
+          "sha256": "00ed51943aaac6b79b2a052758025337c8ea0812e2eff6c62d967ac019fbcb98"
         }
       ]
     },
@@ -5996,29 +6060,7 @@
     {
       "id": "7fad55b9d07af713afcc",
       "file": "frontend/src/lib/computer/agent.ts",
-      "line": 504,
-      "entryPoint": "perform",
-      "transport": "send",
-      "callee": "send",
-      "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
-      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
-      "currentProtection": "NOT_CERTIFIED",
-      "risk": "HIGH_RISK_PENDING_REVIEW",
-      "disposition": "VERIFIED_GUARD",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/computer/agent.ts",
-          "marker": "await approve(name, args)",
-          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
-        }
-      ]
-    },
-    {
-      "id": "af0abea41c40ff8c8a2f",
-      "file": "frontend/src/lib/computer/agent.ts",
-      "line": 506,
+      "line": 514,
       "entryPoint": "perform",
       "transport": "send",
       "callee": "send",
@@ -6033,7 +6075,120 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "781626c9f85cedfe8b903ad67d377cf1eb707288fce8c8e10bccb640e90af867"
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        }
+      ]
+    },
+    {
+      "id": "af0abea41c40ff8c8a2f",
+      "file": "frontend/src/lib/computer/agent.ts",
+      "line": 514,
+      "entryPoint": "perform",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "await approve(name, args)",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        }
+      ]
+    },
+    {
+      "id": "c2889e318d19df39ff51",
+      "file": "frontend/src/lib/computer/agent.ts",
+      "line": 515,
+      "entryPoint": "perform",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "await approve(name, args)",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        }
+      ]
+    },
+    {
+      "id": "fbd48846203cfe089f0c",
+      "file": "frontend/src/lib/computer/agent.ts",
+      "line": 519,
+      "entryPoint": "perform",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "await approve(name, args)",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        }
+      ]
+    },
+    {
+      "id": "f65e1b91696630c70cab",
+      "file": "frontend/src/lib/computer/agent.ts",
+      "line": 521,
+      "entryPoint": "perform",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
+      "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "await approve(name, args)",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
+        },
+        {
+          "path": "frontend/src/lib/computer/agent.ts",
+          "marker": "const got = await deps.tool(name, sent, approved, signal);",
+          "sha256": "fb7f0bbab5d7790e91bf1dc6275f15c52793387df67754117ff56d0ff10180c6"
         }
       ]
     },
@@ -7139,6 +7294,9 @@
         "77a37a7a90abd100e609",
         "7fad55b9d07af713afcc",
         "af0abea41c40ff8c8a2f",
+        "c2889e318d19df39ff51",
+        "fbd48846203cfe089f0c",
+        "f65e1b91696630c70cab",
         "fd37c706fd4652b0e49f",
         "ca5f10bd9d1e847f7e11",
         "ef4a0d1d88abf3f8dabd",
@@ -7299,6 +7457,26 @@
       ]
     },
     {
+      "id": "EGRESS-PACKET-5c7709db59fe944a",
+      "transport": "network-or-dynamic-client",
+      "consequenceCandidate": "REMOTE_TOOL_OR_DYNAMIC_CLIENT",
+      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
+      "callerIds": [
+        "cb0baf9baa5b0f2af8dd",
+        "a0ba7209a0695a62227d",
+        "7b7f1f842cfadda3dff0"
+      ]
+    },
+    {
+      "id": "EGRESS-PACKET-fc3391af831aa235",
+      "transport": "callTool",
+      "consequenceCandidate": "REMOTE_TOOL_OR_DYNAMIC_CLIENT",
+      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
+      "callerIds": [
+        "7e6d21e95b76451b5723"
+      ]
+    },
+    {
       "id": "EGRESS-PACKET-598814d75020ca32",
       "transport": "goto",
       "consequenceCandidate": "BROWSER_NAVIGATION",
@@ -7320,16 +7498,6 @@
         "d5061137673f9bba1398",
         "73bf2c76c1358dacf6a0",
         "8573c2991b77b670dedc"
-      ]
-    },
-    {
-      "id": "EGRESS-PACKET-5c7709db59fe944a",
-      "transport": "network-or-dynamic-client",
-      "consequenceCandidate": "REMOTE_TOOL_OR_DYNAMIC_CLIENT",
-      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
-      "callerIds": [
-        "a0ba7209a0695a62227d",
-        "7b7f1f842cfadda3dff0"
       ]
     },
     {
@@ -7365,8 +7533,8 @@
     }
   ],
   "counts": {
-    "total": 237,
-    "reviewed": 237,
+    "total": 242,
+    "reviewed": 242,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }

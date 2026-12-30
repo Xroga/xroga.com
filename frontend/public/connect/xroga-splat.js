@@ -1,3 +1,4 @@
+(() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
 
 /**
@@ -119,3 +120,4 @@ function splatViewer(canvas, scene, options) {
   };
 }
 window.xrogaSplat = { readSplats, splatViewer, splatSpread };
+})();

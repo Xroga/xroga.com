@@ -1,3 +1,4 @@
+(() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
 
 /**
@@ -139,3 +140,4 @@ async function renderVideo(o) {
   return new Blob([writeWebm({ codec: pick[0], width: width, height: height }, audio, chunks, frames / fps)], { type: 'video/webm' });
 }
 window.xrogaVideo = { film, keyframes, renderVideo, writeWebm };
+})();

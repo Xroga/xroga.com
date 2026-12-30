@@ -122,8 +122,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 89);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 89);
+  assert.equal(COMPUTER_SKILLS.length, 109);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 109);
 });
 
 test('a running server is used, and nothing of the person is ended for room', () => {
@@ -910,4 +910,34 @@ test('a finished answer with a lone backslash is read, not asked for again; a ca
   const call = String.raw`{"tool":"run","args":{"command":"dir C:\Users\me"}}`;
   assert.equal(readComputerStep(call), undefined);
   assert.equal(whyUnusable(call), 'backslash');
+});
+
+test('work that needs a tool server or a game asset finds the client for it', () => {
+  for (const request of ['add a rigged knight character with a walk animation to my game', 'click the Export button in this native window and check it']) {
+    assert.ok(pickComputerSkills(request, 6).some((skill) => skill.id === 'tool-servers'), request);
+  }
+});
+
+test('finding what is broken in a game finds the playtest method', () => {
+  assert.ok(pickComputerSkills('playtest my game and find why the level is stuck and controls are broken', 4).some((skill) => skill.id === 'playtest'));
+});
+
+test('rigging and capturing a world each find their tools', () => {
+  assert.ok(pickComputerSkills('rig my dragon model and animate its wings', 4).some((skill) => skill.id === 'rig-animate'));
+  assert.ok(pickComputerSkills('turn the photos of my street into an explorable 3D scene', 5).some((skill) => skill.id === 'world-capture'));
+});
+
+test('a job of any kind brings the method for its programs and libraries', () => {
+  const wanted: Array<[string, string]> = [
+    ['is there any software or plugin on this computer that can open this unusual specialist file format', 'find-a-tool'],
+    ['mix my podcast tracks in audacity and make a kdenlive project', 'studio-programs'],
+    ['convert this fbx scene to usd with materialx and keep the alembic animation', '3d-exchange'],
+    ['make a photoreal forest landscape with rain and mountains', 'natural-worlds'],
+    ['generate an ai video from this picture with lip sync and upscale it', 'generated-video'],
+    ['design a parametric bracket as a step file and a pcb in kicad', 'cad-engineering'],
+    ['run an openfoam fluid dynamics case and show it in paraview', 'science-compute'],
+    ['reproject this shapefile to utm and measure the area with qgis', 'maps-geodata'],
+    ['turn these scanned pages into a searchable pdf with tesseract', 'office-documents'],
+  ];
+  for (const [request, id] of wanted) assert.ok(pickComputerSkills(request).some(skill => skill.id === id), `${request} -> ${pickComputerSkills(request).map(skill => skill.id)}`);
 });
