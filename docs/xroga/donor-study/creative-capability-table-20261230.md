@@ -41,3 +41,35 @@ Read: the node list. Not read: node shaders one by one.
 | Noise, bricks, cells, weave, wear | had |
 | Scattered pieces, cracks, fan paving, rune writing, one material layered on another | built (`game/look.js`) |
 | Node-graph editor, SDF drawing nodes, painting on a 3D model | to build |
+
+## ACE-Step-1.5 (MIT code; model needs a graphics card)
+Read: README features. Not read: model and pipeline code.
+| Capability | Status |
+|---|---|
+| Songs with sung lyrics | built, Xroga's own: a voice retuned to the melody (`game/sing.js`); far simpler than the model |
+| BPM, key, song sections | had (`music()`) |
+| Lyric timestamps | built (`sing` returns word times) |
+| Generated instruments and styles, reference audio, covers, repaint, stem separation, LoRA | not possible without the model |
+
+## TRELLIS (MIT; needs a graphics card)
+Read: README features. Not read: model code.
+| Capability | Status |
+|---|---|
+| Image to 3D mesh | built, Xroga's own (`modelFromPicture`); one view only, far below the model |
+| Text to 3D | had (shape-building helpers, model written as code) |
+| Variants and local edits | had (code edits) |
+| Radiance fields, Gaussian splats | to build (viewing splats is possible in a browser) |
+
+## UniRig (MIT; needs a graphics card)
+Read: README features. Not read: model code.
+| Capability | Status |
+|---|---|
+| Skeleton and skin for people, four legs, no legs, wings | built (`autoRig`), by shape rules, not a learned model |
+| Any other topology | to build |
+| Secondary motion | had for cloth; to build for ears and tails |
+
+## HY-Motion-1.0 (its own licence: ideas only)
+Read: what the repo is for. Not read: code, on purpose (licence).
+| Capability | Status |
+|---|---|
+| Motion from a written description | built, Xroga's own: the model writes poses (`poseClip`, `teach`) |

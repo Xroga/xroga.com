@@ -3793,15 +3793,67 @@ function fourRig(THREE, model) {
   return { scene, bones, pose: 'four', ahead: [long === 0 ? ahead : 0, 0, long === 2 ? ahead : 0], animations };
 }
 
+/* A body with no legs (fish, snake, eel, worm) bends along its length; a winged one (bird, bat, dragon) beats two wings
+ * out to its sides. Both are read from the model's box alone. */
+function waveRig(THREE, model, wings) {
+  const meshes = []; model.traverse((n) => { if (n.isMesh) meshes.push(n); });
+  const all = meshes.map((mesh) => mesh.geometry.clone().applyMatrix4(mesh.matrixWorld));
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()).toArray(), mid = box.getCenter(new THREE.Vector3()).toArray();
+  // Wings are usually the widest thing about a bird, so its body is the other way.
+  const widest = size[0] > size[2] ? 0 : 2, long = wings ? 2 - widest : widest, wide = 2 - long, half = size[long] / 2 || 1, span = size[wide] / 2 || 1;
+  const scene = new THREE.Group(), bones = {}, list = [];
+  const bone = (name, parent, at, from) => { const b = new THREE.Bone(); b.name = name; b.position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]); (parent || scene).add(b); bones[name] = b; list.push(b); return b; };
+  const point = (along, across = 0) => { const at = [...mid]; at[long] = mid[long] + along * half; at[wide] = mid[wide] + across * span; return at; };
+  const count = wings ? 1 : 9, places = Array.from({ length: count }, (_, i) => point(count > 1 ? 1 - (i / (count - 1)) * 2 : 0));
+  places.forEach((at, i) => bone(wings ? 'body' : 'spine' + i, i ? bones['spine' + (i - 1)] : null, at, i ? places[i - 1] : [0, 0, 0]));
+  if (wings) for (const [name, side] of [['Left', 1], ['Right', -1]]) { bone('wing' + name, bones.body, point(0, side * 0.14), point(0)); bone('wingTip' + name, bones['wing' + name], point(0, side * 0.55), point(0, side * 0.14)); }
+  scene.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(list);
+  meshes.forEach((mesh, m) => {
+    const geometry = all[m], pos = geometry.attributes.position, index = [], weight = [];
+    for (let i = 0; i < pos.count; i += 1) {
+      const p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      let first = 0, second = 0, share = 0;
+      if (wings) {
+        const across = (p[wide] - mid[wide]) / span, far = Math.abs(across), wing = across > 0 ? 1 : 3;
+        if (far > 0.14) { first = wing; second = wing + 1; share = Math.min(1, Math.max(0, (far - 0.45) * 5)); if (far < 0.22) { second = 0; share = (0.22 - far) / 0.08; } }
+      } else {
+        const place = Math.min(count - 1, Math.max(0, ((1 - (p[long] - mid[long]) / half) / 2) * (count - 1)));
+        first = Math.floor(place); second = Math.min(count - 1, first + 1); share = place - first;
+      }
+      index.push(first, second, 0, 0); weight.push(1 - share, share, 0, 0);
+    }
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+    const skin = new THREE.SkinnedMesh(geometry, mesh.material); skin.castShadow = true; scene.add(skin); skin.bind(skeleton);
+  });
+  const forward = new THREE.Vector3(); forward.setComponent(long, 1);
+  const up = new THREE.Vector3(0, 1, 0);
+  const make = (name, seconds, turns) => {
+    const times = Array.from({ length: 25 }, (_, i) => (i / 24) * seconds);
+    return new THREE.AnimationClip(name, seconds, turns.map(([joint, axis, swing, late]) => new THREE.QuaternionKeyframeTrack(`${joint}.quaternion`, times, times.flatMap((t) => new THREE.Quaternion().setFromAxisAngle(axis, swing * Math.sin((t / seconds - late) * Math.PI * 2)).toArray()))));
+  };
+  // A wing to the far side turns the other way about the body's length to go up.
+  const lift = wide === 0 ? (long === 2 ? 1 : -1) : long === 0 ? -1 : 1;
+  const beats = (swing) => [['wingLeft', forward, swing * lift, 0], ['wingRight', forward, -swing * lift, 0], ['wingTipLeft', forward, swing * 0.7 * lift, 0.12], ['wingTipRight', forward, -swing * 0.7 * lift, 0.12]];
+  // The bend starts small at the head and grows toward the tail, each joint a little after the one before.
+  const swim = (swing) => Array.from({ length: count }, (_, i) => ['spine' + i, up, swing * (0.25 + i / count), i * 0.12]);
+  const animations = wings ? [make('idle', 2.4, beats(0.12)), make('walk', 0.9, beats(0.6)), make('run', 0.45, beats(0.8))]
+    : [make('idle', 3, swim(0.07)), make('walk', 1.2, swim(0.2)), make('run', 0.55, swim(0.28))];
+  return { scene, bones, pose: wings ? 'wings' : 'wave', animations };
+}
+
 /**
  * Gives a model a skeleton and movements: const rigged = autoRig(THREE, meshOrGroup, { pose: 'T' or 'down' }). The
  * result is what actor() takes: const hero = actor(THREE, rigged, { high: 1.8 }); hero.move(...). Also usable with
  * followPose() for camera motion capture. bones holds them by name.
  * For a four-legged model (horse, dog, cat, cow, a beast) give { legs: 4 }: it gets idle, walk and a gallop, and
- * ahead says which way its nose points.
+ * ahead says which way its nose points. { legs: 0 } is for a fish or snake (it swims or slithers) and
+ * { wings: true } for a bird, bat or dragon (it beats its wings); they get idle, walk and run too.
  */
-function autoRig(THREE, model, { pose, legs = 2 } = {}) {
+function autoRig(THREE, model, { pose, legs = 2, wings = false } = {}) {
   model.updateMatrixWorld(true);
+  if (wings || legs === 0) return waveRig(THREE, model, wings);
   if (legs === 4) return fourRig(THREE, model);
   const meshes = []; model.traverse((n) => { if (n.isMesh) meshes.push(n); });
   if (!meshes.length) throw new Error('There is no mesh in this model to give bones to');
