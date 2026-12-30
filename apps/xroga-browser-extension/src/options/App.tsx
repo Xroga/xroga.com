@@ -80,7 +80,7 @@ export function App() {
               </div>
             </div>
           ) : (
-            <h1 className="flex items-center gap-3 font-serif text-xl sm:text-[28px]">
+            <h1 className="flex flex-wrap items-center gap-3 font-serif text-xl sm:text-[28px]">
               <Logo height={28} />
               <span>{t('settings.title')}</span>
             </h1>
