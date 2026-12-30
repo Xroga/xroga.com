@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { builds } from '@/lib/browserBuilder/runner';
+import { buildIdsIn, builds } from '@/lib/browserBuilder/runner';
 import { isAudioFile, isChatAttachment, isVideoFile, MAX_CHAT_ATTACHMENTS, readyToSend } from '@/lib/chatUploads';
 import { pastedTextFile } from '@/lib/pastedText';
 import { showSentPreviews } from '@/lib/sentPreviews';
@@ -116,7 +116,9 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   const incognitoRaw = usePrivacyStore((s) => s.incognito);
   const incognito = hydrated && incognitoRaw;
   const fileRef = useRef<HTMLInputElement>(null);
-  const building = useSyncExternalStore(builds.subscribe, builds.anyRunning, () => false);
+  // Only this chat's builds: the button must not keep turning for work that is somewhere else or over.
+  const buildsHere = useSyncExternalStore(builds.subscribe, () => buildIdsIn(messages).filter(builds.busy).join(' '), () => '');
+  const building = Boolean(buildsHere);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -859,7 +861,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
               stopping={(loading || building) && !nextWritten}
               onStop={() => {
                 stop();
-                builds.stopAll();
+                buildsHere.split(' ').filter(Boolean).forEach(builds.stop);
                 setSendState('idle');
               }}
             >
