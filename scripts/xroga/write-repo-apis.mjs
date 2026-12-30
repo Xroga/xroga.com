@@ -50,7 +50,7 @@ export function commandsIn(path, text) {
   const add = (name, what) => found.push([name, line(what), path]);
   if (path.endsWith('.py')) {
     for (const m of text.matchAll(/add_parser\(\s*["']([\w-]+)["'](?:[^)]{0,200}?help\s*=\s*["']([^"'\n]{0,200}))?/g)) add(m[1], m[2]);
-    for (const m of text.matchAll(/^@[\w.]+\.command\((?:\s*(?:name\s*=\s*)?["']([\w-]+)["'])?[^\n]*(?:\n@[^\n]*|\n[ \t]+[^\n]*|\n\)[^\n]*)*?\n(?:async\s+)?def\s+(\w+)/gm)) add(m[1] ?? m[2].replace(/_/g, '-'), /^[^\n]*(?:\n[^\n]*){0,12}?:[ \t]*\r?\n\s*(?:"""|''')\s*([^\n"']*)/.exec(text.slice(m.index + m[0].length))?.[1]);
+    for (const m of text.matchAll(/^@[\w.]+\.command\((?:\s*(?:name\s*=\s*)?["']([\w-]+)["'])?[^\n]*(?:\n@[^\n]*|\n[ \t][^\n]*|\n\)[^\n]*)*?\n(?:async\s+)?def\s+(\w+)/gm)) add(m[1] ?? m[2].replace(/_/g, '-'), /^[^\n]*(?:\n[^\n]*){0,12}?:[ \t]*\r?\n\s*(?:"""|''')\s*([^\n"']*)/.exec(text.slice(m.index + m[0].length))?.[1]);
   }
   if (/\.(js|mjs|ts)$/.test(path)) for (const m of text.matchAll(/\.command\(\s*["'`]([\w:-]+(?:\s+[<[][^"'`\n]*)?)["'`](?:\s*,\s*["'`]([^"'`\n]{0,200}))?[\s\S]{0,160}?(?:\.description\(\s*["'`]([^"'`\n]{0,200})|(?=\n))/g)) add(m[1], m[3] ?? m[2]);
   return found;
