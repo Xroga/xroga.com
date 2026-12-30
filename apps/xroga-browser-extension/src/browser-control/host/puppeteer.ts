@@ -34,6 +34,19 @@ export async function connectTab(tabId: number): Promise<PuppeteerConnection> {
     }
     return send(message);
   };
+  // Puppeteer lets go of the debugger without waiting: on a tab that has already closed that is an uncaught error.
+  const close = typeof transport.close === 'function' ? transport.close.bind(transport) : undefined;
+  if (close && typeof chrome !== 'undefined') transport.close = () => {
+    const detach = chrome.debugger.detach;
+    const quiet = (target: chrome.debugger.Debuggee) =>
+      Promise.resolve((detach as (t: chrome.debugger.Debuggee) => Promise<void>).call(chrome.debugger, target)).catch(() => undefined);
+    chrome.debugger.detach = quiet as typeof detach;
+    try {
+      close();
+    } finally {
+      chrome.debugger.detach = detach;
+    }
+  };
   // The debugger is attached from here on: any failure detaches it again, or the tab could not be attached later.
   let browser: Browser | undefined;
   try {

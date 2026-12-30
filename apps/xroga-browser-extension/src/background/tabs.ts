@@ -49,7 +49,7 @@ export async function openTab(url: string, budgetMs = 15_000): Promise<chrome.ta
     // A fast page may have finished before the listener was added.
     void chrome.tabs.get(tabId).then(t => {
       if (t.status === 'complete' && t.url !== 'about:blank') done();
-    });
+    }, done);
   });
   return chrome.tabs.get(tabId);
 }
