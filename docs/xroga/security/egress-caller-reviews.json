@@ -8014,6 +8014,54 @@
         }
       ],
       "review": "GET of public CC0 body shape files; the address defaults to one fixed GitHub commit and can be changed only by the app's own code. No key and no person data sent. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "b2c511a4cb5e2da5871d",
+      "callSha256": "ebf4a7492f59a3fcf50662635a1d01fb9e876a1b05bdcfb43db2cdb7101ab924",
+      "sourceFileSha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/sources.ts",
+          "marker": "export async function grabCatalogue(",
+          "sha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70"
+        }
+      ],
+      "review": "GET of the public Grab3D catalogue at a fixed address; no key, cookie or person data sent. The answer is data: a file address from it is checked again in vault.ts before anything is fetched. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "fb4c6cff9e427d3bd87e",
+      "callSha256": "2940eb63a93352d9aa011452cc8b01ea34e82f93caccfe7515417180494ec975",
+      "sourceFileSha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/sources.ts",
+          "marker": "const polyfork: Source",
+          "sha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70"
+        }
+      ],
+      "review": "GET search on 3d.shep.bot at a fixed origin; only the few words naming the wanted object are sent, URL-encoded; no key, cookie or account data. Those words come from a generated game through the preview bridge (80 characters, 40 asks per frame). Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "1ed97952648f2ef3173b",
+      "callSha256": "f9b941eb4763b349759eda9ae00adb8499892f953eb667bd14b3f164498af7f6",
+      "sourceFileSha256": "8f4045f223a828bfcd67f50114578ab5f9ce6b31dfb2d48ae6a09ff4095e9d29",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/vault.ts",
+          "marker": "export const ALLOWED",
+          "sha256": "8f4045f223a828bfcd67f50114578ab5f9ce6b31dfb2d48ae6a09ff4095e9d29"
+        }
+      ],
+      "review": "GET of one model file. The address must match the two-host allow-list beside the call (grab3d.com/dl, polyfork.dev/cdn), redirects are refused, no credentials are sent, the size is bounded and the bytes are only stored and parsed as a GLB, never executed. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
     }
   ]
 }

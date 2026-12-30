@@ -1,3 +1,4 @@
+import PreviewModels from '@/components/terminal/PreviewModels';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
@@ -53,6 +54,7 @@ export default async function WorkspaceLayout({
           >
             {children}
           </AppShell>
+          <PreviewModels />
           </WorkspaceBrowserOperator>
         </AppProviders>
       </WorkspaceIdentityProvider>

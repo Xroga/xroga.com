@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "8a4dfc48776305fe18dae0572531fe9bb3316c86a834c1da5ed440651e2237c1",
+  "sourceTreeDigest": "b5a9ccd78aa6c991ebe71547c22600ecd890c1b3ed7774dc02d4168db0b7a808",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -7096,6 +7096,72 @@
       ]
     },
     {
+      "id": "b2c511a4cb5e2da5871d",
+      "file": "frontend/src/lib/models/sources.ts",
+      "line": 109,
+      "entryPoint": "grabCatalogue",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "ebf4a7492f59a3fcf50662635a1d01fb9e876a1b05bdcfb43db2cdb7101ab924",
+      "destination": "https://grab3d.com",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "FIXED_ORIGIN_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/sources.ts",
+          "marker": "export async function grabCatalogue(",
+          "sha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70"
+        }
+      ]
+    },
+    {
+      "id": "fb4c6cff9e427d3bd87e",
+      "file": "frontend/src/lib/models/sources.ts",
+      "line": 155,
+      "entryPoint": "find",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "2940eb63a93352d9aa011452cc8b01ea34e82f93caccfe7515417180494ec975",
+      "destination": "https://3d.shep.bot",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "FIXED_ORIGIN_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/sources.ts",
+          "marker": "const polyfork: Source",
+          "sha256": "8618db99a2d8f0b627bb2acef12fe92e053f0aa0b9a3adc41da75b51ea127d70"
+        }
+      ]
+    },
+    {
+      "id": "1ed97952648f2ef3173b",
+      "file": "frontend/src/lib/models/vault.ts",
+      "line": 42,
+      "entryPoint": "download",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "f9b941eb4763b349759eda9ae00adb8499892f953eb667bd14b3f164498af7f6",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/vault.ts",
+          "marker": "export const ALLOWED",
+          "sha256": "8f4045f223a828bfcd67f50114578ab5f9ce6b31dfb2d48ae6a09ff4095e9d29"
+        }
+      ]
+    },
+    {
       "id": "06eaaf469bc86bb0bf06",
       "file": "frontend/src/lib/papers/names.ts",
       "line": 26,
@@ -7549,6 +7615,9 @@
         "a609adccda5421076aa0",
         "e88275f663bb87ce2556",
         "3b970c32a8efb294a7fd",
+        "b2c511a4cb5e2da5871d",
+        "fb4c6cff9e427d3bd87e",
+        "1ed97952648f2ef3173b",
         "06eaaf469bc86bb0bf06",
         "fb80a284ecae4e5e236b",
         "e079c51ab00e88b88aa7",
@@ -7648,8 +7717,8 @@
     }
   ],
   "counts": {
-    "total": 247,
-    "reviewed": 247,
+    "total": 250,
+    "reviewed": 250,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }
