@@ -53,6 +53,7 @@ const GET = {
   TRELLIS: 'NVIDIA card 16 GB; large weights', 'ACE-Step-1.5': 'its installer; large weights, graphics card advised', kokoro: 'pip install kokoro soundfile; runs on the processor', ZzFX: 'copy its one small script', 'Tone.js': 'npm tone', jsfxr: 'npm jsfxr',
   rigby2d: 'run from its source', sculta: 'build with cargo', 'unity-mcp': 'inside Unity, as its README says', Unreal_mcp: 'inside Unreal Engine, as its README says', godot: 'winget install GodotEngine.GodotEngine',
   Skills: 'read the skill files', 'awesome-gamedev-agent-skills': 'read the skill files', 'Claude-Code-Game-Studios': 'read the skill files', phaser: 'npm phaser', pixijs: 'npm pixi.js', colyseus: 'npm colyseus',
+  'mesh2motion-app': 'open app.mesh2motion.org, or npm install and run its source', limboai: 'Godot 4 plugin from its releases page', Terrain3D: 'Godot 4 add-on from its releases page', Effekseer: 'ready editor on its releases page; web runtime EffekseerForWebGL',
   'tree-tools-addon': 'Blender add-on', 'TerraForge---Procedural-Terrain-Generation': 'terrain generator from its source',
 };
 
