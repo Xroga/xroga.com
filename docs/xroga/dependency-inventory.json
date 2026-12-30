@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "b8b869b24334e1f312b4154dd8c11ef175b6db1b",
+  "source_sha": "ca27d889cc4d9ba54edb619c1c57b37811f71459",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
