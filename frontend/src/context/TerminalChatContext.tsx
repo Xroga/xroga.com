@@ -5553,7 +5553,8 @@ if (!replaced) setTimeout(processNextInQueue, 50);
     const whenBuilt = (id: string) => new Promise<void>((done) => {
       const off = builds.subscribe(() => { if (!builds.view(id).running) { off(); done(); } });
     });
-    const running = building();
+    // New words go to the build that is working now, not to one that is only waiting its turn.
+    const running = buildIdsIn(buildChatRef.current).find((id) => builds.view(id).running && !builds.view(id).session?.after) ?? building();
     if (running && !interrupt && text && !attachments?.length) {
       const taken = builds.add(running, text);
       if (taken === 'same') { toast('That is already part of this build.'); setPrompt(''); return; }

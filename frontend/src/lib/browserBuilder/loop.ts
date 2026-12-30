@@ -143,6 +143,12 @@ export function withAdded(session: BuildSession, words: readonly string[]): Buil
     parts: undefined, agreement: undefined, shelled: undefined, art: undefined, best: undefined, already: undefined, question: undefined, seen: [],
     // Nothing written yet: both are planned as one. Otherwise the work goes on from the files there are.
     ...(written.length ? { status: 'writing' as const, written, designed: false } : { status: 'planning' as const, plan: [] }),
+    // The added words show as their own steps in the plan, so the person sees they are part of this work.
+    ...(written.length && session.plan.length ? { plan: [
+      ...session.plan.filter((step) => step.id !== CHECK_STEP),
+      ...words.map((title, index) => ({ id: `step-added-${session.plan.length}-${index}`, title, status: 'pending' as const })),
+      ...session.plan.filter((step) => step.id === CHECK_STEP).map((step) => ({ ...step, status: 'pending' as const })),
+    ] } : {}),
   };
 }
 
