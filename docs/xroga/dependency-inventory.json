@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "750e92b3fec2015ea33f456244e85782ae5f4f12",
+  "source_sha": "b6d546e22d7f058cd9eaaf31e163de22e367bde3",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21225,7 +21225,7 @@
     },
     {
       "path": "backend/src/ai/planUsageRule.ts",
-      "sha256": "f81890d226ec23cfe882069d5b667669b7accbd95fc35965812b3a9790ff607b"
+      "sha256": "c8605a7b60570ee56d822b60c73f35e7e68c3b1b2d60caa10b5f9ca014600f64"
     },
     {
       "path": "backend/src/ai/postCompletionAccounting.ts",
@@ -21289,7 +21289,7 @@
     },
     {
       "path": "backend/src/ai/quota.ts",
-      "sha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617"
+      "sha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0"
     },
     {
       "path": "backend/src/ai/readerContext.ts",

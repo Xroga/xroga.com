@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "e44751128705a0528550eb0cb350e52d4566549822cc5e153d8ce9958a570f85",
+  "reviewRegistrySha256": "1e68ab14dd9a21312c511ac6cfb2f2b60c3eaf628814d05784305ff849eb3f25",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -18233,7 +18233,7 @@
       "target": "user_token_usage",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "Usage admission reads one exact server-actor row, validates returned owner, known plan, period and finite nonnegative numeric evidence. Missing configuration, missing row, malformed values and transport/store errors fail closed with QUOTA_UNAVAILABLE503. No paid default or memory entitlement override. This read is not a spend reservation.",
         "reason": "Exact read boundary VERIFIED at01bd07160817927799a043bbfb46d2c433ab85a8 disposable38822065088: dedicated real owner rows return distinct balances, zero budget denies, deleted usage row returns503 and other owner remains unchanged. Focused malformed/configuration/substituted-owner negatives pass. This disposition closes only truthful owner-bound read evidence, not caller-wide authorization, reservation, atomic accounting or concurrent spending.",
@@ -18254,7 +18254,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "Usage admission reads one exact server-actor row, validates returned owner, known plan, period and finite nonnegative numeric evidence. Missing configuration, missing row, malformed values and transport/store errors fail closed with QUOTA_UNAVAILABLE503. No paid default or memory entitlement override. This read is not a spend reservation.",
         "reason": "Exact read boundary VERIFIED at01bd07160817927799a043bbfb46d2c433ab85a8 disposable38822065088: dedicated real owner rows return distinct balances, zero budget denies, deleted usage row returns503 and other owner remains unchanged. Focused malformed/configuration/substituted-owner negatives pass. This disposition closes only truthful owner-bound read evidence, not caller-wide authorization, reservation, atomic accounting or concurrent spending.",
@@ -18275,7 +18275,7 @@
       "target": "set_user_ai_plan_budget",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "No active production consumer exists for this export and none is invented. Every callable invocation now requires the original WeakSet-issued tenant context before SDK access. syncPlanBudget derives only that subject, delegates the unchanged fixed service-only set_user_ai_plan_budget RPC and reads the existing owner-bound validated usage row to confirm exact tier/budget before touching its local usage floor. activatePaidCycle requires its input subject to equal that issued actor and snapshots all input, including Dates, before waits. Its unchanged canonical service-only activation routine retains owner-keyed advisory serialization and returns the paid cycle. The helper validates exact original subject, UUID, paid kind, evidence reference and captured period before reading only that same subject status. All other accounting/pacing/read functions and module bytes are independently identical to accepted5722.",
         "reason": "Four exact dormant original007 callable budget contracts verified at f703fd6a46b441d7d7a4e58abb0a371e50ead020, disposable39408219627/job118579265766 and aggregate39408219586. Original issued context, exact captured subject and payment period, full paid-cycle receipt, owner/tier/budget read-back, actual two-owner concurrent replay, browser denial and forced SQL rollback/recovery pass. Four complete21-stage branch/integrated baselines pass. No active payment producer is invented, no real provider payment is made, and Phase3 grant/approval/financial authority isn't certified.",
@@ -18304,7 +18304,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "No active production consumer exists for this export and none is invented. Every callable invocation now requires the original WeakSet-issued tenant context before SDK access. syncPlanBudget derives only that subject, delegates the unchanged fixed service-only set_user_ai_plan_budget RPC and reads the existing owner-bound validated usage row to confirm exact tier/budget before touching its local usage floor. activatePaidCycle requires its input subject to equal that issued actor and snapshots all input, including Dates, before waits. Its unchanged canonical service-only activation routine retains owner-keyed advisory serialization and returns the paid cycle. The helper validates exact original subject, UUID, paid kind, evidence reference and captured period before reading only that same subject status. All other accounting/pacing/read functions and module bytes are independently identical to accepted5722.",
         "reason": "Four exact dormant original007 callable budget contracts verified at f703fd6a46b441d7d7a4e58abb0a371e50ead020, disposable39408219627/job118579265766 and aggregate39408219586. Original issued context, exact captured subject and payment period, full paid-cycle receipt, owner/tier/budget read-back, actual two-owner concurrent replay, browser denial and forced SQL rollback/recovery pass. Four complete21-stage branch/integrated baselines pass. No active payment producer is invented, no real provider payment is made, and Phase3 grant/approval/financial authority isn't certified.",
@@ -18333,7 +18333,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "The actual producer set is the issued-owner pipeline and server business/agent/planner callbacks already traced for provider reservations. No route accepts a meter userId from the client. The selected method parameters are immutable primitives. readUsageRow first verifies exact original owner and current configured durable evidence. All three fixed increment/model/ledger RPCs retain exactly that owner and current period, and the final getUsage uses the same owner. Authenticated status separately obtains requireUserId(req), not a query actor. Browser roles have no execute grant on the exact legacy RPC signatures.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Four original tenant writer/factory sites only. Actual two fresh Auth owners retain distinct counters and ledger entries, concurrent same-owner deltas persist without changing the other owner, real HTTP status ignores forged user/tenant query and denies anonymous access, catalog proves the exact routines exist with browser EXECUTE denied, actual browser calls cannot mutate either owner, and missing durable owner evidence denies before additional ledger rows. This does not certify split-write atomicity, reliable acknowledgement after later RPC failure, retry/credit policy, dormant syncPlanBudget or canonical008 spending authority. Those independent concerns remain in the existing review history and later-phase mappings, never turned into another owner grant. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -18354,7 +18354,7 @@
       "target": "increment_user_token_usage",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "The actual producer set is the issued-owner pipeline and server business/agent/planner callbacks already traced for provider reservations. No route accepts a meter userId from the client. The selected method parameters are immutable primitives. readUsageRow first verifies exact original owner and current configured durable evidence. All three fixed increment/model/ledger RPCs retain exactly that owner and current period, and the final getUsage uses the same owner. Authenticated status separately obtains requireUserId(req), not a query actor. Browser roles have no execute grant on the exact legacy RPC signatures.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Four original tenant writer/factory sites only. Actual two fresh Auth owners retain distinct counters and ledger entries, concurrent same-owner deltas persist without changing the other owner, real HTTP status ignores forged user/tenant query and denies anonymous access, catalog proves the exact routines exist with browser EXECUTE denied, actual browser calls cannot mutate either owner, and missing durable owner evidence denies before additional ledger rows. This does not certify split-write atomicity, reliable acknowledgement after later RPC failure, retry/credit policy, dormant syncPlanBudget or canonical008 spending authority. Those independent concerns remain in the existing review history and later-phase mappings, never turned into another owner grant. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -18375,7 +18375,7 @@
       "target": "merge_user_model_usage",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "The actual producer set is the issued-owner pipeline and server business/agent/planner callbacks already traced for provider reservations. No route accepts a meter userId from the client. The selected method parameters are immutable primitives. readUsageRow first verifies exact original owner and current configured durable evidence. All three fixed increment/model/ledger RPCs retain exactly that owner and current period, and the final getUsage uses the same owner. Authenticated status separately obtains requireUserId(req), not a query actor. Browser roles have no execute grant on the exact legacy RPC signatures.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Four original tenant writer/factory sites only. Actual two fresh Auth owners retain distinct counters and ledger entries, concurrent same-owner deltas persist without changing the other owner, real HTTP status ignores forged user/tenant query and denies anonymous access, catalog proves the exact routines exist with browser EXECUTE denied, actual browser calls cannot mutate either owner, and missing durable owner evidence denies before additional ledger rows. This does not certify split-write atomicity, reliable acknowledgement after later RPC failure, retry/credit policy, dormant syncPlanBudget or canonical008 spending authority. Those independent concerns remain in the existing review history and later-phase mappings, never turned into another owner grant. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",
@@ -18396,7 +18396,7 @@
       "target": "insert_ai_usage_ledger",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "semanticReview": {
         "authority": "The actual producer set is the issued-owner pipeline and server business/agent/planner callbacks already traced for provider reservations. No route accepts a meter userId from the client. The selected method parameters are immutable primitives. readUsageRow first verifies exact original owner and current configured durable evidence. All three fixed increment/model/ledger RPCs retain exactly that owner and current period, and the final getUsage uses the same owner. Authenticated status separately obtains requireUserId(req), not a query actor. Browser roles have no execute grant on the exact legacy RPC signatures.",
         "reason": "Exact original007 boundary proof at 8b3adfc9b6cdedc56c442e70ff84eb22685e626b, independently successful disposable39291971424/job118194644639,192 actual security cases with zero failures/skips and126 fresh/upgrade migration histories. Four original tenant writer/factory sites only. Actual two fresh Auth owners retain distinct counters and ledger entries, concurrent same-owner deltas persist without changing the other owner, real HTTP status ignores forged user/tenant query and denies anonymous access, catalog proves the exact routines exist with browser EXECUTE denied, actual browser calls cannot mutate either owner, and missing durable owner evidence denies before additional ledger rows. This does not certify split-write atomicity, reliable acknowledgement after later RPC failure, retry/credit policy, dormant syncPlanBudget or canonical008 spending authority. Those independent concerns remain in the existing review history and later-phase mappings, never turned into another owner grant. Full changed-main integrated regression is BLOCKED at39291971422 and is not claimed passing. Earlier review and independent008/009/010, custody, egress, provider-success and recovery scope remain preserved. No whole phase or new-source certification is inferred.",

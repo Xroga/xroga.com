@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { assertHasQuota } from './quota.js';
+import './planUsageRule.js';
 
 // The older monthly counter said "used up" on the free budget while the person's cycle, which the meter shows, had most
 // of a larger plan open. The cycle decides.

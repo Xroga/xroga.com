@@ -15234,7 +15234,7 @@
       "id": "surface:fbe48593d83e48c096f5",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/planUsageRule.ts",
-      "sha256": "f81890d226ec23cfe882069d5b667669b7accbd95fc35965812b3a9790ff607b",
+      "sha256": "c8605a7b60570ee56d822b60c73f35e7e68c3b1b2d60caa10b5f9ca014600f64",
       "symbols": [
         "date",
         "describePlanUsage",
@@ -15247,10 +15247,12 @@
         "whole"
       ],
       "imports": [
-        "./providerBudget.js"
+        "./providerBudget.js",
+        "./quota.js"
       ],
       "runtimeImports": [
-        "backend/src/ai/providerBudget.ts"
+        "backend/src/ai/providerBudget.ts",
+        "backend/src/ai/quota.ts"
       ],
       "entryPoints": [
         "backend/src/index.ts",
@@ -15258,7 +15260,8 @@
       ],
       "callers": [
         "backend/src/ai/pipeline.ts:40",
-        "backend/src/ai/planUsageRule.test.ts:3"
+        "backend/src/ai/planUsageRule.test.ts:3",
+        "backend/src/ai/quota.cycle.test.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -15266,10 +15269,13 @@
       "authBoundary": [],
       "tenantBoundary": [],
       "approvalBoundary": [],
-      "costBoundary": [],
+      "costBoundary": [
+        "backend/src/ai/planUsageRule.ts#useBillingCycle"
+      ],
       "evidenceBoundary": [],
       "testCoverage": [
-        "backend/src/ai/planUsageRule.test.ts"
+        "backend/src/ai/planUsageRule.test.ts",
+        "backend/src/ai/quota.cycle.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -16730,14 +16736,15 @@
       "id": "surface:4f4e874ab49e2fbcd255",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/quota.ts",
-      "sha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "symbols": [
+        "BillingCycle",
         "MemRow",
         "UsageSnapshot",
         "amount",
         "assertCanUseModel",
         "assertHasQuota",
-        "billing",
+        "billingCycle",
         "billingCycleCovers",
         "budget",
         "buildSnapshot",
@@ -16797,6 +16804,7 @@
         "unavailable",
         "usage",
         "usageToTokenUsage",
+        "useBillingCycle",
         "usedIn",
         "usedOut",
         "value"
@@ -16820,6 +16828,7 @@
       "callers": [
         "backend/src/ai/budgetOwnerBoundary.test.ts:5",
         "backend/src/ai/pipeline.ts:109",
+        "backend/src/ai/planUsageRule.ts:2",
         "backend/src/ai/postCompletionAccounting.ts:2",
         "backend/src/ai/quota.cycle.test.ts:3",
         "backend/src/ai/quota.failure.test.ts:3",
@@ -16850,8 +16859,9 @@
       ],
       "approvalBoundary": [],
       "costBoundary": [
+        "backend/src/ai/quota.ts#BillingCycle",
         "backend/src/ai/quota.ts#assertHasQuota",
-        "backend/src/ai/quota.ts#billing",
+        "backend/src/ai/quota.ts#billingCycle",
         "backend/src/ai/quota.ts#billingCycleCovers",
         "backend/src/ai/quota.ts#budget",
         "backend/src/ai/quota.ts#costUsd",
@@ -16860,7 +16870,8 @@
         "backend/src/ai/quota.ts#modelBudgetRemaining",
         "backend/src/ai/quota.ts#planBudgetUsd",
         "backend/src/ai/quota.ts#quotaError",
-        "backend/src/ai/quota.ts#syncPlanBudget"
+        "backend/src/ai/quota.ts#syncPlanBudget",
+        "backend/src/ai/quota.ts#useBillingCycle"
       ],
       "evidenceBoundary": [
         "backend/src/ai/quota.ts#receipt"

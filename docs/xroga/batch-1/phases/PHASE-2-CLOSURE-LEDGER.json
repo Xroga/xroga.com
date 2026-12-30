@@ -2745,7 +2745,7 @@
       "id": "B1-P2-346186bea635be22",
       "family": "other-source-bound-boundaries",
       "sourcePath": "backend/src/ai/quota.ts",
-      "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+      "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
       "baselineCallerIds": [
         "3faa7ece6a312b431802",
         "09c18505660bd25e7f05",
@@ -2811,7 +2811,7 @@
       "severity": "UNASSESSED_NOT_AN_EXPLOIT_COUNT",
       "semanticProgress": {
         "packetId": "B1-P2-346186bea635be22",
-        "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+        "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
         "executionStatus": "IN_PROGRESS",
         "finding": "DORMANT_ISSUED_OWNER_AND_EXACT_BUDGET_RECEIPTS_REPAIRED_PROOF_PENDING",
         "actorTrace": "All active accounting, pacing and read functions are byte-identical to accepted5722. Only the dormant export and context import change. Its callable contract now binds an original issued context and exact canonical persistence receipt. No active producer is invented or financial execution authorized.",
@@ -2901,7 +2901,7 @@
         {
           "path": "backend/src/ai/quota.ts",
           "marker": "export async function recordUsage",
-          "sourceSha256": "8dcb352b54dbf12a4098d87f0ceac75def0ceef966aec963e6e459ec8af7c617",
+          "sourceSha256": "2096c155b796195d806182d3193ee67a055da708f8633cc9b179e23d6b51a2f0",
           "polarity": "NOT_INFERRED_FROM_MARKER",
           "conclusion": "NOT_CERTIFIED"
         }

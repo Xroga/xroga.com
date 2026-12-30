@@ -371,6 +371,12 @@ function quotaError(message: string, code = 'OUT_OF_TOKENS'): Error {
   return err;
 }
 
+type BillingCycle = { state: string; availableNowPercent: number | null };
+let billingCycle: ((userId: string) => Promise<BillingCycle>) | undefined;
+
+/** The billing side hands its reader in here: this file must not import it, as the website type-checks this file. */
+export function useBillingCycle(read: (userId: string) => Promise<BillingCycle>): void { billingCycle = read; }
+
 /**
  * Whether the person's billing cycle still has capacity open. That cycle is what the usage meter shows and what every
  * paid model call reserves from. The monthly counter above is older and is not told of a promotion or plan change, so
@@ -379,11 +385,8 @@ function quotaError(message: string, code = 'OUT_OF_TOKENS'): Error {
 async function billingCycleCovers(userId: string): Promise<boolean> {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return false;
   try {
-    // Named at run time: the website type-checks this file, and a literal import would pull the whole server into it.
-    const billing: string = './providerBudget.js';
-    const { getProviderEntitlementStatus } = await import(billing) as { getProviderEntitlementStatus(user: string): Promise<{ state: string; availableNowPercent: number | null }> };
-    const cycle = await getProviderEntitlementStatus(userId);
-    return ['free_active', 'promotional_active', 'paid_active'].includes(cycle.state) && (cycle.availableNowPercent ?? 0) > 0;
+    const cycle = await billingCycle?.(userId);
+    return ['free_active', 'promotional_active', 'paid_active'].includes(cycle?.state ?? '') && (cycle?.availableNowPercent ?? 0) > 0;
   } catch { return false; }
 }
 

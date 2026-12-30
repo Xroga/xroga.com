@@ -1,4 +1,7 @@
 import { getProviderEntitlementStatus, type EntitlementStatus } from './providerBudget.js';
+import { useBillingCycle } from './quota.js';
+
+useBillingCycle(getProviderEntitlementStatus);
 
 const share = (value: number | null) => (typeof value === 'number' && Number.isFinite(value) ? `${Math.max(0, Math.round(value))}%` : null);
 
