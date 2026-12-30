@@ -353,6 +353,57 @@ def undo(a):
     return {'undone': done, 'left': len(steps), **({'note': failed} if failed else {})}
 
 
+def big_download(command):
+    """A download of a gigabyte or more is the person's choice in every mode, full access included. Its size is asked of
+    the server it comes from (and of Hugging Face and Ollama for their own download commands), not guessed from words."""
+    import urllib.request
+    limit, found = 1e9, []
+    if not re.search(r'(?i)https?://|huggingface-cli|\bhf\s+download|\bollama\s+(pull|run)', command):
+        return None
+
+    def get(address, method='GET', accept='*/*'):
+        request = urllib.request.Request(address, method=method, headers={'Accept': accept, 'User-Agent': 'xroga-connect'})
+        return urllib.request.urlopen(request, timeout=8)
+
+    for address in re.findall(r'https?://[^\s"\'`<>|;)]+', command)[:6]:
+        if re.match(r'https?://(localhost|127\.|\[::1\])', address):
+            continue
+        try:
+            with get(address, 'HEAD') as head:
+                size = int(head.headers.get('Content-Length') or 0)
+            if size >= limit:
+                found.append('%.1f GB from %s' % (size / 1e9, address.split('/')[2]))
+        except Exception:
+            pass
+    for repo, files in re.findall(r'(?i)(?:huggingface-cli|\bhf)\s+download\s+([\w.-]+/[\w.-]+)((?:\s+(?!-)[\w./-]+\.\w+)*)', command):
+        try:
+            with get('https://huggingface.co/api/models/%s?blobs=true' % repo) as answer:
+                listed = json.load(answer).get('siblings', [])
+            wanted = files.split()
+            size = sum(f.get('size') or 0 for f in listed if not wanted or f.get('rfilename') in wanted)
+            if size >= limit:
+                found.append('%.1f GB of model files from Hugging Face (%s)' % (size / 1e9, repo))
+        except Exception:
+            pass
+    for name, tag in re.findall(r'(?i)\bollama\s+(?:pull|run)\s+([\w.-]+(?:/[\w.-]+)?)(?::([\w.-]+))?', command):
+        try:
+            tag = tag or 'latest'
+            try:
+                have = subprocess.run(['ollama', 'list'], capture_output=True, text=True, timeout=10).stdout
+            except OSError:
+                have = ''
+            if re.search(r'(?m)^%s\s' % re.escape('%s:%s' % (name, tag)), have):
+                continue
+            full = name if '/' in name else 'library/' + name
+            with get('https://registry.ollama.ai/v2/%s/manifests/%s' % (full, tag), accept='application/vnd.docker.distribution.manifest.v2+json') as answer:
+                size = sum(layer.get('size') or 0 for layer in json.load(answer).get('layers', []))
+            if size >= limit:
+                found.append('%.1f GB of model files from Ollama (%s)' % (size / 1e9, name))
+        except Exception:
+            pass
+    return ' and '.join(found) or None
+
+
 def needs_approval(op, a):
     mode = STATE['mode']
     if mode == 'full':
@@ -2547,8 +2598,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(404, origin, {'error': 'Not found.'})
             op, a = str(request.get('tool')), request.get('args') or {}
             # "approved" is set by the website only after the person presses Allow; the model cannot send it.
-            if needs_approval(op, a) and request.get('approved') is not True:
-                return self.reply(200, origin, {'ok': False, 'needsApproval': True})
+            if request.get('approved') is not True:
+                why = big_download(str(a.get('command') or '')) if op == 'run' else None
+                if why or needs_approval(op, a):
+                    return self.reply(200, origin, {'ok': False, 'needsApproval': True, 'why': why})
             shown = str(a.get('command') or a.get('target') or a.get('path') or '')
             print(time.strftime('%H:%M:%S'), '', op, '', hide(shown), flush=True)
             # Looking at files changes nothing, so several of those run at the same time.

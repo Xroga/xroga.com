@@ -155,6 +155,43 @@ function Test-Autostart($path) {
   try { $full = Resolve-Safe ([string]$path); return ($full -match $autostartPaths) -or ((Get-RealPath $full) -match $autostartPaths) } catch { return $false }   # the tool itself refuses a bad path
 }
 
+# A download of a gigabyte or more is the person's choice in every mode, full access included. Its size is asked of the
+# server it comes from (and of Hugging Face and Ollama for their own download commands), not guessed from the words.
+function Get-BigDownload([string]$command) {
+  $limit = 1e9; $found = @()
+  if ($command -notmatch '(?i)https?://|huggingface-cli|\bhf\s+download|\bollama\s+(pull|run)') { return $null }
+  foreach ($match in @([regex]::Matches($command, 'https?://[^\s"''`<>|;)]+') | Select-Object -First 6)) {
+    $address = $null
+    if (-not [Uri]::TryCreate($match.Value, 'Absolute', [ref]$address) -or $address.IsLoopback) { continue }
+    try {
+      $head = Invoke-WebRequest -Uri $address -Method Head -UseBasicParsing -TimeoutSec 6
+      $size = [long]@($head.Headers['Content-Length'])[0]
+      if ($size -ge $limit) { $found += '{0:N1} GB from {1}' -f ($size / 1e9), $address.Host }
+    } catch {}
+  }
+  foreach ($match in [regex]::Matches($command, '(?i)(?:huggingface-cli|\bhf)\s+download\s+([\w.-]+/[\w.-]+)((?:\s+(?!-)[\w./-]+\.\w+)*)')) {
+    try {
+      $repo = $match.Groups[1].Value; $files = @($match.Groups[2].Value -split '\s+' | Where-Object { $_ })
+      $all = @((Invoke-RestMethod "https://huggingface.co/api/models/${repo}?blobs=true" -TimeoutSec 8).siblings)
+      $size = ($all | Where-Object { -not $files -or $files -contains $_.rfilename } | Measure-Object -Property size -Sum).Sum
+      if ($size -ge $limit) { $found += '{0:N1} GB of model files from Hugging Face ({1})' -f ($size / 1e9), $repo }
+    } catch {}
+  }
+  foreach ($match in [regex]::Matches($command, '(?i)\bollama\s+(?:pull|run)\s+([\w.-]+(?:/[\w.-]+)?)(?::([\w.-]+))?')) {
+    try {
+      $name = $match.Groups[1].Value; if ($name -notmatch '/') { $name = "library/$name" }
+      $tag = if ($match.Groups[2].Value) { $match.Groups[2].Value } else { 'latest' }
+      $manifest = Invoke-RestMethod "https://registry.ollama.ai/v2/$name/manifests/$tag" -Headers @{ Accept = 'application/vnd.docker.distribution.manifest.v2+json' } -TimeoutSec 8
+      if ($manifest -is [string]) { $manifest = $manifest | ConvertFrom-Json }
+      $size = ($manifest.layers | Measure-Object -Property size -Sum).Sum
+      $have = @(try { & ollama list 2>$null } catch {}) -match ('^' + [regex]::Escape("$($match.Groups[1].Value):$tag") + '\s')
+      if ($size -ge $limit -and -not $have) { $found += '{0:N1} GB of model files from Ollama ({1})' -f ($size / 1e9), $match.Groups[1].Value }
+    } catch {}
+  }
+  if ($found) { return $found -join ' and ' }
+  return $null
+}
+
 function Test-NeedsApproval([string]$op, $a) {
   if ($state.mode -eq 'full') { return $false }
   if ($op -eq 'see' -and $a.path) { return $false }   # reading a file, like read
@@ -3265,7 +3302,10 @@ function Receive-Request($client) {
       $a = $request.args
       if ($null -eq $a) { $a = New-Object PSObject }
       # "approved" is set by the website only after the person presses Allow; the model cannot send it.
-      if ((Test-NeedsApproval $op $a) -and $request.approved -ne $true) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true }; return }
+      if ($request.approved -ne $true) {
+        $why = if ($op -eq 'run') { Get-BigDownload ([string]$a.command) } else { $null }
+        if ($why -or (Test-NeedsApproval $op $a)) { Send-Response $stream 200 $origin @{ ok = $false; needsApproval = $true; why = $why }; return }
+      }
       # Allowed once in "Approve for me", a window stays allowed until the connection closes. A step that sends, pays or deletes asks again.
       if ($request.approved -eq $true -and $state.mode -eq 'auto' -and $a.final -ne $true) {
         if ($a.window -and $op -in 'click', 'type', 'keys', 'mouse', 'table') { try { $state.allowed[(Get-Handle (Get-Target $op $a))] = $true } catch {} }

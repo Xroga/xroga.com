@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { describeCall } from './agent';
+
+const helper = (name: string) => fileURLToPath(new URL(`../../../public/connect/${name}`, import.meta.url));
+const python = process.platform === 'win32' ? 'python' : 'python3';
+
+const COMMANDS = [
+  'curl -L -o m.bin https://files.example/big.bin',
+  'curl -o s.txt https://files.example/small.txt',
+  'hf download org/model',
+  'huggingface-cli download org/model config.json',
+  'ollama pull llama9',
+  'ollama run tiny:1b',
+  'Get-ChildItem',
+  'curl http://localhost:3000/big.bin',
+];
+const EXPECTED = ['2.5 GB from files.example', null, '8.0 GB of model files from Hugging Face (org/model)', null, '4.0 GB of model files from Ollama (llama9)', null, null, null];
+
+test('a download of a gigabyte or more is found by measuring it (macOS and Linux helper)', () => {
+  const script = `
+import io, json, sys, urllib.request, subprocess
+source = open(sys.argv[1], encoding='utf-8').read().rsplit('\\nmain()', 1)[0]
+ns = {}; exec(compile(source, 'unix.py', 'exec'), ns)
+class Answer(io.BytesIO):
+    headers = {}
+def fake(request, timeout=0):
+    url = request.full_url
+    if request.get_method() == 'HEAD':
+        a = Answer(); a.headers = {'Content-Length': '2500000000' if 'big' in url else '40'}; return a
+    if 'huggingface' in url:
+        return Answer(json.dumps({'siblings': [{'rfilename': 'w.safetensors', 'size': 8000000000}, {'rfilename': 'config.json', 'size': 900}]}).encode())
+    return Answer(json.dumps({'layers': [{'size': 4000000000 if 'llama9' in url else 600000000}]}).encode())
+urllib.request.urlopen = fake
+ns['subprocess'].run = lambda *a, **k: type('R', (), {'stdout': ''})()
+print(json.dumps([ns['big_download'](c) for c in json.loads(sys.argv[2])]))
+`;
+  const out = execFileSync(python, ['-I', '-c', script, helper('unix.py'), JSON.stringify(COMMANDS)], { encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(out), EXPECTED);
+});
+
+test('a download of a gigabyte or more is found by measuring it (Windows helper)', { skip: process.platform !== 'win32' }, () => {
+  const body = `
+$ast=[Management.Automation.Language.Parser]::ParseFile('${helper('windows.ps1').replace(/'/g, "''")}',[ref]$null,[ref]$null)
+foreach($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){ if($f.Name -eq 'Get-BigDownload'){ Invoke-Expression $f.Extent.Text } }
+function Invoke-WebRequest($Uri,$Method,[switch]$UseBasicParsing,$TimeoutSec){ @{Headers=@{'Content-Length'=$(if("$Uri" -match 'big'){'2500000000'}else{'40'})}} }
+function Invoke-RestMethod($Uri,$Headers,$TimeoutSec){ if($Uri -match 'huggingface'){ [pscustomobject]@{siblings=@([pscustomobject]@{rfilename='w.safetensors';size=8000000000},[pscustomobject]@{rfilename='config.json';size=900})} } else { [pscustomobject]@{layers=@([pscustomobject]@{size=$(if($Uri -match 'llama9'){4000000000}else{600000000})})} } }
+function ollama { }
+$out=@(); foreach($c in @(${COMMANDS.map((c) => `'${c}'`).join(',')})){ $out+=,(Get-BigDownload $c) }
+ConvertTo-Json -InputObject $out -Compress
+`;
+  const ran = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', '-'], { encoding: 'utf8', timeout: 60_000, input: `& {${body}}\n\n` });
+  const line = ran.stdout.trim().split(/\r?\n/).at(-1) ?? '';
+  assert.deepEqual(JSON.parse(line), EXPECTED, ran.stderr);
+});
+
+test('the card says what would be downloaded', () => {
+  assert.equal(describeCall('run', { command: 'ollama pull llama9', download: '4.0 GB of model files from Ollama (llama9)' }),
+    'Run: ollama pull llama9 (this downloads 4.0 GB of model files from Ollama (llama9))');
+  assert.equal(describeCall('run', { command: 'dir' }), 'Run: dir');
+});

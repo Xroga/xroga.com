@@ -4,7 +4,7 @@
  */
 export type Outcome = 'complete' | 'partial' | 'blocked' | 'question';
 export type Reply = { about?: string; tool?: string; args?: Record<string, unknown>; say?: string; as?: string; next?: Line[]; also?: Call[]; after?: Call[]; needs?: Need[]; check?: Check; plan?: string[]; step?: number; done?: string; /** The finished answer, written before the steps ran. Shown only when they prove it. */ then?: string; status?: Outcome; remaining?: string[]; workspace?: boolean };
-export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean; /** Nothing was done: this step needs the screen and the person is using it. */ needsScreen?: boolean };
+export type ToolAnswer = { ok: boolean; result?: unknown; error?: string; needsApproval?: boolean; /** Why it is asked, as the computer measured it. */ why?: string | null; /** Nothing was done: this step needs the screen and the person is using it. */ needsScreen?: boolean };
 import { Results, type Check, type Clock, type Need } from './finish';
 import { advance, fill, fillCall, type Call, type Line } from './program';
 import { looksSame } from './sketch';
@@ -151,7 +151,7 @@ export function describeCall(name: string, args: Record<string, unknown>): strin
   // What is approved must be everything that will run: a program's arguments are part of it.
   if (name === 'edit' && Number(args.changes) > 1) return `Edit ${path} (${Number(args.changes)} changes)`;
   if (name === 'open') return `Open: ${String(args.target ?? '')}${args.args ? ` with arguments: ${String(args.args)}` : ''}`;
-  if (name === 'run') return `${args.admin === true ? 'Run as administrator' : 'Run'}: ${String(args.command ?? '')}`;
+  if (name === 'run') return `${args.admin === true ? 'Run as administrator' : 'Run'}: ${String(args.command ?? '')}${args.download ? ` (this downloads ${String(args.download)})` : ''}`;
   if (name === 'type') return `Type into ${String(args.window ?? '')}: ${String(args.text ?? '')}`;
   if (name === 'keys') return `Press ${String(args.keys ?? '')} in ${String(args.window ?? '')}`;
   if (name === 'click') {
@@ -503,7 +503,7 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
           };
           const first = await send(false);
           if (!first.needsApproval) return first;
-          return await approve(name, args) ? send(true) : { ok: false, error: 'The person refused this action.' };
+          return await approve(name, { ...args, download: first.why ?? undefined }) ? send(true) : { ok: false, error: 'The person refused this action.' };
         });
         answer = await follow(name, args, answer, part);
         if (name === 'wait') answer = await waitOut(args, answer);
