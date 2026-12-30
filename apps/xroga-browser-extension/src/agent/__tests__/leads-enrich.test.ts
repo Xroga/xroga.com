@@ -47,3 +47,19 @@ describe('leads rank filter', () => {
     expect(out.text).toContain('Acme');
   });
 });
+
+describe('a long lead book', () => {
+  it('saves each batch as it is read, reports it, stops at its time and goes on where it left off', async () => {
+    let saved: Lead[] = Array.from({ length: 45 }, (_, i) => ({ id: `l${i}`, company: `C${i}`, website: `https://c${i}.example`, notes: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }) as unknown as Lead);
+    const store = { get: async () => structuredClone(saved), set: async (all: Lead[]) => { saved = structuredClone(all); } };
+    const asked: string[] = [];
+    const find = async (entries: string[]) => entries.map(entry => { asked.push(entry); return { entry, emails: [], phones: [], read: [] }; });
+    const lines: string[] = [];
+    const first = await enrichLeads({ action: 'enrich' }, find, store, () => new Date('2026-02-01T00:00:00Z'), undefined, undefined, { progress: l => lines.push(l), budgetMs: 0 });
+    expect(asked).toHaveLength(20);
+    expect(lines).toEqual(['20 of 45 leads looked at, 0 e-mails found and saved']);
+    expect(first.text).toContain('25 more were not looked at yet');
+    await enrichLeads({ action: 'enrich' }, find, store, () => new Date('2026-02-02T00:00:00Z'), undefined, undefined, { budgetMs: 0 });
+    expect(new Set(asked).size).toBe(40);
+  });
+});

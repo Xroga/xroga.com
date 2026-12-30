@@ -169,6 +169,8 @@ const STOP_GRACE_MS = 2_000;
 /** A read that failed for a passing reason is asked once more by code, with no model turn. Never a change to a page. */
 const PASSING = new Set(['TIMEOUT', 'STALE_DOCUMENT', 'FRAME_DETACHED', 'DEBUGGER_DETACHED', 'CAPTURE_FAILED', 'NODE_DETACHED']);
 /** Looks at the documentation in one run, and how long before the same failure is looked up again. */
+/** A request for dozens of things or more, or one that asks for agents or parallel work. */
+const MANY_ITEMS = /\b([3-9]\d|\d{3,})\b|\b(agents?|workers?|parallel)\b/i;
 const REPAIR_LOOKS = 2;
 const REPAIR_AGAIN_MS = 24 * 60 * 60_000;
 /** These change no page, but each call builds on what the one before it kept: run together, one result overwrites the other. */
@@ -1944,7 +1946,8 @@ ${ledger}` : ''),
   async #serialNote(): Promise<void> {
     this.#turnNo++;
     // Workers offered and not used after a stretch of solo turns: said again every eight turns, for any task. It is advice; the model knows whether the rest splits.
-    if (this.#turnNo >= 8 && this.#turnNo - this.#workersNotedTurn >= 8 && this.options.tools.some(t => t.name === 'start_parallel_tasks')) {
+    // Only for work that is large by the request’s own words: a worker is a whole run of its own and costs the person like one.
+    if (this.#turnNo >= 8 && this.#turnNo - this.#workersNotedTurn >= 8 && MANY_ITEMS.test(this.#askedText) && this.options.tools.some(t => t.name === 'start_parallel_tasks')) {
       const messages = (await activeBranch(this.options.conversationId)).filter((e): e is EntryOf<'message'> => e.type === 'message');
       const used = messages.some(e => e.message.role === 'assistant' && e.message.parts.some(p => p.type === 'tool-call' && (p as { toolName?: string }).toolName === 'start_parallel_tasks'));
       if (!used) {

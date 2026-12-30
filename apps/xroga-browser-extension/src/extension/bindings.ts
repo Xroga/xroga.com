@@ -1,6 +1,7 @@
 // TabScope: which conversation each tab belongs to, how it came to be there, and each conversation's tab group. The
 // panel's address carries nothing: the worker keeps the map, in storage.session, since tab IDs do not outlive the
 // browser session. Grouping needs no permission; the group's title and colour need tabGroups, which is optional.
+import { tidyPlan, type TaskTab } from './finish-tidy';
 import { siteOf } from '@src/browser-control';
 import { closeTabKeepingPanel } from '@src/browser-control/host/chrome-host';
 import type { RunStatus } from '@src/store/types';
@@ -198,6 +199,30 @@ export class TabScope {
     await save();
   }
 
+  /**
+   * A task succeeded: the coloured group goes, the tabs Xroga opened that hold nothing needed are closed, and the rest stay shared, so a follow-up goes on with them.
+   * Returns how many were closed.
+   */
+  async finish(conversationId: string, summary: string): Promise<number> {
+    const state = await load();
+    const tabs: TaskTab[] = [];
+    for (const [id, b] of Object.entries(state.tabs)) {
+      if (b.conversationId !== conversationId) continue;
+      const tab = await chrome.tabs.get(Number(id)).catch(() => null);
+      if (tab) tabs.push({ id: tab.id!, url: tab.url ?? '', active: !!tab.active, pinned: !!tab.pinned, origin: b.origin });
+    }
+    const plan = tidyPlan(tabs, summary);
+    // The group is retired first: leaving it must not read as the person taking a tab away.
+    delete state.groups[conversationId];
+    for (const id of plan.close) delete state.tabs[id];
+    await save();
+    if (plan.activate !== undefined) await chrome.tabs.update(plan.activate, { active: true }).catch(() => undefined);
+    for (const id of plan.close) await closeTabKeepingPanel(id).catch(() => undefined);
+    for (const tab of tabs) if (!plan.close.includes(tab.id)) await chrome.tabs.ungroup(tab.id).catch(() => undefined);
+    if (plan.close.length) this.hooks.changed(conversationId, [], plan.close);
+    return plan.close.length;
+  }
+
   async agentTabCount(conversationId: string): Promise<number> {
     const state = await load();
     return Object.values(state.tabs).filter(b => b.conversationId === conversationId && b.origin === 'agent').length;
@@ -288,6 +313,8 @@ export class TabScope {
     if (this.#grouping.has(tabId)) return;
     const state = await load();
     const owner = state.tabs[tabId]?.conversationId;
+    // Out of a group this extension has retired itself: still the task's tab.
+    if (owner && groupId < 0 && !state.groups[owner]) return;
     const joined = Object.entries(state.groups).find(([, g]) => g.groupId === groupId)?.[0];
     if (owner && owner !== joined) await this.remove(owner, tabId, { ungroup: false, keepPanel: !!joined });
     if (joined && owner !== joined) {

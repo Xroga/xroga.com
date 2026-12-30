@@ -715,6 +715,10 @@ export type FindContactsFor = (entries: string[]) => Promise<Array<{ entry: stri
  * website, or the organization its post or job ad names. Each address keeps the page it was read on and is marked published_on_official_site. A lead whose
  * post names no website of its own keeps its link as the way to reach them, and the result says why for each. Nothing is guessed.
  */
+const ENRICH_BATCH = 20;
+/** Well inside the time a silent call is given: what is left is taken up by the next call. */
+const ENRICH_BUDGET_MS = 5 * 60_000;
+
 export async function enrichLeads(
   input: unknown,
   find: FindContactsFor,
@@ -722,6 +726,7 @@ export async function enrichLeads(
   clock: () => Date = () => new Date(),
   authors?: (posts: AuthorPost[]) => Promise<Map<string, AuthorContact>>,
   lookUp?: (seekers: Seeker[]) => Promise<Map<string, FoundAddress>>,
+  run: { progress?: (line: string) => void; budgetMs?: number; stopped?: () => boolean } = {},
 ): Promise<{ text: string; isError: boolean }> {
   const args = (input ?? {}) as Row;
   const today = dayOf(clock());
@@ -758,16 +763,21 @@ export async function enrichLeads(
     }
     await store.set(all);
   });
-  picked = picked.filter(l => !l.email);
-  const entries = [...new Set(picked.map(l => (l.website || l.url)!))];
-  const found = entries.length ? await find(entries) : [];
-  const byEntry = new Map(found.map(f => [f.entry, f]));
+  // The ones not tried yet come first (a tried lead was stamped), so calling again goes on rather than round.
+  picked = picked.filter(l => !l.email).sort((a, b) => String(a.updatedAt ?? '').localeCompare(String(b.updatedAt ?? '')));
   const reasons = new Map<string, number>();
   let emailed = 0;
   let sited = 0;
+  // Read in small batches, each saved as soon as it is read: a long book never holds its results until the last site, and never runs past the time a call may take.
+  const started = Date.now();
+  const inTime = () => !run.stopped?.() && Date.now() - started < (run.budgetMs ?? ENRICH_BUDGET_MS);
+  let looked = 0;
+  while (looked < picked.length && !run.stopped?.() && (looked === 0 || inTime())) {
+  const batch = picked.slice(looked, looked + ENRICH_BATCH);
+  const byEntry = new Map((await find([...new Set(batch.map(l => (l.website || l.url)!))])).map(f => [f.entry, f]));
   await inBook(async () => {
     const all = await store.get();
-    for (const lead of picked) {
+    for (const lead of batch) {
       const f = byEntry.get((lead.website || lead.url)!);
       const current = all.find(l => l.id === lead.id);
       if (!f || !current || current.email) continue;
@@ -790,11 +800,16 @@ export async function enrichLeads(
     }
     await store.set(all);
   });
+  looked += batch.length;
+  run.progress?.(`${looked} of ${picked.length} leads looked at, ${emailed} e-mails found and saved`);
+  }
+  const notLooked = picked.length - looked;
+  picked = picked.slice(0, looked);
   // Whoever is still without an address is looked up by who they are (email-finder.ts).
   let lookedUp = 0;
   const unreached = lookUp ? (await store.get()).filter(l => !l.email && picked.some(p => p.id === l.id)) : [];
-  if (lookUp && unreached.length) {
-    const addresses = await lookUp(unreached.map(l => ({ key: l.id, title: l.fit ?? '', text: l.evidence ?? '', url: (l.url || l.website)!, ...(l.name ? { name: l.name } : {}), ...(l.company ? { company: l.company } : {}) }))).catch(() => new Map<string, FoundAddress>());
+  for (let from = 0; lookUp && from < unreached.length && inTime(); from += ENRICH_BATCH) {
+    const addresses = await lookUp(unreached.slice(from, from + ENRICH_BATCH).map(l => ({ key: l.id, title: l.fit ?? '', text: l.evidence ?? '', url: (l.url || l.website)!, ...(l.name ? { name: l.name } : {}), ...(l.company ? { company: l.company } : {}) }))).catch(() => new Map<string, FoundAddress>());
     await inBook(async () => {
       const all = await store.get();
       for (const [id, f] of addresses) {
@@ -822,6 +837,7 @@ export async function enrichLeads(
       `leads enrich · ${picked.length + fromProfile} leads looked at · ${emailed + fromProfile} now have a published e-mail${fromProfile ? ` (${fromProfile} from the author's own profile)` : ''}${lookedUp ? ` (${lookedUp} by looking up who they are)` : ''} · ${sited} got their own website · ${left} still without`,
       ...[...reasons].map(([why, n]) => `- ${n}: ${why}`),
       left ? 'Those keep their link (or contact page) as the way to reach them.' : '',
+      notLooked ? `${notLooked} more were not looked at yet: everything found so far is saved, call leads enrich again for the rest.` : '',
     ].filter(Boolean).join('\n'),
     isError: false,
   };

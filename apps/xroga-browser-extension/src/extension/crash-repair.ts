@@ -14,6 +14,14 @@ export function worthRestarting(error: unknown): boolean {
   return !THEIRS.test(`${typeof code === 'string' ? code : ''} ${message}`);
 }
 
+/** The connection dropped (offline, sleep, a reset): nothing is wrong with the task, so it waits for the network and goes on, however often it takes. */
+export function isNetworkDrop(error: unknown): boolean {
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return /failed to fetch|networkerror|network request failed|load failed|ERR_INTERNET|ERR_NETWORK|ERR_CONNECTION|ERR_NAME_NOT_RESOLVED|ECONNRESET|ECONNREFUSED/i.test(message);
+}
+/** Tries, a minute apart at most: a little over half an hour without a connection before the person is told. */
+export const NETWORK_TRIES = 40;
+
 interface Store {
   get(key: string): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;

@@ -5,7 +5,7 @@ import { capabilityNote, ON_DEMAND_TOOLS } from '@src/agent/capability-router';
 import { pdfName, printTab } from './page-pdf';
 import { spendOf } from './spend';
 import { clearCutOff, markCutOff, takeOne, takeToResume } from './auto-resume';
-import { CRASH_KEY, CRASH_NOTE, takeRestart, worthRestarting } from './crash-repair';
+import { CRASH_KEY, CRASH_NOTE, takeRestart, worthRestarting, isNetworkDrop, NETWORK_TRIES } from './crash-repair';
 import { chromeRepairStore, REPAIR_KEY } from '@src/agent/repair-memory';
 import { chromeExperienceStore, EXPERIENCE_KEY } from '@src/agent/experience';
 import { SWITCHED_OFF_REASON, switchedOff } from './restart-cause';
@@ -236,6 +236,8 @@ export class RunManager {
    */
   #returned = new Map<string, QueuedMessage[]>();
   #connectionLost = new Set<string>();
+  /** Stopped by the person and not sent anything since: no timer of ours starts it again. */
+  #stoppedByPerson = new Set<string>();
   #stayOnTab = new Set<string>();
   #pauseRequested = new Set<string>();
   #autoResumes = new Map<string, number>();
@@ -809,6 +811,10 @@ export class RunManager {
         return this.#send(connection, command);
       case 'stop':
         this.#pauseRequested.delete(command.conversationId);
+        // Stop is final: nothing that was waiting to pick the task up again may do so.
+        this.#autoResumes.delete(command.conversationId);
+        this.#stoppedByPerson.add(command.conversationId);
+        void clearCutOff(command.conversationId).catch(() => undefined);
         if (this.#runs.has(command.conversationId)) this.#stop(command.conversationId);
         else if (XROGA_PRODUCT) await this.#cancelParked(command.conversationId);
         return;
@@ -1173,6 +1179,7 @@ export class RunManager {
   }
 
   async #send(connection: PanelConnection, command: Extract<PanelCommand, { type: 'send' }>): Promise<void> {
+    if (command.conversationId) this.#stoppedByPerson.delete(command.conversationId);
     // Files sent without words are still a task.
     const text = command.text.trim() || (XROGA_PRODUCT && command.attachments.length ? 'Use the attached files.' : '');
     if (
@@ -1567,8 +1574,10 @@ export class RunManager {
       // Only a tab of this task, and only the document open in it (sheet-read.ts builds the address from the tab, not from the model).
       const tabs = await this.scope.tabsOf(conversationId);
       const open = await Promise.all(tabs.map(id => chrome.tabs.get(id).catch(() => null)));
-      const sheet = typeof args.tabId === 'number' ? open.find(t => t?.id === args.tabId) : open.find(t => t?.url?.startsWith('https://docs.google.com/spreadsheets/'));
-      if (!sheet?.url) return { text: 'error: no Google Sheet is open in a tab of this task.', isError: true };
+      let sheet = typeof args.tabId === 'number' ? open.find(t => t?.id === args.tabId) : open.find(t => t?.url?.startsWith('https://docs.google.com/spreadsheets/'));
+      // The sheet the person has in front of them counts too (it may still belong to another of their chats); any other tab of theirs does not.
+      if (!sheet && typeof args.tabId === 'number') sheet = await chrome.tabs.get(args.tabId).then(t => (t.active && t.url?.startsWith('https://docs.google.com/spreadsheets/') ? t : undefined), () => undefined);
+      if (!sheet?.url) return { text: 'error: no Google Sheet is open in a tab of this task. Open the sheet’s address with navigate (or ask the person to bring it in front), then read it.', isError: true };
       const read = await readSheet(sheet.url, { range: typeof args.range === 'string' ? args.range : undefined, fromRow: typeof args.fromRow === 'number' ? args.fromRow : undefined });
       return { text: read.text, isError: !read.ok };
     }
@@ -2124,6 +2133,7 @@ export class RunManager {
       void count('runs.started');
       let end: LoopEnd | undefined;
       let crashed = false;
+      let offline = false;
       let canonical: Awaited<ReturnType<typeof startXrogaModelRun>> | undefined;
       // Adaptive: no reasoning on routine turns, high after an error, a result in doubt or a read-back of written work, max on a stall (measured 2026-11-23: 17 of 18 replica tasks, about a third to a half faster than high on routine work).
       // Adaptive, never above high (owner: no max). Planning turns and every turn after an error, a result in doubt or a read-back of written work run at high; routine
@@ -2423,7 +2433,7 @@ export class RunManager {
             if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich') {
               // Contacts for every saved lead at once, read on this device from each lead's own site.
               const deps = contactDeps();
-              return enrichLeads(call.input, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal), lookUp());
+              return enrichLeads(call.input, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal), lookUp(progress), { progress, stopped: () => signal.aborted });
             }
             if (call.toolName === 'leads') {
               const done = await manageLeads(call.input);
@@ -2683,13 +2693,19 @@ The name ${asked} was not offered in this task. Do not search again: call one of
       } catch (error) {
         const message = error instanceof ModelUnavailable ? error.message : `The run failed: ${String(error)}`;
         // A fault of ours, not a decision of the person's: the run is put down where it was and picked up again by itself.
-        crashed = XROGA_PRODUCT && !(error instanceof ModelUnavailable) && !controller.signal.aborted && !this.#pauseRequested.has(conversationId) &&
-          !this.#connectionLost.has(conversationId) && !this.#workerConversations.has(conversationId) && worthRestarting(error) &&
-          (await takeRestart(conversationId).catch(() => false));
+        const ours = XROGA_PRODUCT && !controller.signal.aborted && !this.#pauseRequested.has(conversationId) &&
+          !this.#connectionLost.has(conversationId) && !this.#workerConversations.has(conversationId);
+        // A dropped connection is not a fault of the task: it waits and goes on, and does not use up the restarts kept for real breakage.
+        const tries = this.#autoResumes.get(conversationId) ?? 0;
+        offline = ours && isNetworkDrop(error) && tries < NETWORK_TRIES;
+        if (offline) this.#autoResumes.set(conversationId, tries + 1);
+        crashed = offline || (ours && !(error instanceof ModelUnavailable) && worthRestarting(error) && !isNetworkDrop(error) &&
+          (await takeRestart(conversationId).catch(() => false)));
         if (crashed) {
           console.warn('[self-repair] the run broke and is started again from its saved state:', error);
-          await this.#notice(conversationId, 'Something inside Xroga broke. It is starting this task again from its last step by itself.', 'info');
-          await this.#setStatus(record, 'interrupted', 'Starting again from the last step.');
+          if (!offline) await this.#notice(conversationId, 'Something inside Xroga broke. It is starting this task again from its last step by itself.', 'info');
+          else if (tries === 0) await this.#notice(conversationId, 'The internet connection dropped. Your task is saved and goes on by itself when the connection is back.', 'info');
+          await this.#setStatus(record, 'interrupted', offline ? 'Waiting for the internet connection.' : 'Starting again from the last step.');
         } else {
           await this.#notice(conversationId, message, 'error');
           record.outcome = 'failed';
@@ -2709,7 +2725,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         this.broker.withdrawAll(conversationId);
         const connectionLost = this.#connectionLost.delete(conversationId);
         const pausedByUser = this.#pauseRequested.delete(conversationId) && end?.status !== 'done';
-        if (connectionLost && !pausedByUser && end?.status !== 'done') void markCutOff(conversationId).catch(() => undefined);
+        if ((connectionLost || offline) && !pausedByUser && end?.status !== 'done') void markCutOff(conversationId).catch(() => undefined);
         else void clearCutOff(conversationId).catch(() => undefined);
         if (canonical) {
           const finishedRunId = canonical.runId;
@@ -2791,6 +2807,10 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         await this.#closeSession(conversationId).catch(() => undefined);
         // A worker compact result goes to its parent; a parent that ended stops the workers it still has.
         const wasWorker = this.#workerConversations.has(conversationId);
+        if (!wasWorker && !crashed && end?.status === 'done' && end.outcome === 'success' && !end.chat && !(this.#queues.get(conversationId)?.length)) {
+          const closed = await this.scope.finish(conversationId, end.summary ?? '').catch(() => 0);
+          if (closed) await this.#notice(conversationId, `Task finished. I closed ${closed} tab${closed === 1 ? '' : 's'} I had opened and no longer need; your result and your own tabs are still open. What should I do next?`, 'info');
+        }
         if (this.#workerConversations.has(conversationId)) {
           const branch = await activeBranch(conversationId).catch(() => []);
           const assistant = branch.findLast(entry => entry.type === 'message' && entry.message.role === 'assistant');
@@ -2817,7 +2837,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           void ratingStorage.set(u => afterFinishedRun(u, new Date(), conversationId)).catch(() => undefined);
         }
         this.#runs.delete(conversationId);
-        if (crashed) setTimeout(() => void this.#continue(conversationId, 'interrupted', CRASH_NOTE).catch(() => undefined), 2_000);
+        if (crashed) setTimeout(() => { if (!this.#stoppedByPerson.has(conversationId)) void this.#continue(conversationId, 'interrupted', CRASH_NOTE).catch(() => undefined); }, offline ? Math.min(3_000 * 2 ** Math.min(this.#autoResumes.get(conversationId) ?? 0, 5), 60_000) : 2_000);
         this.#records.delete(conversationId);
         // A message queued as the run was ending is sent now, as the next message. Stop gave the queue back already. A run that is starting again keeps it.
         if (crashed) {

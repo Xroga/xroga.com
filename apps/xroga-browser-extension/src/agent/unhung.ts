@@ -3,6 +3,8 @@
 export const HANG_MS = 10 * 60_000;
 export const LONG_HANG_MS = 30 * 60_000;
 const CHECK_MS = 5_000;
+/** What a call is given to hand back what it has after Stop (or being cut short); past it the run goes on without the call. */
+export const STOP_GRACE_MS = 2_000;
 /** Work that can run long without a word: large media, many pages, helpers. */
 const LONG = new Set(['hunt_leads', 'delegate', 'start_parallel_tasks', 'parallel_task_status', 'take_items', 'transcribe', 'media', 'compose_video', 'convert_media', 'convert_image', 'record', 'screen_record', 'make_document', 'run_repository', 'change_repository', 'python_repl', 'run_code', 'site_scan', 'lighthouse', 'audit_page', 'verify_emails', 'submit_each']);
 const WAITS_FOR_PERSON = new Set(['ask_user']);
@@ -34,8 +36,18 @@ export function unhung<T>(
       ctl.abort(new Error(`${tool} gave no sign of life`));
     }, CHECK_MS);
   });
-  return Promise.race([work(ctl.signal, () => { last = Date.now(); }), hung]).finally(() => {
+  // Work that does not listen to the signal must not keep a stopped run going.
+  let grace: ReturnType<typeof setTimeout> | undefined;
+  let left: (() => void) | undefined;
+  const stopped = new Promise<T>((_, reject) => {
+    left = () => { grace = setTimeout(() => reject(outer.reason ?? new Error('Stopped')), STOP_GRACE_MS); };
+    if (outer.aborted) left();
+    else outer.addEventListener('abort', left, { once: true });
+  });
+  return Promise.race([work(ctl.signal, () => { last = Date.now(); }), hung, stopped]).finally(() => {
     clearInterval(timer);
+    clearTimeout(grace);
+    if (left) outer.removeEventListener('abort', left);
     outer.removeEventListener('abort', follow);
   });
 }

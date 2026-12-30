@@ -597,7 +597,7 @@ export function Composer({
             slash && items.length ? `nb-launcher-${Math.min(selected, items.length - 1)}` : undefined
           }
           aria-label={t('composer.placeholder')}
-          placeholder={t('composer.placeholder')}
+          placeholder={active ? t('composer.placeholderAdd') : t('composer.placeholder')}
           disabled={noModel}
           className="max-h-[min(50vh,400px)] min-h-[clamp(44px,9vh,96px)] w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-[15px] placeholder:text-nb-muted focus:outline-none disabled:cursor-not-allowed"
           onChange={e => {
@@ -775,6 +775,19 @@ export function Composer({
                 )}
               </button>
             </>
+          ) : null}
+          {active ? (
+            // Said in words beside Stop: what is typed now joins the running task (the same as pressing Enter).
+            <button
+              type="button"
+              aria-label={t('composer.addToTask')}
+              title={t('composer.addToTaskHint')}
+              disabled={!model}
+              className="flex shrink-0 items-center gap-1 rounded-full bg-nb-accent px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nb-accent-strong disabled:opacity-40"
+              onClick={() => (text.trim() || files.length || quotes.length ? send() : input.current?.focus())}>
+              <PlusIcon size={13} />
+              <span>{t('composer.addToTask')}</span>
+            </button>
           ) : null}
           {active ? (
             <button

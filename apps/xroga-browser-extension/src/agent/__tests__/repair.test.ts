@@ -246,3 +246,33 @@ describe('a run that broke', () => {
     expect(await takeRestart('a', store, CRASH_WINDOW_MS + 3_000)).toBe(true);
   });
 });
+
+describe('a dropped connection', () => {
+  it('is told apart from breakage inside the extension', async () => {
+    const { isNetworkDrop } = await import('../../extension/crash-repair');
+    expect(isNetworkDrop(new TypeError('Failed to fetch'))).toBe(true);
+    expect(isNetworkDrop(new Error('net::ERR_INTERNET_DISCONNECTED'))).toBe(true);
+    expect(isNetworkDrop(new TypeError('Cannot read properties of undefined'))).toBe(false);
+  });
+});
+
+describe('Stop', () => {
+  it('ends a call that does not listen, and lets one that does hand back what it has', async () => {
+    vi.useFakeTimers();
+    try {
+      const { unhung, STOP_GRACE_MS } = await import('../unhung');
+      const deaf = new AbortController();
+      const first = unhung<string>('leads', deaf.signal, undefined, () => new Promise(() => undefined), () => 'hung');
+      const ended = expect(first).rejects.toThrow('Stopped');
+      deaf.abort(new Error('Stopped'));
+      await vi.advanceTimersByTimeAsync(STOP_GRACE_MS);
+      await ended;
+      const listening = new AbortController();
+      const second = unhung<string>('leads', listening.signal, undefined, signal => new Promise(resolve => signal.addEventListener('abort', () => resolve('12 saved so far'))), () => 'hung');
+      listening.abort(new Error('Stopped'));
+      expect(await second).toBe('12 saved so far');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
