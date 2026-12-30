@@ -143,23 +143,102 @@ function hedgeAfter(): number {
   return Math.max(10_000, 2 * sorted[Math.floor(sorted.length / 2)]!);
 }
 
+/** Posts per call for a model that answers one request at a time: each call costs seconds however few posts it holds, so it carries more. */
+export const SERIAL_BATCH = 50;
+/** A call in that line that has said nothing for this long is given up, so one silent request cannot hold the search and the person's next message. */
+const SERIAL_LIMIT_MS = 90_000;
+
+async function askOnce(model: ResolvedModel, offer: string, batch: PostForJudge[], stop: AbortSignal): Promise<Array<Judged | null> | null> {
+  if (stop.aborted) return null;
+  const reply = await streamTurn({
+    chat: model.chat,
+    system: intentSystem(offer),
+    messages: [{ role: 'user', content: [{ type: 'text', text: intentPrompt(batch) }] } as ModelMessage],
+    maxOutputTokens: sideCallLimit(model, 40 * batch.length + 200),
+    ...turnEffort(model, 'none'),
+    signal: stop,
+  });
+  if (stop.aborted) return null;
+  learnFrom(model, reply);
+  return reply.error ? null : parseJudged(reply.text, batch.length);
+}
+
+interface Queued {
+  post: PostForJudge;
+  signal?: AbortSignal;
+  tries: number;
+  done: (verdict: Judged | null) => void;
+}
+interface Line {
+  items: Queued[];
+  busy: boolean;
+}
+const lines = new WeakMap<object, Map<string, Line>>();
+
+/** One call at a time; whatever arrived while it was out goes together in the next. Posts of a stopped search are dropped, never sent. */
+async function drain(model: ResolvedModel, offer: string, line: Line, size: number): Promise<void> {
+  if (line.busy) return;
+  line.busy = true;
+  try {
+    // Posts handed over in the same moment go in one call.
+    await Promise.resolve();
+    while (line.items.length) {
+      const batch: Queued[] = [];
+      while (line.items.length && batch.length < size) {
+        const next = line.items.shift()!;
+        if (!next.signal?.aborted) batch.push(next);
+      }
+      if (!batch.length) continue;
+      const stop = new AbortController();
+      const signals = [...new Set(batch.map(b => b.signal))];
+      // The call is dropped only when every search waiting on it was stopped.
+      const check = (): void => { if (signals.every(s => s?.aborted)) stop.abort(); };
+      for (const s of signals) s?.addEventListener('abort', check);
+      const limit = setTimeout(() => stop.abort(), SERIAL_LIMIT_MS);
+      const gaveUp = new Promise<null>(resolve => stop.signal.addEventListener('abort', () => resolve(null), { once: true }));
+      const got = await Promise.race([askOnce(model, offer, batch.map(b => b.post), stop.signal).catch(() => null), gaveUp]);
+      clearTimeout(limit);
+      for (const s of signals) s?.removeEventListener('abort', check);
+      const again: Queued[] = [];
+      batch.forEach((b, i) => {
+        const verdict = got?.[i] ?? null;
+        if (!verdict && ++b.tries < 2 && !b.signal?.aborted) again.push(b);
+        else b.done(verdict);
+      });
+      line.items.unshift(...again);
+    }
+  } finally {
+    line.busy = false;
+  }
+}
+
+function judgeInLine(model: ResolvedModel, offer: string, posts: PostForJudge[], signal: AbortSignal | undefined, size: number): Promise<Array<Judged | null>> {
+  if (signal?.aborted) return Promise.resolve(posts.map(() => null));
+  let byOffer = lines.get(model.chat as object);
+  if (!byOffer) lines.set(model.chat as object, (byOffer = new Map()));
+  let line = byOffer.get(offer);
+  if (!line) byOffer.set(offer, (line = { items: [], busy: false }));
+  const answers = posts.map(post => new Promise<Judged | null>(done => {
+    // A stopped search is answered at once, even while another call is out.
+    const stopped = (): void => done(null);
+    signal?.addEventListener('abort', stopped, { once: true });
+    line!.items.push({ post, signal, tries: 0, done: verdict => { signal?.removeEventListener('abort', stopped); done(verdict); } });
+  }));
+  void drain(model, offer, line, size);
+  return Promise.all(answers);
+}
+
 export async function judgeIntent(model: ResolvedModel, offer: string, posts: PostForJudge[], signal?: AbortSignal, shape: { batch?: number } = {}): Promise<Array<Judged | null>> {
+  if (model.oneAtATime) return judgeInLine(model, offer, posts, signal, shape.batch ?? SERIAL_BATCH);
   const size = shape.batch ?? BATCH;
-  const ask = async (batch: PostForJudge[], stop: AbortSignal): Promise<Array<Judged | null> | null> => {
-    const reply = await streamTurn({
-      chat: model.chat,
-      system: intentSystem(offer),
-      messages: [{ role: 'user', content: [{ type: 'text', text: intentPrompt(batch) }] } as ModelMessage],
-      maxOutputTokens: sideCallLimit(model, 40 * batch.length + 200),
-      ...turnEffort(model, 'none'),
-      signal: stop,
-    });
-    if (stop.aborted) return null;
-    learnFrom(model, reply);
-    return reply.error ? null : parseJudged(reply.text, batch.length);
-  };
+  const ask = (batch: PostForJudge[], stop: AbortSignal) => askOnce(model, offer, batch, stop);
   const one = async (batch: PostForJudge[]): Promise<Array<Judged | null>> => {
     const free = await place();
+    // Stopped while it waited for a place: an abort that already happened reaches no listener, so nothing is sent.
+    if (signal?.aborted) {
+      free();
+      return new Array<Judged | null>(batch.length).fill(null);
+    }
     const began = Date.now();
     const first = new AbortController();
     const second = new AbortController();

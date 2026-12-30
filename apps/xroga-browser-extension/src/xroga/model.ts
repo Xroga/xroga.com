@@ -268,7 +268,7 @@ export async function startXrogaModelRun(
     // 1,000,000 tokens, and output is 64,000: no wall of ours stands between the agent and its task; a refused request is still recovered through the overflow path above.
     overrides: { contextWindow: 1_000_000, maxOutput: 128_000, vision: start.vision === true },
   });
-  const model: ResolvedModel = { ref: XROGA_REF, chat, profile, reasoning: 'none', reasoningDropped: true };
+  const model: ResolvedModel = { ref: XROGA_REF, chat, profile, reasoning: 'none', reasoningDropped: true, oneAtATime: true };
   /**
    * Asks the server for the run's next segment when this one is used up: the same run, ledger and approvals. The server grants it
    * only while settled spend and its ceilings allow; anything else (or a Workspace relay, which has no such route) is 0 and the

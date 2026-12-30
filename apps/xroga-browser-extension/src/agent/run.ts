@@ -21,6 +21,8 @@ export interface ResolvedModel {
    * of the run, by every call that reads this handle. Never stored.
    */
   reasoningDropped?: boolean;
+  /** The model answers one request at a time (a Xroga run: the server holds the run while it answers one), so calls made side by side only wait in line. */
+  oneAtATime?: boolean;
   /**
    * Keeps what a run learnt about the model on its entry: None refused,
    * images refused, the output limit taken after a refused one, and a window
