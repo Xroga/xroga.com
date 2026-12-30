@@ -2835,7 +2835,7 @@
       "relatedSourceBindings": [
         {
           "path": "backend/src/ai/pipeline.ts",
-          "sha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
+          "sha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad",
           "plainReasoningSourceBinding": {
             "previousSha256": "5c37c7d2bbc96fc8c4ddf1f294c9b1f2bde5385048847400a5bcbd69a3582e06",
             "finding": "Verified the full runBuildPipeline function and subsequent source are byte-identical. The chat change retains default model reasoning and uses the existing native output reservation. Worker admission evidence and acceptance state are unchanged."
@@ -3129,9 +3129,9 @@
             "finding": "Only instruction text sent to the model changed: the chat rules now also name the skills it may open, and the router may name any number of skills. Authority, tenant, approval, destination, reservation and persistence calls are unchanged."
           },
           "chatThinkingRebinding": {
-            "previousSha256": "61a50d494a6f8322288ac4752dda279ee4254fd54c0601879b338ac28c08ccf4",
-            "ownerApproval": "On 2026-12-29 the repository owner attached directives in chat requiring Normal Chat to reason at high or max effort for complex questions without a mode switch, and asked for all of it to be completed and released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
-            "finding": "The two Normal Chat answer calls take their reasoning effort from what the model asked for earlier in the same answer instead of a fixed none, and a thinking call is not raced by a second copy. Authority, tenant, approval, destination, reservation, settlement and persistence calls are unchanged."
+            "previousSha256": "bb19b6e63fa8b106deca4142108925afda17769f6066c0c2eb6beb80d762ac9b",
+            "ownerApproval": "On 2026-12-30 the repository owner reported in chat that a build was refused for a plan limit while the usage meter showed most of the plan left, asked for Xroga to know the real usage, and asked for it to be released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+            "finding": "The chat instructions now include one line stating the person’s own plan usage, read by their own user id from the billing cycle. Authority, tenant, approval, destination, reservation, settlement and persistence calls are unchanged."
           },
           "chatSpeedRebinding": {
             "previousSha256": "fa0b3b574c21e994fd69603b190cc2efc7ac1905c53a38907462eff8fa5b413d",
@@ -3769,7 +3769,7 @@
     },
     {
       "packetId": "B1-P2-346186bea635be22",
-      "sourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+      "sourceSha256": "86fc8f1b12e002db53dc289620ca53bf6dc68957ab4bef3017ccdc33c52d6fb6",
       "executionStatus": "IN_PROGRESS",
       "finding": "DORMANT_ISSUED_OWNER_AND_EXACT_BUDGET_RECEIPTS_REPAIRED_PROOF_PENDING",
       "actorTrace": "All active accounting, pacing and read functions are byte-identical to accepted5722. Only the dormant export and context import change. Its callable contract now binds an original issued context and exact canonical persistence receipt. No active producer is invented or financial execution authorized.",
@@ -3831,6 +3831,12 @@
         "reviewer": "author-side session review; not an independent security review",
         "path": "backend/src/ai/quota.ts",
         "note": "Model 1214 maps to the existing 1017 entitlement pool; no new allowance."
+      },
+      "usageLimitChange20261230": {
+        "previousSourceSha256": "13f4da05ee6b4cde8f76c906f92d728f402c7d4a3996aa8dafac05c4a2336c55",
+        "change": "Admission behaviour changed: when the monthly counter shows no credit, a person whose own billing cycle is active with capacity open is admitted; the canonical reservation still refuses anything the cycle does not cover. The persistence calls in quota.ts are unchanged.",
+        "limit": "Source read and local tests only; the older disposable proof was not rerun. The owner has not separately reviewed this record.",
+        "ownerRequest": "On 2026-12-30 the repository owner reported a refusal for a plan limit while the meter showed most of the plan left, and asked for it to be fixed and released."
       }
     },
     {
