@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "7ddcda172055c01f93d25ca575b04221e6568b1b",
+  "source_sha": "a9d7c4a3df5f2ab5c94d3898c6169779c47e32b7",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20627,6 +20627,11 @@
       "role": "Existing runtime/build/verification configuration"
     },
     {
+      "path": ".github/workflows/engine-downloads.yml",
+      "presence": "PRESENT",
+      "role": "Existing runtime/build/verification configuration"
+    },
+    {
       "path": ".github/workflows/feedback-rls.yml",
       "presence": "PRESENT",
       "role": "Existing runtime/build/verification configuration"
@@ -20724,6 +20729,10 @@
     {
       "path": ".github/workflows/community-security.yml",
       "sha256": "0e07c0c0297bab03cbc8adf646ff1111ed04a8ec854b337237168d4d5f8e5f79"
+    },
+    {
+      "path": ".github/workflows/engine-downloads.yml",
+      "sha256": "056152d49e818c68fc11ed7835fd87b347f306a16a4b1ebc6816285d81238868"
     },
     {
       "path": ".github/workflows/feedback-rls.yml",
@@ -21067,11 +21076,11 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "06bc92580e0163254d3c2ff125fb4f47932561641ae2a5901d5274ed316641d5"
+      "sha256": "98889233bcfc53d12a1dadd23c3bbb4ad31ad74d9a897dbe6d6768ca21230637"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "ba0a79ea805993e80ca429f40d127163d4d9f0e5b00c4d272db2b7a38569d5b2"
+      "sha256": "5c3af75e488c012667f67ecf58092d7317364496521ea00db434ed71fa7e9562"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -42013,28 +42022,21 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 335,
+      "line": 339,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 353,
+      "line": 357,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 362,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/computerSkills.ts",
-      "line": 363,
+      "line": 366,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42042,6 +42044,13 @@
     {
       "path": "backend/src/ai/computerSkills.ts",
       "line": 367,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerSkills.ts",
+      "line": 371,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
