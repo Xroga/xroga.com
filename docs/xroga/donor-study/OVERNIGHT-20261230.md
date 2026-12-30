@@ -34,3 +34,29 @@ Builder side of image-to-3D, rigging and asset libraries belongs to the creative
 - Downloads of 1 GB or more ask first in every permission mode, measured for web files, Hugging Face and Ollama.
   Not covered: pip, npm, git clone and downloads made inside a script. Installing programs under full access does
   not ask (the owner's full-access rule: money, keys, passwords).
+
+## Second list (creative, engineering, office and discovery), same day
+
+"Method" means the computer agent is given the facts and commands when a request needs them, and uses the program or library on the person's own computer. It does not mean Xroga ships, installed or ran that program. "Ran here" means it was installed and run on the development PC (no NVIDIA card).
+
+| Repository | How Xroga has it | State |
+|---|---|---|
+| modelcontextprotocol/registry | `mcptool.mjs find` searches it; `add` keeps a server after the person agrees | Ran against the live registry |
+| lastmile-ai/mcp-agent | Patterns already covered by the agent loop | No code taken |
+| OpenUSD, MaterialX, OpenColorIO, OpenEXR, OpenTimelineIO, manifold, trimesh | Method `3d-exchange` | pip install ran here; USD, timeline, boolean and mesh checks ran |
+| OpenImageIO, OpenSubdiv, Alembic, Open3D | Method `3d-exchange` | pip install ran here; not exercised |
+| openvdb, assimp | Method `3d-exchange`, through Blender or an installed Assimp | pip has no Windows wheel |
+| Infinigen | Method `natural-worlds` | Not run: needs Linux, Mac or WSL2 |
+| NVIDIA Warp | Method `natural-worlds` | Ran here on the processor |
+| Kandinsky 6, Kandinsky Video SR | Method `generated-video` | Not run: needs NVIDIA |
+| CadQuery | Method `cad-engineering` | Ran here: STEP and STL with checked size |
+| FreeCAD, OpenSCAD, KiCad, OCCT, Sverchok | Method `cad-engineering` | Not installed or run here |
+| ParaView, VTK, ITK, Chrono, FEniCSx, OpenFOAM, Gazebo, ROS 2 | Method `science-compute` | VTK installed here; none exercised |
+| QGIS, GDAL, PROJ | Method `maps-geodata` | pyproj ran here; QGIS not installed |
+| Krita, GIMP, Inkscape | Method `image-and-design-tools` (already there) | Not run here |
+| Natron, Kdenlive, MLT, libopenshot, Audacity, Ardour, LMMS, ComfyUI, InvokeAI | Method `studio-programs` | Not run here; winget does not carry Natron, Ardour or InvokeAI |
+| LibreOffice, ONLYOFFICE, Pandoc, Tesseract | Method `office-documents` | Pandoc ran here through pypandoc; others not run |
+| threestudio, AnimStudio | Not wired: research framework with mixed model licences; AGPL editor | Left out |
+| img2threejs, three-gpu-pathtracer, JoltPhysics, Game-Anything | Builder side, with the creative engine session | Not part of this change |
+
+A tool server added with `mcptool.mjs add` asks the person in every permission mode. The check reads the command, so a renamed copy of the client is not caught.
