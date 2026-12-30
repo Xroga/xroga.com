@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "ca27d889cc4d9ba54edb619c1c57b37811f71459",
+  "source_sha": "006b94862c127760b43544b49720049173573fe3",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21059,7 +21059,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "e621ca52fe2418b3a903f63cddaf6416696bde3242a8a8106389441e6caa548d"
+      "sha256": "24776a6043a86c28a72a0f91daceda914681b3266e154c4171e335d0f19e27fe"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -21067,7 +21067,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "b1ad51bf9a2c91c47c6f2ceebf8f9a5728d79e81c5eb78877e36aa4fc22c9ba7"
+      "sha256": "50303099df7d8b3902728fcfdefa78318501a42854e0e68d950c4356831fd6c0"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -28795,7 +28795,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "e4b9b0e78ec39268d838ca95a0297d62113c0f231a53967981b3bef514210f98"
+      "sha256": "70301087f368cefff9ba0a070dee4a8fa55554145a83e730e15cc786dcda6b63"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersMagic.ts",
