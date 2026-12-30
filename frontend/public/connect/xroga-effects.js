@@ -1,3 +1,4 @@
+(() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
 
 /**
@@ -98,3 +99,4 @@ function effect(canvas, name, options) {
 }
 function effectNames() { return Object.keys(EFFECTS); }
 window.xrogaEffects = { effect, shader, effectNames };
+})();

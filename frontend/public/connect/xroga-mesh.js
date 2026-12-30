@@ -1,3 +1,4 @@
+(() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
 
 /**
@@ -127,3 +128,4 @@ function terrainMesh(heights, columns, rows, width, depth, high) {
   return { positions: positions, indices: indices };
 }
 window.xrogaMesh = { meshFrom, weldMesh, meshHoles, fillHoles, meshReport, meshNormals, simplifyMesh, readStl, writeStl, terrainMesh };
+})();
