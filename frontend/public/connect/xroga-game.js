@@ -2669,6 +2669,67 @@ function peoplePoser(THREE, person, { sole, curl = 0.25, keep = false } = {}) {
 // For the other kits, not for apps.
 
 /**
+ * Models built from a graph of procedural nodes, cooked in the browser by TopoTopo (Apache-2.0, loaded at run time).
+ * No graphics card and no server: terrain with erosion, rocks, buildings from a footprint, trees from growth rules,
+ * sweeps, booleans, scattering, remeshing and UVs. Xroga's own host and wrapper.
+ *
+ * const made = await nodeModel(THREE, { GLTFLoader }, { nodes: { ball: { type: 'sphere', params: { radius: 2 } },
+ *   rock: { type: 'noise_displace', in: ['ball'], params: { amplitude: 0.6 } } }, output: 'rock' });
+ * scene.add(made.object);
+ */
+let graphEngine = null;
+
+/** The engine, started once. Code nodes and "=expressions" in a graph run in this page, as the page's own code. */
+async function nodeEngine() {
+  if (!graphEngine) {
+    graphEngine = (async () => {
+      const lib = await import('https://esm.sh/topotopo@0.5.3');
+      const none = () => { throw new Error('A graph built in the page cannot read files'); };
+      // The compiled kernels (roofs, erosion, voxels) are read from the published package.
+      const readFile = async (at) => { const found = String(at).split('/kernels/')[1]; if (!found) return none(); const got = await fetch(`https://cdn.jsdelivr.net/npm/topotopo@0.5.3/kernels/${found}`); if (!got.ok) throw new Error(`A kernel answered ${got.status}`); return new Uint8Array(await got.arrayBuffer()); };
+      const engine = new lib.Engine({ exists: () => false, read: none, readText: none, readFile, compile: (source) => (source === 'globalThis' ? globalThis : (0, eval)(source)) });
+      await engine.init();
+      return { lib, engine };
+    })();
+    graphEngine.catch(() => { graphEngine = null; });
+  }
+  return graphEngine;
+}
+
+/**
+ * Finds node types by words and gives what each takes: [{ type, summary, inputs, params: { name: what it is },
+ * example }]. There are about 250: generators, curves, sweeps, deformers, polygon and UV tools, scattering, booleans,
+ * remeshing, heightfields, L-systems, textures and bakes. Give an exact type name to see that one.
+ */
+async function nodeHelp(words, most = 8) {
+  const { lib } = await nodeEngine();
+  const asked = String(words).toLowerCase().split(/[^a-z0-9_]+/).filter(Boolean);
+  const all = Object.values(lib.allNodeDefs());
+  const exact = all.filter((d) => asked.includes(d.type));
+  const scored = all.map((d) => ({ d, score: asked.reduce((sum, w) => sum + (d.type.includes(w) ? 3 : `${d.summary} ${(d.aliases || []).join(' ')}`.toLowerCase().includes(w) ? 1 : 0), 0) }))
+    .filter((one) => one.score > 0 && !exact.includes(one.d)).sort((a, b) => b.score - a.score).map((one) => one.d);
+  return [...exact, ...scored].slice(0, most).map((d) => ({
+    type: d.type, summary: d.summary, inputs: (d.inputs || []).map((i) => i.name), example: d.example,
+    params: Object.fromEntries(Object.entries(d.params || {}).map(([name, p]) => [name, [p.type, p.default !== undefined ? `default ${JSON.stringify(p.default)}` : '', p.desc || ''].filter(Boolean).join('; ')])),
+  }));
+}
+
+/**
+ * Cooks a graph { nodes: { name: { type, in: [names], params } }, output: name } and gives { object } (three.js, sizes
+ * in metres, y up). A graph that does not cook throws an Error naming each node that failed and what it accepts.
+ */
+async function nodeModel(THREE, { GLTFLoader }, graph) {
+  const { lib, engine } = await nodeEngine();
+  const cooked = await engine.cook(graph, {});
+  if (!cooked.ok) throw new Error(cooked.errors.map((e) => `${e.node}: ${e.message}${e.hint ? ` (${e.hint})` : ''}`).join('\n'));
+  const written = await lib.exportGeometryAsync(cooked.geo, 'glb', { tangents: false });
+  const bytes = written instanceof Uint8Array ? written : written.data || written.files[0].data;
+  const loaded = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  loaded.scene.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  return { object: loaded.scene, warnings: cooked.warnings };
+}
+
+/**
  * How characters think, and how a game camera moves. Xroga's own code, plain JavaScript, no download. The behaviour tree
  * follows the node kinds of BehaviorTree.CPP and LimboAI (both MIT); the camera rigs follow what Phantom Camera (MIT)
  * offers. No code of theirs is used.
@@ -39244,5 +39305,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, nodeModel, nodeHelp, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();
