@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "bc0087dbd93b2aae3653654ab50c9b0c968c62f8df0fd45a070b1cae684e088f",
+  "sourceTreeDigest": "b1b3e436a62aa82b3f9f9893c4fa098d2f832978c937d35099da6faf14e74dcc",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -6075,12 +6075,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ]
     },
@@ -6102,12 +6102,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ]
     },
@@ -6129,12 +6129,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ]
     },
@@ -6156,12 +6156,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ]
     },
@@ -6183,12 +6183,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ]
     },

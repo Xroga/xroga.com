@@ -7006,7 +7006,7 @@
     {
       "id": "7fad55b9d07af713afcc",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b",
+      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7014,12 +7014,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ],
       "securityRecheck20261226": {
@@ -7036,7 +7036,7 @@
     {
       "id": "af0abea41c40ff8c8a2f",
       "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b",
+      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7044,12 +7044,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ],
       "securityRecheck20261226": {
@@ -7869,7 +7869,7 @@
     {
       "id": "c2889e318d19df39ff51",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b",
+      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7877,12 +7877,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ],
       "securityRecheck20261230": {
@@ -7892,7 +7892,7 @@
     {
       "id": "fbd48846203cfe089f0c",
       "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b",
+      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7900,12 +7900,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ],
       "securityRecheck20261230": {
@@ -7915,7 +7915,7 @@
     {
       "id": "f65e1b91696630c70cab",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b",
+      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7923,12 +7923,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "0651f92157269a13c5aac5b5dcfdfc8416b507e43dae2279dedf5c4d18ece40b"
+          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
         }
       ],
       "securityRecheck20261230": {
