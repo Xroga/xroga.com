@@ -37,6 +37,7 @@ import { presentPublicResearchAnswer } from './researchAnswer.js';
 import { pressedWebSearch } from './workspacePublicSearch.js';
 import { nativeWrittenPrompt, shownThingsRule } from './nativeOpenUiPrompt.js';
 import { readerCity, readerCountry, readerInstruction } from './readerContext.js';
+import { planUsageRule } from './planUsageRule.js';
 import { addSubjectPictures, collectPictures, fetchPage, pictureInstruction, resolvePictureBlocks, type PagePicture } from './answerPictures.js';
 import { pictureSearch } from './pictureSearch.js';
 import { EXTRA_PUBLIC_SEARCHES } from './researchSearchProvider.js';
@@ -1130,7 +1131,7 @@ async function answerChat(
 ): Promise<ChatPipelineResult> {
   const hasAttachments = prepared.hasImages || prepared.hasDocuments;
   const readerText = readerInstruction(opts.reader);
-  const readerHint = [readerText, await opts.savedNotes, todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history), keptPaperRule(opts.history, opts.attachments), opts.workspaceSearch?.prompt ? referenceRule(opts.workspaceSearch.prompt, opts.history, opts.attachments) : '', opts.workspaceSearch?.prompt ? makeFilesRule(opts.reader, opts.attachments) : '']
+  const readerHint = [readerText, await opts.savedNotes, await planUsageRule(opts.userId), todayRule(), scriptRule(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), keptDataRule(opts.history), keptPaperRule(opts.history, opts.attachments), opts.workspaceSearch?.prompt ? referenceRule(opts.workspaceSearch.prompt, opts.history, opts.attachments) : '', opts.workspaceSearch?.prompt ? makeFilesRule(opts.reader, opts.attachments) : '']
     .filter(Boolean).map(rule => '\n\n' + rule).join('');
   const shapes = opts.approvedResearch ? '' : shapeGuidance(opts.workspaceSearch?.prompt ?? opts.prompt, opts.history), tests = opts.approvedResearch ? '' : experimentGuidance(opts.workspaceSearch?.prompt ?? opts.prompt), shapeRules = [shapes, tests].filter(Boolean).map(rule => '\n\n' + rule).join('');
   // Jobs a model gets wrong in its head (accounts, stock, plans, bookings, checks) are calculated when the answer asks for them.

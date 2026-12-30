@@ -47,6 +47,31 @@ export function phaseWhy(session: BuildSession, running: boolean): string | unde
   return undefined;
 }
 
+/**
+ * The live headline: the file, step and counts this build is really on, so that two builds never read alike and a
+ * build that is moving can be told from one that is not.
+ */
+export function doingNow(session: BuildSession): string | undefined {
+  const steps = session.plan.filter((item) => item.title && !/^(Fixing|Checking)/.test(item.title));
+  const at = steps.findIndex((item) => item.status === 'active');
+  const step = at >= 0 && steps.length > 1 ? `Step ${at + 1} of ${steps.length}: ${steps[at]!.title}` : undefined;
+  const made = changedFiles(session).length;
+  const so = made ? ` · ${plural(made, 'file')} so far` : '';
+  const short = (text: string) => (text.length > 110 ? text.slice(0, 109).replace(/\s+\S*$/, '') + '…' : text);
+  if (session.status === 'planning') return short(`Planning: ${(session.request ?? '').replace(/\s+/g, ' ').trim()}`);
+  if (session.status === 'writing') {
+    const file = session.writing?.at(-1);
+    return file ? `Writing ${file}${so}` : short(step ?? `Working out the code${so}`);
+  }
+  if (session.status === 'checking') return `Testing ${made ? plural(made, 'file') + ' just written' : 'the app'} in your browser`;
+  if (session.status === 'repairing') {
+    const left = (session.check?.failures ?? []).filter((text) => text && !/^On screen when it failed/.test(text)).length;
+    const file = session.writing?.at(-1);
+    return `Fixing ${left ? plural(left, 'problem') + ' the test found' : 'what failed'}${file ? ` · ${file}` : ''}`;
+  }
+  return undefined;
+}
+
 const seconds = (ms: number) => {
   const total = Math.max(1, Math.round(ms / 1000));
   return total < 60 ? `${total}s` : `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, '0')}s`;
