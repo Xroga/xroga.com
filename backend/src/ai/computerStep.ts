@@ -537,7 +537,11 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   const failed = step.turns.map(turn => FAILED.test(turn.result));
   const target = (turn: ComputerStep['turns'][number]) => { const at = turn.args.command ?? turn.args.path ?? turn.args.window; return typeof at === 'string' ? `${turn.tool} ${at}` : ''; };
   const works = (index: number) => { const own = target(step.turns[index]!); return own !== '' && step.turns.some((turn, later) => later > index && !failed[later] && target(turn) === own && !measuredOpen(turn.result).some(([, open]) => open > 0)); };
-  const attempts = step.turns.flatMap((turn, index) => failed[index] && (index === step.turns.length - 1 || failed[index + 1]) && classifyFailure(turn.result) === 'reasoning' && !works(index) ? [{ id: `turn:${index}` }] : []);
+  // Three actions in a row that went well since: the task found its way past that failure, whether or not the same command was
+  // run again. Without this one early stumble kept 61 of 73 steps of a material job on high (2026-12-30, 48 minutes).
+  const clean = failed.map((no, index) => !no && !measuredOpen(step.turns[index]!.result).some(([, open]) => open > 0));
+  const passed = (index: number) => clean.some((_, at) => at > index && clean.slice(at, at + 3).filter(Boolean).length === 3);
+  const attempts = step.turns.flatMap((turn, index) => failed[index] && (index === step.turns.length - 1 || failed[index + 1]) && classifyFailure(turn.result) === 'reasoning' && !works(index) && !passed(index) ? [{ id: `turn:${index}` }] : []);
   // A first look that finds something to put right is ordinary work. The attempt has failed when the file, measured again after
   // the correction, has as many open places as before (live run 2026-12-23: two first looks sent a scene to minutes of thinking).
   const before = new Map<string, number>();

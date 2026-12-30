@@ -652,6 +652,10 @@ test('the effort goes back down as soon as what failed works', () => {
   assert.equal(computerStepEffort({ ...base, turns: Array.from({ length: 9 }, () => run(open(4))) }), 'high');
   // Something else that works does not settle it.
   assert.equal(computerStepEffort({ ...base, turns: [run(bad), run(bad), run(bad), run(good, 'dir')] }), 'max');
+  // Three actions that went well since: the task is past it, though the failed command was never run again (48 minute job, 2026-12-30).
+  const past = [run(bad), run(bad), run(good, 'a'), run(good, 'b'), run(good, 'c')];
+  assert.equal(computerStepEffort({ ...base, turns: past }), 'none');
+  assert.equal(computerStepEffort({ ...base, turns: [...past, run(bad, 'd'), run(bad, 'e')] }), 'max');
 });
 
 test('a summary of the conversation is never shown as the answer, and the work goes on', async () => {
