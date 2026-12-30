@@ -7817,7 +7817,7 @@
     {
       "id": "cb0baf9baa5b0f2af8dd",
       "callSha256": "76a1af25e213a7ca71bdf31ebeecbf4222cdf631d66ca613b419fbeccff0a2c6",
-      "sourceFileSha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95",
+      "sourceFileSha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LIST_OF_PUBLIC_TOOL_SERVERS_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "NO_ACCOUNT_OR_CREDENTIAL_IS_SENT_THE_ARGUMENTS_THE_MODEL_WRITES_REACH_THESE_SERVERS",
@@ -7825,25 +7825,25 @@
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "const url = TOOL_SERVERS[where]?.url;",
-          "sha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95"
+          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
         },
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "requestInit: { redirect: 'error' }",
-          "sha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95"
+          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
         },
         {
           "path": "backend/src/ai/toolServers.test.ts",
           "marker": "a tool server is listed with its schemas, then called, then closed",
-          "sha256": "af005408045048f7e885d1a826a6b876e7209902ba7f6553f8897e70f1e0bf5d"
+          "sha256": "00ed51943aaac6b79b2a052758025337c8ea0812e2eff6c62d967ac019fbcb98"
         }
       ],
-      "review": "The address comes from a fixed list in the file, never from the request or the model; redirects are refused; calls end after 30 seconds. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      "review": "The address comes from a fixed list in the file, never from the request or the model; redirects are refused; calls end after 30 seconds. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed. Re-read 2026-12-30 by the coding agent after the project catalogue and registry search were added; no separate human code review is claimed."
     },
     {
       "id": "7e6d21e95b76451b5723",
       "callSha256": "d72a30321845b55b7f4279de2f4a23c301e20533e2b0d36f7ba44fa959a06dc9",
-      "sourceFileSha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95",
+      "sourceFileSha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LIST_OF_PUBLIC_TOOL_SERVERS_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "NO_ACCOUNT_OR_CREDENTIAL_IS_SENT_THE_ARGUMENTS_THE_MODEL_WRITES_REACH_THESE_SERVERS",
@@ -7851,20 +7851,20 @@
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "const url = TOOL_SERVERS[where]?.url;",
-          "sha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95"
+          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
         },
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "requestInit: { redirect: 'error' }",
-          "sha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95"
+          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
         },
         {
           "path": "backend/src/ai/toolServers.test.ts",
           "marker": "a tool server is listed with its schemas, then called, then closed",
-          "sha256": "af005408045048f7e885d1a826a6b876e7209902ba7f6553f8897e70f1e0bf5d"
+          "sha256": "00ed51943aaac6b79b2a052758025337c8ea0812e2eff6c62d967ac019fbcb98"
         }
       ],
-      "review": "The address comes from a fixed list in the file, never from the request or the model; redirects are refused; calls end after 30 seconds. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      "review": "The address comes from a fixed list in the file, never from the request or the model; redirects are refused; calls end after 30 seconds. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed. Re-read 2026-12-30 by the coding agent after the project catalogue and registry search were added; no separate human code review is claimed."
     },
     {
       "id": "c2889e318d19df39ff51",

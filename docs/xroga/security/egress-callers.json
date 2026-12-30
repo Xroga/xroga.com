@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "c4a654f51bc2fdd27d9e25f3207f2105592f26416bc99f9bc351ca19800c696e",
+  "sourceTreeDigest": "4cfbfeffa1a9a5a3b4fc420ac1d770ef46300806177e7581748c942071a80072",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -601,17 +601,17 @@
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "const url = TOOL_SERVERS[where]?.url;",
-          "sha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95"
+          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
         },
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "requestInit: { redirect: 'error' }",
-          "sha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95"
+          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
         },
         {
           "path": "backend/src/ai/toolServers.test.ts",
           "marker": "a tool server is listed with its schemas, then called, then closed",
-          "sha256": "af005408045048f7e885d1a826a6b876e7209902ba7f6553f8897e70f1e0bf5d"
+          "sha256": "00ed51943aaac6b79b2a052758025337c8ea0812e2eff6c62d967ac019fbcb98"
         }
       ]
     },
@@ -633,17 +633,17 @@
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "const url = TOOL_SERVERS[where]?.url;",
-          "sha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95"
+          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
         },
         {
           "path": "backend/src/ai/toolServers.ts",
           "marker": "requestInit: { redirect: 'error' }",
-          "sha256": "af5ff4c216a6bdc356e49e4e3ea854edcfd76f269ed815f00d231f6ba08aef95"
+          "sha256": "7026c01e8531556941b3cbd3f2e77d8608444d8ed65d02fab0f6d8b99bf8c97d"
         },
         {
           "path": "backend/src/ai/toolServers.test.ts",
           "marker": "a tool server is listed with its schemas, then called, then closed",
-          "sha256": "af005408045048f7e885d1a826a6b876e7209902ba7f6553f8897e70f1e0bf5d"
+          "sha256": "00ed51943aaac6b79b2a052758025337c8ea0812e2eff6c62d967ac019fbcb98"
         }
       ]
     },
