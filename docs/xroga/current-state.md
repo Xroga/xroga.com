@@ -6,17 +6,17 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 
 ## Counts
 
-- surfaces: 2746
+- surfaces: 2724
 - routeRegistrations: 523
 - routes: 438
 - reachableRoutes: 305
 - queues: 6
 - migrations: 182
 - workflows: 21
-- testSuites: 2176
-- declaredTests: 14390
-- classifiedMarkers: 698
-- reachableMarkers: 605
+- testSuites: 2163
+- declaredTests: 14368
+- classifiedMarkers: 590
+- reachableMarkers: 497
 - absentRequiredPaths: 5
 - duplicateIds: 0
 

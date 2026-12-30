@@ -206,13 +206,14 @@ export function checkFromReport(report: PreviewCheckReport | undefined): CheckRe
 /**
  * Gives up only after this much time with the tab in view and nothing heard. A browser slows a hidden tab's timers to as
  * little as one a minute, so a plain time limit ended a test that was only waiting its turn, and the build was then
- * finished without ever having been seen to run.
+ * finished without ever having been seen to run. `most` also ends a test that keeps reporting and never finishes: a
+ * check left waiting for something that never comes held a small app at "Testing" for over an hour (2026-12-30).
  */
-export function patience(view: Window, page: Document, ms: number, gaveUp: () => void): { heard: () => void; stop: () => void } {
-  let waited = 0, timer = 0;
+export function patience(view: Window, page: Document, ms: number, gaveUp: () => void, most = Infinity): { heard: () => void; stop: () => void } {
+  let waited = 0, total = 0, timer = 0;
   const tick = () => {
-    if (page.visibilityState !== 'hidden') waited += 1_000;
-    if (waited >= ms) gaveUp(); else timer = view.setTimeout(tick, 1_000);
+    if (page.visibilityState !== 'hidden') { waited += 1_000; total += 1_000; }
+    if (waited >= ms || total >= most) gaveUp(); else timer = view.setTimeout(tick, 1_000);
   };
   timer = view.setTimeout(tick, 1_000);
   return { heard: () => { waited = 0; }, stop: () => view.clearTimeout(timer) };
@@ -222,6 +223,8 @@ export function patience(view: Window, page: Document, ms: number, gaveUp: () =>
 const PROGRAM_MS = 90_000;
 /** A page is already loaded and each of its checks reports in and is over within seconds, so silence means it hung. */
 const PAGE_CHECKS_MS = 15_000;
+/** Twelve checks of five seconds and a first download of a runtime fit well inside this. */
+const WHOLE_TEST_MS = 240_000;
 
 /** Runs a document that reports for itself, in a sealed frame: a program in the run frame, or a page's own checks. */
 async function runSealed(files: BuildFiles, document: string, nonce: string, runFrame: boolean, signal: AbortSignal | undefined, page: Document, tried = triedFor(files), silence = PROGRAM_MS, wide = 0): Promise<CheckResult> {
@@ -249,7 +252,7 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
       if (signal?.aborted) return stop();
       signal?.addEventListener('abort', stop, { once: true });
       view.addEventListener('message', heard);
-      clock = patience(view, page, silence, () => resolve({ failures: [], checked: [], unchecked: ['It stopped responding during the test, so the result was not seen.'] }));
+      clock = patience(view, page, silence, () => resolve({ failures: [], checked: [], unchecked: ['It stopped responding during the test, so the result was not seen.'] }), WHOLE_TEST_MS);
       if (runFrame) {
         frame.addEventListener('load', () => frame.contentWindow?.postMessage({ xrogaRun: document }, '*'), { once: true });
         frame.src = RUN_FRAME;
