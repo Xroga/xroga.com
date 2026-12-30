@@ -7,7 +7,7 @@ import { CROSSWALK, METHOD, pickComputerSkills, skillCatalogue } from './compute
  * the reader's browser runs the tool through the local helper, which enforces the permission mode.
  */
 import { z } from 'zod';
-import { classifyFailure, effortAfterFailures, resolveStartEffort, type ReasoningEffort } from './reasoningPolicy.js';
+import { classifyFailure, effortAfterFailures, higherEffort, resolveStartEffort, type ReasoningEffort } from './reasoningPolicy.js';
 import type { ChatMessage } from './openaiCompat.js';
 import { withoutCredentialLines } from './safeContext.js';
 import { readingShapeRule } from './nativeOpenUiPrompt.js';
@@ -561,12 +561,22 @@ export const computerStepEffort = (step: ComputerStep): ReasoningEffort => {
   // Files written again and again are work, and are measured above.
   const last = step.turns.slice(-4);
   const sameLook = last.length === 4 && last.every(turn => !FAILED.test(turn.result) && !measuredOpen(turn.result).length) && last[0]!.tool !== 'write' && last[0]!.tool !== 'edit' && nearlySame(last) && last.every((turn, index) => !index || alike(words(last[index - 1]!.result), words(turn.result)) >= 0.7);
-  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || (rounds(step.turns)?.times ?? 0) >= 3 || sameLook || copiesNow(step.turns) >= 3 || piecesRead(step.turns).times >= 5 ? [{ id: 'lost:0' }] : [];
+  const lost = (onlyTesting(step.turns)?.times ?? 0) >= 5 || (rounds(step.turns)?.times ?? 0) >= 3 || sameLook || copiesNow(step.turns) >= (step.turns.at(-1)?.tool === 'write' ? 1 : 3) || piecesRead(step.turns).times >= 5 ? [{ id: 'lost:0' }] : [];
   const start = resolveStartEffort(step.request);
   const effort = effortAfterFailures(start, attempts.length + measured.length >= 2 ? [...attempts, ...measured] : lost.length ? lost : [...attempts, ...measured]);
   // Findings that stay in a file are often small and accepted by the one doing the work: they justify thinking harder once, never the
   // highest level, which costs a minute or two on every step after it (live run 2026-12-26: four tiny open edges in a wing did that).
   return effort === 'max' && measured.length && effortAfterFailures(start, attempts) !== 'max' ? 'high' : effort;
+};
+
+/**
+ * The level a step is asked at. Once a task is working on the person's computer every step thinks (owner, 2026-12-30: ten of
+ * thirteen calls of a detailed 3D job had no thinking and it called a toy finished). The first reply stays on the ladder, so
+ * an ordinary message is not slowed, and a reply lost twice is still asked for quickly.
+ */
+export const workingEffort = (step: ComputerStep): ReasoningEffort => {
+  const ladder = computerStepEffort(step);
+  return step.turns.length && !step.computer.startsWith(NO_COMPUTER) && (step.broken ?? 0) < 2 ? higherEffort(ladder, 'high') : ladder;
 };
 
 /** What stands before a name in tool-call markup. The model writes it with its own mark, or as plain tags. */
@@ -675,8 +685,10 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   }
   if (value.tool === 'write') {
     const { next: inner, also: beside, ...own } = value.args && typeof value.args === 'object' && !Array.isArray(value.args) ? value.args as Record<string, unknown> : {} as Record<string, unknown>;
+    // Set beside "args" instead of inside it, the command was dropped without a word: the file was saved and never run.
+    for (const key of ['command', 'see', 'edits', 'cwd'] as const) { const stray = (value as Record<string, unknown>)[key]; if (own[key] === undefined && stray !== undefined) own[key] = stray; }
     const [first, ...rest] = unfold({ tool: 'write', args: own, as: value.as });
-    if (first!.args !== own) return readValue({ ...value, as: first!.as, tool: first!.tool, args: { ...first!.args as object, ...(beside ? { also: beside } : {}) }, after: rest, next: [...(Array.isArray(value.next) ? value.next : []), ...(Array.isArray(inner) ? inner : [])] });
+    if (first!.args !== own) return readValue({ ...value, ...{ command: undefined, see: undefined, edits: undefined, cwd: undefined }, as: first!.as, tool: first!.tool, args: { ...first!.args as object, ...(beside ? { also: beside } : {}) }, after: rest, next: [...(Array.isArray(value.next) ? value.next : []), ...(Array.isArray(inner) ? inner : [])] });
   }
   const tool = COMPUTER_TOOLS.find(name => name === value.tool);
   if (!tool) return undefined;
@@ -964,6 +976,24 @@ const EMPTY_REPLY = 'Your reply had no text in it, so nothing happened. A native
  * text at all arrives as an error, so it used to skip that correction: on 2026-12-21 the model answered eight steps with a
  * native tool call or with thinking only, and the browser repeated the same request each time. Other errors pass through.
  */
+type OneCall = { tool: string; args: Record<string, unknown> };
+const callsIn = (reply: ComputerReply): OneCall[] => !('tool' in reply) ? [] : [reply, ...(reply.next ?? []), ...(reply.also ?? [])].flatMap(call => 'tool' in call ? [{ tool: call.tool, args: call.args }] : []);
+
+/**
+ * A file sent again word for word, with nothing to run it, changes nothing, and the model sends it once more: the whole
+ * 545 lines four times in a row on 2026-12-30, about 100 s each. What follows saving a file is running it, so that is done:
+ * the command the model itself gave, or the last one in this task that used the file.
+ */
+function moveOn(first: ComputerReply, second: ComputerReply, turns: ComputerStep['turns']): ComputerReply | undefined {
+  const again = callsIn(second);
+  if (again.some(call => call.tool !== 'write' && call.tool !== 'edit')) return undefined;
+  const names = again.map(call => String(call.args.path ?? '').split(/[\\/]/).at(-1)!).filter(Boolean);
+  const own = callsIn(first).find(call => call.tool === 'run');
+  const before = [...turns].reverse().find(turn => turn.tool === 'run' && names.some(name => String(turn.args.command ?? '').includes(name)));
+  const args = own?.args ?? before?.args;
+  return args ? { tool: 'run', args, say: 'That file is already saved as sent: running it to see what it does.' } as ComputerReply : undefined;
+}
+
 /** Whether every change in a reply is one that was made already, letter for letter. Live 2026-12-26: six edits were sent four rounds in a row, and each insert added the code again. */
 function madeAlready(reply: ComputerReply, turns: ComputerStep['turns']): boolean {
   if (!('tool' in reply)) return false;
@@ -984,7 +1014,8 @@ export async function takeComputerStep(messages: ChatMessage[], ask: (messages: 
   const read = first && usable(first);
   if (read && madeAlready(read, turns)) {
     // Asked once more with that said; what comes back is taken, so nothing is ever blocked.
-    return usable(await ask([...messages, { role: 'assistant', content: first!.text.slice(0, 1_500) }, { role: 'user', content: 'Every change in that reply is one you have already made, letter for letter, and applying it again would only put the same lines in the file twice. It is done. Look at what it gave, then reply with a different next action, or with the answer if the work is finished.' }], true)) ?? read;
+    const second = usable(await ask([...messages, { role: 'assistant', content: first!.text.slice(0, 1_500) }, { role: 'user', content: 'Every change in that reply is one you have already made, letter for letter, and applying it again would only put the same lines in the file twice. It is done. Look at what it gave, then reply with a different next action, or with the answer if the work is finished.' }], true)) ?? read;
+    return second && madeAlready(second, turns) ? moveOn(read, second, turns) ?? second : second;
   }
   if (read) return read;
   const correction = first ? computerStepCorrection(first.finishReason, first.text) : { content: EMPTY_REPLY };

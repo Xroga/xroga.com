@@ -14,7 +14,7 @@ import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { firstWordRace, lost } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
-import { computerNotesScope, computerStepEffort, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, STEP_COPIES, stepCallKey, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
+import { computerNotesScope, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, STEP_COPIES, stepCallKey, workingEffort, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
 import { askCalculating } from '../ai/computerWork.js';
 import { higherEffort } from '../ai/reasoningPolicy.js';
 
@@ -73,7 +73,7 @@ router.post('/step', (_req, res, next) => {
     const checked = Date.now() - began;
     const messages: ChatMessage[] = computerStepMessages(body.data, notes);
     const pictures = pictureBytes(body.data);
-    let effort = computerStepEffort(body.data);
+    let effort = workingEffort(body.data);
     // Thinking is billed as output, so a hard step gets room for it.
     const maxTokens = MAX_TOKENS;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
@@ -124,10 +124,10 @@ router.post('/step', (_req, res, next) => {
     return res.json(handBack(body.data, body.data.parts ? read : inOrder(read)));
   } catch (error) {
     if (controller.signal.aborted || res.destroyed) return;
-    if (quiet.stalled) console.warn('[computer-step-stall]', JSON.stringify({ ...quiet.receipt(), effort: computerStepEffort(body.data), turns: body.data.turns.length, picture: Boolean(body.data.picture) }));
+    if (quiet.stalled) console.warn('[computer-step-stall]', JSON.stringify({ ...quiet.receipt(), effort: workingEffort(body.data), turns: body.data.turns.length, picture: Boolean(body.data.picture) }));
     if (quiet.stalled) return res.status(504).json({ error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
-    console.warn('[computer-step-failed]', JSON.stringify({ answered: failure.status, ...stepFailureReceipt(error), effort: computerStepEffort(body.data), turns: body.data.turns.length }));
+    console.warn('[computer-step-failed]', JSON.stringify({ answered: failure.status, ...stepFailureReceipt(error), effort: workingEffort(body.data), turns: body.data.turns.length }));
     return res.status(failure.status).json(failure.body);
   } finally {
     quiet.done();

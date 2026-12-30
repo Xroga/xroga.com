@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "2298bab374eb5d4c78117168f5ebb8e1d11072ba",
+  "source_sha": "b11024f0d352f91eb85651576b970c1bac40f9c2",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21071,11 +21071,11 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "c917dd232b6f95661676605e349483077578f898dc3bfae7317c3cd1b0448d4a"
+      "sha256": "ca8f41e14c7a4c28331acf8dbb6f8963474817a26d48bb077ac5efed97e648bd"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "0791474b1355fd8424e206f313fd601dad98183e7154bc4e9503a90db1d6e3d8"
+      "sha256": "aa6769d3d810bfef516a8eeabcaf985bd5b663e857e275711a69ba516fd61221"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -23179,7 +23179,7 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sha256": "6c4db271038c2ebdd9f50cdfe26d8322b1e8c25497c5bc3627d53b83147a822a"
+      "sha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
     },
     {
       "path": "backend/src/routes/computerDevices.ts",
@@ -23675,7 +23675,7 @@
     },
     {
       "path": "backend/src/security/quotaEvidence.local.integration.ts",
-      "sha256": "fada49f928fe3d2befccc4ae0d1f8741fe759f6cbd1604c2fea820eded80b0f4"
+      "sha256": "7d0e9270ee0f0e6c1eb9d01c8abb3f66cb3c6165f4230851dd539c2fece99745"
     },
     {
       "path": "backend/src/security/recoveryMemoryRead.local.integration.ts",
@@ -35115,21 +35115,21 @@
       "hostname": "127.0.0.1",
       "protocol": "http:",
       "path": "backend/src/security/quotaEvidence.local.integration.ts",
-      "line": 33,
+      "line": 36,
       "credentialsInUrl": false
     },
     {
       "hostname": "127.0.0.1",
       "protocol": "http:",
       "path": "backend/src/security/quotaEvidence.local.integration.ts",
-      "line": 34,
+      "line": 37,
       "credentialsInUrl": false
     },
     {
       "hostname": "127.0.0.1",
       "protocol": "http:",
       "path": "backend/src/security/quotaEvidence.local.integration.ts",
-      "line": 34,
+      "line": 37,
       "credentialsInUrl": false
     },
     {
@@ -42017,35 +42017,35 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 329,
+      "line": 331,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 347,
+      "line": 349,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 356,
+      "line": 358,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 357,
+      "line": 359,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 361,
+      "line": 363,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42108,14 +42108,14 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 862,
+      "line": 874,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 973,
+      "line": 1003,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
