@@ -21,7 +21,6 @@ jobs:
         os:
           - { runner: windows-latest, name: windows-x64, ext: '.exe' }
           - { runner: ubuntu-22.04, name: linux-x64, ext: '' }
-          - { runner: macos-latest, name: macos-arm64, ext: '' }
         engine:
           - { name: geomeshy, repo: LucasLuchetta/GeoMeshy, ref: a6c60c228091453746777f4843a343d1a84c5790, package: geomeshy-cli }
           - { name: rootcause, repo: wrong-nebula/rootcause, ref: 3c993c50bb1ac86576d937660b1fc7a65131b9a1, package: rootcause-cli }
