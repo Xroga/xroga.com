@@ -112,6 +112,17 @@ export function basisOf(result: Classification, mode: 'activate' | 'enter', fact
 }
 
 /**
+ * A chat box's Send button is off (or absent) until there is text, so typing changes "Enter submits the form" into "Enter submits
+ * through «Send»": the same form to the same address, judged the same way. Refusing it cost every such message two more model turns.
+ */
+export function sendButtonArrived(mode: 'activate' | 'enter', before: Pick<GateResult, 'category' | 'reason' | 'basis'>, now: Judgement): boolean {
+  const where = (basis: string | undefined) => basis?.split(' → ')[1];
+  return mode === 'enter' && before.category === 'submit' && now.category === 'submit'
+    && before.reason.startsWith('Enter submits the form (') && /^Enter submits through «(send|search|go)\b/i.test(now.reason)
+    && where(before.basis) !== undefined && where(before.basis) === where(now.basis);
+}
+
+/**
  * Classifies an action again at a moment input is about to activate something, after the page's handlers ran on
  * earlier input of the same action (the pointer moving over the target, a press, earlier keys). A sensitive category
  * the gate did not judge is `TARGET_CHANGED`: the page changed what the input does, and nobody was asked about that.
@@ -140,7 +151,7 @@ export async function assertJudged(
     );
   }
   // The same category is not enough: what was judged (and approved) must be what the input now does.
-  if (now.category && gate.basis !== undefined && now.basis !== gate.basis) {
+  if (now.category && gate.basis !== undefined && now.basis !== gate.basis && !sendButtonArrived(input.mode, gate, now)) {
     throw new LayerError(
       'TARGET_CHANGED',
       `${input.description} changed during ${input.action}: ${next} would now be ${now.category} (${now.reason}), not what the gate judged (${gate.reason}). Nothing was dispatched.`,

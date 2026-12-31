@@ -606,12 +606,19 @@ async function mediaWork(url: string, action: string, o: { from: number; seconds
 // answers posted back. Removing the frame stops the program.
 const programs = new Map<string, { frame: HTMLIFrameElement; finish: (r: { output: string; error?: string }) => void }>();
 
-function runProgram(id: string, code: string, tools: string[], reply: (r: unknown) => void): void {
+function runProgram(id: string, code: string, tools: string[], reply: (r: unknown) => void, again = true): void {
   const frame = document.createElement('iframe');
   frame.src = chrome.runtime.getURL('ptc.html');
   frame.style.display = 'none';
   // The page answers in well under a second. When it never does, the program did not start, and that is said at once instead of waiting for ever.
-  const started = setTimeout(() => finish({ output: '', error: 'the program could not start (its page did not answer), so nothing ran. Use the tools directly instead.' }), 5_000);
+  // Nothing has run when the page is silent, so one fresh page is tried before giving up (a busy machine can be slow to load it).
+  const started = setTimeout(() => {
+    if (!again) return finish({ output: '', error: 'the program could not start (its page did not answer), so nothing ran. Use the tools directly instead.' });
+    if (!programs.delete(id)) return;
+    window.removeEventListener('message', onMessage);
+    frame.remove();
+    runProgram(id, code, tools, reply, false);
+  }, 8_000);
   const finish = (r: { output: string; error?: string }) => {
     clearTimeout(started);
     if (!programs.delete(id)) return;

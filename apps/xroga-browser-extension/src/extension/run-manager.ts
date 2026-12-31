@@ -2728,7 +2728,9 @@ The name ${asked} was not offered in this task. Do not search again: call one of
                   canonical?.lastErrorCode ? ` (${canonical.lastErrorCode})` : ''
                 }`
           : end.reason;
-        if (end.status === 'failed' && reason) await this.#notice(conversationId, reason, paused ? 'info' : 'error');
+        // Said once: while it keeps retrying by itself, the same line after every attempt filled the chat.
+        const retrying = paused && !pausedByUser && !outOfAllowance && (this.#autoResumes.get(conversationId) ?? 0) > 0;
+        if (end.status === 'failed' && reason && !retrying) await this.#notice(conversationId, reason, paused ? 'info' : 'error');
         if (end.status === 'stopped' && !paused && !this.#connectionLost.has(conversationId)) {
           await this.#notice(conversationId, STOPPED_BY_USER, 'info');
           await new RunWriter(conversationId, runId).appNote(STOPPED_NOTE);

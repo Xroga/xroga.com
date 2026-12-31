@@ -261,6 +261,9 @@ export class Guards {
     ) {
       const count = (s.noEffect[key] ?? 0) + 1;
       s.noEffect[key] = count;
+      // Every other way was asked for twice over: the run reports what it has, so it cannot go round for ever.
+      if (count >= NO_EFFECT_STOP * 2)
+        return { nudge: `${tool} on the same target had no effect ${count} times. Finish now: report what is done and what is blocking.`, finish: true };
       if (count >= NO_EFFECT_STOP && count % NO_EFFECT_STOP === 0)
         return { nudge: `${tool} on the same target had no effect ${count} times. Nothing stops you; use a different element, tool or route.`, reobserve: true };
       if (count >= NO_EFFECT_STRONG) {
@@ -283,6 +286,9 @@ export class Guards {
     s.cycle = cycling ? (s.cycle ?? 0) + 1 : 0;
     if (s.cycle >= CYCLE_NUDGE && s.cycle % 2 === 0) {
       return { nudge: 'You are repeating the same calls and nothing on the page changes. Diagnose why, then take a materially different approach; do not repeat these calls.', reobserve: true };
+    }
+    if (s.cycle >= CYCLE_STOP * 2) {
+      return { nudge: `The same calls were repeated ${s.cycle} times and nothing changed. Finish now: report what is done and what is blocking.`, finish: true };
     }
     if (s.cycle >= CYCLE_STOP && s.cycle % CYCLE_STOP === 0) {
       return { nudge: 'You have repeated the same calls many times and nothing changed. Nothing stops you; take a completely different approach or finish with what you have.', reobserve: true };
