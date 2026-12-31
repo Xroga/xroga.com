@@ -4,11 +4,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { CODE_TOOLS_ENTRY, CODE_TOOLS_PLACE, CODE_TOOLS_TEXT } from './codeToolsSkill.js';
+import { REPO_CATALOG_ENTRY, REPO_CATALOG_PLACE, REPO_CATALOG_TEXT } from './repoCatalogSkill.js';
+import { REPO_NOTES } from './repoSourceNotes.js';
 
 type Entry = [name: string, about: string, place: string, licence: string];
 let held: Entry[] | undefined;
 /** Xroga's own method is kept in code, so rebuilding the list of published skills cannot drop it. */
-const skills = () => held ??= [CODE_TOOLS_ENTRY, ...(JSON.parse(readFileSync(new URL('../data/skills.json', import.meta.url), 'utf8')) as { skills: Entry[] }).skills];
+const skills = () => held ??= [CODE_TOOLS_ENTRY, REPO_CATALOG_ENTRY, ...REPO_NOTES.map((note): Entry => [note.name, note.about, `xroga/${note.name}`, 'Xroga']), ...(JSON.parse(readFileSync(new URL('../data/skills.json', import.meta.url), 'utf8')) as { skills: Entry[] }).skills];
 const words = (text: string) => [...new Set((text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).map((word) => word.replace(/(?:ies|s)$/, '')))];
 /** The words of every skill, taken apart once. */
 let taken: Array<{ inName: Set<string>; inAbout: Set<string> }> | undefined, rare: Map<string, number> | undefined;
@@ -48,6 +50,9 @@ const lately = new Map<string, { at: number; text: string }>();
 
 export async function readSkill(place: string, get: typeof fetch = fetch, most = 120_000): Promise<string> {
   if (place === CODE_TOOLS_PLACE) return `Skill ${place}:\n${CODE_TOOLS_TEXT.slice(0, most)}`;
+  const note = REPO_NOTES.find((one) => place === `xroga/${one.name}`);
+  if (note) return `Skill ${place}:\n${note.text.slice(0, most)}`;
+  if (place === REPO_CATALOG_PLACE) return `Skill ${place}:\n${REPO_CATALOG_TEXT.slice(0, most)}`;
   const kept = get === fetch ? lately.get(`${place} ${most}`) : undefined;
   if (kept && Date.now() - kept.at < 600_000) return kept.text;
   const [owner, name, ...rest] = place.split('/').filter(Boolean);
