@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "6baf7261ee1b1d698f0d5f7e6ea2ea716aa4b71e875d4609169684ad42dbc37f",
+      "sha256": "8351cf338dcbdc1af7e119138d9aad84ce027a0b7b1e26f00da113acffc6d349",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3082,6 +3082,7 @@
         "kits",
         "known",
         "left",
+        "letter",
         "lines",
         "list",
         "listed",
@@ -3100,6 +3101,7 @@
         "most",
         "moves",
         "name",
+        "nameNote",
         "named",
         "names",
         "near",
@@ -3251,6 +3253,7 @@
         "backend/src/ai/fileMoves.test.ts:4",
         "backend/src/ai/lookRanking.test.ts:3",
         "backend/src/ai/lookupWiring.test.ts:4",
+        "backend/src/ai/nameNote.test.ts:3",
         "backend/src/ai/openSourceMethod.test.ts:3",
         "backend/src/ai/projectRules.test.ts:3",
         "backend/src/ai/reasoningPolicy.test.ts:8",
@@ -3295,6 +3298,7 @@
         "backend/src/ai/fileMoves.test.ts",
         "backend/src/ai/lookRanking.test.ts",
         "backend/src/ai/lookupWiring.test.ts",
+        "backend/src/ai/nameNote.test.ts",
         "backend/src/ai/openSourceMethod.test.ts",
         "backend/src/ai/projectRules.test.ts",
         "backend/src/ai/reasoningPolicy.test.ts",
@@ -4380,7 +4384,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "c9e511222711530c99eb6cea3c6b536b50bfc97b6241cec71ccbf466ca1b23d3",
+      "sha256": "bee45a1a32828b21cd59ddd64de1db5566ed2b54bc7105b2c5afbdcddf906617",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -130946,7 +130950,7 @@
       "id": "surface:7e2fb395db474219a49f",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "d2fb364e96e9440c31c15c0fd8f0f7d23458c8655c4865d94a2f49e8afbeee28",
+      "sha256": "fa16495e65ac4c993f109f4f1c83173065fe9d64494a88de2265cf519e939b37",
       "symbols": [
         "BrowserBuild",
         "BuildFileChange",
@@ -130978,6 +130982,7 @@
         "openFile",
         "openInPanel",
         "openPreview",
+        "openable",
         "opened",
         "page",
         "path",
@@ -223199,9 +223204,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f562d171e7b1c8dec545",
+      "id": "finding:571745b5a006d1b4111d",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 142,
+      "line": 151,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -223229,7 +223234,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3fadc7633d3efe6ce838",
+      "id": "finding:2eb8a115d6055a82a225",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 66,
       "kind": "PLACEHOLDER",
@@ -237341,6 +237346,13 @@
       "id": "test-suite:145988ec25a47aec55d0",
       "sourcePath": "backend/src/ai/modelSilenceLimit.test.ts",
       "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:04a204edd710e55fbc01",
+      "sourcePath": "backend/src/ai/nameNote.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
