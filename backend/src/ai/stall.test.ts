@@ -47,3 +47,17 @@ test('the wait for the first piece has its own, longer limit than the gaps after
   await pause(120);
   assert.equal(guard.stalled, true);
 });
+
+test('a request just sent, or asked again, gets the first-reply wait, not the short gap of a flowing reply', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const guard = stallGuard(new AbortController().signal, 25, 90);
+  guard.waiting();
+  t.mock.timers.tick(60);
+  guard.alive();
+  // The same step asks again: nothing of this second request has arrived yet.
+  guard.waiting();
+  t.mock.timers.tick(60);
+  assert.equal(guard.stalled, false);
+  t.mock.timers.tick(40);
+  assert.equal(guard.stalled, true);
+});

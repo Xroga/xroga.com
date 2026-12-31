@@ -37,9 +37,9 @@ test('the helper written into builds is the engine as it is now', () => {
 
 test('the written helper is one module that parses, with nothing named twice', () => {
   const made = new Function(`${XROGA_FILM.body}\nreturn { ${XROGA_FILM.names.join(', ')} };`)() as Record<string, unknown>;
-  assert.deepEqual(Object.values(made).map((one) => typeof one), ['function', 'function', 'function', 'function']);
+  assert.deepEqual(Object.values(made).map((one) => typeof one), ['function', 'function', 'function', 'function', 'function']);
   const out = withHelpers({ 'src/main.ts': "import { makeFilm } from './xroga-film.js';" });
-  assert.match(out['src/xroga-film.js']!, /export \{ makeFilm, showObject, checkFilm, makeSprites \};/);
+  assert.match(out['src/xroga-film.js']!, /export \{ makeFilm, showObject, checkFilm, makeSprites, keyOut \};/);
 });
 
 test('a creature has mirrored limbs, hung where they meet the body', () => {

@@ -1,0 +1,316 @@
+{
+  "source": "https://sketchfab.com/animalanimator",
+  "author": "Animal Animator",
+  "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+  "made": "Downloaded as GLB with 1024 pictures, then simplified, pictures converted to WebP and meshopt compressed; the fennec fox body occlusion map was moved to a supported texture set.",
+  "models": {
+    "beetle": {
+      "title": "Figeater Beetle (Cotinis mutabilis) - Rigged",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/figeater-beetle-cotinis-mutabilis-rigged-a171973067f84514b260d82b439c108f",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle_Sensing",
+        "02_Walk_Tripod",
+        "03_Run_Tripod",
+        "04_Groom_Antennae",
+        "05_Feed_Galea",
+        "06_TakeOff",
+        "07_Fly",
+        "08_Land_WingFold"
+      ]
+    },
+    "butterfly": {
+      "title": "Monarch Butterfly (Danaus plexippus) - Animated",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/monarch-butterfly-danaus-plexippus-animated-9682aebc9f93491b9cf1d0b2f021a87f",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "Danaus_plexippus_Flight_Loop",
+        "Danaus_plexippus_Landing",
+        "Danaus_plexippus_Landing_InPlace",
+        "Danaus_plexippus_Perched_Idle",
+        "Danaus_plexippus_Pose_Wings_Spread",
+        "Danaus_plexippus_Takeoff",
+        "Danaus_plexippus_Takeoff_InPlace"
+      ]
+    },
+    "cat": {
+      "title": "Sphynx Cat – Rigged & Animated (10 Anims)",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/sphynx-cat-rigged-animated-10-anims-0b86bde7a8b64fd7a459035b339a790f",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "Cat_Idle",
+        "Cat_Walk",
+        "Cat_Trot",
+        "Cat_Gallop_Run",
+        "Cat_Climb_Tree",
+        "Cat_Swim",
+        "Cat_Leap_Jump",
+        "Cat_Stalk_Hunt",
+        "Cat_Hiss_Defensive",
+        "Cat_Pounce_Attack",
+        "Cat_Lick_Paw",
+        "Cat_Bite_Attack"
+      ]
+    },
+    "chimpanzee": {
+      "title": "Male Chimpanzee Hairless: Rigged, Animated",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/male-chimpanzee-hairless-rigged-animated-c53e8ca04bb54d5e8649d95b437e2ca3",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle",
+        "02_KnuckleWalk",
+        "03_Gallop",
+        "04_BipedalWalk",
+        "05_PantHoot_Display"
+      ]
+    },
+    "crocodile": {
+      "title": "Nile Crocodile (Crocodylus niloticus) Animated",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/nile-crocodile-crocodylus-niloticus-animated-e1c06a4e9d7044a1a72f4e5933b1a5a2",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "Idle_Bask_Gape",
+        "Idle_Blink_Nictitating",
+        "Walk_HighWalk",
+        "Swim",
+        "Bite_Lunge",
+        "Death_Roll"
+      ]
+    },
+    "dragonfly": {
+      "title": "Darter Dragonfly: 38 Hz Real-Time Flight, Rigged",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/darter-dragonfly-38-hz-real-time-flight-rigged-6e1af4c0f7e943cd8f85e3085f26fd71",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle_Perched",
+        "02_Eat_Prey_Perched",
+        "03_TakeOff_SlowMo10x",
+        "04_Flight_Forward_SlowMo10x",
+        "05_Hover_SlowMo10x",
+        "06_Flight_RealSpeed"
+      ]
+    },
+    "elephant": {
+      "title": "African Elephant Bull - Rigged & Animated",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/african-elephant-bull-rigged-animated-436483857ce84c77bd0f6c76fb3d4d2d",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle",
+        "02_Walk",
+        "03_Run",
+        "04_Eating",
+        "05_Attack"
+      ]
+    },
+    "fennec": {
+      "title": "Fennec Fox - 97-Bone Rig, Fur, Teeth & Anims",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/fennec-fox-97-bone-rig-fur-teeth-anims-99e7abf896d04077ae504ab232925f54",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle_Alert_Yawn",
+        "02_Walk",
+        "03_Trot",
+        "04_Gallop",
+        "05_Pounce_Mousing"
+      ]
+    },
+    "giraffe": {
+      "title": "Reticulated Giraffe - Rigged & Animated",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/reticulated-giraffe-rigged-animated-b8a7cf34d2614b8c93e76d5300f9aaaa",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle_Ruminating",
+        "02_Walk",
+        "03_Run_Gallop",
+        "04_Eat_Browsing",
+        "05_Attack_Kick"
+      ]
+    },
+    "horse": {
+      "title": "Akhal-Teke Stallion — Rigged & Animated 3D Model",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/akhal-teke-stallion-rigged-animated-3d-model-3d6e93ffd4154c308ee2e35cfde3bc42",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "Chewing",
+        "Run_Gallop",
+        "Trot"
+      ]
+    },
+    "hummingbird": {
+      "title": "Hummingbird – Rigged, 6 Animations (Open Bill)",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/hummingbird-rigged-6-animations-open-bill-d9b448ac1025485e843d54bebf35390a",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Hover_Idle_Loop",
+        "02_Forward_Flight_Loop",
+        "03_Perched_Idle_Loop",
+        "04_Takeoff",
+        "05_Landing",
+        "06_Flower_Feeding"
+      ]
+    },
+    "hyena": {
+      "title": "Elder Spotted Hyena (Crocuta) - Sculpted, Furry",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/elder-spotted-hyena-crocuta-sculpted-furry-dc49d898720f4b1297d7ee22452c9452",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle_Breathing_Scanning",
+        "02_Walk_LateralSequence",
+        "03_Run_TransverseGallop",
+        "04_Eat_Tear_Chew_BoneCrack",
+        "05_Aggressive_Threat_Lunge"
+      ]
+    },
+    "lion": {
+      "title": "Black-Maned Male Lion - Rigged & Animated",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/black-maned-male-lion-rigged-animated-2c724cd1629641389f58eaffce7e8a37",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "Attack_Pounce",
+        "Idle_Breathe",
+        "Roar",
+        "Run_Gallop",
+        "Walk"
+      ]
+    },
+    "panda": {
+      "title": "Giant Panda: Rigged, Animated, Realistic Fur",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/giant-panda-rigged-animated-realistic-fur-6a13eaa35143434392693c7f56fd9c7f",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle",
+        "02_Walk",
+        "03_Run_Gallop",
+        "04_Sit_Eat_Bamboo",
+        "05_Sleep"
+      ]
+    },
+    "pliosaur": {
+      "title": "Pliosaur (Jurassic Sea Predator) - Animated",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/pliosaur-jurassic-sea-predator-animated-01dfc9e28ce5494181caec4b7d8baa3b",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "Attack_Bite",
+        "Idle",
+        "Swim_Fast",
+        "Swim_Slow"
+      ]
+    },
+    "pteranodon": {
+      "title": "Male Pteranodon - Natural Locomotion Rig",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/male-pteranodon-natural-locomotion-rig-cfc9ae11a807447dbcaece3753ded59f",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle_Quadrupedal",
+        "02_Walk_Quadrupedal",
+        "03_Takeoff_QuadLaunch",
+        "04_Flapping_Flight",
+        "05_Soaring_Glide",
+        "06_Aerial_Bite_Attack"
+      ]
+    },
+    "shark": {
+      "title": "Female Great White Shark - Rigged, 9 Animations",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/female-great-white-shark-rigged-9-animations-9f61db4db17b4d14918d25c404af01fb",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "WS_Attack_Bite",
+        "WS_Attack_Breach",
+        "WS_Display_Hunch",
+        "WS_Glide_Descend_Loop",
+        "WS_Surface_SpyHop",
+        "WS_Swim_Cruise_Loop",
+        "WS_Swim_Cruise_MouthClosed_Loop",
+        "WS_Swim_Fast_Loop",
+        "WS_Turn_Left_Loop"
+      ]
+    },
+    "snake": {
+      "title": "Black Mamba - Rigged Snake, 6 Science Anims",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/black-mamba-rigged-snake-6-science-anims-7427c67d7c954cb3a05c0830a8de8da6",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle",
+        "02_Strike",
+        "03_Move_Fast",
+        "04_Move_Slow",
+        "05_Swim",
+        "06_Coiled_Rest"
+      ]
+    },
+    "tiger": {
+      "title": "Siberian Tiger - Rigged, Animated, Fur (Amur)",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/siberian-tiger-rigged-animated-fur-amur-860f119b7a9f485096136789eedee908",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle",
+        "02_Walk",
+        "03_Trot",
+        "04_Gallop",
+        "05_Roar"
+      ]
+    },
+    "trex": {
+      "title": "Tyrannosaurus rex – Animated",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/tyrannosaurus-rex-animated-3f39bdd3b5ee4e9494700c6addf51c23",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle",
+        "02_Walk",
+        "03_Run",
+        "04_Attack"
+      ]
+    },
+    "whale": {
+      "title": "Blue Whale - Rigged, 5 Realistic Animations",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/blue-whale-rigged-5-realistic-animations-99b1a34bcde94d94a432d257c405dab9",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "swim_cruise",
+        "idle_drift",
+        "surface_breath",
+        "fluke_dive",
+        "lunge_feed"
+      ]
+    },
+    "wolf": {
+      "title": "Gray Wolf (Northwestern Wolf) Rigged, Animated",
+      "author": "Animal Animator (https://sketchfab.com/animalanimator)",
+      "page": "https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b",
+      "licence": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "movements": [
+        "01_Idle",
+        "02_Walk",
+        "03_Trot",
+        "04_Gallop",
+        "05_Sniff",
+        "06_Sit",
+        "07_Lie",
+        "08_Howl",
+        "09_Snarl",
+        "10_Bite"
+      ]
+    }
+  }
+}

@@ -60,7 +60,9 @@ test('a later pass that breaks the game falls back to the last version that work
 test('other requests, and a game with nothing to change, are left as they are', async () => {
   const site = world();
   await build(site.deps, 'Make a bakery website');
-  assert.deepEqual(site.calls, ['write', 'check']);
+  // Every build is looked over, a website too, not only a game.
+  assert.deepEqual(site.calls.slice(0, 2), ['write', 'check']);
+  assert.ok(site.calls.includes('review'));
   const good = world({ review: async () => [] });
   const done = await build(good.deps);
   assert.equal(done.files['index.html'], '<p>plain</p>');

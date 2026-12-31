@@ -737,7 +737,7 @@ function runnerScreen(parent, press) {
 
 /* A person from the hosted set, moved by the recorded clips with the weights and times chosen here. */
 async function runnerPerson(THREE, loaders, who, pack, base) {
-  const person = await human(THREE, loaders, who, { moves: [], high: 1.78, base });
+  const person = await human(THREE, loaders, who, { moves: [], high: 1.78, base, look: 'classic' });
   const fitted = fitMotions(THREE, person, pack), weights = new Map();
   const flat = []; person.root.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.frustumCulled = false; } if (node.isAmbientLight) flat.push(node); });
   for (const light of flat) light.removeFromParent();

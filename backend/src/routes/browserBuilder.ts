@@ -33,8 +33,13 @@ const modelId = 'deepseek_v4_1_flash_1017';
 /** The same model looks at a picture, once its image input is verified for this endpoint (ZURELAY_DEEPSEEK_VISION_VERIFIED). */
 const canSee = () => Boolean(getSecret('ZURELAY_API_KEY') && resolveModelSpec(modelId)?.supportsImages);
 /** The most often a sign of life is sent to a caller that reads lines, so a busy reply is not a flood of lines. */
-/** High and max thinking often take several minutes before the first line. Only thinking far past that is stopped. */
-const REASONING_WITHOUT_OUTPUT_MS = 600_000;
+/** How long a step may think with nothing written before it is asked again without extended thinking. Measured over four days
+ * (2026-12-31): a high write thought 5 minutes at the median and 8 at the ninth tenth, and calls that never began writing
+ * ran 29 minutes to the token limit and returned nothing. */
+const THINKING_LIMIT_MS = { plan: 120_000, write: 540_000, repair: 240_000, review: 120_000 } as const;
+/** Fewer answer characters than this is not yet an answer: the provider sometimes sends one unseen character before it thinks,
+ * which switched the limit off for the whole call. */
+const ANSWER_BEGUN = 64;
 const BEGIN_WRITING = 'Your last attempt thought for a long time and wrote nothing. Settle the open decisions quickly, then write the answer in the form asked for above.';
 const BEAT_EVERY_MS = 2_000;
 /** All attached documents together, about a quarter of what the model can read; the rest is for the build's own files. When they
@@ -185,6 +190,8 @@ router.post('/step', (req, res, next) => {
   let outcome: 'ok' | 'stalled' | 'failed' | 'cancelled' = 'cancelled';
   let usage: { inputTokens?: number; outputTokens?: number; reasoningTokens?: number } = {};
   let received = '';
+  // The reply so far, as it is written. `received` is only filled once a call completes, so a cut-off reply was lost.
+  let partial = '';
   let shown = false;
   const said = (writing: string) => {
     if (res.destroyed) return;
@@ -251,6 +258,7 @@ router.post('/step', (req, res, next) => {
     res.write(JSON.stringify({ text: path, add }) + '\n');
   });
   const early = (whole: string) => {
+    partial = whole;
     files(whole);
     const now = Date.now();
     if (now - contentAt >= 200) { contentAt = now; content(whole); }
@@ -321,34 +329,37 @@ router.post('/step', (req, res, next) => {
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
-        beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
+        beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.waiting(),
         onActivity: (answerChars?: number, reasoning?: number) => {
           if (!claim()) return;
-          firstAt ||= Date.now(); thought += reasoning ?? 0; quiet.alive(); beat();
-          if ((answerChars ?? 0) > 0) answeredAt ||= Date.now();
+          firstAt ||= Date.now(); thought += reasoning ?? 0; beat();
+          answered += answerChars ?? 0;
+          // The one unseen character the provider sometimes sends first is not a reply that is flowing.
+          if (!thought && answered < ANSWER_BEGUN) quiet.waiting(); else quiet.alive();
         }, signal: AbortSignal.any([quiet.signal, laneSignal]),
         credentialOverride: dispatch.credentialOverride,
         onDelta: (piece: string) => { if (!claim()) return; received += piece; if (live) tell(piece); },
       }),
     })))); };
-    let answeredAt = 0;
+    let answered = 0;
     const thinkingGuard = new AbortController();
     let reasoningStopped = false;
     const watchThinking = effort && effort !== 'none' ? setInterval(() => {
-      if (!answeredAt && thought > 0 && firstAt && Date.now() - firstAt > REASONING_WITHOUT_OUTPUT_MS && !reasoningStopped) { reasoningStopped = true; thinkingGuard.abort(); }
+      if (answered < ANSWER_BEGUN && thought > 0 && firstAt && Date.now() - firstAt > THINKING_LIMIT_MS[body.data.step] && !reasoningStopped) { reasoningStopped = true; thinkingGuard.abort(); }
     }, 5_000) : undefined;
     let result;
     try {
       try {
         result = await callModel(limits.reasoningMode, body.data.attempt, effort && effort !== 'none' ? thinkingGuard.signal : undefined);
       } catch (error) {
-        if (!reasoningStopped || signal.aborted || received) throw error;
+        if (!reasoningStopped || signal.aborted || received || partial.trim()) throw error;
         console.warn('[builder-step-reasoning-only]', { step: body.data.step, effort, thoughtCharacters: thought, ms: Date.now() - startedAt });
         reasoningOnlyStops += 1;
-        thought = 0; firstAt = 0; answeredAt = 0;
+        thought = 0; firstAt = 0; answered = 0;
         messages.push({ role: 'user', content: BEGIN_WRITING });
-        // Asked again at the same depth, a call that had only thought spent another ten minutes the same way.
-        const next = limits.reasoningMode === 'max' ? 'high' : limits.reasoningMode;
+        // Asked again with thinking, a call that had only thought spent its whole time the same way again, so the second ask
+        // writes at once: a finished file the checks can mend is worth more than a longer wait for nothing.
+        const next = 'none' as const;
         effort = next;
         result = await callModel(next, builderLaneKey(body.data.attempt, 'direct'));
       }
@@ -381,10 +392,11 @@ router.post('/step', (req, res, next) => {
     if (!step && res.destroyed) return;
     outcome = quiet.stalled ? 'stalled' : 'failed';
     // A reply stopped by the time or quiet limit keeps the files it finished; only the rest is asked for again.
-    if (received && (quiet.stalled || (error as { name?: unknown }).name === 'TimeoutError')) {
-      const kept = await readWithTaken(body.data, received, 'length', 'files' in hidden.step ? hidden.step.files : undefined);
+    const sofar = received || partial;
+    if (sofar && (quiet.stalled || (error as { name?: unknown }).name === 'TimeoutError')) {
+      const kept = await readWithTaken(body.data, sofar, 'length', 'files' in hidden.step ? hidden.step.files : undefined);
       if (kept) {
-        console.warn('[builder-step-kept]', { step: body.data.step, characters: received.length, ms: Date.now() - startedAt });
+        console.warn('[builder-step-kept]', { step: body.data.step, characters: sofar.length, ms: Date.now() - startedAt });
         return answer(200, 'files' in kept ? { ...hidden.restoreReply(kept), files: hidden.restore(kept.files) } : kept);
       }
     }

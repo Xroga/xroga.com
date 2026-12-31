@@ -1395,7 +1395,7 @@ function oceanWorld(THREE, { renderer, scene, camera, seed = 1, mood = 'golden',
   const seats = { boat: null, bird: null }, asked = {};
   const seatOn = (name, holder) => {
     if (person === false || !globalThis.document) return Promise.resolve();
-    asked[name] ||= human(THREE, loaders || {}, person, { high: 1.74, moves: ['idle'], detail: true }).then((made) => {
+    asked[name] ||= human(THREE, loaders || {}, person, { high: 1.74, moves: ['idle'], detail: true, look: 'classic' }).then((made) => {
       const seat = oceanSeat(THREE, holder, made);
       if (gone) seat.dispose(); else seats[name] = seat;
     }).catch((why) => { globalThis.console?.warn?.('ocean: the person could not be loaded', why?.message || why); });

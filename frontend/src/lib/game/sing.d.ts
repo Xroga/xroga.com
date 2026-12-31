@@ -1,0 +1,2 @@
+export function retune(samples: Float32Array, rate: number, hz: number, seconds: number, options?: { vibrato?: number }): Float32Array;
+export function sing(lines: { words: string; notes: string; voice?: string } | { words: string; notes: string; voice?: string }[], options?: { voice?: string; bpm?: number; engine?: unknown; onProgress?: (share: number) => void }): Promise<{ samples: Float32Array; rate: number; seconds: number; words: { at: number; text: string }[] }>;

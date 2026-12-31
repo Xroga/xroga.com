@@ -1,5 +1,109 @@
 (() => {
 // Written by Xroga. It is part of this app and needs nothing from Xroga to run.
+/**
+ * Pronunciation for spoken lines in languages whose spelling follows their sound: spoken('नमस्ते', 'h') gives the
+ * sounds (IPA) a voice reads. 'h' Hindi in Devanagari (spoken Urdu is written the same way here), 'e' Spanish,
+ * 'i' Italian. Xroga's own rules.
+ */
+const HINDI_CONSONANTS = { क: 'k', ख: 'kʰ', ग: 'ɡ', घ: 'ɡʰ', ङ: 'ŋ', च: 'ʧ', छ: 'ʧʰ', ज: 'ʤ', झ: 'ʤʰ', ञ: 'ɲ', ट: 'ʈ', ठ: 'ʈʰ', ड: 'ɖ', ढ: 'ɖʰ', ण: 'ɳ', त: 't', थ: 'tʰ', द: 'd', ध: 'dʰ', न: 'n', प: 'p', फ: 'pʰ', ब: 'b', भ: 'bʰ', म: 'm', य: 'j', र: 'ɾ', ल: 'l', व: 'ʋ', श: 'ʃ', ष: 'ʂ', स: 's', ह: 'h', ळ: 'ɭ' };
+/* The dot under a letter: the sounds Hindi took from Persian, Arabic and English. */
+const HINDI_DOTTED = { क: 'q', ख: 'x', ग: 'ɣ', ज: 'z', ड: 'ɽ', ढ: 'ɽʰ', फ: 'f' };
+const HINDI_VOWELS = { अ: 'ə', आ: 'aː', इ: 'ɪ', ई: 'iː', उ: 'ʊ', ऊ: 'uː', ऋ: 'ɾɪ', ए: 'eː', ऐ: 'ɛː', ओ: 'oː', औ: 'ɔː', ऑ: 'ɔ', ऍ: 'æ' };
+const HINDI_SIGNS = { 'ा': 'aː', 'ि': 'ɪ', 'ी': 'iː', 'ु': 'ʊ', 'ू': 'uː', 'ृ': 'ɾɪ', 'े': 'eː', 'ै': 'ɛː', 'ो': 'oː', 'ौ': 'ɔː', 'ॉ': 'ɔ', 'ॅ': 'æ' };
+
+function hindiWord(word) {
+  // One entry per syllable: its consonant, its vowel, whether the vowel is nasal and whether it is only understood.
+  const parts = [], letters = [...word.normalize('NFD')];
+  for (let i = 0; i < letters.length; i += 1) {
+    const letter = letters[i], last = parts[parts.length - 1];
+    if (HINDI_CONSONANTS[letter]) {
+      const dotted = letters[i + 1] === '़' && HINDI_DOTTED[letter];
+      if (letters[i + 1] === '़') i += 1;
+      parts.push({ c: dotted || HINDI_CONSONANTS[letter], v: 'ə', hidden: true });
+    } else if (HINDI_SIGNS[letter] && last) { last.v = HINDI_SIGNS[letter]; last.hidden = false; }
+    else if (letter === '्' && last) { last.v = ''; last.hidden = false; }
+    else if (HINDI_VOWELS[letter]) parts.push({ c: '', v: HINDI_VOWELS[letter] });
+    else if ((letter === 'ं' || letter === 'ँ') && last) { last.nasal = letter === 'ँ' ? 'vowel' : 'either'; }
+    else if (letter === 'ः') parts.push({ c: 'h', v: '' });
+  }
+  // The unwritten vowel is not said at the end of a word, nor between two sounded syllables.
+  const end = parts[parts.length - 1];
+  if (parts.length > 1 && end.hidden && !end.nasal) end.v = '';
+  for (let i = parts.length - 2; i > 0; i -= 1) {
+    const here = parts[i];
+    if (here.hidden && !here.nasal && here.v && parts[i - 1].v && !parts[i - 1].nasal && parts[i + 1].c && parts[i + 1].v) here.v = '';
+  }
+  return parts.map((part, i) => {
+    let nasal = '';
+    if (part.nasal) {
+      const next = parts[i + 1]?.c?.[0] || '';
+      const before = 'kɡqxɣ'.includes(next) && next ? 'ŋ' : 'pbm'.includes(next) && next ? 'm' : 'ʈɖ'.includes(next) && next ? 'ɳ' : 'ʧʤ'.includes(next) && next ? 'ɲ' : 'td'.includes(next) && next ? 'n' : '';
+      return part.c + part.v + (part.nasal === 'vowel' || !before ? '̃' : before);
+    }
+    return part.c + part.v + nasal;
+  }).join('');
+}
+
+function spanishWord(word) {
+  let out = '';
+  const w = word.toLowerCase();
+  const soft = (c) => c !== undefined && 'eiéí'.includes(c);
+  for (let i = 0; i < w.length; i += 1) {
+    const c = w[i], next = w[i + 1];
+    if (c === 'c' && next === 'h') { out += 'ʧ'; i += 1; }
+    else if (c === 'l' && next === 'l') { out += 'ʝ'; i += 1; }
+    else if (c === 'r' && next === 'r') { out += 'r'; i += 1; }
+    else if (c === 'q' && next === 'u') { out += 'k'; i += 1; }
+    else if (c === 'g' && next === 'u' && soft(w[i + 2])) { out += 'ɡ'; i += 1; }
+    else if (c === 'c') out += soft(next) ? 's' : 'k';
+    else if (c === 'g') out += soft(next) ? 'x' : 'ɡ';
+    else if (c === 'j') out += 'x';
+    else if (c === 'h') continue;
+    else if (c === 'ñ') out += 'ɲ';
+    else if (c === 'z') out += 's';
+    else if (c === 'v') out += 'b';
+    else if (c === 'y') out += next && 'aeiouáéíóú'.includes(next) ? 'ʝ' : 'i';
+    else if (c === 'x') out += 'ks';
+    else if (c === 'r') out += i === 0 ? 'r' : 'ɾ';
+    else if ('áéíóú'.includes(c)) out += 'ˈ' + 'aeiou'['áéíóú'.indexOf(c)];
+    else out += c === 'ü' ? 'w' : c;
+  }
+  return out;
+}
+
+function italianWord(word) {
+  let out = '';
+  const w = word.toLowerCase();
+  const soft = (c) => c !== undefined && 'eièéì'.includes(c);
+  const vowel = (c) => c !== undefined && 'aeiouàèéìòù'.includes(c);
+  for (let i = 0; i < w.length; i += 1) {
+    const c = w[i], next = w[i + 1];
+    if (c === 'g' && next === 'l' && w[i + 2] === 'i') { out += 'ʎ'; i += vowel(w[i + 3]) ? 2 : 1; }
+    else if (c === 'g' && next === 'n') { out += 'ɲ'; i += 1; }
+    else if (c === 's' && next === 'c' && soft(w[i + 2])) { out += 'ʃ'; i += w[i + 2] === 'i' && vowel(w[i + 3]) ? 2 : 1; }
+    else if ((c === 'c' || c === 'g') && next === 'h') { out += c === 'c' ? 'k' : 'ɡ'; i += 1; }
+    else if ((c === 'c' || c === 'g') && soft(next)) { out += c === 'c' ? 'ʧ' : 'ʤ'; if (next === 'i' && vowel(w[i + 2])) i += 1; }
+    else if (c === 'c' || c === 'q') out += 'k';
+    else if (c === 'g') out += 'ɡ';
+    else if (c === 'z') out += 'ts';
+    else if (c === 'r') out += 'ɾ';
+    else if (c === 'h') continue;
+    else if ('àèéìòù'.includes(c)) out += 'ˈ' + 'aɛeiɔu'['àèéìòù'.indexOf(c)];
+    else out += c;
+  }
+  return out;
+}
+
+const SPOKEN = { h: hindiWord, e: spanishWord, i: italianWord };
+
+function spoken(words, language) {
+  const say = SPOKEN[language];
+  if (!say) throw new Error('No pronunciation rules for ' + language);
+  return String(words).replace(/[।॥]/g, '.').replace(/[¿¡]/g, '')
+    .replace(language === 'h' ? /[\u0900-\u097f]+/g : /\p{Letter}+/gu, (word) => say(word));
+}
+
+
 
 const RATE = 44100;
 function chance(seed) { let a = (seed || 9) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -58,7 +162,29 @@ const MOODS = {
   mystery: { bpm: 80, scale: [0, 2, 3, 6, 10], chords: [0, -6, -4, 1], minor: true, drums: 0.15, lead: 0.4, shape: 'sine' },
   action: { bpm: 140, scale: [0, 3, 5, 7, 10], chords: [0, 3, -4, -2], minor: true, drums: 1, lead: 0.9, shape: 'square' },
 };
-/** Original music written for a length: chords, bass, a tune and drums. options: { mood, seconds, bpm, key, seed, gain }. Gives [left, right]. */
+/* Note names to semitones above the A at 220: "C#5" is a note, "F#m" a chord. */
+const LETTERS = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+function chordOf(name) {
+  if (Array.isArray(name)) return name;
+  const found = /^([A-G])([#b]?)(maj7|m7|maj|min|dim|aug|sus2|sus4|m|7|5)?/.exec(String(name));
+  if (!found) return [0, 4, 7];
+  const root = LETTERS[found[1]] + (found[2] === '#' ? 1 : found[2] === 'b' ? -1 : 0);
+  const shape = { m: [0, 3, 7], min: [0, 3, 7], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], dim: [0, 3, 6], aug: [0, 4, 8], sus2: [0, 2, 7], sus4: [0, 5, 7], 5: [0, 7, 12] }[found[3]] || [0, 4, 7];
+  return shape.map((step) => root + step);
+}
+/* A written tune, "E5 D5:0.5 -:2 A4": each note with its length in beats, "-" for a rest. */
+function tuneOf(text) {
+  return String(text || '').trim().split(/\s+/).filter(Boolean).map((word) => {
+    const [name, beats] = word.split(':'), found = /^([A-G])([#b]?)(\d)?$/.exec(name);
+    const step = found ? LETTERS[found[1]] + (found[2] === '#' ? 1 : found[2] === 'b' ? -1 : 0) + ((found[3] === undefined ? 4 : Number(found[3])) - (found[1] === 'A' || found[1] === 'B' ? 3 : 4)) * 12 : null;
+    return { step, beats: Math.max(0.125, Number(beats) || 1) };
+  });
+}
+/**
+ * Original music written for a length: chords, bass, a tune and drums. options: { mood, seconds, bpm, key, seed, gain },
+ * and to write the song itself, sections: [{ bars: 8, chords: ['Am', 'F', 'C', 'G'], melody: 'E5 D5:0.5 C5:0.5 A4:2',
+ * drums: 0 to 1, lead: 'square', pad: 'saw', bass: 'triangle' }] played in order and then again. Gives [left, right].
+ */
 function music(options) {
   const o = options || {}, m = MOODS[o.mood] || MOODS.calm, bpm = o.bpm || m.bpm, beat = 60 / bpm, seconds = o.seconds || 16, rand = chance(o.seed || 4), key = 220 * Math.pow(2, (o.key === undefined ? Math.floor(chance(o.seed || 4)() * 7) - 3 : o.key) / 12);
   const left = new Float32Array(Math.ceil(seconds * RATE)), right = new Float32Array(left.length), bar = beat * 4;
@@ -74,7 +200,25 @@ function music(options) {
   const kick = [{ for: 0.22, hz: 130, to: 42, gain: 1.2 }], snare = [{ for: 0.16, noise: true, cut: 5000, cutTo: 1500, gain: 0.7, fall: 3 }, { for: 0.09, hz: 190, to: 120, gain: 0.3 }], hat = [{ for: 0.04, noise: true, gain: 0.25, fall: 3 }];
   const note = (step) => key * Math.pow(2, step / 12);
   let tune = 2;
+  const bars = [];
+  for (const part of o.sections || []) { const melody = tuneOf(part.melody); for (let i = 0; i < (part.bars || 4); i++) bars.push({ part, i, melody }); }
+  const written = (step) => 220 * Math.pow(2, (step + (o.key || 0)) / 12);
   for (let n = 0, at = 0; at < seconds; n++, at = n * bar) {
+    if (bars.length) {
+      const { part, i, melody } = bars[n % bars.length], list = part.chords && part.chords.length ? part.chords : ['Am', 'F', 'C', 'G'], chord = chordOf(list[i % list.length]), drums = part.drums === undefined ? m.drums : part.drums;
+      chord.forEach((s, c) => tone(at, bar * 1.05, written(s), part.pad || 'saw', 0.035, (c - 1.5) * 0.35, 0.35, 900));
+      for (let b = 0; b < 4; b++) {
+        tone(at + b * beat, beat * 0.9, written(chord[0] - 12 + (b === 2 ? 7 : 0)), part.bass || 'triangle', 0.16, 0, 0.01);
+        if (drums) { if (b % 2 === 0) hit(at + b * beat, kick, 0.5 * drums, 0); else hit(at + b * beat, snare, 0.32 * drums, 0.1); hit(at + b * beat + beat / 2, hat, 0.6 * drums, -0.35); }
+      }
+      // The tune runs through the section from where this bar begins, and round again when it is shorter.
+      const long = melody.reduce((sum, one) => sum + one.beats, 0), shape = part.lead || m.shape;
+      for (let start = 0; long && start < (i + 1) * 4; ) for (const one of melody) {
+        if (one.step !== null && start >= i * 4 && start < (i + 1) * 4) tone(at + (start - i * 4) * beat, one.beats * beat, written(one.step), shape, shape === 'sine' || shape === 'triangle' ? 0.14 : 0.07, 0, 0.02, 3500);
+        start += one.beats;
+      }
+      continue;
+    }
     const root = m.chords[n % m.chords.length], third = m.minor ? 3 : 4;
     [0, third, 7, 12].forEach((s, i) => tone(at, bar * 1.05, note(root + s), 'saw', 0.035, (i - 1.5) * 0.35, 0.35, 900));
     for (let b = 0; b < 4; b++) {
@@ -101,7 +245,9 @@ async function narrate(text, options) {
     const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
     return KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm', progress_callback: o.onProgress });
   })().catch((error) => { speaking = undefined; throw error; });
-  const voice = await speaking, said = await voice.generate(text, { voice: o.voice || 'af_heart', speed: o.speed || 1 });
+  const voice = await speaking, who = o.voice || 'af_heart', speed = o.speed || 1;
+  // Kokoro reads English itself; for Hindi, Spanish and Italian it is given the sounds.
+  const said = /^[hei]/.test(who) ? await voice.generate_from_ids(voice.tokenizer(spoken(text, who[0]), { truncation: true }).input_ids, { voice: who, speed }) : await voice.generate(text, { voice: who, speed });
   return { samples: said.audio, rate: said.sampling_rate };
 }
 /**

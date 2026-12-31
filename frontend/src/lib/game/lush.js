@@ -307,6 +307,23 @@ function vegBoulder(THREE, seed) {
   return g;
 }
 
+/* Stone grain worked out on the surface itself, so a rock stays stone from close up. */
+function vegRough(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vegStone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvegStone = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vegStone;
+float vegPip(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.71))) * 43758.55); }
+float vegGrit(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(vegPip(i), vegPip(i + vec3(1,0,0)), f.x), mix(vegPip(i + vec3(0,1,0)), vegPip(i + vec3(1,1,0)), f.x), f.y), mix(mix(vegPip(i + vec3(0,0,1)), vegPip(i + vec3(1,0,1)), f.x), mix(vegPip(i + vec3(0,1,1)), vegPip(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float vegRelief(vec3 p) { return vegGrit(p * 4.0) * 0.55 + vegGrit(p * 13.0) * 0.3 + vegGrit(p * 39.0) * 0.15; }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat vegR = vegRelief(vegStone);\ndiffuseColor.rgb *= 0.55 + vegR * 1.1 + step(0.72, vegGrit(vegStone * 7.0 + 9.0)) * 0.35;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 vegX = dFdx(-vViewPosition), vegY = dFdy(-vViewPosition);\nvec3 vegA = cross(vegY, normal), vegB = cross(normal, vegX);\nfloat vegDet = dot(vegX, vegA);\nnormal = normalize(abs(vegDet) * normal - sign(vegDet) * (dFdx(vegR) * vegA + dFdy(vegR) * vegB) * 0.22);');
+  };
+  material.customProgramCacheKey = () => 'veg-stone';
+  return material;
+}
+
 /* One tuft of grass: thin curved blades with pointed tips. */
 function vegTuft(THREE, seed, blades, high) {
   const r = dice(seed + 8), position = [], normal = [], colour = [], index = [];
@@ -338,7 +355,7 @@ function vegMeadow(THREE, air, { height, size, reach, spacing, high, seed, open,
   land.minFilter = land.magFilter = THREE.LinearFilter; land.needsUpdate = true;
   const r = dice(seed + 2), across = Math.floor((reach * 2) / spacing), spots = new Float32Array(across * across * 4);
   for (let j = 0; j < across; j += 1) for (let i = 0; i < across; i += 1) spots.set([(i + r.next()) * spacing, (j + r.next()) * spacing, r.between(0, 6.28), r.between(0.65, 1.35)], (j * across + i) * 4);
-  const geometry = vegTuft(THREE, seed, 9, high);
+  const geometry = vegTuft(THREE, seed, 17, high);
   geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4)); geometry.instanceCount = across * across;
   const material = new THREE.MeshStandardMaterial({ color: colour, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
   const own = { vegLand: { value: land }, vegSize: { value: size }, vegReach: { value: (across * spacing) / 2 }, vegEye: { value: new THREE.Vector3() } };
@@ -401,7 +418,7 @@ function vegSoil(THREE, size, height, seed, open) {
   map.repeat.set((size * 3) / 5, (size * 3) / 5); normalMap.repeat.copy(map.repeat);
   const geometry = new THREE.PlaneGeometry(size * 3, size * 3, 260, 260).rotateX(-Math.PI / 2), p = geometry.attributes.position, colour = [];
   for (let i = 0; i < p.count; i += 1) {
-    const x = p.getX(i), z = p.getZ(i), green = open(x, z) * vegSmooth(0.3, 0.6, vegNoise(x * 0.11, z * 0.11, 0, seed + 3) * 0.7 + vegNoise(x * 0.5, z * 0.5, 0, seed + 4) * 0.3), light = 0.75 + vegNoise(x * 0.04, z * 0.04, 0, seed + 5) * 0.55;
+    const x = p.getX(i), z = p.getZ(i), green = Math.min(1, open(x, z) * 3) * vegSmooth(0.16, 0.44, vegNoise(x * 0.11, z * 0.11, 0, seed + 3) * 0.7 + vegNoise(x * 0.5, z * 0.5, 0, seed + 4) * 0.3), light = 0.75 + vegNoise(x * 0.04, z * 0.04, 0, seed + 5) * 0.55;
     p.setY(i, height(x, z));
     colour.push(vegLerp(1, 0.55, green) * light, vegLerp(0.96, 1.15, green) * light, vegLerp(0.92, 0.42, green) * light);
   }
@@ -411,13 +428,179 @@ function vegSoil(THREE, size, height, seed, open) {
   return mesh;
 }
 
+/* Flowers in patches: stems and heads that sway, poppies, daisies, buttercups and lavender. */
+function vegFlowers(THREE, air, { height, size, seed, open, many }) {
+  const r = dice(seed + 71), stem = new THREE.PlaneGeometry(0.008, 1, 1, 3).translate(0, 0.5, 0);
+  const petals = [], tone = [], index = [];
+  for (let p = 0; p < 6; p += 1) {
+    const a = (p / 6) * 6.283, start = petals.length / 3;
+    for (const [out, side, up, shade] of [[0.1, 0, 0, 0.55], [0.62, -0.42, 0.22, 0.9], [1, 0, 0.3, 1], [0.62, 0.42, 0.22, 0.9]]) { petals.push(Math.cos(a) * out - Math.sin(a) * side, up, Math.sin(a) * out + Math.cos(a) * side); tone.push(shade, shade, shade); }
+    index.push(start, start + 1, start + 2, start, start + 2, start + 3);
+  }
+  const head = new THREE.BufferGeometry();
+  head.setAttribute('position', new THREE.Float32BufferAttribute(petals, 3)); head.setAttribute('color', new THREE.Float32BufferAttribute(tone, 3)); head.setIndex(index); head.computeVertexNormals();
+  const sway = (material, key, at) => {
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.vegTime = air.vegTime; shader.uniforms.vegWind = air.vegWind;
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float vegTime;\nuniform vec3 vegWind;')
+        .replace('#include <project_vertex>', `vec4 vegHeld = instanceMatrix * vec4(transformed, 1.0);
+vegHeld.xz += vegWind.xy * (0.05 + sin(vegTime * 2.1 + instanceMatrix[3].x * 3.0 + instanceMatrix[3].z) * 0.04) * vegWind.z * ${at};
+vec4 mvPosition = modelViewMatrix * vegHeld;
+gl_Position = projectionMatrix * mvPosition;`);
+    };
+    material.customProgramCacheKey = () => key;
+    return material;
+  };
+  const green = sway(new THREE.MeshStandardMaterial({ color: '#56742c', roughness: 0.9, side: THREE.DoubleSide }), 'veg-stem', 'position.y');
+  const bloom = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), 'veg-bloom', '1.0');
+  const stems = new THREE.InstancedMesh(stem, green, many), heads = new THREE.InstancedMesh(head, bloom, many);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), big = new THREE.Vector3(), c = new THREE.Color();
+  const kinds = ['#c8201a', '#f4f1e4', '#f2c01f', '#8a5cc4', '#e8688c'];
+  let n = 0;
+  for (let patch = 0; n < many && patch < many; patch += 1) {
+    const px = r.between(-size / 2, size / 2), pz = r.between(-size / 2, size / 2), kind = r.pick(kinds), spread = r.between(0.8, 3.2), count = Math.floor(r.between(8, 30));
+    for (let k = 0; k < count && n < many; k += 1) {
+      const a = r.between(0, 6.28), d = Math.sqrt(r.next()) * spread, x = px + Math.cos(a) * d, z = pz + Math.sin(a) * d;
+      if (open(x, z) < 0.3) continue;
+      const tall = r.between(0.1, 0.34), wide = r.between(0.045, 0.085), y = height(x, z);
+      stems.setMatrixAt(n, m.compose(at.set(x, y, z), q.setFromEuler(e.set(0, r.between(0, 6.28), 0)), big.set(1, tall, 1)));
+      heads.setMatrixAt(n, m.compose(at.set(x, y + tall, z), q.setFromEuler(e.set(r.between(-0.3, 0.3), r.between(0, 6.28), r.between(-0.3, 0.3))), big.setScalar(wide)));
+      heads.setColorAt(n, c.set(kind)); n += 1;
+    }
+  }
+  for (const mesh of [stems, heads]) { mesh.count = n; mesh.frustumCulled = false; mesh.receiveShadow = true; }
+  return { meshes: [stems, heads], dispose() { for (const x of [stem, head, green, bloom, stems, heads]) x.dispose(); } };
+}
+
+/* What lies on real ground: pebbles and fallen leaves, thickest where the grass is thin. */
+function vegLitter(THREE, { height, size, seed, open }) {
+  const r = dice(seed + 83), side = Math.min(size, 90), stones = Math.floor(side * side * 0.45), fallen = Math.floor(side * side * 0.7);
+  const rock = new THREE.IcosahedronGeometry(1, 1);
+  const p = rock.attributes.position;
+  for (let i = 0; i < p.count; i += 1) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), lump = 0.75 + vegNoise(x * 2.3, y * 2.3, z * 2.3, seed) * 0.5; p.setXYZ(i, x * lump, y * lump * 0.55, z * lump); }
+  rock.computeVertexNormals();
+  const leaf = new THREE.BufferGeometry();
+  leaf.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.004, -1, 0.5, 0.03, -0.2, 0, 0.012, 0.9, -0.5, 0.05, -0.2], 3)); leaf.setIndex([0, 2, 1, 0, 3, 2]); leaf.computeVertexNormals();
+  const grey = new THREE.MeshStandardMaterial({ roughness: 0.9 }), dry = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), big = new THREE.Vector3(), c = new THREE.Color();
+  const scatter = (geometry, material, many, colours, low, high, flat) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, many);
+    let n = 0;
+    for (let i = 0; i < many; i += 1) {
+      const x = r.between(-side / 2, side / 2), z = r.between(-side / 2, side / 2);
+      if (open(x, z) <= 0) continue;
+      const s = r.between(low, high);
+      mesh.setMatrixAt(n, m.compose(at.set(x, height(x, z) + 0.006, z), q.setFromEuler(e.set(r.between(-flat, flat), r.between(0, 6.28), r.between(-flat, flat))), big.setScalar(s)));
+      mesh.setColorAt(n, c.set(r.pick(colours)).multiplyScalar(r.between(0.75, 1.2))); n += 1;
+    }
+    mesh.count = n; mesh.receiveShadow = true; mesh.frustumCulled = false;
+    return mesh;
+  };
+  const meshes = [scatter(rock, grey, stones, ['#8d877c', '#6f6a62', '#a39a89', '#5c5348'], 0.012, 0.075, 0.25), scatter(leaf, dry, fallen, ['#b57628', '#8a5a1e', '#c99a2e', '#6e4a22', '#7a6a2a'], 0.03, 0.07, 0.35)];
+  return { meshes, dispose() { for (const x of [rock, leaf, grey, dry, ...meshes]) x.dispose(); } };
+}
+
+/* Leaves and seeds carried on the air round the camera. */
+function vegMotes(THREE, air, seed, many = 160) {
+  const r = dice(seed + 97), shape = new THREE.BufferGeometry();
+  shape.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1, 0.55, 0.1, 0, 0, 0, 1, -0.55, 0.1, 0], 3)); shape.setIndex([0, 2, 1, 0, 3, 2]); shape.computeVertexNormals();
+  const look = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }), mesh = new THREE.InstancedMesh(shape, look, many), c = new THREE.Color();
+  const bits = Array.from({ length: many }, () => ({ x: r.between(-14, 14), y: r.between(0, 5), z: r.between(-14, 14), s: r.between(0.012, 0.045), t: r.between(0, 6.28), fall: r.between(0.08, 0.35), pale: r.next() < 0.45 }));
+  bits.forEach((b, i) => mesh.setColorAt(i, c.set(b.pale ? '#f2ecd2' : r.pick(['#c98a2a', '#9aa83a', '#b5622a']))));
+  mesh.frustumCulled = false;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), big = new THREE.Vector3();
+  const wrap = (v) => ((((v + 14) % 28) + 28) % 28) - 14;
+  return {
+    mesh,
+    update(eye, ground) {
+      const t = air.vegTime.value, w = air.vegWind.value;
+      bits.forEach((b, i) => {
+        const x = eye.x + wrap(b.x + w.x * t * 0.9 * w.z + Math.sin(t * 0.8 + b.t) * 0.6 - eye.x), z = eye.z + wrap(b.z + w.y * t * 0.9 * w.z + Math.cos(t * 0.7 + b.t) * 0.6 - eye.z);
+        const y = ground(x, z) + ((((b.y - t * b.fall) % 5) + 5) % 5);
+        mesh.setMatrixAt(i, m.compose(at.set(x, y, z), q.setFromEuler(e.set(t * 2 + b.t, b.t + t, t * 1.3)), big.setScalar(b.pale ? b.s * 0.4 : b.s)));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    dispose() { shape.dispose(); look.dispose(); mesh.dispose(); },
+  };
+}
+
+/* Still water that mirrors the world round it, ripples, darkens with depth and fades into its bank. */
+function vegPond(THREE, air, { x, z, r: radius, level, share = 1 }) {
+  const target = new THREE.WebGLRenderTarget(1024 / share, 1024 / share, { type: THREE.HalfFloatType });
+  const twin = new THREE.PerspectiveCamera(), through = new THREE.Matrix4(), eye = new THREE.Vector3(), ahead = new THREE.Vector3(), up = new THREE.Vector3(), turn = new THREE.Matrix4();
+  const cut = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.02 - level)];
+  const material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { map: { value: target.texture }, through: { value: through }, vegTime: air.vegTime, deep: { value: new THREE.Color('#0d2a26') } },
+    vertexShader: 'uniform mat4 through; varying vec4 seen; varying vec3 world; varying vec2 across; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); world = w.xyz; across = uv * 2.0 - 1.0; seen = through * w; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform sampler2D map; uniform float vegTime; uniform vec3 deep; varying vec4 seen; varying vec3 world; varying vec2 across;
+void main(){
+  vec2 q = world.xz;
+  vec2 wave = vec2(sin(q.x * 3.1 + vegTime * 1.3) + sin(q.y * 4.7 - vegTime * 1.1) + 0.5 * sin((q.x + q.y) * 11.0 + vegTime * 2.4),
+                   sin(q.y * 3.7 + vegTime * 1.2) + sin(q.x * 5.3 + vegTime * 0.9) + 0.5 * sin((q.x - q.y) * 9.0 - vegTime * 2.0));
+  float edge = length(across) + sin(atan(across.y, across.x) * 5.0) * 0.05 + sin(atan(across.y, across.x) * 11.0 + 2.0) * 0.03;
+  vec3 mirrored = texture2D(map, seen.xy / seen.w + wave * 0.004).rgb;
+  vec3 way = normalize(cameraPosition - world);
+  float glance = 0.2 + 0.8 * pow(1.0 - clamp(way.y, 0.0, 1.0), 3.0);
+  vec3 colour = mix(deep, mirrored, glance);
+  gl_FragColor = vec4(colour, smoothstep(0.98, 0.8, edge) * mix(0.55, 0.96, smoothstep(0.95, 0.45, edge)));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2).rotateX(-Math.PI / 2), material);
+  mesh.position.set(x, level, z); mesh.renderOrder = 2;
+  let busy = false, frame = 0;
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    // The mirror draws the whole world again: every other frame is enough for rippled water.
+    if (busy || !camera.isPerspectiveCamera || frame++ % 2) return;
+    camera.getWorldPosition(eye);
+    if (eye.y <= level) return;
+    busy = true;
+    camera.getWorldDirection(ahead); up.set(0, 1, 0).applyMatrix4(turn.extractRotation(camera.matrixWorld));
+    twin.position.set(eye.x, 2 * level - eye.y, eye.z); twin.up.set(up.x, -up.y, up.z);
+    twin.lookAt(eye.x + ahead.x, 2 * level - eye.y - ahead.y, eye.z + ahead.z);
+    twin.projectionMatrix.copy(camera.projectionMatrix); twin.updateMatrixWorld();
+    through.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(twin.projectionMatrix).multiply(twin.matrixWorldInverse);
+    const was = renderer.getRenderTarget(), planes = renderer.clippingPlanes, shadows = renderer.shadowMap.autoUpdate;
+    // Fur layers are millions of triangles that no ripple can show.
+    const fur = [];
+    scene.traverse((part) => { if (part.visible && (part.name === 'shells' || part.name === 'fins')) { part.visible = false; fur.push(part); } });
+    mesh.visible = false; renderer.clippingPlanes = cut; renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, twin);
+    renderer.setRenderTarget(was); renderer.clippingPlanes = planes; renderer.shadowMap.autoUpdate = shadows; mesh.visible = true;
+    for (const part of fur) part.visible = true;
+    busy = false;
+  };
+  return { mesh, dispose() { mesh.geometry.dispose(); material.dispose(); target.dispose(); } };
+}
+
+/* Where the far trees stand: a jittered grid from the edge of the walked square out to the edge of the ground. */
+function vegFarTrees(size, seed, { apart = 6, keep } = {}) {
+  const r = dice(seed + 17), spots = [], inner = size / 2, outer = size * 1.45;
+  for (let z = -outer; z < outer; z += apart) for (let x = -outer; x < outer; x += apart) {
+    const at = { x: x + r.between(0, apart), z: z + r.between(0, apart), turn: r.between(0, 6.28), size: r.between(0.8, 1.35), tint: r.next(), pick: Math.floor(r.next() * 1e6) };
+    if (Math.max(Math.abs(at.x), Math.abs(at.z)) < inner + 1 || vegNoise(at.x * 0.035, at.z * 0.035, 0, seed) < 0.34 || (keep && !keep(at.x, at.z))) continue;
+    spots.push(at);
+  }
+  return spots;
+}
+
 /**
  * const land = lushLand(THREE, { scene, renderer, height: (x, z) => 0, size: 120, seed: 1 }); each frame
  * land.update(dt, camera). clear is a list of { x, z, r } circles to leave empty; keep(x, z) returning false keeps
  * paths and water free. land.obstacles lists trunks and boulders for collision.
  */
-function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed = 1, kinds = ['oak', 'birch', 'pine'], trees = 150, bushes = 220, ferns = 420, rocks = 60, grass = 1, ground = true, clear = [], keep, wind = 1, quality = 1 } = {}) {
+function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed = 1, kinds = ['oak', 'birch', 'pine'], trees = 210, bushes = 380, ferns = 700, rocks = 60, grass = 1, ground = true, clear = [], keep, water = [], flowers = 1, litter = 1, motes = 1, wind = 1, quality = 1 } = {}) {
   const group = new THREE.Group(), made = [], obstacles = [], r = dice(seed + 100);
+  // Ponds are dug into the land, so what walks on it wades down into them, and nothing grows in them.
+  const dry = height, ponds = water.map((w) => ({ x: w.x || 0, z: w.z || 0, r: w.r || 5, depth: w.depth || 0.7, level: w.level ?? Math.min(...Array.from({ length: 12 }, (_, i) => dry((w.x || 0) + Math.cos(i * 0.524) * (w.r || 5), (w.z || 0) + Math.sin(i * 0.524) * (w.r || 5)))) - 0.04 }));
+  if (ponds.length) height = (x, z) => ponds.reduce((h, w) => { const d = Math.hypot(x - w.x, z - w.z) / w.r; return d >= 1 ? h : h - w.depth * vegSmooth(0, 0.55, 1 - d); }, dry(x, z));
+  const wet = (x, z, edge = 0.9) => ponds.some((w) => Math.hypot(x - w.x, z - w.z) < w.r * edge);
+  if (ponds.length) { const free = keep; keep = (x, z) => !wet(x, z) && (!free || free(x, z)); }
+  // Ground cover: none in water or on what keep() holds free; a short lawn in a clearing, unless it asks to be bare.
+  const turf = (x, z) => (keep && !keep(x, z) ? 0 : clear.reduce((most, c) => (Math.hypot(x - c.x, z - c.z) < c.r ? Math.min(most, c.bare ? 0 : 0.3) : most), 1));
   const air = { vegTime: { value: 0 }, vegWind: { value: new THREE.Vector3(0.9, 0.44, wind) }, vegSunWay: { value: new THREE.Vector3(0.4, 0.7, 0.3).normalize() }, vegSunColour: { value: new THREE.Color(1, 0.95, 0.85) } };
   const own = (...things) => { made.push(...things); return things[0]; };
   const leafSkin = (map, shadowed = true) => {
@@ -448,8 +631,8 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
     leaves[name] = leafSkin(leafMap);
     for (let v = 0; v < 3; v += 1) {
       const bones = vegSkeleton(name, seed * 31 + k * 7 + v), reach = Math.max(2, (bones.high - bones.crown[1]) * 1.15);
-      const nearWood = vegWood(THREE, bones, (tier) => [10, 6, 4][tier]), nearLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, quality < 1 ? 2 : 1, quality < 1 ? 1.35 : 1, v);
-      const midWood = vegWood(THREE, bones, (tier) => [6, 3, 0][tier]), midLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, 4, 2, v);
+      const nearWood = vegWood(THREE, bones, (tier) => [10, 6, 4][tier]), nearLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, quality < 1 ? 2 : 1, quality < 1 ? 1.65 : 1.28, v);
+      const midWood = vegWood(THREE, bones, (tier) => [6, 3, 0][tier]), midLeaf = vegCards(THREE, bones.sprays, bones.crown, reach, 4, 2.5, v);
       const model = { bones, lods: [[nearWood, nearLeaf], [midWood, midLeaf]], name, places: [] };
       if (renderer) model.portrait = vegPortrait(THREE, renderer, nearWood, nearLeaf, barkMap, leafMap, bones.high);
       models.push(model);
@@ -464,9 +647,22 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
       own(model.portrait.target);
       const picture = own(vegAlive(new THREE.MeshStandardMaterial({ map: model.portrait.target.texture, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }), air, true));
       picture.alphaToCoverage = true;
-      model.meshes.push([instanced(vegCrossed(THREE, model.portrait.half, model.bones.high), picture, many, { shadow: false })]);
+      const flat = vegCrossed(THREE, model.portrait.half, model.bones.high);
+      model.meshes.push([instanced(flat, picture, many, { shadow: false })]);
+      model.far = { flat, picture };
     }
     for (const s of model.places) obstacles.push({ x: s.x, z: s.z, r: model.bones.limbs[0].radii[1] * s.size + 0.12 });
+  }
+
+  // Beyond the walked land the forest goes on to the horizon, as pictures of the near trees: a few triangles each.
+  if (ground && trees) {
+    const far = vegFarTrees(size, seed + 9, { apart: quality < 1 ? 9 : 6, keep });
+    models.forEach((model, m) => {
+      const here = far.filter((spot) => spot.pick % models.length === m);
+      if (!model.far || !here.length) return;
+      const mesh = instanced(model.far.flat, model.far.picture, here.length, { shadow: false });
+      for (const spot of here) put(mesh, spot);
+    });
   }
 
   // Under the trees: bushes, ferns and boulders.
@@ -504,16 +700,30 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
   if (rocks) {
     const stone = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, flatShading: false }));
     const meshes = [0, 1, 2].map((v) => instanced(vegBoulder(THREE, seed + v), stone, rocks));
+    vegRough(stone);
     vegScatter(rocks, size, seed + 4, { apart: 2.2, clear, keep, patch: 0.38, scale: 0.06 }).forEach((s, i) => {
       const scale = 0.18 + ((s.pick % 100) / 100) ** 3 * 1.1;
       put(meshes[i % 3], s, scale, 0.04 * scale);
       if (scale * s.size > 0.55) obstacles.push({ x: s.x, z: s.z, r: scale * s.size * 0.85 });
     });
   }
-  const meadow = grass > 0 ? vegMeadow(THREE, air, { height, size, reach: quality < 1 ? 15 : 21, spacing: (quality < 1 ? 0.55 : 0.43) / Math.sqrt(grass), high: 0.36, seed, open, colour: '#6f9a3a' }) : null;
+  const meadow = grass > 0 ? vegMeadow(THREE, air, { height, size, reach: quality < 1 ? 15 : 21, spacing: (quality < 1 ? 0.46 : 0.34) / Math.sqrt(grass), high: 0.36, seed, open: turf, colour: '#6f9a3a' }) : null;
   if (meadow) group.add(meadow.mesh);
-  const floor = ground ? vegSoil(THREE, size, height, seed, open) : null;
+  const floor = ground ? vegSoil(THREE, size, height, seed, turf) : null;
   if (floor) group.add(floor);
+  const lawn = [];
+  if (flowers > 0) lawn.push(vegFlowers(THREE, air, { height, size: Math.min(size, 60), seed, open: turf, many: Math.floor((quality < 1 ? 2200 : 5200) * flowers) }));
+  if (litter > 0) lawn.push(vegLitter(THREE, { height, size, seed, open: (x, z) => (wet(x, z, 0.7) ? 0 : 1) }));
+  for (const part of lawn) group.add(...part.meshes);
+  const drifting = motes > 0 ? vegMotes(THREE, air, seed, Math.floor(160 * motes)) : null;
+  if (drifting) group.add(drifting.mesh);
+  const pools = ponds.map((w) => vegPond(THREE, air, { ...w, share: quality < 1 ? 2 : 1 }));
+  for (const pool of pools) group.add(pool.mesh);
+  // Stones round each bank.
+  for (const w of ponds) {
+    const bank = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })), many = Math.floor(w.r * 9), stones = instanced(vegBoulder(THREE, seed + 5), vegRough(bank), many);
+    for (let i = 0; i < many; i += 1) { const a = r.between(0, 6.28), d = w.r * r.between(0.8, 0.99); put(stones, { x: w.x + Math.cos(a) * d, z: w.z + Math.sin(a) * d, turn: r.between(0, 6.28), size: r.between(0.07, 0.3), tint: r.next() }, 1, 0.02); }
+  }
   scene?.add(group);
 
   const eye = new THREE.Vector3(1e9, 0, 0), ahead = new THREE.Vector3(), was = new THREE.Vector3(), now = new THREE.Vector3();
@@ -541,12 +751,14 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
       if (sun) { air.vegSunWay.value.copy(sun.position).sub(sun.target.position).normalize(); air.vegSunColour.value.copy(sun.color).multiplyScalar(Math.min(1.6, sun.intensity / 2.5)); }
       if (!camera) return;
       camera.getWorldPosition(now); camera.getWorldDirection(ahead); ahead.y = 0; ahead.normalize();
+      drifting?.update(now, height);
       meadow?.eye.copy(now).addScaledVector(ahead, (quality < 1 ? 15 : 21) * 0.6);
       if (eye.distanceToSquared(now) > 4 || was.dot(ahead) < 0.96) { eye.copy(now); was.copy(ahead); sort(camera); }
     },
     setWind(strength, x = 0.9, z = 0.44) { const l = Math.hypot(x, z) || 1; air.vegWind.value.set(x / l, z / l, strength); },
     dispose() {
-      scene?.remove(group); meadow?.dispose();
+      scene?.remove(group); meadow?.dispose(); drifting?.dispose();
+      for (const part of [...lawn, ...pools]) part.dispose();
       if (floor) { floor.geometry.dispose(); floor.material.map.dispose(); floor.material.normalMap.dispose(); floor.material.dispose(); }
       for (const thing of made) thing.dispose?.();
     },
@@ -555,4 +767,4 @@ function lushLand(THREE, { scene, renderer, height = () => 0, size = 120, seed =
 
 export { VEG_KINDS, lushLand };
 // For tests only: not part of what an app imports.
-export { vegSkeleton, vegScatter, vegDetail, vegNoise, vegMips };
+export { vegSkeleton, vegScatter, vegDetail, vegNoise, vegMips, vegFarTrees };
