@@ -6,7 +6,7 @@
 // prints what is wrong. Videos need FFmpeg (winget install Gyan.FFmpeg, brew install ffmpeg or apt install ffmpeg).
 // Needs snap.mjs beside it.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { openPage } from './snap.mjs';
@@ -96,10 +96,11 @@ try {
 if (made.includes('model.glb')) {
   const blender = findBlender();
   if (blender) {
-    const script = join(tmpdir(), `xroga-blend-${process.pid}.py`);
-    writeFileSync(script, BLEND);
+    // A folder of its own with an unguessable name: nothing else can put another script where Blender reads this one.
+    const own = mkdtempSync(join(tmpdir(), 'xroga-blend-')), script = join(own, 'blend.py');
+    writeFileSync(script, BLEND, { flag: 'wx', mode: 0o600 });
     const run = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '-P', script, '--', join(out, 'model.glb'), join(out, 'model.blend')], { encoding: 'utf8', timeout: 240000 });
-    rmSync(script, { force: true });
+    rmSync(own, { recursive: true, force: true });
     if (run.status === 0 && existsSync(join(out, 'model.blend'))) made.push('model.blend'); else problems.push(`Blender could not make model.blend: ${String(run.stderr || run.stdout || run.error).slice(-200)}`);
   }
 }
