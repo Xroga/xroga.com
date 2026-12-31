@@ -28,7 +28,8 @@ export const computerStepSchema = z.object({
   /** The picture from the latest `see`, shown to the model once. */
   picture: z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/).optional(),
   /** Further pictures taken just before it, when several parts of the work each made one. */
-  others: z.array(z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/)).max(5).optional(),
+  // A page open since before 2026-12-31 can send more than five: the newest five are used, never a refused step.
+  others: z.array(z.string().max(3_000_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/)).max(60).transform(list => list.slice(-5)).optional(),
   /** The page can run whole parts of the work side by side. A page opened before it could gets the steps one after another. */
   parts: z.literal(true).optional(),
   /** What the person attached to the message: pictures to look at, and the text of files the browser could read. */
