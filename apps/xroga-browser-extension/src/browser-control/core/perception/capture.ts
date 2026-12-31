@@ -9,6 +9,8 @@ import { roleOf, valueOf } from './ax';
 /** Limits: 20 frames, depth 5, minimum 10×10 px, ad frames skipped; 10 s per capture command. */
 export const FRAME_LIMITS = { maxFrames: 20, maxDepth: 5, minSize: 10 };
 export const CAPTURE_COMMAND_TIMEOUT_MS = 10_000;
+/** One small question about one element: a page that cannot answer in this time does not hold the whole read. */
+const LOOKUP_TIMEOUT_MS = 4_000;
 const MAX_FIELD_LOOKUPS = 300;
 
 /** DOM facts about a text field, read to decide masking (input type, autocomplete, name). */
@@ -108,6 +110,7 @@ async function fieldFacts(cdp: CdpPort, sessionId: SessionId, nodes: AXNode[]): 
           sessionId,
           'DOM.describeNode',
           { backendNodeId: n.backendDOMNodeId },
+          LOOKUP_TIMEOUT_MS,
         );
         const a = attributes(node.attributes);
         out[String(n.backendDOMNodeId)] = {
@@ -146,11 +149,30 @@ async function viewportOf(cdp: CdpPort): Promise<Viewport | null> {
   }
 }
 
+/** A frame's iframe element in its parent and that element's size; null for what the page no longer has or does not answer. */
+async function frameBox(cdp: CdpPort, parent: SessionId, frameId: string) {
+  let owner: number | null = null;
+  try {
+    owner = (await cdp.send<{ backendNodeId: number }>(parent, 'DOM.getFrameOwner', { frameId }, LOOKUP_TIMEOUT_MS)).backendNodeId;
+    const { model } = await cdp.send<{ model: { width: number; height: number } }>(parent, 'DOM.getBoxModel', { backendNodeId: owner }, LOOKUP_TIMEOUT_MS);
+    return { owner, size: { width: model.width, height: model.height } };
+  } catch {
+    return { owner, size: null };
+  }
+}
+
 /** Decides which frames are captured, before any AX call. */
 async function planFrames(cdp: CdpPort, frames: FrameRecord[]): Promise<FrameCapture[]> {
   const byId = new Map(frames.map(f => [f.frameId, f]));
   const planned = new Map<string, FrameCapture>();
   let captured = 0;
+  // Every child frame is asked about at once: one after another, a busy page with many frames took minutes to plan.
+  const asked = new Map(
+    frames.flatMap(frame => {
+      const parentRecord = frame.parentFrameId ? byId.get(frame.parentFrameId) : undefined;
+      return parentRecord ? [[frame.frameId, frameBox(cdp, parentRecord.sessionId, frame.frameId)] as const] : [];
+    }),
+  );
   for (const frame of frames) {
     const base: FrameCapture = { ...frame, ownerBackendNodeId: null, status: 'captured', nodes: [], fields: {} };
     planned.set(frame.frameId, base);
@@ -165,14 +187,8 @@ async function planFrames(cdp: CdpPort, frames: FrameRecord[]): Promise<FrameCap
       skip('its parent frame is unknown');
       continue;
     }
-    try {
-      const { backendNodeId } = await cdp.send<{ backendNodeId: number }>(parentRecord.sessionId, 'DOM.getFrameOwner', {
-        frameId: frame.frameId,
-      });
-      base.ownerBackendNodeId = backendNodeId;
-    } catch {
-      // The owner is not in the parent's DOM any more; the frame is going away.
-    }
+    const box = await asked.get(frame.frameId)!;
+    base.ownerBackendNodeId = box.owner;
     if (parent.status !== 'captured') {
       skip('inside a frame that was not captured');
       continue;
@@ -189,18 +205,12 @@ async function planFrames(cdp: CdpPort, frames: FrameRecord[]): Promise<FrameCap
       skip('its iframe element is gone');
       continue;
     }
-    try {
-      const { model } = await cdp.send<{ model: { width: number; height: number } }>(
-        parentRecord.sessionId,
-        'DOM.getBoxModel',
-        { backendNodeId: base.ownerBackendNodeId },
-      );
-      if (model.width < FRAME_LIMITS.minSize || model.height < FRAME_LIMITS.minSize) {
-        skip(`smaller than ${FRAME_LIMITS.minSize}×${FRAME_LIMITS.minSize} px`);
-        continue;
-      }
-    } catch {
+    if (!box.size) {
       skip('not rendered');
+      continue;
+    }
+    if (box.size.width < FRAME_LIMITS.minSize || box.size.height < FRAME_LIMITS.minSize) {
+      skip(`smaller than ${FRAME_LIMITS.minSize}×${FRAME_LIMITS.minSize} px`);
       continue;
     }
     if (captured >= FRAME_LIMITS.maxFrames) {

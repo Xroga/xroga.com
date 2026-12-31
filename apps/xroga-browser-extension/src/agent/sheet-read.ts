@@ -8,6 +8,8 @@ import { ZipFile } from './zip-read';
 export interface SheetReadArgs { tabId?: number; range?: string; fromRow?: number; audit?: boolean; sheet?: string; trace?: string; overview?: boolean }
 
 const PART = 30_000;
+/** Google answers an export in seconds; without a limit, one that never answered held the step for ten minutes. */
+const FETCH_TIMEOUT_MS = 45_000;
 const ERROR_VALUE = /^#(REF!|DIV\/0!|NAME\?|VALUE!|N\/A|NUM!|NULL!|ERROR!|SPILL!|CALC!)/;
 
 /** What usually causes each error, so the next step repairs it instead of rewriting the formula at random. */
@@ -73,7 +75,7 @@ export function sheetExportUrl(tabUrl: string, range?: string): string | null {
 }
 
 async function downloadWorkbook(url: string, fetchImpl: typeof fetch): Promise<SheetData[]> {
-  const res = await fetchImpl(url, { credentials: 'include' });
+  const res = await fetchImpl(url, { credentials: 'include', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(String(res.status));
   return readXlsx(new ZipFile(new Uint8Array(await res.arrayBuffer())));
 }
@@ -178,7 +180,7 @@ export async function readSheet(tabUrl: string, args: SheetReadArgs, fetchImpl: 
     return excel ? readExcel(excel, args, fetchImpl) : { ok: false, text: 'error: that tab is not a Google Sheet or a SharePoint/work OneDrive Excel file. For other grids, use read or screenshot.' };
   }
   if (args.audit || args.trace) return auditWhole(url, args, fetchImpl);
-  const res = await fetchImpl(url, { credentials: 'include' }).catch(() => null);
+  const res = await fetchImpl(url, { credentials: 'include', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }).catch(() => null);
   if (!res?.ok || !/text\/csv/i.test(res.headers.get('content-type') ?? '')) return { ok: false, text: `error: Google did not give the sheet as CSV (${res ? res.status : 'no answer'}). The person may be signed out, or downloading is turned off for this file.` };
   const text = shownRows(parseCsv((await res.text()).replace(/\r?\n$/, '')), args, 'shown values');
   if (!args.overview) return { ok: true, text };

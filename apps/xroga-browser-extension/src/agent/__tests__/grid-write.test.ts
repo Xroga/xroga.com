@@ -111,6 +111,8 @@ describe('a Name Box with no label', () => {
       return target?.role ? { ok: false, text: 'error NO_MATCH' } : { ok: true, text: 'typed' };
     });
     expect(r.ok).toBe(true);
-    expect(calls.some(c => c.tool === 'type' && (c.input.target as { ref?: string } | undefined)?.ref === 'gq7')).toBe(true);
+    // The old address is selected in the box first, so the new one replaces it instead of joining it.
+    expect(calls.map(c => c.tool).join()).toContain('find,press,type');
+    expect(calls.find(c => c.tool === 'press')?.input).toMatchObject({ target: { ref: 'gq7' }, keys: 'Mod+a' });
   });
 });

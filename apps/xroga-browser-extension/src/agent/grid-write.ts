@@ -189,7 +189,10 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
     }
     const found = await call('find', { ...tab, css: NAME_BOX_CSS });
     const ref = found.ok ? /\[([a-z]{1,4}\d+)\]/.exec(found.text)?.[1] : undefined;
-    return ref ? call('type', { ...tab, target: { ref }, text: `${addr.toUpperCase()}\n`, intent }) : moved;
+    if (!ref) return moved;
+    // The box holds the current address, and typing alone adds to it: it is selected first, so the new address replaces it.
+    const selected = await call('press', { ...tab, target: { ref }, keys: 'Mod+a', intent });
+    return selected.ok ? call('type', { ...tab, text: `${addr.toUpperCase()}\n`, intent }) : selected;
   };
   if (at) {
     const moved = await goTo(args.cell!);

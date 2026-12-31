@@ -170,7 +170,7 @@ function Shots({ rows }: { rows: ToolRow[] }) {
   return (
     <div className="flex flex-wrap gap-1.5" data-role="shots">
       {shots.map(r => (
-        <button key={r.toolCallId} type="button" className="cursor-zoom-in" onClick={() => setLarge(r.thumbnail!)}>
+        <button key={r.toolCallId} type="button" aria-label={t('act.thumbnail')} className="cursor-zoom-in" onClick={() => setLarge(r.thumbnail!)}>
           <img src={r.thumbnail} alt={t('act.thumbnail')} className="h-20 w-auto max-w-full rounded-md border border-nb-border" />
         </button>
       ))}

@@ -3816,7 +3816,7 @@ ${renderSkill(top)}`);
       emit({ type: 'tool_execution_start', messageId: this.#replyId, row: this.#row(stepCall, 'running') });
       let outcome: CallOutcome | null = await this.beforeToolCall(stepCall);
       if (!outcome) {
-        const result = await this.#time('tool.layer', () => layer.call(tool, { ...input, observe: 'none' }, signal));
+        const result = await this.#time('tool.layer', () => layer.call(tool, tool === 'find' ? input : { ...input, observe: 'none' }, signal));
         outcome = { call: stepCall, kind: stepKind, text: result.text, isError: !result.ok, result };
       }
       outcome = await this.afterToolCall(outcome);
