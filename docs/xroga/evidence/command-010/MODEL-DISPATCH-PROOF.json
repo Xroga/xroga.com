@@ -9,7 +9,7 @@
     {
       "path": "backend/src/ai/pipeline.ts",
       "historicalSha256": "cd1ad9e6411d48c6b209bbfebf1cc9af56651f96b55132801a7d500b2c1a3477",
-      "currentSha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad",
+      "currentSha256": "e98f33e7a2807d95d6a428fcd5e9c53916a857399291b7a7b85f068fdea85492",
       "genericSdkPreviousCurrentBinding": {
         "reference": "2dc69b2b3df123f30e7e6b493266b10b7e2acad8",
         "sha256": "2d10ab54d808d260e209ad391c4d9ae83f2e9f386acbac6111815152b463e1bc",
@@ -24,8 +24,8 @@
         "944a58bb15dca85b3ddd"
       ],
       "afterIds": [
-        "5288ec6bfc17fd3fffad",
-        "dddcfd6435d26e8b0166"
+        "6d0db02b7f6d04d56497",
+        "6164bceb56c35a70b6ce"
       ],
       "unchangedNearestBlockSha256": [
         "121ecd46287fd271b61cc97e84d2b17dce2570e8b82f7a6bdf77a6e4b7133436",
@@ -4775,6 +4775,18 @@
         "previousSha256": "d67d1ca05446cce4a86bfbcb50ba11eda8bfe5b51c5675404780a94ed80c6161",
         "ownerApproval": "On 2026-12-29 the repository owner attached a directive in chat requiring the backup request to follow measured provider behaviour instead of a universal four seconds, and asked for all of it to be completed and released. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
         "finding": "A plain chat answer whose first word is late is joined by a second request at the provider's own recent pace instead of a fixed four seconds. Both requests keep their own admission, reservation and settlement. Authority, tenant, approval, destination and persistence calls are unchanged."
+      },
+      "builderRoutingTextCallPositions": {
+        "previousAfterIds": [
+          "5288ec6bfc17fd3fffad",
+          "dddcfd6435d26e8b0166"
+        ],
+        "finding": "Only positions moved; the enclosing code is verified unchanged by the proof test."
+      },
+      "builderRoutingTextRebinding": {
+        "previousSha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad",
+        "ownerApproval": "On 2026-12-31 the repository owner wrote in the owner session that the Workspace itself must know which request belongs to Builder and which to the computer agent, because the computer agent sometimes built what Builder should, and gave full authority to fix and release it overnight. Recorded by the assistant that made the change; the owner has not separately reviewed these pinned records and no separate human code review is claimed.",
+        "finding": "Only instruction text sent to the model changed: the descriptions of when to answer by building and when to use the connected computer. Authority, tenant, approval, destination, retention and every recorded call are unchanged."
       }
     },
     {

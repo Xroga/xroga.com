@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "5bf960aaed3f7a37ea17062ba19445c663a6ee22",
+  "source_sha": "cdb04ce49fa1873d2edcfaabb6afeed61e41cda0",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21250,7 +21250,7 @@
     },
     {
       "path": "backend/src/ai/builderRepoGuides.ts",
-      "sha256": "473047cd973960f8ef64c28f52b61f31b2a11306983978b5f47fca8ac1212aa2"
+      "sha256": "f36eb6d8802199a6fc75cd6f8513b140cd8725a930d8ecfa51671980d20d4795"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
