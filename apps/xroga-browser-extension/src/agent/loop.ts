@@ -84,6 +84,7 @@ import { claimContradicted, ungroundedValues } from './grounding';
 import { Guards } from './guards';
 import { contextThreshold, elisionStart, elisionWorth, hardLimit, planElision } from './elision';
 import { runCompaction, runShorten } from './compaction';
+import { downloadedFrom } from '@src/extension/downloaded-from';
 import { attachedByName, attachmentBytes, attachmentParts, namedPaths, readAttachment } from './attachments';
 import { describeOcr, OCR_LANGUAGES, OCR_TOOL } from './ocr-format';
 import { describePdf, parsePages, pdfAddressIn } from './pdf-format';
@@ -4366,6 +4367,8 @@ If the file was not found, tell the person you could not find it: they did not a
           address = tabs?.tabs.find(t => t.tabId === (typeof args.tabId === 'number' ? args.tabId : (this.#boundTab ?? tabs.activeTabId)))?.url ?? '';
         } catch { /* no page */ }
       }
+      // A download asked for by a path on this computer (the folder is often guessed) is read from the web address it was downloaded from.
+      if (/^file:/i.test(address)) address = (await downloadedFrom(address)) ?? address;
       if (!/^https?:\/\//i.test(address)) {
         outcome = { call, kind, text: 'error: read_file needs the address of a file on the web (https or http): open the file in a tab, or give its url. A file on this computer cannot be read this way.', isError: true };
       } else {
