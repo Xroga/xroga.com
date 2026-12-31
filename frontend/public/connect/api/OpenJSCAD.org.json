@@ -1,0 +1,1 @@
+{"name":"OpenJSCAD.org","repo":"jscad/OpenJSCAD.org","licence":"MIT","tools":[],"commands":[],"api":[["Blob","The Blob object represents a blob, which is a file-like object of immutable, raw data; they can be read as text or binary data.","packages/io/io-utils/Blob.js"]]}

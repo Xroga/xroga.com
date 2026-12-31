@@ -1,0 +1,1 @@
+{"name":"three-pathfinding","repo":"donmccurdy/three-pathfinding","licence":"MIT","tools":[],"commands":[],"api":[["Pathfinding","Defines an instance of the pathfinding module, with one or more zones.","src/Pathfinding.js"],["PathfindingHelper","Helper for debugging pathfinding behavior.","src/PathfindingHelper.js"]]}

@@ -1,0 +1,1 @@
+{"name":"lmms","repo":"LMMS/lmms","licence":"LGPL 2","tools":[],"commands":[],"api":[["store","","plugins/LadspaEffect/caps/configure.py"],["we_have_sse","","plugins/LadspaEffect/caps/configure.py"],["we_have_ssse3","","plugins/LadspaEffect/caps/configure.py"],["we_think_so_different_dude","","plugins/LadspaEffect/caps/configure.py"]]}
