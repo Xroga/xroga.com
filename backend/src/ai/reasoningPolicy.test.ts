@@ -19,9 +19,11 @@ test('V14-1/2/3: an ordinary Normal Chat, Builder and Computer Agent task starts
     assert.deepEqual(resolveStartEffort(prompt), { effort: 'none', reason: 'default' });
     assert.equal(buildEffort({ prompt }), 'none');
   }
-  const build = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'Make a landing page for a bakery', plan: ['Make the page'] });
+  const build = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'Make a chess game for two players', plan: ['Make the game'] });
   // Owner decision 2026-12-29: a new build thinks before it writes; a change to what exists does not.
   assert.equal(builderStepLimits(build).reasoningMode, 'high');
+  // Owner 2026-12-31: a website took over nine minutes before its first file; it is written at once.
+  assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'Make a landing page for a bakery', plan: ['Make the page'] })).reasoningMode, 'none');
   const change = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'Change the headline', plan: ['Change it'], files: { 'index.html': '<h1>a</h1>' } });
   assert.equal(builderStepLimits(change).reasoningMode, 'none');
   const computer = { attempt: '11111111-1111-4111-8111-111111111111', request: 'List the PDFs in Downloads', computer: '{}', earlier: [], turns: [] } as ComputerStep;
