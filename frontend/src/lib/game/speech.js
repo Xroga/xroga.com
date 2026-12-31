@@ -3,14 +3,18 @@
  * editing programs open. Xroga's own code. The voices are Kokoro-82M (model and voices Apache 2.0) run in the browser
  * by the kokoro-js package, fetched only when asked; the timeline is OpenTimelineIO's published JSON form.
  */
+import { spoken } from './phonemes.js';
 
 const MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 /**
  * Real audio for the lines of a film(): const lines = await recordedVoices(movie, { Mira: 'af_heart', Sam: 'am_michael' },
  * { onProgress }); const track = await soundtrack(movie, lines); record(..., { sound: track.stream }) and track.start().
- * Voices: af_heart, af_bella, af_nicole, am_michael, am_fenrir, am_puck (American), bf_emma, bm_george (British).
- * English only. The first use fetches about 90 MB, then the browser keeps it, so show what is loading.
+ * American English: af_heart af_bella af_nicole af_sarah af_nova af_sky af_alloy af_aoede af_jessica af_kore af_river,
+ * am_michael am_fenrir am_puck am_adam am_echo am_eric am_liam am_onyx am_santa. British: bf_emma bf_alice
+ * bf_isabella bf_lily bm_george bm_daniel bm_fable bm_lewis. Hindi (write the words in Devanagari; spoken Urdu
+ * too): hf_alpha hf_beta hm_omega hm_psi. Spanish: ef_dora em_alex em_santa. Italian: if_sara im_nicola. Write
+ * numbers as words outside English. Other languages have no recorded voice: show them as subtitles. The first use fetches about 90 MB, then the browser keeps it, so show what is loading.
  */
 async function recordedVoices(movie, cast = {}, { voice = 'af_heart', onProgress, engine } = {}) {
   const tts = engine || await import(/* @vite-ignore */ /* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm').then(({ KokoroTTS }) => KokoroTTS.from_pretrained(MODEL, { dtype: 'q8', progress_callback: (p) => { if (p.status === 'progress') onProgress?.((p.progress || 0) / 100, p.file); } }));
@@ -18,7 +22,11 @@ async function recordedVoices(movie, cast = {}, { voice = 'af_heart', onProgress
   for (let i = 0; i < movie.shots.length; i += 1) {
     const shot = movie.shots[i];
     if (!shot.words) continue;
-    const audio = await tts.generate(shot.words, { voice: cast[shot.who] || voice });
+    const who = cast[shot.who] || voice;
+    // The engine reads English itself; for the others it is given the sounds.
+    const audio = /^[hei]/.test(who)
+      ? await tts.generate_from_ids(tts.tokenizer(spoken(shot.words, who[0]), { truncation: true }).input_ids, { voice: who })
+      : await tts.generate(shot.words, { voice: who });
     lines[i] = audio.toWav();
     onProgress?.((i + 1) / movie.shots.length, 'lines');
   }

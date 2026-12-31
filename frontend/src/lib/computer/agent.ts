@@ -586,7 +586,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (args.path && !args.region) {
         const path = String(args.path);
         album.delete(path);
-        const again = [...album].filter(([, look]) => !others.includes(look.image)).slice(-Math.min(EARLIER_LOOKS, MORE_PICTURES - others.length));
+        // slice(-0) is the whole list, and a step with too many pictures is refused whole.
+        const room = Math.max(0, Math.min(EARLIER_LOOKS, MORE_PICTURES - others.length));
+        const again = room ? [...album].filter(([, look]) => !others.includes(look.image)).slice(-room) : [];
         if (again.length) {
           others = [...again.map(([, look]) => look.image), ...others];
           const since = (at: number) => [...new Set(turns.slice(at).filter(turn => FILE_CHANGES.includes(turn.tool) && turn.args.path).map(turn => baseName(String(turn.args.path))))];

@@ -37,6 +37,8 @@ export const LIBRARIES: Readonly<Record<string, { version: string; url: string; 
   '@gltf-transform/core': { version: '4.5.1', licence: 'MIT', url: esm('@gltf-transform/core@4.5.1', '') },
   'threejs-water-free': { version: '0.1.0', licence: 'MIT', url: 'https://cdn.jsdelivr.net/gh/baditaflorin/threejs-water-free@4a2dd82ed4391395553ca1e1c0a39ead0020ae88/src/index.js' },
   'physx-js-webidl': { version: '2.9.1', licence: 'MIT', url: 'https://cdn.jsdelivr.net/npm/physx-js-webidl@2.9.1/physx-js-webidl.mjs' },
+  'three-pathfinding': { version: '1.3.0', licence: 'MIT', url: 'https://cdn.jsdelivr.net/npm/three-pathfinding@1.3.0/dist/three-pathfinding.module.js' },
+  'three-bvh-csg': { version: '0.0.17', licence: 'MIT', url: 'https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/build/index.module.js' },
   'gltf-validator': { version: '2.0.0-dev.3.10', licence: 'Apache-2.0', url: esm('gltf-validator@2.0.0-dev.3.10', '') },
 };
 
@@ -72,6 +74,8 @@ export function withImportMap(files: BuildFiles): BuildFiles {
   }
   // n8ao draws through postprocessing, which it expects to find by name.
   if (imports.n8ao) imports.postprocessing = LIBRARIES.postprocessing!.url;
+  // So does three-bvh-csg with three-mesh-bvh, at the version it was tried with.
+  if (imports['three-bvh-csg']) imports['three-mesh-bvh'] ??= 'https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.1/build/index.module.js';
   const map = used.length ? `<script type="importmap" data-xroga>${JSON.stringify({ imports })}</script>\n` : '';
   let out = files;
   for (const [name, text] of Object.entries(files)) {

@@ -51,6 +51,8 @@ export interface CheckResult {
 
 /** The last picture taken of each build while it was checked, to show the person. In memory only, never saved. */
 export const shots = new Map<string, string>();
+/** What the model itself looked at while improving a build (a desktop picture, the latest one), shown to the person too. */
+export const looked = new Map<string, string>();
 
 export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'done' | 'needs_reader' | 'cancelled';
 
@@ -396,9 +398,6 @@ async function atOnce<T, R>(items: readonly T[], run: (item: T) => Promise<R>): 
 export const ART_PASSES = 3;
 const seenOnScreen = (findings: string[]) => findings.map((finding) => 'How it looks on screen: ' + finding);
 
-/** A request for something whose worth is partly in how it looks while it runs. */
-const SCENE = /\b(?:game|games|gameplay|shooter|fps|rpg|platformer|roguelike|racer|racing|arcade|playable|open[ -]world|simulator|3d|three\.?js|webgl)\b|گیم|गेम/i;
-
 /**
  * Runs a session until it is done or needs the reader. Giving it a saved session continues from the step that was
  * saved: finished steps are not paid for again.
@@ -547,7 +546,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
 
   /** What looks wrong in a picture of these files; nothing when the looking itself fails. */
   const judge = async (files: BuildFiles, picture: string): Promise<string[]> => {
-    try { return (await deps.review!(session.request, files, picture, signal, session.history)).slice(0, 5); } catch { return []; }
+    try { return (await deps.review!(session.request, files, picture, signal, session.history)).slice(0, 12); } catch { return []; }
   };
 
   /** Ends the look-over: with the improved files when `better` says how they ran, else with the best version that worked. */
@@ -564,7 +563,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
   };
 
   /**
-   * A game that passed its check is looked at as it runs. True when there is something to improve; whatever goes
+   * Whatever was built, once it passes its check, is looked at as it runs. True when there is something to improve; whatever goes
    * wrong with the looking itself, the build is finished as it stands.
    */
   // Each repair and run can take minutes, and a model that keeps finding something new never ends by itself (seen live:
@@ -573,12 +572,12 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
   const lookOver = async (finished: { files: BuildFiles; removed?: string[]; check: CheckResult; left: string[] }): Promise<boolean> => {
     if (late()) return false;
     if (!deps.picture || !deps.review || session.art || session.repo || session.upload
-      || !finished.left.every((failure) => DEAD.test(failure) || OWN_CHECK.test(failure))
-      || !SCENE.test([session.request, ...(session.history ?? [])].join('\n'))) return false;
+      || !finished.left.every((failure) => DEAD.test(failure) || OWN_CHECK.test(failure))) return false;
     // Counted before anything is spent, so a reload never buys more looks than are allowed.
     await keep({ art: { looks: 1 }, files: finished.files, removed: finished.removed, plan: noteLook(session.plan, 'Looking at it while it runs', 'active') });
     const picture = await deps.picture(finished.files, signal).catch(() => undefined);
     const size = picture?.length ?? 0;
+    if (picture) looked.set(session.id, picture);
     const findings = picture && !stopped() ? await judge(finished.files, picture) : [];
     if (!findings.length || stopped()) {
       await keep({ plan: noteLook(session.plan, size ? 'Looked at it while it runs' : 'It could not be looked at while running', 'done') });
@@ -704,6 +703,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
           if (stopped()) continue;
           // A blank or black frame packs far smaller than a scene.
           if (!now || now.length <= good.size * 0.35) { await finishArt(); return session; }
+          looked.set(session.id, now);
           const kept = { ...check, failures: [], unchecked: good.check.unchecked };
           const looks = session.art!.looks;
           if (looks < ART_PASSES) {

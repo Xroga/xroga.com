@@ -13,6 +13,7 @@
  *  xroga-game  bodies that fall and collide, controls, sound, saving, levels, characters and playing together (lib/game)
  *  xroga-engines  the same level as a Godot or Unity project (lib/game/engines.js)
  *  xroga-site  moving backgrounds and the other effects of an expensive website (lib/site)
+ *  xroga-plants  190 species of flowers, shrubs, ferns, crops, climbers, hedges, water plants and corals for games
  *  xroga-parts  working tabs, liquid shapes, lit cards and a scroll that tells a story (lib/site)
  *  xroga-3d    a stage for three.js that draws only when needed, and a check that a model's parts are joined
  *  xroga-film  original 2D and 3D animated films from a description, and one object to turn around (lib/film)
@@ -56,6 +57,11 @@ import { withImportMap } from './libraries';
 import { XROGA_ENGINES } from './helpersEngines';
 import { XROGA_SITE } from './helpersSite';
 import { XROGA_PARTS } from './helpersParts';
+import { XROGA_PLANTS } from './helpersPlants';
+import { XROGA_ANIMALS } from './helpersAnimals';
+import { XROGA_WILDLIFE } from './helpersWildlife';
+import { XROGA_WEATHER } from './helpersWeather';
+import { XROGA_GEOLOGY } from './helpersGeology';
 import { XROGA_MAGIC } from './helpersMagic';
 import { XROGA_AUDIT } from './helpersAudit';
 import { WORK_LIBRARIES } from './workLibraries';
@@ -1066,6 +1072,11 @@ export const HELPERS: Readonly<Record<string, { body: string; names: readonly st
   'xroga-charts': XROGA_CHARTS,
   'xroga-clothing': XROGA_CLOTHING,
   'xroga-parts': XROGA_PARTS,
+  'xroga-plants': XROGA_PLANTS,
+  'xroga-animals': XROGA_ANIMALS,
+  'xroga-wildlife': XROGA_WILDLIFE,
+  'xroga-weather': XROGA_WEATHER,
+  'xroga-geology': XROGA_GEOLOGY,
   'xroga-magic': XROGA_MAGIC,
   'xroga-audit': XROGA_AUDIT,
   'xroga-models': { body: CORE + MODELS, names: ['runModels', 'lineage', 'readMetric'], global: 'xrogaModels' },
@@ -1119,6 +1130,11 @@ function withDependencies(text: string, needs: Record<string, readonly [string, 
 
 const HEADER = '// Written by Xroga. It is part of this app and needs nothing from Xroga to run.\n';
 
+/* The animals' coats are shaders that only compile on three.js from 0.182 on, whatever version the build chose. */
+const OLD_THREE = /\bthree@0\.(?:\d\d?|1[0-7]\d|18[01])(?:\.\d+)?(?![\d.])/g;
+const newEnoughForAnimals = (files: BuildFiles): BuildFiles => Object.fromEntries(Object.entries(files)
+  .map(([path, text]) => [path, /\.(?:html?|[cm]?[jt]sx?|json)$/i.test(path) && !text.startsWith(HEADER) ? text.replace(OLD_THREE, 'three@0.182.0') : text]));
+
 /** The build with each helper it asks for and does not have, in the module style of the file that asks. */
 export function withHelpers(files: BuildFiles): BuildFiles {
   let out = files;
@@ -1133,7 +1149,8 @@ export function withHelpers(files: BuildFiles): BuildFiles {
       const parts = spec.startsWith('@/') ? ['src'] : spec.startsWith('/') ? [] : from.split('/').slice(0, -1);
       for (const step of spec.replace(/^@\/|^\//, '').split('/')) { if (step === '..') parts.pop(); else if (step !== '.') parts.push(step); }
       const path = parts.join('/').replace(/\.js$/, '') + '.js';
-      if (out[path] !== undefined) continue;
+      // A kit Xroga wrote into the build earlier takes the fixes made since; a file of the builder's own stays.
+      if (out[path] !== undefined && !out[path]!.startsWith(HEADER)) continue;
       if (html && helper.needs) continue;
       const names = helper.names.join(', ');
       const commonJs = !html && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
@@ -1143,6 +1160,7 @@ export function withHelpers(files: BuildFiles): BuildFiles {
       if (helper.needs && out['package.json'] !== undefined) out = { ...out, 'package.json': withDependencies(out['package.json'], helper.needs) };
     }
   }
+  if (Object.entries(out).some(([path, text]) => /xroga-animals\.js$/.test(path) && text.startsWith(HEADER))) out = newEnoughForAnimals(out);
   return withImportMap(out);
 }
 

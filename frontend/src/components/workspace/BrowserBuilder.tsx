@@ -1,6 +1,6 @@
 'use client';
 
-import { shots } from '@/lib/browserBuilder/loop';
+import { looked, shots } from '@/lib/browserBuilder/loop';
 import { withoutLongDashes } from '@/lib/longDashes';
 import LiveTest from './LiveTest';
 import { buildSummary } from '@/lib/browserBuilder/summary';
@@ -187,6 +187,11 @@ export function BrowserBuild({ id }: { id: string }) {
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaImage: nonce }, '*')}>Save as image</button>
       </div> : null}
     </BuildPreviewPanel> : null}
+    {looked.get(id) ? <figure className="m-0 flex flex-col gap-1">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a picture made on this device, held as data */}
+      <img src={looked.get(id)} alt="The build running on a desktop screen, as the model saw it" className="w-full max-w-2xl rounded-lg border border-[var(--border)]" />
+      <figcaption className="text-xs text-[var(--text-secondary)]">What the builder saw while running it</figcaption>
+    </figure> : null}
     {shots.get(id) ? <figure className="m-0 flex flex-col gap-1">
       {/* eslint-disable-next-line @next/next/no-img-element -- a picture made on this device, held as data */}
       <img src={shots.get(id)} alt="The build as it looked on a phone screen when it was checked" className="max-h-96 w-auto self-start rounded-lg border border-[var(--border)]" />

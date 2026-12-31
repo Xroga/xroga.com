@@ -4,6 +4,7 @@ export function dragonFlight(THREE: any, options: Record<string, any>): any;
 export const BEAST_ACTIONS: Record<string, number>;
 export const BEAST_KINDS: Record<string, any>;
 export function beastKind(kind?: string): string;
+export function defineBeast(name: string, options?: Record<string, any>): string;
 export function beastPlan(kind?: string, seed?: number): any;
 export function beastMeshes(kind: string, seed: number, tones: Record<string, number[]>, quality?: number): any;
 export function beastReach(hip: number[], target: number[], upper: number, lower: number, pole: number[]): { knee: number[]; end: number[] };

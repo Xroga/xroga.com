@@ -976,3 +976,9 @@ test('a job of any kind brings the method for its programs and libraries', () =>
   ];
   for (const [request, id] of wanted) assert.ok(pickComputerSkills(request).some(skill => skill.id === id), `${request} -> ${pickComputerSkills(request).map(skill => skill.id)}`);
 });
+
+test('a step with too many pictures keeps the newest five instead of being refused', () => {
+  const picture = (n: number) => `data:image/jpeg;base64,${Buffer.from(String(n)).toString('base64')}`;
+  const parsed = computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: 'y', turns: [], others: Array.from({ length: 8 }, (_, n) => picture(n)) });
+  assert.deepEqual(parsed.others, [3, 4, 5, 6, 7].map(picture));
+});

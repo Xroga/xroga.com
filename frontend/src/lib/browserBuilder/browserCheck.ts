@@ -6,6 +6,7 @@ import { sqlBranch, sqlBranchDocument } from './sqlBranch';
 import { CHECK_SANDBOX, previewCheckOf, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { needsEngineFrame } from '@/lib/isolatedPreview';
+import { modelAnswerer } from '@/lib/models/previewBridge';
 import { PLACES, markInline, sourceMark } from './places';
 import { showTest } from './testStage';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
@@ -237,10 +238,13 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
   const notRun: CheckResult = { failures: [], checked: [], unchecked: ['The runtime could not be loaded, so it was not run. Check the connection and try again.'] };
   let clock: ReturnType<typeof patience> | undefined;
   let heard: (event: MessageEvent) => void = () => {};
+  // The test sees the same downloaded models the person will.
+  const models = modelAnswerer();
   let stop = () => {};
   try {
     return await new Promise<CheckResult>((resolve, reject) => {
       heard = (event) => {
+        if (event.source === frame.contentWindow) void models(event);
         if (event.source !== frame.contentWindow || event.data?.xrogaProgram !== nonce) return;
         if (event.data.beat) return void clock?.heard();
         const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
@@ -375,12 +379,57 @@ export const PLAY = 'var __frame=window.requestAnimationFrame.bind(window),__sto
   + 'await hold("w","KeyW",87,900);await hold("ArrowUp","ArrowUp",38,900);await hold("d","KeyD",68,300);await hold("ArrowRight","ArrowRight",39,300);'
   + 'await hold("a","KeyA",65,300);await hold("ArrowLeft","ArrowLeft",37,300);await hold(" ","Space",32,150);await wait(1200)};';
 
-/** A game on a desktop screen after it has run and been played a moment, for the look-over. */
+/** After PLAY, what a player does in the thick of it, so the picture shows the fighting, shooting and abilities: the mouse
+ * pressed in the view, the usual action keys, and running while doing it. */
+export const ACT = 'var __played=window.__before;window.__before=async function(){await __played();'
+  + 'var wait=function(ms){return new Promise(function(done){setTimeout(function(){window.__beat&&__beat();done()},ms)})};'
+  + 'var at=document.querySelector("canvas")||document.body,r=at.getBoundingClientRect(),o={bubbles:true,clientX:r.left+r.width*0.55,clientY:r.top+r.height/2,button:0};'
+  + 'var mouse=function(t){at.dispatchEvent(new(t.charAt(0)==="p"?PointerEvent:MouseEvent)(t,o))};'
+  + 'var send=function(type,key,code,n){var e=new KeyboardEvent(type,{key:key,code:code,bubbles:true,cancelable:true});Object.defineProperty(e,"keyCode",{get:function(){return n}});Object.defineProperty(e,"which",{get:function(){return n}});at.dispatchEvent(e)};'
+  + 'send("keydown","w","KeyW",87);send("keydown","Shift","ShiftLeft",16);'
+  + 'var keys=[["j","KeyJ",74],["e","KeyE",69],["f","KeyF",70],["q","KeyQ",81],[" ","Space",32]];'
+  + 'for(var i=0;i<keys.length;i++){mouse("pointerdown");mouse("mousedown");send("keydown",keys[i][0],keys[i][1],keys[i][2]);await wait(220);send("keyup",keys[i][0],keys[i][1],keys[i][2]);mouse("pointerup");mouse("mouseup");mouse("click");await wait(160)}'
+  + 'send("keydown","j","KeyJ",74);mouse("pointerdown");mouse("mousedown");await wait(120)};';
+
+/** Three moments of a build on a desktop screen, one under the other: how it opens, how it is after being played, and in
+ * the middle of its action, for the look-over. */
 export async function lookAtGame(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
-  const picture = await shoot(files, PLAY + 'window.__quality=0.8;', signal, page);
+  const [opened, played, acting, models] = await Promise.all([
+    shoot(files, 'window.__before=function(){return new Promise(function(done){setTimeout(done,3000)})};window.__quality=0.8;', signal, page),
+    shoot(files, PLAY + 'window.__quality=0.8;', signal, page),
+    shoot(files, PLAY + ACT + 'window.__quality=0.8;', signal, page),
+    shoot(files, PLAY + SHEET + 'window.__quality=0.85;', signal, page),
+  ]);
+  const moments = [opened, played, acting, models].filter((picture): picture is string => Boolean(picture));
+  const both = moments.length > 1 ? await stacked(moments, page).catch(() => undefined) : undefined;
   // The server takes no larger a picture than this.
-  return picture && picture.length < 900_000 ? picture : undefined;
+  return [both, played, opened].find((picture) => picture && picture.length < MOST_PICTURE);
 }
+
+const MOST_PICTURE = 900_000;
+
+/** Pictures of one width, one under the other, as one JPEG no larger than the server takes. */
+async function stacked(pictures: string[], page: Document): Promise<string | undefined> {
+  const images = await Promise.all(pictures.map((source) => new Promise<HTMLImageElement>((done, failed) => {
+    const image = page.createElement('img');
+    image.onload = () => done(image); image.onerror = () => failed(new Error('picture'));
+    image.src = source;
+  })));
+  const canvas = page.createElement('canvas');
+  canvas.width = Math.max(...images.map((image) => image.naturalWidth));
+  canvas.height = images.reduce((sum, image) => sum + image.naturalHeight + 8, -8);
+  const paint = canvas.getContext('2d');
+  if (!paint) return;
+  paint.fillStyle = '#ff00ff'; paint.fillRect(0, 0, canvas.width, canvas.height);
+  images.reduce((top, image) => { paint.drawImage(image, 0, top); return top + image.naturalHeight + 8; }, 0);
+  for (const quality of [0.8, 0.6, 0.45]) {
+    const joined = canvas.toDataURL('image/jpeg', quality);
+    if (joined.length < MOST_PICTURE) return joined;
+  }
+}
+
+/** Then close views of every creature and character the kits made, when there are any; nothing otherwise. */
+export const SHEET = 'var __moved=window.__before;window.__before=async function(){await __moved();if(!window.__xrogaSheet||!window.__xrogaSheet())window.__empty=1};';
 
 async function shoot(files: BuildFiles, before: string, signal: AbortSignal | undefined, page: Document): Promise<string | undefined> {
   const kind = projectKind(files), wide = 1280, nonce = Math.random().toString(36).slice(2), home = kind === 'site' ? sitePage(files) : undefined;
@@ -438,11 +487,14 @@ async function tryPage(document: string, signal: AbortSignal | undefined, page: 
   const hide = showTest(frame, width, height, view);
   let clock: ReturnType<typeof patience> | undefined;
   let heard: (event: MessageEvent) => void = () => {};
+  // The test sees the same downloaded models the person will.
+  const models = modelAnswerer();
   let stop = () => {};
   try {
     return await new Promise<PreviewCheckReport | undefined>((resolve, reject) => {
       let steps = 0;
       heard = (event) => {
+        if (event.source === frame.contentWindow) void models(event);
         if (event.source !== frame.contentWindow || event.data?.xrogaCheck !== nonce) return;
         const report = readPreviewCheckReport(event.data.report);
         if (report) resolve(report);

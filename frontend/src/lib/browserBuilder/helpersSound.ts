@@ -3,7 +3,8 @@
  * device. Effects and music are worked out sample by sample, so the same sound plays live and is saved inside a video.
  * The voice is Kokoro (Apache-2.0) through kokoro-js (Apache-2.0), fetched the first time a page speaks.
  */
-const SOUND = String.raw`
+import { PHONEMES } from './helpersPhonemes';
+const SOUND = PHONEMES + String.raw`
 const RATE = 44100;
 function chance(seed) { let a = (seed || 9) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function wave(shape, phase) { const p = phase - Math.floor(phase); return shape === 'square' ? (p < 0.5 ? 0.7 : -0.7) : shape === 'saw' ? p * 1.4 - 0.7 : shape === 'triangle' ? 1 - 4 * Math.abs(p - 0.5) : Math.sin(p * Math.PI * 2); }
@@ -61,7 +62,29 @@ const MOODS = {
   mystery: { bpm: 80, scale: [0, 2, 3, 6, 10], chords: [0, -6, -4, 1], minor: true, drums: 0.15, lead: 0.4, shape: 'sine' },
   action: { bpm: 140, scale: [0, 3, 5, 7, 10], chords: [0, 3, -4, -2], minor: true, drums: 1, lead: 0.9, shape: 'square' },
 };
-/** Original music written for a length: chords, bass, a tune and drums. options: { mood, seconds, bpm, key, seed, gain }. Gives [left, right]. */
+/* Note names to semitones above the A at 220: "C#5" is a note, "F#m" a chord. */
+const LETTERS = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+function chordOf(name) {
+  if (Array.isArray(name)) return name;
+  const found = /^([A-G])([#b]?)(maj7|m7|maj|min|dim|aug|sus2|sus4|m|7|5)?/.exec(String(name));
+  if (!found) return [0, 4, 7];
+  const root = LETTERS[found[1]] + (found[2] === '#' ? 1 : found[2] === 'b' ? -1 : 0);
+  const shape = { m: [0, 3, 7], min: [0, 3, 7], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], dim: [0, 3, 6], aug: [0, 4, 8], sus2: [0, 2, 7], sus4: [0, 5, 7], 5: [0, 7, 12] }[found[3]] || [0, 4, 7];
+  return shape.map((step) => root + step);
+}
+/* A written tune, "E5 D5:0.5 -:2 A4": each note with its length in beats, "-" for a rest. */
+function tuneOf(text) {
+  return String(text || '').trim().split(/\s+/).filter(Boolean).map((word) => {
+    const [name, beats] = word.split(':'), found = /^([A-G])([#b]?)(\d)?$/.exec(name);
+    const step = found ? LETTERS[found[1]] + (found[2] === '#' ? 1 : found[2] === 'b' ? -1 : 0) + ((found[3] === undefined ? 4 : Number(found[3])) - (found[1] === 'A' || found[1] === 'B' ? 3 : 4)) * 12 : null;
+    return { step, beats: Math.max(0.125, Number(beats) || 1) };
+  });
+}
+/**
+ * Original music written for a length: chords, bass, a tune and drums. options: { mood, seconds, bpm, key, seed, gain },
+ * and to write the song itself, sections: [{ bars: 8, chords: ['Am', 'F', 'C', 'G'], melody: 'E5 D5:0.5 C5:0.5 A4:2',
+ * drums: 0 to 1, lead: 'square', pad: 'saw', bass: 'triangle' }] played in order and then again. Gives [left, right].
+ */
 function music(options) {
   const o = options || {}, m = MOODS[o.mood] || MOODS.calm, bpm = o.bpm || m.bpm, beat = 60 / bpm, seconds = o.seconds || 16, rand = chance(o.seed || 4), key = 220 * Math.pow(2, (o.key === undefined ? Math.floor(chance(o.seed || 4)() * 7) - 3 : o.key) / 12);
   const left = new Float32Array(Math.ceil(seconds * RATE)), right = new Float32Array(left.length), bar = beat * 4;
@@ -77,7 +100,25 @@ function music(options) {
   const kick = [{ for: 0.22, hz: 130, to: 42, gain: 1.2 }], snare = [{ for: 0.16, noise: true, cut: 5000, cutTo: 1500, gain: 0.7, fall: 3 }, { for: 0.09, hz: 190, to: 120, gain: 0.3 }], hat = [{ for: 0.04, noise: true, gain: 0.25, fall: 3 }];
   const note = (step) => key * Math.pow(2, step / 12);
   let tune = 2;
+  const bars = [];
+  for (const part of o.sections || []) { const melody = tuneOf(part.melody); for (let i = 0; i < (part.bars || 4); i++) bars.push({ part, i, melody }); }
+  const written = (step) => 220 * Math.pow(2, (step + (o.key || 0)) / 12);
   for (let n = 0, at = 0; at < seconds; n++, at = n * bar) {
+    if (bars.length) {
+      const { part, i, melody } = bars[n % bars.length], list = part.chords && part.chords.length ? part.chords : ['Am', 'F', 'C', 'G'], chord = chordOf(list[i % list.length]), drums = part.drums === undefined ? m.drums : part.drums;
+      chord.forEach((s, c) => tone(at, bar * 1.05, written(s), part.pad || 'saw', 0.035, (c - 1.5) * 0.35, 0.35, 900));
+      for (let b = 0; b < 4; b++) {
+        tone(at + b * beat, beat * 0.9, written(chord[0] - 12 + (b === 2 ? 7 : 0)), part.bass || 'triangle', 0.16, 0, 0.01);
+        if (drums) { if (b % 2 === 0) hit(at + b * beat, kick, 0.5 * drums, 0); else hit(at + b * beat, snare, 0.32 * drums, 0.1); hit(at + b * beat + beat / 2, hat, 0.6 * drums, -0.35); }
+      }
+      // The tune runs through the section from where this bar begins, and round again when it is shorter.
+      const long = melody.reduce((sum, one) => sum + one.beats, 0), shape = part.lead || m.shape;
+      for (let start = 0; long && start < (i + 1) * 4; ) for (const one of melody) {
+        if (one.step !== null && start >= i * 4 && start < (i + 1) * 4) tone(at + (start - i * 4) * beat, one.beats * beat, written(one.step), shape, shape === 'sine' || shape === 'triangle' ? 0.14 : 0.07, 0, 0.02, 3500);
+        start += one.beats;
+      }
+      continue;
+    }
     const root = m.chords[n % m.chords.length], third = m.minor ? 3 : 4;
     [0, third, 7, 12].forEach((s, i) => tone(at, bar * 1.05, note(root + s), 'saw', 0.035, (i - 1.5) * 0.35, 0.35, 900));
     for (let b = 0; b < 4; b++) {
@@ -104,7 +145,9 @@ async function narrate(text, options) {
     const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
     return KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm', progress_callback: o.onProgress });
   })().catch((error) => { speaking = undefined; throw error; });
-  const voice = await speaking, said = await voice.generate(text, { voice: o.voice || 'af_heart', speed: o.speed || 1 });
+  const voice = await speaking, who = o.voice || 'af_heart', speed = o.speed || 1;
+  // Kokoro reads English itself; for Hindi, Spanish and Italian it is given the sounds.
+  const said = /^[hei]/.test(who) ? await voice.generate_from_ids(voice.tokenizer(spoken(text, who[0]), { truncation: true }).input_ids, { voice: who, speed }) : await voice.generate(text, { voice: who, speed });
   return { samples: said.audio, rate: said.sampling_rate };
 }
 /**
