@@ -4296,7 +4296,7 @@
       "callers": [
         "backend/src/ai/browserBuilderStep.ts:18",
         "backend/src/ai/builderGameKits.test.ts:5",
-        "backend/src/ai/builderSkills.ts:1",
+        "backend/src/ai/builderSkills.ts:2",
         "backend/src/ai/computerSkills.ts:2"
       ],
       "reachable": true,
@@ -4379,7 +4379,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "15cc60b174a662d0f03a3df941d4d40c9f998a9e72943fac88d297614fbc4194",
+      "sha256": "041a384cce1b822ad79e178ae2471ff5432f606880bba84eea28ea7e3a8ef9ef",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -4398,12 +4398,14 @@
       ],
       "imports": [
         "./builderGameKits.js",
+        "./builderWebLibraries.js",
         "./completeApps.js",
         "./growthSkills.js",
         "./videoInspectionSkill.js"
       ],
       "runtimeImports": [
         "backend/src/ai/builderGameKits.ts",
+        "backend/src/ai/builderWebLibraries.ts",
         "backend/src/ai/completeApps.ts",
         "backend/src/ai/growthSkills.ts",
         "backend/src/ai/videoInspectionSkill.ts"
@@ -4579,6 +4581,39 @@
       "testCoverage": [
         "backend/src/ai/builderTurns.test.ts"
       ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:7e46e67c8a45e808a128",
+      "subsystem": "ai_execution",
+      "sourcePath": "backend/src/ai/builderWebLibraries.ts",
+      "sha256": "fb691f21d0413ac33ec4b1aeb7bfad4b1d8cdda5b82ed51080e92787cf3413ea",
+      "symbols": [
+        "WEB_LIBRARY_SKILLS"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
+      ],
+      "callers": [
+        "backend/src/ai/builderSkills.ts:1"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -5399,7 +5434,7 @@
       ],
       "callers": [
         "backend/src/ai/browserBuilderStep.ts:20",
-        "backend/src/ai/builderSkills.ts:9"
+        "backend/src/ai/builderSkills.ts:10"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -8208,7 +8243,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/builderSkills.ts:2"
+        "backend/src/ai/builderSkills.ts:3"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -17172,6 +17207,41 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:82f8c4a96c6551799699",
+      "subsystem": "ai_execution",
+      "sourcePath": "backend/src/ai/repoCatalogSkill.ts",
+      "sha256": "00150dadcad7c916a148930a2cc036c962049cd9b90d5302fa477b59a2f3be83",
+      "symbols": [
+        "REPO_CATALOG_ENTRY",
+        "REPO_CATALOG_PLACE",
+        "REPO_CATALOG_TEXT"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
+      ],
+      "callers": [
+        "backend/src/ai/skillLibrary.ts:7"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:4d0885f9d55d3ad76ff2",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/repoSafety.ts",
@@ -19468,7 +19538,7 @@
       "id": "surface:c55eb28f7b694a6244c5",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/skillLibrary.ts",
-      "sha256": "1aade703e15746f040991a755b0ac2b9313c11ccfeba20a6108b6deacab966d9",
+      "sha256": "4ea37cba262f1260a4f5757393947bd41e9b02792ae0933059f1bb72680ebba0",
       "symbols": [
         "Entry",
         "FILLER",
@@ -19523,10 +19593,12 @@
       ],
       "imports": [
         "./codeToolsSkill.js",
+        "./repoCatalogSkill.js",
         "node:fs"
       ],
       "runtimeImports": [
-        "backend/src/ai/codeToolsSkill.ts"
+        "backend/src/ai/codeToolsSkill.ts",
+        "backend/src/ai/repoCatalogSkill.ts"
       ],
       "entryPoints": [
         "backend/src/index.ts",
@@ -24898,7 +24970,7 @@
         "scripts/security/verify-oci-federation.ts"
       ],
       "callers": [
-        "backend/src/ai/builderSkills.ts:3",
+        "backend/src/ai/builderSkills.ts:4",
         "backend/src/ai/computerSkills.ts:1",
         "backend/src/ai/firstDecision.live.test.ts:9",
         "backend/src/ai/makeFiles.test.ts:3",
@@ -131207,7 +131279,7 @@
       "id": "surface:981e4bb0d37fc9c1b0ed",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/workspace/BuildThinking.tsx",
-      "sha256": "d179c14458eaaa93138704553e88affcbf0197023600f7bea024ff7c5b090f36",
+      "sha256": "a520aefc1fee0acc2413dca7c6edd5d84bba0b040e1af17a33a8f95e4db260fd",
       "symbols": [
         "BuildThinking",
         "LOOKED",
@@ -131233,6 +131305,7 @@
         "ran",
         "said",
         "say",
+        "shown",
         "soFar",
         "startedAt",
         "steps",
@@ -138647,7 +138720,7 @@
       "id": "surface:caad070747b22677bc41",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/libraries.ts",
-      "sha256": "22fd2fce33585ca79395f7988b0965faf11713f7c7204e1f3786eb64a1469fd2",
+      "sha256": "8c1e32a4b584b34d84a4a805c4ae7970db29aae8fe3b069621594bcc0ac83472",
       "symbols": [
         "BARE",
         "BuildFiles",
@@ -138669,8 +138742,12 @@
         "used",
         "withImportMap"
       ],
-      "imports": [],
-      "runtimeImports": [],
+      "imports": [
+        "./webLibraries"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/browserBuilder/webLibraries.ts"
+      ],
       "entryPoints": [
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/automations/page.tsx",
@@ -138689,7 +138766,8 @@
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
-        "declared-host:cdn.jsdelivr.net"
+        "declared-host:cdn.jsdelivr.net",
+        "declared-host:esm.sh"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -141488,6 +141566,48 @@
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:8df64abf964974fd04b7",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "sha256": "0d6a0da508c6da18274ab2c41132dcf01b0fcd82a31f67898bc6637b398b942d",
+      "symbols": [
+        "WEB_LIBRARIES"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/agents/page.tsx",
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/browserBuilder/libraries.ts:8"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "declared-host:esm.sh"
+      ],
       "authBoundary": [],
       "tenantBoundary": [],
       "approvalBoundary": [],
@@ -223054,9 +223174,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:613055d14d326602f7ee",
+      "id": "finding:71489904737e311b0d01",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "line": 40,
+      "line": 42,
       "kind": "SIMULATE",
       "reachable": true,
       "state": "PARTIAL",
@@ -223064,9 +223184,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c13d92ae5b60f14913a4",
+      "id": "finding:f4ef1e21f589541f77d4",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "line": 62,
+      "line": 66,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -223498,6 +223618,26 @@
       "sourcePath": "backend/src/ai/prompts.ts",
       "line": 240,
       "kind": "TODO",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:7b1d30da50af80007536",
+      "sourcePath": "backend/src/ai/repoCatalogSkill.ts",
+      "line": 172,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:3c9d0e7eaeea275a8ec6",
+      "sourcePath": "backend/src/ai/repoCatalogSkill.ts",
+      "line": 174,
+      "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
       "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
