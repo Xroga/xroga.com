@@ -17,7 +17,9 @@
   window.xrogaShow = function (THREE, { renderer, scene, camera, subject, composer, update = () => {}, effects = [], hero = {}, closeups, GLTFExporter }) {
     const V = THREE.Vector3;
     const view = { yaw: 0.35, pitch: 0.12, roll: 0, fill: 0.9, ...hero };
-    const draw = () => (composer ? composer.render() : renderer.render(scene, camera));
+    // Clay is drawn plainly: the page's bloom, lamps and reflections would burn it to a white shape.
+    let clayLit = null;
+    const draw = () => (composer && !clayLit ? composer.render() : renderer.render(scene, camera));
     const parts = () => subject.children.filter((child) => !effects.includes(child));
     const boxOf = (objects) => objects.reduce((box, object) => box.union(new THREE.Box3().setFromObject(object, true)), new THREE.Box3());
 
@@ -76,7 +78,31 @@
       }
       return blanks.get(texture);
     }
+    function lightClay(on) {
+      if (on === Boolean(clayLit)) return;
+      if (on) {
+        const lamps = [];
+        scene.traverse((object) => { if (object.isLight && object.visible) lamps.push(object); });
+        const own = new THREE.Group(), key = new THREE.DirectionalLight('#ffffff', 2.2), back = new THREE.DirectionalLight('#aab4ff', 0.7);
+        key.position.set(3, 4, 5);
+        back.position.set(-4, 1, -3);
+        own.add(new THREE.HemisphereLight('#ffffff', '#30303a', 0.8), key, back);
+        clayLit = { lamps, own, background: scene.background, environment: scene.environment, fog: scene.fog, exposure: renderer.toneMappingExposure };
+        lamps.forEach((lamp) => (lamp.visible = false));
+        scene.add(own);
+        Object.assign(scene, { background: new THREE.Color('#26262b'), environment: null, fog: null });
+        renderer.toneMappingExposure = 1;
+      } else {
+        scene.remove(clayLit.own);
+        clayLit.lamps.forEach((lamp) => (lamp.visible = true));
+        Object.assign(scene, { background: clayLit.background, environment: clayLit.environment, fog: clayLit.fog });
+        renderer.toneMappingExposure = clayLit.exposure;
+        clayLit = null;
+      }
+    }
+
     function setClay(on) {
+      lightClay(on);
       effects.forEach((effect) => (effect.visible = !on));
       subject.traverse((object) => {
         if (!object.isMesh) return;
@@ -98,6 +124,12 @@
     /** One finished picture or video frame. */
     function shot({ kind = 'hero', t = 0 } = {}) {
       setClay(kind === 'clay' || kind === 'clay-front');
+      // The glow that suits the whole piece washes the detail out when the camera is close.
+      const near = kind === 'closeup' || kind.startsWith('part:');
+      for (const pass of composer?.passes ?? []) if (typeof pass.strength === 'number') {
+        pass.userStrength ??= pass.strength;
+        pass.strength = pass.userStrength * (near ? 0.4 : 1);
+      }
       update(t * 6);
       subject.rotation.y = 0;
       const box = boxOf(parts());

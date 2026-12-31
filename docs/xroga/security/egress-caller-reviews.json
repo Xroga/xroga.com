@@ -7006,7 +7006,7 @@
     {
       "id": "7fad55b9d07af713afcc",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7014,12 +7014,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         }
       ],
       "securityRecheck20261226": {
@@ -7031,12 +7031,17 @@
       },
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
     },
     {
       "id": "af0abea41c40ff8c8a2f",
       "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7044,12 +7049,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         }
       ],
       "securityRecheck20261226": {
@@ -7061,6 +7066,11 @@
       },
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
     },
     {
@@ -7869,7 +7879,7 @@
     {
       "id": "c2889e318d19df39ff51",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7877,22 +7887,27 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         }
       ],
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
     },
     {
       "id": "fbd48846203cfe089f0c",
       "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7900,22 +7915,27 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         }
       ],
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
     },
     {
       "id": "f65e1b91696630c70cab",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7923,16 +7943,21 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
         }
       ],
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
     },
     {
