@@ -3,7 +3,7 @@
 // blocked sites and tab placement passed in.
 import type { Controller, Session, SessionConfig, TabsData } from '@src/browser-control';
 import type { LayerPort } from '@src/agent/ports';
-import { showActionPoint, type PageBorder } from './border';
+import { noteWorkedTab, showActionPoint, type PageBorder } from './border';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 import { noteActionPoint } from './screen-record';
 
@@ -25,6 +25,7 @@ export function createAgentSession(controller: Controller, config: SessionConfig
     // each action's place is kept while a recording runs (record_screen), and shown on the page in the product build
     onActionPoint: async (tabId, point, kind) => {
       noteActionPoint(tabId, point, kind);
+      noteWorkedTab(tabId);
       if (XROGA_PRODUCT) await showActionPoint(tabId, point, kind);
     },
     ...config,

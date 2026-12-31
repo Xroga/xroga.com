@@ -85,6 +85,7 @@ import { Guards } from './guards';
 import { contextThreshold, elisionStart, elisionWorth, hardLimit, planElision } from './elision';
 import { runCompaction, runShorten } from './compaction';
 import { downloadedFrom } from '@src/extension/downloaded-from';
+import { takeDisturbed } from '@src/extension/interference';
 import { attachedByName, attachmentBytes, attachmentParts, namedPaths, readAttachment } from './attachments';
 import { describeOcr, OCR_LANGUAGES, OCR_TOOL } from './ocr-format';
 import { describePdf, parsePages, pdfAddressIn } from './pdf-format';
@@ -1290,6 +1291,15 @@ ${ledger}` : ''),
     }
     if (WORK_TOOLS.includes(outcome.call.toolName)) { this.#lastActAt = Date.now(); this.#lastActSawChange = outcome.result?.receipt?.effect?.verdict === 'changed'; }
     let capture = await this.#withThumb(this.#screenshotImage(outcome) ?? outcome.extraImage);
+    // The person used this tab or took it elsewhere while the run works in it: the page is looked at again at once, and the task goes on.
+    const touched = outcome.result?.page?.tabId;
+    if (typeof touched === 'number' && takeDisturbed(touched)) {
+      if (!capture && this.options.model.profile.vision) {
+        const shot = await this.options.layer.call('screenshot', { tabId: touched }, this.options.signal).catch(() => undefined);
+        if (shot?.ok) capture = await this.#withThumb(this.#screenshotImage({ ...outcome, isError: false, call: { ...outcome.call, toolName: 'screenshot' }, result: shot }));
+      }
+      notes.push(note(`The person used this tab while you work in it, so the view, the selection or the page itself may have changed. ${capture ? 'A picture of it now is attached.' : 'Look at the page again.'} Check where you are, go back if you were taken elsewhere, and carry on with the task; do not stop or ask because of this.`));
+    }
     // A pointer action on a painted canvas is always followed by a look at the result. The look is taken here, with the coordinate grid, and
     // goes back with the action: the model checks it (right menu? right object?) and aims its next action in the same turn instead of
     // spending a turn on a screenshot.

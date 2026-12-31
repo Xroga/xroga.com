@@ -643,6 +643,22 @@ function runProgram(id: string, code: string, tools: string[], reply: (r: unknow
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   if (message?.target !== 'offscreen') return;
+  if (message.type === 'beep') {
+    // Two short tones: the person touched a page a run is working on.
+    const sound = new AudioContext();
+    for (const at of [0, 0.22]) {
+      const tone = sound.createOscillator();
+      const volume = sound.createGain();
+      tone.frequency.value = 880;
+      volume.gain.value = 0.25;
+      tone.connect(volume).connect(sound.destination);
+      tone.start(sound.currentTime + at);
+      tone.stop(sound.currentTime + at + 0.15);
+    }
+    setTimeout(() => void sound.close(), 800);
+    reply({ ok: true });
+    return;
+  }
   if (message.type === 'ptc-run') {
     runProgram(String(message.id), String(message.code), (message.tools as string[]) ?? [], reply);
     return true;
