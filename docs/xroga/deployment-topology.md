@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `379a558139ee07a7dca56fa6679286d17ceffdd2`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `3ca0963e1b0d7c754f169c096dc07066ea0ce04c`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
