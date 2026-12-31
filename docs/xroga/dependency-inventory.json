@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "56468a946732aef1e0a42c5a675cc04d753e45b8",
+  "source_sha": "284e877046e2f94dc896f53a06199d4d033f18f8",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21194,7 +21194,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "8112481a9875f0f922d3aac2fe832d61b9e4dc4335f829fe82090456db2ea4ed"
+      "sha256": "98d2b7b79afc4fff77c56d7db3541dda10a164ada8e86d8ebeb1fe887ac47387"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -21250,7 +21250,7 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "6d6c74e47a4182251b8638d03c32a507acd257846f1de2d298f0719402d73444"
+      "sha256": "4b7b38b4f42e95b2547c4f3b46b9421f72b6c638de7849d0c28474d5e43e16b8"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
@@ -21358,11 +21358,11 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "db0f6f3131130c12d80759220bb514c5f67399c8ea970a85cc0acfd91ade6bd3"
+      "sha256": "1d9cb0edb5b2db9e7540318b0f33f80ca978387490669e951a3338b55346d3c8"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "7ea4e041ec4132790ebf0fd9d2de792ddea254d7cdc20c4db197acd78cd77b91"
+      "sha256": "efc5c2614b91f8420d3b1c8726fe20f355249779daa7a2525d4594f6ebe04d07"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -28982,7 +28982,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "b0b72fdfd1499cb8cef17a5be953c9f223979c4d4a32d64cb6b34611f42c7424"
+      "sha256": "cf1dad093202c26b977107e269c58c064fa8690604b9c449af42274555d6b816"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers3d.ts",
@@ -28994,7 +28994,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAnimals.ts",
-      "sha256": "0c7d21d9520e63c039976ea85c16fd2535a44dc9c8abb79395f87559d14f200f"
+      "sha256": "b2dde543f6d0046e0702ba142dfb2acd1e302407591e938b091f143df5c1a2d7"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAssets.ts",
@@ -29014,7 +29014,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "20003af74dd07991f2629b1bdca030c22810979b16a520512af5e26db3bcc335"
+      "sha256": "be400a9474f7c6e7039db804148da520ba98ac5fadcf4d9d9b1bc0563ea5480a"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGeology.ts",
@@ -29782,11 +29782,11 @@
     },
     {
       "path": "frontend/src/lib/game/animalkit.js",
-      "sha256": "adc55404f47956b4e276e93cd9babba349783e62251f103d73e2e359efc9aa43"
+      "sha256": "99e73a0ab0f4eae979467e108971bdaa8677a84fa4b01a44827d38157fd2ce1b"
     },
     {
       "path": "frontend/src/lib/game/animals.js",
-      "sha256": "bc30e99887a0da3dcfc9fe0ed6f864fe73d4e21c2ec54aba2fa916d6e5526643"
+      "sha256": "8014b7b1d712b17f9dafd0cb39ed828ec5304d1d89be31fe7b993d96e7a35bf0"
     },
     {
       "path": "frontend/src/lib/game/arena.d.ts",
@@ -30058,7 +30058,7 @@
     },
     {
       "path": "frontend/src/lib/game/lush.js",
-      "sha256": "b5d3b221e0281722b2fbbe939d12a697580e717ee6b8835b5b9f9ff333306cca"
+      "sha256": "c0495922b2e6a1b6e8a43876a9103b148c8ba3de88a63905dcf33599c853df86"
     },
     {
       "path": "frontend/src/lib/game/mesh.d.ts",
@@ -30095,10 +30095,6 @@
     {
       "path": "frontend/src/lib/game/motion.js",
       "sha256": "2e1beae9a3f09ac934af3d477c30a35149f47a2675bdc911b6450b975219a18f"
-    },
-    {
-      "path": "frontend/src/lib/game/mount.js",
-      "sha256": "e85d64e4e55bd51eafe7a3f66c4f168ac395e8f9cf2acad1aede86cce1eeaa4a"
     },
     {
       "path": "frontend/src/lib/game/nightdrive.d.ts",
@@ -30194,7 +30190,7 @@
     },
     {
       "path": "frontend/src/lib/game/realism.js",
-      "sha256": "3e3af5f10465869f384c7316ec09f752014295060efdd44d97c20ca31a8e0939"
+      "sha256": "7da932bb257ec177e8e5fd4b17f25ac616bb878247081e274f3b4dd322793d75"
     },
     {
       "path": "frontend/src/lib/game/ride.d.ts",
@@ -39993,7 +39989,7 @@
       "hostname": "sketchfab.com",
       "protocol": "https:",
       "path": "frontend/src/lib/game/animals.js",
-      "line": 70,
+      "line": 69,
       "credentialsInUrl": false
     },
     {
@@ -40168,7 +40164,7 @@
       "hostname": "esm.sh",
       "protocol": "https:",
       "path": "frontend/src/lib/game/realism.js",
-      "line": 360,
+      "line": 353,
       "credentialsInUrl": false
     },
     {
@@ -43080,15 +43076,8 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 394,
+      "line": 395,
       "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/computerStep.ts",
-      "line": 458,
-      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
@@ -43101,49 +43090,56 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 465,
+      "line": 460,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerStep.ts",
+      "line": 466,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 465,
+      "line": 466,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 557,
+      "line": 558,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 559,
+      "line": 560,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 568,
+      "line": 569,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 884,
+      "line": 885,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 1013,
+      "line": 1014,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56786,21 +56782,21 @@
     },
     {
       "path": "frontend/src/lib/game/animalkit.js",
-      "line": 105,
+      "line": 24,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/animals.js",
-      "line": 51,
+      "line": 50,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/animals.js",
-      "line": 55,
+      "line": 54,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

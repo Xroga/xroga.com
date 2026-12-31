@@ -1,14 +1,14 @@
 // Takes the finished set from a page that calls xrogaShow (showcase.js):
 //
-//   node showcase.mjs <page.html> [folder] [--size 1400x1750] [--seconds 6] [--only stills|video|glb]
+//   node showcase.mjs <page.html> [folder] [--size 1400x1750] [--seconds 6] [--only stills|video|glb] [--blend]
 //
-// Saves hero, front, side, back, clay and one picture of each named part, turntable.mp4, closeup.mp4, model.glb, a Blender project model.blend (when Blender is installed) and report.json, and
+// Saves hero, front, side, back, clay and one picture of each named part, turntable.mp4, closeup.mp4, model.glb and report.json (with --blend also a Blender project model.blend, for someone who works in Blender), and
 // prints what is wrong. Videos need FFmpeg (winget install Gyan.FFmpeg, brew install ffmpeg or apt install ffmpeg).
 // Needs snap.mjs beside it.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { openPage } from './snap.mjs';
 
 const args = process.argv.slice(2);
@@ -18,6 +18,8 @@ const option = (name, otherwise) => {
 };
 const [width, height] = String(option('size', '1400x1750')).split('x').map(Number);
 const seconds = Number(option('seconds', '6')), only = option('only', ''), fps = 30;
+const blendAt = args.indexOf('--blend'), wantsBlend = blendAt >= 0;
+if (wantsBlend) args.splice(blendAt, 1);
 const BLEND = `
 import bpy, sys, mathutils
 src, target = sys.argv[sys.argv.index('--') + 1:]
@@ -56,6 +58,17 @@ const [page, folder = 'showcase'] = args;
 if (!page) { console.log(JSON.stringify({ error: 'usage: node showcase.mjs <page.html> [folder]' })); process.exit(1); }
 const out = resolve(folder);
 mkdirSync(out, { recursive: true });
+// Each earlier look is kept with the code that made it, so a change that made things worse can be undone.
+let before = '';
+if ((!only || only === 'stills') && existsSync(join(out, 'hero.png'))) {
+  let number = 1;
+  while (existsSync(join(out, 'history', String(number)))) number++;
+  before = join(out, 'history', String(number));
+  mkdirSync(before, { recursive: true });
+  for (const name of ['hero.png', 'clay.png']) if (existsSync(join(out, name))) copyFileSync(join(out, name), join(before, name));
+  const made = existsSync(join(out, 'source')) ? join(out, 'source') : '';
+  for (const name of made ? readdirSync(made) : []) copyFileSync(join(made, name), join(before, name));
+}
 
 const view = await openPage(page, { width, height });
 const made = [], problems = view.problems;
@@ -93,9 +106,10 @@ try {
   problems.push(error.message);
 }
 // The same model as a Blender project that opens lit and in colour: a plain import shows it grey until the view is changed.
-if (made.includes('model.glb')) {
+if (wantsBlend && made.includes('model.glb')) {
   const blender = findBlender();
-  if (blender) {
+  if (!blender) problems.push('Blender is not installed, so no model.blend: model.glb opens in Blender with File, Import, glTF');
+  else {
     // A folder of its own with an unguessable name: nothing else can put another script where Blender reads this one.
     const own = mkdtempSync(join(tmpdir(), 'xroga-blend-')), script = join(own, 'blend.py');
     writeFileSync(script, BLEND, { flag: 'wx', mode: 0o600 });
@@ -104,9 +118,17 @@ if (made.includes('model.glb')) {
     if (run.status === 0 && existsSync(join(out, 'model.blend'))) made.push('model.blend'); else problems.push(`Blender could not make model.blend: ${String(run.stderr || run.stdout || run.error).slice(-200)}`);
   }
 }
+// The code of this look, kept so the next run can file it with this run's pictures.
+if (made.includes('hero.png')) {
+  mkdirSync(join(out, 'source'), { recursive: true });
+  const home = dirname(resolve(page));
+  for (const entry of readdirSync(home, { withFileTypes: true })) if (entry.isFile() && /\.(js|mjs|html|css|json)$/i.test(entry.name) && !/^(artkit|showcase|snap)\.m?js$/.test(entry.name)) copyFileSync(join(home, entry.name), join(out, 'source', entry.name));
+}
+// One picture to judge the change by: the last look on the left, this one on the right.
+if (before && made.includes('hero.png') && spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(before, 'hero.png'), '-i', join(out, 'hero.png'), '-filter_complex', '[0]scale=-2:1200[a];[1]scale=-2:1200[b];[a][b]hstack', '-frames:v', '1', join(out, 'compare.png')], { timeout: 60000 }).status === 0) made.push('compare.png');
 const all = [...(report.problems ?? []), ...problems];
-writeFileSync(join(out, 'report.json'), JSON.stringify({ ...report, problems: all, files: made }, null, 1));
-console.log(JSON.stringify({ folder: out, files: made, triangles: report.triangles, parts: report.parts?.map((part) => part.name), problems: all }));
+writeFileSync(join(out, 'report.json'), JSON.stringify({ ...report, problems: all, files: made, ...(before ? { before } : {}) }, null, 1));
+console.log(JSON.stringify({ folder: out, files: made, triangles: report.triangles, parts: report.parts?.map((part) => part.name), problems: all, ...(before ? { before, compare: 'compare.png has the last look on the left and this one on the right: where this one is weaker, take that part back from the before folder' } : {}) }));
 await view.close();
 process.exit(made.length ? 0 : 1);
 

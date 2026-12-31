@@ -2,7 +2,7 @@
 /*
  * Xroga game tool. node gametool.mjs <what>:
  *   new <folder>                              folder with the game kit, a small playable start and its packages
- *   find <hdris|textures|models> <words>      free real-world assets (CC0) at Poly Haven
+ *   find <hdris|textures|models> <words>      free real-world assets (CC0): Poly Haven, and Grab3D for models
  *   get <id> [--res 1k|2k|4k] [--to assets]   sky as .hdr, model as one .glb, texture as pictures (diff, nor_gl, arm)
  *   build [--in main.js] [--out game.html] [--title "Name"]    one file that starts with a double click, everything inside
  *   play <game.html> [--do "hold KeyD 800; press Space; wait 500; click 400 300; step 600; shot name; state"] [--webgl] [--size 1280x720]
@@ -19,8 +19,10 @@ import { pathToFileURL } from 'node:url';
 const [what, ...rest] = process.argv.slice(2), words = [], opt = {};
 for (let i = 0; i < rest.length; i++) if (rest[i].startsWith('--')) opt[rest[i].slice(2)] = rest[i + 1] === undefined || rest[i + 1].startsWith('--') ? true : rest[++i]; else words.push(rest[i]);
 const stop = text => { console.error(`GAME FAILED ${text}`); process.exit(1); };
-const HOME = process.env.XROGA_CONNECT || 'https://xroga.com/connect', HAVEN = process.env.XROGA_HAVEN || 'https://api.polyhaven.com';
+const HOME = process.env.XROGA_CONNECT || 'https://xroga.com/connect', HAVEN = process.env.XROGA_HAVEN || 'https://api.polyhaven.com', GRAB = process.env.XROGA_GRAB3D || 'https://grab3d.com';
 const load = async url => { for (let i = 0; ; i++) { try { const r = await fetch(url, { headers: { 'user-agent': 'XrogaGameTool/1.0 (https://xroga.com; game assets)' }, signal: AbortSignal.timeout(120000) }); if (!r.ok) throw Error(`${r.status} for ${url}`); return Buffer.from(await r.arrayBuffer()); } catch (e) { if (i === 2 || /^4\d\d/.test(e.message)) stop(e.message); } } };
+/** One source that does not answer must not stop the search of the others. */
+const listing = async url => { try { const r = await fetch(url, { headers: { 'user-agent': 'XrogaGameTool/1.0 (https://xroga.com; game assets)' }, signal: AbortSignal.timeout(60000) }); return r.ok ? await r.json() : null; } catch { return null; } };
 const own = name => createRequire(pathToFileURL(resolve('package.json')))(name);
 
 const START = `import { createGame, THREE, materials, land, grass, scatter, rock, fbm } from './gamekit.js';
@@ -64,16 +66,33 @@ if (what === 'new') {
   console.log(`GAME READY ${to}: write main.js, then node gametool.mjs build, then node gametool.mjs play game.html`);
 } else if (what === 'find') {
   const [kind, ...ask] = words; if (!/^(hdris|textures|models)$/.test(kind ?? '') || !ask.length) stop('write: find hdris|textures|models <words>');
-  const all = JSON.parse(await load(`${HAVEN}/assets?type=${kind}`)), found = Object.entries(all).map(([id, a]) => { const text = `${id} ${a.name} ${a.category ?? ''} ${(a.categories ?? []).join(' ')} ${(a.tags ?? []).join(' ')}`.toLowerCase(); return { id, name: a.name, hits: ask.filter(w => text.includes(w.toLowerCase())).length, loved: a.download_count ?? 0 }; }).filter(a => a.hits).sort((a, b) => b.hits - a.hits || b.loved - a.loved).slice(0, 25);
-  console.log(found.length ? found.map(a => `${a.id}  (${a.name})`).join('\n') : `Nothing for these words among ${Object.keys(all).length}. Try one plain word.`);
+  const [haven, grab] = await Promise.all([listing(`${HAVEN}/assets?type=${kind}`), kind === 'models' ? listing(`${GRAB}/api/v1/models.json`) : null]);
+  if (!haven && !grab) stop('no asset library answered; try again');
+  const best = entries => entries.map(a => ({ ...a, hits: ask.filter(w => a.text.toLowerCase().includes(w.toLowerCase())).length })).filter(a => a.hits).sort((a, b) => b.hits - a.hits || b.loved - a.loved).slice(0, 25);
+  const scans = best(Object.entries(haven ?? {}).map(([id, a]) => ({ line: `${id}  (${a.name})`, text: `${id} ${a.name} ${a.category ?? ''} ${(a.categories ?? []).join(' ')} ${(a.tags ?? []).join(' ')}`, loved: a.download_count ?? 0 })));
+  const made = best((grab?.models ?? []).map(m => ({ line: `grab3d:${m.slug}  (${m.name?.en ?? m.slug}; ${m.specs?.triangles ?? '?'} triangles, ${m.specs?.texturePx ?? '?'} px${m.rigged ? ', rigged' : ''}; ${m.style ?? ''})`, text: `${m.slug} ${m.name?.en ?? ''} ${m.summary ?? ''} ${m.category ?? ''} ${(m.tags ?? []).join(' ')}`, loved: m.specs?.triangles ?? 0 })));
+  const lines = [...scans, ...made].sort((a, b) => b.hits - a.hits).map(a => a.line);
+  console.log(lines.length ? lines.join('\n') : 'Nothing for these words. Try one plain word.');
+  if (!haven) console.log('Poly Haven did not answer, so its models are not in this list.');
+  if (kind === 'models' && !grab) console.log('Grab3D did not answer, so its models are not in this list.');
 } else if (what === 'get') {
-  const id = words[0]; if (!/^[\w-]+$/.test(id ?? '')) stop('write: get <id from find>');
+  const id = words[0]; if (!/^(grab3d:)?[\w-]+$/.test(id ?? '')) stop('write: get <id from find>');
+  if (id.startsWith('grab3d:')) {
+    const slug = id.slice(7), model = await listing(`${GRAB}/api/v1/models/${slug}.json`), format = opt.format === undefined || opt.format === true ? 'glb' : opt.format, variant = opt.light ? 'light' : 'full';
+    const file = model?.files?.find(f => f.format === format && f.variant === variant) ?? model?.files?.find(f => f.format === format);
+    if (!file) stop(model ? `${slug} has no ${format}; it has ${[...new Set(model.files.map(f => f.format))].join(', ')}` : `Grab3D did not give ${slug}`);
+    if (!/^[\w-]+(\.[\w-]+)+$/.test(file.file) || new URL(file.url).origin !== new URL(GRAB).origin) stop(`${slug} names a file or address that is not Grab3D's own`);
+    const bytes = await load(file.url), to = resolve(opt.to ?? 'assets'); if (file.bytes && bytes.length !== file.bytes) stop(`${file.url} arrived damaged`);
+    mkdirSync(to, { recursive: true }); writeFileSync(join(to, file.file), bytes); console.log(`${join(to, file.file)}  ${(bytes.length / 1e6).toFixed(1)} MB`);
+    console.log(`Free for any use (CC0), from Grab3D.${model.origin?.aiContent ? ' Grab3D says AI tools helped make it.' : ''}`);
+  } else {
   const files = JSON.parse(await load(`${HAVEN}/files/${id}`)), res = opt.res === true ? '1k' : opt.res ?? '1k', to = resolve(opt.to ?? 'assets'); mkdirSync(to, { recursive: true });
   const take = async f => { if (!f?.url) stop(`${id} has no ${res}`); const bytes = await load(f.url); if (f.md5 && createHash('md5').update(bytes).digest('hex') !== f.md5) stop(`${f.url} arrived damaged`); return bytes; }, save = (name, bytes) => { writeFileSync(join(to, name), bytes); console.log(`${join(to, name)}  ${(bytes.length / 1e6).toFixed(1)} MB`); };
   if (files.hdri) save(`${id}.hdr`, await take(files.hdri[res]?.hdr));
   else if (files.gltf) { const g = files.gltf[res]?.gltf, had = new Map(); const [main, ...more] = await Promise.all([take(g), ...Object.entries(g?.include ?? {}).map(async ([name, f]) => had.set(name, await take(f)))]); save(`${id}.glb`, pack(JSON.parse(main), uri => had.get(decodeURIComponent(uri)) ?? stop(`${id} lacks ${uri}`))); }
   else await Promise.all(Object.entries({ diff: files.Diffuse, nor: files.nor_gl, arm: files.arm }).filter(([, f]) => f).map(async ([name, f]) => save(`${id}_${name}.jpg`, await take(f[res]?.jpg))));
   console.log('Free for any use (CC0), from Poly Haven: name it in the credits.');
+  }
 } else if (what === 'build') {
   const { build } = own('esbuild'), out = resolve(opt.out ?? 'game.html'), bytes = Object.fromEntries(['.glb', '.hdr'].map(e => [e, 'binary'])), data = Object.fromEntries(['.jpg', '.jpeg', '.png', '.webp', '.mp3', '.ogg', '.wav', '.woff2'].map(e => [e, 'dataurl']));
   const r = await build({ entryPoints: [opt.in ?? 'main.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, loader: { ...bytes, ...data }, logLevel: 'error' }).catch(() => stop('build: see the lines above')), js = r.outputFiles[0].text;

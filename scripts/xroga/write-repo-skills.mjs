@@ -5,10 +5,10 @@
  *
  * Words are copied only from permissively licensed projects. For the rest only names and headings are kept.
  *
- *   node scripts/xroga/write-repo-skills.mjs <folder that holds the clones>
+ *   node scripts/xroga/write-repo-skills.mjs <folders that hold the clones...>   (as <name> or <owner>__<name>)
  */
 import { execFile } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -48,11 +48,12 @@ export function canOf(readme, permissive) {
   return (out.length >= 3 ? out : [...out, ...headings]).slice(0, 30);
 }
 
-async function main(folder) {
+async function main(folders) {
   const catalog = JSON.parse(readFileSync(fileURLToPath(new URL('../../frontend/public/connect/repo-catalog.json', import.meta.url)), 'utf8'));
   const out = [], failed = [];
   for (const entry of catalog) {
-    const dir = join(folder, entry.name);
+    const places = folders.flatMap((folder) => [entry.repo ? join(folder, entry.repo.replace('/', '__')) : '', join(folder, entry.name)]).filter(Boolean);
+    const dir = places.find((place) => existsSync(join(place, '.git'))) ?? places.at(-1);
     const git = async (...args) => (await run('git', ['-C', dir, ...args], { maxBuffer: 64 * 1024 * 1024, timeout: 120000 })).stdout;
     try {
       const paths = (await git('ls-tree', '-r', '--name-only', entry.commit)).split('\n');
@@ -75,4 +76,4 @@ async function main(folder) {
   if (failed.length) console.log(`FAILED ${failed.join(' | ')}`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main(resolve(process.argv[2] ?? ''));
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main((process.argv.length > 2 ? process.argv.slice(2) : ['']).map((folder) => resolve(folder)));
