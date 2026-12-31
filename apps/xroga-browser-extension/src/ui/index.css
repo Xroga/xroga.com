@@ -261,13 +261,14 @@ h3 {
   --foreground: rgb(var(--nb-fg));
   --background: rgb(var(--nb-canvas));
   /* The names the website's answer styles read: its serif reading face, and a code face. */
-  --ui-font: 'Xroga Answer', Georgia, serif;
-  --font-inter: 'Xroga Answer';
-  --font-source-serif: 'Xroga Answer';
-  --font-claude-serif: 'Xroga Answer';
+  --ui-font: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-inter: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-source-serif: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-claude-serif: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
   --font-xv-mono: ui-monospace, Consolas;
-  --openui-font-body: 'Xroga Answer', Georgia, serif;
+  --openui-font-body: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
   overflow-wrap: anywhere;
+  font-family: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
 }
 
 .nb-link-host {
@@ -332,3 +333,14 @@ h3 {
 @media (max-height: 480px) {
   .nb-heart { display: none; }
 }
+
+/*
+ * The panel is narrow and sits beside the person's work: answers read in the panel's own face and size, with small headings and even
+ * spacing, not the website's large reading serif.
+ */
+.nb-answer .xroga-native-openui :is(.xv-formatted-response, p, li, td, th, h1, h2, h3, h4, strong, em, a, span) { font-family: ui-sans-serif, system-ui, 'Segoe UI', sans-serif !important; }
+.nb-answer .xroga-native-openui :is(.xv-formatted-response, p, li, td, th) { font-size: 13.5px !important; line-height: 1.55 !important; font-weight: 400; }
+.nb-answer .xroga-native-openui :is(h1, h2, h3, h4) { font-size: 14.5px !important; font-weight: 600 !important; line-height: 1.4 !important; letter-spacing: 0 !important; margin: 10px 0 4px !important; }
+.nb-answer .xroga-native-openui :is(p, ul, ol) { margin: 0 0 6px !important; }
+.nb-answer .xroga-native-openui :is(p, ul, ol, h1, h2, h3, h4):first-child { margin-top: 0 !important; }
+.nb-answer .xroga-native-openui :is(p, ul, ol):last-child { margin-bottom: 0 !important; }

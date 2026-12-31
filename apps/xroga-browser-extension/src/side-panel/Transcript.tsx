@@ -38,6 +38,9 @@ type UserEntry = Extract<DisplayEntry, { kind: 'user' }>;
 /** A request with no reply yet keeps what was added to it under itself. */
 type Item = Exclude<DisplayEntry, AssistantEntry | UserEntry> | (UserEntry & { more?: UserEntry[] }) | RunItem;
 
+/** A reply that is only invisible characters takes no room: each one left a blank line between the steps. */
+const shows = (text: string) => text.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, '') !== '';
+
 /** Something typed while the task ran, shown as part of it. */
 function Added({ m }: { m: UserEntry }) {
   return (
@@ -223,7 +226,7 @@ export function Transcript({
               <FinishLine kind={finished} time={took(items)} />
             </li>
           ) : null}
-          {pending?.text ? (
+          {pending && shows(pending.text) ? (
             <li>
               <div className="nb-answer">
                 <Markdown text={pending.text} />
@@ -568,7 +571,7 @@ function RunView({
         const text = streaming?.id === r.id ? streaming.text : r.text;
         return (
           <Fragment key={r.id}>
-            {text ? (
+            {shows(text) ? (
               <div className="nb-answer">
                 <Markdown text={text} />
               </div>

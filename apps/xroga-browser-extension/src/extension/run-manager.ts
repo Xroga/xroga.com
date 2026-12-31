@@ -551,6 +551,23 @@ export class RunManager {
     postWorkspace({ type: 'activity-history', runId, steps });
   }
 
+  /**
+   * The person closed Xroga's panel and none is open: every task waits where it is. Nothing starts it again by itself
+   * (no retry, no reconnect, no restart); Resume or a new message does.
+   */
+  async panelClosed(): Promise<void> {
+    const ids = new Set([...this.#runs.keys(), ...this.#autoResumes.keys()]);
+    for (const run of await listRuns()) if (UNFINISHED.has(run.status)) ids.add(run.conversationId);
+    for (const id of ids) {
+      this.#stoppedByPerson.add(id);
+      this.#autoResumes.delete(id);
+      await clearCutOff(id).catch(() => undefined);
+      if (!this.#runs.has(id)) continue;
+      this.#pauseRequested.add(id);
+      this.#stop(id);
+    }
+  }
+
   async controlCanonical(type: 'pause-task' | 'resume-task', runId: string): Promise<void> {
     const active = [...this.#canonicalRuns.entries()].find(([, id]) => id === runId)?.[0];
     if (type === 'pause-task') {
@@ -562,6 +579,7 @@ export class RunManager {
     }
     const record = (await listRuns()).find(run => run.canonicalBrowserRunId === runId);
     if (!record || !['capped', 'interrupted'].includes(record.status)) return;
+    this.#stoppedByPerson.delete(record.conversationId);
     if (!record.canonicalBrowserFinish && !(await this.scope.tabsOf(record.conversationId)).length) {
       postWorkspace({ type: 'resume-unavailable', runId });
       return;
@@ -831,6 +849,9 @@ export class RunManager {
         return;
       }
       case 'pause':
+        this.#stoppedByPerson.add(command.conversationId);
+        this.#autoResumes.delete(command.conversationId);
+        void clearCutOff(command.conversationId).catch(() => undefined);
         if (XROGA_PRODUCT && this.#canonicalRuns.has(command.conversationId)) {
           this.#pauseRequested.add(command.conversationId);
           this.#stop(command.conversationId);
@@ -867,9 +888,11 @@ export class RunManager {
       }
       case 'continue':
         if (!(await this.#takeUp(connection, command.conversationId))) return;
+        this.#stoppedByPerson.delete(command.conversationId);
         return this.#continue(command.conversationId, 'capped', 'the user pressed Continue; go on with the task.');
       case 'resume':
         if (!(await this.#takeUp(connection, command.conversationId))) return;
+        this.#stoppedByPerson.delete(command.conversationId);
         return this.#continue(
           command.conversationId,
           'interrupted',
@@ -2158,7 +2181,7 @@ export class RunManager {
       // adaptive is the default. The model is DeepSeek V4.1 Flash 1214. It thinks first, drops to none on routine turns, and goes back to high after an error, a result in doubt, a read-back or a stall.
       // A measuring setting for developers: `xroga_effort_mode` in extension storage is none, adaptive or high. Unset means adaptive.
       const mode = ((await chrome.storage.local.get('xroga_effort_mode').catch(() => ({})) as { xroga_effort_mode?: unknown }).xroga_effort_mode);
-      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'high' ? new EffortControl('high', { fixed: true }) : new EffortControl('none', { ladder: true, onChange: snap => void chrome.storage.local.set({ [`xroga_effort_${conversationId}`]: snap }).catch(() => undefined) });
+      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'high' ? new EffortControl('high', { fixed: true }) : new EffortControl('none', { ladder: true, noMax: true, onChange: snap => void chrome.storage.local.set({ [`xroga_effort_${conversationId}`]: snap }).catch(() => undefined) });
       let lookFirst = false;
       let interrupted: ReturnType<typeof planRestore>['results'] = [];
       try {
@@ -2310,10 +2333,15 @@ export class RunManager {
         // and a page closed to this country is opened from a saved one whichever of them meets it (a layer of their own left the workers without it, 2026-12-25).
         const tabLayer = withLocation(layerPort(session, this.border), location, site => loopRef?.askedForPerson(site) ?? false);
         // Every turn waits for every tool it is sent: the run starts with the core and what this request is known to need, and loads the rest by name.
+        // A conversation keeps the tools it has had: a list that shrinks or grows between requests is paid for again instead of read from the cache.
+        const toolsKey = `xroga_tools_${conversationId}`;
+        const had = ((await chrome.storage.local.get(toolsKey).catch(() => ({}))) as Record<string, string[] | undefined>)[toolsKey] ?? [];
         const { tools, full: fullTools } = startingTools(fullToolList, askedText, {
+          keep: had,
           guidance: playbooks,
           files: askedEntry?.type === 'message' && askedEntry.message.parts.some(part => part.type === 'attachment'),
         });
+        void chrome.storage.local.set({ [toolsKey]: tools.map(t => t.name) }).catch(() => undefined);
         const timings = new RunTimings(undefined, runId);
         // The connected-app tools this run's searches found, by name, so a call to one reaches the guarded routes.
         const appTools = new Map<string, AppToolInfo>();
@@ -2794,6 +2822,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               const tries = this.#autoResumes.get(conversationId) ?? 0;
               this.#autoResumes.set(conversationId, tries + 1);
               setTimeout(() => {
+                if (this.#stoppedByPerson.has(conversationId)) return;
                 void this.#continue(conversationId, 'interrupted', 'the model request timed out and the run resumed by itself; observe before acting.').catch(() => undefined);
               }, Math.min(2000 * 2 ** Math.min(tries, 5), 60_000));
             }

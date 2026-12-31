@@ -170,6 +170,7 @@ const STOP_GRACE_MS = 2_000;
 const PASSING = new Set(['TIMEOUT', 'STALE_DOCUMENT', 'FRAME_DETACHED', 'DEBUGGER_DETACHED', 'CAPTURE_FAILED', 'NODE_DETACHED']);
 /** Looks at the documentation in one run, and how long before the same failure is looked up again. */
 /** A request for dozens of things or more, or one that asks for agents or parallel work. */
+const DROP_FOR_MESSAGE_MS = 8_000;
 const CLOSE_ASKED = /clos|band\b|bandh|hata|बंद|हटा|بند/i;
 const MANY_ITEMS = /\b([3-9]\d|\d{3,})\b|\b(agents?|workers?|parallel)\b/i;
 const REPAIR_LOOKS = 2;
@@ -2260,7 +2261,9 @@ ${ledger}` : ''),
       const onStop = () => { for (const l of lanes) l.abort(); };
       signal.addEventListener('abort', onStop, { once: true });
       // A message the person sends while the model is thinking is not made to wait for that reply: the call is dropped (nothing of it was used yet) and the next request carries the message.
-      const watch = setInterval(() => { if (interruptible && this.hasSteering()) { steered = true; onStop(); } }, 400);
+      // Only a reply that has hardly started is dropped: a long one is already paid for, so it finishes and the message goes with the next request.
+      const asked = Date.now();
+      const watch = setInterval(() => { if (interruptible && !chosen && Date.now() - asked < DROP_FOR_MESSAGE_MS && this.hasSteering()) { steered = true; onStop(); } }, 400);
       let beside: ReturnType<typeof setTimeout> | undefined;
       const finish = (act: () => void) => {
         if (settled) return;
