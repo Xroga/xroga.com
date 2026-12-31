@@ -225,7 +225,11 @@ export function builderStepLimits(step: BuilderStep): { reasoningMode: Reasoning
   // Several writers at max each thought for ten minutes and wrote nothing (seen live 2026-12-30): they share one plan and
   // agreement, so the plan's judgement goes no higher than high for a share. The person's own words still reach max.
   const share = step.step === 'write' && Boolean(step.part) && settleEffort(step.request, 0) !== 'max';
-  const reasoningMode = !creating ? settled : !step.effort ? higherEffort(settled, 'high') : share && settled === 'max' ? 'high' : settled;
+  // A website, shop front or portfolio is designed by its plan and its skills, so its files are written at once: written at
+  // high it thought for over five minutes before the first file (seen live 2026-12-31, twice). The person's own words
+  // still ask for more, and repairs still climb.
+  const site = creating && showcaseSkills(step.request).includes('award-website');
+  const reasoningMode = site ? settleEffort(step.request, 0) : !creating ? settled : !step.effort ? higherEffort(settled, 'high') : share && settled === 'max' ? 'high' : settled;
   return { reasoningMode, maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
 }
 
