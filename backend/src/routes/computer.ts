@@ -3,7 +3,7 @@ import { withoutCredentialLines } from '../ai/safeContext.js';
 import { searchWebNotes } from '../ai/webNotes.js';
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from '../ai/responsePresentation.js';
 import { z } from 'zod';
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { chatCompletionStream, type ChatMessage, type ChatResult } from '../ai/openaiCompat.js';
@@ -50,11 +50,22 @@ const router = Router();
 /** `XROGA_COMPUTER_CONNECT=off` closes it. */
 const closed = () => process.env.XROGA_COMPUTER_CONNECT?.trim().toLowerCase() === 'off';
 
+/** A step that throws is answered, never left open: an unanswered one froze the person's task until the browser gave up. */
+function answered(handle: (req: AuthRequest, res: Response) => Promise<unknown>) {
+  return (req: AuthRequest, res: Response): void => {
+    void handle(req, res).catch((error: unknown) => {
+      console.error('[computer-step] failed', error instanceof Error ? error.name : typeof error);
+      if (!res.headersSent) res.status(500).json({ error: 'This step did not work. Please try again.' });
+      else res.end();
+    });
+  };
+}
+
 router.post('/step', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   if (closed()) return res.status(404).json({ error: 'Computer connection is unavailable.' });
   next();
-}, authMiddleware, async (req: AuthRequest, res) => {
+}, authMiddleware, answered(async (req: AuthRequest, res) => {
   const body = computerStepSchema.safeParse(req.body);
   if (!body.success) {
     // Which field, never its value: a refused step ends the person's task and has to be traceable.
@@ -141,7 +152,7 @@ router.post('/step', (_req, res, next) => {
     quiet.done();
     res.removeListener('close', cancel);
   }
-});
+}));
 
 router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
   res.setHeader('Cache-Control', 'no-store');

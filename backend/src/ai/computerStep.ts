@@ -409,7 +409,11 @@ const FAILED = /^Failed:|\[This picture looks the same as the last time|"exit(?:
 /** How many places Xroga's own checker left open in each file it measured. */
 function measuredOpen(result: string): Array<[file: string, open: number]> {
   const told = /^\{"measured":("(?:[^"\\]|\\.)*")/.exec(result)?.[1];
-  return told ? [...(JSON.parse(told) as string).matchAll(/^CHECK RESULT (.+): (?:(\d+) open|nothing open)/gm)].map(([, file, open]) => [file!, Number(open ?? 0)]) : [];
+  return told ? [...unquoted(told).matchAll(/^CHECK RESULT (.+): (?:(\d+) open|nothing open)/gm)].map(([, file, open]) => [file!, Number(open ?? 0)]) : [];
+}
+/** The text inside a quoted result. A shortened one can carry raw line breaks, and a throw here left the step unanswered (live 2026-12-31). */
+function unquoted(quoted: string): string {
+  try { return JSON.parse(quoted.replace(/[\u0000-\u001f]/g, character => JSON.stringify(character).slice(1, -1))) as string; } catch { return ''; }
 }
 const words = (value: unknown): Set<string> => new Set((JSON.stringify(value) ?? '').toLowerCase().match(/[a-z0-9_$.\\:-]{3,}/g) ?? []);
 const alike = (x: Set<string>, y: Set<string>): number => { if (!x.size || !y.size) return 0; let both = 0; for (const word of x) if (y.has(word)) both++; return both / (x.size + y.size - both); };
