@@ -171,6 +171,10 @@ const words = (text: string): string[] => [...new Set((text.toLowerCase().match(
 
 const CHAT_SKILLS = BUILDER_SKILLS.filter((skill) => !skill.building);
 /** Engineering guidance for a chat question, chosen by how rare the words it shares with a skill are. One shared word is never enough. */
+/** A showcase the person wants to look expensive. Its method is used whether or not the planner thought to pick it. */
+const SHOWCASE = /\bshow ?room\b|\b(?:luxury|premium|cinematic|high[- ]end|immersive)\b[^.\n]{0,80}\b(?:web ?site|site|landing|page|showcase|store|brand)\b|\b(?:web ?site|site|landing page|showcase)\b[^.\n]{0,80}\b(?:luxury|premium|cinematic|high[- ]end|immersive)\b/i;
+export const showcaseSkills = (request: string): string[] => (SHOWCASE.test(request.slice(0, 2_000)) ? ['cinematic-showcase', 'proven-3d-libraries'] : []);
+
 export function answerSkillGuidance(question: string, limit = Infinity, building = false): string {
   const asked = words(question.slice(0, 4_000));
   const docs = CHAT_SKILLS.map((skill) => new Set(words(`${skill.name.replace(/-/g, ' ')} ${skill.description}`)));
