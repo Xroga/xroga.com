@@ -56,6 +56,15 @@ export interface AgentDeps {
   trace?(name: string, what: string, state: 'done' | 'failed' | 'stopped', from: number): void;
   /** Told the steps after each one, so they outlive the page. */
   keep?(turns: Turn[]): void;
+  /** Words the person sent while the task runs. */
+  added?: Added;
+}
+
+export interface Added {
+  take(): string[];
+  waiting(): boolean;
+  /** Told as each is given to the task. */
+  told?(words: string): void;
 }
 
 /** A passing network or server problem must not end a half-done task: a step is asked for again, waiting up to the last pause each time, until it answers or the person presses Stop. */
@@ -699,7 +708,21 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     const answer = await deps.tool('see', args, false, signal).catch(() => { signal.throwIfAborted(); return undefined; });
     return answer?.ok && typeof (answer.result as { image?: unknown } | undefined)?.image === 'string' ? [{ tool: 'see', args }, { name: 'see', args, answer }] : undefined;
   };
+  /** How many of the turns are the person's added words: they alone do not make this a task of the computer. */
+  let addedCount = 0;
   const work = async (): Promise<string | null> => { for (;;) {
+    // What the person added is read before the next step: the task goes on from here, and planned actions are thought again.
+    const more = deps.added?.take() ?? [];
+    if (more.length) {
+      queue = [];
+      proven = undefined;
+      ahead = undefined;
+      for (const words of more) {
+        deps.added?.told?.(words);
+        addedCount += 1;
+        turns.push({ tool: 'info', args: {}, result: `The person added this while you were working: "${words.slice(0, 4_000)}". Carry on with the task from where it is, including this. Do not start over or repeat finished steps. Drop earlier work only where their words say to.` });
+      }
+    }
     // Actions sent together run one after another; otherwise ask. Asking changes nothing, so it is safe to repeat.
     let queued: Call | undefined;
     if (queue.length) {
@@ -727,11 +750,13 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       turns.push({ tool: 'info', args: {}, result: 'Parts of the work were still under way when you wrote your answer. They have ended now and their results are above: act on them, or answer.' });
       continue;
     }
-    if (reply.workspace && !turns.length) return null;
+    if (reply.workspace && turns.length === addedCount) return null;
     if (reply.needs?.length && !queued) {
       results.want(reply.needs);
       if (reply.tool) turns.push({ tool: 'info', args: {}, result: `${RECEIVES}${JSON.stringify(reply.needs)}` });
     }
+    // An answer written before the person's latest words were read is not the end.
+    if (reply.done && deps.added?.waiting()) continue;
     if (reply.done) {
       // Without a status it is checked like one that says it is finished.
       const ended = reply.status === 'complete' || (!reply.status && turns.length > 0);

@@ -1,6 +1,6 @@
 'use client';
 
-import { shots } from '@/lib/browserBuilder/loop';
+import { shots } from '@/lib/browserBuilder/shots';
 import { withoutLongDashes } from '@/lib/longDashes';
 import LiveTest from './LiveTest';
 import { buildSummary } from '@/lib/browserBuilder/summary';
@@ -60,6 +60,8 @@ export function BrowserBuild({ id }: { id: string }) {
   const [project, setProject] = useState<SupabasePublic>({});
   const frame = useRef<HTMLIFrameElement>(null);
   const [nonce] = useState(() => Math.random().toString(36).slice(2));
+  const pictures = useSyncExternalStore(shots.subscribe, () => shots.get(id), () => undefined);
+  const [enlarged, setEnlarged] = useState<number>();
   const [raised, setRaised] = useState<string>();
   /** The page of the site being looked at, and the link just pressed in it. */
   const [shown, setShown] = useState<string>();
@@ -166,6 +168,8 @@ export function BrowserBuild({ id }: { id: string }) {
 
   // Only a build that passed its check is offered to be opened; until then there is nothing finished to show.
   const ready = session.status === 'done' && !running;
+  // A build that was stopped or left waiting still wrote a page: it can be opened, and says it is unfinished.
+  const openable = !running && ['done', 'cancelled', 'needs_reader'].includes(session.status);
   const changed = session.repo || session.upload ? names.filter((name) => session.base?.[name] !== session.files[name]) : [];
   return <section aria-live="polite" data-xroga-build="" className="xroga-native-openui" dir="auto" style={{ display: 'grid', gap: 14 }}>
     <BuildThinking session={session} running={running} />
@@ -174,7 +178,7 @@ export function BrowserBuild({ id }: { id: string }) {
     {problem ? <p role="alert">{problem}</p> : null}
     {session.status === 'cancelled' && !running ? <p role="status">You stopped this build. Say “continue” to carry on from here.</p> : null}
     {summary && !running ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(summary)} /></div> : null}
-    {previewOpen && (chosen || (ready && (preview || program))) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
+    {previewOpen && (chosen || (openable && (preview || program))) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} allow="clipboard-write" title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
         : needsEngineFrame(preview)
@@ -187,10 +191,17 @@ export function BrowserBuild({ id }: { id: string }) {
         <button type="button" className={button} onClick={() => frame.current?.contentWindow?.postMessage({ xrogaImage: nonce }, '*')}>Save as image</button>
       </div> : null}
     </BuildPreviewPanel> : null}
-    {shots.get(id) ? <figure className="m-0 flex flex-col gap-1">
+    {pictures?.length ? <figure className="m-0 flex flex-col gap-1">
+      {/* The one the person picked, or else the newest, large; the others small under it. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- a picture made on this device, held as data */}
-      <img src={shots.get(id)} alt="The build as it looked on a phone screen when it was checked" className="max-h-96 w-auto self-start rounded-lg border border-[var(--border)]" />
-      <figcaption className="text-xs text-[var(--text-secondary)]">How it looked on a phone screen when it was checked</figcaption>
+      <img src={(pictures[enlarged ?? -1] ?? pictures.at(-1)!).picture} alt={`The build ${(pictures[enlarged ?? -1] ?? pictures.at(-1)!).label.toLowerCase()}`} className="max-h-96 w-auto max-w-full self-start rounded-lg border border-[var(--border)]" />
+      <figcaption className="text-xs text-[var(--text-secondary)]">Test screenshot: {(pictures[enlarged ?? -1] ?? pictures.at(-1)!).label.toLowerCase()}</figcaption>
+      {pictures.length > 1 ? <div className="flex flex-wrap gap-2">
+        {pictures.map((shot, index) => <button key={index} type="button" onClick={() => setEnlarged(index)} aria-pressed={index === (enlarged ?? pictures.length - 1)} aria-label={`Test screenshot ${index + 1}: ${shot.label}`} className="rounded border border-[var(--border)] p-0 aria-pressed:border-[var(--text-secondary)]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a picture made on this device, held as data */}
+          <img src={shot.picture} alt="" className="h-14 w-auto rounded" />
+        </button>)}
+      </div> : null}
     </figure> : null}
     {raised && !running ? <p role="alert">The preview raised: {messageOf(raised)}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button>
@@ -201,9 +212,9 @@ export function BrowserBuild({ id }: { id: string }) {
       session.base && !session.repo && Object.keys(session.base).length ? { label: session.undone ? 'Put the change back' : 'Undo this change', icon: session.undone ? Redo2 : Undo2, run: () => builds.undo(id) } : undefined,
       session.future?.length ? { label: 'Redo the change', icon: Redo2, run: () => builds.redo(id) } : undefined,
     ].filter((action) => action !== undefined)} />}
-    {(preview || program) && ready ? <div className="xv-ready">
+    {(preview || program) && openable ? <div className="xv-ready">
       <AppWindow aria-hidden="true" />
-      <div><strong>{program ? 'Your program is ready' : 'Your preview is ready'}</strong><small>Runs beside the chat, right here in your browser.</small></div>
+      <div><strong>{!ready ? 'Open what was written so far' : program ? 'Your program is ready' : 'Your preview is ready'}</strong><small>{ready ? 'Runs beside the chat, right here in your browser.' : 'This build is not finished, so parts of it may not work yet.'}</small></div>
       <button type="button" onClick={() => (session.repo ? showPreview(id) : openInPanel('preview'))}>Open preview</button>
     </div> : null}
     {needsSupabase && !project.url ? <p>This build saves data in Supabase. <Link href="/dashboard/integrations/">Connect your Supabase project</Link>, then run supabase.sql there.</p> : null}

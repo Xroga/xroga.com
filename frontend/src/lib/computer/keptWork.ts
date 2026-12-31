@@ -28,6 +28,13 @@ export class KeptWork {
   text = '';
   /** Its chat was left at least once, so the message that asked for it no longer waits for the answer. */
   wasLeft = false;
+  /** It has started acting, so more words from the person belong to it. */
+  taking = false;
+  private added: string[] = [];
+  private readonly seen = new Set<string>();
+  private finish: () => void = () => undefined;
+  /** Settles when the work is over. */
+  readonly done = new Promise<void>(resolve => { this.finish = resolve; });
   private saying = '';
   private screen?: Screen;
   private readonly own = new AbortController();
@@ -60,9 +67,26 @@ export class KeptWork {
     };
     if (chat.aborted) gone(); else chat.addEventListener('abort', gone, { once: true });
   }
+  /** More words for the running task. False when it already has these. */
+  add(words: string): boolean {
+    const same = words.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!same || this.seen.has(same)) return false;
+    this.seen.add(same);
+    this.added.push(words);
+    this.every.push(words);
+    return true;
+  }
+  takeAdded(): string[] { return this.added.splice(0); }
+  private readonly every: string[] = [];
+  /** Everything added, read or not: for a task that hands the message back. */
+  allAdded(): string[] { this.added.length = 0; return this.every.splice(0); }
+  hasAdded(): boolean { return this.added.length > 0; }
   stop(reason?: unknown): void { this.own.abort(reason); }
   /** The work is over; the chat no longer has any going on. */
-  end(): void { if (going.get(this.sessionId) === this) going.delete(this.sessionId); }
+  end(): void {
+    if (going.get(this.sessionId) === this) going.delete(this.sessionId);
+    this.finish();
+  }
 
   event(name: string, payload: Record<string, unknown>): void { this.frames.push([name, payload]); this.screen?.event(name, payload); }
   thought(text: string): void { this.saying = text; this.screen?.thought(text); }

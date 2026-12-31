@@ -22,6 +22,9 @@ export function registerQuotaEvidenceTests(admin:SupabaseClient):void{
     ],{onConflict:'user_id'})).error,null);
     assert.equal((await assertHasQuota(owner)).creditRemainingUsd,1);
     assert.equal((await assertHasQuota(other)).creditRemainingUsd,16.5);
+    // Refusal needs both to be empty: an open billing cycle covers the person, so this one is spent first.
+    assert.equal((await admin.rpc('ensure_xroga_free_cycle',{p_user_id:owner})).error,null);
+    assert.equal((await admin.from('xroga_billing_cycles').update({settled_micro_usd:1650000}).eq('user_id',owner)).error,null);
     assert.equal((await admin.from('user_token_usage').update({plan_budget_usd:0}).eq('user_id',owner)).error,null);
     assert.equal((await getUsage(owner)).planBudgetUsd,0);
     await assert.rejects(assertHasQuota(owner),{code:'OUT_OF_TOKENS'});

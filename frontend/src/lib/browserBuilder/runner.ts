@@ -132,16 +132,25 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
   const changed = (from: BuildSession, project: string, request: string) => Object.fromEntries(Object.entries(changeOf(from, project, request)).filter(([, value]) => value !== undefined));
   /** Builds waiting for a lost connection: how often each was tried without getting any further. */
   const retries = new Map<string, { tries: number; timer: ReturnType<typeof setTimeout> }>();
+  const MAX_RETRIES = 8;
   const reached = ({ status, plan, files }: BuildSession) => JSON.stringify([status, plan.length, Object.entries(files).map(([name, body]) => [name, body.length])]);
   const noRetry = (id: string) => { clearTimeout(retries.get(id)?.timer); retries.delete(id); };
   /** Not every lost connection is announced by the browser, so it is also tried again by itself: soon at first, then up to five minutes apart. */
   const tryAgain = (id: string, further: boolean) => {
     const tries = further ? 0 : retries.get(id)?.tries ?? 0;
     noRetry(id);
+    // Trying for ever keeps the button turning and may keep spending. After this many with no progress the person decides.
+    if (tries >= MAX_RETRIES) {
+      const { session } = view(id);
+      put(id, { session, running: false, problem: 'The connection kept being lost, so it stopped trying. Say "continue" to go on.' });
+      return;
+    }
     const timer = setTimeout(() => { const { session, running } = view(id); if (session && !running && !isOver(session)) void run(session); }, Math.min(5_000 * 2 ** tries, 300_000));
     (timer as { unref?: () => void }).unref?.();
     retries.set(id, { tries: tries + 1, timer });
   };
+  /** What the person sent to a build while it ran, until the build reads it. */
+  const added = new Map<string, string[]>(), heard = new Map<string, Set<string>>();
   const run = async (start: BuildSession) => {
     const mine = owner;
     clearTimeout(retries.get(start.id)?.timer);
@@ -192,6 +201,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       const finished = await runBuild(start, {
         ...steps,
         ...routes.get(start.id),
+        added: { take: () => added.get(start.id)?.splice(0) ?? [], waiting: () => Boolean(added.get(start.id)?.length) },
         // A repository that is not a plain web page is not claimed to have been run.
         check: async (files, signal) => {
           // Only what this build touched is read, so mistakes that were already there are not its failures.
@@ -244,6 +254,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
       over();
       byPerson.delete(start.id);
       stops.delete(start.id);
+      if (!cut) { added.delete(start.id); heard.delete(start.id); }
       if (cut && owner === mine) tryAgain(start.id, reached(latest) !== reached(begun)); else noRetry(start.id);
       listeners.forEach((tell) => tell());
     }
@@ -360,6 +371,17 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     },
     resume: (id: string) => { const { session, running } = view(id); return session && !running ? run(session) : Promise.resolve(); },
     stop: stopOne,
+    /** Running, or waiting to try again by itself. */
+    busy: (id: string) => stops.has(id) || retries.has(id),
+    /** More words for a running build. 'same' when it already has them, false when no build is running. */
+    add: (id: string, words: string): boolean | 'same' => {
+      if (!stops.has(id)) return false;
+      const said = words.replace(/\s+/g, ' ').trim().toLowerCase(), known = heard.get(id) ?? new Set<string>();
+      if (known.has(said) || view(id).session?.request.replace(/\s+/g, ' ').trim().toLowerCase() === said) return 'same';
+      heard.set(id, known.add(said));
+      added.set(id, [...(added.get(id) ?? []), words]);
+      return true;
+    },
     /** The composer's own stop button stops a build, as it stops any other reply. */
     anyRunning: () => stops.size > 0 || retries.size > 0,
     stopAll: () => new Set([...stops.keys(), ...retries.keys()]).forEach(stopOne),

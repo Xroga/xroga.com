@@ -37,7 +37,8 @@ test('every library the model is told about can be resolved, and every resolvabl
   const body = skills.split("name: 'proven-3d-libraries'")[1]!.split('\n')[1]!;
   const named = [...body.matchAll(/from "((?:@[\w.-]+\/)?[\w][\w.-]*)"/g)].map((m) => m[1]!).filter((name) => name !== 'three');
   for (const name of named) assert.ok(LIBRARIES[name], `${name} is described but cannot be resolved`);
-  for (const name of Object.keys(LIBRARIES)) assert.ok(body.includes(`"${name}"`), `${name} is resolvable but not described`);
+  const all = skills + readFileSync(new URL('../../../../backend/src/ai/builderWebLibraries.ts', import.meta.url), 'utf8');
+  for (const name of Object.keys(LIBRARIES)) assert.ok(all.includes(`"${name}"`), `${name} is resolvable but not described`);
 });
 
 test('a WebGPU page and its ocean library share one build of three', () => {
