@@ -9,7 +9,7 @@ import { listedFiles } from '@/lib/computer/listedFiles';
 export function ComputerFiles({ text }: { text: string }) {
   const [problem, setProblem] = useState<string>();
   const files = listedFiles(text);
-  const open = async (target: string) => { setProblem(undefined); setProblem(await computer.open(target)); };
+  const open = async (target: string, folder?: boolean) => { setProblem(undefined); setProblem(await computer.open(target, folder)); };
   if (!files.length) return null;
   return (
     <div className={styles.card}>
@@ -18,7 +18,7 @@ export function ComputerFiles({ text }: { text: string }) {
           <li key={file.path} className={styles.row}>
             <span className={styles.name} title={file.path}><strong>{file.name}</strong>{file.label ? <small>{file.label}</small> : null}</span>
             {file.opens ? <button type="button" className={styles.primary} onClick={() => open(file.path)}>Open</button> : null}
-            <button type="button" className={styles.secondary} onClick={() => open(file.folder)}>Show folder</button>
+            <button type="button" className={styles.secondary} onClick={() => open(file.folder, true)}>Show folder</button>
           </li>
         ))}
       </ul>

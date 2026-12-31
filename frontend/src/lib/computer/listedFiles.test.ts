@@ -17,3 +17,9 @@ test('a program is shown in its folder only, and what is not a local path is lef
 test('a file at the root of a drive keeps a folder that opens', () => {
   assert.equal(listedFiles('D:\\a.pdf')[0]!.folder, 'D:\\');
 });
+
+test('no path can make a button start a program or reach another machine', () => {
+  const bad = ['C:\\x\\evil.exe\\a.png', 'C:\\x\\evil.cmd.\\a.png', 'C:\\x\\run.ps1 \\a.png', '/Applications/Bad.app/a.png', '/\\server\\share\\a.png', 'C:\\\\server\\a.png', 'C:\\x\\evil.exe:a.png', 'C:\\x\\evil.exe.'];
+  assert.deepEqual(listedFiles(bad.slice(0, -1).join('\n')), []);
+  assert.equal(listedFiles(bad.at(-1)!)[0]?.opens ?? false, false);
+});

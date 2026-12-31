@@ -179,14 +179,17 @@ function updateHelper(): void {
 
 export const computer = {
   state: () => state,
-  /** Opens something made for the person on their computer. Their click is the yes; the helper still applies its own checks. */
-  async open(target: string): Promise<string | undefined> {
+  /**
+   * Opens something made for the person on their computer. Their click is the yes. A folder is opened only after the helper has
+   * listed it: the same words without a folder behind them could start a program.
+   */
+  async open(target: string, folder = false): Promise<string | undefined> {
     try {
+      if (folder && !(await helper('/tool', { tool: 'list', args: { path: target }, approved: true })).ok) return 'That folder is not there any more.';
       const answer = await helper('/tool', { tool: 'open', args: { target, show: true }, approved: true });
       return answer.ok ? undefined : answer.error ?? 'It could not be opened.';
     } catch { return 'Your computer is not connected. Choose "Connect my computer" and try again.'; }
   },
-  subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   /** Asks the helper whether it is there; quiet when it is not. */
   async check(): Promise<boolean> {
     try {

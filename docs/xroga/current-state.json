@@ -5928,7 +5928,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "7ea4e041ec4132790ebf0fd9d2de792ddea254d7cdc20c4db197acd78cd77b91",
+      "sha256": "a67adf016013394a5312af4c4e20d922cccdd88c6d5225e090d3660268dd9439",
       "symbols": [
         "ACTION",
         "CALCULATE",
@@ -116414,7 +116414,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/response-experience-v2/ProseV2.tsx:20",
+        "frontend/src/components/response-experience-v2/ProseV2.tsx:21",
         "frontend/src/components/response-experience-v2/ResponseCanvasV2.tsx:18"
       ],
       "reachable": true,
@@ -116823,7 +116823,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/response-experience-v2/ProseV2.tsx:19"
+        "frontend/src/components/response-experience-v2/ProseV2.tsx:20"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -116848,7 +116848,7 @@
       "id": "surface:c37a54594bd9bc390b5b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/response-experience-v2/ProseV2.tsx",
-      "sha256": "8424cc5f22a95b1cd117e02d23d27d6051f6faf7eeb75578cd79328cb769069d",
+      "sha256": "d4fb3108132ef9373ba3edbb96878a739710b54d217152ca90e9421e4bbfa402",
       "symbols": [
         "ArchitectureV2",
         "CodeV2",
@@ -116879,6 +116879,7 @@
         "./response-v2.module.css",
         "./sourceRegistry",
         "@/components/native-openui/upstream/components/code-panel",
+        "@/components/terminal/ComputerFiles",
         "@/lib/longDashes",
         "@/lib/xrogaCitations",
         "react",
@@ -116899,6 +116900,7 @@
         "frontend/src/components/response-experience-v2/mathSyntax.ts",
         "frontend/src/components/response-experience-v2/response-v2.module.css",
         "frontend/src/components/response-experience-v2/sourceRegistry.ts",
+        "frontend/src/components/terminal/ComputerFiles.tsx",
         "frontend/src/lib/longDashes.ts",
         "frontend/src/lib/xrogaCitations.ts"
       ],
@@ -122385,6 +122387,52 @@
         "lucide-react",
         "react",
         "react-hot-toast"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:dd7ee81c38ac92a40a24",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/terminal/ComputerFiles.tsx",
+      "sha256": "77b9a81c52f32f187b9606dff54ba0cd9ee327f193ed9f4b09ac097aff38545d",
+      "symbols": [
+        "ComputerFiles",
+        "files",
+        "open"
+      ],
+      "imports": [
+        "./ComputerFiles.module.css",
+        "@/lib/computer/listedFiles",
+        "@/lib/computer/store",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/components/terminal/ComputerFiles.module.css",
+        "frontend/src/lib/computer/listedFiles.ts",
+        "frontend/src/lib/computer/store.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/response-experience-v2/ProseV2.tsx:19"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -145675,6 +145723,50 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:a759ee6e8208b8861af8",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/computer/listedFiles.ts",
+      "sha256": "ac3a1a51c6642801a53a03cab605079ccf91e321c794715be70a8b040c37bb84",
+      "symbols": [
+        "ListedFile",
+        "OPENS",
+        "STARTS",
+        "cut",
+        "folder",
+        "listedFiles",
+        "name",
+        "path",
+        "seen"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/ComputerFiles.tsx:6",
+        "frontend/src/lib/computer/listedFiles.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/computer/listedFiles.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:9efca39ca625ba383ca4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/measure.ts",
@@ -146549,7 +146641,7 @@
       "id": "surface:d9d4649892775c8f84e9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+      "sha256": "4b0b58c8e59690326b68135b5c2c5890b0aa4cd53a1d094784996028d63d1fab",
       "symbols": [
         "APP_MODE",
         "ComputerState",
@@ -146705,6 +146797,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/ComputerCard.tsx:6",
+        "frontend/src/components/terminal/ComputerFiles.tsx:4",
         "frontend/src/components/terminal/ComputerTerminal.tsx:4",
         "frontend/src/components/terminal/ModeMenu.tsx:7",
         "frontend/src/components/terminal/TerminalChatBar.tsx:14",
@@ -221562,9 +221655,9 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:cc4c1b1eb6b19e283f89",
+      "id": "schedule:148687bfacfe2dd2fa07",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 346,
+      "line": 356,
       "kind": "setInterval",
       "symbol": "run",
       "reachable": true,
@@ -245266,6 +245359,13 @@
       "id": "test-suite:993106048feb6c9b74c1",
       "sourcePath": "frontend/src/lib/computer/leftOpen.test.ts",
       "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:928767a31133adf1b682",
+      "sourcePath": "frontend/src/lib/computer/listedFiles.test.ts",
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
