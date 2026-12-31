@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "37b09cbe1c77f9ddcc37a2f4f59b45765e86958f",
+  "source_sha": "733cd2618e2bcb43be226b8b357ce772a3db9ca7",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20992,7 +20992,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "686136b462b6bdca8412a71e0f92a734f6609e1b01624d8652db076e9bc8b33c"
+      "sha256": "79f2dd6e5355ab1956f8e85ad062681c52dfe2f47907e60c283097f7afb5fb95"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -42152,21 +42152,21 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 170,
+      "line": 172,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 173,
+      "line": 175,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 191,
+      "line": 193,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

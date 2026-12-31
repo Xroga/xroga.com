@@ -4385,7 +4385,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "686136b462b6bdca8412a71e0f92a734f6609e1b01624d8652db076e9bc8b33c",
+      "sha256": "79f2dd6e5355ab1956f8e85ad062681c52dfe2f47907e60c283097f7afb5fb95",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -223310,9 +223310,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5e0ca4b94bd87a1256ba",
+      "id": "finding:3c8e2d1c74424a1ad772",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "line": 70,
+      "line": 72,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
