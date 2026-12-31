@@ -608,3 +608,17 @@ test('a step that sends or pays is not repeated without the person, even with fu
     assert.match(cards[0]!, /already done once/);
   }
 });
+
+test('however many pictures are looked at, a step never carries more than the server takes', async () => {
+  const names = 'abcdefghij'.split('');
+  const see = (name: string) => ({ tool: 'see', args: { path: `/g/${name}.png` } });
+  // Several looks in one reply, as when every part of a piece is looked at in turn.
+  const replies: Reply[] = [see('a'), { ...see('b'), next: [see('c'), see('d')] }, { say: 'Seen.', ...see('e'), also: names.slice(5).map(see) }, { done: 'ok', status: 'partial' }] as Reply[];
+  let most = 0;
+  await runTask({
+    step: async (_turns, _signal, _picture, _clock, others) => { most = Math.max(most, others?.length ?? 0); return replies.shift()!; },
+    tool: async (name, args) => name === 'see' ? { ok: true, result: { image: `data:image/jpeg;base64,${String(args.path).length}` + Buffer.from(String(args.path)).toString('hex') } } : { ok: true, result: {} },
+    approve: async () => true, onStep: () => undefined, pause: async () => undefined,
+  }, new AbortController().signal);
+  assert.ok(most <= 5, `${most} further pictures were sent`);
+});

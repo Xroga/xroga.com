@@ -409,7 +409,7 @@
       });
       return object;
     }
-    function sheer(colour = '#ff2d8a', { glow = 0.8, opacity = 0.55, textures } = {}) {
+    function sheer(colour = '#ff2d8a', { glow = 0.35, opacity = 0.5, textures } = {}) {
       return new THREE.MeshPhysicalMaterial({ color: colour, emissive: colour, emissiveIntensity: glow, emissiveMap: textures?.map ?? null, map: textures?.map ?? null, normalMap: textures?.normalMap ?? null, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, roughness: 0.3, metalness: 0.1 });
     }
     function drift(count, geometry, material, place) {
