@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "1bb8be16677eace5664e1bb231cea5ad08a20210",
+  "source_sha": "a89afce396b7ced3036e27920edd824f04625a6f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21262,7 +21262,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "cb62369618a0af777bad8751d9a366e7543a80fd6fab9826f8a89d397d98cb7b"
+      "sha256": "602d45c15e4b035fdc0ab9c7bb08e18cedc2d301fad6c5fa72fcd6f64491395c"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
