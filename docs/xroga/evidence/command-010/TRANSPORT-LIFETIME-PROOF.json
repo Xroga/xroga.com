@@ -333,7 +333,7 @@
     },
     {
       "path": "backend/src/ai/openaiCompat.ts",
-      "sha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
+      "sha256": "5961ce095f461d633ef94f3b253ef85d85e98340e21f89e9f0f74d7c3566f1e0",
       "previousGenericSdkBinding": {
         "sha256": "0a418cef1bdbdadb77f14288c4298990900a111fbc0def0050756a9b146914ca",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
