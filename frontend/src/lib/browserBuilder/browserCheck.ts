@@ -6,6 +6,7 @@ import { sqlBranch, sqlBranchDocument } from './sqlBranch';
 import { CHECK_SANDBOX, previewCheckOf, readPreviewCheckReport, type PreviewCheckReport } from '@/lib/previewCheck';
 import { RUN_FRAME } from '@/lib/runPreview';
 import { needsEngineFrame } from '@/lib/isolatedPreview';
+import { modelAnswerer } from '@/lib/models/previewBridge';
 import { PLACES, markInline, sourceMark } from './places';
 import { showTest } from './testStage';
 import { withMemoryStorage } from '@/lib/isolatedPreview';
@@ -237,10 +238,13 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
   const notRun: CheckResult = { failures: [], checked: [], unchecked: ['The runtime could not be loaded, so it was not run. Check the connection and try again.'] };
   let clock: ReturnType<typeof patience> | undefined;
   let heard: (event: MessageEvent) => void = () => {};
+  // The test sees the same downloaded models the person will.
+  const models = modelAnswerer();
   let stop = () => {};
   try {
     return await new Promise<CheckResult>((resolve, reject) => {
       heard = (event) => {
+        if (event.source === frame.contentWindow) void models(event);
         if (event.source !== frame.contentWindow || event.data?.xrogaProgram !== nonce) return;
         if (event.data.beat) return void clock?.heard();
         const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
@@ -483,11 +487,14 @@ async function tryPage(document: string, signal: AbortSignal | undefined, page: 
   const hide = showTest(frame, width, height, view);
   let clock: ReturnType<typeof patience> | undefined;
   let heard: (event: MessageEvent) => void = () => {};
+  // The test sees the same downloaded models the person will.
+  const models = modelAnswerer();
   let stop = () => {};
   try {
     return await new Promise<PreviewCheckReport | undefined>((resolve, reject) => {
       let steps = 0;
       heard = (event) => {
+        if (event.source === frame.contentWindow) void models(event);
         if (event.source !== frame.contentWindow || event.data?.xrogaCheck !== nonce) return;
         const report = readPreviewCheckReport(event.data.report);
         if (report) resolve(report);

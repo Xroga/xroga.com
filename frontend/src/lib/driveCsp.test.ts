@@ -31,13 +31,14 @@ test('with the Drive screen on, the browser may upload to exactly the private Dr
   assert.ok(src.split(' ').includes(DRIVE_ORIGIN));
 });
 
+// Hugging Face sends a model download on to a regional host, so its two download domains are wildcards as well.
 test('the Drive bucket origin is never a wildcard and is absent when Drive is off', async () => {
   for (const flag of [undefined, '', '0']) {
     const src = await connectSrc(flag);
     assert.ok(!src.includes('r2.cloudflarestorage.com'), `flag ${String(flag)} must not open the storage origin`);
   }
   const on = await connectSrc('1');
-  assert.ok(!/\*\.r2\.cloudflarestorage\.com/.test(on) && !/https:\/\/\*/.test(on.replace(/https:\/\/\*\.(supabase|google-analytics|analytics\.google|clarity)\./g, '')));
+  assert.ok(!/\*\.r2\.cloudflarestorage\.com/.test(on) && !/https:\/\/\*/.test(on.replace(/https:\/\/\*\.(supabase|google-analytics|analytics\.google|clarity)\./g, '').replace(/https:\/\/\*\.(huggingface\.co|hf\.co)(?= |;|$)/g, '')));
 });
 
 test('the existing connection allowances are unchanged', async () => {

@@ -5302,6 +5302,109 @@ function recorder(THREE, person) {
 }
 
 /**
+ * Photoscanned rocks, ferns, shrubs, stumps and fallen trunks (Poly Haven, public domain) scattered through an outdoor
+ * world as instanced meshes. They arrive while the world already runs; a model that does not arrive is left out.
+ * const set = await scannedDressing(THREE, world.height, { kind: 'forest', size: world.size }); scene.add(set.group);
+ */
+
+/* name, how many, smallest and largest size in metres, how close to the start it may stand, how deep it sits. */
+const DRESSING = {
+  forest: [['boulder_01', 9, 1.6, 3.6, 12, 0.22], ['rock_moss_set_01', 54, 0.5, 1.7, 7, 0.15], ['rock_09', 40, 0.2, 0.9, 5, 0.2], ['tree_stump_01', 12, 0.9, 1.5, 9, 0.06], ['dead_tree_trunk', 8, 2.4, 4.2, 11, 0.12], ['fern_02', 340, 0.6, 1.3, 3, 0.03], ['shrub_04', 30, 0.9, 1.9, 8, 0.05], ['nettle_plant', 48, 0.5, 1, 4, 0.03]],
+  island: [['boulder_01', 8, 1.4, 3.2, 12, 0.25], ['rock_07', 40, 0.3, 1.1, 6, 0.2], ['rock_moss_set_02', 30, 0.5, 1.6, 8, 0.15], ['fern_02', 240, 0.6, 1.3, 3, 0.03], ['shrub_04', 32, 0.9, 1.8, 8, 0.05], ['periwinkle_plant', 60, 0.4, 0.8, 4, 0.03], ['dead_tree_trunk', 5, 2.2, 3.6, 12, 0.12]],
+  desert: [['quiver_tree_02', 22, 3.5, 7, 12, 0.02], ['dead_quiver_trunk', 10, 1.8, 3.4, 9, 0.05], ['shrub_03', 110, 0.5, 1.3, 3, 0.04], ['cheiridopsis_succulent', 50, 0.4, 0.9, 3, 0.04], ['namaqualand_boulder_02', 8, 2, 5.5, 14, 0.2], ['namaqualand_boulder_05', 8, 1.6, 4.5, 14, 0.2], ['rock_07', 70, 0.2, 1.2, 5, 0.25], ['rock_09', 60, 0.2, 0.9, 4, 0.25], ['dry_branches_medium_01', 34, 0.6, 1.4, 4, 0.04]],
+  snow: [['boulder_01', 14, 1.2, 4, 12, 0.3], ['rock_09', 46, 0.3, 1.3, 6, 0.3], ['rock_07', 30, 0.4, 1.4, 7, 0.3], ['dead_tree_trunk', 9, 2.4, 4.2, 10, 0.2], ['tree_stump_01', 12, 0.8, 1.3, 8, 0.15], ['dry_branches_medium_01', 40, 0.5, 1.2, 4, 0.08]],
+};
+
+
+/* The files of one model, as the library lists them; its pictures live apart from its shapes. */
+async function havenParts(THREE, GLTFLoader, name) {
+  const own = (await (await fetch(`https://api.polyhaven.com/files/${name}`)).json()).gltf['1k'].gltf;
+  const manager = new THREE.LoadingManager();
+  manager.setURLModifier((url) => Object.entries(own.include).find(([path]) => url.endsWith(path))?.[1].url ?? url);
+  const { scene } = await new GLTFLoader(manager).loadAsync(own.url);
+  scene.updateMatrixWorld(true);
+  const found = [];
+  scene.traverse((o) => { if (o.isMesh) found.push(o); });
+  return found;
+}
+
+/* One part as our own geometry and material, standing on its own foot at the origin. */
+function ourPart(THREE, mesh, { snow, time, plant }) {
+  const geometry = new THREE.BufferGeometry(), from = mesh.geometry, read = ['getX', 'getY', 'getZ'];
+  for (const [name, wide] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+    const a = from.attributes[name];
+    if (!a) continue;
+    const data = new Float32Array(a.count * wide);
+    for (let i = 0; i < a.count; i += 1) for (let k = 0; k < wide; k += 1) data[i * wide + k] = a[read[k]](i);
+    geometry.setAttribute(name, new THREE.BufferAttribute(data, wide));
+  }
+  if (from.index) geometry.setIndex(new THREE.BufferAttribute(from.index.array, 1));
+  geometry.applyMatrix4(new THREE.Matrix4().fromArray(mesh.matrixWorld.elements));
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox, span = box.getSize(new THREE.Vector3()), middle = box.getCenter(new THREE.Vector3());
+  geometry.translate(-middle.x, -box.min.y, -middle.z);
+  geometry.computeBoundingSphere();
+  const was = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material, pictures = [];
+  const picture = (old, colour) => {
+    if (!old?.image) return null;
+    const t = new THREE.Texture(old.image);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = old.flipY; t.anisotropy = 8; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+    pictures.push(t);
+    return t;
+  };
+  const cut = was.alphaTest > 0 || was.transparent || plant;
+  const material = new THREE.MeshStandardMaterial({ map: picture(was.map, true), normalMap: picture(was.normalMap), roughnessMap: picture(was.roughnessMap), aoMap: picture(was.aoMap), roughness: 1, metalness: 0, side: cut ? THREE.DoubleSide : THREE.FrontSide, alphaTest: cut ? 0.4 : 0 });
+  if (cut) { material.alphaToCoverage = true; material.emissive.set('#ffffff'); material.emissiveMap = material.map; material.emissiveIntensity = 0.12; }
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.wind = time;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float wind;\nvarying float vUp;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${cut ? 'transformed.x += sin(wind * 1.7 + instanceMatrix[3].x * 3.1 + position.y * 4.) * .03 * position.y;' : ''}`)
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvUp = normalize(mat3(instanceMatrix) * objectNormal).y;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp;');
+    // Snow settles on what faces the sky.
+    if (snow) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(.82, .88, .95), smoothstep(.35, .85, vUp) * .85);\n#include <opaque_fragment>');
+  };
+  material.customProgramCacheKey = () => `scan${snow ? 's' : ''}${cut ? 'c' : ''}`;
+  return { geometry, material, size: Math.max(span.x, span.y, span.z) || 1, cut, dispose() { geometry.dispose(); material.dispose(); pictures.forEach((t) => t.dispose()); } };
+}
+
+/** kind: 'forest', 'island', 'desert' or 'snow'. height(x, z) is the ground; sea says whether land below 1 m is under water. */
+async function scannedDressing(THREE, height, { kind = 'forest', size = 420, detail = 1, seed = 1, sea = kind !== 'desert', start = [0, 26], GLTFLoader, gone = () => false } = {}) {
+  const Loader = GLTFLoader || (await import('https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/loaders/GLTFLoader.js/+esm')).GLTFLoader;
+  const group = new THREE.Group(), owned = [], time = { value: 0 }, missing = [];
+  const list = DRESSING[kind] || DRESSING.forest, m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Euler();
+  await Promise.all(list.map(async ([name, many, least, most, clear, sink], order) => {
+    let found;
+    try { found = await havenParts(THREE, Loader, name); } catch { missing.push(name); return; }
+    if (gone()) return;
+    const parts = found.map((mesh) => ourPart(THREE, mesh, { snow: kind === 'snow', time, plant: /fern|shrub|nettle|periwinkle|grass|flower/.test(name) }));
+    owned.push(...parts);
+    const r = dice(seed * 101 + order * 7), wanted = Math.max(1, Math.round(many * detail));
+    // Kept by quarter of the land around the start, so that what is behind the camera is not drawn.
+    const spots = parts.map(() => [[], [], [], []]);
+    let placed = 0;
+    for (let tries = 0; tries < wanted * 30 && placed < wanted; tries += 1) {
+      // Half of each kind stands close to where play starts, where it is looked at.
+      const far = clear + r.next() ** 1.3 * (placed < wanted * 0.55 ? 34 : size * 0.3), way = r.between(0, Math.PI * 2), x = start[0] + Math.cos(way) * far, z = start[1] + Math.sin(way) * far, y = height(x, z);
+      if ((sea && y < 1.2) || y > 36 || Math.hypot(height(x + 1, z) - y, height(x, z + 1) - y) > 1.2) continue;
+      const which = Math.floor(r.next() * parts.length) % parts.length, long = least + (most - least) * r.next() ** 1.8, k = long / parts[which].size;
+      spots[which][(x > start[0] ? 1 : 0) + (z > start[1] ? 2 : 0)].push([x, y - long * sink, z, r.between(0, 6.28), k]);
+      placed += 1;
+    }
+    parts.forEach((part, i) => spots[i].forEach((quarter) => {
+      if (!quarter.length) return;
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, quarter.length);
+      quarter.forEach(([x, y, z, yaw, k], at) => mesh.setMatrixAt(at, m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(turn.set(0, yaw, 0)), new THREE.Vector3(k, k, k))));
+      mesh.computeBoundingSphere();
+      // Small leaves take shade but cast none: their shadows cost more than they show.
+      mesh.castShadow = !part.cut; mesh.receiveShadow = true;
+      group.add(mesh); owned.push(mesh);
+    }));
+  }));
+  return { group, time, missing, dispose() { owned.forEach((one) => one.dispose()); } };
+}
+
+/**
  * A whole rich outdoor world in one call, all made in code: shaped ground, a sea that is clear in the shallows and
  * foams on the shore, thousands of moving grass blades, trees and rocks, a sky, and a film picture (glow, filmic
  * colour, grading). Xroga's own code, so a game starts from a picture worth looking at, not from flat boxes.
@@ -5342,6 +5445,25 @@ function crown(THREE, { cards = 60, wide = 3, high = 2.2, card = 1.8, up = 0, se
 }
 
 /* Thousands of leafy trees and undergrowth that sway, as two shapes drawn many times. */
+/* A fir's crown: tiers of drooping boughs, wide at the foot and narrow at the tip. */
+function conifer(THREE, seed) {
+  const r = dice(seed + 29), places = [], uvs = [], normals = [], index = [];
+  for (let tier = 0; tier < 13; tier += 1) {
+    const y = 1.3 + tier * 0.52, reach = 2.5 * (1 - tier / 14) + 0.25, boughs = tier > 9 ? 5 : 7;
+    for (let b = 0; b < boughs; b += 1) {
+      const way = (b / boughs) * Math.PI * 2 + tier * 0.9 + r.between(-0.25, 0.25), long = reach * r.between(0.82, 1.12), wide = long * 0.42, cos = Math.cos(way), sin = Math.sin(way), from = places.length / 3;
+      for (const [out, across, drop] of [[0, -0.25, 0.32], [0, 0.25, 0.32], [1, -1, -0.3], [1, 1, -0.3]]) {
+        places.push(cos * long * out - sin * wide * across, y + drop * long * 0.8, sin * long * out + cos * wide * across);
+        normals.push(cos * 0.45, 0.89, sin * 0.45); uvs.push(out ? 0.98 : 0.3, across > 0 ? 0.85 : 0.15);
+      }
+      index.push(from, from + 2, from + 1, from + 1, from + 2, from + 3);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(places, 3)); geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geometry.setIndex(index);
+  return geometry;
+}
+
 function jungle(THREE, height, { size, many, colour, seed = 6, tall = 1, pine = false, clear = 16 }) {
   const time = { value: 0 }, group = new THREE.Group(), owned = [], bark = new THREE.MeshStandardMaterial({ color: '#5d4630', roughness: 1 });
   const leaves = (map) => {
@@ -5354,8 +5476,26 @@ function jungle(THREE, height, { size, many, colour, seed = 6, tall = 1, pine = 
       // A leaf against the lens would fill the screen; it goes before the camera meets it.
       shader.fragmentShader = shader.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (length(vViewPosition) < 2.6) discard;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
     };
-    owned.push(map, material);
+    owned.push(map, material); cards.push(material);
     return material;
+  };
+  const cards = [];
+  /* A crown card with many copies of a photographed sprig on it, in place of the drawn one. */
+  const photograph = (sprig, snowy) => {
+    const side = 512, canvas = Object.assign(globalThis.document.createElement('canvas'), { width: side, height: side }), brush = canvas.getContext('2d'), r = dice(seed + 17);
+    for (let i = 0; i < 42; i += 1) {
+      const far = Math.sqrt(r.next()) * side * 0.36, way = r.between(0, Math.PI * 2), big = side * r.between(0.2, 0.34);
+      brush.save(); brush.translate(side / 2 + Math.cos(way) * far, side / 2 + Math.sin(way) * far); brush.rotate(r.between(0, Math.PI * 2)); brush.drawImage(sprig, -big / 2, -big / 2, big, big); brush.restore();
+    }
+    // Dark needles with snow lying on them in clumps.
+    if (snowy) {
+      brush.globalCompositeOperation = 'source-atop';
+      brush.fillStyle = 'rgba(8,34,30,0.35)'; brush.fillRect(0, 0, side, side);
+      brush.fillStyle = 'rgba(232,241,250,0.92)';
+      for (let i = 0; i < 240; i += 1) { brush.beginPath(); brush.ellipse(r.between(0, side), r.between(0, side), r.between(5, 17), r.between(3, 9), r.between(0, 3.1), 0, Math.PI * 2); brush.fill(); }
+    }
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; owned.push(map);
+    cards.forEach((material) => { material.map = map; material.emissiveMap = map; material.emissiveIntensity = snowy ? 0.05 : 0.16; material.needsUpdate = true; });
   };
   const place = (geometry, material, count, grow, apart, salt, shade) => {
     const r = dice(seed + salt), mesh = new THREE.InstancedMesh(geometry, material, count), m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Euler(), tint = new THREE.Color(), n = noise(seed + 3);
@@ -5372,17 +5512,81 @@ function jungle(THREE, height, { size, many, colour, seed = 6, tall = 1, pine = 
     mesh.count = made; mesh.castShadow = true; mesh.receiveShadow = !material.map; group.add(mesh); owned.push(geometry, mesh);
   };
   const long = pine ? 6 : 2.4;
-  const canopy = crown(THREE, pine ? { cards: 70, wide: 1.7, high: 3.6, card: 1.7, up: 4.6, seed } : { cards: 64, wide: 3, high: 2.1, card: 2.1, up: 4.4 * tall, seed });
+  const canopy = pine ? conifer(THREE, seed) : crown(THREE, { cards: 64, wide: 3, high: 2.1, card: 2.1, up: 4.4 * tall, seed });
   place(canopy, leaves(leafPicture(THREE, colour, seed, long)), many, [0.65, 1.35], 0.42, 1, 1);
   place(new THREE.CylinderGeometry(0.16, 0.34, 4.6 * tall, 6).translate(0, 2.3 * tall, 0), (() => { owned.push(bark); return bark; })(), many, [0.65, 1.35], 0.42, 1, 1.3);
   place(crown(THREE, { cards: 16, wide: 1.1, high: 0.7, card: 1.1, up: 0.55, seed: seed + 1 }), leaves(leafPicture(THREE, colour, seed + 1, 3.4)), many * 3, [0.6, 1.5], 0.36, 2, 0.95);
-  return { group, time, bark, dispose() { owned.forEach((o) => o.dispose()); } };
+  return { group, time, bark, photograph, dispose() { owned.forEach((o) => o.dispose()); } };
 }
 
 /*
  * Grown trees with real boughs and leaf sprays (dgreenheck/ez-tree, MIT). Its library carries its own copy of three, so
  * only the shapes and pictures are taken from it and drawn with ours.
  */
+/* Coconut palms: a leaning ringed trunk and a crown of arched fronds, each with its leaflets drawn one by one. */
+function palms(THREE, height, { size, many = 90, seed = 3 }) {
+  const r = dice(seed + 57), group = new THREE.Group(), owned = [], time = { value: 0 };
+  const canvas = Object.assign(globalThis.document.createElement('canvas'), { width: 1024, height: 384 }), brush = canvas.getContext('2d');
+  for (let i = 0; i < 86; i += 1) {
+    const t = i / 86, x = 24 + t * 930, long = 178 * Math.sin(Math.PI * (0.12 + t * 0.82)) * r.between(0.82, 1);
+    for (const side of [-1, 1]) {
+      brush.fillStyle = `hsl(${r.between(78, 108)}, ${r.between(48, 68)}%, ${r.between(20, 38)}%)`;
+      brush.beginPath(); brush.moveTo(x, 192); brush.quadraticCurveTo(x + long * 0.34, 192 + side * long * 0.56, x + long * r.between(0.55, 0.75), 192 + side * long); brush.quadraticCurveTo(x + long * 0.24, 192 + side * long * 0.6, x + 13, 192); brush.fill();
+    }
+  }
+  brush.strokeStyle = '#8a8a3c'; brush.lineWidth = 9; brush.lineCap = 'round'; brush.beginPath(); brush.moveTo(4, 192); brush.lineTo(975, 192); brush.stroke();
+  const leaf = new THREE.CanvasTexture(canvas); leaf.colorSpace = THREE.SRGBColorSpace; leaf.anisotropy = 8;
+  /* One crown: fronds round the top, the young ones rising and the old ones hanging. */
+  const crown = () => {
+    const places = [], uvs = [], index = [];
+    for (let f = 0; f < 15; f += 1) {
+      const way = f * 2.4 + r.between(-0.2, 0.2), lift = 1.05 - (f / 15) * 1.5, long = r.between(3.2, 4.3), from = places.length / 3;
+      for (let i = 0; i <= 14; i += 1) {
+        const t = i / 14, out = long * t * Math.cos(lift * (1 - t)), up = long * (Math.sin(lift) * t - 0.55 * t * t);
+        for (let j = 0; j <= 4; j += 1) {
+          const across = (j / 4 - 0.5) * 1.6, x = Math.cos(way) * out - Math.sin(way) * across, z = Math.sin(way) * out + Math.cos(way) * across;
+          places.push(x, up - across * across * 0.34, z); uvs.push(t, j / 4);
+          if (i < 14 && j < 4) { const a = from + i * 5 + j; index.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); }
+        }
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(places, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geometry.setIndex(index); geometry.computeVertexNormals();
+    return geometry;
+  };
+  const tall = 6.4, lean = 1.5, trunk = new THREE.CylinderGeometry(0.13, 0.24, tall, 12, 46).translate(0, tall / 2, 0), at = trunk.attributes.position;
+  for (let i = 0; i < at.count; i += 1) {
+    const y = at.getY(i), ring = 1 + 0.16 * Math.abs(Math.sin(y * 17)) ** 6;
+    at.setXYZ(i, at.getX(i) * ring + lean * (y / tall) ** 2, y, at.getZ(i) * ring);
+  }
+  trunk.computeVertexNormals();
+  const bark = new THREE.MeshStandardMaterial({ color: '#8d765a', roughness: 1 });
+  const green = new THREE.MeshStandardMaterial({ map: leaf, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.62, emissive: '#ffffff', emissiveMap: leaf, emissiveIntensity: 0.14 });
+  green.alphaToCoverage = true;
+  green.onBeforeCompile = (shader) => {
+    shader.uniforms.wind = time;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float wind;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += sin(wind * 1.6 + instanceMatrix[3].x + position.x + position.z) * .06 * length(position.xz);');
+  };
+  const top = crown().translate(lean, tall, 0), spots = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Euler();
+  for (let tries = 0; tries < many * 40 && spots.length < many; tries += 1) {
+    const far = 17 + r.next() ** 1.4 * size * 0.42, way = r.between(0, Math.PI * 2), x = Math.cos(way) * far, z = 26 + Math.sin(way) * far, y = height(x, z);
+    if (y < 0.8 || y > 16 || Math.hypot(height(x + 1.5, z) - y, height(x, z + 1.5) - y) > 2.2) continue;
+    spots.push([x, y - 0.2, z, r.between(0, 6.28), r.between(0.75, 1.3)]);
+  }
+  for (const [geometry, material] of [[trunk, bark], [top, green]]) {
+    const mesh = new THREE.InstancedMesh(geometry, material, spots.length);
+    spots.forEach(([x, y, z, yaw, k], i) => mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(turn.set(0, yaw, 0)), new THREE.Vector3(k, k, k))));
+    mesh.castShadow = true; mesh.receiveShadow = geometry === trunk; group.add(mesh); owned.push(mesh, geometry, material);
+  }
+  owned.push(leaf);
+  // The scanned palm bark arrives when it can.
+  new THREE.TextureLoader().load(`${SCANS}/Textures/jpg/1k/palm_tree_bark/palm_tree_bark_diff_1k.jpg`, (map) => {
+    map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2, 5); map.colorSpace = THREE.SRGBColorSpace; owned.push(map);
+    bark.map = map; bark.color.set('#cbb89c'); bark.needsUpdate = true;
+  });
+  return { group, time, dispose() { owned.forEach((o) => o.dispose()); } };
+}
+
 async function grown(THREE, height, { size, pine, many, seed, clear, snow, gone }) {
   const { Tree } = await import('https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/+esm');
   if (gone()) return null;
@@ -5407,6 +5611,7 @@ async function grown(THREE, height, { size, pine, many, seed, clear, snow, gone 
     owned.push(geometry, material);
     return { geometry, material };
   };
+  let sprig = null;
   const kinds = pine ? ['Pine Medium', 'Pine Large', 'Pine Small'] : ['Oak Medium', 'Ash Medium', 'Aspen Medium'];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Euler();
   for (let kind = 0; kind < kinds.length; kind += 1) {
@@ -5414,6 +5619,7 @@ async function grown(THREE, height, { size, pine, many, seed, clear, snow, gone 
     // Its pictures load after it is grown.
     for (let wait = 0; wait < 100 && !(tree.leavesMesh.material.map?.image && tree.branchesMesh.material.map?.image); wait += 1) await new Promise((done) => setTimeout(done, 80));
     if (gone()) return null;
+    sprig ||= tree.leavesMesh.material.map?.image ?? null;
     const parts = [copy(tree.branchesMesh, false), copy(tree.leavesMesh, true)];
     const box = new THREE.Box3().setFromBufferAttribute(parts[0].geometry.attributes.position), unit = (pine ? 11 : 9) / Math.max(1, box.max.y);
     const spots = [];
@@ -5430,7 +5636,7 @@ async function grown(THREE, height, { size, pine, many, seed, clear, snow, gone 
     }
     tree.branchesMesh.geometry.dispose(); tree.leavesMesh.geometry.dispose();
   }
-  return { group, time, dispose() { owned.forEach((o) => o.dispose()); } };
+  return { group, time, sprig, dispose() { owned.forEach((o) => o.dispose()); } };
 }
 
 /* Smooth noise that is the same for the same seed, and layers of it. */
@@ -5446,9 +5652,9 @@ function noise(seed = 1) {
 
 /* What each kind of world is made of. colours: shore, ground, high ground, steep rock. */
 const WORLDS = {
-  island: { scans: ['coast_sand_01', 'forest_ground_04', 'aerial_grass_rock', 'rock_face_03'], heaven: 'qwantani_sunset_puresky', colours: ['#e8d3a2', '#4a6b2c', '#33501f', '#9a8468'], rise: 62, sea: true, trees: ['palm'], many: 140, woods: { colour: '#57803a', many: 1500 }, grass: '#7c9440', hour: 16.4, mist: 1.5, litter: ['#e9c46a', '#d8737f', '#f1efe6'], motes: 'dust', shallow: '#3fd0c0', deep: '#07395c' },
+  island: { scans: ['coast_sand_01', 'forest_ground_04', 'aerial_grass_rock', 'rock_face_03'], heaven: 'qwantani_sunset_puresky', colours: ['#e8d3a2', '#4a6b2c', '#33501f', '#9a8468'], rise: 62, sea: true, trees: [], palms: 230, many: 0, woods: { colour: '#57803a', many: 500 }, grass: '#7c9440', hour: 16.4, mist: 1.5, litter: ['#e9c46a', '#d8737f', '#f1efe6'], motes: 'dust', shallow: '#3fd0c0', deep: '#07395c' },
   forest: { scans: ['coast_sand_01', 'forrest_ground_01', 'forest_ground_04', 'cliff_side'], heaven: 'kloppenheim_06_puresky', colours: ['#6b5a3c', '#3d5a26', '#2f451d', '#6d665a'], rise: 30, sea: true, trees: [], many: 0, woods: { colour: '#6f8a42', many: 2600, pine: true }, grass: '#8a9446', hour: 16.6, mist: 2.6, litter: ['#c9782f', '#a4482a', '#d9b44a'], motes: 'leaves', shallow: '#5d8f7a', deep: '#10332f' },
-  desert: { exposure: 0.9, scans: ['aerial_sand', 'sand_01', 'red_sand', 'cliff_side'], heaven: 'qwantani_sunset_puresky', colours: ['#e0b070', '#d79a55', '#c4783c', '#9c5432'], rise: 34, sea: false, trees: ['cactus', 'rock'], many: 160, grass: null, hour: 17.1, mist: 1.7, litter: ['#b9824c', '#8a5a36', '#d8b074'], motes: 'dust' },
+  desert: { exposure: 0.9, scans: ['aerial_sand', 'sand_01', 'red_sand', 'cliff_side'], heaven: 'qwantani_sunset_puresky', colours: ['#e0b070', '#d79a55', '#c4783c', '#9c5432'], rise: 34, sea: false, trees: [], many: 0, grass: null, hour: 17.1, mist: 1.7, litter: ['#b9824c', '#8a5a36', '#d8b074'], motes: 'dust' },
   snow: { scans: ['snow_02', 'snow_02', 'snow_02', 'rock_face_03'], heaven: 'kloofendal_43d_clear_puresky', realRock: 0, exposure: 0.66, glow: 0.25, colours: ['#b9c4cf', '#eef3f8', '#ffffff', '#6f747d'], rise: 70, sea: true, trees: [], many: 0, woods: { colour: '#7f9c94', many: 800, pine: true }, grass: null, strata: 0.4, hour: 15.6, mist: 1.8, litter: ['#dfe8ef', '#9aa7b4', '#f4f8fb'], motes: 'snow', shallow: '#6fa9bd', deep: '#0d2c44' },
 };
 
@@ -5604,7 +5810,7 @@ function ranges(THREE, size, colour, seed) {
 }
 
 /* Small things that lie on real ground: stones, tufts of dry growth, flowers and fallen leaves. */
-function litter(THREE, height, { colours, stones = '#8b8478', many, reach, sea, seed = 8 }) {
+function litter(THREE, height, { colours, stones = '#8b8478', many, reach, sea, scanned = false, seed = 8 }) {
   const r = dice(seed), group = new THREE.Group(), owned = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Euler(), tint = new THREE.Color();
   const scatter = (geometry, material, count, sizes, flat, lift, colour, apart = false) => {
     const mesh = new THREE.InstancedMesh(geometry, material, count);
@@ -5622,10 +5828,11 @@ function litter(THREE, height, { colours, stones = '#8b8478', many, reach, sea, 
   const stone = new THREE.IcosahedronGeometry(1, 3), at = stone.attributes.position;
   for (let i = 0; i < at.count; i += 1) { const x = at.getX(i), y = at.getY(i), z = at.getZ(i), k = 0.86 + Math.sin(x * 3.1 + y * 1.7) * 0.12 + Math.sin(y * 4.3 + z * 2.9) * 0.1 + Math.sin(z * 9.7 + x * 7.3) * 0.045; at.setXYZ(i, at.getX(i) * k, at.getY(i) * k, at.getZ(i) * k); }
   stone.computeVertexNormals(); { const flat = stone.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3(); for (let i = 0; i < at.count; i += 1) { v.fromBufferAttribute(at, i).normalize(); w.fromBufferAttribute(flat, i).lerp(v, 0.7).normalize(); flat.setXYZ(i, w.x, w.y, w.z); } }
-  scatter(stone, new THREE.MeshStandardMaterial({ roughness: 0.96 }), Math.round(many * 0.07), [0.05, 0.34], 0.55, 0.1, () => stones);
+  scatter(stone, new THREE.MeshStandardMaterial({ roughness: 0.96, flatShading: scanned }), Math.round(many * 0.07), scanned ? [0.025, 0.13] : [0.05, 0.34], 0.55, 0.1, () => stones);
   const bit = new THREE.CircleGeometry(1, 5).rotateX(-Math.PI / 2);
   scatter(bit, new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }), many, [0.04, 0.11], 1, 0.4, () => colours[Math.floor(r.next() * colours.length)]);
-  scatter(stone.clone(), new THREE.MeshStandardMaterial({ roughness: 0.9 }), Math.round(many * 0.004), [0.5, 1.7], 0.62, 0.15, () => stones, true);
+  // Big rocks are scanned ones where those are on.
+  if (!scanned) scatter(stone.clone(), new THREE.MeshStandardMaterial({ roughness: 0.9 }), Math.round(many * 0.004), [0.5, 1.7], 0.62, 0.15, () => stones, true);
   return { group, dispose() { owned.forEach((o) => o.dispose()); } };
 }
 
@@ -5723,7 +5930,7 @@ function photographed(THREE, { k, scene, renderer, land, woods, heaven, RGBELoad
   const trunks = async () => {
     if (!woods) return;
     const map = await picture('bark_brown_02', 'diff'); map.repeat.set(2, 3);
-    woods.bark.map = map; woods.bark.color.set('#d8c8b4'); woods.bark.emissive.set('#2a1f16'); woods.bark.needsUpdate = true;
+    woods.bark.map = map; woods.bark.color.set('#a89682'); woods.bark.emissive.set('#140e0a'); woods.bark.needsUpdate = true;
   };
   const above = async () => {
     if (!RGBELoader) return;
@@ -5780,10 +5987,18 @@ function richWorld(THREE, { renderer, scene, camera, kind = 'island', seed = 1, 
   // Grown trees join the woods when their library arrives; without it the leafy ones stand alone.
   let real = null, stopped = false;
   owned.push(() => { stopped = true; if (real) { scene.remove(real.group); real.dispose(); real = null; } });
-  const growing = woods ? grown(THREE, height, { size, pine: k.woods.pine, many: Math.round(150 * detail), seed: seed + 4, clear: 24, snow: k.motes === 'snow', gone: () => stopped })
-    .then((set) => { if (set) { real = set; scene.add(set.group); } }).catch(() => {}) : Promise.resolve();
+  const growing = woods ? grown(THREE, height, { size, pine: k.woods.pine, many: Math.round((k.palms ? 40 : 150) * detail), seed: seed + 4, clear: 24, snow: k.motes === 'snow', gone: () => stopped })
+    .then((set) => { if (set) { real = set; scene.add(set.group); if (set.sprig) woods.photograph(set.sprig, k.motes === 'snow'); } }).catch(() => {}) : Promise.resolve();
+  // Scanned rocks, ferns, stumps and fallen trunks, for the near ground.
+  let dressing = null;
+  owned.push(() => { if (dressing) { scene.remove(dressing.group); dressing.dispose(); dressing = null; } });
+  const few = (globalThis.navigator?.hardwareConcurrency ?? 8) <= 4 ? 0.5 : 1;
+  const dressed = scans ? scannedDressing(THREE, height, { kind: name, size, detail: detail * few, seed: seed + 6, sea: k.sea, gone: () => stopped })
+    .then((set) => { if (stopped) set.dispose(); else { dressing = set; scene.add(set.group); } }).catch(() => {}) : Promise.resolve();
+  const beach = k.palms ? palms(THREE, height, { size, many: Math.round(k.palms * detail), seed: seed + 9 }) : null;
+  if (beach) { scene.add(beach.group); owned.push(() => { scene.remove(beach.group); beach.dispose(); }); }
   const beyond = ranges(THREE, size, k.colours[3], seed); scene.add(beyond.group); owned.push(() => { scene.remove(beyond.group); beyond.dispose(); });
-  const small = litter(THREE, height, { colours: k.litter, stones: '#' + new THREE.Color(k.colours[3]).lerp(new THREE.Color('#8a8580'), 0.5).getHexString(), many: Math.round(7000 * detail), reach: size * 0.3, sea: k.sea, seed: seed + 8 }); scene.add(small.group); owned.push(() => { scene.remove(small.group); small.dispose(); });
+  const small = litter(THREE, height, { colours: k.litter, stones: '#' + new THREE.Color(k.colours[3]).lerp(new THREE.Color('#8a8580'), 0.5).getHexString(), many: Math.round(7000 * detail), reach: size * 0.3, sea: k.sea, scanned: scans, seed: seed + 8 }); scene.add(small.group); owned.push(() => { scene.remove(small.group); small.dispose(); });
   const drift = weather(THREE, scene, { kind: k.motes, many: Math.round((k.motes === 'leaves' ? 260 : 900) * detail), area: 44, wind: [0.5, 0.2] });
   // A drifting thing is round, or pointed like a leaf, never a square dot.
   const speck = Object.assign(globalThis.document.createElement('canvas'), { width: 32, height: 32 }), brush = speck.getContext('2d');
@@ -5803,7 +6018,7 @@ function richWorld(THREE, { renderer, scene, camera, kind = 'island', seed = 1, 
     else { water.uniforms.air.value.set('#a9c8e6'); }
   };
   return {
-    height, sky: heaven, lens: picture, size, kind: name, ready: Promise.all([photos ? photos.ready : [], growing]).then(([missing]) => missing), credits: scans ? 'Textures and sky: Poly Haven (CC0)' : '',
+    height, sky: heaven, lens: picture, size, kind: name, ready: Promise.all([photos ? photos.ready : [], growing, dressed]).then(([missing]) => [...missing, ...(dressing?.missing ?? [])]), credits: scans ? 'Scanned rocks and plants, textures and sky: Poly Haven (CC0)' : '',
     move(dt = 0.016) {
       // A first frame can report a time before the clock was read; time never runs backwards here.
       dt = Math.max(0, Math.min(0.1, dt));
@@ -5811,7 +6026,9 @@ function richWorld(THREE, { renderer, scene, camera, kind = 'island', seed = 1, 
       if (water) water.uniforms.time.value = seconds;
       drift.move(dt * (k.motes === 'snow' ? 1 : 0.35), camera);
       if (woods) woods.time.value = seconds;
+      if (beach) beach.time.value = seconds;
       if (real) real.time.value = seconds;
+      if (dressing) dressing.time.value = seconds;
       if (grass) { grass.time.value = seconds; grass.settle(camera.position.x, camera.position.z); }
       air();
     },
@@ -40509,5 +40726,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, watchModel, cartoonLook, wayfinder, walker, realAnimal, animalMove, ANIMAL_KINDS, ANIMAL_CREDIT, findModel, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, nodeModel, nodeHelp, checkParts, breakApart, clayModel, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, watchModel, cartoonLook, wayfinder, walker, realAnimal, animalMove, ANIMAL_KINDS, ANIMAL_CREDIT, findModel, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, nodeModel, nodeHelp, checkParts, breakApart, clayModel, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, scannedDressing, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();
