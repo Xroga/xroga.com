@@ -14,3 +14,10 @@ test('ordinary work does not', () => {
 test('any website gets the award website method, in whatever language it is asked', () => {
   for (const asked of ['a website for my bakery', 'meri dukan ke liye ek website banao', 'मेरे लिए एक वेबसाइट बनाओ', 'portfolio for a photographer']) assert.deepEqual(showcaseSkills(asked), ['award-website'], asked);
 });
+
+test('a product site is given a real 3D product to start from', () => {
+  assert.ok(showcaseSkills('a website for my sneaker brand').includes('ready-product-models'));
+  assert.ok(showcaseSkills('luxury watch landing page').includes('ready-product-models'));
+  assert.ok(!showcaseSkills('a website for a law firm').includes('ready-product-models'));
+  assert.deepEqual(showcaseSkills('a shoe size converter app'), []);
+});
