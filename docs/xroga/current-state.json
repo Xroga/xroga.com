@@ -4384,7 +4384,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "bee45a1a32828b21cd59ddd64de1db5566ed2b54bc7105b2c5afbdcddf906617",
+      "sha256": "2304710e050660781336d6c1b3375e2f66e293ca4f42b94616e16dcff8f4204c",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -138766,7 +138766,7 @@
       "id": "surface:caad070747b22677bc41",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/libraries.ts",
-      "sha256": "8c1e32a4b584b34d84a4a805c4ae7970db29aae8fe3b069621594bcc0ac83472",
+      "sha256": "1deecdf7beed625dbc0e5e49d3bd94896ebb4afb7987963089c11975ecf1e46b",
       "symbols": [
         "BARE",
         "BuildFiles",
@@ -223234,7 +223234,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2eb8a115d6055a82a225",
+      "id": "finding:9e4b8276b4b439dafc96",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 66,
       "kind": "PLACEHOLDER",

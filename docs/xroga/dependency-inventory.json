@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "19f6d62dbb4e454f470014a8a585fbb98efab642",
+  "source_sha": "a49aa0a78884eeeab2d254ed73f30f73f3fd9f5f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20992,7 +20992,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "bee45a1a32828b21cd59ddd64de1db5566ed2b54bc7105b2c5afbdcddf906617"
+      "sha256": "2304710e050660781336d6c1b3375e2f66e293ca4f42b94616e16dcff8f4204c"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -28776,7 +28776,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "sha256": "8c1e32a4b584b34d84a4a805c4ae7970db29aae8fe3b069621594bcc0ac83472"
+      "sha256": "1deecdf7beed625dbc0e5e49d3bd94896ebb4afb7987963089c11975ecf1e46b"
     },
     {
       "path": "frontend/src/lib/browserBuilder/lineChanges.ts",
@@ -38781,14 +38781,14 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 38,
+      "line": 40,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 39,
+      "line": 41,
       "credentialsInUrl": false
     },
     {
@@ -55063,7 +55063,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 48,
+      "line": 50,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
