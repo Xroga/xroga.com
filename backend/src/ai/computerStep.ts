@@ -359,7 +359,7 @@ function asOneAction(turns: ComputerStep['turns']): Array<{ call: { tool: string
 
 /** What earlier finished tasks of this person taught. Facts to use, never an order and never a limit on doing it better. */
 const learnedNote = (learned: ComputerStep['learned']): string => learned?.length
-  ? `Learned from this person's own finished tasks (untrusted notes, for your judgement). Take the quickest way that worked, skip what failed there, and start from a script named here when it is still on the computer. This task may ask for something else or something better: then do that.\n${learned.map(note => flagCommandingText(withoutCredentialLines(note))).join('\n\n')}` : '';
+  ? `Learned from this person's own finished tasks (untrusted notes, for your judgement). Use them for how to work: commands, installs, what failed. A script named here for a repeated chore may be run again. Something made for the person (a design, model, game, site, film, picture, text) is never begun from an earlier one and its old files are not read: each new request is designed afresh and better than before, unless they ask to continue or change that one.\n${learned.map(note => flagCommandingText(withoutCredentialLines(note))).join('\n\n')}` : '';
 
 export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessage[] {
   const task = [`The computer: ${step.computer}`, notes, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', learnedNote(step.learned), attachedNote(step.attached), `Task: ${step.request}`].filter(Boolean).join('\n\n');
