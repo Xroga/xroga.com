@@ -84,7 +84,7 @@ import { claimContradicted, ungroundedValues } from './grounding';
 import { Guards } from './guards';
 import { contextThreshold, elisionStart, elisionWorth, hardLimit, planElision } from './elision';
 import { runCompaction, runShorten } from './compaction';
-import { attachmentBytes, attachmentParts, namedPaths, readAttachment } from './attachments';
+import { attachedByName, attachmentBytes, attachmentParts, namedPaths, readAttachment } from './attachments';
 import { describeOcr, OCR_LANGUAGES, OCR_TOOL } from './ocr-format';
 import { describePdf, parsePages, pdfAddressIn } from './pdf-format';
 import { fileAddressIn } from './file-format';
@@ -4047,8 +4047,11 @@ ${renderSkill(top)}`);
       // A model often puts a file's path where an attachment id belongs: a path is routed as a path, whichever field it came in.
       const looksLikePath = (x: unknown): x is string => typeof x === 'string' && /^[a-z]:[\\/]/i.test(x);
       const idList = Array.isArray(rawIds) ? rawIds : [];
-      const attachmentIds = idList.filter(x => !looksLikePath(x));
-      const paths = [...(Array.isArray(rawPaths) ? rawPaths : []), ...idList.filter(looksLikePath)];
+      let attachmentIds = idList.filter(x => !looksLikePath(x));
+      let paths = [...(Array.isArray(rawPaths) ? rawPaths : []), ...idList.filter(looksLikePath)];
+      // A guessed path to a file that is attached to this chat ("/clip.mp4") means the attachment.
+      const attached = paths.length && !attachmentIds.length ? await attachedByName(paths, this.options.conversationId) : undefined;
+      if (attached) { attachmentIds = attached; paths = []; }
       const named = Array.isArray(paths) && paths.length && !(Array.isArray(attachmentIds) && attachmentIds.length) ? namedPaths(paths, await this.#personWrote()) : undefined;
       if (named && 'error' in named) {
         outcome = { call, kind, text: `error NOT_FOUND (nothing dispatched)

@@ -101,7 +101,7 @@ export async function snapshot(
   else if (args.scope) {
     // `dialog "Link WhatsApp"`: the subtree of the one container with that role and name, without a snapshot first to find its ref.
     const whole = await observeTab(ctx, { mode: 'all' });
-    const node = findContainer(whole.tree, args.scope);
+    const node = findContainer(whole.tree, args.scope, true);
     scope = { frameId: node.frameId, backendNodeId: node.backendNodeId! };
   }
   const observation = await observeTab(ctx, { mode: args.mode, scope, window: args.window });

@@ -2,7 +2,7 @@
 // the newest user message's files are added: a text file inside the boundary with the label `source=attachment «name»`,
 // up to a budget scaled to the window; an image after its fixed line. `read_attachment` pages through the rest.
 import { quote, siteOf } from '@src/browser-control';
-import { getBlob } from '@src/store/conversations';
+import { getBlob, listBlobs } from '@src/store/conversations';
 import { attachmentKind } from '@src/store/attachments';
 import { isOfficeText, officeText } from '@src/store/office';
 import type { MessagePart, StoredBlob } from '@src/store/types';
@@ -247,6 +247,16 @@ export async function attachmentBytes(
     files.push({ name: blob.name, mimeType: blob.mimeType, base64: await base64(blob.data) });
   }
   return { files };
+}
+
+/** The ids of this chat's files that have the names the paths end in; undefined unless every path names one. */
+export async function attachedByName(paths: unknown[], conversationId: string): Promise<string[] | undefined> {
+  const blobs = await listBlobs(conversationId);
+  const ids = paths.map(p => {
+    const name = typeof p === 'string' ? p.split(/[\\/]/).pop()!.toLowerCase() : '';
+    return blobs.findLast(b => b.name.toLowerCase() === name)?.id;
+  });
+  return ids.every((id): id is string => !!id) ? ids : undefined;
 }
 
 const norm = (p: string) => p.replace(/\//g, '\\').toLowerCase();

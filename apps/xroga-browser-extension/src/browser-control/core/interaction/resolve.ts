@@ -56,7 +56,7 @@ export const isRef = (text: string): boolean => /^[a-z]+\d+$/i.test(text);
  * A container written as `dialog "Link WhatsApp"` or `listitem ana@x.test`: its role, then the name (exact, else a case-insensitive part of it). The one element that matches; none
  * or several are refused with what is there. One call replaces a snapshot taken only to find the container's ref (the shape of Playwright's `dialog >> option`).
  */
-export function findContainer(roots: ONode[], text: string): ONode {
+export function findContainer(roots: ONode[], text: string, reading = false): ONode {
   const m = /^(\w+)(?:\s+(.+))?$/.exec(text.trim());
   if (!m) throw new LayerError('INVALID_ARGUMENT', `"${text}" is neither a ref nor a role and name such as dialog "Name"`);
   const wantRole = m[1]!.toLowerCase();
@@ -67,6 +67,8 @@ export function findContainer(roots: ONode[], text: string): ONode {
   if (!hits.length && wantName !== undefined) hits = all.filter(n => n.name.toLowerCase().includes(wantName.toLowerCase()));
   const label = `${m[1]}${wantName !== undefined ? ` ${quote(wantName)}` : ''}`;
   if (!hits.length) throw new LayerError('NO_MATCH', `No ${label} is on the page to look inside.${all.length ? ` ${wantRole}s present: ${all.slice(0, 6).map(n => quote(n.name, 50)).join('; ')}` : ''}`);
+  // Only to look inside: of several with one name (each reply in a chat) the last on the page is the newest, and reading it harms nothing.
+  if (hits.length > 1 && reading) return hits[hits.length - 1]!;
   if (hits.length > 1) throw new LayerError('AMBIGUOUS_TARGET', `${hits.length} elements match ${label} to look inside: ${hits.slice(0, 8).map(n => `${n.ref ? `[${n.ref}] ` : ''}${quote(n.name, 50)}`).join('; ')}`);
   return hits[0]!;
 }
