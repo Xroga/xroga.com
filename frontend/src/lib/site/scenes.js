@@ -1,0 +1,273 @@
+/**
+ * The scenes of a showpiece website: Xroga's own code, plain JavaScript; only the car stage fetches three.js. Each takes
+ * an element, keeps its words readable without it, stays still for a person who asked for less motion and gives dispose().
+ */
+
+const stillScene = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+const oneOf = (target) => (typeof target === 'string' ? document.querySelector(target) : target);
+const clamp01 = (value) => Math.min(1, Math.max(0, value));
+const easeOut = (value) => 1 - Math.pow(1 - value, 3);
+
+function sceneStyle() {
+  if (document.getElementById('xroga-scenes-style')) return;
+  const style = document.createElement('style');
+  style.id = 'xroga-scenes-style';
+  style.textContent = '.xs-word{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}.xs-word>span{display:inline-block;transform:translateY(108%);transition:transform .9s cubic-bezier(.16,1,.3,1)}.xs-in .xs-word>span{transform:none}'
+    + '.xs-giant{position:absolute;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;font-weight:900;line-height:.8;letter-spacing:-.04em;pointer-events:none;user-select:none;z-index:0;text-transform:uppercase}'
+    + '.xs-cover{position:absolute;inset:0;width:100%;height:100%;z-index:5;cursor:pointer;touch-action:pan-y}'
+    + '.xs-pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:grid;align-content:center;gap:clamp(16px,4vh,48px);padding:0 clamp(20px,6vw,96px);box-sizing:border-box}'
+    + '.xs-year{font-size:clamp(90px,24vw,320px);font-weight:900;line-height:.85;letter-spacing:-.05em;font-variant-numeric:tabular-nums}'
+    + '.xs-chapter{grid-area:1/1;max-width:36rem;opacity:0;transform:translateY(40px);transition:opacity .6s,transform .8s cubic-bezier(.16,1,.3,1);pointer-events:none}.xs-chapter.xs-on{opacity:1;transform:none;pointer-events:auto}.xs-chapter img{max-width:100%;border-radius:12px}'
+    + '.xs-rail{display:flex;gap:6px}.xs-rail button{flex:1;min-height:44px;background:none;border:0;border-top:2px solid currentColor;opacity:.3;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:8px 0}.xs-rail button[aria-current="true"]{opacity:1}'
+    + '.xs-stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}';
+  document.head.append(style);
+}
+
+/** onProgress(0 to 1) as a tall section passes through the screen: the base of any scroll film. */
+function scrollScene(section, onProgress) {
+  const box = oneOf(section);
+  if (!box) return { dispose() {} };
+  let id = 0;
+  const measure = () => {
+    id = 0;
+    const rect = box.getBoundingClientRect(), span = rect.height - innerHeight;
+    onProgress(clamp01(span > 0 ? -rect.top / span : (innerHeight - rect.top) / (innerHeight + rect.height)));
+  };
+  const ask = () => { if (!id) id = requestAnimationFrame(measure); };
+  addEventListener('scroll', ask, { passive: true, capture: true });
+  addEventListener('resize', ask);
+  measure();
+  return { dispose() { removeEventListener('scroll', ask, { capture: true }); removeEventListener('resize', ask); cancelAnimationFrame(id); } };
+}
+
+/** Headlines whose words rise out of a mask, one after another, when they come into view. */
+function riseWords(target, { gap = 70 } = {}) {
+  sceneStyle();
+  const all = typeof target === 'string' ? Array.from(document.querySelectorAll(target)) : [target].filter(Boolean);
+  if (stillScene()) return { dispose() {} };
+  const watcher = new IntersectionObserver((found) => found.forEach((one) => { if (one.isIntersecting) { one.target.classList.add('xs-in'); watcher.unobserve(one.target); } }), { threshold: 0.2 });
+  for (const element of all) {
+    let index = 0;
+    const split = (node) => {
+      for (const child of Array.from(node.childNodes)) {
+        if (child.nodeType === 1 && child.tagName !== 'BR') split(child);
+        if (child.nodeType !== 3 || !child.textContent.trim()) continue;
+        const parts = child.textContent.split(/(\s+)/).filter(Boolean).map((part) => {
+          if (!part.trim()) return document.createTextNode(part);
+          const outer = document.createElement('span'), inner = document.createElement('span');
+          outer.className = 'xs-word'; inner.textContent = part; inner.style.transitionDelay = `${index++ * gap}ms`; outer.append(inner);
+          return outer;
+        });
+        child.replaceWith(...parts);
+      }
+    };
+    split(element);
+    watcher.observe(element);
+  }
+  return { dispose() { watcher.disconnect(); all.forEach((element) => element.classList.add('xs-in')); } };
+}
+
+/** One huge word behind a section's subject, fitted to its width, drifting as the page scrolls. */
+function giantWord(section, word, { colour = 'currentColor', opacity = 0.14, drift = 14 } = {}) {
+  sceneStyle();
+  const box = oneOf(section);
+  if (!box) return { dispose() {} };
+  if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+  box.style.overflow = 'clip'; box.style.isolation = 'isolate';
+  const big = document.createElement('div');
+  big.className = 'xs-giant'; big.setAttribute('aria-hidden', 'true'); big.textContent = word;
+  Object.assign(big.style, { color: colour, opacity: String(opacity), zIndex: '-1' });
+  box.prepend(big);
+  const fit = () => { big.style.fontSize = '100px'; big.style.fontSize = `${(100 * box.clientWidth * 0.98) / Math.max(1, big.scrollWidth)}px`; };
+  fit();
+  document.fonts?.ready.then(fit);
+  addEventListener('resize', fit);
+  const scene = stillScene() ? null : scrollScene(box, (at) => { big.style.transform = `translate3d(${(0.5 - at) * drift}%, ${(at - 0.5) * 30}%, 0)`; });
+  return { dispose() { scene?.dispose(); removeEventListener('resize', fit); big.remove(); } };
+}
+
+/** A silk cover over a product that is pulled away: on arrival after a moment, or at once on a press. */
+function unveil(target, { colour = '#8c0f1c', delay = 900, time = 2200 } = {}) {
+  sceneStyle();
+  const box = oneOf(target);
+  if (!box || stillScene()) return { dispose() {}, lift() {} };
+  if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+  const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+  canvas.className = 'xs-cover'; canvas.setAttribute('aria-hidden', 'true');
+  box.append(canvas);
+  const rgb = /^#?([0-9a-f]{6})$/i.exec(colour)?.[1] ?? '8c0f1c';
+  const base = [0, 2, 4].map((at) => parseInt(rgb.slice(at, at + 2), 16));
+  let id = 0, started = 0, waiting = 0, gone = false;
+  const draw = (progress, now) => {
+    const width = box.clientWidth, height = box.clientHeight, scale = Math.min(2, devicePixelRatio || 1);
+    if (canvas.width !== Math.round(width * scale) || canvas.height !== Math.round(height * scale)) { canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale); }
+    pen.setTransform(scale, 0, 0, scale, 0, 0); pen.clearRect(0, 0, width, height);
+    const strips = Math.ceil(width / 3);
+    for (let i = 0; i <= strips; i += 1) {
+      const u = i / strips, pull = easeOut(clamp01(progress * 1.5 - Math.abs(u - 0.62) * 0.7));
+      const fold = Math.sin(u * 34 + Math.sin(u * 9) * 2.2 + pull * 6) * 0.6 + Math.sin(u * 71 + 1.3) * 0.25;
+      const light = 0.78 + fold * 0.34 + Math.pow(Math.max(0, fold), 3) * 0.7;
+      const edge = height * (1.02 - pull * 1.14) + Math.sin(u * 19 + now / 420) * 9 * (1 - pull) + fold * 14;
+      pen.fillStyle = `rgb(${base.map((part) => Math.min(255, Math.round(part * light))).join(',')})`;
+      pen.fillRect(u * width - 2, -2, width / strips + 2.5, Math.max(0, edge) + 2);
+    }
+  };
+  const step = (now) => {
+    const progress = started ? clamp01((now - started) / time) : 0;
+    draw(progress, now);
+    if (progress >= 1) { gone = true; canvas.remove(); return; }
+    id = requestAnimationFrame(step);
+  };
+  const lift = () => { if (!started) started = performance.now(); };
+  canvas.addEventListener('click', lift);
+  const watcher = new IntersectionObserver((found) => { if (found.some((one) => one.isIntersecting)) { watcher.disconnect(); waiting = setTimeout(lift, delay); } }, { threshold: 0.35 });
+  watcher.observe(box);
+  draw(0, 0);
+  id = requestAnimationFrame(step);
+  return { lift, get lifted() { return gone; }, dispose() { watcher.disconnect(); clearTimeout(waiting); cancelAnimationFrame(id); canvas.remove(); } };
+}
+
+/**
+ * A pinned history that the scroll drives: a huge year that counts to each chapter's, its words and picture, and a rail
+ * that jumps. items: [{ year, title, text, image, alt }]. The section is made as tall as its chapters need.
+ */
+function scrollTimeline(section, items, { onChange } = {}) {
+  sceneStyle();
+  const box = oneOf(section);
+  if (!box || !items?.length) return { dispose() {} };
+  const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const pin = make('div', 'xs-pin'), year = make('div', 'xs-year', String(items[0].year)), stack = make('div'), rail = make('div', 'xs-rail');
+  stack.style.display = 'grid';
+  const chapters = items.map((item) => {
+    const chapter = make('article', 'xs-chapter');
+    chapter.append(make('h3', '', item.title), make('p', '', item.text ?? ''));
+    if (item.image) { const picture = make('img'); picture.src = item.image; picture.alt = item.alt ?? item.title; chapter.append(picture); }
+    stack.append(chapter);
+    return chapter;
+  });
+  const marks = items.map((item, index) => {
+    const mark = make('button', '', String(item.year));
+    mark.type = 'button';
+    mark.addEventListener('click', () => scrollTo({ top: scrollY + box.getBoundingClientRect().top + ((box.offsetHeight - innerHeight) * (index + 0.5)) / items.length, behavior: stillScene() ? 'auto' : 'smooth' }));
+    rail.append(mark);
+    return mark;
+  });
+  pin.append(year, stack, rail);
+  box.replaceChildren(pin);
+  box.style.height = `${items.length * 85 + 40}vh`;
+  let now = -1, shown = Number(items[0].year), counting = 0;
+  const show = (index) => {
+    if (index === now) return;
+    now = index;
+    chapters.forEach((chapter, at) => { chapter.classList.toggle('xs-on', at === index); chapter.inert = at !== index; });
+    marks.forEach((mark, at) => mark.setAttribute('aria-current', String(at === index)));
+    const to = Number(items[index].year), from = shown, began = performance.now();
+    cancelAnimationFrame(counting);
+    if (stillScene() || !Number.isFinite(to - from)) { shown = to; year.textContent = String(items[index].year); }
+    else {
+      const run = (time) => { const at = easeOut(clamp01((time - began) / 700)); shown = Math.round(from + (to - from) * at); year.textContent = String(shown); if (at < 1) counting = requestAnimationFrame(run); };
+      counting = requestAnimationFrame(run);
+    }
+    onChange?.(index, items[index]);
+  };
+  const scene = scrollScene(box, (at) => show(Math.min(items.length - 1, Math.floor(at * items.length))));
+  return { show, dispose() { scene.dispose(); cancelAnimationFrame(counting); } };
+}
+
+const CARS = 'https://threejs.org/examples/models/gltf/';
+const THREE_AT = 'https://cdn.jsdelivr.net/npm/three@0.170.0';
+
+/**
+ * A studio-lit 3D car that looks photographed: lacquered paint, reflections, a soft shadow, a slow turn and drag to
+ * look around. Returns at once: paint(colour), view('front', 'side', 'rear', 'wheel', 'top'), turnTo(0 to 1), ready.
+ * Car model by vicent091036 (three.js examples): credit it on the page. Your own GLB goes in model.
+ */
+function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', background = null, spin = 0.12 } = {}) {
+  sceneStyle();
+  const box = oneOf(target);
+  if (!box) return { paint() {}, view() {}, turnTo() {}, dispose() {}, ready: Promise.resolve(false) };
+  box.classList.add('xs-stage');
+  if (box.clientHeight < 200) box.style.height = 'min(72vh, 640px)';
+  const VIEWS = { front: [0.55, 0.2, 1], side: [1.5, 0.12, 0], rear: [-0.7, 0.28, -0.9], wheel: [0.85, 0.02, 0.55], top: [0.01, 1.3, 0.4] };
+  let paintNow = colour, wanted = 'front', turn = null, live = true, stop = () => {};
+  let apply = () => {};
+  const ready = (async () => {
+    const [THREE, { GLTFLoader }, { DRACOLoader }, { RoomEnvironment }, { OrbitControls }] = await Promise.all([
+      import(`${THREE_AT}/+esm`), import(`${THREE_AT}/examples/jsm/loaders/GLTFLoader.js/+esm`), import(`${THREE_AT}/examples/jsm/loaders/DRACOLoader.js/+esm`),
+      import(`${THREE_AT}/examples/jsm/environments/RoomEnvironment.js/+esm`), import(`${THREE_AT}/examples/jsm/controls/OrbitControls.js/+esm`)]);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    if (background) scene.background = new THREE.Color(background);
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(4, 7, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 8;
+    Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+    const rim = new THREE.DirectionalLight(0x9ec5ff, 1.6);
+    rim.position.set(-5, 3, -4);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.ShadowMaterial({ opacity: 0.38 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+    scene.add(key, rim, floor);
+    const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    const car = (await new GLTFLoader().setDRACOLoader(draco).loadAsync(model)).scene;
+    if (!live) return false;
+    const lacquer = new THREE.MeshPhysicalMaterial({ color: paintNow, metalness: 0.9, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.03 });
+    const bounds = new THREE.Box3().setFromObject(car), size = bounds.getSize(new THREE.Vector3()), middle = bounds.getCenter(new THREE.Vector3());
+    const scale = 4.6 / Math.max(size.x, size.z);
+    car.scale.setScalar(scale);
+    car.position.set(-middle.x * scale, -bounds.min.y * scale, -middle.z * scale);
+    let body = car.getObjectByName('body');
+    car.traverse((part) => { if (part.isMesh) { part.castShadow = true; if (!body && /body|paint|carpaint/i.test(`${part.name} ${part.material?.name}`)) body = part; } });
+    if (body?.isMesh) body.material = lacquer;
+    const holder = new THREE.Group();
+    holder.add(car); scene.add(holder);
+    box.append(renderer.domElement);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02; controls.target.set(0, 0.6, 0);
+    const goal = new THREE.Vector3();
+    let moving = true, away = 7.4;
+    const aim = () => goal.set(...(VIEWS[wanted] ?? VIEWS.front)).normalize().multiplyScalar(wanted === 'wheel' ? away * 0.62 : away).add(controls.target);
+    const fit = () => {
+      const width = box.clientWidth || 1, height = box.clientHeight || 1;
+      renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
+      // A narrow screen stands further back, so the whole car stays in the picture.
+      away = 7.4 * Math.max(1, 1.45 / camera.aspect);
+      aim(); moving = true;
+    };
+    fit();
+    camera.position.copy(goal).multiplyScalar(1.6);
+    const sized = new ResizeObserver(fit);
+    sized.observe(box);
+    controls.addEventListener('start', () => { moving = false; });
+    let seen = true, last = performance.now();
+    const watcher = new IntersectionObserver((found) => { seen = found.some((one) => one.isIntersecting); });
+    watcher.observe(box);
+    renderer.setAnimationLoop((time) => {
+      const step = Math.min(0.05, (time - last) / 1000); last = time;
+      if (!seen || document.hidden) return;
+      if (moving) { camera.position.lerp(goal, 1 - Math.exp(-step * 3)); if (camera.position.distanceTo(goal) < 0.02) moving = false; }
+      if (turn !== null) holder.rotation.y += (turn * Math.PI * 2 - holder.rotation.y) * (1 - Math.exp(-step * 6));
+      else if (!stillScene()) holder.rotation.y += step * spin;
+      controls.update();
+      renderer.render(scene, camera);
+    });
+    apply = () => { lacquer.color.set(paintNow); aim(); moving = true; };
+    stop = () => { renderer.setAnimationLoop(null); sized.disconnect(); watcher.disconnect(); controls.dispose(); draco.dispose(); renderer.dispose(); renderer.domElement.remove(); };
+    return true;
+  })().catch(() => {
+    if (live && !box.querySelector('[role="status"]')) { const note = document.createElement('p'); note.setAttribute('role', 'status'); note.textContent = 'The 3D view could not load here.'; box.append(note); }
+    return false;
+  });
+  return {
+    ready,
+    paint(next) { paintNow = next; apply(); },
+    view(name) { wanted = name; apply(); },
+    turnTo(at) { turn = at; },
+    dispose() { live = false; stop(); },
+  };
+}
+
+export { scrollScene, riseWords, giantWord, unveil, scrollTimeline, carStage };
