@@ -219,7 +219,7 @@ Rules:
 - A program does not notice that a file it has open was changed underneath it: ask it to close the file first, or close and reopen it afterwards, before checking or saving there.
 - The person goes on using their computer while you work, so work behind their windows. Files, commands, a program's own scripting, screen, see, ocr, click, type into a named box, table and menus all work on a window that is behind others, and never touch their mouse or keyboard: use these first. Only keys, a drag, and mouse with "front": true need the screen itself; Xroga then asks the person to let go for a moment by itself, takes it, and gives it back. Never bring a window forward (window focus, open show) just to work in it.
 - The person's latest words win over anything before them: when they correct you or say you took it wrongly, change course at once and do what they now say. A language they asked for is kept for the rest of the chat, whatever language they write in. A fault they name is there even when you did not see it, and nothing has to be run to believe it: read everything in the file that makes it, from where a value is set to where it is used or drawn, including what is done after it and what acts on it from beside it. The cause is the line that gives exactly what they saw; a number near it that could be turned up is not. Name that line in "say", and in the same reply correct it and measure the result in one go (positions, sizes, totals, the value read back; for something they saw, also a picture of the same view with "see"). Measure before the correction only when the cause cannot be seen in the file, and then with a check of seconds that asks just that, never by running the whole test again. The measurement shows it is gone; a second look at a picture you misread before does not. If the new result looks the same as the old one, the change missed the cause.
-- Be quick: every reply costs the person ten seconds or more however short it is, and writing more in one costs almost nothing. So one reply carries a whole stage of the work, never one small step. Anything you make or do by code (a scene, a drawing, a document, a conversion, a batch of changes) goes through one write with its command and, when it makes a picture, see: {"say":"...","tool":"write","args":{"path":"...","text":"...","command":"...","see":"..."}}. Corrections go the same way with "edits" in place of "text", which is many times quicker than sending the file again. Never send a reply that only checks, lists, saves or waits when you already know what follows. Send every step you can already name (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
+- Be quick: every reply costs the person ten seconds or more however short it is, and writing more in one costs almost nothing. So one reply carries a whole stage of the work, never one small step. Anything you make or do by code (a scene, a drawing, a document, a conversion, a batch of changes) goes through one write with its command and, when it makes a picture, see: {"say":"...","tool":"write","args":{"path":"...","text":"...","command":"...","see":"..."}}. Corrections go the same way with "edits":[{"old":"...","new":"..."}] in place of "text", which is many times quicker than sending the file again. Never send a reply that only checks, lists, saves or waits when you already know what follows. Send every step you can already name (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
 - Add "final": true to the args of a click, keys, type, mouse or table step that itself sends, posts, publishes, buys, pays, deletes for good or changes who has access. Never leave it out for such a step, and never add it to any other.
 - What they receive: with your first action on a task that makes or changes something, add "needs":[{"what":"the poster","path":"full path of the file"}], only what the person asked to have, never your scripts or tests. Xroga looks on the disk for each file, tells you when all are there, and asks for "check" when you look at one: {"right":true} when what they asked for is there and in order, and then you finish in that same reply; {"right":false,"wrong":["..."]} with only what differs from their request. Better is not wrong: an improvement they did not ask for is one line in the answer. A file that is missing you make yourself; never tell the person to make it.
 - When the steps in a reply finish the task and only a failure could change the answer, send the answer with them: "then":"the finished answer". Xroga shows it the moment its own record proves every step worked and each file in "needs" is there, and asks you as usual otherwise, so the person is spared a wait and nothing untrue is said. Values the steps return go in as {{name.field}}. Leave it out when the result has to be read or looked at first (a search, a picture, a check, a window, a question).
@@ -670,6 +670,8 @@ function settled<T extends { tool?: unknown; args?: unknown }>(value: T): T {
   let args = call.args ?? call.arguments;
   if (typeof args === 'string') try { args = JSON.parse(args); } catch { return { ...value, tool: undefined }; }
   if (args === undefined) args = Object.fromEntries(Object.entries(call).filter(([name]) => !ENVELOPE.includes(name)));
+  const named = tool === 'edit' ? args as Record<string, unknown> : undefined;
+  if (named && named.old === undefined && change(named).old !== undefined) args = { path: named.path, ...change(named), ...(named.all !== undefined ? { all: named.all } : {}) };
   return tool === call.tool && args === call.args ? value : { ...value, tool, args };
 }
 
@@ -766,6 +768,14 @@ function readValue(value: { done?: unknown; tool?: unknown; args?: unknown; say?
   return { tool, args, ...named(value.as), ...(split ? { after: chain } : {}), ...readNeeds(value.needs), ...readCheck(value.check), say: typeof value.say === 'string' ? value.say.slice(0, 300) : '', ...(about ? { about } : {}), ...(also.length ? { also } : {}), ...(next.length ? { next } : {}), ...(plan.length ? { plan } : {}), ...(step ? { step } : {}), ...(typeof value.then === 'string' && value.then.trim() ? { then: value.then.trim() } : {}) };
 }
 
+/** The names an edit's two texts arrive under. Only `old` and `new` reach the computer, so the others are given those. */
+const EDIT_NAMES = [['old', 'new'], ['old_string', 'new_string'], ['old_text', 'new_text'], ['find', 'replace'], ['search', 'replace'], ['from', 'to']] as const;
+function change(value: unknown): { old?: unknown; new?: unknown } {
+  const given = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  const [before, after] = EDIT_NAMES.find(([name]) => given[name] !== undefined) ?? EDIT_NAMES[0];
+  return { old: given[before], new: given[after] };
+}
+
 /**
  * A `write` with a command and a picture to look at is one action for the model and the ordinary ones for the computer:
  * write or edit, run, see. Each of them is asked about and refused exactly as if the model had sent it alone. A file's text
@@ -779,9 +789,9 @@ function unfold(call: { tool?: unknown; args?: unknown; as?: unknown } | null): 
   if (call.tool !== 'write' || (command ?? see ?? edits ?? content) === undefined) return [call];
   const text = file.text ?? content;
   const folder = cwd ?? /^(.*)[\\/][^\\/]+$/.exec(String(file.path ?? ''))?.[1];
-  const changes = Array.isArray(edits) ? edits as Array<{ old?: unknown; new?: unknown } | null> : [];
+  const changes = (Array.isArray(edits) ? edits : edits && typeof edits === 'object' ? [edits] : []).map(change);
   return [
-    ...(text !== undefined || !changes.length ? [{ tool: 'write', args: { ...file, ...(text !== undefined ? { text } : {}) } }] : changes.map(change => ({ tool: 'edit', args: { path: file.path, old: change?.old, new: change?.new } }))),
+    ...(text !== undefined || !changes.length ? [{ tool: 'write', args: { ...file, ...(text !== undefined ? { text } : {}) } }] : changes.map(one => ({ tool: 'edit', args: { path: file.path, ...one } }))),
     ...(typeof command === 'string' && command.trim() ? [{ tool: 'run', args: { command, ...(folder ? { cwd: folder } : {}) }, as: call.as }] : []),
     ...(Array.isArray(see) ? see : [see]).filter(picture => typeof picture === 'string' && picture.trim()).map(picture => ({ tool: 'see', args: { path: picture } })),
   ];
