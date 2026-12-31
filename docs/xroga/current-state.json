@@ -4385,7 +4385,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "686136b462b6bdca8412a71e0f92a734f6609e1b01624d8652db076e9bc8b33c",
+      "sha256": "79f2dd6e5355ab1956f8e85ad062681c52dfe2f47907e60c283097f7afb5fb95",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -130954,7 +130954,7 @@
       "id": "surface:7e2fb395db474219a49f",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "fa16495e65ac4c993f109f4f1c83173065fe9d64494a88de2265cf519e939b37",
+      "sha256": "b59baae1a5b46cf2e82ad196610aa1e46bc428cd21edfafebc3c8fd9abd9e5f4",
       "symbols": [
         "BrowserBuild",
         "BuildFileChange",
@@ -130991,6 +130991,7 @@
         "page",
         "path",
         "paths",
+        "pictures",
         "preview",
         "previewListeners",
         "previewOpen",
@@ -131015,13 +131016,13 @@
         "@/lib/browserBuilder/browserCheck",
         "@/lib/browserBuilder/buildNotes",
         "@/lib/browserBuilder/lineChanges",
-        "@/lib/browserBuilder/loop",
         "@/lib/browserBuilder/panelBuild",
         "@/lib/browserBuilder/places",
         "@/lib/browserBuilder/pointer",
         "@/lib/browserBuilder/programs",
         "@/lib/browserBuilder/runner",
         "@/lib/browserBuilder/services",
+        "@/lib/browserBuilder/shots",
         "@/lib/browserBuilder/summary",
         "@/lib/browserBuilder/theme",
         "@/lib/isolatedPreview",
@@ -131045,13 +131046,13 @@
         "frontend/src/lib/browserBuilder/browserCheck.ts",
         "frontend/src/lib/browserBuilder/buildNotes.ts",
         "frontend/src/lib/browserBuilder/lineChanges.ts",
-        "frontend/src/lib/browserBuilder/loop.ts",
         "frontend/src/lib/browserBuilder/panelBuild.ts",
         "frontend/src/lib/browserBuilder/places.ts",
         "frontend/src/lib/browserBuilder/pointer.ts",
         "frontend/src/lib/browserBuilder/programs.ts",
         "frontend/src/lib/browserBuilder/runner.ts",
         "frontend/src/lib/browserBuilder/services.ts",
+        "frontend/src/lib/browserBuilder/shots.ts",
         "frontend/src/lib/browserBuilder/summary.ts",
         "frontend/src/lib/browserBuilder/theme.ts",
         "frontend/src/lib/isolatedPreview.ts",
@@ -135392,7 +135393,8 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/builderStore.test.ts:3",
-        "frontend/src/lib/browserBuilder/runner.ts:24"
+        "frontend/src/lib/browserBuilder/runner.ts:24",
+        "frontend/src/lib/browserBuilder/shots.ts:1"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -135403,7 +135405,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "frontend/src/lib/browserBuilder/builderStore.test.ts"
+        "frontend/src/lib/browserBuilder/builderStore.test.ts",
+        "frontend/src/lib/browserBuilder/shots.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -138902,7 +138905,7 @@
       "id": "surface:9d078d6ec4efbfbce191",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "82f3cfb4458e3565de09bc47e8fcc6203d383c2f957fc6332438d3bbf071df39",
+      "sha256": "47d642f25d20de5f7add54cfd43aaba6d9a9971ebb4d2a34e355ea43a184c23b",
       "symbols": [
         "AGAIN",
         "ART_PASSES",
@@ -139050,7 +139053,6 @@
         "settle",
         "settled",
         "shares",
-        "shots",
         "show",
         "showSoon",
         "shown",
@@ -139087,13 +139089,15 @@
         "./helpers",
         "./newSession",
         "./places",
-        "./planNotes"
+        "./planNotes",
+        "./shots"
       ],
       "runtimeImports": [
         "frontend/src/lib/browserBuilder/helpers.ts",
         "frontend/src/lib/browserBuilder/newSession.ts",
         "frontend/src/lib/browserBuilder/places.ts",
         "frontend/src/lib/browserBuilder/planNotes.ts",
+        "frontend/src/lib/browserBuilder/shots.ts",
         "frontend/src/lib/chatRunControl.ts",
         "frontend/src/lib/model3d/modelModule.ts"
       ],
@@ -139109,7 +139113,6 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/workspace/BrowserBuilder.tsx:3",
         "frontend/src/lib/browserBuilder/across.test.ts:3",
         "frontend/src/lib/browserBuilder/added.test.ts:3",
         "frontend/src/lib/browserBuilder/assets.test.ts:4",
@@ -139421,7 +139424,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/loop.ts:185",
+        "frontend/src/lib/browserBuilder/loop.ts:184",
         "frontend/src/lib/browserBuilder/runner.ts:20"
       ],
       "reachable": true,
@@ -141157,6 +141160,75 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/browserBuilder/shopHelper.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:652674b03d459549d27c",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/shots.ts",
+      "sha256": "9ee0c46d18f4998ea6be4484190d750b560c15a2145e093254fed72336583961",
+      "symbols": [
+        "BUILDS",
+        "DESKTOP_SHOT",
+        "KEY",
+        "PER_BUILD",
+        "PHONE_SHOT",
+        "Shot",
+        "all",
+        "before",
+        "change",
+        "createShots",
+        "earlier",
+        "held",
+        "list",
+        "load",
+        "loading",
+        "read",
+        "run",
+        "saved",
+        "shots",
+        "tell",
+        "value",
+        "watchers"
+      ],
+      "imports": [
+        "./builderStore"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/browserBuilder/builderStore.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/agents/page.tsx",
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/workspace/BrowserBuilder.tsx:3",
+        "frontend/src/lib/browserBuilder/loop.ts:11",
+        "frontend/src/lib/browserBuilder/shots.test.ts:4"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/shots.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -223238,9 +223310,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5e0ca4b94bd87a1256ba",
+      "id": "finding:3c8e2d1c74424a1ad772",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "line": 70,
+      "line": 72,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -244833,6 +244905,13 @@
       "id": "test-suite:d1171082486f53be5031",
       "sourcePath": "frontend/src/lib/browserBuilder/shopHelper.test.ts",
       "declaredTests": 10,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:70ce9d49dc60dc39840c",
+      "sourcePath": "frontend/src/lib/browserBuilder/shots.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
