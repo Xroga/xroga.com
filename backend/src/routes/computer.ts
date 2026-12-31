@@ -56,7 +56,11 @@ router.post('/step', (_req, res, next) => {
   next();
 }, authMiddleware, async (req: AuthRequest, res) => {
   const body = computerStepSchema.safeParse(req.body);
-  if (!body.success) return res.status(400).json({ error: 'This step is not valid.' });
+  if (!body.success) {
+    // Which field, never its value: a refused step ends the person's task and has to be traceable.
+    console.warn('[computer-step] refused', JSON.stringify(body.error.issues.slice(0, 5).map(issue => ({ path: issue.path.join('.'), code: issue.code }))));
+    return res.status(400).json({ error: 'This step is not valid.' });
+  }
   const controller = new AbortController();
   // With a computer connected the page starts the first step beside the ordinary answer, so a task loses no time, and drops it
   // unread when the answer is all that was needed. That was charged on every such message. A first step nobody received is given back.
