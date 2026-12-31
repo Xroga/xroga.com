@@ -21,6 +21,7 @@ How to use it:
 - GPL, AGPL, Business Source and Sustainable Use projects: use them as programs or services, and do not copy their code into something the person will sell or distribute without telling them what that licence asks.
 - Licence names below were read from the repository's own licence file on 2026-12-31; where none is shown, read it before use.
 - "Start" is the install or run line from that project's own README; it was not run here. Where none is given, read the README.
+- For the commands, tool servers and example files each project has in its source, open the "repositories-…" skill of that category.
 - Stop choosing once every job has a project. Do not install or read ones the work does not need.
 
 ## AI coding agents and autonomous computer operation
