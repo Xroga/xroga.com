@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "226ff7e48e6effcc59cf4d6fbe6db2de90d2ecc8",
+  "source_sha": "d27c5944060cba02731381e1a219b831bf51f4c3",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21358,11 +21358,11 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "6a0d81864ca83c85a79247c2efe9b07b5b9fa799e7282a842f31e4790fd6c652"
+      "sha256": "a39c4e9a06a10254b9feafbba3b4d2119ae4c78742ef8309a6282cef05b723e2"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "8200d89afb97760666e226209027e9e97685f532a46a208616897d3cc8d3e638"
+      "sha256": "2cae125401043ddcfde7509f92d1b2eec3faffd501ecef5e559e0dcbe7b35cb7"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -21622,7 +21622,7 @@
     },
     {
       "path": "backend/src/ai/openaiCompat.ts",
-      "sha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9"
+      "sha256": "5961ce095f461d633ef94f3b253ef85d85e98340e21f89e9f0f74d7c3566f1e0"
     },
     {
       "path": "backend/src/ai/packageAdvisories.ts",
@@ -29418,7 +29418,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+      "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
     },
     {
       "path": "frontend/src/lib/computer/appWorker.ts",
@@ -43122,28 +43122,21 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 345,
+      "line": 349,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 363,
+      "line": 367,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "line": 372,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/computerSkills.ts",
-      "line": 373,
+      "line": 376,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43151,6 +43144,13 @@
     {
       "path": "backend/src/ai/computerSkills.ts",
       "line": 377,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerSkills.ts",
+      "line": 381,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56366,21 +56366,21 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 465,
+      "line": 473,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 488,
+      "line": 496,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 594,
+      "line": 602,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
