@@ -43,6 +43,7 @@ const PRESETS = {
   'godot': { command: ['npx', '-y', '@coding-solo/godot-mcp@0.1.1'], about: 'a real Godot project: create scenes and nodes, run the game and read its errors (Godot MCP, MIT; needs Godot installed)' },
   'cad': { command: ['uvx', '--python', '3.12', '--from', 'agentcad[mcp]==0.8.5', 'python', '-m', 'agentcad.mcp'], about: 'exact parts from Python (build123d): STEP, STL, GLB, renders and measures (agentcad, Apache-2.0; the first start downloads a few hundred MB; its cloud_ tools need an account of the person\'s own, so use the others)' },
   'model-search': { url: 'https://3d.shep.bot/mcp', about: 'one search over many 3D asset sites, with each result\'s licence and formats' },
+  'asset-files': { command: ['uvx', '--from', 'git+https://github.com/kanaworksai-hue/sozai-search-mcp@222162f73d72e5a977fd2e971c15804a9cc8f698', 'sozai'], about: 'about 47,000 free models, materials and HDRIs searched by size, style, rigged or animated; shows their thumbnails and downloads a chosen one ready to use, with its credit line (Sozai, MIT; most are CC0, check each)' },
   'library-docs': { url: 'https://mcp.context7.com/mcp', about: 'current library documentation and examples' },
   'repo-wiki': { url: 'https://mcp.deepwiki.com/mcp', about: 'how a public GitHub repository works' },
   'microsoft-docs': { url: 'https://learn.microsoft.com/api/mcp', about: 'Windows and Microsoft documentation' },
