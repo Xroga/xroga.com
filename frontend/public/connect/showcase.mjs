@@ -1,8 +1,8 @@
 // Takes the finished set from a page that calls xrogaShow (showcase.js):
 //
-//   node showcase.mjs <page.html> [folder] [--size 1400x1750] [--seconds 6] [--only stills|video|glb]
+//   node showcase.mjs <page.html> [folder] [--size 1400x1750] [--seconds 6] [--only stills|video|glb] [--blend]
 //
-// Saves hero, front, side, back, clay and one picture of each named part, turntable.mp4, closeup.mp4, model.glb, a Blender project model.blend (when Blender is installed) and report.json, and
+// Saves hero, front, side, back, clay and one picture of each named part, turntable.mp4, closeup.mp4, model.glb and report.json (with --blend also a Blender project model.blend, for someone who works in Blender), and
 // prints what is wrong. Videos need FFmpeg (winget install Gyan.FFmpeg, brew install ffmpeg or apt install ffmpeg).
 // Needs snap.mjs beside it.
 import { spawn, spawnSync } from 'node:child_process';
@@ -18,6 +18,8 @@ const option = (name, otherwise) => {
 };
 const [width, height] = String(option('size', '1400x1750')).split('x').map(Number);
 const seconds = Number(option('seconds', '6')), only = option('only', ''), fps = 30;
+const blendAt = args.indexOf('--blend'), wantsBlend = blendAt >= 0;
+if (wantsBlend) args.splice(blendAt, 1);
 const BLEND = `
 import bpy, sys, mathutils
 src, target = sys.argv[sys.argv.index('--') + 1:]
@@ -93,9 +95,10 @@ try {
   problems.push(error.message);
 }
 // The same model as a Blender project that opens lit and in colour: a plain import shows it grey until the view is changed.
-if (made.includes('model.glb')) {
+if (wantsBlend && made.includes('model.glb')) {
   const blender = findBlender();
-  if (blender) {
+  if (!blender) problems.push('Blender is not installed, so no model.blend: model.glb opens in Blender with File, Import, glTF');
+  else {
     // A folder of its own with an unguessable name: nothing else can put another script where Blender reads this one.
     const own = mkdtempSync(join(tmpdir(), 'xroga-blend-')), script = join(own, 'blend.py');
     writeFileSync(script, BLEND, { flag: 'wx', mode: 0o600 });
