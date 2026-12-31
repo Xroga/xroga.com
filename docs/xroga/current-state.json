@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "8351cf338dcbdc1af7e119138d9aad84ce027a0b7b1e26f00da113acffc6d349",
+      "sha256": "42ce614bef5e3ddbc19c5e385af5aabc083a6412c9a04577caaedb226d896213",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3043,6 +3043,7 @@
         "builderStepSchema",
         "built",
         "byWords",
+        "change",
         "changes",
         "chosen",
         "content",
@@ -4384,13 +4385,14 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "2304710e050660781336d6c1b3375e2f66e293ca4f42b94616e16dcff8f4204c",
+      "sha256": "b1133abb81d8ed15fa2f1a2132d97b528670b2df33c40702e432ca87ddf33016",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
         "CHAT_SKILLS",
         "COMMON",
         "SHOWCASE",
+        "WEBSITE",
         "WORD",
         "answerSkillGuidance",
         "asked",
@@ -223204,7 +223206,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:571745b5a006d1b4111d",
+      "id": "finding:b6aa74d8b8ac2a1c8a71",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 151,
       "kind": "SIMULATION",
@@ -223234,9 +223236,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9e4b8276b4b439dafc96",
+      "id": "finding:ba7cc44a7eb11bcb5770",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "line": 66,
+      "line": 68,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -238262,7 +238264,7 @@
     {
       "id": "test-suite:57645227796a2da18b79",
       "sourcePath": "backend/src/ai/showcaseSkills.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
