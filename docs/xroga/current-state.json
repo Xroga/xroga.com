@@ -4385,7 +4385,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "686136b462b6bdca8412a71e0f92a734f6609e1b01624d8652db076e9bc8b33c",
+      "sha256": "fa9cdb76f2bec9ff7b5c7bdf9f2608afc0a1c1ec457ee94f064da2399a791ebc",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -4605,7 +4605,7 @@
       "id": "surface:7e46e67c8a45e808a128",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderWebLibraries.ts",
-      "sha256": "237ff5dccaf1452f0b94b4b47c544a25cec53428884cb2eb606feb4a96dbe126",
+      "sha256": "c6e99edf6c6a871850dc119178fecc820596fa1314acaac9236b085e04fa9a01",
       "symbols": [
         "WEB_LIBRARY_SKILLS"
       ],
@@ -138811,7 +138811,8 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/helpers.ts:55",
-        "frontend/src/lib/browserBuilder/libraries.test.ts:5"
+        "frontend/src/lib/browserBuilder/libraries.test.ts:5",
+        "frontend/src/lib/browserBuilder/programs.ts:12"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -140022,7 +140023,7 @@
       "id": "surface:eac5904e3aebad013ee2",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/programs.ts",
-      "sha256": "208e7b539a565768d29a7a5af1cbb2e47667afbd4249209d8e47759e0b423b8b",
+      "sha256": "a3fdcd7ab24deafff977cb2217c76c1170e733ca68d1be836da6d71de6ebf68d",
       "symbols": [
         "CANVASES",
         "CHECKS_FILE",
@@ -140091,6 +140092,7 @@
         "worker"
       ],
       "imports": [
+        "./libraries",
         "./loop",
         "./pageAuditText",
         "./places",
@@ -140100,6 +140102,7 @@
         "@/lib/runPreview"
       ],
       "runtimeImports": [
+        "frontend/src/lib/browserBuilder/libraries.ts",
         "frontend/src/lib/browserBuilder/pageAuditText.ts",
         "frontend/src/lib/browserBuilder/places.ts",
         "frontend/src/lib/browserBuilder/serverData.ts",
@@ -140127,6 +140130,7 @@
         "frontend/src/lib/browserBuilder/capabilities.test.ts:6",
         "frontend/src/lib/browserBuilder/lookOver.test.ts:6",
         "frontend/src/lib/browserBuilder/programs.test.ts:3",
+        "frontend/src/lib/browserBuilder/react3d.test.ts:3",
         "frontend/src/lib/browserBuilder/reactLinkedStyles.test.ts:3",
         "frontend/src/lib/browserBuilder/runner.ts:16",
         "frontend/src/lib/browserBuilder/serverRuntime.test.ts:4",
@@ -140148,6 +140152,7 @@
         "frontend/src/lib/browserBuilder/capabilities.test.ts",
         "frontend/src/lib/browserBuilder/lookOver.test.ts",
         "frontend/src/lib/browserBuilder/programs.test.ts",
+        "frontend/src/lib/browserBuilder/react3d.test.ts",
         "frontend/src/lib/browserBuilder/reactLinkedStyles.test.ts",
         "frontend/src/lib/browserBuilder/serverRuntime.test.ts",
         "frontend/src/lib/browserBuilder/syntax.test.ts"
@@ -140868,7 +140873,7 @@
       "callers": [
         "frontend/src/lib/browserBuilder/batch4.test.ts:8",
         "frontend/src/lib/browserBuilder/lifecycle.test.ts:3",
-        "frontend/src/lib/browserBuilder/programs.ts:12",
+        "frontend/src/lib/browserBuilder/programs.ts:13",
         "frontend/src/lib/browserBuilder/serverRuntime.test.ts:3"
       ],
       "reachable": true,
@@ -141637,7 +141642,7 @@
       "id": "surface:8df64abf964974fd04b7",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/webLibraries.ts",
-      "sha256": "d3a83d216ea55ca82453a7fdcecfa2024693654f8c4fc6ba87e4cae627a6866a",
+      "sha256": "c724bc8d35cda1a811d730ed2f8d1b1bc0b5558cc8bd6d53c6c3a7cb70122d3e",
       "symbols": [
         "WEB_LIBRARIES"
       ],
@@ -223238,9 +223243,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5e0ca4b94bd87a1256ba",
+      "id": "finding:8ea8942acdbdd5296a30",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "line": 70,
+      "line": 72,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -227678,9 +227683,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e16447ee68da52c43759",
+      "id": "finding:bed54a5b2c08b8d9835d",
       "sourcePath": "frontend/src/lib/browserBuilder/programs.ts",
-      "line": 64,
+      "line": 65,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -244741,6 +244746,13 @@
     {
       "id": "test-suite:e75d56251f3ee829c81b",
       "sourcePath": "frontend/src/lib/browserBuilder/publishTargets.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:141eab0e8773fcc69638",
+      "sourcePath": "frontend/src/lib/browserBuilder/react3d.test.ts",
       "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
