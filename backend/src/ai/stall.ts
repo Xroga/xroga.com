@@ -21,6 +21,14 @@ export function stallGuard(outer: AbortSignal, limit = QUIET_MS, firstLimit = li
       // more), so that wait is judged by its own limit. Once the reply is flowing, a gap longer than `limit` is a hang.
       clearTimeout(timer); timer = setTimeout(() => { stalled = true; own.abort(); }, replies ? limit : firstLimit);
     },
+    /** A request was just sent, or all that has come back is not yet a reply: the first-reply limit applies, also when this
+     * step is asked a second time. Judged by the short gap, a second ask was given up before its first word (2026-12-31). */
+    waiting() {
+      const now = Date.now();
+      sent ||= now;
+      last = now;
+      clearTimeout(timer); timer = setTimeout(() => { stalled = true; own.abort(); }, firstLimit);
+    },
     /** Times and counts only, never content, so a silent call can be told apart from one that stopped half way. */
     receipt() {
       const now = Date.now();

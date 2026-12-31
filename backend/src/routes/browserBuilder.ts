@@ -329,11 +329,13 @@ router.post('/step', (req, res, next) => {
         // Silence means a hung call only when the reply arrives in pieces. A reply that arrives whole is silent while
         // it is being written, so no quiet limit applies to it. Waiting for a turn in the queue is not counted.
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
-        beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.alive(),
+        beforeDispatch: dispatch.beforeDispatch, onDispatch: () => quiet.waiting(),
         onActivity: (answerChars?: number, reasoning?: number) => {
           if (!claim()) return;
-          firstAt ||= Date.now(); thought += reasoning ?? 0; quiet.alive(); beat();
+          firstAt ||= Date.now(); thought += reasoning ?? 0; beat();
           answered += answerChars ?? 0;
+          // The one unseen character the provider sometimes sends first is not a reply that is flowing.
+          if (!thought && answered < ANSWER_BEGUN) quiet.waiting(); else quiet.alive();
         }, signal: AbortSignal.any([quiet.signal, laneSignal]),
         credentialOverride: dispatch.credentialOverride,
         onDelta: (piece: string) => { if (!claim()) return; received += piece; if (live) tell(piece); },
