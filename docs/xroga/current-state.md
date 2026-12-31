@@ -14,7 +14,7 @@ This inventory records static source and call-path evidence. A mounted endpoint 
 - migrations: 182
 - workflows: 21
 - testSuites: 2189
-- declaredTests: 14494
+- declaredTests: 14497
 - classifiedMarkers: 597
 - reachableMarkers: 504
 - absentRequiredPaths: 5

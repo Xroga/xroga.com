@@ -233271,7 +233271,7 @@
     {
       "id": "test-suite:d6180e6fb74a5854ed03",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/grid-write.test.ts",
-      "declaredTests": 9,
+      "declaredTests": 11,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -233894,7 +233894,7 @@
     {
       "id": "test-suite:4a31df3ebc233a055b7d",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/repair.test.ts",
-      "declaredTests": 29,
+      "declaredTests": 30,
       "skipLocations": [],
       "focusLocations": []
     },
