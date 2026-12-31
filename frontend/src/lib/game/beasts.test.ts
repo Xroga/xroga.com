@@ -2,14 +2,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  BEAST_KINDS, beastKind, beastMass, beastMeshes, beastPlan, beastReach, beastSculpt, beastStride,
+  BEAST_KINDS, beastDesign, defineBeast, beastKind, beastMass, beastMeshes, beastPlan, beastReach, beastSculpt, beastStride,
   dragonFlightCourse, dragonFlightLand, dragonFlightStep, dragonFlightThrough,
 } from './beasts.js';
 
 test('names people use find a kind', () => {
   assert.equal(beastKind('T-Rex'), 'dinosaur');
   assert.equal(beastKind('troll'), 'giant');
-  assert.equal(beastKind('nonsense'), 'dragon');
+  assert.equal(beastKind(''), 'dragon');
+  assert.throws(() => beastKind('nonsense'), /defineBeast/);
   for (const [name, kind] of [['stag', 'deer'], ['hawk', 'eagle'], ['puma', 'cat'], ['grizzly', 'bear'], ['pony', 'horse']]) assert.equal(beastKind(name), kind);
 });
 
@@ -117,4 +118,31 @@ test('rings count only when flown through, and all of them clear the land', () =
   assert.ok(!dragonFlightThrough({ x: 0, y: 50, z: 1 }, { x: 0, y: 50, z: 2 }, gate));
   const land = dragonFlightLand(3);
   for (const g of dragonFlightCourse(3, 12, land.floor)) assert.ok(g.y - land.floor(g.x, g.z) > 11);
+});
+
+test('a creature of any name is made from the nearest body', () => {
+  const name = defineBeast('Elephant', { like: 'bear', proportions: { wide: 1.4, legs: 1.3, head: 1.3 }, colours: { body: '#8a8580' } });
+  assert.equal(beastKind('elephant'), name);
+  const made = beastPlan(name, 4), bear = beastPlan('bear', 4);
+  assert.equal(made.kind, 'bear');
+  assert.ok(made.points[made.chest].at[1] > bear.points[bear.chest].at[1]);
+  for (const leg of made.legs) assert.ok(leg.joints[3][1] < 0.2);
+  assert.ok(beastMeshes(name, 4, { body: [0.3, 0.3, 0.3], back: [0.1, 0.1, 0.1], belly: [0.5, 0.5, 0.5], membrane: [0.2, 0.1, 0.1], horn: [0.6, 0.5, 0.4], eye: [0.8, 0.5, 0.1], nose: [0, 0, 0], mouth: [0.2, 0, 0], tongue: [0.4, 0.1, 0.1], gum: [0.3, 0.1, 0.1], tooth: [0.8, 0.8, 0.7], claw: [0.1, 0.1, 0.1], mane: [0.1, 0.05, 0], head: [0.3, 0.3, 0.3], tail: [0.3, 0.3, 0.3], stripe: [0, 0, 0] }, 0).parts.hide);
+  assert.throws(() => defineBeast('dragon', { like: 'wolf' }), /already a kind/);
+});
+
+test('a design gives one game its own creature and leaves the ready one as it was', () => {
+  const ready = JSON.stringify(BEAST_KINDS.dragon);
+  const design = { horns: 'ram', wings: false, spikes: 2, pupil: 'round', proportions: { neck: 1.4 } };
+  const own = beastDesign('dragon', design);
+  assert.equal(beastDesign('dragon'), 'dragon');
+  assert.equal(beastDesign('dragon', { ...design }), own);
+  assert.notEqual(beastDesign('dragon', { horns: 'crown' }), own);
+  assert.equal(JSON.stringify(BEAST_KINDS.dragon), ready);
+  const spec = BEAST_KINDS[own];
+  assert.equal(spec.head.horns, 'ram');
+  assert.equal(spec.head.pupil, 'round');
+  assert.equal(spec.wings, undefined);
+  assert.equal(spec.spikes.size, BEAST_KINDS.dragon.spikes.size * 2);
+  assert.ok(beastPlan(own, 1).shapes.length > 0);
 });

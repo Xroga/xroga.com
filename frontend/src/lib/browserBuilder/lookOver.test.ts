@@ -60,7 +60,9 @@ test('a later pass that breaks the game falls back to the last version that work
 test('other requests, and a game with nothing to change, are left as they are', async () => {
   const site = world();
   await build(site.deps, 'Make a bakery website');
-  assert.deepEqual(site.calls, ['write', 'check']);
+  // Every build is looked over, a website too, not only a game.
+  assert.deepEqual(site.calls.slice(0, 2), ['write', 'check']);
+  assert.ok(site.calls.includes('review'));
   const good = world({ review: async () => [] });
   const done = await build(good.deps);
   assert.equal(done.files['index.html'], '<p>plain</p>');
@@ -110,4 +112,12 @@ test('the look-over goes through the title menu by its start buttons and nothing
   });
   await window.__before!();
   assert.deepEqual(clicked, ['Set sail', 'Start Hunt']);
+});
+
+test('what a look saw and no kept version answers is told as unresolved, never as passed', async () => {
+  const { deps } = world({ repair: async () => ({}) });
+  const done = await build(deps);
+  assert.equal(done.status, 'done');
+  assert.equal(done.check!.unresolved, 1);
+  assert.match(done.check!.unchecked[0]!, /not yet improved: .*Add shadows/);
 });

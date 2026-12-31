@@ -35,7 +35,7 @@ ARG XROGA_RELEASE_SHA=unknown
 RUN printf '%s' "$XROGA_RELEASE_SHA" | grep -Eq '^[a-f0-9]{40}$'
 ENV XROGA_RELEASE_SHA=$XROGA_RELEASE_SHA
 # Node's default heap in a 1 GiB container is about 512 MB, and the API ran out of it while the container had room.
-ENV NODE_OPTIONS=--max-old-space-size=640
+ENV NODE_OPTIONS=--max-old-space-size=768
 LABEL org.opencontainers.image.revision=$XROGA_RELEASE_SHA
 
 # Legacy AI/video stack removed — no ffmpeg/playwright runtime deps needed.

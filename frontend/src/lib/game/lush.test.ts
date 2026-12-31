@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VEG_KINDS, vegDetail, vegMips, vegNoise, vegScatter, vegSkeleton } from './lush.js';
+import { VEG_KINDS, vegDetail, vegMips, vegNoise, vegScatter, vegSkeleton, vegFarTrees } from './lush.js';
 
 test('a tree is the same for the same seed and different for another', () => {
   assert.deepEqual(vegSkeleton('oak', 4), vegSkeleton('oak', 4));
@@ -40,4 +40,10 @@ test('smaller copies of a leaf picture keep about as much of it showing', () => 
   const mips = vegMips(data, size);
   assert.equal(mips.length, 7);
   for (const m of mips.slice(1, 4)) assert.ok(Math.abs(share(m.data) - share(data)) < 0.15, `${m.width}: ${share(m.data)}`);
+});
+
+test('far trees stand only beyond the walked square and keep paths free', () => {
+  const far = vegFarTrees(120, 3, { keep: (x: number) => Math.abs(x) > 3 });
+  assert.ok(far.length > 800, `${far.length} trees`);
+  assert.ok(far.every((t: { x: number; z: number }) => Math.max(Math.abs(t.x), Math.abs(t.z)) > 60 && Math.abs(t.x) > 3));
 });

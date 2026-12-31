@@ -38,3 +38,11 @@ test('a page is given the sound and asset kits it asks for', () => {
   assert.match(props('sofa_02', 'textures/a.jpg'), /Models\/jpg\/1k\/sofa_02\/a\.jpg$/);
   assert.match(props('sofa_02', 'sofa_02.bin'), /Models\/gltf\/4k\/sofa_02\/sofa_02\.bin$/);
 });
+
+test('a song can be written: its own chords, tune and sections, heard as written', () => {
+  const song = { seconds: 4, bpm: 120, sections: [{ bars: 1, chords: ['Am'], melody: 'A4 C5 E5 -', drums: 0 }, { bars: 1, chords: ['F#m7'], melody: 'F#4:2 A4:2', drums: 1, lead: 'sine' }] };
+  const [left] = sound.music(song), [other] = sound.music({ ...song, sections: [{ ...song.sections[0], melody: 'G4 G4 G4 G4' }, song.sections[1]] });
+  assert.equal(left.length, 4 * 44100);
+  assert.ok(loudest(left) > 0.05 && loudest(left) <= 1);
+  assert.notDeepEqual(left.slice(0, 44100), other.slice(0, 44100));
+});

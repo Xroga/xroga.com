@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { previewFile, type PreviewFile } from '@/lib/browserBuilder/previewDownload';
+import { modelAnswerer } from '@/lib/models/previewBridge';
 
-/** The button for a file the preview made, such as a saved film. */
+/** The button for a file the preview made, such as a saved film. It also answers a preview that asks for a 3D model. */
 export default function PreviewDownload() {
   const [made, setMade] = useState<(PreviewFile & { url: string }) | null>(null);
 
   useEffect(() => {
+    const models = modelAnswerer();
     const listen = (event: MessageEvent) => {
+      void models(event);
       const file = previewFile(event.origin, event.data);
       if (file) setMade({ ...file, url: URL.createObjectURL(file.file) });
     };

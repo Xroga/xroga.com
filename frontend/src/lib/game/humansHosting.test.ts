@@ -50,3 +50,14 @@ test('the people the game kits ask for by default are all hosted', () => {
   assert.ok(names.size >= 10);
   for (const who of names) assert.ok(hostedPerson(who, ['idle', 'walk', 'run']), who);
 });
+
+test('a cast takes different people from the whole library, the same for the same seed', async () => {
+  const { castPeople } = (await import('./humans.js')) as unknown as { castPeople: (n?: number, o?: object) => string[] };
+  const cast = castPeople(12, { seed: 'one story' });
+  assert.equal(new Set(cast).size, 12);
+  assert.deepEqual(cast, castPeople(12, { seed: 'one story' }));
+  assert.notDeepEqual(cast, castPeople(12, { seed: 'another story' }));
+  for (const who of cast) assert.doesNotMatch(who, /Child|Sports/);
+  for (const who of castPeople(5, { roles: 'police', sex: 'male', seed: 's' })) assert.match(who, /^Police_Male_0[1-7]$/);
+  assert.throws(() => castPeople(1, { roles: ['wizard'] }), /Nobody in the library/);
+});
