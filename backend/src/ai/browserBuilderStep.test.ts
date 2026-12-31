@@ -241,9 +241,11 @@ test('a later pass of work already begun is asked to describe the whole result',
 });
 
 test('writers sharing one new build think at high even when its plan judged it max, unless the person asked for max', () => {
+  // A website is written at once (owner 2026-12-31: builds were far too slow), so sharing is shown with a game.
+  assert.equal(builderStepLimits(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'a luxury car showroom website', plan: [], effort: 'high' })).reasoningMode, 'none');
   const write = (request: string, part?: object) => builderStepLimits(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request, plan: [], effort: 'max', ...(part ? { part } : {}) })).reasoningMode;
   const part = { files: ['index.html'], others: ['styles.css'], agreement: 'one page', first: true };
-  assert.equal(write('a luxury car showroom website', part), 'high');
-  assert.equal(write('a luxury car showroom website', undefined), 'max');
-  assert.equal(write('a luxury car showroom website, use max effort', part), 'max');
+  assert.equal(write('a multiplayer chess game', part), 'high');
+  assert.equal(write('a multiplayer chess game', undefined), 'max');
+  assert.equal(write('a multiplayer chess game, use max effort', part), 'max');
 });
