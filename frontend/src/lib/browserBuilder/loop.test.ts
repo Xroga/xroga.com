@@ -395,3 +395,14 @@ test('a new build finished in a second pass tells what the second pass said of t
   const done = await runBuild(newBuildSession('s-later', 'Build a tea shop page'), deps);
   assert.equal(done.report, 'The whole tea shop site');
 });
+
+test('a build that keeps finding something new is shown once the time for repairing is used up', async (t) => {
+  let now = 1_000_000;
+  t.mock.method(Date, 'now', () => now);
+  let found = 0;
+  const { deps } = world([], { check: async () => { now += 5 * 60_000; return fail('Problem ' + ++found); } });
+  const done = await runBuild(newBuildSession('late', 'Build'), deps);
+  assert.equal(done.status, 'done');
+  assert.ok(done.repairs <= 3, String(done.repairs));
+  assert.equal(done.check!.unresolved, 1);
+});
