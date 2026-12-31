@@ -124,6 +124,12 @@
     /** One finished picture or video frame. */
     function shot({ kind = 'hero', t = 0 } = {}) {
       setClay(kind === 'clay' || kind === 'clay-front');
+      // The glow that suits the whole piece washes the detail out when the camera is close.
+      const near = kind === 'closeup' || kind.startsWith('part:');
+      for (const pass of composer?.passes ?? []) if (typeof pass.strength === 'number') {
+        pass.userStrength ??= pass.strength;
+        pass.strength = pass.userStrength * (near ? 0.4 : 1);
+      }
       update(t * 6);
       subject.rotation.y = 0;
       const box = boxOf(parts());
