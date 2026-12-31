@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "212e6122a92266a05ef443d377752617f2b0c047",
+  "source_sha": "c97e3cc064607d79ef25d9ad241ecfbe4a4d5279",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20928,7 +20928,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "42ce614bef5e3ddbc19c5e385af5aabc083a6412c9a04577caaedb226d896213"
+      "sha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -20992,7 +20992,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "b1133abb81d8ed15fa2f1a2132d97b528670b2df33c40702e432ca87ddf33016"
+      "sha256": "686136b462b6bdca8412a71e0f92a734f6609e1b01624d8652db076e9bc8b33c"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -42148,21 +42148,21 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 168,
+      "line": 170,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 171,
+      "line": 173,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 187,
+      "line": 191,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
