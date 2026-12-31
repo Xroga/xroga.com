@@ -120,8 +120,10 @@ export interface BuildSession {
   future?: BuildFiles[];
   /** The state with the fewest problems so far: a repair that only adds problems to it is taken back. */
   best?: { files: BuildFiles; removed?: string[]; failures: string[] };
+  /** When the finished build was first run. Repairing and improving it has a limit of time from here. */
+  firstCheckedAt?: number;
   /** Set once the finished game has been looked at: `looks` counts the reviews bought, `good` is the best working state so far. */
-  art?: { looks: number; good?: { files: BuildFiles; removed?: string[]; failures: string[]; check: CheckResult; size: number } };
+  art?: { looks: number; asked?: string[]; good?: { files: BuildFiles; removed?: string[]; failures: string[]; check: CheckResult; size: number } };
   /** Problems the project had before this change, found out once something still fails after a repair. */
   already?: string[];
   /** Errors the finished preview raised that were already sent back for repair. */
@@ -140,7 +142,7 @@ export function withAdded(session: BuildSession, words: readonly string[]): Buil
   return {
     ...session,
     request: `${session.request}\n\nAdded by the person while this was being built (part of the same work):\n${words.map((one) => `- ${one}`).join('\n')}`,
-    parts: undefined, agreement: undefined, shelled: undefined, art: undefined, best: undefined, already: undefined, question: undefined, seen: [],
+    parts: undefined, agreement: undefined, shelled: undefined, art: undefined, best: undefined, already: undefined, question: undefined, seen: [], firstCheckedAt: undefined,
     // Nothing written yet: both are planned as one. Otherwise the work goes on from the files there are.
     ...(written.length ? { status: 'writing' as const, written, designed: false } : { status: 'planning' as const, plan: [] }),
     // The added words show as their own steps in the plan, so the person sees they are part of this work.
@@ -242,6 +244,9 @@ const without = (outline: string | undefined, files: BuildFiles) =>
 const TAKEN_BACK = 'The last repair removed none of these problems and caused new ones, so it was taken back and the files are as they were before it. Do not make that change again. It caused: ';
 const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way. If the code is right for the real platform, the preview may be unable to run that call: write it another way that behaves the same.';
 /** A problem that outlives two repairs gets a different method each time. The build is never given up. */
+/** How long a build that already runs may go on being repaired before it is shown as it is. */
+export const REPAIR_TIME_MS = 12 * 60_000;
+
 const METHODS = [
   'Throw away the part that fails and write it again from scratch with a simpler design. Return the whole file, not edits.',
   'Do it with a different technique altogether: another API, another library or plain platform code, and drop what has been failing.',
@@ -548,9 +553,12 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
   /** Ends the look-over: with the improved files when `better` says how they ran, else with the best version that worked. */
   const finishArt = async (better?: CheckResult) => {
     const good = session.art!.good!;
+    // What a look saw and no kept version answers is told as not done: a build that stops here has not passed.
+    const open = better ? [] : (session.art!.asked ?? []).map((finding) => 'Seen when it was looked at, and not yet improved: ' + finding);
+    const stood = open.length ? { ...good.check, unresolved: (good.check.unresolved ?? 0) + open.length, unchecked: [...open, ...good.check.unchecked] } : good.check;
     await keep({
       status: 'done', art: { looks: session.art!.looks }, best: undefined, already: undefined, unapplied: undefined,
-      ...(better ? { check: { ...better, failures: [], unchecked: good.check.unchecked } } : { files: good.files, removed: good.removed, check: good.check }),
+      ...(better ? { check: { ...better, failures: [], unchecked: good.check.unchecked } } : { files: good.files, removed: good.removed, check: stood }),
       plan: mark(noteLook(session.plan, better ? 'Looked at it and improved how it looks' : session.art!.looks > 1 ? 'Looked at it and kept the best version' : 'Looked at it and kept the version that works', 'done'), 'done'),
     });
   };
@@ -559,7 +567,11 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
    * A game that passed its check is looked at as it runs. True when there is something to improve; whatever goes
    * wrong with the looking itself, the build is finished as it stands.
    */
+  // Each repair and run can take minutes, and a model that keeps finding something new never ends by itself (seen live:
+  // 44 minutes). Past the limit the best version is shown with what is left told, and the person says what to do next.
+  const late = () => session.repairs > 0 && Date.now() - (session.firstCheckedAt ?? Date.now()) > REPAIR_TIME_MS;
   const lookOver = async (finished: { files: BuildFiles; removed?: string[]; check: CheckResult; left: string[] }): Promise<boolean> => {
+    if (late()) return false;
     if (!deps.picture || !deps.review || session.art || session.repo || session.upload
       || !finished.left.every((failure) => DEAD.test(failure) || OWN_CHECK.test(failure))
       || !SCENE.test([session.request, ...(session.history ?? [])].join('\n'))) return false;
@@ -573,7 +585,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
       return false;
     }
     await keep({
-      status: 'repairing', art: { looks: 1, good: { files: session.files, removed: session.removed, failures: finished.left, check: finished.check, size } },
+      status: 'repairing', art: { looks: 1, asked: findings, good: { files: session.files, removed: session.removed, failures: finished.left, check: finished.check, size } },
       check: { ...finished.check, failures: seenOnScreen(findings) },
       plan: noteLook(session.plan, 'Improving how it looks', 'active'),
     });
@@ -674,6 +686,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
         const missed = nothingChanged && !unapplied.length ? [...unapplied, 'The reply changed no file, so the change that was asked for has not been made. Make it in the files.'] : unapplied;
         await keep({ status: 'checking', files, removed: gone, plan, unapplied: missed, notes: undefined, looked: undefined, written: undefined });
       } else if (session.status === 'checking') {
+        if (!session.firstCheckedAt) await keep({ firstCheckedAt: Date.now() });
         const media = await deps.assets?.(session.files, signal, (name) => { if (!stopped()) void keep({ writing: [name] }); });
         if (stopped()) continue;
         if (media && (media.files !== session.files || session.writing)) await keep({ files: media.files, writing: undefined });
@@ -699,7 +712,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
             const findings = await judge(session.files, now);
             if (stopped()) continue;
             if (findings.length) {
-              await keep({ status: 'repairing', check: { ...kept, failures: seenOnScreen(findings) }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
+              await keep({ status: 'repairing', art: { ...session.art!, asked: findings }, check: { ...kept, failures: seenOnScreen(findings) }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
               continue;
             }
           }
@@ -734,6 +747,10 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
           if (await settle()) continue;
           return session;
         }
+        if (late()) {
+          if (await settle()) continue;
+          return session;
+        }
         const met = fingerprint(check.failures.map(messageOf).sort()) + '|' + fingerprint(sorted(session.files));
         // The reader is never asked to repair anything. A repair that changed nothing is tried again with a different method
         // (see approach). Only after every method has been tried twice over is the problem reported as an open note, not as a task.
@@ -764,6 +781,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
         await keep({ status: 'repairing', check, already, seen: [...session.seen, met], plan: noteRepair(session.plan, check.failures, session.repairs + 1), best: { files: session.files, removed: session.removed, failures: check.failures } });
       } else if (session.art?.good) {
         // One ordinary repair for what was seen in this look. It is not asked twice: a look-up or a question ends it.
+        if (late()) { await finishArt(); return session; }
         const skills = [...new Set([...(session.skills ?? []), 'game-kits'])];
         const { files: fixed, removed, unapplied, need, question } = read(await deps.repair(session.request, session.files, session.check?.failures ?? [], 'none', signal, { ...more(session), skills }));
         if (stopped()) continue;

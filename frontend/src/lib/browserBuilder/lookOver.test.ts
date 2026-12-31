@@ -111,3 +111,11 @@ test('the look-over goes through the title menu by its start buttons and nothing
   await window.__before!();
   assert.deepEqual(clicked, ['Set sail', 'Start Hunt']);
 });
+
+test('what a look saw and no kept version answers is told as unresolved, never as passed', async () => {
+  const { deps } = world({ repair: async () => ({}) });
+  const done = await build(deps);
+  assert.equal(done.status, 'done');
+  assert.equal(done.check!.unresolved, 1);
+  assert.match(done.check!.unchecked[0]!, /not yet improved: .*Add shadows/);
+});

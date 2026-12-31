@@ -4380,7 +4380,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "7893835963836172c3940ad6d48a12dbcb33540ed4c289431eb215df4a61cecb",
+      "sha256": "c9e511222711530c99eb6cea3c6b536b50bfc97b6241cec71ccbf466ca1b23d3",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -138893,7 +138893,7 @@
       "id": "surface:9d078d6ec4efbfbce191",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "e3450f531111f6595eac04800f1c40aa91c169fd4b91cf51497cd57f691bf311",
+      "sha256": "82f3cfb4458e3565de09bc47e8fcc6203d383c2f957fc6332438d3bbf071df39",
       "symbols": [
         "AGAIN",
         "ART_PASSES",
@@ -138922,6 +138922,7 @@
         "PlanFor",
         "PlanStep",
         "Planned",
+        "REPAIR_TIME_MS",
         "ROOM",
         "SCENE",
         "Share",
@@ -138980,6 +138981,7 @@
         "keep",
         "kept",
         "known",
+        "late",
         "left",
         "linkedFiles",
         "local",
@@ -139008,6 +139010,7 @@
         "of",
         "old",
         "one",
+        "open",
         "others",
         "out",
         "over",
@@ -139047,6 +139050,7 @@
         "sorted",
         "spread",
         "steps",
+        "stood",
         "stopped",
         "styles",
         "taken",
@@ -139408,7 +139412,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/loop.ts:183",
+        "frontend/src/lib/browserBuilder/loop.ts:185",
         "frontend/src/lib/browserBuilder/runner.ts:20"
       ],
       "reachable": true,
@@ -223225,7 +223229,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f4ef1e21f589541f77d4",
+      "id": "finding:3fadc7633d3efe6ce838",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 66,
       "kind": "PLACEHOLDER",
@@ -244574,14 +244578,14 @@
     {
       "id": "test-suite:eb47c05f20d4c7813580",
       "sourcePath": "frontend/src/lib/browserBuilder/lookOver.test.ts",
-      "declaredTests": 8,
+      "declaredTests": 9,
       "skipLocations": [],
       "focusLocations": []
     },
     {
       "id": "test-suite:696f2fdca6751d5ead21",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.test.ts",
-      "declaredTests": 28,
+      "declaredTests": 29,
       "skipLocations": [],
       "focusLocations": []
     },
