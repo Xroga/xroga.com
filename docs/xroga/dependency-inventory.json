@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "79116926b0023256f6cae28c5666f23c33905ab5",
+  "source_sha": "121981c82b295056f6ec1dcc1c4f0ab53a34902e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21086,11 +21086,11 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "af7fabc42d54649bff44d268d26eaeb43d0cd96dfff68d910133e9e46b9cf942"
+      "sha256": "81e3fef301eb76b9c027158fc4da695d2ab081bfb414862b2b3c22308c17ddbd"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "6542891ba21f9c863c5029e014545b405dea3729bbac0ce8aacf44abccbf18d4"
+      "sha256": "7ea4e041ec4132790ebf0fd9d2de792ddea254d7cdc20c4db197acd78cd77b91"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -23198,7 +23198,7 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
+      "sha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
     },
     {
       "path": "backend/src/routes/computerDevices.ts",
@@ -42352,15 +42352,8 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 393,
+      "line": 394,
       "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/computerStep.ts",
-      "line": 457,
-      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
@@ -42373,49 +42366,56 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 464,
+      "line": 459,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerStep.ts",
+      "line": 465,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 464,
+      "line": 465,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 556,
+      "line": 557,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 558,
+      "line": 559,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 567,
+      "line": 568,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 883,
+      "line": 884,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 1012,
+      "line": 1013,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
