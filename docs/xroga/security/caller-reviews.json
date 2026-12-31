@@ -23555,19 +23555,19 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "ad71079b21e694aae69de7eb27e05e2e58246bf615ca0df91f9150fee2a7a071",
+      "sourceSha256": "98d2b7b79afc4fff77c56d7db3541dda10a164ada8e86d8ebeb1fe887ac47387",
       "callIds": [
-        "6cd98b1a53d97ccbc9e5",
-        "d01f0bc194af3fb74b44",
-        "cdf125a5488dbe386356",
-        "cc0356e4e6e3e0b4805e",
-        "85ab4aafe6fd2f76a334",
-        "2ca85e73c44247f95442",
-        "1e54d0d17355fea8758d"
+        "f69b0950a05fc84f8708",
+        "e805856b221adadbb531",
+        "4bd86f2b0e171c51b0ad",
+        "0f679e3b9d81f764973d",
+        "864d249dd13a715a45b0",
+        "60af68b81f63c16bc02d",
+        "7de9cdd55032e60ab0a7"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
-      "reason": "All seven matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
+      "reason": "All seven matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from. Re-read 2026-12-31 by the coding agent after the two branches' prompt changes were merged; all seven are still array conversions of text matches and no separate human review is claimed.",
       "evidence": [
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
@@ -26136,56 +26136,6 @@
       "backlogReview20261225": {
         "reviewedFrom": "74b409b37",
         "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
-      }
-    },
-    {
-      "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382",
-      "callIds": [
-        "325b3c590f33bedd02d1",
-        "3dac2659f0711d101fd7",
-        "28f2efdfc65954ed5e3e",
-        "2ddfd327a69db9608d4c",
-        "8c41df03cbf402310d30"
-      ],
-      "disposition": "NOT_PERSISTENCE",
-      "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
-      "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
-      "evidence": [
-        {
-          "path": "backend/src/ai/browserBuilderStep.ts",
-          "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382"
-        },
-        {
-          "path": "backend/src/ai/browserBuilderStep.ts",
-          "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382"
-        },
-        {
-          "path": "backend/src/ai/browserBuilderStep.ts",
-          "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382"
-        }
-      ],
-      "dbCallReview20261225": {
-        "reviewedFrom": "572d30d83",
-        "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md",
-        "review": "Follow-up 4 of the 2026-12-24 security re-review. Each call was read in place, with its route mount, schema and migration. Manual review only; not a structured security certificate."
-      },
-      "securityRecheck20261226": {
-        "previousSourceSha256": "4bc714ebe017b035d34134670a20ead4dec344764c37e7dd1bdacfe9c172adac",
-        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
-        "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
-        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
-      },
-      "securityRecheck20261227": {
-        "previousSourceSha256": "92ee727eb938d92a24eb72663c62831b0b7e08408740d56cddf5021208743dea",
-        "findings": "docs/xroga/evidence/security-recheck-20261227/FINDINGS.md",
-        "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
-        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
-        "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       }
     }
   ],
