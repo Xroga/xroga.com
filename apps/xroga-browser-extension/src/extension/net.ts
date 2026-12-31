@@ -21,6 +21,13 @@ export function resolveAddress(url: string): string {
 
 // fetch with a short retry on a network failure (the connection dropped or timed out), never on an answer: a 404 or 403 is final.
 export async function fetchRetry(url: string, init: RequestInit = {}, attempts = 3): Promise<Response> {
+  // A file attached to a chat is read from the device's own store.
+  if (url.startsWith('attachment:')) {
+    const { getBlob } = await import('@src/store/conversations');
+    const stored = await getBlob(url.slice('attachment:'.length));
+    if (!stored) throw new Error('the attached file is no longer kept');
+    return new Response(stored.data, { headers: { 'content-type': stored.mimeType, 'content-length': String(stored.data.size) } });
+  }
   let last: unknown;
   for (let i = 0; i < attempts; i++) {
     try {

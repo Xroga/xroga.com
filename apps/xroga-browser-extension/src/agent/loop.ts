@@ -55,7 +55,7 @@ import { cutText, siteOf } from '@src/browser-control';
 import type { Result, UserStepDetails } from '@src/browser-control';
 import { requestOutputLimit, streamTurn } from '@src/llm';
 import type { ModelMessage, ToolCallRequest, TurnResult } from '@src/llm';
-import { activeBranch, appendEntry, getEntries, newId, putEntry } from '@src/store/conversations';
+import { activeBranch, appendEntry, getBlob, getEntries, newId, putEntry } from '@src/store/conversations';
 import type { Entry, EntryOf, GuardState, MessagePart, PermissionMode, RunStatus, Usage } from '@src/store/types';
 import { addUsage, ZERO_USAGE } from '@src/store/types';
 import type { AgentEvent, ToolRow } from '@src/ui/protocol';
@@ -939,6 +939,12 @@ ${ledger}` : ''),
    * run's nonce, or their image after its fixed line, added to the message once. Several can be waiting: messages sent
    * while a task ran.
    */
+  /** Whether an address names a file attached in this conversation (attachment:<id>). */
+  async #ownAttachment(address: string): Promise<boolean> {
+    const id = /^attachment:([\w-]+)$/.exec(address)?.[1];
+    return !!id && (await getBlob(id))?.conversationId === this.options.conversationId;
+  }
+
   async #inlineAttachments(): Promise<void> {
     const waiting = (await activeBranch(this.options.conversationId)).filter(
       (e): e is EntryOf<'message'> => e.type === 'message' && e.message.role === 'user' && !e.appOwned && e.message.parts.some(p => (p.type === 'attachment' || p.type === 'selection') && !p.inlined),
@@ -1609,6 +1615,8 @@ ${ledger}` : ''),
     return `Earlier messages in this chat, oldest first:\n${earlier.join('\n')}\n\nThe latest message:\n${said.at(-1)!.slice(0, 3_000)}`;
   }
 
+  /** A finish that gave up with nothing tried was sent back once. */
+  #gaveUpSent = false;
   /** An answer with no work done was sent back once. */
   #nothingDoneSent = false;
   async #judgeDone(call: ToolCallRequest, kind: ToolKind, args: Record<string, unknown>): Promise<CallOutcome> {
@@ -1664,6 +1672,11 @@ ${ledger}` : ''),
     if (this.#asked && this.#asked.count > 0 && !this.#asked.atLeast && delivered > this.#asked.count && outcomeArg === 'success' && !this.#overRefused) {
       this.#overRefused = true;
       return { call, kind, isError: true, text: `Not accepted yet: the person asked for ${this.#asked.count}, and this gives ${delivered}. Give exactly ${this.#asked.count}, the strongest and most recent ones; the rest stay in the lead book. Call done again with delivered ${this.#asked.count}.` };
+    }
+    // Giving up before anything was tried (a run ended "could not rebuild the video website" after two turns with no tool used, 2027-01-01) is sent back once.
+    if (outcomeArg !== 'success' && this.#workCalls === 0 && !Number.isFinite(delivered) && !this.#gaveUpSent) {
+      this.#gaveUpSent = true;
+      return { call, kind, isError: true, text: 'Not finished: nothing has been tried yet. Do not ask for what you can get yourself. Do the task with the tools: look at the attached files, the page and the sites, take another way if one is closed. If it truly needs the person (a sign-in, a payment, a choice only they can make), ask with ask_user; if it is truly impossible or they called it off, call done again and say exactly why.' };
     }
     const open = this.#debt.filter(d => d.state === 'open');
     if (outcomeArg === 'success' && open.length) {
@@ -2224,7 +2237,7 @@ ${ledger}` : ''),
       this.options.emit({ type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at, added: true, ...(attachments.length ? { attachments } : {}) } });
       // A file that arrives mid-task needs the tools that read it, which were not loaded for a request without files.
       if (attachments.length) await this.#inlineAttachments();
-      if (attachments.length) this.#load(['read_attachment', 'read_file', 'read_pdf', 'convert_image', 'ocr']);
+      if (attachments.length) this.#load(['read_attachment', 'read_file', 'read_pdf', 'convert_image', 'ocr', 'media', 'transcribe']);
     }
     const texts = sent.map(m => m.text).filter(Boolean);
     if (!texts.length) return;
@@ -2253,8 +2266,12 @@ ${ledger}` : ''),
     const id = newId();
     emit({ type: 'message_start', id });
     let text = '';
+    // Shown while the reply is made, never stored: what the model is thinking and which call it has begun to write.
+    let thought = '';
+    let next: string | undefined;
+    const update = () => emit({ type: 'message_update', id, text, ...(thought ? { thought } : {}), ...(next ? { next } : {}) });
     const { reasoning, noneRetry } = this.#lowEffort ? turnEffort(model, 'none') : turnEffort(model);
-    const callOnce = (callSignal: AbortSignal, onPart: (part: string) => void, onDelta: (delta: string) => void) => streamTurn({
+    const callOnce = (callSignal: AbortSignal, onPart: (part: string) => void, onDelta: (delta: string) => void, onThought: (delta: string) => void, onTool: (name: string) => void) => streamTurn({
       chat: model.chat,
       system: this.options.system,
       messages,
@@ -2265,6 +2282,8 @@ ${ledger}` : ''),
       signal: callSignal,
       onActivity: onPart,
       onTextDelta: onDelta,
+      onReasoningDelta: onThought,
+      onToolStart: onTool,
     });
     // A model call that sends nothing for a long time is a hung connection, not thinking: it is cut and asked once more, so a stall costs minutes, never the whole run. Stop by the person is never retried.
     let steered = false;
@@ -2319,11 +2338,23 @@ ${ledger}` : ''),
           speaks();
           if (chosen !== ctl) return;
           text += delta;
-          emit({ type: 'message_update', id, text });
+          update();
+        };
+        const onThought = (delta: string) => {
+          speaks();
+          if (chosen !== ctl || !delta) return;
+          thought = (thought + delta).slice(-800);
+          update();
+        };
+        const onTool = (name: string) => {
+          speaks();
+          if (chosen !== ctl) return;
+          next = name;
+          update();
         };
         // A request that failed or was cut does not decide while the other one may still answer.
         const over = (act: () => void) => { clearTimeout(timer); running--; if (chosen === ctl || !running) finish(act); };
-        callOnce(ctl.signal, onPart, onDelta).then(reply => over(() => resolve(reply)), error => over(() => reject(error)));
+        callOnce(ctl.signal, onPart, onDelta, onThought, onTool).then(reply => over(() => resolve(reply)), error => over(() => reject(error)));
       };
       lane();
       if (second !== undefined) beside = setTimeout(() => { if (!chosen && !settled && !signal.aborted && !steered) lane(); }, second);
@@ -2338,6 +2369,8 @@ ${ledger}` : ''),
     for (const more of limit === undefined ? [undefined] : [limit, undefined]) {
       if (reply.finish !== 'aborted' || signal.aborted) break;
       text = '';
+      thought = '';
+      next = undefined;
       // The server itself gives a reply up after five minutes: a long one asked for again is given all of that.
       if (inTurn) stallMs = 310_000;
       reply = await guarded(more, beside);
@@ -4149,7 +4182,7 @@ If the file was not found, tell the person you could not find it: they did not a
       }
     } else if (call.toolName === 'transcribe') {
       const address = typeof args.url === 'string' ? args.url : '';
-      if (!/^https?:\/\//i.test(address) && address !== 'recording:last') {
+      if (!/^https?:\/\//i.test(address) && address !== 'recording:last' && !(await this.#ownAttachment(address))) {
         outcome = { call, kind, text: 'error: transcribe needs the address of an audio or video file on the web (https or http).', isError: true };
       } else {
         try {
@@ -4175,7 +4208,7 @@ If the file was not found, tell the person you could not find it: they did not a
     } else if (call.toolName === 'media') {
       const address = typeof args.url === 'string' ? args.url : '';
       const action = typeof args.action === 'string' ? args.action : '';
-      if (!/^https?:\/\//i.test(address) && address !== 'recording:last') {
+      if (!/^https?:\/\//i.test(address) && address !== 'recording:last' && !(await this.#ownAttachment(address))) {
         outcome = { call, kind, text: 'error: media needs the address of an audio or video file on the web (https or http).', isError: true };
       } else if (!['info', 'audio', 'beats', 'beatcuts', 'scenes', 'frames', 'cover', 'highlights', 'look'].includes(action)) {
         outcome = { call, kind, text: 'error: media action must be info, audio, highlights, beats, beatcuts, scenes, frames or cover.', isError: true };

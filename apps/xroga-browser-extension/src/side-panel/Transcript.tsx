@@ -6,7 +6,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CircleAlert, CircleCheck, CirclePause, CircleStop } from 'lucide-react';
 import type { RunStatus } from '@src/store/types';
-import type { AttachmentRef, DisplayEntry, ToolRow } from '@src/ui/protocol';
+import type { AttachmentRef, DisplayEntry, LiveReply, ToolRow } from '@src/ui/protocol';
 import { runRows } from '@src/ui/protocol';
 import { AttachmentChips } from './Composer';
 import { t, useLanguage } from '@src/ui/i18n';
@@ -155,7 +155,7 @@ export function Transcript({
   actions,
 }: {
   entries: DisplayEntry[];
-  streaming: { id: string; text: string } | null;
+  streaming: LiveReply | null;
   /** Set while the run works: when it began, and whether it waits for the user's answer. */
   live?: { startedAt?: string; waiting: boolean };
   /** Set once the run has stopped: how it ended, said in plain words under the answer. */
@@ -319,7 +319,7 @@ function ItemView({
 }: {
   item: Item;
   now: number;
-  streaming: { id: string; text: string } | null;
+  streaming: LiveReply | null;
   live?: { waiting: boolean };
   /** The run this block belongs to has stopped. */
   settled: boolean;
@@ -537,7 +537,7 @@ function RunView({
 }: {
   item: RunItem;
   now: number;
-  streaming: { id: string; text: string } | null;
+  streaming: LiveReply | null;
   live?: { waiting: boolean };
   settled: boolean;
 }) {
@@ -565,6 +565,8 @@ function RunView({
           phase={live ? phaseOf(rows, live.waiting, activeText, !!streaming) : undefined}
           start={start}
           end={Date.parse(last.at)}
+          thought={live ? streaming?.thought : undefined}
+          next={live ? streaming?.next : undefined}
         />
       </div>
       {replies.map(r => {

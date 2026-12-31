@@ -73,6 +73,15 @@ export function distinctPages(rows: ToolRow[]): number {
   return seen.size;
 }
 
+/** The newest part of the thinking: a few sentences, starting at a whole one, so the panel does not jump about. */
+export function lastLines(thought: string): string {
+  const text = thought.replace(/[*#`]+/g, '').replace(/\n\s*\n+/g, '\n').trim();
+  if (text.length <= 320) return text;
+  const tail = text.slice(-320);
+  const at = tail.search(/(?<=[.!?\n])\s*\S/);
+  return `…${tail.slice(at >= 0 && at < 200 ? at : tail.indexOf(' ') + 1).trim()}`;
+}
+
 /** The current time, every second while `live`. */
 function useNow(live: boolean): number {
   const [now, setNow] = useState(Date.now);
@@ -89,8 +98,10 @@ function useNow(live: boolean): number {
  * `phase` is set while the run works and `start` is when it began, in ms; `end`, when its last reply came, gives
  * "Thought for" once it has stopped.
  */
-export function Activity({ rows, phase, start, end, group, bare }: {
+export function Activity({ rows, phase, start, end, group, bare, thought, next }: {
   rows: ToolRow[]; phase?: Phase; start: number; end?: number;
+  /** While the model writes: the latest of its thinking, and the tool it has started to call. */
+  thought?: string; next?: string;
   /** The steps under one update: named by what they did, not by how long the run took. */
   group?: boolean;
   /** The running line only; its steps are already listed above it. */
@@ -106,6 +117,12 @@ export function Activity({ rows, phase, start, end, group, bare }: {
   const step = useRef<{ id?: string; at: number }>({ at: 0 });
   if (step.current.id !== running?.toolCallId) step.current = { id: running?.toolCallId, at: Date.now() };
   const stepMs = running ? now - step.current.at : 0;
+  // How long the model has had the last results: after a while the wait is said for what it is.
+  const asked = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const askedKey = phase === 'between' || phase === 'starting' ? `${phase}:${rows.length}` : '';
+  if (asked.current.key !== askedKey) asked.current = { key: askedKey, at: Date.now() };
+  const waitMs = askedKey ? now - asked.current.at : 0;
+  const quiet = !thought && !next && waitMs >= 10_000;
   const latest = rows.findLast(row => row.status !== 'running' && row.status !== 'waiting');
   const pages = distinctPages(rows);
   const first = group ? rows[0] : undefined;
@@ -156,6 +173,13 @@ export function Activity({ rows, phase, start, end, group, bare }: {
             <Row key={row.toolCallId} row={row} live={Boolean(phase)} />
           ))}
         </ul>
+      ) : null}
+      {phase && !bare && !running && (thought || next || quiet) ? (
+        <div className="ml-2.5 flex flex-col gap-0.5 border-l border-nb-border pl-3 text-xs text-nb-muted" data-role="thinking-live">
+          {quiet ? <p>{t('activity.stillWaiting', { time: elapsed(waitMs) })}</p> : null}
+          {thought ? <p className="whitespace-pre-line break-words italic">{lastLines(thought)}</p> : null}
+          {next ? <p className="nb-shimmer">{t('activity.next', { action: liveToolLabel({ toolCallId: 'next', tool: next, status: 'running' } as ToolRow) })}</p> : null}
+        </div>
       ) : null}
       <Shots rows={rows} />
     </div>

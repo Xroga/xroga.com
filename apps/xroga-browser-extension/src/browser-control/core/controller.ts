@@ -426,7 +426,7 @@ export class Controller {
           state.attaching = null;
         });
     }
-    return state.attaching;
+    return answeredInTime(state.attaching, tabId);
   }
 
   #policiesFor(tabId: number): UrlPolicy[] {
@@ -511,6 +511,27 @@ export function toProtocolError(error: unknown, readOnly: boolean): ProtocolErro
     `[layer] internal error: ${(error instanceof Error ? error.stack : String(error))?.replace(/\n\s*/g, ' | ')}`,
   );
   return new LayerError('INTERNAL', message, { delivered: readOnly ? false : 'unknown' }).toProtocol();
+}
+
+/** A healthy tab connects in milliseconds. A frozen page holds the connection for as long as it stays frozen (minutes were seen). */
+export const ATTACH_WAIT_MS = 20_000;
+
+/** Waits for a tab's connection, but not for ever. The connection goes on being made, so a later call finds it ready. */
+function answeredInTime<T>(pending: Promise<T>, tabId: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new LayerError(
+            'TIMEOUT',
+            `The page in tab ${tabId} has not answered for ${ATTACH_WAIT_MS / 1000} seconds: it is frozen or very busy. Nothing was done. Reload it, open the address in a new tab, or try it again shortly.`,
+          ),
+        ),
+      ATTACH_WAIT_MS,
+    );
+  });
+  return Promise.race([pending, late]).finally(() => clearTimeout(timer));
 }
 
 export class Session {

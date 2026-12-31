@@ -243,6 +243,19 @@ export const SKILLS: Skill[] = [
     ].join('\n'),
   },
   {
+    id: 'build-with-xroga',
+    when: has(/\b(?:build|make|create|develop|design)\b[^.?!]{0,60}\b(?:web ?site|web ?app|app|game|landing page|software|saas|online (?:store|shop)|portfolio|chatbot)\b/i),
+    body: [
+      'Building something (a website, app, game or software) with Xroga:',
+      '- Build it in the Xroga Workspace, https://xroga.com/workspace, unless the person names another place. Open it in a NEW tab and press "New Work" in the sidebar before typing. Never type into, edit, continue or delete a project or chat that was already there, unless the person asks to change that one by name.',
+      '- A reference video or picture the person attached IS the specification. Study it before anything else (the frames are with the request; media frames with times shows any moment larger) and write down, scene by scene: layout, the exact words, fonts, colours, pictures, what moves and how, and what the scroll does. Match it exactly, not "something like it". Put that list in the request, and attach the file or its frames to the Workspace chat too.',
+      '- First find what will make the result high end. Note what the job needs; for whatever the Workspace may not already do well (3D, motion, editors, maps, charts, payments, a game engine and so on) search GitHub for the best FREE open-source repositories: 5 to 10 of them, more than 10 when the job is large or the person asks for better. Judge each by licence (prefer MIT, Apache, BSD; say when one forbids commercial use), stars, a recent commit and what it really does. Read the README and the key files; do not list a repository you have not opened.',
+      '- Send the Workspace ONE complete request: what the person asked in their words, the quality wanted, and for each repository its link, licence, which ability to use and how. Ask it to read them and use those abilities. Do not script the design for it: leave it room to think.',
+      '- If the Workspace does not use an ability after being asked, say exactly which one is missing and ask it to clone or import that repository in full and set it up, with the link. You cannot clone or run a repository from the browser yourself; never say you did.',
+      '- Wait for the build, open its preview and test it like a user (click through, scroll every scene, check a phone width). Compare screenshots with the reference, scene by scene, and send each difference back to the same new chat. Keep going until it matches and works: one failed build or one missing ability is a reason for another way (another repository, a smaller step, a clearer request), not for stopping. Finish with the preview address, the repositories really used and, only if something truly could not be done, what and why.',
+    ].join('\n'),
+  },
+  {
     id: 'code-mapping',
     when: has(/\b(?:code ?base|source code|call(?:ers| graph)|call sites?|monorepo|architecture of (?:the|this) (?:code|project|repo)|(?:large|big|whole|entire) (?:repositor(?:y|ies)|repo|project)|how (?:does|is) (?:this|the) (?:code|repo(?:sitory)?|project))\b/i),
     body: [

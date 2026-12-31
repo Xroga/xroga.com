@@ -72,6 +72,8 @@
   "activity.starting": "Starting request…",
   "activity.blackHoleWorking": "Thinking",
   "activity.between": "Reading the results and choosing the next step…",
+  "activity.next": "Next: {action}",
+  "activity.stillWaiting": "Waiting for the AI’s reply ({time}). The next step shows as soon as it arrives.",
   "activity.writing": "Writing response…",
   "activity.stepOutcome": "{action} · {outcome}",
   "activity.unconfirmed": "No completion update",

@@ -188,6 +188,14 @@ export interface ScopeTab {
   origin: 'agent' | 'user' | 'start';
 }
 
+/** The reply being made: its text so far, the latest of the model's thinking, and the tool it has started to write a call of. */
+export interface LiveReply {
+  id: string;
+  text: string;
+  thought?: string;
+  next?: string;
+}
+
 export type AgentEvent =
   | { type: 'agent_start'; runId: string }
   | { type: 'agent_end'; runId: string }
@@ -196,7 +204,7 @@ export type AgentEvent =
   /** A model reply begins streaming. */
   | { type: 'message_start'; id: string }
   /** The text so far of the streaming reply (deltas coalesced to about 50 ms). */
-  | { type: 'message_update'; id: string; text: string }
+  | ({ type: 'message_update' } & LiveReply)
   /** An entry was written: the panel adds or replaces it by id. */
   | { type: 'message_end'; entry: DisplayEntry }
   | { type: 'tool_execution_start'; messageId: string; row: ToolRow }
@@ -228,7 +236,7 @@ export type PanelEventBody =
       queue: QueuedMessage[];
       prompts: OpenPrompt[];
       /** The reply streaming now, if any. */
-      streaming?: { id: string; text: string };
+      streaming?: LiveReply;
       /** The live pair from `storage.session`; absent when there is none and the panel makes one. */
       live?: LivePair;
     }

@@ -4,6 +4,7 @@ import type {
   AttachmentRef,
   ConversationSummary,
   DisplayEntry,
+  LiveReply,
   OpenPrompt,
   PanelEvent,
   ScopeTab,
@@ -17,7 +18,7 @@ export interface PanelState {
   /** The conversation's live model and effort; null when it has none and the panel makes one. */
   live: LivePair | null;
   entries: DisplayEntry[];
-  streaming: { id: string; text: string } | null;
+  streaming: LiveReply | null;
   status: RunStatus;
   reason?: string;
   /** How the latest run ended: shown under its answer. */
@@ -112,7 +113,7 @@ export function reduce(state: PanelState, event: PanelEvent): PanelState {
     case 'message_start':
       return { ...state, streaming: { id: event.id, text: '' } };
     case 'message_update':
-      return { ...state, streaming: { id: event.id, text: event.text } };
+      return { ...state, streaming: { id: event.id, text: event.text, thought: event.thought, next: event.next } };
     case 'message_end':
       return {
         ...state,

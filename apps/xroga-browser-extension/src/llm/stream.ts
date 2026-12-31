@@ -101,6 +101,8 @@ export interface TurnRequest {
   fallback?: false;
   signal?: AbortSignal;
   onTextDelta?: (delta: string) => void;
+  onReasoningDelta?: (delta: string) => void;
+  onToolStart?: (toolName: string) => void;
   /** Called for everything that arrives (text, reasoning, a tool call being written), so a caller can tell a working stream from a hung one. */
   onActivity?: (part: string) => void;
   retry?: RetryPolicy;
@@ -259,9 +261,14 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
             text += part.text;
             request.onTextDelta?.(part.text);
             break;
-          // Reasoning is discarded, but it has started the reply: an error after it is not retried.
+          // Reasoning is shown while it arrives and then discarded, but it has started the reply: an error after it is not retried.
           case 'reasoning-delta':
             started = true;
+            request.onReasoningDelta?.(part.text);
+            break;
+          // The call's name is known before its arguments are written: the panel says what is coming.
+          case 'tool-input-start':
+            request.onToolStart?.(part.toolName);
             break;
           case 'tool-call': {
             started = true;
