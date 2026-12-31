@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "20549235fb97b01e6dfb293e02d7c7919b83ac3f",
+  "source_sha": "311843744792b08aea42fd7bf8f8a79d2220aad7",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -3491,6 +3491,7 @@
         "frontend/src/lib/browserBuilder/libraries.ts",
         "frontend/src/lib/browserBuilder/programs.ts",
         "frontend/src/lib/browserBuilder/serverData.ts",
+        "frontend/src/lib/browserBuilder/webLibraries.ts",
         "frontend/src/lib/game/assets.js",
         "frontend/src/lib/game/garage.js",
         "frontend/src/lib/game/humans.js",
@@ -3531,6 +3532,7 @@
         "frontend/src/lib/browserBuilder/libraries.ts",
         "frontend/src/lib/browserBuilder/programs.ts",
         "frontend/src/lib/browserBuilder/serverData.ts",
+        "frontend/src/lib/browserBuilder/webLibraries.ts",
         "frontend/src/lib/game/assets.js",
         "frontend/src/lib/game/garage.js",
         "frontend/src/lib/game/humans.js",
@@ -21002,7 +21004,7 @@
     },
     {
       "path": "backend/src/ai/builderWebLibraries.ts",
-      "sha256": "fb691f21d0413ac33ec4b1aeb7bfad4b1d8cdda5b82ed51080e92787cf3413ea"
+      "sha256": "237ff5dccaf1452f0b94b4b47c544a25cec53428884cb2eb606feb4a96dbe126"
     },
     {
       "path": "backend/src/ai/capabilityMaturity.ts",
@@ -21530,11 +21532,15 @@
     },
     {
       "path": "backend/src/ai/repoCatalogSkill.ts",
-      "sha256": "00150dadcad7c916a148930a2cc036c962049cd9b90d5302fa477b59a2f3be83"
+      "sha256": "43f0be266487cf4986bbab8d40411342252d0f4f4c6696d7cc281e32c645f3a5"
     },
     {
       "path": "backend/src/ai/repoSafety.ts",
       "sha256": "d8f87d621c5a5fb96989a1e6f257e99656a4b01cb4254df45ac80cc38fd56469"
+    },
+    {
+      "path": "backend/src/ai/repoSourceNotes.ts",
+      "sha256": "324582ac78e82907fdd5491d0222ee3ad2e65c05f7e3129512302d6bc3dbfd34"
     },
     {
       "path": "backend/src/ai/repoSummarize.ts",
@@ -21646,7 +21652,7 @@
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "sha256": "4ea37cba262f1260a4f5757393947bd41e9b02792ae0933059f1bb72680ebba0"
+      "sha256": "4491dc7cb9702f7a0e30920e204937c870fc971394d5b45fde517dc076649177"
     },
     {
       "path": "backend/src/ai/skillRegistry.ts",
@@ -28938,7 +28944,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
-      "sha256": "0d6a0da508c6da18274ab2c41132dcf01b0fcd82a31f67898bc6637b398b942d"
+      "sha256": "d3a83d216ea55ca82453a7fdcecfa2024693654f8c4fc6ba87e4cae627a6866a"
     },
     {
       "path": "frontend/src/lib/browserBuilder/widgetHelper.ts",
@@ -33700,7 +33706,7 @@
       "hostname": "raw.githubusercontent.com",
       "protocol": "https:",
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 59,
+      "line": 62,
       "credentialsInUrl": false
     },
     {
@@ -39245,6 +39251,55 @@
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
       "line": 42,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 43,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 44,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 45,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 46,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 47,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 48,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 49,
       "credentialsInUrl": false
     },
     {
@@ -44942,70 +44997,70 @@
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 13,
+      "line": 14,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 16,
+      "line": 17,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 16,
+      "line": 17,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 18,
+      "line": 19,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 18,
+      "line": 19,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 39,
+      "line": 40,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 48,
+      "line": 49,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 68,
+      "line": 71,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 81,
+      "line": 84,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 85,
+      "line": 88,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
