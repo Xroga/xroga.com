@@ -5,11 +5,13 @@
  */
 type BuildFiles = Record<string, string>;
 
+import { WEB_LIBRARIES } from './webLibraries';
 export const THREE_VERSION = '0.182.0';
 const THREE = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/`;
 const esm = (spec: string, external = 'three') => `https://esm.sh/${spec}${external ? `?external=${external}` : ''}`;
 
 export const LIBRARIES: Readonly<Record<string, { version: string; url: string; licence: string }>> = {
+  ...WEB_LIBRARIES,
   '@dgreenheck/ez-tree': { version: '1.1.0', licence: 'MIT', url: esm('@dgreenheck/ez-tree@1.1.0') },
   'three.terrain.js': { version: '3.1.1', licence: 'MIT', url: esm('three.terrain.js@3.1.1') },
   'manifold-3d': { version: '4.0.0', licence: 'Apache-2.0', url: 'https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js' },
