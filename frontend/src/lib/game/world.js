@@ -5,15 +5,16 @@
  */
 
 import { dice } from './play.js';
-import { plant, sky, spread } from './scenery.js';
+import { plant, sky, spread, weather } from './scenery.js';
 
 /* A spray of leaves drawn once and cut out by its shape. */
 function leafPicture(THREE, colour, seed, long = 2.4) {
   const canvas = Object.assign(globalThis.document.createElement('canvas'), { width: 256, height: 256 }), g = canvas.getContext('2d'), r = dice(seed), base = new THREE.Color(colour), tone = new THREE.Color();
-  for (let i = 0; i < 170; i += 1) {
-    const a = r.between(0, Math.PI * 2), d = Math.sqrt(r.next()) * 104, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, size = r.between(9, 17);
-    tone.copy(base).offsetHSL(r.between(-0.03, 0.04), r.between(-0.08, 0.06), r.between(-0.12, 0.1) - (y - 128) / 1300);
-    g.fillStyle = `#${tone.getHexString()}`; g.beginPath(); g.ellipse(x, y, size, size / long, a + r.between(-0.7, 0.7), 0, Math.PI * 2); g.fill();
+  for (let i = 0; i < 520; i += 1) {
+    const a = r.between(0, Math.PI * 2), d = Math.sqrt(r.next()) * 112, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, size = r.between(5, 10.5), turn = a + r.between(-0.9, 0.9);
+    tone.copy(base).offsetHSL(r.between(-0.07, 0.05), r.between(-0.1, 0.06), r.between(-0.05, 0.13) - (y - 128) / 1500);
+    g.fillStyle = `#${tone.getHexString()}`; g.beginPath(); g.ellipse(x, y, size, size / long, turn, 0, Math.PI * 2); g.fill();
+    tone.offsetHSL(0, 0, 0.09); g.strokeStyle = `#${tone.getHexString()}`; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x - Math.cos(turn) * size, y - Math.sin(turn) * size); g.lineTo(x + Math.cos(turn) * size, y + Math.sin(turn) * size); g.stroke();
   }
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   return map;
@@ -40,15 +41,17 @@ function crown(THREE, { cards = 60, wide = 3, high = 2.2, card = 1.8, up = 0, se
 }
 
 /* Thousands of leafy trees and undergrowth that sway, as two shapes drawn many times. */
-function jungle(THREE, height, { size, many, colour, seed = 6, tall = 1, pine = false }) {
+function jungle(THREE, height, { size, many, colour, seed = 6, tall = 1, pine = false, clear = 16 }) {
   const time = { value: 0 }, group = new THREE.Group(), owned = [], bark = new THREE.MeshStandardMaterial({ color: '#5d4630', roughness: 1 });
   const leaves = (map) => {
     // Cards keep their soft normals on both faces, or half of every crown is black.
-    const material = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.82 });
+    const material = new THREE.MeshStandardMaterial({ map, alphaTest: 0.34, side: THREE.DoubleSide, roughness: 0.78, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.2 });
+    material.alphaToCoverage = true;
     material.onBeforeCompile = (shader) => {
       shader.uniforms.wind = time;
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float wind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 base = instanceMatrix[3].xyz; transformed.x += sin(wind * 1.4 + base.x * .3 + position.y) * .07 * position.y; transformed.z += cos(wind * 1.1 + base.z * .27 + position.x) * .05 * position.y;');
-      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
+      // A leaf against the lens would fill the screen; it goes before the camera meets it.
+      shader.fragmentShader = shader.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (length(vViewPosition) < 2.6) discard;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif');
     };
     owned.push(map, material);
     return material;
@@ -59,12 +62,13 @@ function jungle(THREE, height, { size, many, colour, seed = 6, tall = 1, pine = 
     for (let tries = 0; tries < count * 14 && made < count; tries += 1) {
       const x = r.between(-size * 0.45, size * 0.45), z = r.between(-size * 0.45, size * 0.45), y = height(x, z);
       // Woods grow in patches, above the beach, not on cliffs or peaks.
-      if (y < 2.4 || y > 30 || n.layers(x / 38, z / 38, 3) < apart || Math.hypot(height(x + 1.5, z) - y, height(x, z + 1.5) - y) > 1.7) continue;
+      // Where the game starts stays open, so the first picture is the world and not the inside of one tree.
+      if (Math.hypot(x, z - 26) < clear + grow[1] * 2 || y < 2.4 || y > 30 || n.layers(x / 38, z / 38, 3) < apart || Math.hypot(height(x + 1.5, z) - y, height(x, z + 1.5) - y) > 1.7) continue;
       const k = r.between(grow[0], grow[1]);
       m.compose(new THREE.Vector3(x, y - 0.25, z), q.setFromEuler(turn.set(0, r.between(0, 6.28), 0)), new THREE.Vector3(k, k * r.between(0.85, 1.2), k));
       mesh.setMatrixAt(made, m); mesh.setColorAt(made, tint.setHSL(r.between(0.22, 0.34), 0.25, r.between(0.6, 0.95) * shade)); made += 1;
     }
-    mesh.count = made; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); owned.push(geometry, mesh);
+    mesh.count = made; mesh.castShadow = true; mesh.receiveShadow = !material.map; group.add(mesh); owned.push(geometry, mesh);
   };
   const long = pine ? 6 : 2.4;
   const canopy = crown(THREE, pine ? { cards: 70, wide: 1.7, high: 3.6, card: 1.7, up: 4.6, seed } : { cards: 64, wide: 3, high: 2.1, card: 2.1, up: 4.4 * tall, seed });
@@ -87,10 +91,10 @@ function noise(seed = 1) {
 
 /* What each kind of world is made of. colours: shore, ground, high ground, steep rock. */
 const WORLDS = {
-  island: { scans: ['coast_sand_01', 'forest_ground_04', 'aerial_grass_rock', 'rock_face_03'], heaven: 'kloofendal_48d_partly_cloudy_puresky', colours: ['#e8d3a2', '#4a6b2c', '#33501f', '#9a8468'], rise: 62, sea: true, trees: ['palm'], many: 140, woods: { colour: '#3f7a2c', many: 1500 }, grass: '#5f8a34', hour: 10.5, mist: 0.55, shallow: '#3fd0c0', deep: '#07395c' },
-  forest: { scans: ['coast_sand_01', 'forrest_ground_01', 'forest_ground_04', 'cliff_side'], heaven: 'kloofendal_48d_partly_cloudy_puresky', colours: ['#6b5a3c', '#3d5a26', '#2f451d', '#6d665a'], rise: 30, sea: true, trees: ['rock'], many: 90, woods: { colour: '#5d8c3c', many: 2600, pine: true }, grass: '#6a8f38', hour: 10.2, mist: 1.1, shallow: '#5d8f7a', deep: '#10332f' },
-  desert: { exposure: 0.86, scans: ['aerial_sand', 'sand_01', 'red_sand', 'cliff_side'], heaven: 'kloofendal_43d_clear_puresky', colours: ['#e0b070', '#d79a55', '#c4783c', '#9c5432'], rise: 34, sea: false, trees: ['cactus', 'rock'], many: 160, grass: null, hour: 16.8, mist: 0.9 },
-  snow: { scans: ['snow_02', 'snow_02', 'snow_02', 'rock_face_03'], heaven: 'kloofendal_43d_clear_puresky', realRock: 0, exposure: 0.66, glow: 0.25, colours: ['#b9c4cf', '#eef3f8', '#ffffff', '#6f747d'], rise: 70, sea: true, trees: ['rock'], many: 200, woods: { colour: '#7f9c94', many: 800, pine: true }, grass: null, strata: 0.4, hour: 14.5, mist: 1, shallow: '#6fa9bd', deep: '#0d2c44' },
+  island: { scans: ['coast_sand_01', 'forest_ground_04', 'aerial_grass_rock', 'rock_face_03'], heaven: 'qwantani_sunset_puresky', colours: ['#e8d3a2', '#4a6b2c', '#33501f', '#9a8468'], rise: 62, sea: true, trees: ['palm'], many: 140, woods: { colour: '#57803a', many: 1500 }, grass: '#7c9440', hour: 16.4, mist: 1.5, litter: ['#e9c46a', '#d8737f', '#f1efe6'], motes: 'dust', shallow: '#3fd0c0', deep: '#07395c' },
+  forest: { scans: ['coast_sand_01', 'forrest_ground_01', 'forest_ground_04', 'cliff_side'], heaven: 'kloppenheim_06_puresky', colours: ['#6b5a3c', '#3d5a26', '#2f451d', '#6d665a'], rise: 30, sea: true, trees: ['rock'], many: 90, woods: { colour: '#6f8a42', many: 2600, pine: true }, grass: '#8a9446', hour: 16.6, mist: 2.6, litter: ['#c9782f', '#a4482a', '#d9b44a'], motes: 'leaves', shallow: '#5d8f7a', deep: '#10332f' },
+  desert: { exposure: 0.9, scans: ['aerial_sand', 'sand_01', 'red_sand', 'cliff_side'], heaven: 'qwantani_sunset_puresky', colours: ['#e0b070', '#d79a55', '#c4783c', '#9c5432'], rise: 34, sea: false, trees: ['cactus', 'rock'], many: 160, grass: null, hour: 17.1, mist: 1.7, litter: ['#b9824c', '#8a5a36', '#d8b074'], motes: 'dust' },
+  snow: { scans: ['snow_02', 'snow_02', 'snow_02', 'rock_face_03'], heaven: 'kloofendal_43d_clear_puresky', realRock: 0, exposure: 0.66, glow: 0.25, colours: ['#b9c4cf', '#eef3f8', '#ffffff', '#6f747d'], rise: 70, sea: true, trees: ['rock'], many: 200, woods: { colour: '#7f9c94', many: 800, pine: true }, grass: null, strata: 0.4, hour: 15.6, mist: 1.8, litter: ['#dfe8ef', '#9aa7b4', '#f4f8fb'], motes: 'snow', shallow: '#6fa9bd', deep: '#0d2c44' },
 };
 
 /** The shape of the land: heightOf(kind, seed, size) gives height(x, z) in metres; the sea lies at 0. */
@@ -194,19 +198,19 @@ void main(){
 
 /* Blades of grass round a point, bending in the wind; moved along as the player walks. */
 function meadow(THREE, height, { colour, many, reach = 34, seed = 5 }) {
-  const blade = new THREE.PlaneGeometry(0.09, 0.6, 1, 3).translate(0, 0.3, 0), pos = blade.attributes.position;
+  const blade = new THREE.PlaneGeometry(0.065, 0.6, 1, 3).translate(0, 0.3, 0), pos = blade.attributes.position;
   for (let i = 0; i < pos.count; i += 1) pos.setX(i, pos.getX(i) * (1 - (pos.getY(i) / 0.6) * 0.85));
   blade.computeVertexNormals();
   // Blades take their light as the ground does, so a meadow is not dark on one side.
   const normals = blade.attributes.normal; for (let i = 0; i < normals.count; i += 1) normals.setXYZ(i, 0, 1, 0);
-  const time = { value: 0 }, material = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.85, side: THREE.DoubleSide });
+  const time = { value: 0 }, material = new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.14, roughness: 0.85, side: THREE.DoubleSide });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.wind = time;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float wind;\nvarying float tall;').replace('#include <begin_vertex>', `#include <begin_vertex>
 tall = position.y / .6; vec3 base = instanceMatrix[3].xyz; float bend = tall * tall;
 transformed.x += (sin(wind * 1.7 + base.x * .35 + base.z * .21) * .16 + sin(wind * 4.1 + base.x * 2.3) * .03) * bend;
 transformed.z += cos(wind * 1.3 + base.z * .31) * .11 * bend;`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float tall;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(.45, .5, .35), vec3(1.35, 1.3, .8), tall);');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float tall;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(.82, .86, .6), vec3(1.45, 1.34, .82), tall);');
   };
   const mesh = new THREE.InstancedMesh(blade, material, many), r = dice(seed), m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Euler(), places = [];
   for (let i = 0; i < many; i += 1) places.push([r.between(-reach, reach), r.between(-reach, reach), r.between(0, Math.PI), r.between(-0.25, 0.25), r.between(0.6, 1.35)]);
@@ -225,6 +229,48 @@ transformed.z += cos(wind * 1.3 + base.z * .31) * .11 * bend;`);
     mesh.instanceMatrix.needsUpdate = true;
   };
   return { mesh, settle, time, dispose() { blade.dispose(); material.dispose(); mesh.dispose(); } };
+}
+
+/* Ranges of mountains standing in the air beyond the land, each paler than the one before. */
+function ranges(THREE, size, colour, seed) {
+  const n = noise(seed + 21), group = new THREE.Group(), tint = new THREE.Color(colour), owned = [], layers = [];
+  [[1.05, 46, 0.42], [1.35, 78, 0.64], [1.75, 118, 0.82]].forEach(([out, high, air], i) => {
+    const around = 220, radius = size * out, positions = [], index = [];
+    for (let k = 0; k <= around; k += 1) {
+      const a = (k / around) * Math.PI * 2, x = Math.cos(a), z = Math.sin(a), top = 6 + high * (n.ridges(x * 2.6 + i * 5, z * 2.6 - i * 3) * 1.5 + n.one(x * 14 + i, z * 14) * 0.12);
+      positions.push(x * radius, -14, z * radius, x * radius, top, z * radius);
+      if (k < around) { const at = k * 2; index.push(at, at + 2, at + 1, at + 1, at + 2, at + 3); }
+    }
+    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setIndex(index);
+    const material = new THREE.MeshBasicMaterial({ color: tint, side: THREE.DoubleSide, fog: false });
+    const mesh = new THREE.Mesh(geometry, material); mesh.renderOrder = -5 - i; mesh.frustumCulled = false; group.add(mesh); owned.push(geometry, material); layers.push([material, air]);
+  });
+  return { group, breathe(air) { for (const [material, share] of layers) material.color.copy(tint).lerp(air, share); }, dispose() { owned.forEach((o) => o.dispose()); } };
+}
+
+/* Small things that lie on real ground: stones, tufts of dry growth, flowers and fallen leaves. */
+function litter(THREE, height, { colours, stones = '#8b8478', many, reach, sea, seed = 8 }) {
+  const r = dice(seed), group = new THREE.Group(), owned = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Euler(), tint = new THREE.Color();
+  const scatter = (geometry, material, count, sizes, flat, lift, colour) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    let made = 0;
+    for (let tries = 0; tries < count * 4 && made < count; tries += 1) {
+      // Thick where the player looks first, thinner far out.
+      const far = r.next() ** 1.6 * reach, way = r.between(0, Math.PI * 2), x = Math.cos(way) * far, z = 26 + Math.sin(way) * far, y = height(x, z);
+      if (sea && y < 1.2) continue;
+      const k = r.between(sizes[0], sizes[1]);
+      m.compose(new THREE.Vector3(x, y + lift * k, z), q.setFromEuler(turn.set(r.between(-0.4, 0.4), r.between(0, 6.28), r.between(-0.4, 0.4))), new THREE.Vector3(k, k * flat, k * r.between(0.7, 1.3)));
+      mesh.setMatrixAt(made, m); mesh.setColorAt(made, tint.set(colour()).offsetHSL(0, 0, r.between(-0.08, 0.08))); made += 1;
+    }
+    mesh.count = made; mesh.receiveShadow = true; mesh.castShadow = sizes[1] > 0.3; group.add(mesh); owned.push(geometry, material, mesh);
+  };
+  const stone = new THREE.IcosahedronGeometry(1, 3), at = stone.attributes.position;
+  for (let i = 0; i < at.count; i += 1) { const x = at.getX(i), y = at.getY(i), z = at.getZ(i), k = 0.86 + Math.sin(x * 3.1 + y * 1.7) * 0.12 + Math.sin(y * 4.3 + z * 2.9) * 0.1 + Math.sin(z * 9.7 + x * 7.3) * 0.045; at.setXYZ(i, at.getX(i) * k, at.getY(i) * k, at.getZ(i) * k); }
+  stone.computeVertexNormals();
+  scatter(stone, new THREE.MeshStandardMaterial({ roughness: 0.96 }), Math.round(many * 0.07), [0.05, 0.34], 0.55, 0.1, () => stones);
+  const bit = new THREE.CircleGeometry(1, 5).rotateX(-Math.PI / 2);
+  scatter(bit, new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }), many, [0.04, 0.11], 1, 0.4, () => colours[Math.floor(r.next() * colours.length)]);
+  return { group, dispose() { owned.forEach((o) => o.dispose()); } };
 }
 
 /**
@@ -321,7 +367,7 @@ function photographed(THREE, { k, scene, renderer, land, woods, heaven, RGBELoad
   const trunks = async () => {
     if (!woods) return;
     const map = await picture('bark_brown_02', 'diff'); map.repeat.set(2, 3);
-    woods.bark.map = map; woods.bark.color.set('#8d857c'); woods.bark.needsUpdate = true;
+    woods.bark.map = map; woods.bark.color.set('#d8c8b4'); woods.bark.emissive.set('#2a1f16'); woods.bark.needsUpdate = true;
   };
   const above = async () => {
     if (!RGBELoader) return;
@@ -330,11 +376,11 @@ function photographed(THREE, { k, scene, renderer, land, woods, heaven, RGBELoad
     t.mapping = THREE.EquirectangularReflectionMapping; kept.push(t);
     const found = readSky(t.image.data, t.image.width, t.image.height);
     const fill = heaven.fill.intensity, set = heaven.set;
-    scene.background = t; scene.environment = t; scene.environmentIntensity = 0.45; heaven.dome.visible = false; heaven.fill.intensity = fill * 0.35;
-    heaven.way.set(...found.sun); heaven.sun.color.set('#fff2df'); heaven.sun.intensity = 2.2;
+    scene.background = t; scene.backgroundIntensity = 0.72; scene.environment = t; scene.environmentIntensity = 0.45; heaven.dome.visible = false; heaven.fill.intensity = fill * 0.35;
+    heaven.way.set(...found.sun); heaven.way.y = Math.max(0.2, heaven.way.y); heaven.way.normalize(); heaven.sun.color.set('#fff2df').lerp(new THREE.Color('#ffb06a'), Math.max(0, 1 - heaven.way.y / 0.6)); heaven.sun.intensity = 3.1;
     scene.fog.color.setRGB(...found.horizon);
     // Asking for another hour brings the drawn sky back, which can show any time of day.
-    heaven.set = (hour) => { scene.background = null; scene.environment = null; heaven.dome.visible = true; heaven.fill.intensity = fill; heaven.set = set; set(hour); };
+    heaven.set = (hour) => { scene.background = null; scene.environment = null; scene.backgroundIntensity = 1; heaven.dome.visible = true; heaven.fill.intensity = fill; heaven.set = set; set(hour); };
   };
   const ready = Promise.all([ground(), trunks(), above()].map((job) => job.catch((error) => { missing.push(String(error?.message || error)); }))).then(() => missing);
   return { ready, dispose() { kept.forEach((t) => t.dispose()); scene.background = null; scene.environment = null; } };
@@ -368,20 +414,29 @@ function richWorld(THREE, { renderer, scene, camera, kind = 'island', seed = 1, 
   k.trees.forEach((tree, i) => {
     for (let form = 0; form < 2; form += 1) {
       const rock = tree === 'rock' || tree === 'cactus';
-      const set = spread(THREE, plant(tree, { seed: seed + i * 7 + form }), { many: Math.round((k.many * detail) / k.trees.length / 2), area: size * 0.82, apart: tree === 'bush' ? 2 : 3.5, seed: seed + i * 13 + form * 3, size: rock ? [0.6, 2.2] : [0.75, 1.4],
+      const set = spread(THREE, plant(tree, { seed: seed + i * 7 + form, leaf: tree === 'rock' ? '#' + new THREE.Color(k.colours[3]).offsetHSL(0, 0, 0.14).getHexString() : undefined }), { many: Math.round((k.many * detail) / k.trees.length / 2), area: size * 0.82, apart: tree === 'bush' ? 2 : 3.5, seed: seed + i * 13 + form * 3, size: rock ? [0.6, 2.2] : [0.75, 1.4],
         ground: (x, z) => { const y = height(x, z); return y > (tree === 'palm' ? 1.1 : 2) && y < 34 && Math.abs(height(x + 2, z) - y) < 1.8 ? y : undefined; } });
       scene.add(set.group); owned.push(() => set.dispose());
     }
   });
   const woods = k.woods ? jungle(THREE, height, { size, many: Math.round(k.woods.many * detail), colour: k.woods.colour, pine: k.woods.pine, seed: seed + 4 }) : null;
   if (woods) { scene.add(woods.group); owned.push(() => { woods.dispose(); scene.remove(woods.group); }); }
-  const picture = lens(THREE, renderer, { exposure: k.exposure ?? 1.05, glow: k.glow ?? 0.55, ...film }); owned.push(() => picture.dispose());
+  const beyond = ranges(THREE, size, k.colours[3], seed); scene.add(beyond.group); owned.push(() => { scene.remove(beyond.group); beyond.dispose(); });
+  const small = litter(THREE, height, { colours: k.litter, stones: k.colours[3], many: Math.round(7000 * detail), reach: size * 0.3, sea: k.sea, seed: seed + 8 }); scene.add(small.group); owned.push(() => { scene.remove(small.group); small.dispose(); });
+  const drift = weather(THREE, scene, { kind: k.motes, many: Math.round((k.motes === 'leaves' ? 260 : 900) * detail), area: 44, wind: [0.5, 0.2] });
+  // A drifting thing is round, or pointed like a leaf, never a square dot.
+  const speck = Object.assign(globalThis.document.createElement('canvas'), { width: 32, height: 32 }), brush = speck.getContext('2d');
+  brush.fillStyle = '#ffffff'; brush.beginPath(); brush.ellipse(16, 16, 15, k.motes === 'leaves' ? 7 : 15, 0.7, 0, Math.PI * 2); brush.fill();
+  const shape = new THREE.CanvasTexture(speck); Object.assign(drift.points.material, { map: shape, alphaTest: 0.3 }); owned.push(() => shape.dispose());
+  owned.push(() => drift.dispose());
+  const picture = lens(THREE, renderer, { exposure: k.exposure ?? 1.05, glow: k.glow ?? 0.6, warm: 0.085, colour: 1.04, contrast: 1.09, ...film }); owned.push(() => picture.dispose());
   let gone = false;
   const photos = scans ? photographed(THREE, { k, scene, renderer, land, woods, heaven, RGBELoader: hour === undefined ? RGBELoader : null, gone: () => gone }) : null;
   if (photos) owned.push(() => photos.dispose());
   let seconds = 0;
   const air = () => {
     toSun.copy(heaven.sun.position).sub(heaven.sun.target.position).normalize();
+    if (scene.fog) beyond.breathe(scene.fog.color);
     if (!water) return;
     if (scene.fog) { water.uniforms.air.value.copy(scene.fog.color); water.uniforms.haze.value = 0.9 / (scene.fog.far || size * 4); }
     else { water.uniforms.air.value.set('#a9c8e6'); }
@@ -393,6 +448,7 @@ function richWorld(THREE, { renderer, scene, camera, kind = 'island', seed = 1, 
       dt = Math.max(0, Math.min(0.1, dt));
       seconds += dt; heaven.move(seconds, camera);
       if (water) water.uniforms.time.value = seconds;
+      drift.move(dt * (k.motes === 'snow' ? 1 : 0.35), camera);
       if (woods) woods.time.value = seconds;
       if (grass) { grass.time.value = seconds; grass.settle(camera.position.x, camera.position.z); }
       air();

@@ -51,6 +51,8 @@ export interface CheckResult {
 
 /** The last picture taken of each build while it was checked, to show the person. In memory only, never saved. */
 export const shots = new Map<string, string>();
+/** What the model itself looked at while improving a build (a desktop picture, the latest one), shown to the person too. */
+export const looked = new Map<string, string>();
 
 export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'done' | 'needs_reader' | 'cancelled';
 
@@ -563,6 +565,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
     await keep({ art: { looks: 1 }, files: finished.files, removed: finished.removed, plan: noteLook(session.plan, 'Looking at it while it runs', 'active') });
     const picture = await deps.picture(finished.files, signal).catch(() => undefined);
     const size = picture?.length ?? 0;
+    if (picture) looked.set(session.id, picture);
     const findings = picture && !stopped() ? await judge(finished.files, picture) : [];
     if (!findings.length || stopped()) {
       await keep({ plan: noteLook(session.plan, size ? 'Looked at it while it runs' : 'It could not be looked at while running', 'done') });
@@ -687,6 +690,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
           if (stopped()) continue;
           // A blank or black frame packs far smaller than a scene.
           if (!now || now.length <= good.size * 0.35) { await finishArt(); return session; }
+          looked.set(session.id, now);
           const kept = { ...check, failures: [], unchecked: good.check.unchecked };
           const looks = session.art!.looks;
           if (looks < ART_PASSES) {

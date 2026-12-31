@@ -42,3 +42,15 @@ test('the same look chooses a model from numbered preview pictures', () => {
   assert.deepEqual(parts.map((part) => part.type), ['text', 'image_url']);
   assert.match(parts[0]!.text!, /Wanted: lion\nThere are 6 numbered pictures\./);
 });
+
+test('a 3D scene that is not called a game is still told of the ready worlds and models', () => {
+  const [, user] = builderStepMessages({ step: 'write', attempt: '00000000-0000-4000-8000-000000000000', request: 'a red car parked on a road with trees', plan: ['Build it'], skills: ['three-d'] });
+  assert.match(String(user!.content), /xroga-game\.js/);
+});
+
+test('endless thinking is stopped even after a stray first character, and the files of a cut-off reply are kept', () => {
+  const source = readFileSync(new URL('../routes/browserBuilder.ts', import.meta.url), 'utf8');
+  assert.match(source, /answered < ANSWER_BEGUN && thought > 0/);
+  assert.match(source, /const next = 'none' as const/);
+  assert.match(source, /received \|\| partial/);
+});

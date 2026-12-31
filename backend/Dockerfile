@@ -40,4 +40,6 @@ COPY --from=build /app /app
 
 EXPOSE 8080
 
-CMD [ "node", "dist/index.js" ]
+# The default heap limit on a 1 GiB machine is about 650 MB; several builds at once passed it and the process died with every
+# build in it (2026-12-31).
+CMD [ "node", "--max-old-space-size=768", "dist/index.js" ]
