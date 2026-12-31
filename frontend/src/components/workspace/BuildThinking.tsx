@@ -115,8 +115,11 @@ export default function BuildThinking({ session, running }: { session: BuildSess
   const doing = session.after ? 'Waiting for the change before this one' : doingNow(session);
   // One line for the phase now running, read from the session's own state. Planning has no event to report yet, so it says nothing.
   const why = running && session.after ? 'I start on this as soon as the change before it is finished, so that both are in the result.' : phaseWhy(session, running);
-  if (why) say('now', why);
-  if (running && doing) stream.push({ type: 'step', id: 'now', family: session.status === 'checking' ? 'verify' : session.status === 'planning' ? 'other' : 'write', state: 'live', text: doing });
+  // A file being written already has its own row, under the headline that names it. Saying it twice more read as the
+  // same work being done three times over.
+  const shown = session.status === 'writing' && stream.some((entry) => entry.id.startsWith('writing:'));
+  if (why && !shown) say('now', why);
+  if (running && doing && !shown) stream.push({ type: 'step', id: 'now', family: session.status === 'checking' ? 'verify' : session.status === 'planning' ? 'other' : 'write', state: 'live', text: doing });
 
   // The finished build's counts are in the header above and in the one summary below; a third copy here repeated them.
   const steps = stream.filter((entry) => entry.type === 'step');
