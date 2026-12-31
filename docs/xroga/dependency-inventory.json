@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "3ba974688a8be8f0084079c6c5c0a8b74c797487",
+  "source_sha": "c01b6881d8defc99767b47d072cbd06c1ecc39a8",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21090,7 +21090,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "7ea4e041ec4132790ebf0fd9d2de792ddea254d7cdc20c4db197acd78cd77b91"
+      "sha256": "a67adf016013394a5312af4c4e20d922cccdd88c6d5225e090d3660268dd9439"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -27490,7 +27490,7 @@
     },
     {
       "path": "frontend/src/components/response-experience-v2/ProseV2.tsx",
-      "sha256": "8424cc5f22a95b1cd117e02d23d27d6051f6faf7eeb75578cd79328cb769069d"
+      "sha256": "d4fb3108132ef9373ba3edbb96878a739710b54d217152ca90e9421e4bbfa402"
     },
     {
       "path": "frontend/src/components/response-experience-v2/ResourcesV2.tsx",
@@ -27855,6 +27855,10 @@
     {
       "path": "frontend/src/components/terminal/ComputerCard.tsx",
       "sha256": "0e8adbd3df23eaaee77f75a7d39c92b0e7e81760d5df719ddafd7574cda26152"
+    },
+    {
+      "path": "frontend/src/components/terminal/ComputerFiles.tsx",
+      "sha256": "77b9a81c52f32f187b9606dff54ba0cd9ee327f193ed9f4b09ac097aff38545d"
     },
     {
       "path": "frontend/src/components/terminal/ComputerTerminal.tsx",
@@ -29181,6 +29185,10 @@
       "sha256": "916fd2715646d8937419282834bbd34d0e6e462f1395d3352379bb7cba956d45"
     },
     {
+      "path": "frontend/src/lib/computer/listedFiles.ts",
+      "sha256": "ac3a1a51c6642801a53a03cab605079ccf91e321c794715be70a8b040c37bb84"
+    },
+    {
       "path": "frontend/src/lib/computer/measure.ts",
       "sha256": "3c4e6501a7b4d36f218accbdbb0ff9ed00a17ae63ef0c61657cab83b22c00140"
     },
@@ -29230,7 +29238,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71"
+      "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
     },
     {
       "path": "frontend/src/lib/computer/terminalSession.ts",
@@ -55674,6 +55682,13 @@
     {
       "path": "frontend/src/lib/computer/learned.ts",
       "line": 56,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/computer/listedFiles.ts",
+      "line": 11,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
