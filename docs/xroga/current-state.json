@@ -235229,6 +235229,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:dec58e0420eec4f658dc",
+      "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/panel-closed.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:93297fc031e22e984125",
       "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/parallel-graph.test.ts",
       "declaredTests": 16,
@@ -235266,7 +235273,7 @@
     {
       "id": "test-suite:2fd1d9d7a55f0b519539",
       "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/restart-cause.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
