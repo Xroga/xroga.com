@@ -31195,15 +31195,15 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "334c6e897ba27de3cef085da361b3b6e2e68ecb29831a139851c9c1d3c76b229",
+      "sourceSha256": "09144b98af5ff8bcacf0deda80b1a65fcf8352af3031ea461409e4f27a69f665",
       "callIds": [
-        "5ee4215f933e544dcc2d",
-        "f5df0f5103474073b03d",
-        "0fa50d51727fdcda9340",
-        "c8e60efa3d39b2bf6f45",
-        "9f1719cb5be79dd4efcb",
-        "bf044eb240fa28a0314b",
-        "aba0316917d66fbf409a"
+        "f6fb61c5acddde88d7f7",
+        "3e22802a1379d7fd503f",
+        "f55d1985574d71fa58ab",
+        "bb8448995d47a9c95ac8",
+        "7d246e627ed88bed51a4",
+        "daf80e5002d527c2f6d2",
+        "bc194cffa84a40f3e938"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
