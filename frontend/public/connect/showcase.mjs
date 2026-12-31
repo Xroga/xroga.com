@@ -6,9 +6,9 @@
 // prints what is wrong. Videos need FFmpeg (winget install Gyan.FFmpeg, brew install ffmpeg or apt install ffmpeg).
 // Needs snap.mjs beside it.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { openPage } from './snap.mjs';
 
 const args = process.argv.slice(2);
@@ -58,6 +58,17 @@ const [page, folder = 'showcase'] = args;
 if (!page) { console.log(JSON.stringify({ error: 'usage: node showcase.mjs <page.html> [folder]' })); process.exit(1); }
 const out = resolve(folder);
 mkdirSync(out, { recursive: true });
+// Each earlier look is kept with the code that made it, so a change that made things worse can be undone.
+let before = '';
+if ((!only || only === 'stills') && existsSync(join(out, 'hero.png'))) {
+  let number = 1;
+  while (existsSync(join(out, 'history', String(number)))) number++;
+  before = join(out, 'history', String(number));
+  mkdirSync(before, { recursive: true });
+  for (const name of ['hero.png', 'clay.png']) if (existsSync(join(out, name))) copyFileSync(join(out, name), join(before, name));
+  const made = existsSync(join(out, 'source')) ? join(out, 'source') : '';
+  for (const name of made ? readdirSync(made) : []) copyFileSync(join(made, name), join(before, name));
+}
 
 const view = await openPage(page, { width, height });
 const made = [], problems = view.problems;
@@ -107,9 +118,17 @@ if (wantsBlend && made.includes('model.glb')) {
     if (run.status === 0 && existsSync(join(out, 'model.blend'))) made.push('model.blend'); else problems.push(`Blender could not make model.blend: ${String(run.stderr || run.stdout || run.error).slice(-200)}`);
   }
 }
+// The code of this look, kept so the next run can file it with this run's pictures.
+if (made.includes('hero.png')) {
+  mkdirSync(join(out, 'source'), { recursive: true });
+  const home = dirname(resolve(page));
+  for (const entry of readdirSync(home, { withFileTypes: true })) if (entry.isFile() && /\.(js|mjs|html|css|json)$/i.test(entry.name) && !/^(artkit|showcase|snap)\.m?js$/.test(entry.name)) copyFileSync(join(home, entry.name), join(out, 'source', entry.name));
+}
+// One picture to judge the change by: the last look on the left, this one on the right.
+if (before && made.includes('hero.png') && spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(before, 'hero.png'), '-i', join(out, 'hero.png'), '-filter_complex', '[0]scale=-2:1200[a];[1]scale=-2:1200[b];[a][b]hstack', '-frames:v', '1', join(out, 'compare.png')], { timeout: 60000 }).status === 0) made.push('compare.png');
 const all = [...(report.problems ?? []), ...problems];
-writeFileSync(join(out, 'report.json'), JSON.stringify({ ...report, problems: all, files: made }, null, 1));
-console.log(JSON.stringify({ folder: out, files: made, triangles: report.triangles, parts: report.parts?.map((part) => part.name), problems: all }));
+writeFileSync(join(out, 'report.json'), JSON.stringify({ ...report, problems: all, files: made, ...(before ? { before } : {}) }, null, 1));
+console.log(JSON.stringify({ folder: out, files: made, triangles: report.triangles, parts: report.parts?.map((part) => part.name), problems: all, ...(before ? { before, compare: 'compare.png has the last look on the left and this one on the right: where this one is weaker, take that part back from the before folder' } : {}) }));
 await view.close();
 process.exit(made.length ? 0 : 1);
 
