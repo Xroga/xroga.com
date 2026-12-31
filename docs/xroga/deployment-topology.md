@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `3ca0963e1b0d7c754f169c096dc07066ea0ce04c`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `37b09cbe1c77f9ddcc37a2f4f59b45765e86958f`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -22,7 +22,6 @@ Source SHA: `3ca0963e1b0d7c754f169c096dc07066ea0ce04c`; exact current source/con
 | historical-moonshot | Moonshot | LEGACY | api.moonshot.ai | NOT_INDEPENDENTLY_VERIFIED |
 | historical-zhipu | Zhipu | LEGACY | open.bigmodel.cn | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-127-0-0-1 | Source-defined endpoint 127.0.0.1 | LOCAL_ONLY | 127.0.0.1 | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-3d-shep-bot | Source-defined endpoint 3d.shep.bot | CONFIGURED_BUT_UNVERIFIED | 3d.shep.bot | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-about-meta-com | Source-defined endpoint about.meta.com | CONFIGURED_BUT_UNVERIFIED | about.meta.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-accounts-google-com | Source-defined endpoint accounts.google.com | CONFIGURED_BUT_UNVERIFIED | accounts.google.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-addons-mozilla-org | Source-defined endpoint addons.mozilla.org | CONFIGURED_BUT_UNVERIFIED | addons.mozilla.org | NOT_INDEPENDENTLY_VERIFIED |
@@ -64,8 +63,6 @@ Source SHA: `3ca0963e1b0d7c754f169c096dc07066ea0ce04c`; exact current source/con
 | endpoint-api-nuget-org | Source-defined endpoint api.nuget.org | CONFIGURED_BUT_UNVERIFIED | api.nuget.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-openai-com | Source-defined endpoint api.openai.com | CONFIGURED_BUT_UNVERIFIED | api.openai.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-osv-dev | Source-defined endpoint api.osv.dev | CONFIGURED_BUT_UNVERIFIED | api.osv.dev | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-api-polyhaven-com | Source-defined endpoint api.polyhaven.com | CONFIGURED_BUT_UNVERIFIED | api.polyhaven.com | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-api-sketchfab-com | Source-defined endpoint api.sketchfab.com | CONFIGURED_BUT_UNVERIFIED | api.sketchfab.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-stripe-com | Source-defined endpoint api.stripe.com | CONFIGURED_BUT_UNVERIFIED | api.stripe.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-suno-ai | Source-defined endpoint api.suno.ai | CONFIGURED_BUT_UNVERIFIED | api.suno.ai | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-supabase-com | Source-defined endpoint api.supabase.com | CONFIGURED_BUT_UNVERIFIED | api.supabase.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -172,7 +169,6 @@ Source SHA: `3ca0963e1b0d7c754f169c096dc07066ea0ce04c`; exact current source/con
 | endpoint-github-com | Source-defined endpoint github.com | CONFIGURED_BUT_UNVERIFIED | github.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-gitlab-com | Source-defined endpoint gitlab.com | CONFIGURED_BUT_UNVERIFIED | gitlab.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-google-gemini-github-io | Source-defined endpoint google-gemini.github.io | CONFIGURED_BUT_UNVERIFIED | google-gemini.github.io | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-grab3d-com | Source-defined endpoint grab3d.com | CONFIGURED_BUT_UNVERIFIED | grab3d.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-gui-opengame-io | Source-defined endpoint gui.opengame.io | CONFIGURED_BUT_UNVERIFIED | gui.opengame.io | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-hardhat-org | Source-defined endpoint hardhat.org | CONFIGURED_BUT_UNVERIFIED | hardhat.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-hex-pm | Source-defined endpoint hex.pm | CONFIGURED_BUT_UNVERIFIED | hex.pm | NOT_INDEPENDENTLY_VERIFIED |
@@ -217,7 +213,6 @@ Source SHA: `3ca0963e1b0d7c754f169c096dc07066ea0ce04c`; exact current source/con
 | endpoint-pkg-go-dev | Source-defined endpoint pkg.go.dev | CONFIGURED_BUT_UNVERIFIED | pkg.go.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-play-google-com | Source-defined endpoint play.google.com | CONFIGURED_BUT_UNVERIFIED | play.google.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-pollinations-ai | Source-defined endpoint pollinations.ai | CONFIGURED_BUT_UNVERIFIED | pollinations.ai | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-polyfork-dev | Source-defined endpoint polyfork.dev | CONFIGURED_BUT_UNVERIFIED | polyfork.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-polygon-technology | Source-defined endpoint polygon.technology | CONFIGURED_BUT_UNVERIFIED | polygon.technology | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-postgresql-org | Source-defined endpoint postgresql.org | CONFIGURED_BUT_UNVERIFIED | postgresql.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-posthog-com | Source-defined endpoint posthog.com | CONFIGURED_BUT_UNVERIFIED | posthog.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -235,12 +230,10 @@ Source SHA: `3ca0963e1b0d7c754f169c096dc07066ea0ce04c`; exact current source/con
 | endpoint-repo-packagist-org | Source-defined endpoint repo.packagist.org | CONFIGURED_BUT_UNVERIFIED | repo.packagist.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-repo1-maven-org | Source-defined endpoint repo1.maven.org | CONFIGURED_BUT_UNVERIFIED | repo1.maven.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-rubygems-org | Source-defined endpoint rubygems.org | CONFIGURED_BUT_UNVERIFIED | rubygems.org | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-s3-amazonaws-com | Source-defined endpoint s3.amazonaws.com | CONFIGURED_BUT_UNVERIFIED | s3.amazonaws.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-schema-org | Source-defined endpoint schema.org | CONFIGURED_BUT_UNVERIFIED | schema.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-scs-owasp-org | Source-defined endpoint scs.owasp.org | CONFIGURED_BUT_UNVERIFIED | scs.owasp.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-sentry-io | Source-defined endpoint sentry.io | CONFIGURED_BUT_UNVERIFIED | sentry.io | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-site | Source-defined endpoint site | CONFIGURED_BUT_UNVERIFIED | site | NOT_INDEPENDENTLY_VERIFIED |
-| endpoint-sketchfab-com | Source-defined endpoint sketchfab.com | CONFIGURED_BUT_UNVERIFIED | sketchfab.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-skills-sh | Source-defined endpoint skills.sh | CONFIGURED_BUT_UNVERIFIED | skills.sh | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-solana-com | Source-defined endpoint solana.com | CONFIGURED_BUT_UNVERIFIED | solana.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-storage-googleapis-com | Source-defined endpoint storage.googleapis.com | CONFIGURED_BUT_UNVERIFIED | storage.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -347,4 +340,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-2685 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+2632 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
