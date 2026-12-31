@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "59ef7fe3af4a50a27582d6eacc3dca1fc318901c",
+  "source_sha": "b7791023dd0c9ea25f304042a6a5b802e3a1056f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -1086,6 +1086,40 @@
         "frontend/src/lib/computer/store.ts",
         "frontend/src/lib/supabase/authBuildRealm.mjs",
         "frontend/src/lib/supabase/config.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-3d-shep-bot",
+      "provider": "Source-defined endpoint 3d.shep.bot",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/models/sources.ts"
+      ],
+      "hostnames": [
+        "3d.shep.bot"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/models/sources.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -2611,6 +2645,76 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-api-polyhaven-com",
+      "provider": "Source-defined endpoint api.polyhaven.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/game/real.js",
+        "frontend/src/lib/game/scanned.js"
+      ],
+      "hostnames": [
+        "api.polyhaven.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/game/real.js",
+        "frontend/src/lib/game/scanned.js"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-api-sketchfab-com",
+      "provider": "Source-defined endpoint api.sketchfab.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/models/eye.ts"
+      ],
+      "hostnames": [
+        "api.sketchfab.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/models/eye.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-api-stripe-com",
       "provider": "Source-defined endpoint api.stripe.com",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -3495,12 +3599,18 @@
         "frontend/src/lib/game/assets.js",
         "frontend/src/lib/game/garage.js",
         "frontend/src/lib/game/humans.js",
+        "frontend/src/lib/game/jolt.js",
         "frontend/src/lib/game/mesh.js",
         "frontend/src/lib/game/mocap.js",
         "frontend/src/lib/game/nightdrive.js",
+        "frontend/src/lib/game/nodes.js",
         "frontend/src/lib/game/real.js",
+        "frontend/src/lib/game/rigged.js",
+        "frontend/src/lib/game/scanned.js",
+        "frontend/src/lib/game/sing.js",
         "frontend/src/lib/game/speech.js",
         "frontend/src/lib/game/vehicle.js",
+        "frontend/src/lib/game/world.js",
         "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/papers/names.ts",
         "frontend/src/lib/runPreview.ts",
@@ -3536,12 +3646,18 @@
         "frontend/src/lib/game/assets.js",
         "frontend/src/lib/game/garage.js",
         "frontend/src/lib/game/humans.js",
+        "frontend/src/lib/game/jolt.js",
         "frontend/src/lib/game/mesh.js",
         "frontend/src/lib/game/mocap.js",
         "frontend/src/lib/game/nightdrive.js",
+        "frontend/src/lib/game/nodes.js",
         "frontend/src/lib/game/real.js",
+        "frontend/src/lib/game/rigged.js",
+        "frontend/src/lib/game/scanned.js",
+        "frontend/src/lib/game/sing.js",
         "frontend/src/lib/game/speech.js",
         "frontend/src/lib/game/vehicle.js",
+        "frontend/src/lib/game/world.js",
         "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/papers/names.ts",
         "frontend/src/lib/runPreview.ts",
@@ -5610,7 +5726,11 @@
       "config_sources": [
         "frontend/src/lib/browserBuilder/libraries.ts",
         "frontend/src/lib/browserBuilder/programs.ts",
-        "frontend/src/lib/browserBuilder/webLibraries.ts"
+        "frontend/src/lib/browserBuilder/webLibraries.ts",
+        "frontend/src/lib/game/mesh.js",
+        "frontend/src/lib/game/nodes.js",
+        "frontend/src/lib/game/realism.js",
+        "frontend/src/lib/game/rigged.js"
       ],
       "hostnames": [
         "esm.sh"
@@ -5633,7 +5753,11 @@
       "observability_source": [
         "frontend/src/lib/browserBuilder/libraries.ts",
         "frontend/src/lib/browserBuilder/programs.ts",
-        "frontend/src/lib/browserBuilder/webLibraries.ts"
+        "frontend/src/lib/browserBuilder/webLibraries.ts",
+        "frontend/src/lib/game/mesh.js",
+        "frontend/src/lib/game/nodes.js",
+        "frontend/src/lib/game/realism.js",
+        "frontend/src/lib/game/rigged.js"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -6608,6 +6732,40 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-grab3d-com",
+      "provider": "Source-defined endpoint grab3d.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/models/sources.ts"
+      ],
+      "hostnames": [
+        "grab3d.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/models/sources.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-gui-opengame-io",
       "provider": "Source-defined endpoint gui.opengame.io",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -6821,7 +6979,8 @@
       "state": "CONFIGURED_BUT_UNVERIFIED",
       "runtime_owner": "backend/API or explicitly proposed component",
       "config_sources": [
-        "frontend/src/components/homepage-next/phase1/providerMarks.ts"
+        "frontend/src/components/homepage-next/phase1/providerMarks.ts",
+        "frontend/src/lib/models/sources.ts"
       ],
       "hostnames": [
         "huggingface.co"
@@ -6842,7 +7001,8 @@
       "failure_mode": "Safe user-facing failure required; internal details restricted",
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
-        "frontend/src/components/homepage-next/phase1/providerMarks.ts"
+        "frontend/src/components/homepage-next/phase1/providerMarks.ts",
+        "frontend/src/lib/models/sources.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -8210,6 +8370,40 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-polyfork-dev",
+      "provider": "Source-defined endpoint polyfork.dev",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/models/sources.ts"
+      ],
+      "hostnames": [
+        "polyfork.dev"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/models/sources.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-polygon-technology",
       "provider": "Source-defined endpoint polygon.technology",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -8593,7 +8787,9 @@
         "backend/src/ai/packageDocs.ts",
         "backend/src/ai/packageVersions.ts",
         "backend/src/ai/skillLibrary.ts",
-        "frontend/src/lib/game/humans.js"
+        "frontend/src/lib/game/humans.js",
+        "frontend/src/lib/game/rigged.js",
+        "frontend/src/lib/game/sculpted.js"
       ],
       "hostnames": [
         "raw.githubusercontent.com"
@@ -8621,7 +8817,9 @@
         "backend/src/ai/packageDocs.ts",
         "backend/src/ai/packageVersions.ts",
         "backend/src/ai/skillLibrary.ts",
-        "frontend/src/lib/game/humans.js"
+        "frontend/src/lib/game/humans.js",
+        "frontend/src/lib/game/rigged.js",
+        "frontend/src/lib/game/sculpted.js"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -8847,6 +9045,40 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-s3-amazonaws-com",
+      "provider": "Source-defined endpoint s3.amazonaws.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/game/worldplan.js"
+      ],
+      "hostnames": [
+        "s3.amazonaws.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/game/worldplan.js"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-schema-org",
       "provider": "Source-defined endpoint schema.org",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -9000,6 +9232,40 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/lib/browserBuilder/browserCheck.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-sketchfab-com",
+      "provider": "Source-defined endpoint sketchfab.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/game/animals.js"
+      ],
+      "hostnames": [
+        "sketchfab.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/game/animals.js"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -20792,7 +21058,7 @@
     },
     {
       "path": "Dockerfile.api",
-      "sha256": "41556b4d7ca3b57b0f3dab13bb97729aba88dfc9c4cb5effe98957c027103cba"
+      "sha256": "67c10a7fd52c35b16c5b6ba0bf3c2b76b532cf68a0c1dfe1565190df9a835d7b"
     },
     {
       "path": "backend/src/ai/acrossRepository.ts",
@@ -20928,7 +21194,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382"
+      "sha256": "98d2b7b79afc4fff77c56d7db3541dda10a164ada8e86d8ebeb1fe887ac47387"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -20984,15 +21250,19 @@
     },
     {
       "path": "backend/src/ai/builderGameKits.ts",
-      "sha256": "19a599b03f8e2d226d1c8601f9fd48bef7e444ab46774c2200bc5e1d88c86ea7"
+      "sha256": "4b7b38b4f42e95b2547c4f3b46b9421f72b6c638de7849d0c28474d5e43e16b8"
     },
     {
       "path": "backend/src/ai/builderKeys.ts",
       "sha256": "4c58f5cded45b3502b5d5371704585e38577d7c26cf8337a190c4f357b32533a"
     },
     {
+      "path": "backend/src/ai/builderRepoGuides.ts",
+      "sha256": "ad29324560b19afc93a601bef7ebe963970dca0f5014f3e1594c1da48a4ac5fe"
+    },
+    {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "686136b462b6bdca8412a71e0f92a734f6609e1b01624d8652db076e9bc8b33c"
+      "sha256": "0ba1131c96239ad51ea103ab688067389e7f8f4a4a42850b948962df47a5c781"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -21088,11 +21358,11 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "858f6f96bf9d458da31ec9180026479a77c6aca99bd0bd98ca2931329a2cc5f9"
+      "sha256": "1d9cb0edb5b2db9e7540318b0f33f80ca978387490669e951a3338b55346d3c8"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "6542891ba21f9c863c5029e014545b405dea3729bbac0ce8aacf44abccbf18d4"
+      "sha256": "efc5c2614b91f8420d3b1c8726fe20f355249779daa7a2525d4594f6ebe04d07"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -21184,11 +21454,11 @@
     },
     {
       "path": "backend/src/ai/gameGuides.ts",
-      "sha256": "a760b03b26cde24af8a6972e882b2ae9eabc831e4e3757c1380f1fe9b0d9fc26"
+      "sha256": "7ed4ec84e0490193500f616a9bb59c62f22055a7db7c21a648c36393f267ce62"
     },
     {
       "path": "backend/src/ai/gameRoadmap.ts",
-      "sha256": "029d9f7fbdb5b1e892e2afc1d38bb610edb2f555e09bb95b104c4b8ebae404f9"
+      "sha256": "e8e195f4876b56e7561bfb545c97be7fc0b94d47cae4f88b06d341a63301cb76"
     },
     {
       "path": "backend/src/ai/githubShippingPlan.ts",
@@ -21448,7 +21718,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad"
+      "sha256": "e98f33e7a2807d95d6a428fcd5e9c53916a857399291b7a7b85f068fdea85492"
     },
     {
       "path": "backend/src/ai/planUsageRule.ts",
@@ -21784,7 +22054,7 @@
     },
     {
       "path": "backend/src/ai/stall.ts",
-      "sha256": "2b2c4f97b713342fbaef063c1d41cb3d19186c1026f95b77c07c454a86f6dcdd"
+      "sha256": "0aa9f191488a0bb73c8366ea13f479dd8174c08a1e2886d0f21f0344559ba3cc"
     },
     {
       "path": "backend/src/ai/standingLook.ts",
@@ -23144,7 +23414,7 @@
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "sha256": "d7079069a1c39674f34065f15d4d1a584dea1e0c4fad4c8f077eb4a799b98ac4"
+      "sha256": "5e4a0dc68778b9a9b4692d188c4f82bc76c10e6e78399fdf6a0c3741cf2f0f5c"
     },
     {
       "path": "backend/src/routes/browserDocuments.ts",
@@ -23204,7 +23474,7 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
+      "sha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7"
     },
     {
       "path": "backend/src/routes/computerDevices.ts",
@@ -27496,7 +27766,7 @@
     },
     {
       "path": "frontend/src/components/response-experience-v2/ProseV2.tsx",
-      "sha256": "8424cc5f22a95b1cd117e02d23d27d6051f6faf7eeb75578cd79328cb769069d"
+      "sha256": "d4fb3108132ef9373ba3edbb96878a739710b54d217152ca90e9421e4bbfa402"
     },
     {
       "path": "frontend/src/components/response-experience-v2/ResourcesV2.tsx",
@@ -27863,6 +28133,10 @@
       "sha256": "0e8adbd3df23eaaee77f75a7d39c92b0e7e81760d5df719ddafd7574cda26152"
     },
     {
+      "path": "frontend/src/components/terminal/ComputerFiles.tsx",
+      "sha256": "77b9a81c52f32f187b9606dff54ba0cd9ee327f193ed9f4b09ac097aff38545d"
+    },
+    {
       "path": "frontend/src/components/terminal/ComputerTerminal.tsx",
       "sha256": "a42d6562de85b02fa23fb742eb063cfb66ae097d00860fdc995bd82fa0c74e9d"
     },
@@ -27960,7 +28234,7 @@
     },
     {
       "path": "frontend/src/components/terminal/PreviewDownload.tsx",
-      "sha256": "1e7a7d5c8fb74ba564dec27bffbd6742a8b0e66843e8e09ccec85d7e8d1a1e34"
+      "sha256": "0ca7a91c9a995b720a5f503fcf88006efa9f810d6a8b60e99bbeb079b0134a0f"
     },
     {
       "path": "frontend/src/components/terminal/PreviewProblem.tsx",
@@ -28420,7 +28694,7 @@
     },
     {
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
-      "sha256": "fa16495e65ac4c993f109f4f1c83173065fe9d64494a88de2265cf519e939b37"
+      "sha256": "f94f108cd79400beff0b29f4c5e2adf98a7cafd34e724d5aae80a695dfdd283e"
     },
     {
       "path": "frontend/src/components/workspace/BuildDelivery.tsx",
@@ -28588,7 +28862,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "cc6d17ab7d07a8a6859ca366b0f20d3a506314ad0dd38a522de332315c0ca39c"
+      "sha256": "06d2986a280b241072d75e462c5fb771b1d67700b470e1f0a613101d2373164f"
     },
     {
       "path": "frontend/src/lib/browserBuilder/buildNotes.ts",
@@ -28609,6 +28883,10 @@
     {
       "path": "frontend/src/lib/browserBuilder/cardNotes.ts",
       "sha256": "0a8b429651fba4e9ded0943ce25af7835d3b972f7db4a3c9db4011157d904355"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/cc0Catalogue.ts",
+      "sha256": "f97f6e48e04a19893fd24d290d73fd27264e7d9957ce2fd8846425744b26deea"
     },
     {
       "path": "frontend/src/lib/browserBuilder/codeHelper.ts",
@@ -28704,7 +28982,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "51d3a276bc038b494a16ae989d7e6366eff245284d2cf5eaebc572f809d2f299"
+      "sha256": "cf1dad093202c26b977107e269c58c064fa8690604b9c449af42274555d6b816"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers3d.ts",
@@ -28715,8 +28993,12 @@
       "sha256": "6221841cb3ff09d404030cf51db1d0bb066a2b003aaf4f291f4a32280f11918b"
     },
     {
+      "path": "frontend/src/lib/browserBuilder/helpersAnimals.ts",
+      "sha256": "b2dde543f6d0046e0702ba142dfb2acd1e302407591e938b091f143df5c1a2d7"
+    },
+    {
       "path": "frontend/src/lib/browserBuilder/helpersAssets.ts",
-      "sha256": "f58bab9def841001aa0cc4bada3bb50fe7456da409ecc4b696ca47ec07ff2852"
+      "sha256": "acd4de536f1a31b9a379401730bc9434a1c2773fb8da0c0f55856e144d0b9a48"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAudit.ts",
@@ -28728,11 +29010,15 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersFilm.ts",
-      "sha256": "ce037e731b85c781a4b08598dadc45394aaf419b59f7b9549659d216ebdd32c3"
+      "sha256": "80283b9f5e36d0a18a0581175c147a4f49c44c71ff3e06da5e7e08a32f3c63cd"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "87a4aa477133625d4a43c67ec4b3e58623b6b7aa2e2bf73f2bff79265283e783"
+      "sha256": "be400a9474f7c6e7039db804148da520ba98ac5fadcf4d9d9b1bc0563ea5480a"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersGeology.ts",
+      "sha256": "9377343c7ca324706cf19c2862085b08ffd6d082d83cde0a5fb0b021e0871142"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersMagic.ts",
@@ -28745,6 +29031,14 @@
     {
       "path": "frontend/src/lib/browserBuilder/helpersParts.ts",
       "sha256": "a62c7ca27ddd258cc3b610ce4105f591c22b1d5ab7e7ba3b666460295991ca0e"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersPhonemes.ts",
+      "sha256": "46e1307d5c2fb14b3df5baaa2805bc18af45796a095d666293ea9d4145c6ecec"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersPlants.ts",
+      "sha256": "657f0c1d6be5d9815626eade08d15957f38d3b0813ef8e987909625028145cf5"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersProduct.ts",
@@ -28760,7 +29054,15 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersSound.ts",
-      "sha256": "397da5cee8c40a0cabc48394900a92590b4be6e7f3f97f0a5e500b2f6f5b3f54"
+      "sha256": "12a2fed82e55be0ebd9577af1751349f30dfeac7f2ce49b4602626a94af312aa"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersWeather.ts",
+      "sha256": "d889c066a75f649112c1e65cf58ba9a13c5ae98c232e0e4d04f2f1bdc8b56483"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersWildlife.ts",
+      "sha256": "367da3ff9223d0654994b12edc06dc0d6eaead5ad0a5bbcc87d68837d1123df0"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersWorld.ts",
@@ -28776,7 +29078,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "sha256": "1deecdf7beed625dbc0e5e49d3bd94896ebb4afb7987963089c11975ecf1e46b"
+      "sha256": "d618628f9c3c569c93c9ce7c8803927ad45d301da79daeb19a4e1d7ebc63c48b"
     },
     {
       "path": "frontend/src/lib/browserBuilder/lineChanges.ts",
@@ -28784,7 +29086,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "82f3cfb4458e3565de09bc47e8fcc6203d383c2f957fc6332438d3bbf071df39"
+      "sha256": "94d99807c712220e3f05d37e9811cdb6a52e7b645d68e596989fa47aef88dd3e"
     },
     {
       "path": "frontend/src/lib/browserBuilder/mediaHelper.ts",
@@ -28848,7 +29150,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/programs.ts",
-      "sha256": "208e7b539a565768d29a7a5af1cbb2e47667afbd4249209d8e47759e0b423b8b"
+      "sha256": "1d7afb1089844d24391235f600f86aa3dc7be3fd2ffb4a095ece777a9f509f36"
     },
     {
       "path": "frontend/src/lib/browserBuilder/projects.ts",
@@ -29112,7 +29414,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+      "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
     },
     {
       "path": "frontend/src/lib/computer/appWorker.ts",
@@ -29187,6 +29489,10 @@
       "sha256": "916fd2715646d8937419282834bbd34d0e6e462f1395d3352379bb7cba956d45"
     },
     {
+      "path": "frontend/src/lib/computer/listedFiles.ts",
+      "sha256": "ac3a1a51c6642801a53a03cab605079ccf91e321c794715be70a8b040c37bb84"
+    },
+    {
       "path": "frontend/src/lib/computer/measure.ts",
       "sha256": "3c4e6501a7b4d36f218accbdbb0ff9ed00a17ae63ef0c61657cab83b22c00140"
     },
@@ -29236,7 +29542,7 @@
     },
     {
       "path": "frontend/src/lib/computer/store.ts",
-      "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71"
+      "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
     },
     {
       "path": "frontend/src/lib/computer/terminalSession.ts",
@@ -29412,7 +29718,7 @@
     },
     {
       "path": "frontend/src/lib/film/finish.js",
-      "sha256": "0de3b6ff889918b7575bbbbf9f18c67af7d30ef208d8b4a2cab8cb192970b406"
+      "sha256": "8385d82c77ed34e055a5456bc417a99d6f1fc0d824bf78dbbb4fc078d0d0c672"
     },
     {
       "path": "frontend/src/lib/film/flat.js",
@@ -29472,7 +29778,15 @@
     },
     {
       "path": "frontend/src/lib/game/actors.js",
-      "sha256": "20b554f3c68938ad5e270fd7db96c77f39f98cbca634de4fbbedefc5278581a8"
+      "sha256": "9f46c3ed5dd955f2000a838786f036f82678495431b353ab538515b929add0a8"
+    },
+    {
+      "path": "frontend/src/lib/game/animalkit.js",
+      "sha256": "99e73a0ab0f4eae979467e108971bdaa8677a84fa4b01a44827d38157fd2ce1b"
+    },
+    {
+      "path": "frontend/src/lib/game/animals.js",
+      "sha256": "8014b7b1d712b17f9dafd0cb39ed828ec5304d1d89be31fe7b993d96e7a35bf0"
     },
     {
       "path": "frontend/src/lib/game/arena.d.ts",
@@ -29500,11 +29814,11 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.d.ts",
-      "sha256": "ea376dbae391e5e4f3ef4b603ecb9df249f3c005d3b2d7dbc64b45e87dc0d640"
+      "sha256": "4161ca89131317b56b04778bfe7fc9197fbba11e4b179649f528fadbc22ca1a1"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "sha256": "d2df8cacdcdcd5be9366b13edc3d0ac5888f6d21d67951a550921149f19c0adf"
+      "sha256": "12f92bb22a69c484880dacd97341a6b41b484b28bc661efe86dceca40170cdb4"
     },
     {
       "path": "frontend/src/lib/game/brain.d.ts",
@@ -29532,11 +29846,11 @@
     },
     {
       "path": "frontend/src/lib/game/cinema.d.ts",
-      "sha256": "6dda9df785b3b6e8a4bc2e78413de456cb2fba4db4553494f9c2f66fe2b82b49"
+      "sha256": "1fd7bac9be9e9b75a4afcb34cfff95df33cee4d150710f06ba5f7241cb2169f8"
     },
     {
       "path": "frontend/src/lib/game/cinema.js",
-      "sha256": "7cb30b0b228c0a81ea5f7c3233b58ca26a190f044beb94f6d61657769e3b51ca"
+      "sha256": "b7df5cd488211b377fac0ac1fd395c249ae617f78f8d759275145abfcd64407f"
     },
     {
       "path": "frontend/src/lib/game/city.d.ts",
@@ -29545,6 +29859,10 @@
     {
       "path": "frontend/src/lib/game/city.js",
       "sha256": "d30bd88b94d897be7ebdd668dec1d05677af441d90eac054fa0c5c083b34abf8"
+    },
+    {
+      "path": "frontend/src/lib/game/clay.js",
+      "sha256": "93099d11b152df4cf2b4b5ede68de108044a1f3a0ed4020b91a39330c7de4018"
     },
     {
       "path": "frontend/src/lib/game/colony.d.ts",
@@ -29564,11 +29882,11 @@
     },
     {
       "path": "frontend/src/lib/game/craft.d.ts",
-      "sha256": "3acef54b81d318e636bac416b1e713c7080e776c8bd7bbc7d4d2a7e3ecfd1cf7"
+      "sha256": "81567766d47ef383e13c7c0108ef805f8d3fdc45822ba8fa7d518c70a726465f"
     },
     {
       "path": "frontend/src/lib/game/craft.js",
-      "sha256": "8e91afb2cdafdf4b60efc3cfc9395246484ee033e62db043cfc27085a9d96ac9"
+      "sha256": "63ae5b6d570b9ab618f40a0626d08feefdcc8327b28b683a61d1d23558fce44a"
     },
     {
       "path": "frontend/src/lib/game/creatures.d.ts",
@@ -29604,7 +29922,7 @@
     },
     {
       "path": "frontend/src/lib/game/dunes.js",
-      "sha256": "60580260494289ce25883d634c54a9ba9e56e89797f58c77d7ab31dc12ba161f"
+      "sha256": "3fe601f6800141a076a6b9b2d8ca7fa896b562c506d17ef6ab7d20f67b417a42"
     },
     {
       "path": "frontend/src/lib/game/effects.d.ts",
@@ -29644,7 +29962,7 @@
     },
     {
       "path": "frontend/src/lib/game/fighter.js",
-      "sha256": "f15d43811e04d00443492fb6a808434ea8117309816dfe7c916925017a4e4a23"
+      "sha256": "648ae3416391b9e4dc0befae2baada77b235befcf15e620d555ce9ae45a08972"
     },
     {
       "path": "frontend/src/lib/game/figures.d.ts",
@@ -29655,12 +29973,20 @@
       "sha256": "87a672d209b9c9c5cad8b51d3498796a1b97d299f5e6fe30de74eb5dec471eaf"
     },
     {
+      "path": "frontend/src/lib/game/findmodel.js",
+      "sha256": "859e3a65d802501495d39f02ead0e71328ff47eb3830487d3212eae8ff5ab1e1"
+    },
+    {
       "path": "frontend/src/lib/game/flora.d.ts",
       "sha256": "f28c911e81a887c4fe4cb0b43f799dd2c447d4ad78267d447da9379891c07be3"
     },
     {
       "path": "frontend/src/lib/game/flora.js",
       "sha256": "67050b40874742030768eebee2c796e93125b6933bc407dbcbaa75e3169dfbce"
+    },
+    {
+      "path": "frontend/src/lib/game/fracture.js",
+      "sha256": "3f68745923a7f524e6bd30c607288d3f98501bf74dd71323169c74735e94c794"
     },
     {
       "path": "frontend/src/lib/game/frontages.js",
@@ -29675,16 +30001,32 @@
       "sha256": "97e1a90ab2117c57e003e5cf9e261bca6e9184031173fe82c057221f1e5c919b"
     },
     {
+      "path": "frontend/src/lib/game/geologykit.js",
+      "sha256": "c2b11ad0e3fd43487c6133c62b731ac000771bcbf769aa0a63cbfd84fcc127ea"
+    },
+    {
       "path": "frontend/src/lib/game/humans.d.ts",
-      "sha256": "54ddc05fa23e3201fa108d1f71bb51c2938813750feec5b7206cb7445293402f"
+      "sha256": "c5145ec7a10b44161570ee3999cc4eeddc82928350c4ebc40ea37fde0f4f1928"
     },
     {
       "path": "frontend/src/lib/game/humans.js",
-      "sha256": "09b32612a8b941f4edf0c8f567277c1b8528e7f04f30c00e21516474d7754a34"
+      "sha256": "6caddda9964870d94dd9d46aecb8ebcb9a324857925344c60883ccf69730ae67"
+    },
+    {
+      "path": "frontend/src/lib/game/inspect.js",
+      "sha256": "15d3a003b239b59340e107f5ffdc9166a7d6afee0ff79cba4dda0869310b8225"
     },
     {
       "path": "frontend/src/lib/game/interior.js",
       "sha256": "fb439473e0680a0c276f84ac75ae4592ba6cebdd65df045019bbdeed52518774"
+    },
+    {
+      "path": "frontend/src/lib/game/jolt.d.ts",
+      "sha256": "b1f16873045562f62386a851b2c3034016e11e2c6b59bd2ae4db5a351bc69157"
+    },
+    {
+      "path": "frontend/src/lib/game/jolt.js",
+      "sha256": "d1784265852775eab0a3ccb4ba770338f9e5be9e9efaaffca91b5bf0fe146644"
     },
     {
       "path": "frontend/src/lib/game/jungle.d.ts",
@@ -29708,7 +30050,7 @@
     },
     {
       "path": "frontend/src/lib/game/look.js",
-      "sha256": "7989ffa5aa778b721028dacb0f92987f51e66da86e152baca17ac55b1881383b"
+      "sha256": "c635f474b5c5b0563d474e02d53be09e6d219bd4c6e7810152f0917ba78e3e13"
     },
     {
       "path": "frontend/src/lib/game/lush.d.ts",
@@ -29716,15 +30058,15 @@
     },
     {
       "path": "frontend/src/lib/game/lush.js",
-      "sha256": "79f929f71c7ce9b01c838e7a0cabdfff5f8ee3a16fabbf99ce23d7ff536b7ec8"
+      "sha256": "c0495922b2e6a1b6e8a43876a9103b148c8ba3de88a63905dcf33599c853df86"
     },
     {
       "path": "frontend/src/lib/game/mesh.d.ts",
-      "sha256": "4487ddeb13d1eeff20af70f5de7320aea656fa519e756329fa5ac2f844d4b05f"
+      "sha256": "fc57b8b5afd172646b14c89d1919fe97b5f842f8ef7f1fcc46a981e0d77ef2b1"
     },
     {
       "path": "frontend/src/lib/game/mesh.js",
-      "sha256": "1ee1d1bee90a9de0ceda0ca189df739caa96a99b983d5bed87d4391de509f9b0"
+      "sha256": "04502f783febcf13a485e1c470501bc4e70716f6a535a85ab5615bb9dbc5c376"
     },
     {
       "path": "frontend/src/lib/game/mirror.d.ts",
@@ -29743,6 +30085,10 @@
       "sha256": "766528a649b1bac5e43c58943c24c95c3c1c2d5dedf6feb2e879d8e7a4b2884e"
     },
     {
+      "path": "frontend/src/lib/game/modelcheck.js",
+      "sha256": "74105e944943d8675b534756085f307654278e12bc385a124c9bf922caa3b111"
+    },
+    {
       "path": "frontend/src/lib/game/motion.d.ts",
       "sha256": "b61c2a650f9bb23f907eef7010ebdfe638cdc3878c39bb18eff45d8ff41aed0a"
     },
@@ -29759,12 +30105,16 @@
       "sha256": "ecd43fe954c589bfc798904a3a1abc2bf875fa4e9a72d85aadd5c7159a849412"
     },
     {
+      "path": "frontend/src/lib/game/nodes.js",
+      "sha256": "72c1b43167c31d0fad1aa70a2c0554673c64854ad53d51294f52ceebb681b301"
+    },
+    {
       "path": "frontend/src/lib/game/ocean.d.ts",
       "sha256": "7a873537c964a8edabbc8721122197aed5183bbc614d7c0dd302681f732760f8"
     },
     {
       "path": "frontend/src/lib/game/ocean.js",
-      "sha256": "b084c0943c6b303fd7ef5c12c99849398d16bcfca1f772d84e711279f1b8a61e"
+      "sha256": "c0d9bee2ba2f8ef35784008e4bb1ece28ac9f03672183be2bee4e916bb366475"
     },
     {
       "path": "frontend/src/lib/game/openworld.d.ts",
@@ -29775,12 +30125,24 @@
       "sha256": "dc84e2fd1e340a5bcdf3a120c60cc51fbde657b93b963ccc751a6b0b47c82768"
     },
     {
+      "path": "frontend/src/lib/game/phonemes.d.ts",
+      "sha256": "f290362250439e524be89081215e626f82393a99e9e9dd652333234d4a6f5144"
+    },
+    {
+      "path": "frontend/src/lib/game/phonemes.js",
+      "sha256": "94f2daa0300e172b518dc9e2839a5ebf8107e2707b989664a4ccadd5d450fda1"
+    },
+    {
       "path": "frontend/src/lib/game/physics.d.ts",
       "sha256": "023ad4dfaf31093caaf15c47e35d786762e462a48ed1962a5d39e7bf6e4b5c6f"
     },
     {
       "path": "frontend/src/lib/game/physics.js",
       "sha256": "f18e0ef5c3c5e172f7b1c83c53687868fa19b50608cf310c1a5478ccc0f95f1f"
+    },
+    {
+      "path": "frontend/src/lib/game/plantkit.js",
+      "sha256": "511d7032dced47e68fcce674bbdecf325f91df46f346688f7b19efaf9fc040d4"
     },
     {
       "path": "frontend/src/lib/game/platform2d.d.ts",
@@ -29796,7 +30158,15 @@
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+      "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
+    },
+    {
+      "path": "frontend/src/lib/game/puppet.d.ts",
+      "sha256": "d0f07e0f3c3c3772560d273cd19cb2ebc62a5d63ae2275b9789fb2b1ca4cbebf"
+    },
+    {
+      "path": "frontend/src/lib/game/puppet.js",
+      "sha256": "254e998605429d2438ec5dc387e26cdc2ef166c4046423955cf6f04549229ca7"
     },
     {
       "path": "frontend/src/lib/game/quarter.d.ts",
@@ -29808,19 +30178,19 @@
     },
     {
       "path": "frontend/src/lib/game/real.d.ts",
-      "sha256": "0aebd484673912e65150e328d65c3ceafb24ccfa854e98ba6d81eddfc9254b48"
+      "sha256": "b339bad42902188e8e1b8551fdea49121c352604848c218aec3c59259b58889f"
     },
     {
       "path": "frontend/src/lib/game/real.js",
-      "sha256": "bbae16328527ebac0feda242e7603c05247ad15163c977a382b7cd0d55579303"
+      "sha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe"
     },
     {
       "path": "frontend/src/lib/game/realism.d.ts",
-      "sha256": "270d8885947ce5b85115d4b2c8021db8fbb4e3470cb2ea57abc180839a823873"
+      "sha256": "32f8329e052e1d511be3934af7ccb36bbc88988dcb0adea382b7bd9fe3ee7e26"
     },
     {
       "path": "frontend/src/lib/game/realism.js",
-      "sha256": "4c86d7d1ec0615a67f59822e54cbca55686ffd52fb6f8cce4e27d3c1c2ca856f"
+      "sha256": "7da932bb257ec177e8e5fd4b17f25ac616bb878247081e274f3b4dd322793d75"
     },
     {
       "path": "frontend/src/lib/game/ride.d.ts",
@@ -29832,11 +30202,19 @@
     },
     {
       "path": "frontend/src/lib/game/rig.d.ts",
-      "sha256": "c86a35cadda002759fc4339bbcbeac2c9c598d18269c69d8c5e732275c3fc3d5"
+      "sha256": "74f26cba524a86707c885f250192b7cf4354614725afc84ea8cc47a52db6265f"
     },
     {
       "path": "frontend/src/lib/game/rig.js",
-      "sha256": "dd3f49ecb8ac9f93f01663137dc3cc6aa6c3959ec2c62f08c480ccbcc557cf28"
+      "sha256": "8fc8c501d04585e68833330e1608644a39b72960b6052e6dc3d3f198c4de0cea"
+    },
+    {
+      "path": "frontend/src/lib/game/rigged.d.ts",
+      "sha256": "d893dba0eef29386c28b82967e8f5fc91d9dd02cdf824daf5694be5a9af1e4fd"
+    },
+    {
+      "path": "frontend/src/lib/game/rigged.js",
+      "sha256": "468d0565598e86ac2c7c986f7a1f7ef9d2ac5a49181dd65c7ce8015b7aac8881"
     },
     {
       "path": "frontend/src/lib/game/road3d.d.ts",
@@ -29856,7 +30234,11 @@
     },
     {
       "path": "frontend/src/lib/game/runner3d.js",
-      "sha256": "5e10f02a506b775168eeeac993096ad5731e59f732aa0f54e51499e2e4a81240"
+      "sha256": "528963a4e50f65d27d6988c73a6bce57d52334b2629d28717a991f77e20a8f62"
+    },
+    {
+      "path": "frontend/src/lib/game/scanned.js",
+      "sha256": "ab98da8719a40d22c93b714ef0fca1fc6c41bb14f8ae653df2bc43374b6d247b"
     },
     {
       "path": "frontend/src/lib/game/scenery.d.ts",
@@ -29867,12 +30249,44 @@
       "sha256": "5c7eb84b8a55106d9cf758c8fc788b8486d43fdef83948a6dece1f134d298cf8"
     },
     {
+      "path": "frontend/src/lib/game/screen.d.ts",
+      "sha256": "13cb3f727a0c0b7bb2cdb82e3d0379f1bc9a3e167db34bdbdc5f88365a8628db"
+    },
+    {
+      "path": "frontend/src/lib/game/screen.js",
+      "sha256": "a7373098db1a548cad832bfa66a26451129828f1aa017753fbc749dad8f0020b"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.d.ts",
+      "sha256": "94769fc570e9737a745430d663910aa135f09756307a5c9e4ee435875a33fdf3"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "sha256": "aa95b184375681adc238be85c7049f04b703deb35a9173819ce84018208b8f8b"
+    },
+    {
+      "path": "frontend/src/lib/game/sfx.d.ts",
+      "sha256": "712b604b854323b9089d9f672ac14ccd1e65f046f1f6aa5d3e3deebfcbbfc5be"
+    },
+    {
+      "path": "frontend/src/lib/game/sfx.js",
+      "sha256": "6d8e426078d075c529d5ad53931bcc3e8ef25cce1290387c1a5fb898dd8ffb84"
+    },
+    {
       "path": "frontend/src/lib/game/shooter.d.ts",
       "sha256": "8b1b80aa9ec73d50d6cb5824d90192821caf8aeee2e90b6ff1c65ca9f02a010b"
     },
     {
       "path": "frontend/src/lib/game/shooter.js",
       "sha256": "eed1c65d7b1a73c82780cc0001f63a1bc7dd7079f5c05cec1b674e83cd633016"
+    },
+    {
+      "path": "frontend/src/lib/game/sing.d.ts",
+      "sha256": "cc0e89ffd32d7c9ce5514805b335788ac33b601261b17aefaaebbc05e9d6bb2f"
+    },
+    {
+      "path": "frontend/src/lib/game/sing.js",
+      "sha256": "7d643af984216e707daf1d638aea0bd028fe0db6128ae91bf1a80429bb4861fd"
     },
     {
       "path": "frontend/src/lib/game/skate.d.ts",
@@ -29904,7 +30318,7 @@
     },
     {
       "path": "frontend/src/lib/game/speech.js",
-      "sha256": "976a2803da6af844cdb328bb503196a07edc2cd255a2e2fa8287d30f146f3252"
+      "sha256": "badf1e70883de0a39bedc10ae0e42391b50c8a70c642ee46ee0bb5095e21cf84"
     },
     {
       "path": "frontend/src/lib/game/supercar.d.ts",
@@ -29931,6 +30345,10 @@
       "sha256": "2e9a41191f92f7d784949ce97f5433c4f1532f79083cf6c970377356d72cae26"
     },
     {
+      "path": "frontend/src/lib/game/toonlook.js",
+      "sha256": "9fd6cb0705f7f727d606246bf4c8abea418356b1be6dff960570043372c2f3bd"
+    },
+    {
       "path": "frontend/src/lib/game/traffic.d.ts",
       "sha256": "85a9168ef52a44ea5a9b163e739c1f67139c1f3b79d9db5b70be316075ee4019"
     },
@@ -29955,6 +30373,26 @@
       "sha256": "5d66eab99303b754c944939cca27c9896d20b860337538ab77785d9be431999c"
     },
     {
+      "path": "frontend/src/lib/game/volume.d.ts",
+      "sha256": "b5699b1eca3736608bb6039bc8ffa8b83afdb5010ec5303afd2224c15cdce1ab"
+    },
+    {
+      "path": "frontend/src/lib/game/volume.js",
+      "sha256": "f60fcc98e743cca92ee192774263199a11762bbc940834717de5b5b94ea29267"
+    },
+    {
+      "path": "frontend/src/lib/game/wayfinding.js",
+      "sha256": "b5aead50b73d4dc272e282e5350723da375566d9e6b5be15939dcd1bfd39ca72"
+    },
+    {
+      "path": "frontend/src/lib/game/weatherkit.js",
+      "sha256": "e9087b1c615bf9a8e584630b01675b2c5442aeb6cf2c76e941f94a8fbd901c50"
+    },
+    {
+      "path": "frontend/src/lib/game/wildlifekit.js",
+      "sha256": "762b16cdeba5ffcbeb6c678f455e998a63d0c36bf7901dc49146cee727378f20"
+    },
+    {
       "path": "frontend/src/lib/game/wilds.d.ts",
       "sha256": "e08c2085de02110ee48c969629356dd14a982fad151237755ceabc620e16a588"
     },
@@ -29968,7 +30406,15 @@
     },
     {
       "path": "frontend/src/lib/game/world.js",
-      "sha256": "ea0d453857ed279376dc3aa9c07d0b9299feab9ec79f8998de0e16ef01b0b57f"
+      "sha256": "e152a01e899fbfb811961801eb87e2f42f5147c3b18a91a28869d63b85c2c302"
+    },
+    {
+      "path": "frontend/src/lib/game/worldplan.d.ts",
+      "sha256": "8d50ada27aec95ac404a60fb973c850ffd68ddbb2cbeb576cb87ee797bca569b"
+    },
+    {
+      "path": "frontend/src/lib/game/worldplan.js",
+      "sha256": "850974d28c8393986c1ece39eac7619658507627ba7e86b1171d756de24dd91e"
     },
     {
       "path": "frontend/src/lib/gameBuilderContent.ts",
@@ -30293,6 +30739,26 @@
     {
       "path": "frontend/src/lib/modelHandoff.ts",
       "sha256": "f4e011fd3e7dc1effe2c74a0bfef81bede80ac4339731861ebfc972623b2f678"
+    },
+    {
+      "path": "frontend/src/lib/models/computerFetch.ts",
+      "sha256": "ef4da79c4dac490c304fd541c2b1802cf8857cddd20c99afcf81995fc45a8e5c"
+    },
+    {
+      "path": "frontend/src/lib/models/eye.ts",
+      "sha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0"
+    },
+    {
+      "path": "frontend/src/lib/models/previewBridge.ts",
+      "sha256": "04f885c927484fb656e8cfa75b74b140773cfa538d96aea702ea7117a7815690"
+    },
+    {
+      "path": "frontend/src/lib/models/sources.ts",
+      "sha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba"
+    },
+    {
+      "path": "frontend/src/lib/models/vault.ts",
+      "sha256": "9dea8fbabd771a2f99648f9a39e84c1666c7955112364af77ac67562d188ff33"
     },
     {
       "path": "frontend/src/lib/nativeWorkSkills.ts",
@@ -38732,14 +39198,14 @@
       "hostname": "site",
       "protocol": "http:",
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 27,
+      "line": 28,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "line": 274,
+      "line": 280,
       "credentialsInUrl": false
     },
     {
@@ -38789,6 +39255,27 @@
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
       "line": 41,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/libraries.ts",
+      "line": 42,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/libraries.ts",
+      "line": 43,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/libraries.ts",
+      "line": 80,
       "credentialsInUrl": false
     },
     {
@@ -39499,6 +39986,13 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "sketchfab.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/animals.js",
+      "line": 69,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "dl.polyhaven.org",
       "protocol": "https:",
       "path": "frontend/src/lib/game/arena.js",
@@ -39551,7 +40045,7 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/game/humans.js",
-      "line": 205,
+      "line": 258,
       "credentialsInUrl": false
     },
     {
@@ -39559,6 +40053,13 @@
       "protocol": "https:",
       "path": "frontend/src/lib/game/interior.js",
       "line": 10,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/jolt.js",
+      "line": 22,
       "credentialsInUrl": false
     },
     {
@@ -39573,6 +40074,20 @@
       "protocol": "https:",
       "path": "frontend/src/lib/game/mesh.js",
       "line": 7,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/mesh.js",
+      "line": 171,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/mesh.js",
+      "line": 218,
       "credentialsInUrl": false
     },
     {
@@ -39604,6 +40119,20 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/nodes.js",
+      "line": 19,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/nodes.js",
+      "line": 22,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/game/real.js",
@@ -39618,10 +40147,87 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "api.polyhaven.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/real.js",
+      "line": 24,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "api.polyhaven.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/real.js",
+      "line": 57,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/realism.js",
+      "line": 353,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "raw.githubusercontent.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/rigged.js",
+      "line": 11,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/rigged.js",
+      "line": 280,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/rigged.js",
+      "line": 304,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/rigged.js",
+      "line": 305,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "api.polyhaven.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/scanned.js",
+      "line": 19,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/scanned.js",
+      "line": 71,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "raw.githubusercontent.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 9,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/sing.js",
+      "line": 83,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/game/speech.js",
-      "line": 16,
+      "line": 20,
       "credentialsInUrl": false
     },
     {
@@ -39632,10 +40238,24 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/world.js",
+      "line": 188,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "dl.polyhaven.org",
       "protocol": "https:",
       "path": "frontend/src/lib/game/world.js",
-      "line": 304,
+      "line": 510,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "s3.amazonaws.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/worldplan.js",
+      "line": 220,
       "credentialsInUrl": false
     },
     {
@@ -40245,6 +40865,48 @@
       "protocol": "https:",
       "path": "frontend/src/lib/messageShare.ts",
       "line": 50,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "api.sketchfab.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/eye.ts",
+      "line": 28,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "grab3d.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 55,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "grab3d.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 91,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "huggingface.co",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 134,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "polyfork.dev",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 206,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "3d.shep.bot",
+      "protocol": "https:",
+      "path": "frontend/src/lib/models/sources.ts",
+      "line": 220,
       "credentialsInUrl": false
     },
     {
@@ -41931,91 +42593,98 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 308,
+      "line": 132,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/browserBuilderStep.ts",
+      "line": 318,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 321,
+      "line": 333,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 363,
+      "line": 375,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 371,
+      "line": 383,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 371,
+      "line": 383,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 379,
+      "line": 391,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 470,
+      "line": 482,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 486,
+      "line": 498,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 486,
+      "line": 498,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 503,
+      "line": 515,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 503,
+      "line": 515,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 565,
+      "line": 577,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 619,
+      "line": 631,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42407,42 +43076,35 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 393,
+      "line": 395,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 457,
+      "line": 459,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 458,
+      "line": 460,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 464,
+      "line": 466,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 464,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/computerStep.ts",
-      "line": 556,
+      "line": 466,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42456,21 +43118,28 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 567,
+      "line": 560,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 883,
+      "line": 569,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 1012,
+      "line": 885,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerStep.ts",
+      "line": 1014,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42813,28 +43482,35 @@
     },
     {
       "path": "backend/src/ai/gameRoadmap.ts",
-      "line": 43,
+      "line": 10,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/gameRoadmap.ts",
-      "line": 56,
+      "line": 48,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/gameRoadmap.ts",
+      "line": 61,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/gameRoadmap.ts",
-      "line": 63,
+      "line": 68,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/gameRoadmap.ts",
-      "line": 63,
+      "line": 68,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -49512,28 +50188,28 @@
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 109,
+      "line": 114,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 165,
+      "line": 170,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 411,
+      "line": 423,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 577,
+      "line": 589,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -54538,14 +55214,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 51,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 102,
+      "line": 52,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -54559,14 +55228,14 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 140,
+      "line": 104,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 153,
+      "line": 141,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -54580,28 +55249,35 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 181,
+      "line": 155,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 184,
+      "line": 182,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 285,
+      "line": 185,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
+      "line": 289,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "line": 325,
+      "line": 329,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -55063,7 +55739,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 50,
+      "line": 52,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -55077,42 +55753,56 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 229,
+      "line": 55,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/loop.ts",
+      "line": 231,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 331,
+      "line": 333,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 340,
+      "line": 342,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 409,
+      "line": 408,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 442,
+      "line": 441,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 519,
+      "line": 518,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/loop.ts",
+      "line": 534,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -55126,42 +55816,35 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 536,
+      "line": 543,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 544,
+      "line": 612,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 613,
+      "line": 623,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 624,
+      "line": 648,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 649,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 671,
+      "line": 670,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -55609,7 +56292,7 @@
     },
     {
       "path": "frontend/src/lib/computer/agent.ts",
-      "line": 592,
+      "line": 594,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -55729,6 +56412,13 @@
     {
       "path": "frontend/src/lib/computer/learned.ts",
       "line": 56,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/computer/listedFiles.ts",
+      "line": 11,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56091,6 +56781,27 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/game/animalkit.js",
+      "line": 24,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/animals.js",
+      "line": 50,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/animals.js",
+      "line": 54,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/game/arena.js",
       "line": 56,
       "scope": "FUNCTION_LOCAL",
@@ -56120,28 +56831,28 @@
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 131,
+      "line": 132,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 1041,
+      "line": 1127,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 1603,
+      "line": 1728,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/beasts.js",
-      "line": 2248,
+      "line": 2374,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56191,6 +56902,20 @@
     {
       "path": "frontend/src/lib/game/city.js",
       "line": 429,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/clay.js",
+      "line": 105,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/clay.js",
+      "line": 149,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56302,35 +57027,35 @@
     },
     {
       "path": "frontend/src/lib/game/craft.js",
-      "line": 138,
+      "line": 197,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/craft.js",
-      "line": 163,
+      "line": 222,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/craft.js",
-      "line": 177,
+      "line": 236,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/craft.js",
-      "line": 253,
+      "line": 312,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/craft.js",
-      "line": 253,
+      "line": 312,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56497,6 +57222,20 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/game/fracture.js",
+      "line": 11,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/fracture.js",
+      "line": 84,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/game/garage.js",
       "line": 39,
       "scope": "FUNCTION_LOCAL",
@@ -56540,28 +57279,42 @@
     },
     {
       "path": "frontend/src/lib/game/humans.js",
-      "line": 196,
+      "line": 116,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/humans.js",
+      "line": 249,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/humans.js",
-      "line": 308,
+      "line": 361,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/humans.js",
-      "line": 313,
+      "line": 366,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/humans.js",
-      "line": 319,
+      "line": 372,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/inspect.js",
+      "line": 70,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56659,7 +57412,7 @@
     },
     {
       "path": "frontend/src/lib/game/look.js",
-      "line": 90,
+      "line": 248,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56702,6 +57455,27 @@
     {
       "path": "frontend/src/lib/game/mocap.js",
       "line": 47,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/modelcheck.js",
+      "line": 46,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/modelcheck.js",
+      "line": 56,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/modelcheck.js",
+      "line": 65,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56843,6 +57617,13 @@
       "path": "frontend/src/lib/game/nightdrive.js",
       "line": 1047,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/nodes.js",
+      "line": 10,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
@@ -56994,6 +57775,20 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/game/plantkit.js",
+      "line": 8,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/plantkit.js",
+      "line": 8,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/game/platform2d.js",
       "line": 394,
       "scope": "MODULE_LIFETIME",
@@ -57044,77 +57839,77 @@
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 38,
+      "line": 39,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 38,
+      "line": 39,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 38,
+      "line": 39,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 38,
+      "line": 39,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 38,
+      "line": 39,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 53,
+      "line": 54,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 93,
+      "line": 107,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 106,
+      "line": 120,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 269,
+      "line": 283,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 269,
+      "line": 283,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/lib/game/play.js",
-      "line": 270,
+      "line": 284,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -57163,7 +57958,14 @@
     },
     {
       "path": "frontend/src/lib/game/real.js",
-      "line": 72,
+      "line": 15,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/real.js",
+      "line": 95,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -57172,6 +57974,62 @@
       "path": "frontend/src/lib/game/rig.js",
       "line": 15,
       "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/rig.js",
+      "line": 124,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/rig.js",
+      "line": 286,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/rig.js",
+      "line": 291,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/rigged.js",
+      "line": 44,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/rigged.js",
+      "line": 52,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/rigged.js",
+      "line": 69,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/rigged.js",
+      "line": 123,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/rigged.js",
+      "line": 447,
+      "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
@@ -57302,8 +58160,134 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/game/screen.js",
+      "line": 60,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/screen.js",
+      "line": 60,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/screen.js",
+      "line": 60,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 10,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 182,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 192,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 205,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 226,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 239,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 283,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 335,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 336,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 337,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 338,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 343,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 345,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sculpted.js",
+      "line": 461,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/game/shooter.js",
       "line": 456,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/sing.js",
+      "line": 84,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -57463,6 +58447,20 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/lib/game/toonlook.js",
+      "line": 10,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/toonlook.js",
+      "line": 80,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/lib/game/traffic.js",
       "line": 34,
       "scope": "FUNCTION_LOCAL",
@@ -57472,6 +58470,34 @@
     {
       "path": "frontend/src/lib/game/trail.js",
       "line": 22,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/wildlifekit.js",
+      "line": 8,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/wildlifekit.js",
+      "line": 9,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/wildlifekit.js",
+      "line": 15,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/game/wildlifekit.js",
+      "line": 40,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -58208,6 +59234,20 @@
       "path": "frontend/src/lib/model3d/voxUsd.ts",
       "line": 136,
       "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/models/eye.ts",
+      "line": 86,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/models/vault.ts",
+      "line": 93,
+      "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
