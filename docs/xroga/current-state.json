@@ -234921,6 +234921,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:4ecf035a25b38977e394",
+      "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/interaction/__tests__/send-button.test.ts",
+      "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:2b66200c578630a4e4b2",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/perception/__tests__/grep.test.ts",
       "declaredTests": 4,
