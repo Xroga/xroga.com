@@ -8,6 +8,7 @@ import { applyModelPlan, isModelStep, noteLook, noteRepair, requestTitle } from 
 import { withHelpers } from './helpers';
 import { withModels } from '../model3d/modelModule';
 import { messageOf } from './places';
+import { DESKTOP_SHOT, PHONE_SHOT, shots } from './shots';
 export type Effort = 'none' | 'high' | 'max';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
@@ -49,8 +50,6 @@ export interface CheckResult {
   picture?: string;
 }
 
-/** The last picture taken of each build while it was checked, to show the person. In memory only, never saved. */
-export const shots = new Map<string, string>();
 
 export type BuildStatus = 'planning' | 'writing' | 'checking' | 'repairing' | 'done' | 'needs_reader' | 'cancelled';
 
@@ -579,6 +578,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
     await keep({ art: { looks: 1 }, files: finished.files, removed: finished.removed, plan: noteLook(session.plan, 'Looking at it while it runs', 'active') });
     const picture = await deps.picture(finished.files, signal).catch(() => undefined);
     const size = picture?.length ?? 0;
+    if (picture) void shots.add(session.id, picture, DESKTOP_SHOT);
     const findings = picture && !stopped() ? await judge(finished.files, picture) : [];
     if (!findings.length || stopped()) {
       await keep({ plan: noteLook(session.plan, size ? 'Looked at it while it runs' : 'It could not be looked at while running', 'done') });
@@ -691,7 +691,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
         if (stopped()) continue;
         if (media && (media.files !== session.files || session.writing)) await keep({ files: media.files, writing: undefined });
         const { picture, ...ran } = await deps.check(session.files, signal);
-        if (picture) shots.set(session.id, picture);
+        if (picture) void shots.add(session.id, picture, PHONE_SHOT);
         if (stopped()) continue;
         if (media?.failures.length) ran.failures = [...media.failures, ...ran.failures];
         // A change that is not in the files is a failure even when what is there runs.
