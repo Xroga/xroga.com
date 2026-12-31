@@ -195,7 +195,7 @@
     {
       "id": "038ced12b0f74e8d5e0f",
       "callSha256": "bbbf26a58be8e30ace8fcfaac921075adab2a85ca44b5d5b7c9f48a7ec48c8f3",
-      "sourceFileSha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
+      "sourceFileSha256": "5961ce095f461d633ef94f3b253ef85d85e98340e21f89e9f0f74d7c3566f1e0",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_PROVIDER_ENDPOINT_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "THREE_UPSTREAM_SDK_TENANT_ACCOUNT_AUTHORITY_AND_DATA_OBLIGATIONS_REMAIN_PENDING",
@@ -845,7 +845,7 @@
     {
       "id": "31380a8d5b9454a98a98",
       "callSha256": "a0d71e5343b7e075c2a6cc457c3529b7cd42c0e63f6f24c4ac73c42634730432",
-      "sourceFileSha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
+      "sourceFileSha256": "5961ce095f461d633ef94f3b253ef85d85e98340e21f89e9f0f74d7c3566f1e0",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_JSON_SDK_DISPATCH_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_OR_EXISTING_BOUNDED_ANONYMOUS_GUEST_LEASE_EACH_WIRE_RECHECKS_CURRENT_BINDING_COMPLETION_REQUIRES_SETTLEMENT_AND_ATOMIC_RECEIPT_OR_VERIFIED_CONSERVATIVE_GUEST_BUDGET_NO_RAW_ID_OR_CALLBACK_AUTHORITY",
@@ -970,7 +970,7 @@
     {
       "id": "9c345e07b723c086440e",
       "callSha256": "b201cd55707629944c3cc9ed885d6c704732c4f68b09d41b110d1880ebaffb85",
-      "sourceFileSha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
+      "sourceFileSha256": "5961ce095f461d633ef94f3b253ef85d85e98340e21f89e9f0f74d7c3566f1e0",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_SSE_SDK_DISPATCH_AND_DEFERRED_ACCOUNTED_PUBLICATION_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_EACH_WIRE_RECHECKS_CURRENT_OWNER_PROJECT_RUN_CREDENTIAL_AUTHORITY_BINDING_NO_PUBLIC_DELTAS_UNTIL_SETTLEMENT_AND_EXACT_ATOMIC_RECEIPT_CANCELLATION_REVOCATION_AND_PUBLICATION_FAILURE_CANNOT_RETRY_MODEL",
@@ -7021,7 +7021,7 @@
     {
       "id": "7fad55b9d07af713afcc",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7029,12 +7029,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261226": {
@@ -7056,7 +7056,7 @@
     {
       "id": "af0abea41c40ff8c8a2f",
       "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7064,12 +7064,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261226": {
@@ -7894,7 +7894,7 @@
     {
       "id": "c2889e318d19df39ff51",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7902,12 +7902,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261230": {
@@ -7922,7 +7922,7 @@
     {
       "id": "fbd48846203cfe089f0c",
       "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7930,12 +7930,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261230": {
@@ -7950,7 +7950,7 @@
     {
       "id": "f65e1b91696630c70cab",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7958,12 +7958,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261230": {
