@@ -138346,7 +138346,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "617939de9cd24489a5a9272fbd7ac835abb6417ae5027be853d2c3f8d972d816",
+      "sha256": "96eae6e69ae977eea6a7ca41452c913c6437dc7c24d51049d133e7da015960da",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -139038,7 +139038,7 @@
       "id": "surface:caad070747b22677bc41",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/libraries.ts",
-      "sha256": "22fd2fce33585ca79395f7988b0965faf11713f7c7204e1f3786eb64a1469fd2",
+      "sha256": "666caa349db24b0b543d3a71d0e5805e3d33e137ac3e24bfb02363d62016dc14",
       "symbols": [
         "BARE",
         "BuildFiles",
@@ -170026,7 +170026,7 @@
       "id": "surface:99ab67fa056414d7cc70",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/world.js",
-      "sha256": "5efc50fb323047292317b0614a3992630c060c1122b69bf34c040e9662c0f155",
+      "sha256": "af815f6141dfcb64566eff6801a5ff46fcaac77219062b731fb7815bb02578be",
       "symbols": [
         "SCANS",
         "WORLDS",
@@ -170043,12 +170043,14 @@
         "bit",
         "blade",
         "blur",
+        "box",
         "bright",
         "brush",
         "c",
         "canopy",
         "canvas",
         "colours",
+        "copy",
         "crown",
         "d",
         "data",
@@ -170074,6 +170076,8 @@
         "grass",
         "ground",
         "group",
+        "growing",
+        "grown",
         "h",
         "heaven",
         "height",
@@ -170088,6 +170092,8 @@
         "jungle",
         "k",
         "kept",
+        "kind",
+        "kinds",
         "land",
         "last",
         "layers",
@@ -170117,6 +170123,7 @@
         "out",
         "owned",
         "part",
+        "parts",
         "pass",
         "patch",
         "peaks",
@@ -170136,6 +170143,7 @@
         "reach",
         "readSky",
         "ready",
+        "real",
         "richWorld",
         "rock",
         "row",
@@ -170152,12 +170160,14 @@
         "small",
         "soft",
         "speck",
+        "spots",
         "squares",
         "stage",
         "step",
         "stepped",
         "steps",
         "stone",
+        "stopped",
         "sum",
         "t",
         "tall",
@@ -170167,15 +170177,19 @@
         "tone",
         "tones",
         "top",
+        "tree",
         "tries",
         "trunks",
         "turn",
         "u",
         "uniforms",
+        "unit",
         "uvs",
         "v",
         "vertexShader",
         "w",
+        "wait",
+        "was",
         "water",
         "way",
         "woods",
@@ -170185,7 +170199,8 @@
       ],
       "imports": [
         "./play.js",
-        "./scenery.js"
+        "./scenery.js",
+        "https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/+esm"
       ],
       "runtimeImports": [
         "frontend/src/lib/game/play.js",
@@ -170204,7 +170219,9 @@
       "reachable": false,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
-        "declared-host:dl.polyhaven.org"
+        "declared-host:cdn.jsdelivr.net",
+        "declared-host:dl.polyhaven.org",
+        "https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/+esm"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -232587,7 +232604,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a9a5277c196cbc37e5a0",
+      "id": "finding:bc67661fd779fe3f5b2e",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232597,7 +232614,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:bf338a385ff390722530",
+      "id": "finding:d24ff0bed0629ba5f3ab",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232607,7 +232624,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7daf830b4894e39c6626",
+      "id": "finding:967c04a0e1641e2a68ba",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232617,7 +232634,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:98fea1268bf103bb207f",
+      "id": "finding:125e4a9fe79a0f121941",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -232627,7 +232644,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4a0730efcbf4656706d9",
+      "id": "finding:f51567af64ecb7316e39",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -232637,7 +232654,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7808f64dc42340a9629f",
+      "id": "finding:e743d25c69c5c38203b6",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232647,7 +232664,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ecda5f5690ca8eed40f0",
+      "id": "finding:0f0a2527f1e03d832bf3",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -232657,7 +232674,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:83ea9f7a883448035568",
+      "id": "finding:ca7ce59444f8b277bb7e",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
