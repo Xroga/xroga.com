@@ -21874,18 +21874,23 @@
       "id": "surface:66b9ef6b9077b6a552b0",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/stall.ts",
-      "sha256": "2b2c4f97b713342fbaef063c1d41cb3d19186c1026f95b77c07c454a86f6dcdd",
+      "sha256": "50e7ff478b86cefc90951aff2f891c87cb314304052c0c4541bf5bf935e45fd5",
       "symbols": [
+        "CRAWL_CHARACTERS",
+        "CRAWL_WINDOW_MS",
         "QUIET_MS",
+        "arrived",
         "first",
         "last",
         "now",
         "own",
         "replies",
         "sent",
+        "since",
         "stallGuard",
         "stalled",
-        "timer"
+        "timer",
+        "total"
       ],
       "imports": [],
       "runtimeImports": [],
@@ -21895,6 +21900,7 @@
       "callers": [
         "backend/src/ai/oneCharge.test.ts:6",
         "backend/src/ai/stall.test.ts:4",
+        "backend/src/ai/stallCrawl.test.ts:3",
         "backend/src/routes/browserBuilder.ts:9",
         "backend/src/routes/computer.ts:13"
       ],
@@ -21908,7 +21914,8 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/oneCharge.test.ts",
-        "backend/src/ai/stall.test.ts"
+        "backend/src/ai/stall.test.ts",
+        "backend/src/ai/stallCrawl.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -46625,7 +46632,7 @@
       "id": "surface:3fa357fa5219e58ecc40",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/computer.ts",
-      "sha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
+      "sha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
       "symbols": [
         "HEDGE_AFTER_MS",
         "HEDGE_THINKING_MS",
@@ -46744,7 +46751,7 @@
         "backend/src/routes/computer.ts#authMiddleware"
       ],
       "tenantBoundary": [
-        "backend/src/routes/computer.ts:190 (user_id)"
+        "backend/src/routes/computer.ts:194 (user_id)"
       ],
       "approvalBoundary": [],
       "costBoundary": [
@@ -60517,7 +60524,7 @@
         "backend/src/ai/universal/semanticRequestPlanner.ts:69",
         "backend/src/builder/providerTransports.ts:6",
         "backend/src/existingSource/change/production.ts:66",
-        "backend/src/routes/computer.ts:184",
+        "backend/src/routes/computer.ts:188",
         "backend/src/routes/existingSource.ts:37",
         "backend/src/routes/github.settings.test.ts:17",
         "backend/src/routes/github.ts:10",
@@ -61078,7 +61085,7 @@
         "backend/src/routes/browserBuilder.ts:512",
         "backend/src/routes/browserBuilder.ts:575",
         "backend/src/routes/browserBuilder.ts:627",
-        "backend/src/routes/computer.ts:184",
+        "backend/src/routes/computer.ts:188",
         "backend/src/routes/github.ts:429",
         "backend/src/routes/github.ts:476",
         "backend/src/routes/github.ts:500",
@@ -209650,7 +209657,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:2fa8cbb20f5de418a536",
+      "id": "registration:3bef43b7c2ad16712204",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 53,
       "receiver": "router",
@@ -209664,9 +209671,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:9369c70bff304ec1604c",
+      "id": "registration:45b2b9e9b5ff88ed9171",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 142,
+      "line": 146,
       "receiver": "router",
       "method": "post",
       "path": "/transfer",
@@ -209678,9 +209685,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:fe6b7106b7cc9917c107",
+      "id": "registration:358a783d6adb35a38f75",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 159,
+      "line": 163,
       "receiver": "router",
       "method": "post",
       "path": "/skill",
@@ -209692,9 +209699,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:a786e5ebb2ff262dc6d2",
+      "id": "registration:5a0737570d5c6be91e29",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 177,
+      "line": 181,
       "receiver": "router",
       "method": "post",
       "path": "/github",
@@ -209706,9 +209713,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:16518c0944c60796d706",
+      "id": "registration:5f145996f61bcbf9432b",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 207,
+      "line": 211,
       "receiver": "router",
       "method": "use",
       "path": "/devices",
@@ -209722,9 +209729,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:e6c0e745899bcabcf339",
+      "id": "registration:def8119613ee53ad75f3",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 208,
+      "line": 212,
       "receiver": "router",
       "method": "use",
       "path": "/history",
@@ -209738,9 +209745,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:49c68529af538301a04b",
+      "id": "registration:a14b468105048eb5fe83",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 209,
+      "line": 213,
       "receiver": "router",
       "method": "use",
       "path": "/agent",
@@ -215153,8 +215160,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:11ce05d929883a3896d1",
-      "registrationId": "registration:2fa8cbb20f5de418a536",
+      "id": "route:42b0f725df6ea4db87c8",
+      "registrationId": "registration:3bef43b7c2ad16712204",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 53,
       "method": "POST",
@@ -215170,10 +215177,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:d4018b35e046f092e29f",
-      "registrationId": "registration:9369c70bff304ec1604c",
+      "id": "route:8785c6729e9b2b50e082",
+      "registrationId": "registration:45b2b9e9b5ff88ed9171",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 142,
+      "line": 146,
       "method": "POST",
       "path": "/api/computer/transfer",
       "mountChain": [
@@ -215187,10 +215194,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:9eb319e3718ccd201447",
-      "registrationId": "registration:fe6b7106b7cc9917c107",
+      "id": "route:c8b002babf555cf22406",
+      "registrationId": "registration:358a783d6adb35a38f75",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 159,
+      "line": 163,
       "method": "POST",
       "path": "/api/computer/skill",
       "mountChain": [
@@ -215204,10 +215211,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:597bb094282aa903d097",
-      "registrationId": "registration:a786e5ebb2ff262dc6d2",
+      "id": "route:7a0412b87fcda5bb3d43",
+      "registrationId": "registration:5a0737570d5c6be91e29",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 177,
+      "line": 181,
       "method": "POST",
       "path": "/api/computer/github",
       "mountChain": [
@@ -238266,6 +238273,13 @@
       "id": "test-suite:8e5ca9cacce1d4e5882e",
       "sourcePath": "backend/src/ai/stall.test.ts",
       "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8a16a8df623bf8df0e49",
+      "sourcePath": "backend/src/ai/stallCrawl.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
