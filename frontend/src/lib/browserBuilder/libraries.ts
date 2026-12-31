@@ -5,14 +5,27 @@
  */
 type BuildFiles = Record<string, string>;
 
+import { WEB_LIBRARIES } from './webLibraries';
 export const THREE_VERSION = '0.182.0';
 const THREE = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/`;
 const esm = (spec: string, external = 'three') => `https://esm.sh/${spec}${external ? `?external=${external}` : ''}`;
 
 export const LIBRARIES: Readonly<Record<string, { version: string; url: string; licence: string }>> = {
+  ...WEB_LIBRARIES,
   '@dgreenheck/ez-tree': { version: '1.1.0', licence: 'MIT', url: esm('@dgreenheck/ez-tree@1.1.0') },
   'three.terrain.js': { version: '3.1.1', licence: 'MIT', url: esm('three.terrain.js@3.1.1') },
   'manifold-3d': { version: '4.0.0', licence: 'Apache-2.0', url: 'https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js' },
+  // GSAP's own standard licence: free in a site, not in a tool that competes with its owner's animation builders.
+  gsap: { version: '3.15.1', licence: 'GSAP-Standard', url: 'https://esm.sh/gsap@3.15.1' },
+  'gsap/ScrollTrigger': { version: '3.15.1', licence: 'GSAP-Standard', url: 'https://esm.sh/gsap@3.15.1/ScrollTrigger' },
+  lenis: { version: '1.3.32', licence: 'MIT', url: esm('lenis@1.3.32', '') },
+  motion: { version: '15.0.4', licence: 'MIT', url: esm('motion@15.0.4', '') },
+  '@babylonjs/core': { version: '9.40.0', licence: 'Apache-2.0', url: esm('@babylonjs/core@9.40.0', '') },
+  playcanvas: { version: '2.25.0', licence: 'MIT', url: esm('playcanvas@2.25.0', '') },
+  'pixi.js': { version: '8.24.0', licence: 'MIT', url: esm('pixi.js@8.24.0', '') },
+  ogl: { version: '1.0.11', licence: 'Unlicense', url: esm('ogl@1.0.11', '') },
+  phaser: { version: '4.3.0', licence: 'MIT', url: esm('phaser@4.3.0', '') },
+  lucide: { version: '1.97.0', licence: 'ISC', url: esm('lucide@1.97.0', '') },
   postprocessing: { version: '6.39.6', licence: 'Zlib', url: esm('postprocessing@6.39.6') },
   n8ao: { version: '2.1.2', licence: 'CC0-1.0', url: esm('n8ao@2.1.2', 'three,postprocessing') },
   'three.quarks': { version: '0.18.0', licence: 'MIT', url: esm('three.quarks@0.18.0') },
