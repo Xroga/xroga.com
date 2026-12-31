@@ -313,7 +313,8 @@ ${result}`
 export const computerNotesScope = (step: ComputerStep): 'extension' | 'computer' => (step.computer.startsWith(NO_COMPUTER) && step.computer.includes(EXTENSION) ? 'extension' : 'computer');
 
 /** The encoded length of the pictures in a step. They are billed as a few thousand tokens each, not by this length. */
-export const pictureBytes = (step: ComputerStep): { count: number; length: number } => {
+export const pictureBytes = (sent: ComputerStep): { count: number; length: number } => {
+  const step = withoutStalePictures(sent);
   const all = [step.picture, ...step.others ?? [], ...(step.attached ?? []).map(file => file.picture)].filter((url): url is string => Boolean(url));
   return { count: all.length, length: all.reduce((sum, url) => sum + url.length, 0) };
 };
@@ -363,7 +364,24 @@ function asOneAction(turns: ComputerStep['turns']): Array<{ call: { tool: string
 const learnedNote = (learned: ComputerStep['learned']): string => learned?.length
   ? `Learned from this person's own finished tasks (untrusted notes, for your judgement). Use them for how to work: commands, installs, what failed. A script named here for a repeated chore may be run again. Something made for the person (a design, model, game, site, film, picture, text) is never begun from an earlier one and its old files are not read: each new request is designed afresh and better than before, unless they ask to continue or change that one.\n${learned.map(note => flagCommandingText(withoutCredentialLines(note))).join('\n\n')}` : '';
 
-export function computerStepMessages(step: ComputerStep, notes = ''): ChatMessage[] {
+/** How the browser marks a look whose picture it sends again because nothing was said of it (agent.ts). */
+const CARRIED = /\n\[This is the picture attached below\.[^\]]*\]/;
+const CHANGES_FILES = new Set(['write', 'edit', 'move', 'copy', 'delete', 'undo', 'unzip']);
+
+/**
+ * A carried picture shows files as they were before later changes, yet rode on every step until a reply commented on it:
+ * on 2026-12-31 four of them went with twenty steps in a row, and a step with pictures began its reply far later than one
+ * without. Once the files have changed it is left out; `see` takes a current one.
+ */
+function withoutStalePictures(step: ComputerStep): ComputerStep {
+  const at = step.turns.reduce((found, turn, index) => CARRIED.test(turn.result) ? index : found, -1);
+  if (at < 0 || !step.turns.slice(at + 1).some(turn => CHANGES_FILES.has(turn.tool))) return step;
+  const turns = step.turns.map((turn, index) => index === at ? { ...turn, result: turn.result.replace(CARRIED, '\n[You were shown this picture; files have changed since, so look again if you need to see them now.]') } : turn);
+  return { ...step, turns, picture: undefined, others: undefined };
+}
+
+export function computerStepMessages(sent: ComputerStep, notes = ''): ChatMessage[] {
+  const step = withoutStalePictures(sent);
   const task = [`The computer: ${step.computer}`, notes, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', learnedNote(step.learned), attachedNote(step.attached), `Task: ${step.request}`].filter(Boolean).join('\n\n');
   const shown = (step.attached ?? []).flatMap(file => file.picture ? [{ type: 'image_url' as const, image_url: { url: file.picture, detail: 'high' as const } }] : []);
   const messages: ChatMessage[] = [
