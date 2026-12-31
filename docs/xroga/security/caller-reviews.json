@@ -31471,9 +31471,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d",
+      "sourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
       "callIds": [
-        "a32ed1439b43aa6eb7fe"
+        "8fb87683ecc5864b50d9"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
@@ -31482,7 +31482,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
-          "sha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
+          "sha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -31506,13 +31506,18 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261231": {
+        "previousSourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d",
+        "review": "Re-read after merging the computer agent commit: this call reads the same; the step route around it changed to report which field was refused.",
+        "limit": "Source read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d",
+      "sourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
       "callIds": [
-        "26cf5499e7f5e0627675"
+        "9b86d62ca4cc928a61d2"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
@@ -31521,7 +31526,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
-          "sha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
+          "sha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -31545,6 +31550,11 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261231": {
+        "previousSourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d",
+        "review": "Re-read after merging the computer agent commit: this call reads the same; the step route around it changed to report which field was refused.",
+        "limit": "Source read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
     {
