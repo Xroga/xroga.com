@@ -5977,7 +5977,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "2cae125401043ddcfde7509f92d1b2eec3faffd501ecef5e559e0dcbe7b35cb7",
+      "sha256": "6e89ecddd112980160994aba9037493924d01e0158270311ba17ff853a7b1668",
       "symbols": [
         "ACTION",
         "CALCULATE",
@@ -243066,7 +243066,7 @@
     {
       "id": "test-suite:af888e7fe583cc5cc455",
       "sourcePath": "backend/src/ai/computerStep.test.ts",
-      "declaredTests": 94,
+      "declaredTests": 95,
       "skipLocations": [],
       "focusLocations": []
     },
