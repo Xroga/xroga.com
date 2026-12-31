@@ -849,8 +849,10 @@ export class RunManager {
         return;
       case 'jump-agent': {
         if (connection.conversationId !== command.conversationId) return;
-        const tabId = this.#sessions.get(command.conversationId)?.activeTabId;
-        if (tabId != null) await chrome.tabs.update(tabId, { active: true }).catch(() => undefined);
+        const tabId = this.#sessions.get(command.conversationId)?.activeTabId ?? (await this.scope.tabsOf(command.conversationId)).at(-1);
+        // The tab's window comes to the front too: the button must work when the task runs in another window.
+        const tab = tabId != null ? await chrome.tabs.update(tabId, { active: true }).catch(() => undefined) : undefined;
+        if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
         return;
       }
       case 'pause':

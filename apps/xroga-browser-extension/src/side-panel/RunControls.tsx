@@ -22,8 +22,8 @@ export function RunBar({
 }) {
   if (onPause && status === 'running') {
     return (
-      <Bar text="Xroga is working in Chrome.">
-        <button type="button" className={button} onClick={onPause}>
+      <Bar text="Xroga is working in Chrome." working>
+        <button type="button" className="shrink-0 rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-black shadow-sm hover:bg-amber-400" onClick={onPause}>
           Pause and take over
         </button>
       </Bar>
@@ -60,9 +60,9 @@ export function RunBar({
   return null;
 }
 
-function Bar({ text, children }: { text: string; children: React.ReactNode }) {
+function Bar({ text, working, children }: { text: string; working?: boolean; children: React.ReactNode }) {
   return (
-    <div className="mx-2 flex items-center gap-2 rounded-xl border border-nb-accent/15 bg-nb-surface px-3 py-1.5 text-xs">
+    <div className={`mx-2 flex items-center gap-2 rounded-xl border bg-nb-surface px-3 py-1.5 text-xs ${working ? 'border-amber-500' : 'border-nb-accent/15'}`}>
       <span className="flex-1">{text}</span>
       {children}
     </div>

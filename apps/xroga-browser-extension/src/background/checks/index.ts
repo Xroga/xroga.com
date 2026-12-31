@@ -83,3 +83,4 @@ import './record-layout';
 import './real-site-labels';
 import './location-switch';
 import './long-type';
+import './zz-narrow';

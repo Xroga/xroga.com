@@ -22,6 +22,8 @@ const MIN_SEGMENT_SECONDS = 0.25;
 const MAX_GAIN = 10;
 const STRAY_SECONDS = 6;
 const MAX_CONCURRENT = 2;
+/** A recording this short is also written once as a whole at the end: a sentence heard in one piece is heard better. */
+const WHOLE_SECONDS = 30;
 
 export function dictationSupported(): boolean {
   return typeof AudioContext !== 'undefined' && typeof AudioWorkletNode !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
@@ -38,8 +40,17 @@ export function voiceLevel(samples: Float32Array): number {
 export function toDictationWav(samples: Float32Array, rate: number): Uint8Array {
   const frames = Math.floor((samples.length * DICTATION_RATE) / rate);
   const out = new Float32Array(frames);
+  const step = rate / DICTATION_RATE;
   for (let i = 0; i < frames; i++) {
-    const position = (i * rate) / DICTATION_RATE;
+    const position = i * step;
+    if (step > 1) {
+      // Averaged over the span each new sample stands for: picking single samples folds high sounds into the speech.
+      const end = Math.min(samples.length, position + step);
+      let sum = 0;
+      for (let at = Math.floor(position); at < end; at++) sum += samples[at] * (Math.min(at + 1, end) - Math.max(at, position));
+      out[i] = sum / (end - position);
+      continue;
+    }
     const left = Math.floor(position);
     const right = Math.min(left + 1, samples.length - 1);
     const fraction = position - left;
@@ -306,13 +317,21 @@ export class Dictation {
   #queue: ReturnType<typeof createQueue>;
   #stopped = false;
   #onEnd: () => void;
+  #transcribe: (wav: Uint8Array) => Promise<string>;
+  #heard: Float32Array[] = [];
+  #pieces = 0;
+  #taken = false;
 
-  private constructor(stream: MediaStream, context: AudioContext, queue: ReturnType<typeof createQueue>, onEnd: () => void) {
+  private constructor(stream: MediaStream, context: AudioContext, queue: ReturnType<typeof createQueue>, transcribe: (wav: Uint8Array) => Promise<string>, onEnd: () => void) {
+    this.#transcribe = transcribe;
     this.#stream = stream;
     this.#context = context;
     this.#queue = queue;
     this.#onEnd = onEnd;
-    this.#segmenter = createSegmenter(context.sampleRate, segment => queue.add(segment));
+    this.#segmenter = createSegmenter(context.sampleRate, segment => {
+      this.#pieces++;
+      queue.add(segment);
+    });
   }
 
   /** Starts listening, or says why it cannot. */
@@ -338,7 +357,7 @@ export class Dictation {
     try {
       await context.resume();
       await context.audioWorklet.addModule(chrome.runtime.getURL(WORKLET_PATH));
-      const dictation = new Dictation(stream, context, createQueue(transcribe), onEnd);
+      const dictation = new Dictation(stream, context, createQueue(transcribe), transcribe, onEnd);
       await dictation.#begin();
       return dictation;
     } catch {
@@ -363,6 +382,7 @@ export class Dictation {
         this.levels.push(voiceLevel(data));
         if (this.levels.length > WAVE_HISTORY) this.levels.splice(0, this.levels.length - WAVE_HISTORY);
         this.#segmenter.push(data);
+        if (this.#segmenter.seconds <= WHOLE_SECONDS) this.#heard.push(data.slice());
         if (this.#segmenter.seconds >= MAX_DICTATION_SECONDS) this.#onEnd();
       };
       const mute = this.#context.createGain();
@@ -389,6 +409,11 @@ export class Dictation {
       this.#release();
       this.#segmenter.flush();
     }
+    const whole = await this.#whole();
+    if (whole) {
+      this.#queue.dispose();
+      return whole;
+    }
     await this.#queue.settle();
     const { text, error } = this.#queue.result();
     this.#queue.dispose();
@@ -399,8 +424,21 @@ export class Dictation {
     return text;
   }
 
+  /** The whole of a short recording written in one go; empty when it does not apply or cannot be done. */
+  async #whole(): Promise<string> {
+    if (this.#taken || this.#pieces < 2 || this.#segmenter.seconds > WHOLE_SECONDS) return '';
+    const all = new Float32Array(this.#heard.reduce((n, c) => n + c.length, 0));
+    let at = 0;
+    for (const chunk of this.#heard) {
+      all.set(chunk, at);
+      at += chunk.length;
+    }
+    return (await this.#transcribe(toDictationWav(all, this.#context.sampleRate)).catch(() => '')).trim();
+  }
+
   /** Words already understood, for the chat box while the rest is still being sent. */
   takeReady(): string {
+    this.#taken = true;
     return this.#queue.takeReady();
   }
 

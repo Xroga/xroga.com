@@ -726,14 +726,14 @@ export function App() {
       {XROGA_PRODUCT && active && state.conversationId ? (
         <div className="flex flex-wrap items-center gap-2 px-3 pb-1 text-xs text-nb-muted">
           <button type="button" aria-pressed={stayOnTabFor !== state.conversationId}
-            className="rounded px-1 py-0.5 hover:bg-nb-surface"
+            className="rounded-full border border-teal-600 bg-teal-600 px-2.5 py-1 font-medium text-white hover:bg-teal-700 aria-[pressed=false]:bg-transparent aria-[pressed=false]:text-teal-700 dark:aria-[pressed=false]:text-teal-300"
             onClick={() => {
               if (!state.conversationId) return;
               const follow = stayOnTabFor === state.conversationId;
               setStayOnTabFor(follow ? undefined : state.conversationId);
               client?.send({ type: 'follow-agent', conversationId: state.conversationId, follow });
             }}>{stayOnTabFor === state.conversationId ? 'Stay on current tab' : 'Follow agent'}</button>
-          <button type="button" className="rounded px-1 py-0.5 underline hover:bg-nb-surface"
+          <button type="button" className="rounded-full border border-indigo-600 bg-indigo-600 px-2.5 py-1 font-medium text-white hover:bg-indigo-700"
             onClick={() => state.conversationId && client?.send({ type: 'jump-agent', conversationId: state.conversationId })}>
             Jump to task tab
           </button>

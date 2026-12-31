@@ -649,7 +649,7 @@ export function Composer({
           }}
         />
         {dictationBar}
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 px-2 pb-2 max-[419px]:gap-1">
+        <div data-role="composer-row" className="flex min-w-0 items-center gap-1.5 px-2 pb-2 max-[419px]:gap-1">
           {onAttach ? (
             <>
               <div className="relative shrink-0">
@@ -660,7 +660,7 @@ export function Composer({
                   aria-expanded={menu}
                   disabled={!canAttach || full}
                   title={full ? t('composer.attachFull', { count: MAX_FILES }) : undefined}
-                  className="flex size-7 items-center justify-center rounded-lg text-nb-muted transition-colors hover:bg-nb-surface hover:text-nb-fg disabled:opacity-40 disabled:hover:bg-transparent"
+                  className="flex size-7 items-center justify-center rounded-full bg-sky-600 text-white transition-colors hover:bg-sky-700 disabled:opacity-40"
                   onClick={() => setMenu(open => !open)}>
                   <PlusIcon size={18} />
                 </button>
@@ -713,12 +713,12 @@ export function Composer({
             </>
           ) : null}
           {onPlugins ? (
-            <button type="button" className="flex h-7 items-center gap-1 rounded-lg px-1.5 text-xs text-nb-muted hover:bg-nb-surface hover:text-nb-fg"
+            <button type="button" className="flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded-full bg-violet-600 px-2 text-xs font-medium text-white hover:bg-violet-700"
               onClick={onPlugins} aria-haspopup="dialog" aria-label="Plugins" title="Plugins">
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M15.4 5.6a2 2 0 1 0-3.4-1.4V6H8a2 2 0 0 0-2 2v3h-1a2 2 0 0 0 0 4h1v3a2 2 0 0 0 2 2h4v-1a2 2 0 0 1 4 0v1h2a2 2 0 0 0 2-2v-4h-1a2 2 0 0 1 0-4h1V8a2 2 0 0 0-2-2h-2.6Z" />
               </svg>
-              <span className="max-[419px]:sr-only">Plugins</span>
+              <span className="max-[499px]:sr-only">Plugins</span>
             </button>
           ) : null}
           {onPlugins ? <FullAccessToggle /> : null}
@@ -766,10 +766,10 @@ export function Composer({
                       : 'composer.voice',
                 )}
                 disabled={noModel}
-                className={`flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-40 disabled:hover:bg-transparent ${voice === 'recording' ? 'animate-pulse bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-300' : 'text-nb-muted hover:bg-nb-surface hover:text-nb-fg'}`}
+                className={`flex size-7 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 disabled:hover:bg-transparent ${voice === 'recording' ? 'animate-pulse bg-red-600 text-white' : 'bg-orange-500 text-white hover:bg-orange-600'}`}
                 onClick={pressMic}>
                 {voice === 'transcribing' ? (
-                  <SpinnerIcon size={15} className="text-nb-link motion-safe:animate-spin" />
+                  <SpinnerIcon size={15} className="motion-safe:animate-spin" />
                 ) : (
                   <MicIcon size={17} />
                 )}
@@ -783,19 +783,19 @@ export function Composer({
               aria-label={t('composer.addToTask')}
               title={t('composer.addToTaskHint')}
               disabled={!model}
-              className="flex shrink-0 items-center gap-1 rounded-full bg-nb-accent px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nb-accent-strong disabled:opacity-40"
+              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-nb-accent px-3 max-[419px]:px-2 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nb-accent-strong disabled:opacity-40"
               onClick={() => (text.trim() || files.length || quotes.length ? send() : input.current?.focus())}>
               <PlusIcon size={13} />
-              <span>{t('composer.addToTask')}</span>
+              <span className="max-[359px]:sr-only">{t('composer.addToTask')}</span>
             </button>
           ) : null}
           {active ? (
             <button
               type="button"
-              className="flex shrink-0 items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-red-700"
+              className="flex shrink-0 items-center gap-1 rounded-full bg-red-600 px-3 max-[419px]:px-2 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-red-700"
               onClick={onStop}>
               <StopIcon size={13} />
-              <span className="max-[279px]:sr-only">{t('composer.stop')}</span>
+              <span className="max-[399px]:sr-only">{t('composer.stop')}</span>
             </button>
           ) : (
             <button
