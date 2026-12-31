@@ -1,5 +1,12 @@
 /** A model call that sends nothing at all for this long has hung. */
 export const QUIET_MS = 75_000;
+/**
+ * A reply can also crawl: never silent, a few tokens a second. Live 2026-12-31: one step took 1748 s for about 10800 tokens,
+ * another task lost two waits of twenty minutes, and the same step asked again answered in 32 s. Healthy replies send many
+ * times this much in each window, so long work is not cut.
+ */
+export const CRAWL_WINDOW_MS = 180_000;
+export const CRAWL_CHARACTERS = 3_600;
 
 /**
  * Gives up on a hung model call so the caller can ask again at once, instead of the person watching "thinking" for the
@@ -10,11 +17,21 @@ export function stallGuard(outer: AbortSignal, limit = QUIET_MS, firstLimit = li
   let timer: NodeJS.Timeout | undefined;
   let stalled = false;
   let sent = 0, first = 0, last = 0, replies = 0;
+  let since = 0, arrived = 0, total = 0;
   return {
     signal: AbortSignal.any([outer, own.signal]),
     /** Starts the quiet period again: call it when the request is sent and whenever anything arrives. */
-    alive() {
+    alive(characters?: number) {
       const now = Date.now();
+      // Only a caller that says how much arrived is judged by pace.
+      if (characters !== undefined) {
+        total += characters; arrived += characters;
+        if (characters && !since) since = now;
+        if (since && now - since >= CRAWL_WINDOW_MS) {
+          if (arrived < CRAWL_CHARACTERS) { stalled = true; clearTimeout(timer); own.abort(); return; }
+          since = now; arrived = 0;
+        }
+      }
       if (!sent) sent = now; else { replies += 1; first ||= now; }
       last = now;
       // Before the first piece arrives the provider may still be connecting (its answer headers alone often take 20 s or
@@ -32,7 +49,7 @@ export function stallGuard(outer: AbortSignal, limit = QUIET_MS, firstLimit = li
     /** Times and counts only, never content, so a silent call can be told apart from one that stopped half way. */
     receipt() {
       const now = Date.now();
-      return { replies, firstReplyMs: first ? first - sent : null, quietMs: sent ? now - last : null, totalMs: sent ? now - sent : null };
+      return { replies, firstReplyMs: first ? first - sent : null, quietMs: sent ? now - last : null, ...(total ? { characters: total } : {}), totalMs: sent ? now - sent : null };
     },
     done() { clearTimeout(timer); },
     get stalled() { return stalled; },

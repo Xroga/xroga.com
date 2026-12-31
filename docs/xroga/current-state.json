@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "6baf7261ee1b1d698f0d5f7e6ea2ea716aa4b71e875d4609169684ad42dbc37f",
+      "sha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3094,7 +3094,6 @@
         "low",
         "match",
         "material",
-        "method",
         "missed",
         "more",
         "most",
@@ -4380,13 +4379,12 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "c9e511222711530c99eb6cea3c6b536b50bfc97b6241cec71ccbf466ca1b23d3",
+      "sha256": "041a384cce1b822ad79e178ae2471ff5432f606880bba84eea28ea7e3a8ef9ef",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
         "CHAT_SKILLS",
         "COMMON",
-        "SHOWCASE",
         "WORD",
         "answerSkillGuidance",
         "asked",
@@ -4394,7 +4392,6 @@
         "docs",
         "rarity",
         "shared",
-        "showcaseSkills",
         "skillCatalog",
         "skillGuidance",
         "words"
@@ -4427,7 +4424,6 @@
         "backend/src/ai/computerSkills.ts:3",
         "backend/src/ai/lookupWiring.test.ts:5",
         "backend/src/ai/pipeline.ts:61",
-        "backend/src/ai/showcaseSkills.test.ts:3",
         "backend/src/routes/browserBuilder.ts:53"
       ],
       "reachable": true,
@@ -4443,8 +4439,7 @@
         "backend/src/ai/browserBuilderStep.test.ts",
         "backend/src/ai/builderLibraries.test.ts",
         "backend/src/ai/chatSkills.test.ts",
-        "backend/src/ai/lookupWiring.test.ts",
-        "backend/src/ai/showcaseSkills.test.ts"
+        "backend/src/ai/lookupWiring.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -4597,7 +4592,7 @@
       "id": "surface:7e46e67c8a45e808a128",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderWebLibraries.ts",
-      "sha256": "237ff5dccaf1452f0b94b4b47c544a25cec53428884cb2eb606feb4a96dbe126",
+      "sha256": "fb691f21d0413ac33ec4b1aeb7bfad4b1d8cdda5b82ed51080e92787cf3413ea",
       "symbols": [
         "WEB_LIBRARY_SKILLS"
       ],
@@ -5865,7 +5860,7 @@
       "id": "surface:1b4f27cce13dc4167515",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "sha256": "858f6f96bf9d458da31ec9180026479a77c6aca99bd0bd98ca2931329a2cc5f9",
+      "sha256": "db0f6f3131130c12d80759220bb514c5f67399c8ea970a85cc0acfd91ade6bd3",
       "symbols": [
         "COMPUTER_SKILLS",
         "CROSSWALK",
@@ -5933,7 +5928,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "6542891ba21f9c863c5029e014545b405dea3729bbac0ce8aacf44abccbf18d4",
+      "sha256": "a67adf016013394a5312af4c4e20d922cccdd88c6d5225e090d3660268dd9439",
       "symbols": [
         "ACTION",
         "CALCULATE",
@@ -17215,7 +17210,7 @@
       "id": "surface:82f8c4a96c6551799699",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/repoCatalogSkill.ts",
-      "sha256": "43f0be266487cf4986bbab8d40411342252d0f4f4c6696d7cc281e32c645f3a5",
+      "sha256": "00150dadcad7c916a148930a2cc036c962049cd9b90d5302fa477b59a2f3be83",
       "symbols": [
         "REPO_CATALOG_ENTRY",
         "REPO_CATALOG_PLACE",
@@ -17282,39 +17277,6 @@
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:296f2e25411fe446fa37",
-      "subsystem": "ai_execution",
-      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
-      "sha256": "324582ac78e82907fdd5491d0222ee3ad2e65c05f7e3129512302d6bc3dbfd34",
-      "symbols": [
-        "REPO_NOTES"
-      ],
-      "imports": [],
-      "runtimeImports": [],
-      "entryPoints": [
-        "backend/src/index.ts",
-        "scripts/security/verify-oci-federation.ts"
-      ],
-      "callers": [
-        "backend/src/ai/skillLibrary.ts:8"
-      ],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -19576,7 +19538,7 @@
       "id": "surface:c55eb28f7b694a6244c5",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/skillLibrary.ts",
-      "sha256": "4491dc7cb9702f7a0e30920e204937c870fc971394d5b45fde517dc076649177",
+      "sha256": "4ea37cba262f1260a4f5757393947bd41e9b02792ae0933059f1bb72680ebba0",
       "symbols": [
         "Entry",
         "FILLER",
@@ -19606,7 +19568,6 @@
         "met",
         "missing",
         "near",
-        "note",
         "one",
         "out",
         "path",
@@ -19633,13 +19594,11 @@
       "imports": [
         "./codeToolsSkill.js",
         "./repoCatalogSkill.js",
-        "./repoSourceNotes.js",
         "node:fs"
       ],
       "runtimeImports": [
         "backend/src/ai/codeToolsSkill.ts",
-        "backend/src/ai/repoCatalogSkill.ts",
-        "backend/src/ai/repoSourceNotes.ts"
+        "backend/src/ai/repoCatalogSkill.ts"
       ],
       "entryPoints": [
         "backend/src/index.ts",
@@ -21915,18 +21874,23 @@
       "id": "surface:66b9ef6b9077b6a552b0",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/stall.ts",
-      "sha256": "2b2c4f97b713342fbaef063c1d41cb3d19186c1026f95b77c07c454a86f6dcdd",
+      "sha256": "50e7ff478b86cefc90951aff2f891c87cb314304052c0c4541bf5bf935e45fd5",
       "symbols": [
+        "CRAWL_CHARACTERS",
+        "CRAWL_WINDOW_MS",
         "QUIET_MS",
+        "arrived",
         "first",
         "last",
         "now",
         "own",
         "replies",
         "sent",
+        "since",
         "stallGuard",
         "stalled",
-        "timer"
+        "timer",
+        "total"
       ],
       "imports": [],
       "runtimeImports": [],
@@ -21936,6 +21900,7 @@
       "callers": [
         "backend/src/ai/oneCharge.test.ts:6",
         "backend/src/ai/stall.test.ts:4",
+        "backend/src/ai/stallCrawl.test.ts:3",
         "backend/src/routes/browserBuilder.ts:9",
         "backend/src/routes/computer.ts:13"
       ],
@@ -21949,7 +21914,8 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/oneCharge.test.ts",
-        "backend/src/ai/stall.test.ts"
+        "backend/src/ai/stall.test.ts",
+        "backend/src/ai/stallCrawl.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -46666,7 +46632,7 @@
       "id": "surface:3fa357fa5219e58ecc40",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/computer.ts",
-      "sha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d",
+      "sha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
       "symbols": [
         "HEDGE_AFTER_MS",
         "HEDGE_THINKING_MS",
@@ -46785,7 +46751,7 @@
         "backend/src/routes/computer.ts#authMiddleware"
       ],
       "tenantBoundary": [
-        "backend/src/routes/computer.ts:186 (user_id)"
+        "backend/src/routes/computer.ts:194 (user_id)"
       ],
       "approvalBoundary": [],
       "costBoundary": [
@@ -60558,7 +60524,7 @@
         "backend/src/ai/universal/semanticRequestPlanner.ts:69",
         "backend/src/builder/providerTransports.ts:6",
         "backend/src/existingSource/change/production.ts:66",
-        "backend/src/routes/computer.ts:180",
+        "backend/src/routes/computer.ts:188",
         "backend/src/routes/existingSource.ts:37",
         "backend/src/routes/github.settings.test.ts:17",
         "backend/src/routes/github.ts:10",
@@ -61119,7 +61085,7 @@
         "backend/src/routes/browserBuilder.ts:512",
         "backend/src/routes/browserBuilder.ts:575",
         "backend/src/routes/browserBuilder.ts:627",
-        "backend/src/routes/computer.ts:180",
+        "backend/src/routes/computer.ts:188",
         "backend/src/routes/github.ts:429",
         "backend/src/routes/github.ts:476",
         "backend/src/routes/github.ts:500",
@@ -88428,7 +88394,7 @@
       "id": "surface:1dacf962de020747d05b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "c39934dd8c39db8a9db9a7cd6beb22b44bba7ee5e8f4312efa46d9e80a4ad990",
+      "sha256": "53cdd696ea8f7c6f1ccf9fca656fa9e69bf42224748ba32cba48d60e9afff72c",
       "symbols": [
         "ActivityTimeline",
         "ActivityTimelineProps",
@@ -116448,7 +116414,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/response-experience-v2/ProseV2.tsx:20",
+        "frontend/src/components/response-experience-v2/ProseV2.tsx:21",
         "frontend/src/components/response-experience-v2/ResponseCanvasV2.tsx:18"
       ],
       "reachable": true,
@@ -116857,7 +116823,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/response-experience-v2/ProseV2.tsx:19"
+        "frontend/src/components/response-experience-v2/ProseV2.tsx:20"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -116882,7 +116848,7 @@
       "id": "surface:c37a54594bd9bc390b5b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/response-experience-v2/ProseV2.tsx",
-      "sha256": "8424cc5f22a95b1cd117e02d23d27d6051f6faf7eeb75578cd79328cb769069d",
+      "sha256": "d4fb3108132ef9373ba3edbb96878a739710b54d217152ca90e9421e4bbfa402",
       "symbols": [
         "ArchitectureV2",
         "CodeV2",
@@ -116913,6 +116879,7 @@
         "./response-v2.module.css",
         "./sourceRegistry",
         "@/components/native-openui/upstream/components/code-panel",
+        "@/components/terminal/ComputerFiles",
         "@/lib/longDashes",
         "@/lib/xrogaCitations",
         "react",
@@ -116933,6 +116900,7 @@
         "frontend/src/components/response-experience-v2/mathSyntax.ts",
         "frontend/src/components/response-experience-v2/response-v2.module.css",
         "frontend/src/components/response-experience-v2/sourceRegistry.ts",
+        "frontend/src/components/terminal/ComputerFiles.tsx",
         "frontend/src/lib/longDashes.ts",
         "frontend/src/lib/xrogaCitations.ts"
       ],
@@ -122419,6 +122387,52 @@
         "lucide-react",
         "react",
         "react-hot-toast"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:dd7ee81c38ac92a40a24",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/terminal/ComputerFiles.tsx",
+      "sha256": "77b9a81c52f32f187b9606dff54ba0cd9ee327f193ed9f4b09ac097aff38545d",
+      "symbols": [
+        "ComputerFiles",
+        "files",
+        "open"
+      ],
+      "imports": [
+        "./ComputerFiles.module.css",
+        "@/lib/computer/listedFiles",
+        "@/lib/computer/store",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/components/terminal/ComputerFiles.module.css",
+        "frontend/src/lib/computer/listedFiles.ts",
+        "frontend/src/lib/computer/store.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/response-experience-v2/ProseV2.tsx:19"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -138893,7 +138907,7 @@
       "id": "surface:9d078d6ec4efbfbce191",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "82f3cfb4458e3565de09bc47e8fcc6203d383c2f957fc6332438d3bbf071df39",
+      "sha256": "e3450f531111f6595eac04800f1c40aa91c169fd4b91cf51497cd57f691bf311",
       "symbols": [
         "AGAIN",
         "ART_PASSES",
@@ -138922,7 +138936,6 @@
         "PlanFor",
         "PlanStep",
         "Planned",
-        "REPAIR_TIME_MS",
         "ROOM",
         "SCENE",
         "Share",
@@ -138981,7 +138994,6 @@
         "keep",
         "kept",
         "known",
-        "late",
         "left",
         "linkedFiles",
         "local",
@@ -139010,7 +139022,6 @@
         "of",
         "old",
         "one",
-        "open",
         "others",
         "out",
         "over",
@@ -139050,7 +139061,6 @@
         "sorted",
         "spread",
         "steps",
-        "stood",
         "stopped",
         "styles",
         "taken",
@@ -139412,7 +139422,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/loop.ts:185",
+        "frontend/src/lib/browserBuilder/loop.ts:183",
         "frontend/src/lib/browserBuilder/runner.ts:20"
       ],
       "reachable": true,
@@ -141628,7 +141638,7 @@
       "id": "surface:8df64abf964974fd04b7",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/webLibraries.ts",
-      "sha256": "d3a83d216ea55ca82453a7fdcecfa2024693654f8c4fc6ba87e4cae627a6866a",
+      "sha256": "0d6a0da508c6da18274ab2c41132dcf01b0fcd82a31f67898bc6637b398b942d",
       "symbols": [
         "WEB_LIBRARIES"
       ],
@@ -141651,7 +141661,6 @@
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
-        "declared-host:cdn.jsdelivr.net",
         "declared-host:esm.sh"
       ],
       "authBoundary": [],
@@ -144144,7 +144153,7 @@
       "id": "surface:b593aefb169ec6b96b10",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/agent.ts",
-      "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sha256": "3ea2bfc4f532e9e2f3ccfa01ccabd75a8a300f316712fbba845a677ac5b8724a",
       "symbols": [
         "ASKS",
         "Added",
@@ -144307,6 +144316,7 @@
         "reply",
         "result",
         "results",
+        "room",
         "runTask",
         "said",
         "same",
@@ -145713,6 +145723,50 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:a759ee6e8208b8861af8",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/computer/listedFiles.ts",
+      "sha256": "ac3a1a51c6642801a53a03cab605079ccf91e321c794715be70a8b040c37bb84",
+      "symbols": [
+        "ListedFile",
+        "OPENS",
+        "STARTS",
+        "cut",
+        "folder",
+        "listedFiles",
+        "name",
+        "path",
+        "seen"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/terminal/ComputerFiles.tsx:6",
+        "frontend/src/lib/computer/listedFiles.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/computer/listedFiles.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:9efca39ca625ba383ca4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/measure.ts",
@@ -146587,7 +146641,7 @@
       "id": "surface:d9d4649892775c8f84e9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+      "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97",
       "symbols": [
         "APP_MODE",
         "ComputerState",
@@ -146743,6 +146797,7 @@
       ],
       "callers": [
         "frontend/src/components/terminal/ComputerCard.tsx:6",
+        "frontend/src/components/terminal/ComputerFiles.tsx:4",
         "frontend/src/components/terminal/ComputerTerminal.tsx:4",
         "frontend/src/components/terminal/ModeMenu.tsx:7",
         "frontend/src/components/terminal/TerminalChatBar.tsx:14",
@@ -206744,7 +206799,7 @@
       "id": "surface:17c5a4303c9ce8f38d1f",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-repo-catalog.mjs",
-      "sha256": "41b7fb8b788d37e9acd6ffc158e877c21cc156530df93b8e8f11e32a064b07c8",
+      "sha256": "1093ad6786197ea9b12372cffdaea38753f194567bd2b7cc41ae5f6849a5951d",
       "symbols": [
         "GET",
         "MOST",
@@ -209695,7 +209750,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:b0a0b034c153db0979f2",
+      "id": "registration:3bef43b7c2ad16712204",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 53,
       "receiver": "router",
@@ -209709,9 +209764,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:588a50825a9b87b970dd",
+      "id": "registration:45b2b9e9b5ff88ed9171",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 138,
+      "line": 146,
       "receiver": "router",
       "method": "post",
       "path": "/transfer",
@@ -209723,9 +209778,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:3f62606bcf19d84a590c",
+      "id": "registration:358a783d6adb35a38f75",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 155,
+      "line": 163,
       "receiver": "router",
       "method": "post",
       "path": "/skill",
@@ -209737,9 +209792,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:f7e2ab45a1d919b34f3e",
+      "id": "registration:5a0737570d5c6be91e29",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 173,
+      "line": 181,
       "receiver": "router",
       "method": "post",
       "path": "/github",
@@ -209751,9 +209806,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:24894a718b55f4300c10",
+      "id": "registration:5f145996f61bcbf9432b",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 203,
+      "line": 211,
       "receiver": "router",
       "method": "use",
       "path": "/devices",
@@ -209767,9 +209822,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:cf6a155e3454d3e5af03",
+      "id": "registration:def8119613ee53ad75f3",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 204,
+      "line": 212,
       "receiver": "router",
       "method": "use",
       "path": "/history",
@@ -209783,9 +209838,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:37c94db12e22f408e9c1",
+      "id": "registration:a14b468105048eb5fe83",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 205,
+      "line": 213,
       "receiver": "router",
       "method": "use",
       "path": "/agent",
@@ -215198,8 +215253,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:df4759a844239918dd98",
-      "registrationId": "registration:b0a0b034c153db0979f2",
+      "id": "route:42b0f725df6ea4db87c8",
+      "registrationId": "registration:3bef43b7c2ad16712204",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 53,
       "method": "POST",
@@ -215215,10 +215270,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:da78f81cdcc95c95d3b6",
-      "registrationId": "registration:588a50825a9b87b970dd",
+      "id": "route:8785c6729e9b2b50e082",
+      "registrationId": "registration:45b2b9e9b5ff88ed9171",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 138,
+      "line": 146,
       "method": "POST",
       "path": "/api/computer/transfer",
       "mountChain": [
@@ -215232,10 +215287,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:647bcf8972bd5875e1a1",
-      "registrationId": "registration:3f62606bcf19d84a590c",
+      "id": "route:c8b002babf555cf22406",
+      "registrationId": "registration:358a783d6adb35a38f75",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 155,
+      "line": 163,
       "method": "POST",
       "path": "/api/computer/skill",
       "mountChain": [
@@ -215249,10 +215304,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:437d1666213b3c83bbc4",
-      "registrationId": "registration:f7e2ab45a1d919b34f3e",
+      "id": "route:7a0412b87fcda5bb3d43",
+      "registrationId": "registration:5a0737570d5c6be91e29",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 173,
+      "line": 181,
       "method": "POST",
       "path": "/api/computer/github",
       "mountChain": [
@@ -221600,9 +221655,9 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:cc4c1b1eb6b19e283f89",
+      "id": "schedule:f11608de2be67c0c147c",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 346,
+      "line": 357,
       "kind": "setInterval",
       "symbol": "run",
       "reachable": true,
@@ -223189,7 +223244,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8ed073c394eb4911fae9",
+      "id": "finding:57f80fee3580c04e884c",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 75,
       "kind": "PLACEHOLDER",
@@ -223199,9 +223254,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f562d171e7b1c8dec545",
+      "id": "finding:4d0bd0ea87f96befd8bc",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 142,
+      "line": 140,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -223229,7 +223284,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3fadc7633d3efe6ce838",
+      "id": "finding:f4ef1e21f589541f77d4",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 66,
       "kind": "PLACEHOLDER",
@@ -223259,7 +223314,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a5850cc16177f1df3737",
+      "id": "finding:4887d5ac48f9edebee1a",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 266,
       "kind": "SIMULATION",
@@ -223269,7 +223324,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:495260f21a3901719045",
+      "id": "finding:87be44c78f86400dd252",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 266,
       "kind": "SIMULATION",
@@ -223279,7 +223334,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:05b187b8225da1f9203a",
+      "id": "finding:3cce7a2d5bb0e7be5820",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 267,
       "kind": "SIMULATED",
@@ -223289,7 +223344,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:71a460b786364f838a8f",
+      "id": "finding:64cedd2f7f808f37c6b9",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 303,
       "kind": "SIMULATE",
@@ -223299,7 +223354,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:409534c04c7c81a1b65a",
+      "id": "finding:a3104cec6b3d5da2f48d",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 304,
       "kind": "SIMULATION",
@@ -223309,7 +223364,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f44222055393c033aee0",
+      "id": "finding:ce7c754851aa4e6116a1",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 319,
       "kind": "SIMULATION",
@@ -223319,7 +223374,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:bc0af6a8f699f0437e99",
+      "id": "finding:b514656af6faacb15c45",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 319,
       "kind": "SIMULATION",
@@ -223329,7 +223384,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a025d0d97b7d9288e7f4",
+      "id": "finding:f01f2f92718948c7ae5c",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 327,
       "kind": "SIMULATION",
@@ -223339,7 +223394,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e89b52b38ebedf3fed88",
+      "id": "finding:654e7a3fb8b0180191b2",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 327,
       "kind": "SIMULATION",
@@ -223349,7 +223404,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:bc6866f6e6cf449f40b9",
+      "id": "finding:75c996515c056e1da666",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 329,
       "kind": "SIMULATION",
@@ -223359,7 +223414,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:380aff4df221a078e6c6",
+      "id": "finding:998b5c55b896b93603b9",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 333,
       "kind": "SIMULATION",
@@ -223369,7 +223424,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8841edfac63d3fab650c",
+      "id": "finding:886419c241c925af040b",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 349,
       "kind": "SIMULATED",
@@ -223379,7 +223434,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6bdfe3a350285f3d436a",
+      "id": "finding:c8bfce8d77481e7a36b5",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 349,
       "kind": "SIMULATION",
@@ -223669,9 +223724,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9f38775a372e9b01a139",
+      "id": "finding:7b1d30da50af80007536",
       "sourcePath": "backend/src/ai/repoCatalogSkill.ts",
-      "line": 173,
+      "line": 172,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -223679,89 +223734,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:89aed47171e541a362ae",
+      "id": "finding:3c9d0e7eaeea275a8ec6",
       "sourcePath": "backend/src/ai/repoCatalogSkill.ts",
-      "line": 175,
-      "kind": "SIMULATION",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:020c63796c02f4f9d80f",
-      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
-      "line": 6,
-      "kind": "MOCK",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:2fd3e311fe088bf23f36",
-      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
-      "line": 6,
-      "kind": "MOCK",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:4357ba31d112e315d412",
-      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
-      "line": 6,
-      "kind": "MOCK",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:1bd09cc3c633da1c1739",
-      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
-      "line": 46,
-      "kind": "SIMULATION",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:3dccc1f8268ef9552794",
-      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
-      "line": 54,
-      "kind": "SIMULATION",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:db7a9fd922eaabc69963",
-      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
-      "line": 55,
-      "kind": "SIMULATION",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:8e899ddd5ea9b0ab4345",
-      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
-      "line": 56,
-      "kind": "SIMULATION",
-      "reachable": true,
-      "state": "PARTIAL",
-      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
-      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
-    },
-    {
-      "id": "finding:e541ba74b5d41fc5fb11",
-      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
-      "line": 56,
+      "line": 174,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -236934,7 +236909,7 @@
     {
       "id": "test-suite:af888e7fe583cc5cc455",
       "sourcePath": "backend/src/ai/computerStep.test.ts",
-      "declaredTests": 90,
+      "declaredTests": 91,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -238248,13 +238223,6 @@
       "focusLocations": []
     },
     {
-      "id": "test-suite:57645227796a2da18b79",
-      "sourcePath": "backend/src/ai/showcaseSkills.test.ts",
-      "declaredTests": 2,
-      "skipLocations": [],
-      "focusLocations": []
-    },
-    {
       "id": "test-suite:d2e38b0837c883ad0ce7",
       "sourcePath": "backend/src/ai/skillLibrary.computer.test.ts",
       "declaredTests": 2,
@@ -238398,6 +238366,13 @@
       "id": "test-suite:8e5ca9cacce1d4e5882e",
       "sourcePath": "backend/src/ai/stall.test.ts",
       "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8a16a8df623bf8df0e49",
+      "sourcePath": "backend/src/ai/stallCrawl.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -244578,14 +244553,14 @@
     {
       "id": "test-suite:eb47c05f20d4c7813580",
       "sourcePath": "frontend/src/lib/browserBuilder/lookOver.test.ts",
-      "declaredTests": 9,
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
     {
       "id": "test-suite:696f2fdca6751d5ead21",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.test.ts",
-      "declaredTests": 29,
+      "declaredTests": 28,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -245180,7 +245155,7 @@
     {
       "id": "test-suite:b14de67503d4431ba54d",
       "sourcePath": "frontend/src/lib/computer/agent.test.ts",
-      "declaredTests": 44,
+      "declaredTests": 45,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -245384,6 +245359,13 @@
       "id": "test-suite:993106048feb6c9b74c1",
       "sourcePath": "frontend/src/lib/computer/leftOpen.test.ts",
       "declaredTests": 6,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:928767a31133adf1b682",
+      "sourcePath": "frontend/src/lib/computer/listedFiles.test.ts",
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
