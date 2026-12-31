@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "943ea748890d7075a5a0934272b4eb28dc3b5183",
+  "source_sha": "94bcd334268c101514d45ad93c8051a0b286b4e7",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -22054,7 +22054,7 @@
     },
     {
       "path": "backend/src/ai/stall.ts",
-      "sha256": "2b2c4f97b713342fbaef063c1d41cb3d19186c1026f95b77c07c454a86f6dcdd"
+      "sha256": "88779a72985dcaf3a57f078ebf8c8c4893610035948da3cc101d443496b35d61"
     },
     {
       "path": "backend/src/ai/standingLook.ts",
@@ -23414,7 +23414,7 @@
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "sha256": "a61fc5a0295ae54eca39f9982ece9370bc215ddb910f15fea0485c52990dbeea"
+      "sha256": "5e4a0dc68778b9a9b4692d188c4f82bc76c10e6e78399fdf6a0c3741cf2f0f5c"
     },
     {
       "path": "backend/src/routes/browserDocuments.ts",
@@ -50194,14 +50194,14 @@
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 421,
+      "line": 423,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "line": 587,
+      "line": 589,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
