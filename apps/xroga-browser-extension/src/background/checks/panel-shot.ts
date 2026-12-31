@@ -13,7 +13,7 @@ defineCheck({
   async run() {
     await seedFixtureModel();
     const stored = (await chrome.storage.local.get('nb.settings'))['nb.settings'] ?? {};
-    await chrome.storage.local.set({ 'nb.providers': [FIXTURE_PROVIDER], 'nb.settings': { ...stored, defaultMode: 'auto' } });
+    await chrome.storage.local.set({ 'nb.providers': [{ ...FIXTURE_PROVIDER, models: [{ name: 'fixture-model', overrides: { contextWindow: 200000 } }] }], 'nb.settings': { ...stored, defaultMode: 'auto' } });
     const window = (await chrome.windows.getCurrent()).id!;
     const page = await chrome.tabs.create({ windowId: window, url: `${FIXTURE_ORIGIN}/c-effects.html`, active: false });
     await waitForLoad(page.id!);
