@@ -4414,7 +4414,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "7d9bccff6e34386ad664bfac8aad8e02ac4a7058369a9e9026da43421ad080b8",
+      "sha256": "c6c94d23e464a8aeddde6d1b8caa97c241586f1215c1eb5bd68dd7d26020223a",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -227727,7 +227727,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6cd525db840090fb6f7e",
+      "id": "finding:d9983afb91e4c3f10c83",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 42,
       "kind": "SIMULATE",
@@ -227737,7 +227737,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3f1e2b97675f66b363f6",
+      "id": "finding:44220ebf02741b8898f6",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 66,
       "kind": "PLACEHOLDER",
