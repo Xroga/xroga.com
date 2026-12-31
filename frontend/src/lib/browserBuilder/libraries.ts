@@ -13,6 +13,11 @@ export const LIBRARIES: Readonly<Record<string, { version: string; url: string; 
   '@dgreenheck/ez-tree': { version: '1.1.0', licence: 'MIT', url: esm('@dgreenheck/ez-tree@1.1.0') },
   'three.terrain.js': { version: '3.1.1', licence: 'MIT', url: esm('three.terrain.js@3.1.1') },
   'manifold-3d': { version: '4.0.0', licence: 'Apache-2.0', url: 'https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js' },
+  // GSAP's own standard licence: free in a site, not in a tool that competes with its owner's animation builders.
+  gsap: { version: '3.15.1', licence: 'GSAP-Standard', url: 'https://esm.sh/gsap@3.15.1' },
+  'gsap/ScrollTrigger': { version: '3.15.1', licence: 'GSAP-Standard', url: 'https://esm.sh/gsap@3.15.1/ScrollTrigger' },
+  lenis: { version: '1.3.32', licence: 'MIT', url: esm('lenis@1.3.32', '') },
+  motion: { version: '15.0.4', licence: 'MIT', url: esm('motion@15.0.4', '') },
   postprocessing: { version: '6.39.6', licence: 'Zlib', url: esm('postprocessing@6.39.6') },
   n8ao: { version: '2.1.2', licence: 'CC0-1.0', url: esm('n8ao@2.1.2', 'three,postprocessing') },
   'three.quarks': { version: '0.18.0', licence: 'MIT', url: esm('three.quarks@0.18.0') },
