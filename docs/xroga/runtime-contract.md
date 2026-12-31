@@ -1,6 +1,6 @@
 # Runtime and dependency contract
 
-Source SHA: `001e0ce60b4041ccc1d6b1068771b7b475aba321`. Xroga retains its canonical scheduler, authority, budget ledger, vault and durable state. This inventory creates no competing execution system.
+Source SHA: `943ea748890d7075a5a0934272b4eb28dc3b5183`. Xroga retains its canonical scheduler, authority, budget ledger, vault and durable state. This inventory creates no competing execution system.
 
 ## Runtime classes
 
