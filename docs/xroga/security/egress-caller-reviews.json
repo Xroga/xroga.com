@@ -5524,7 +5524,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+      "sourceFileSha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -5567,6 +5567,11 @@
         "review": "The call is unchanged. The build tool can now read files the lead names (approved read tool; .env, .pem and .key files are left out) and sends them to the builder.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+        "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
       }
     },
     {
@@ -6070,7 +6075,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71"
+          "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6100,6 +6105,11 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+        "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
       }
     },
     {
@@ -6113,7 +6123,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71"
+          "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6143,6 +6153,11 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+        "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
       }
     },
     {

@@ -103,8 +103,8 @@ router.post('/step', (_req, res, next) => {
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => { sent ??= Date.now() - began; if (first) quiet.alive(); },
         // One blank character is not a reply: on 2026-12-24 it cancelled the copy that would have answered, and nothing followed it.
-        onProviderDelta: piece => { if (piece.trim()) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(); } },
-        onActivity: (_answer, thought) => { if (thought) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(); } }, signal,
+        onProviderDelta: piece => { if (piece.trim()) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(piece.length); } },
+        onActivity: (_answer, thought) => { if (thought) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(thought); } }, signal,
         credentialOverride: dispatch.credentialOverride,
       }),
     });
@@ -127,7 +127,11 @@ router.post('/step', (_req, res, next) => {
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
     return res.json(handBack(body.data, body.data.parts ? read : inOrder(read)));
   } catch (error) {
-    if (controller.signal.aborted || res.destroyed) return;
+    if (controller.signal.aborted || res.destroyed) {
+      // The page gave up or the person stopped: kept as times and counts, or a lost wait leaves nothing to trace.
+      console.warn('[computer-step-left]', JSON.stringify({ ...quiet.receipt(), effort: workingEffort(body.data), turns: body.data.turns.length }));
+      return;
+    }
     if (quiet.stalled) console.warn('[computer-step-stall]', JSON.stringify({ ...quiet.receipt(), effort: workingEffort(body.data), turns: body.data.turns.length, picture: Boolean(body.data.picture) }));
     if (quiet.stalled) return res.status(504).json({ error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);

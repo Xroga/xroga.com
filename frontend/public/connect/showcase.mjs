@@ -2,11 +2,12 @@
 //
 //   node showcase.mjs <page.html> [folder] [--size 1400x1750] [--seconds 6] [--only stills|video|glb]
 //
-// Saves hero, front, side, back, clay and one picture of each named part, turntable.mp4, closeup.mp4, model.glb and report.json, and
+// Saves hero, front, side, back, clay and one picture of each named part, turntable.mp4, closeup.mp4, model.glb, a Blender project model.blend (when Blender is installed) and report.json, and
 // prints what is wrong. Videos need FFmpeg (winget install Gyan.FFmpeg, brew install ffmpeg or apt install ffmpeg).
 // Needs snap.mjs beside it.
-import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { openPage } from './snap.mjs';
 
@@ -17,6 +18,40 @@ const option = (name, otherwise) => {
 };
 const [width, height] = String(option('size', '1400x1750')).split('x').map(Number);
 const seconds = Number(option('seconds', '6')), only = option('only', ''), fps = 30;
+const BLEND = `
+import bpy, sys, mathutils
+src, target = sys.argv[sys.argv.index('--') + 1:]
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o, do_unlink=True)
+bpy.ops.import_scene.gltf(filepath=src)
+scene = bpy.context.scene
+points = [o.matrix_world @ mathutils.Vector(c) for o in scene.objects if o.type == 'MESH' for c in o.bound_box]
+low = mathutils.Vector([min(p[i] for p in points) for i in range(3)])
+high = mathutils.Vector([max(p[i] for p in points) for i in range(3)])
+centre, size = (low + high) / 2, max(high - low)
+camera = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))
+scene.collection.objects.link(camera)
+scene.camera = camera
+camera.location = centre + mathutils.Vector((size * 0.5, -size * 1.9, size * 0.25))
+camera.rotation_euler = (centre - camera.location).to_track_quat('-Z', 'Y').to_euler()
+for name, direction, energy in (('Key', (3, -3, 3), 4.0), ('Fill', (-3, -2, 1), 1.5), ('Rim', (0, 3, 2), 3.0)):
+    lamp = bpy.data.objects.new(name, bpy.data.lights.new(name, 'SUN'))
+    lamp.data.energy = energy
+    lamp.rotation_euler = mathutils.Vector(direction).to_track_quat('Z', 'Y').to_euler()
+    scene.collection.objects.link(lamp)
+world = scene.world or bpy.data.worlds.new('World')
+scene.world = world
+world.use_nodes = True
+world.node_tree.nodes['Background'].inputs[0].default_value = (0.03, 0.03, 0.045, 1.0)
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        if area.type == 'VIEW_3D':
+            space = area.spaces.active
+            space.shading.type = 'MATERIAL'
+            space.region_3d.view_perspective = 'CAMERA'
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=target)
+`;
 const [page, folder = 'showcase'] = args;
 if (!page) { console.log(JSON.stringify({ error: 'usage: node showcase.mjs <page.html> [folder]' })); process.exit(1); }
 const out = resolve(folder);
@@ -57,8 +92,29 @@ try {
 } catch (error) {
   problems.push(error.message);
 }
+// The same model as a Blender project that opens lit and in colour: a plain import shows it grey until the view is changed.
+if (made.includes('model.glb')) {
+  const blender = findBlender();
+  if (blender) {
+    // A folder of its own with an unguessable name: nothing else can put another script where Blender reads this one.
+    const own = mkdtempSync(join(tmpdir(), 'xroga-blend-')), script = join(own, 'blend.py');
+    writeFileSync(script, BLEND, { flag: 'wx', mode: 0o600 });
+    const run = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '-P', script, '--', join(out, 'model.glb'), join(out, 'model.blend')], { encoding: 'utf8', timeout: 240000 });
+    rmSync(own, { recursive: true, force: true });
+    if (run.status === 0 && existsSync(join(out, 'model.blend'))) made.push('model.blend'); else problems.push(`Blender could not make model.blend: ${String(run.stderr || run.stdout || run.error).slice(-200)}`);
+  }
+}
 const all = [...(report.problems ?? []), ...problems];
 writeFileSync(join(out, 'report.json'), JSON.stringify({ ...report, problems: all, files: made }, null, 1));
 console.log(JSON.stringify({ folder: out, files: made, triangles: report.triangles, parts: report.parts?.map((part) => part.name), problems: all }));
 await view.close();
 process.exit(made.length ? 0 : 1);
+
+function findBlender() {
+  const roots = [process.env.ProgramFiles && join(process.env.ProgramFiles, 'Blender Foundation')].filter(Boolean);
+  for (const root of roots) if (existsSync(root)) {
+    const found = readdirSync(root).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })).map((name) => join(root, name, 'blender.exe')).find(existsSync);
+    if (found) return found;
+  }
+  return ['/Applications/Blender.app/Contents/MacOS/Blender', '/usr/bin/blender', '/usr/local/bin/blender', '/snap/bin/blender'].find(existsSync);
+}
