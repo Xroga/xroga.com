@@ -551,9 +551,10 @@ void main(){
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2).rotateX(-Math.PI / 2), material);
   mesh.position.set(x, level, z); mesh.renderOrder = 2;
-  let busy = false;
+  let busy = false, frame = 0;
   mesh.onBeforeRender = (renderer, scene, camera) => {
-    if (busy || !camera.isPerspectiveCamera) return;
+    // The mirror draws the whole world again: every other frame is enough for rippled water.
+    if (busy || !camera.isPerspectiveCamera || frame++ % 2) return;
     camera.getWorldPosition(eye);
     if (eye.y <= level) return;
     busy = true;
@@ -563,9 +564,13 @@ void main(){
     twin.projectionMatrix.copy(camera.projectionMatrix); twin.updateMatrixWorld();
     through.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(twin.projectionMatrix).multiply(twin.matrixWorldInverse);
     const was = renderer.getRenderTarget(), planes = renderer.clippingPlanes, shadows = renderer.shadowMap.autoUpdate;
+    // Fur layers are millions of triangles that no ripple can show.
+    const fur = [];
+    scene.traverse((part) => { if (part.visible && (part.name === 'shells' || part.name === 'fins')) { part.visible = false; fur.push(part); } });
     mesh.visible = false; renderer.clippingPlanes = cut; renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, twin);
     renderer.setRenderTarget(was); renderer.clippingPlanes = planes; renderer.shadowMap.autoUpdate = shadows; mesh.visible = true;
+    for (const part of fur) part.visible = true;
     busy = false;
   };
   return { mesh, dispose() { mesh.geometry.dispose(); material.dispose(); target.dispose(); } };

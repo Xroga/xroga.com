@@ -1130,6 +1130,11 @@ function withDependencies(text: string, needs: Record<string, readonly [string, 
 
 const HEADER = '// Written by Xroga. It is part of this app and needs nothing from Xroga to run.\n';
 
+/* The animals' coats are shaders that only compile on three.js from 0.182 on, whatever version the build chose. */
+const OLD_THREE = /\bthree@0\.(?:\d\d?|1[0-7]\d|18[01])(?:\.\d+)?(?![\d.])/g;
+const newEnoughForAnimals = (files: BuildFiles): BuildFiles => Object.fromEntries(Object.entries(files)
+  .map(([path, text]) => [path, /\.(?:html?|[cm]?[jt]sx?|json)$/i.test(path) && !text.startsWith(HEADER) ? text.replace(OLD_THREE, 'three@0.182.0') : text]));
+
 /** The build with each helper it asks for and does not have, in the module style of the file that asks. */
 export function withHelpers(files: BuildFiles): BuildFiles {
   let out = files;
@@ -1144,7 +1149,8 @@ export function withHelpers(files: BuildFiles): BuildFiles {
       const parts = spec.startsWith('@/') ? ['src'] : spec.startsWith('/') ? [] : from.split('/').slice(0, -1);
       for (const step of spec.replace(/^@\/|^\//, '').split('/')) { if (step === '..') parts.pop(); else if (step !== '.') parts.push(step); }
       const path = parts.join('/').replace(/\.js$/, '') + '.js';
-      if (out[path] !== undefined) continue;
+      // A kit Xroga wrote into the build earlier takes the fixes made since; a file of the builder's own stays.
+      if (out[path] !== undefined && !out[path]!.startsWith(HEADER)) continue;
       if (html && helper.needs) continue;
       const names = helper.names.join(', ');
       const commonJs = !html && /\brequire\(\s*["']/.test(body) && !/^\s*import\s/m.test(body);
@@ -1154,6 +1160,7 @@ export function withHelpers(files: BuildFiles): BuildFiles {
       if (helper.needs && out['package.json'] !== undefined) out = { ...out, 'package.json': withDependencies(out['package.json'], helper.needs) };
     }
   }
+  if (Object.entries(out).some(([path, text]) => /xroga-animals\.js$/.test(path) && text.startsWith(HEADER))) out = newEnoughForAnimals(out);
   return withImportMap(out);
 }
 

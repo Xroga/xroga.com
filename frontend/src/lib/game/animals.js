@@ -8,6 +8,7 @@
  * scene.add(lion.object); lion.play('walk'); each frame lion.update(dt).
  */
 import { garageBase } from './garage.js';
+import { seatRider } from './mount.js';
 
 /* Longest side in metres when walking or swimming, and the turn that makes a model built along x face +z. */
 const ALONG_X = -Math.PI / 2;
@@ -72,6 +73,26 @@ function animalNotice(doc) {
   doc.body.appendChild(line);
 }
 
+/* The top of the back above the middle of the spine, as an object that follows that bone. */
+function backSeat(THREE, object, model, bones) {
+  const spine = Object.keys(bones).filter((name) => /spine/i.test(name)).sort();
+  const bone = bones[spine[Math.floor((spine.length - 1) / 2)]] || model;
+  object.updateMatrixWorld(true);
+  const at = bone.getWorldPosition(new THREE.Vector3()), box = new THREE.Box3().setFromObject(model, true);
+  const down = new THREE.Raycaster(new THREE.Vector3(at.x, box.max.y + 1, at.z), new THREE.Vector3(0, -1, 0));
+  const hit = down.intersectObject(model, true)[0];
+  const seat = new THREE.Object3D();
+  seat.name = 'seat';
+  seat.position.set(at.x, hit ? hit.point.y : at.y, at.z);
+  object.getWorldQuaternion(seat.quaternion);
+  object.add(seat);
+  seat.position.copy(object.worldToLocal(seat.position));
+  seat.quaternion.identity();
+  seat.updateWorldMatrix(true, false);
+  bone.attach(seat);
+  return seat;
+}
+
 async function realAnimal(THREE, loaders, kind = 'lion', { size, height, colour, move = 'idle', notice = true, base } = {}) {
   const found = ANIMAL_KINDS[kind];
   if (!found) throw new Error('realAnimal has ' + Object.keys(ANIMAL_KINDS).join(', ') + ', not ' + kind);
@@ -126,7 +147,13 @@ async function realAnimal(THREE, loaders, kind = 'lion', { size, height, colour,
       return true;
     },
     update(dt) { mixer.update(dt); },
+    /* horse.mount(rider): the saddle is found on the animal's own back, and goes where its spine goes. */
+    mount(rider) {
+      if (!seat) seat = backSeat(THREE, object, model, bones);
+      return seatRider(THREE, seat, rider);
+    },
   };
+  let seat = null;
   mixer.addEventListener('finished', (event) => { if (now && event.action === now.action && now.then) me.play(now.then); });
   await me.play(move);
   mixer.update(0);

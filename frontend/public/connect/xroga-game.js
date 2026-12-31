@@ -2075,6 +2075,49 @@ function walker(finder, { x = 0, z = 0, speed = 3, turn = 8, room = 0.9, arrive 
 }
 
 /**
+ * Seats a rider: the hips come down to the seat and the legs bend round the mount's body, over whatever the rider is
+ * playing. One piece of code for the sculpted animals and the artist-made ones. seat is an object on the mount's back.
+ */
+function seatRider(THREE, seat, rider) {
+  const body = rider?.object || rider;
+  if (!seat || !body) return rider;
+  const find = (pattern) => { const out = []; body.traverse((part) => { if (part.isBone && pattern.test(part.name)) out.push(part); }); return out; };
+  body.position.set(0, 0, 0);
+  body.rotation.set(0, 0, 0);
+  seat.add(body);
+  body.updateWorldMatrix(true, true);
+  const hips = find(/pelvis|hips?(_|$)|^hip/i)[0], at = new THREE.Vector3(), foot = new THREE.Vector3();
+  const height = hips ? hips.getWorldPosition(at).y - body.getWorldPosition(foot).y : new THREE.Box3().setFromObject(body).getSize(at).y * 0.52;
+  body.position.y = -height * 0.92;
+  const side = (name) => (/(_|\.|-|\s|^)l(_|\.|-|\s|\d|$)|left/i.test(name) ? 1 : -1);
+  const bends = [
+    ...find(/thigh|up_?leg|upper_?leg/i).filter((bone) => !/twist/i.test(bone.name)).map((bone) => ({ bone, x: -1.25, z: 0.45 * side(bone.name) })),
+    ...find(/calf|shin|lower_?leg|(left|right)leg(_\d+)?$/i).filter((bone) => !/twist/i.test(bone.name)).map((bone) => ({ bone, x: 1.35, z: -0.2 * side(bone.name) })),
+  ];
+  const whole = new THREE.Quaternion(), parent = new THREE.Quaternion(), turn = new THREE.Quaternion(), euler = new THREE.Euler();
+  const pose = () => {
+    body.updateWorldMatrix(true, false);
+    body.getWorldQuaternion(whole);
+    for (const bend of bends) {
+      // Put back what the pose changed last time, unless the animation has written the bone since.
+      if (bend.posed && bend.bone.quaternion.equals(bend.posed)) bend.bone.quaternion.copy(bend.before);
+      bend.before = bend.bone.quaternion.clone();
+      bend.bone.parent.updateWorldMatrix(true, false);
+      bend.bone.parent.getWorldQuaternion(parent);
+      turn.copy(whole).multiply(new THREE.Quaternion().setFromEuler(euler.set(bend.x, 0, bend.z))).multiply(whole.clone().invert());
+      bend.bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
+      bend.posed = bend.bone.quaternion.clone();
+    }
+  };
+  if (typeof rider.update === 'function') {
+    const update = rider.update.bind(rider);
+    rider.update = (...args) => { const out = update(...args); pose(); return out; };
+  }
+  pose();
+  return rider;
+}
+
+/**
  * Real animals: artist-made, rigged and animated models by Animal Animator (https://sketchfab.com/animalanimator),
  * CC BY 4.0, served by Xroga as small web files (frontend/public/game-assets/animals, listed in animals.json with each
  * model's page). The licence asks that the author is named wherever the models are shown, so a small line is put on
@@ -2147,6 +2190,26 @@ function animalNotice(doc) {
   doc.body.appendChild(line);
 }
 
+/* The top of the back above the middle of the spine, as an object that follows that bone. */
+function backSeat(THREE, object, model, bones) {
+  const spine = Object.keys(bones).filter((name) => /spine/i.test(name)).sort();
+  const bone = bones[spine[Math.floor((spine.length - 1) / 2)]] || model;
+  object.updateMatrixWorld(true);
+  const at = bone.getWorldPosition(new THREE.Vector3()), box = new THREE.Box3().setFromObject(model, true);
+  const down = new THREE.Raycaster(new THREE.Vector3(at.x, box.max.y + 1, at.z), new THREE.Vector3(0, -1, 0));
+  const hit = down.intersectObject(model, true)[0];
+  const seat = new THREE.Object3D();
+  seat.name = 'seat';
+  seat.position.set(at.x, hit ? hit.point.y : at.y, at.z);
+  object.getWorldQuaternion(seat.quaternion);
+  object.add(seat);
+  seat.position.copy(object.worldToLocal(seat.position));
+  seat.quaternion.identity();
+  seat.updateWorldMatrix(true, false);
+  bone.attach(seat);
+  return seat;
+}
+
 async function realAnimal(THREE, loaders, kind = 'lion', { size, height, colour, move = 'idle', notice = true, base } = {}) {
   const found = ANIMAL_KINDS[kind];
   if (!found) throw new Error('realAnimal has ' + Object.keys(ANIMAL_KINDS).join(', ') + ', not ' + kind);
@@ -2201,7 +2264,13 @@ async function realAnimal(THREE, loaders, kind = 'lion', { size, height, colour,
       return true;
     },
     update(dt) { mixer.update(dt); },
+    /* horse.mount(rider): the saddle is found on the animal's own back, and goes where its spine goes. */
+    mount(rider) {
+      if (!seat) seat = backSeat(THREE, object, model, bones);
+      return seatRider(THREE, seat, rider);
+    },
   };
+  let seat = null;
   mixer.addEventListener('finished', (event) => { if (now && event.action === now.action && now.then) me.play(now.then); });
   await me.play(move);
   mixer.update(0);
@@ -35622,9 +35691,10 @@ void main(){
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2).rotateX(-Math.PI / 2), material);
   mesh.position.set(x, level, z); mesh.renderOrder = 2;
-  let busy = false;
+  let busy = false, frame = 0;
   mesh.onBeforeRender = (renderer, scene, camera) => {
-    if (busy || !camera.isPerspectiveCamera) return;
+    // The mirror draws the whole world again: every other frame is enough for rippled water.
+    if (busy || !camera.isPerspectiveCamera || frame++ % 2) return;
     camera.getWorldPosition(eye);
     if (eye.y <= level) return;
     busy = true;
@@ -35634,9 +35704,13 @@ void main(){
     twin.projectionMatrix.copy(camera.projectionMatrix); twin.updateMatrixWorld();
     through.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(twin.projectionMatrix).multiply(twin.matrixWorldInverse);
     const was = renderer.getRenderTarget(), planes = renderer.clippingPlanes, shadows = renderer.shadowMap.autoUpdate;
+    // Fur layers are millions of triangles that no ripple can show.
+    const fur = [];
+    scene.traverse((part) => { if (part.visible && (part.name === 'shells' || part.name === 'fins')) { part.visible = false; fur.push(part); } });
     mesh.visible = false; renderer.clippingPlanes = cut; renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, twin);
     renderer.setRenderTarget(was); renderer.clippingPlanes = planes; renderer.shadowMap.autoUpdate = shadows; mesh.visible = true;
+    for (const part of fur) part.visible = true;
     busy = false;
   };
   return { mesh, dispose() { mesh.geometry.dispose(); material.dispose(); target.dispose(); } };
@@ -36282,6 +36356,8 @@ void main() {
 
 /** How sharp to draw next, from how long frames have been taking: eases down when slow and back up when quick. */
 function postSharpness(scale, ms, target = 24, floor = 0.6) {
+  // Far behind, one step of a tenth at a time would leave a slideshow on screen for a minute: go straight there.
+  if (ms > target * 2) return Math.max(floor, Math.round(Math.min(scale - 0.1, scale * Math.sqrt(target / ms)) * 10) / 10);
   if (ms > target * 1.15) return Math.max(floor, Math.round((scale - 0.1) * 100) / 100);
   if (ms < target * 0.75) return Math.min(1, Math.round((scale + 0.1) * 100) / 100);
   return scale;
@@ -36341,12 +36417,17 @@ function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, ta
     render(dt = 1 / 60) {
       clock += dt;
       const stamp = globalThis.performance?.now() || 0;
-      if (last && stamp - last < 250) { spent += stamp - last; frames += 1; }
+      // Slow frames count too (only a hidden tab's long pause is left out), and a slow device is judged by time, not
+      // by a number of frames it takes a minute to draw.
+      if (last && stamp - last < 2000 && clock > 2) { spent += stamp - last; frames += 1; }
       last = stamp;
-      if (frames >= 60) {
-        const next = set.auto ? postSharpness(scale, spent / frames, targetMs) : 1;
+      if (frames >= 60 || (frames >= 4 && spent >= 1500)) {
+        const ms = spent / frames, next = set.auto ? postSharpness(scale, ms, targetMs) : 1;
+        // Already as small as it goes and still far behind: give up the edge smoothing and bounced light.
+        const spare = set.auto && set.quality > 0 && next === scale && ms > targetMs * 2;
         frames = 0; spent = 0;
-        if (next !== scale) { scale = next; build(); }
+        if (spare) set.quality = 0;
+        if (next !== scale || spare) { scale = next; build(); }
       }
       renderer.getDrawingBufferSize(passes.shrink.uniforms.texel.value);
       if (Math.abs(Math.round(passes.shrink.uniforms.texel.value.x * scale) - main.width) > 1) build();
@@ -40726,5 +40807,5 @@ function creature(THREE, { kind = 'dragon', size = 1, colour, belly, glow, seed 
   };
   return me.move(0);
 }
-window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, watchModel, cartoonLook, wayfinder, walker, realAnimal, animalMove, ANIMAL_KINDS, ANIMAL_CREDIT, findModel, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, nodeModel, nodeHelp, checkParts, breakApart, clayModel, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, scannedDressing, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
+window.xrogaGame = { openWorld, turned, sfx, bits, camera, controls, dice, dungeon, figure, gameLoop, land, levelOf, mind, route, saves, sees, sheet, sounds, tabs, together, viaSocket, viaSupabase, building, builder, cloth, plant, sky, spread, water, weather, arm, battle, hud, soldier, waves, film, grade, record, footage, watchModel, cartoonLook, wayfinder, walker, seatRider, realAnimal, animalMove, ANIMAL_KINDS, ANIMAL_CREDIT, findModel, actor, gear, hold, inHands, soundtrack, voices, daylight, dress, matter, prop, surfacePixels, human, castPeople, onTheSpot, rocketboxFiles, nodeModel, nodeHelp, checkParts, breakApart, clayModel, behaviour, cameraRig, senses, spoken, retune, sing, lipSync, mouthCurve, recordedVoices, timeline, checkModel, faceOf, visemes, boxUV, importModel, smooth, subdivide, modelFromPicture, combine, craft, autoRig, joints, skinWeights, poseClip, followPose, poseTracker, recorder, scannedDressing, heightOf, lens, readSky, richWorld, realCar, havenModel, findModels, scannedSurface, CAR_CREDIT, frontages, shopPictures, realCrowd, carSimulation, inspectModel, keepQuality, sceneReflections, photographModel, compareModels, TREES, treeShape, growTrees, CARS, makeVehicle, figureCrowd, MOODS, sunHaze, outdoorLight, besidePath, growWilds, crashDamage, wetGround, soundscape, supercar, SUPERCARS, carFleet, GARAGE_CARS, cityQuarter, interior, duneJourney, clothSheet, endlessRunner, bikeRide, canyonRace, oceanWorld, effects, cinematicFrame, arenaBattle, jungleWorld, firstPerson, beast, dragonFlight, defineBeast, skateRun, colonyWar, duel, openCity, sideScroller, puppet, twoBoneJoint, volume, densityGrid, joltWorld, riggedCreature, vrmAvatar, solidKit, smoothSkinned, borrowMoves, boneRole, weaponModel, holdWeapon, WEAPONS, RIGGED_KINDS, RIGGED_MOVES, creatureSkin, CREATURE_SKINS, sculptedPerson, sculptMix, sculptBoneName, parseSculptObj, parseSculptTarget, SCULPT_FACES, gameScreen, mapSpot, stackItems, planWorld, realLand, tileOf, fieldNoise, drainLand, BIOMES, spaceBattle, lifelikePlayer, VEG_KINDS, lushLand, SKY_WEATHER, physicalSky, realLook, photoRender, denoise, nightDrive, terraLand, roadnetPlan, trafficFlow, landscapeWorld, contactShadow, landShape, shoreScenery, tyreMarks, replay, warmUp, keepContext, roadLoop, roadWorld, cityWorld, makeCar, animeCharacter, creature };
 })();
