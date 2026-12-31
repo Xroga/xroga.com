@@ -206,7 +206,19 @@
       setClay(false);
       subject.rotation.y = 0;
       effects.forEach((effect) => (effect.visible = false));
+      // glTF holds vertex colours between 0 and 1: brighter ones (kept on screen for glow) make the file invalid.
+      const bright = [];
+      subject.traverse((mesh) => {
+        const colour = mesh.geometry?.attributes?.color;
+        if (!(colour?.array instanceof Float32Array) || colour.isInterleavedBufferAttribute || bright.some(([g]) => g === mesh.geometry)) return;
+        if (!colour.array.some((v) => v > 1 || v < 0)) return;
+        bright.push([mesh.geometry, colour]);
+        const held = colour.clone();
+        held.array.forEach((v, i) => (held.array[i] = Math.min(1, Math.max(0, v))));
+        mesh.geometry.setAttribute('color', held);
+      });
       const data = await new GLTFExporter().parseAsync(subject, { binary: true, onlyVisible: true });
+      bright.forEach(([geometry, colour]) => geometry.setAttribute('color', colour));
       effects.forEach((effect) => (effect.visible = true));
       return new Promise((done) => {
         const reader = new FileReader();
