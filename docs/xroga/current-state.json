@@ -4627,7 +4627,7 @@
       "id": "surface:7e46e67c8a45e808a128",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderWebLibraries.ts",
-      "sha256": "fb691f21d0413ac33ec4b1aeb7bfad4b1d8cdda5b82ed51080e92787cf3413ea",
+      "sha256": "237ff5dccaf1452f0b94b4b47c544a25cec53428884cb2eb606feb4a96dbe126",
       "symbols": [
         "WEB_LIBRARY_SKILLS"
       ],
@@ -17250,7 +17250,7 @@
       "id": "surface:82f8c4a96c6551799699",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/repoCatalogSkill.ts",
-      "sha256": "00150dadcad7c916a148930a2cc036c962049cd9b90d5302fa477b59a2f3be83",
+      "sha256": "43f0be266487cf4986bbab8d40411342252d0f4f4c6696d7cc281e32c645f3a5",
       "symbols": [
         "REPO_CATALOG_ENTRY",
         "REPO_CATALOG_PLACE",
@@ -17317,6 +17317,39 @@
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
       "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:296f2e25411fe446fa37",
+      "subsystem": "ai_execution",
+      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
+      "sha256": "324582ac78e82907fdd5491d0222ee3ad2e65c05f7e3129512302d6bc3dbfd34",
+      "symbols": [
+        "REPO_NOTES"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts",
+        "scripts/security/verify-oci-federation.ts"
+      ],
+      "callers": [
+        "backend/src/ai/skillLibrary.ts:8"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -19578,7 +19611,7 @@
       "id": "surface:c55eb28f7b694a6244c5",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/skillLibrary.ts",
-      "sha256": "4ea37cba262f1260a4f5757393947bd41e9b02792ae0933059f1bb72680ebba0",
+      "sha256": "4491dc7cb9702f7a0e30920e204937c870fc971394d5b45fde517dc076649177",
       "symbols": [
         "Entry",
         "FILLER",
@@ -19608,6 +19641,7 @@
         "met",
         "missing",
         "near",
+        "note",
         "one",
         "out",
         "path",
@@ -19634,11 +19668,13 @@
       "imports": [
         "./codeToolsSkill.js",
         "./repoCatalogSkill.js",
+        "./repoSourceNotes.js",
         "node:fs"
       ],
       "runtimeImports": [
         "backend/src/ai/codeToolsSkill.ts",
-        "backend/src/ai/repoCatalogSkill.ts"
+        "backend/src/ai/repoCatalogSkill.ts",
+        "backend/src/ai/repoSourceNotes.ts"
       ],
       "entryPoints": [
         "backend/src/index.ts",
@@ -141978,7 +142014,7 @@
       "id": "surface:8df64abf964974fd04b7",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/webLibraries.ts",
-      "sha256": "0d6a0da508c6da18274ab2c41132dcf01b0fcd82a31f67898bc6637b398b942d",
+      "sha256": "d3a83d216ea55ca82453a7fdcecfa2024693654f8c4fc6ba87e4cae627a6866a",
       "symbols": [
         "WEB_LIBRARIES"
       ],
@@ -142001,6 +142037,7 @@
       "reachable": true,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
+        "declared-host:cdn.jsdelivr.net",
         "declared-host:esm.sh"
       ],
       "authBoundary": [],
@@ -229220,9 +229257,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7b1d30da50af80007536",
+      "id": "finding:9f38775a372e9b01a139",
       "sourcePath": "backend/src/ai/repoCatalogSkill.ts",
-      "line": 172,
+      "line": 173,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -229230,9 +229267,89 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3c9d0e7eaeea275a8ec6",
+      "id": "finding:89aed47171e541a362ae",
       "sourcePath": "backend/src/ai/repoCatalogSkill.ts",
-      "line": 174,
+      "line": 175,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:020c63796c02f4f9d80f",
+      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
+      "line": 6,
+      "kind": "MOCK",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:2fd3e311fe088bf23f36",
+      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
+      "line": 6,
+      "kind": "MOCK",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:4357ba31d112e315d412",
+      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
+      "line": 6,
+      "kind": "MOCK",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:1bd09cc3c633da1c1739",
+      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
+      "line": 46,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:3dccc1f8268ef9552794",
+      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
+      "line": 54,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:db7a9fd922eaabc69963",
+      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
+      "line": 55,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:8e899ddd5ea9b0ab4345",
+      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
+      "line": 56,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:e541ba74b5d41fc5fb11",
+      "sourcePath": "backend/src/ai/repoSourceNotes.ts",
+      "line": 56,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",

@@ -40,4 +40,11 @@ export const WEB_LIBRARIES: Readonly<Record<string, { version: string; url: stri
   '@mlc-ai/web-llm': { version: '0.2.89', licence: 'Apache-2.0', url: 'https://esm.sh/@mlc-ai/web-llm@0.2.89' },
   'axe-core': { version: '4.14.1', licence: 'MPL-2.0', url: 'https://esm.sh/axe-core@4.14.1' },
   'web-vitals': { version: '6.2.3', licence: 'Apache-2.0', url: 'https://esm.sh/web-vitals@6.2.3' },
+  'pyodide': { version: '314.0.8', licence: 'MPL-2.0', url: 'https://esm.sh/pyodide@314.0.8' },
+  'openscad-wasm-prebuilt': { version: '1.2.0', licence: 'GPL-2.0-or-later', url: 'https://esm.sh/openscad-wasm-prebuilt@1.2.0' },
+  'replicad': { version: '1.2.2', licence: 'MIT', url: 'https://cdn.jsdelivr.net/npm/replicad@1.2.2/+esm' },
+  'replicad-opencascadejs': { version: '1.2.1', licence: 'LGPL-2.1-only', url: 'https://cdn.jsdelivr.net/npm/replicad-opencascadejs@1.2.1/dist/replicad_single.js/+esm' },
+  '@imagemagick/magick-wasm': { version: '0.0.47', licence: 'Apache-2.0', url: 'https://esm.sh/@imagemagick/magick-wasm@0.0.47' },
+  'web-ifc': { version: '0.0.81', licence: 'MPL-2.0', url: 'https://esm.sh/web-ifc@0.0.81' },
+  'pandoc-wasm': { version: '1.2.0', licence: 'GPL-2.0-or-later', url: 'https://cdn.jsdelivr.net/npm/pandoc-wasm@1.2.0/src/core.js/+esm' },
 };
