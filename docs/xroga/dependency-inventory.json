@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "7144581c970d3347f381fe4e116f8d82de77b4c3",
+  "source_sha": "20549235fb97b01e6dfb293e02d7c7919b83ac3f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -5607,7 +5607,8 @@
       "runtime_owner": "backend/API or explicitly proposed component",
       "config_sources": [
         "frontend/src/lib/browserBuilder/libraries.ts",
-        "frontend/src/lib/browserBuilder/programs.ts"
+        "frontend/src/lib/browserBuilder/programs.ts",
+        "frontend/src/lib/browserBuilder/webLibraries.ts"
       ],
       "hostnames": [
         "esm.sh"
@@ -5629,7 +5630,8 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/lib/browserBuilder/libraries.ts",
-        "frontend/src/lib/browserBuilder/programs.ts"
+        "frontend/src/lib/browserBuilder/programs.ts",
+        "frontend/src/lib/browserBuilder/webLibraries.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -20988,7 +20990,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "92012b0a69ab091a29d0b10a88d5a0087ae19285c93068be82a043cceb1df7ff"
+      "sha256": "041a384cce1b822ad79e178ae2471ff5432f606880bba84eea28ea7e3a8ef9ef"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -20997,6 +20999,10 @@
     {
       "path": "backend/src/ai/builderTurns.ts",
       "sha256": "433915f33c7382b9136553c51359e6b569c866952b0517e33feb2248acecb489"
+    },
+    {
+      "path": "backend/src/ai/builderWebLibraries.ts",
+      "sha256": "fb691f21d0413ac33ec4b1aeb7bfad4b1d8cdda5b82ed51080e92787cf3413ea"
     },
     {
       "path": "backend/src/ai/capabilityMaturity.ts",
@@ -21523,6 +21529,10 @@
       "sha256": "202f7946c8181fd2a20492e2c848d01631542ef6c1d73b9c10d0900e74790df1"
     },
     {
+      "path": "backend/src/ai/repoCatalogSkill.ts",
+      "sha256": "00150dadcad7c916a148930a2cc036c962049cd9b90d5302fa477b59a2f3be83"
+    },
+    {
       "path": "backend/src/ai/repoSafety.ts",
       "sha256": "d8f87d621c5a5fb96989a1e6f257e99656a4b01cb4254df45ac80cc38fd56469"
     },
@@ -21636,7 +21646,7 @@
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "sha256": "1aade703e15746f040991a755b0ac2b9313c11ccfeba20a6108b6deacab966d9"
+      "sha256": "4ea37cba262f1260a4f5757393947bd41e9b02792ae0933059f1bb72680ebba0"
     },
     {
       "path": "backend/src/ai/skillRegistry.ts",
@@ -28760,7 +28770,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "sha256": "55b4e7d34359048f3255cca42347143d49fb895bd955cad53dd632cd2679aa27"
+      "sha256": "8c1e32a4b584b34d84a4a805c4ae7970db29aae8fe3b069621594bcc0ac83472"
     },
     {
       "path": "frontend/src/lib/browserBuilder/lineChanges.ts",
@@ -28925,6 +28935,10 @@
     {
       "path": "frontend/src/lib/browserBuilder/videoHelper.ts",
       "sha256": "dab77a27d6538f29129224928eb20222498f7777bceb2dd9124c78e2dc4edaf3"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "sha256": "0d6a0da508c6da18274ab2c41132dcf01b0fcd82a31f67898bc6637b398b942d"
     },
     {
       "path": "frontend/src/lib/browserBuilder/widgetHelper.ts",
@@ -33686,7 +33700,7 @@
       "hostname": "raw.githubusercontent.com",
       "protocol": "https:",
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 57,
+      "line": 59,
       "credentialsInUrl": false
     },
     {
@@ -38726,25 +38740,18 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 9,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "esm.sh",
-      "protocol": "https:",
-      "path": "frontend/src/lib/browserBuilder/libraries.ts",
       "line": 10,
       "credentialsInUrl": false
     },
     {
-      "hostname": "cdn.jsdelivr.net",
+      "hostname": "esm.sh",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 15,
+      "line": 11,
       "credentialsInUrl": false
     },
     {
-      "hostname": "esm.sh",
+      "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
       "line": 17,
@@ -38754,21 +38761,28 @@
       "hostname": "esm.sh",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 18,
+      "line": 19,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/libraries.ts",
+      "line": 20,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 30,
+      "line": 38,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 31,
+      "line": 39,
       "credentialsInUrl": false
     },
     {
@@ -38972,6 +38986,265 @@
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/serverData.ts",
       "line": 7,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 6,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 7,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 8,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 9,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 10,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 11,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 12,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 13,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 14,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 15,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 16,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 17,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 18,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 19,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 20,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 21,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 22,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 23,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 24,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 25,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 26,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 27,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 28,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 29,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 30,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 31,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 32,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 33,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 34,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 35,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 36,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 37,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 38,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 39,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 40,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 41,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "esm.sh",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/webLibraries.ts",
+      "line": 42,
       "credentialsInUrl": false
     },
     {
@@ -41820,21 +42093,21 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 164,
+      "line": 166,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 167,
+      "line": 169,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 174,
+      "line": 176,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -44669,70 +44942,70 @@
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 12,
+      "line": 13,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 15,
+      "line": 16,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 15,
+      "line": 16,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 17,
+      "line": 18,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 17,
+      "line": 18,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 38,
+      "line": 39,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 47,
+      "line": 48,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 66,
+      "line": 68,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 79,
+      "line": 81,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/skillLibrary.ts",
-      "line": 83,
+      "line": 85,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -54735,7 +55008,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 40,
+      "line": 48,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
