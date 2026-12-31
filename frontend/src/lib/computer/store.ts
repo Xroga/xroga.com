@@ -179,6 +179,13 @@ function updateHelper(): void {
 
 export const computer = {
   state: () => state,
+  /** Opens something made for the person on their computer. Their click is the yes; the helper still applies its own checks. */
+  async open(target: string): Promise<string | undefined> {
+    try {
+      const answer = await helper('/tool', { tool: 'open', args: { target, show: true }, approved: true });
+      return answer.ok ? undefined : answer.error ?? 'It could not be opened.';
+    } catch { return 'Your computer is not connected. Choose "Connect my computer" and try again.'; }
+  },
   subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   /** Asks the helper whether it is there; quiet when it is not. */
   async check(): Promise<boolean> {
