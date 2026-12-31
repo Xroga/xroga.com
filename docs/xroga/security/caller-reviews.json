@@ -31452,18 +31452,18 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
+      "sourceSha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
       "callIds": [
-        "8fb87683ecc5864b50d9"
+        "261011665cbab2766b41"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
-      "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question. Rechecked 2026-12-31: the only change in this file since the last review logs the field path and code of a refused /step body, never a value; no persistence call, client or route mount changed.",
+      "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question. Rechecked 2026-12-31: the only change in this file since the last review logs the field path and code of a refused /step body, never a value; no persistence call, client or route mount changed. Rechecked 2026-12-31: since the last review this file only counts reply characters for a pace guard and logs times and counts for an abandoned step; no persistence call, client or route mount changed.",
       "evidence": [
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
-          "sha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
+          "sha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -31491,18 +31491,18 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
+      "sourceSha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
       "callIds": [
-        "9b86d62ca4cc928a61d2"
+        "ba92c4e1f527ac708943"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
-      "reason": "A connected computer has no user session, so a global client with a device-key boundary is the design. It cannot create or list devices, queue steps, or read another computer. No staged database test of the key path exists; the unit tests use an in-memory store. Rechecked 2026-12-31: the only change in this file since the last review logs the field path and code of a refused /step body, never a value; no persistence call, client or route mount changed.",
+      "reason": "A connected computer has no user session, so a global client with a device-key boundary is the design. It cannot create or list devices, queue steps, or read another computer. No staged database test of the key path exists; the unit tests use an in-memory store. Rechecked 2026-12-31: the only change in this file since the last review logs the field path and code of a refused /step body, never a value; no persistence call, client or route mount changed. Rechecked 2026-12-31: since the last review this file only counts reply characters for a pace guard and logs times and counts for an abandoned step; no persistence call, client or route mount changed.",
       "evidence": [
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
-          "sha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
+          "sha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
