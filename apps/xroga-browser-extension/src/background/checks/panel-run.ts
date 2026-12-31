@@ -106,6 +106,17 @@ defineCheck({
       report.stopNoteSent = JSON.stringify(afterStop.at(-1)).includes('the user stopped the run');
       await until(status, s => s === 'Done', 'done 3');
 
+      // A new command after Stop does not carry the stopped one along.
+      await scriptReplies([{ text: 'Slow third', delayMs: 4000, run: true }, { text: 'Did the new one.', run: true }]);
+      await panel(id, 'type-send', { text: 'Fill the whole form' });
+      await sleep(400);
+      await panel(id, 'click', { label: 'Stop' });
+      await until(status, s => s === 'Stopped', 'stopped again');
+      await panel(id, 'type-send', { text: 'Tell me the page title' });
+      await waitForText(id, 'Did the new one.');
+      report.stoppedNotCarried = JSON.stringify((await ofTheRun()).at(-1)).includes('Do not continue it or any part of it');
+      await until(status, s => s === 'Done', 'done 4');
+
       // 4. The turn cap and Continue.
       const settings = (await chrome.storage.local.get('nb.settings'))['nb.settings'] ?? {};
       await chrome.storage.local.set({ 'nb.settings': { ...settings, turnCap: 1 } });

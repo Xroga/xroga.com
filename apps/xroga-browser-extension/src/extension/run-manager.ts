@@ -9,6 +9,7 @@ import { CRASH_KEY, CRASH_NOTE, takeRestart, worthRestarting, isNetworkDrop, NET
 import { chromeRepairStore, REPAIR_KEY } from '@src/agent/repair-memory';
 import { chromeExperienceStore, EXPERIENCE_KEY } from '@src/agent/experience';
 import { SWITCHED_OFF_REASON, switchedOff } from './restart-cause';
+import { asksToGoOn, hold, isHeld, release } from './held-tasks';
 import { jobAlerts } from '@src/agent/job-alerts';
 import { runPythonRepl } from '@src/agent/python-repl';
 import { runSiteScan } from '@src/agent/site-scan';
@@ -44,7 +45,7 @@ import { namedTabs } from './named-tabs';
 import { editXlsx } from '@src/agent/xlsx-edit';
 import { readSheet } from '@src/agent/sheet-read';
 import { DOCUMENT_MIME, bytesToBase64, describeDocument, makeDocumentBytes, normalizeDocument } from '@src/agent/document-tool';
-import { AgentLoop, REASONING_DROPPED, STOPPED_BY_USER, STOPPED_NOTE } from '@src/agent/loop';
+import { AgentLoop, REASONING_DROPPED, STOPPED_BY_USER, STOPPED_EARLIER, STOPPED_NOTE } from '@src/agent/loop';
 import type { LoopEnd } from '@src/agent/loop';
 import type { HostPort } from '@src/agent/ports';
 import type { Session, UserStepDetails } from '@src/browser-control';
@@ -561,6 +562,7 @@ export class RunManager {
     for (const id of ids) {
       this.#stoppedByPerson.add(id);
       this.#autoResumes.delete(id);
+      await hold(id).catch(() => undefined);
       await clearCutOff(id).catch(() => undefined);
       if (!this.#runs.has(id)) continue;
       this.#pauseRequested.add(id);
@@ -580,6 +582,7 @@ export class RunManager {
     const record = (await listRuns()).find(run => run.canonicalBrowserRunId === runId);
     if (!record || !['capped', 'interrupted'].includes(record.status)) return;
     this.#stoppedByPerson.delete(record.conversationId);
+    await release(record.conversationId).catch(() => undefined);
     if (!record.canonicalBrowserFinish && !(await this.scope.tabsOf(record.conversationId)).length) {
       postWorkspace({ type: 'resume-unavailable', runId });
       return;
@@ -647,6 +650,7 @@ export class RunManager {
       const off = plan.status === 'interrupted' && (run.status === 'running' || run.status === 'interrupted') && (await switchedOff());
       if (off) {
         plan.reason = SWITCHED_OFF_REASON;
+        await hold(conversationId).catch(() => undefined);
         await clearCutOff(conversationId).catch(() => undefined);
       }
       const writer = new RunWriter(conversationId, run.runId);
@@ -832,6 +836,7 @@ export class RunManager {
         // Stop is final: nothing that was waiting to pick the task up again may do so.
         this.#autoResumes.delete(command.conversationId);
         this.#stoppedByPerson.add(command.conversationId);
+        void hold(command.conversationId).catch(() => undefined);
         void clearCutOff(command.conversationId).catch(() => undefined);
         if (this.#runs.has(command.conversationId)) this.#stop(command.conversationId);
         else if (XROGA_PRODUCT) await this.#cancelParked(command.conversationId);
@@ -850,6 +855,7 @@ export class RunManager {
       }
       case 'pause':
         this.#stoppedByPerson.add(command.conversationId);
+        void hold(command.conversationId).catch(() => undefined);
         this.#autoResumes.delete(command.conversationId);
         void clearCutOff(command.conversationId).catch(() => undefined);
         if (XROGA_PRODUCT && this.#canonicalRuns.has(command.conversationId)) {
@@ -889,10 +895,12 @@ export class RunManager {
       case 'continue':
         if (!(await this.#takeUp(connection, command.conversationId))) return;
         this.#stoppedByPerson.delete(command.conversationId);
+        await release(command.conversationId).catch(() => undefined);
         return this.#continue(command.conversationId, 'capped', 'the user pressed Continue; go on with the task.');
       case 'resume':
         if (!(await this.#takeUp(connection, command.conversationId))) return;
         this.#stoppedByPerson.delete(command.conversationId);
+        await release(command.conversationId).catch(() => undefined);
         return this.#continue(
           command.conversationId,
           'interrupted',
@@ -1256,7 +1264,9 @@ export class RunManager {
       // at once. Before, it was refused ("Resume or stop the saved task first"), so the message never appeared and nothing ran (tester, 2026-12-23).
       if (XROGA_PRODUCT && conversation && !this.#runs.has(conversation.id) && (text || command.attachments.length)) {
         const saved = await getRun(conversation.id);
-        if (saved?.canonicalBrowserRunId && ['interrupted', 'capped', 'awaiting_user'].includes(saved.status)) {
+        // The person had stopped that task and now asks for something else: it is ended, not carried into the new command.
+        if (saved?.status === 'interrupted' && !asksToGoOn(text) && (await isHeld(conversation.id))) await this.#cancelParked(conversation.id);
+        else if (saved?.canonicalBrowserRunId && ['interrupted', 'capped', 'awaiting_user'].includes(saved.status)) {
           if (!(await this.#takeUp(connection, conversation.id))) return;
           // Files sent to a paused task go with its message; they were dropped here before.
           const { files, warnings } = await this.#takeAttachments(conversation.id, conversation, command.attachments);
@@ -1362,6 +1372,10 @@ export class RunManager {
     });
     // What happened to the files is said after the message they came with.
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
+    if (await isHeld(conversationId)) {
+      await release(conversationId);
+      if (!asksToGoOn(text)) await new RunWriter(conversationId, newId()).appNote(STOPPED_EARLIER);
+    }
     if (startUrl) await openStartPage(command.tabId, startUrl);
     // The run takes the pair this message carried, whatever was chosen since.
     this.#launch(

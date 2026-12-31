@@ -171,6 +171,7 @@ const PASSING = new Set(['TIMEOUT', 'STALE_DOCUMENT', 'FRAME_DETACHED', 'DEBUGGE
 /** Looks at the documentation in one run, and how long before the same failure is looked up again. */
 /** A request for dozens of things or more, or one that asks for agents or parallel work. */
 const DROP_FOR_MESSAGE_MS = 8_000;
+const OTHER_WAYS = ['screenshot', 'canvas', 'drag', 'press', 'find', 'run_code'];
 const CLOSE_ASKED = /clos|band\b|bandh|hata|बंद|हटा|بند/i;
 const MANY_ITEMS = /\b([3-9]\d|\d{3,})\b|\b(agents?|workers?|parallel)\b/i;
 const REPAIR_LOOKS = 2;
@@ -219,6 +220,9 @@ export const STOPPED_BY_USER = 'Stopped · What should Nanobrowser do instead?';
 /** The note the model reads after Stop, so the next run knows the last one was cut short. */
 export const STOPPED_NOTE =
   'the user stopped the run; the page may have changed. Follow their next message, and observe once before acting. If they ask you to continue, carry on after the last step that was verified in this conversation; do not start over or read finished work again.';
+
+/** Told with a new command that follows a task the person stopped. */
+export const STOPPED_EARLIER = 'The person stopped the earlier task. Do not continue it or any part of it: do only what their new message asks.';
 
 /** Evidence screenshots kept per run. */
 const EVIDENCE_SHOT_LIMIT = 6;
@@ -1195,6 +1199,10 @@ ${ledger}` : ''),
         outcome.isError,
       );
       if (verdict.nudge) notes.push(note(verdict.nudge));
+      if (verdict.nudge && verdict.reobserve) {
+        this.#load(OTHER_WAYS);
+        notes.push(note('Switch method now instead of repeating: another element or route, the keyboard, a pointer action from a screenshot, or a short script.'));
+      }
       if (this.options.canvasRules && !this.#canvasRulesSent && meetsCanvas(outcome.call.toolName, (outcome.call.input ?? {}) as Record<string, unknown>, outcome.text ?? '')) {
         this.#canvasRulesSent = true;
         this.#load(['canvas', 'drag']);
@@ -2706,6 +2714,8 @@ ${outcome.text.toLowerCase()}`.slice(-600_000);
     const last = branch.findLastIndex(e => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
     // Already told for this message (a resumed run), or the message has its own plan.
     if (last < 0 || this.#plan.snapshot().milestones.length || branch.slice(last + 1).some(e => e.type === 'message' && e.message.role === 'assistant')) return;
+    // Stopped by the person: the old list is not offered again.
+    if (branch.slice(last + 1).some(e => e.type === 'message' && e.message.parts.some(p => p.type === 'text' && p.text.includes(STOPPED_EARLIER)))) return;
     for (const e of branch.slice(0, last).reverse()) {
       const snap = planIn(e);
       if (!snap) continue;
