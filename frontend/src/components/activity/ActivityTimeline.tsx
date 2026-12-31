@@ -172,7 +172,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           {steps ? <><span className={styles.meta}>{summary || (thought ? '' : `${steps} ${steps === 1 ? 'step' : 'steps'}`)}</span><ChevronDown className={styles.chevron} aria-hidden="true" /></> : null}
         </button>
         {open && history.length ? <ProcessingStream entries={repeatsHeader ? history.filter(entry => entry !== thought) : history} rows={openRows} times={times} now={now} /> : null}
-        {new Set(changedFiles.map(step => step.change!.file)).size > 1 ? <ProcessingStream entries={changedFiles} rows={openRows} /> : null}
+        {!(open && history.length) && new Set(changedFiles.map(step => step.change!.file)).size > 1 ? <ProcessingStream entries={changedFiles} rows={openRows} /> : null}
         {open && !stream.length ? <>
           <ol className={styles.list}>{settled.slice(0, historyCount).map(item => <SettledItem key={item.id} item={item} />)}</ol>
           {settled.length > historyCount ? (

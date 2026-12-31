@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be",
+      "sha256": "6baf7261ee1b1d698f0d5f7e6ea2ea716aa4b71e875d4609169684ad42dbc37f",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3094,6 +3094,7 @@
         "low",
         "match",
         "material",
+        "method",
         "missed",
         "more",
         "most",
@@ -4379,12 +4380,13 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "041a384cce1b822ad79e178ae2471ff5432f606880bba84eea28ea7e3a8ef9ef",
+      "sha256": "7893835963836172c3940ad6d48a12dbcb33540ed4c289431eb215df4a61cecb",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
         "CHAT_SKILLS",
         "COMMON",
+        "SHOWCASE",
         "WORD",
         "answerSkillGuidance",
         "asked",
@@ -4392,6 +4394,7 @@
         "docs",
         "rarity",
         "shared",
+        "showcaseSkills",
         "skillCatalog",
         "skillGuidance",
         "words"
@@ -4424,6 +4427,7 @@
         "backend/src/ai/computerSkills.ts:3",
         "backend/src/ai/lookupWiring.test.ts:5",
         "backend/src/ai/pipeline.ts:61",
+        "backend/src/ai/showcaseSkills.test.ts:3",
         "backend/src/routes/browserBuilder.ts:53"
       ],
       "reachable": true,
@@ -4439,7 +4443,8 @@
         "backend/src/ai/browserBuilderStep.test.ts",
         "backend/src/ai/builderLibraries.test.ts",
         "backend/src/ai/chatSkills.test.ts",
-        "backend/src/ai/lookupWiring.test.ts"
+        "backend/src/ai/lookupWiring.test.ts",
+        "backend/src/ai/showcaseSkills.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -88423,7 +88428,7 @@
       "id": "surface:1dacf962de020747d05b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "53cdd696ea8f7c6f1ccf9fca656fa9e69bf42224748ba32cba48d60e9afff72c",
+      "sha256": "c39934dd8c39db8a9db9a7cd6beb22b44bba7ee5e8f4312efa46d9e80a4ad990",
       "symbols": [
         "ActivityTimeline",
         "ActivityTimelineProps",
@@ -223180,7 +223185,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:57f80fee3580c04e884c",
+      "id": "finding:8ed073c394eb4911fae9",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 75,
       "kind": "PLACEHOLDER",
@@ -223190,9 +223195,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4d0bd0ea87f96befd8bc",
+      "id": "finding:f562d171e7b1c8dec545",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 140,
+      "line": 142,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -238235,6 +238240,13 @@
       "id": "test-suite:6ce013c9bbe3bdd8de95",
       "sourcePath": "backend/src/ai/shipOutcome.test.ts",
       "declaredTests": 9,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:57645227796a2da18b79",
+      "sourcePath": "backend/src/ai/showcaseSkills.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
