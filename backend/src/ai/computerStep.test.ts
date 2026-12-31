@@ -996,3 +996,16 @@ test('a picture kept from an earlier look is not sent again once the files it sh
   assert.ok(sent([look, { tool: 'output', args: { id: 1 }, result: 'ok' }]).includes('image_url'));
   assert.ok(sent([{ tool: 'edit', args: { path: 'blade.js' }, result: 'ok' }, { ...look, result: '{"path":"hero.png"}' }]).includes('image_url'));
 });
+
+test('an edit that names its two texts another way still replaces something', () => {
+  const read = (value: unknown) => readComputerStep(JSON.stringify(value));
+  const sent = (args: Record<string, unknown>, tool = 'write') => {
+    const answer = read({ tool, args }) as { tool: string; args: Record<string, unknown> };
+    return [answer.tool, answer.args.old, answer.args.new];
+  };
+  for (const pair of [{ find: '1', replace: '2' }, { old_string: '1', new_string: '2' }, { old_text: '1', new_text: '2' }, { search: '1', replace: '2' }, { from: '1', to: '2' }]) {
+    assert.deepEqual(sent({ path: '/a/s.py', edits: [pair] }), ['edit', '1', '2'], JSON.stringify(pair));
+    assert.deepEqual(sent({ path: '/a/s.py', edits: pair }), ['edit', '1', '2'], `one, not in a list: ${JSON.stringify(pair)}`);
+    assert.deepEqual(sent({ path: '/a/s.py', ...pair }, 'edit'), ['edit', '1', '2'], `edit: ${JSON.stringify(pair)}`);
+  }
+});
