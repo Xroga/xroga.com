@@ -4382,7 +4382,7 @@
       "id": "surface:45f40c1b98305f27ee5d",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderRepoGuides.ts",
-      "sha256": "473047cd973960f8ef64c28f52b61f31b2a11306983978b5f47fca8ac1212aa2",
+      "sha256": "f36eb6d8802199a6fc75cd6f8513b140cd8725a930d8ecfa51671980d20d4795",
       "symbols": [
         "REPO_GUIDES"
       ],
@@ -210782,10 +210782,11 @@
       "id": "surface:d0bd660dd69715aca478",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-repo-guides.mjs",
-      "sha256": "5df0e0b3585be8fa136499fdf9589472b3f9d4b1d65c0c5beb54841942ac6e0e",
+      "sha256": "a9dd75843d03201833c8f33c97749ddb1b8787ba6a543e48d1f82039a172da6d",
       "symbols": [
         "ANIMALS",
         "CINE",
+        "GAME",
         "GUIDES",
         "WOLF",
         "out",
@@ -227244,9 +227245,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:733de952c6a842f035f9",
+      "id": "finding:32a9126a2be4eb683f22",
       "sourcePath": "backend/src/ai/builderRepoGuides.ts",
-      "line": 7,
+      "line": 8,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -227254,9 +227255,149 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c1ebb855d21007651bcd",
+      "id": "finding:546e6470875abc49fde6",
       "sourcePath": "backend/src/ai/builderRepoGuides.ts",
-      "line": 7,
+      "line": 8,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:bfcfaf3c63eb3ab9f03d",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:d6f300b809d83a89c5a1",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:3bec3d9dcdfa57f76fb0",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:17d9661cf92c49c03ce7",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:4980ff27ab593e6f41a4",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:e19fbce75f313d43331c",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:27a28e04e54aae6a075b",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:fd7efe8251caed7b04e1",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:b358beffd051cbec571b",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:519efb80b16bcf068865",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:fecd09b61a1e5c06c9e8",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:c182142d7bedbd286c58",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:b2b42561468f6d5a5d35",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:0e3679d626489445cc6f",
+      "sourcePath": "backend/src/ai/builderRepoGuides.ts",
+      "line": 8,
       "kind": "STUB",
       "reachable": true,
       "state": "PARTIAL",
@@ -227264,9 +227405,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d58d469f226b273abfc3",
+      "id": "finding:178b0b27d05355af81a9",
       "sourcePath": "backend/src/ai/builderRepoGuides.ts",
-      "line": 7,
+      "line": 8,
       "kind": "SIMULATED",
       "reachable": true,
       "state": "PARTIAL",
