@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "311843744792b08aea42fd7bf8f8a79d2220aad7",
+  "source_sha": "a6409bb76a96f530ed076c5fbbd880db65f2a978",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -20928,7 +20928,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "13205f2927ccd3e322ad7bc8601cf64610e086bfa8306fdf6e3e42ad82f897be"
+      "sha256": "6baf7261ee1b1d698f0d5f7e6ea2ea716aa4b71e875d4609169684ad42dbc37f"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -20992,7 +20992,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "041a384cce1b822ad79e178ae2471ff5432f606880bba84eea28ea7e3a8ef9ef"
+      "sha256": "7893835963836172c3940ad6d48a12dbcb33540ed4c289431eb215df4a61cecb"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -25644,7 +25644,7 @@
     },
     {
       "path": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "53cdd696ea8f7c6f1ccf9fca656fa9e69bf42224748ba32cba48d60e9afff72c"
+      "sha256": "c39934dd8c39db8a9db9a7cd6beb22b44bba7ee5e8f4312efa46d9e80a4ad990"
     },
     {
       "path": "frontend/src/components/activity/BlackHoleIndicator.tsx",
@@ -41931,91 +41931,91 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 295,
+      "line": 298,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 308,
+      "line": 311,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 350,
+      "line": 353,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 358,
+      "line": 361,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 358,
+      "line": 361,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 366,
+      "line": 369,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 457,
+      "line": 460,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 473,
+      "line": 476,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 473,
+      "line": 476,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 490,
+      "line": 493,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 490,
+      "line": 493,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 552,
+      "line": 555,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 606,
+      "line": 609,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -42162,7 +42162,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 176,
+      "line": 180,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
