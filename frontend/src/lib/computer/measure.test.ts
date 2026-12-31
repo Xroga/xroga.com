@@ -155,3 +155,10 @@ time.sleep(45)`);
     await post('/disconnect');
   } finally { helper.kill(); site.close(); await pause(500); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); }
 });
+
+test('a measurement that fails is told as not run, tried again, and given up after three failures', async () => {
+  let asked = 0;
+  const s = studio([build, build, build, build, { done: 'Ready.', status: 'complete' }], 20_000, [], { measure: async () => { asked += 1; return { ok: false, error: 'The computer did not answer.' }; } });
+  assert.match((await runTask(s.deps, signal()))!, /Ready/);
+  assert.equal(asked, 3);
+});

@@ -621,7 +621,8 @@ export async function chatCompletionStream(
       try { opts.onProviderDelta?.(piece); } catch { /* Display only. */ }
     });
     const diagnostics = new CompletionDiagnostics();
-    const endless = runawayGuard();
+    const endless = runawayGuard(), circling = runawayGuard();
+    let thought = '';
     let finishReason: string | null = null;
     let usage: OpenAI.Chat.Completions.ChatCompletionChunk['usage'];
 
@@ -648,6 +649,8 @@ export async function chatCompletionStream(
         opts.onActivity?.(delta.length||undefined, typeof reasoningDelta === 'string' ? reasoningDelta.length || undefined : undefined);
         checkCancellation();
       }
+      // Thinking that only goes in circles ends the same way: it is paid for and nothing comes of it.
+      if (typeof reasoningDelta === 'string' && reasoningDelta) circling(thought += reasoningDelta);
       if (delta) {
         if(reply.text().length+delta.length>DEFAULT_BUILDER_BUDGET.maxOutputChars)throw Object.assign(Error('Provider exceeded the bounded output buffer'),{code:'BUILDER_OUTPUT_LIMIT'});
         if (!reply.text()) traceMark('model_first_text');
