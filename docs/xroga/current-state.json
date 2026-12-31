@@ -5909,7 +5909,7 @@
       "id": "surface:1b4f27cce13dc4167515",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "sha256": "87ebcfa1c89d7a0cc5b797a64ca42cb45141b5aa1bafd72a86ad4edc183acd81",
+      "sha256": "6a0d81864ca83c85a79247c2efe9b07b5b9fa799e7282a842f31e4790fd6c652",
       "symbols": [
         "COMPUTER_SKILLS",
         "CROSSWALK",
@@ -5977,7 +5977,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "efb8969546482883b3c083e9d7776868151b0a35cdf946fd5958333cec72ae6f",
+      "sha256": "8200d89afb97760666e226209027e9e97685f532a46a208616897d3cc8d3e638",
       "symbols": [
         "ACTION",
         "CALCULATE",
@@ -6192,6 +6192,7 @@
         "turn",
         "turns",
         "unfold",
+        "unquoted",
         "unreadable",
         "until",
         "usable",
@@ -46732,11 +46733,12 @@
       "id": "surface:3fa357fa5219e58ecc40",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/computer.ts",
-      "sha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
+      "sha256": "3a02c1754551538df7f0fb89a04789102f9e114e9a11fc9cbe765792e3d4121d",
       "symbols": [
         "HEDGE_AFTER_MS",
         "HEDGE_THINKING_MS",
         "MAX_TOKENS",
+        "answered",
         "answers",
         "asJson",
         "ask",
@@ -46851,7 +46853,7 @@
         "backend/src/routes/computer.ts#authMiddleware"
       ],
       "tenantBoundary": [
-        "backend/src/routes/computer.ts:194 (user_id)"
+        "backend/src/routes/computer.ts:205 (user_id)"
       ],
       "approvalBoundary": [],
       "costBoundary": [
@@ -60624,7 +60626,7 @@
         "backend/src/ai/universal/semanticRequestPlanner.ts:69",
         "backend/src/builder/providerTransports.ts:6",
         "backend/src/existingSource/change/production.ts:66",
-        "backend/src/routes/computer.ts:188",
+        "backend/src/routes/computer.ts:199",
         "backend/src/routes/existingSource.ts:37",
         "backend/src/routes/github.settings.test.ts:17",
         "backend/src/routes/github.ts:10",
@@ -61185,7 +61187,7 @@
         "backend/src/routes/browserBuilder.ts:524",
         "backend/src/routes/browserBuilder.ts:587",
         "backend/src/routes/browserBuilder.ts:639",
-        "backend/src/routes/computer.ts:188",
+        "backend/src/routes/computer.ts:199",
         "backend/src/routes/github.ts:429",
         "backend/src/routes/github.ts:476",
         "backend/src/routes/github.ts:500",
@@ -214325,23 +214327,24 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:3bef43b7c2ad16712204",
+      "id": "registration:2d981bfd333ecbe1cc4c",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 53,
+      "line": 64,
       "receiver": "router",
       "method": "post",
       "path": "/step",
       "handlers": [
-        "authMiddleware"
+        "authMiddleware",
+        "answered()"
       ],
       "scope": "module",
       "functionName": "<module>",
       "inlineResponse": true
     },
     {
-      "id": "registration:45b2b9e9b5ff88ed9171",
+      "id": "registration:bf22ca395ad04f5dd5c5",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 146,
+      "line": 157,
       "receiver": "router",
       "method": "post",
       "path": "/transfer",
@@ -214353,9 +214356,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:358a783d6adb35a38f75",
+      "id": "registration:f66b0284c5dada2a55af",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 163,
+      "line": 174,
       "receiver": "router",
       "method": "post",
       "path": "/skill",
@@ -214367,9 +214370,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:5a0737570d5c6be91e29",
+      "id": "registration:7aa0dc9e89918c2c5629",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 181,
+      "line": 192,
       "receiver": "router",
       "method": "post",
       "path": "/github",
@@ -214381,9 +214384,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:5f145996f61bcbf9432b",
+      "id": "registration:9b1a606d9e5bb3599a81",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 211,
+      "line": 222,
       "receiver": "router",
       "method": "use",
       "path": "/devices",
@@ -214397,9 +214400,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:def8119613ee53ad75f3",
+      "id": "registration:515fd06ead3bda1e1435",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 212,
+      "line": 223,
       "receiver": "router",
       "method": "use",
       "path": "/history",
@@ -214413,9 +214416,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:a14b468105048eb5fe83",
+      "id": "registration:8b34016a5e831aa7741a",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 213,
+      "line": 224,
       "receiver": "router",
       "method": "use",
       "path": "/agent",
@@ -219828,10 +219831,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:42b0f725df6ea4db87c8",
-      "registrationId": "registration:3bef43b7c2ad16712204",
+      "id": "route:439629929b9da94a2c29",
+      "registrationId": "registration:2d981bfd333ecbe1cc4c",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 53,
+      "line": 64,
       "method": "POST",
       "path": "/api/computer/step",
       "mountChain": [
@@ -219845,10 +219848,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:8785c6729e9b2b50e082",
-      "registrationId": "registration:45b2b9e9b5ff88ed9171",
+      "id": "route:051c88943648cc6cbc09",
+      "registrationId": "registration:bf22ca395ad04f5dd5c5",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 146,
+      "line": 157,
       "method": "POST",
       "path": "/api/computer/transfer",
       "mountChain": [
@@ -219862,10 +219865,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:c8b002babf555cf22406",
-      "registrationId": "registration:358a783d6adb35a38f75",
+      "id": "route:69fe60f73977aeff5d31",
+      "registrationId": "registration:f66b0284c5dada2a55af",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 163,
+      "line": 174,
       "method": "POST",
       "path": "/api/computer/skill",
       "mountChain": [
@@ -219879,10 +219882,10 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:7a0412b87fcda5bb3d43",
-      "registrationId": "registration:5a0737570d5c6be91e29",
+      "id": "route:fac1e332a1a902dc3178",
+      "registrationId": "registration:7aa0dc9e89918c2c5629",
       "sourcePath": "backend/src/routes/computer.ts",
-      "line": 181,
+      "line": 192,
       "method": "POST",
       "path": "/api/computer/github",
       "mountChain": [
@@ -228080,7 +228083,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5f9a96de671278f2ec68",
+      "id": "finding:136f29920b52f5c4c8ef",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 266,
       "kind": "SIMULATION",
@@ -228090,7 +228093,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:58753409785480f5ef20",
+      "id": "finding:43daa4bafb5622b59bf2",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 266,
       "kind": "SIMULATION",
@@ -228100,7 +228103,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8f28b3c005c36275f0fd",
+      "id": "finding:6188ca468233c9281138",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 267,
       "kind": "SIMULATED",
@@ -228110,7 +228113,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4f41639f95e307dfddaa",
+      "id": "finding:9b20384fc240592b6d30",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 303,
       "kind": "SIMULATE",
@@ -228120,7 +228123,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f0f1555dd6472b789ebc",
+      "id": "finding:f5912df2963fbea957fc",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 304,
       "kind": "SIMULATION",
@@ -228130,7 +228133,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2f4895cfa3d9ed8c2f15",
+      "id": "finding:309c7c1d6b85f22773ee",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 319,
       "kind": "SIMULATION",
@@ -228140,7 +228143,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fc9f292db22c3ffe4e98",
+      "id": "finding:d05720a322c1ef6c2ddf",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 319,
       "kind": "SIMULATION",
@@ -228150,7 +228153,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2a595826bc5e00cee81e",
+      "id": "finding:158cc1295fc165ee6096",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 327,
       "kind": "SIMULATION",
@@ -228160,7 +228163,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4433ffdc5dd32297e95c",
+      "id": "finding:573b069389416a052d47",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 327,
       "kind": "SIMULATION",
@@ -228170,7 +228173,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:18c2e246097292fe81ef",
+      "id": "finding:e63da375a98d1ed7bcf7",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 329,
       "kind": "SIMULATION",
@@ -228180,7 +228183,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:56b407adcd7b2e0ba8d4",
+      "id": "finding:36cdeccced44268fd35b",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 333,
       "kind": "SIMULATION",
@@ -228190,7 +228193,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:83561a35e2bdce0bf223",
+      "id": "finding:96eebeed678cc982de07",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 349,
       "kind": "SIMULATED",
@@ -228200,7 +228203,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6b9fae6b580e9ac6dd78",
+      "id": "finding:92437ad3feffc8010956",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 349,
       "kind": "SIMULATION",
@@ -243059,7 +243062,7 @@
     {
       "id": "test-suite:af888e7fe583cc5cc455",
       "sourcePath": "backend/src/ai/computerStep.test.ts",
-      "declaredTests": 93,
+      "declaredTests": 94,
       "skipLocations": [],
       "focusLocations": []
     },

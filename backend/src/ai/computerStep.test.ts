@@ -1009,3 +1009,11 @@ test('an edit that names its two texts another way still replaces something', ()
     assert.deepEqual(sent({ path: '/a/s.py', ...pair }, 'edit'), ['edit', '1', '2'], `edit: ${JSON.stringify(pair)}`);
   }
 });
+
+test('a measurement with a raw line break, as a shortened result has, is read and never throws', () => {
+  const base = { task: 't', turns: [] as Array<{ tool: string; args: Record<string, unknown>; result: string }> };
+  const open = (result: string) => ({ tool: 'write', args: { path: 'a.py' }, result });
+  const torn = '{"measured":"CHECK RESULT a.py: 2 open\n\t[middle cut]"}';
+  const odd = '{"measured":"a \\x escape that is not JSON"}';
+  for (const result of [torn, odd]) assert.ok(computerStepEffort({ ...base, turns: [open(result), open(result)] } as never));
+});
