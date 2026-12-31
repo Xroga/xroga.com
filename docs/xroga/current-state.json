@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "09144b98af5ff8bcacf0deda80b1a65fcf8352af3031ea461409e4f27a69f665",
+      "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -4286,7 +4286,7 @@
       "id": "surface:d5e8d93b41a7b31083f7",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
-      "sha256": "4b7b38b4f42e95b2547c4f3b46b9421f72b6c638de7849d0c28474d5e43e16b8",
+      "sha256": "6d6c74e47a4182251b8638d03c32a507acd257846f1de2d298f0719402d73444",
       "symbols": [
         "GAME_KITS",
         "GAME_KITS_SKILL",
@@ -138013,7 +138013,7 @@
       "id": "surface:d334657eb8f07c30118b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "cf1dad093202c26b977107e269c58c064fa8690604b9c449af42274555d6b816",
+      "sha256": "b0b72fdfd1499cb8cef17a5be953c9f223979c4d4a32d64cb6b34611f42c7424",
       "symbols": [
         "APPROVALS",
         "COMPUTER_LIBRARIES",
@@ -138029,6 +138029,7 @@
         "LOADED",
         "MODELS",
         "NAMED",
+        "OLD_THREE",
         "REST",
         "SAFE",
         "SQL",
@@ -138043,6 +138044,7 @@
         "manifest",
         "match",
         "names",
+        "newEnoughForAnimals",
         "out",
         "page",
         "parts",
@@ -138156,6 +138158,7 @@
         "frontend/src/lib/browserBuilder/flowMore.test.ts:4",
         "frontend/src/lib/browserBuilder/helpers3d.test.ts:4",
         "frontend/src/lib/browserBuilder/helpersAi.test.ts:3",
+        "frontend/src/lib/browserBuilder/helpersAnimals.test.ts:3",
         "frontend/src/lib/browserBuilder/helpersSound.test.ts:3",
         "frontend/src/lib/browserBuilder/helpersTold.test.ts:4",
         "frontend/src/lib/browserBuilder/helpersWorld.test.ts:3",
@@ -138197,6 +138200,7 @@
         "frontend/src/lib/browserBuilder/flowMore.test.ts",
         "frontend/src/lib/browserBuilder/helpers3d.test.ts",
         "frontend/src/lib/browserBuilder/helpersAi.test.ts",
+        "frontend/src/lib/browserBuilder/helpersAnimals.test.ts",
         "frontend/src/lib/browserBuilder/helpersSound.test.ts",
         "frontend/src/lib/browserBuilder/helpersTold.test.ts",
         "frontend/src/lib/browserBuilder/helpersWorld.test.ts",
@@ -138322,7 +138326,7 @@
       "id": "surface:85483fc6cfed0e654f87",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersAnimals.ts",
-      "sha256": "b2dde543f6d0046e0702ba142dfb2acd1e302407591e938b091f143df5c1a2d7",
+      "sha256": "0c7d21d9520e63c039976ea85c16fd2535a44dc9c8abb79395f87559d14f200f",
       "symbols": [
         "XROGA_ANIMALS"
       ],
@@ -138341,7 +138345,7 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/helpers.ts:61",
-        "frontend/src/lib/browserBuilder/helpersAnimals.test.ts:3"
+        "frontend/src/lib/browserBuilder/helpersAnimals.test.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138542,7 +138546,7 @@
       "id": "surface:8b6dc3a524be2df85ef8",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "be400a9474f7c6e7039db804148da520ba98ac5fadcf4d9d9b1bc0563ea5480a",
+      "sha256": "20003af74dd07991f2629b1bdca030c22810979b16a520512af5e26db3bcc335",
       "symbols": [
         "XROGA_GAME"
       ],
@@ -152114,24 +152118,58 @@
       "id": "surface:f17343e287944b9ace9e",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/animalkit.js",
-      "sha256": "99e73a0ab0f4eae979467e108971bdaa8677a84fa4b01a44827d38157fd2ce1b",
+      "sha256": "adc55404f47956b4e276e93cd9babba349783e62251f103d73e2e359efc9aa43",
       "symbols": [
         "address",
         "animal",
         "animalKit",
+        "at",
+        "away",
+        "base",
+        "before",
         "build",
+        "built",
         "create",
+        "driveable",
+        "driven",
+        "easedAt",
+        "eye",
         "found",
+        "frameAt",
+        "frameTime",
+        "frames",
+        "furEase",
+        "furLayers",
+        "given",
+        "heading",
+        "kept",
         "known",
+        "last",
+        "lastYaw",
+        "layers",
         "length",
         "library",
         "made",
         "map",
+        "moveTo",
+        "moved",
+        "now",
+        "openToGame",
         "own",
+        "play",
+        "proto",
+        "put",
+        "set",
+        "setQuality",
+        "share",
+        "size",
         "source",
+        "sparingFur",
         "startWorker",
         "threeAddress",
+        "turned",
         "u",
+        "update",
         "workers"
       ],
       "imports": [],
@@ -152158,7 +152196,7 @@
       "id": "surface:b58e058021f10a8885af",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/animals.js",
-      "sha256": "8014b7b1d712b17f9dafd0cb39ed828ec5304d1d89be31fe7b993d96e7a35bf0",
+      "sha256": "bc30e99887a0da3dcfc9fe0ed6f864fe73d4e21c2ec54aba2fa916d6e5526643",
       "symbols": [
         "ALONG_X",
         "ANIMAL_CREDIT",
@@ -152170,15 +152208,20 @@
         "animalNotice",
         "animalsBase",
         "animalsKept",
+        "at",
+        "backSeat",
+        "bone",
         "bones",
         "box",
         "clip",
         "copy",
         "copyRigged",
+        "down",
         "found",
         "from",
         "gltf",
         "going",
+        "hit",
         "k",
         "like",
         "line",
@@ -152195,7 +152238,9 @@
         "object",
         "own",
         "realAnimal",
+        "seat",
         "span",
+        "spine",
         "stand",
         "to",
         "twin",
@@ -152203,10 +152248,12 @@
         "word"
       ],
       "imports": [
-        "./garage.js"
+        "./garage.js",
+        "./mount.js"
       ],
       "runtimeImports": [
-        "frontend/src/lib/game/garage.js"
+        "frontend/src/lib/game/garage.js",
+        "frontend/src/lib/game/mount.js"
       ],
       "entryPoints": [],
       "callers": [
@@ -160159,7 +160206,7 @@
       "id": "surface:0bc270ac59f9ac0a82ab",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/lush.js",
-      "sha256": "c0495922b2e6a1b6e8a43876a9103b148c8ba3de88a63905dcf33599c853df86",
+      "sha256": "b5d3b221e0281722b2fbbe939d12a697580e717ee6b8835b5b9f9ff333306cca",
       "symbols": [
         "H",
         "N",
@@ -160221,8 +160268,10 @@
         "flat",
         "flexes",
         "floor",
+        "frame",
         "free",
         "from",
+        "fur",
         "furrow",
         "g",
         "geometry",
@@ -161149,6 +161198,52 @@
       "testCoverage": [
         "frontend/src/lib/game/motion.test.ts"
       ],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:08d9ebbdac6259128811",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/game/mount.js",
+      "sha256": "e85d64e4e55bd51eafe7a3f66c4f168ac395e8f9cf2acad1aede86cce1eeaa4a",
+      "symbols": [
+        "at",
+        "bend",
+        "bends",
+        "body",
+        "euler",
+        "find",
+        "foot",
+        "height",
+        "hips",
+        "out",
+        "parent",
+        "pose",
+        "seatRider",
+        "side",
+        "turn",
+        "update",
+        "whole"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [
+        "frontend/src/lib/game/animals.js:11"
+      ],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
@@ -164692,7 +164787,7 @@
       "id": "surface:90b37dca4037c6ea6829",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/game/realism.js",
-      "sha256": "7da932bb257ec177e8e5fd4b17f25ac616bb878247081e274f3b4dd322793d75",
+      "sha256": "3e3af5f10465869f384c7316ec09f752014295060efdd44d97c20ca31a8e0939",
       "symbols": [
         "POST_FILM",
         "POST_GROW",
@@ -164740,6 +164835,7 @@
         "made",
         "main",
         "mirrorBuffer",
+        "ms",
         "n",
         "near",
         "next",
@@ -164767,6 +164863,7 @@
         "shadeA",
         "shadeB",
         "size",
+        "spare",
         "spent",
         "sr",
         "stage",
@@ -210552,9 +210649,11 @@
       "id": "surface:b9911c4e2f582f85414c",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/vendor-animals.mjs",
-      "sha256": "240a71e7c1425a1322f6eef013c97eafb9e9d214ea3e96b49ea0d72067f045d2",
+      "sha256": "f5bab4340f4ad83ea22f99dd92f63454071868d70cf7dade0f837bddab8854b3",
       "symbols": [
         "SH",
+        "SUNS",
+        "SUN_IF",
         "at",
         "body",
         "changes",
@@ -211421,7 +211520,7 @@
       "id": "surface:e11232ea767f923ddde8",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-shape-helper.mjs",
-      "sha256": "50142dfe1920702a66cc1c5b3350977c2a3da1c22f0054b01a3a8423d4b814fc",
+      "sha256": "fdda2b5cc6ed07b52909486214343ff97a57e44b37a705f8cce7343d4df04d66",
       "symbols": [
         "PACKED",
         "engine",
@@ -225693,7 +225792,7 @@
       "definitions": [
         "backend/src/ai/work/run.ts:49",
         "backend/src/services/integrations/customApi.ts:577",
-        "frontend/src/lib/game/animalkit.js:22",
+        "frontend/src/lib/game/animalkit.js:103",
         "frontend/src/lib/model3d/attached.ts:46",
         "frontend/src/lib/model3d/shapes.ts:30",
         "frontend/src/lib/video/cameraWatch.ts:57"
@@ -225703,7 +225802,7 @@
       "consumers": [
         "backend/src/ai/work/run.ts:49",
         "backend/src/services/integrations/customApi.ts:577",
-        "frontend/src/lib/game/animalkit.js:22",
+        "frontend/src/lib/game/animalkit.js:103",
         "frontend/src/lib/model3d/attached.ts:46",
         "frontend/src/lib/model3d/shapes.ts:30",
         "frontend/src/lib/video/cameraWatch.ts:57"
@@ -227768,7 +227867,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d7470fd1ec20614297b6",
+      "id": "finding:1fd162958752e832710d",
       "sourcePath": "backend/src/ai/builderGameKits.ts",
       "line": 124,
       "kind": "SIMULATED",
@@ -233378,7 +233477,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ecdde723c4c2270177f5",
+      "id": "finding:7ece6fb9c2fddcc23523",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -233388,7 +233487,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8a6b96374b228372dfd8",
+      "id": "finding:0153cc23bed799989c92",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -233398,7 +233497,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6840d826ae11bf4882f7",
+      "id": "finding:7d5c26e9e0094106d8ef",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -233408,7 +233507,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:94ac1d7c3c681e7e4ab7",
+      "id": "finding:6acf8e8f87da3c8c8262",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -233418,7 +233517,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d0656909ca54f8d07e4c",
+      "id": "finding:7de580c3ac5b8e6b4f67",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATE",
@@ -233428,7 +233527,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7cd7f8466146abf4aecf",
+      "id": "finding:2b0ba883a2b109ff4dbc",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -233438,7 +233537,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f2235e5991f78e272be3",
+      "id": "finding:9b808b8a824b47f0b313",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATED",
@@ -233448,7 +233547,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:f1b1afbb10f5424eed59",
+      "id": "finding:7a86d2176732238a839c",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersGame.ts",
       "line": 5,
       "kind": "SIMULATION",
@@ -250548,7 +250647,7 @@
     {
       "id": "test-suite:407b18c091777178d273",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersAnimals.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },

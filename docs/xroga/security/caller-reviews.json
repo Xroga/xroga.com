@@ -3110,6 +3110,11 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261231b": {
+        "previousSourceSha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad",
+        "review": "Re-read the difference from main at f0bc916da: two lines of the routing prompt changed. The persistence and data calls are the same kinds and targets as on main.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
     {
@@ -4971,6 +4976,11 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261231b": {
+        "previousSourceSha256": "9a433f61d2ea7c4c659080997b704c401f3ad0e3f3f2ae9e753f7bde447898ad",
+        "review": "Re-read the difference from main at f0bc916da: two lines of the routing prompt changed. The persistence and data calls are the same kinds and targets as on main.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
     {
@@ -31195,44 +31205,32 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "09144b98af5ff8bcacf0deda80b1a65fcf8352af3031ea461409e4f27a69f665",
+      "sourceSha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46",
       "callIds": [
-        "f6fb61c5acddde88d7f7",
-        "3e22802a1379d7fd503f",
-        "f55d1985574d71fa58ab",
-        "bb8448995d47a9c95ac8",
-        "7d246e627ed88bed51a4",
-        "daf80e5002d527c2f6d2",
-        "bc194cffa84a40f3e938"
+        "23fa81a9ed920d7beaf2",
+        "34f70e4dd2d03c083266",
+        "916ce824d9917776a8d2",
+        "9ed9e23bb573959a3c07",
+        "e74263549f28e3c3289e"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
-      "reason": "All seven matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from. Re-read 2026-12-31 by the coding agent after the two branches' prompt changes were merged; all seven are still array conversions of text matches and no separate human review is claimed.",
+      "reason": "All five matches turn matchAll results over page, outline, block, model text or file content into string arrays (file names, outline lines, rename lines, definitions). The static scanner matched the method name from.",
       "evidence": [
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "ad71079b21e694aae69de7eb27e05e2e58246bf615ca0df91f9150fee2a7a071"
+          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "ad71079b21e694aae69de7eb27e05e2e58246bf615ca0df91f9150fee2a7a071"
+          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "ad71079b21e694aae69de7eb27e05e2e58246bf615ca0df91f9150fee2a7a071"
-        },
-        {
-          "path": "backend/src/ai/browserBuilderStep.ts",
-          "marker": "Array.from(content.matchAll(ADDRESS)",
-          "sha256": "ad71079b21e694aae69de7eb27e05e2e58246bf615ca0df91f9150fee2a7a071"
-        },
-        {
-          "path": "backend/src/ai/browserBuilderStep.ts",
-          "marker": "Array.from(file.content.matchAll(",
-          "sha256": "ad71079b21e694aae69de7eb27e05e2e58246bf615ca0df91f9150fee2a7a071"
+          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
         }
       ],
       "dbCallReview20261225": {
@@ -31254,10 +31252,15 @@
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       },
-      "securityRecheck20261231": {
-        "previousSourceSha256": "d522fa81e602ce02c2a59ba45abf0fb52a7fccf6dc70f27ad89128b882981c51",
-        "review": "Re-read after merging main: the same seven Array.from calls over text in memory; the other changes are prompt text and a list of method names.",
-        "limit": "Source read only by the agent that merged; no separate human review or runtime proof is claimed."
+      "securityRecheck20261231b": {
+        "previousSourceSha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382",
+        "review": "Re-read the difference from main at f0bc916da: prompt text, step guidance selection and the specialist names added to the shared agreement changed. The persistence and data calls are the same kinds and targets as on main.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
+      },
+      "securityRecheck20261231d": {
+        "previousSourceSha256": "d553bdac992fe2c1d00ffd6fbe16dff069c7a2bd5c72ed7bb3d75eb5d4ef56bd",
+        "review": "Read the difference since the last reviewed source: planner wording about effort and shares, writing a website at once, and leaving website layout and motion to the chosen directions. The persistence and data calls are the same kinds and targets as before.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
     {
@@ -31477,7 +31480,7 @@
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
-      "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question. Rechecked 2026-12-31: the only change in this file since the last review logs the field path and code of a refused /step body, never a value; no persistence call, client or route mount changed. Rechecked 2026-12-31: since the last review this file only counts reply characters for a pace guard and logs times and counts for an abandoned step; no persistence call, client or route mount changed.",
+      "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question.",
       "evidence": [
         {
           "path": "backend/src/routes/computer.ts",
@@ -31506,6 +31509,21 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261231b": {
+        "previousSourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d",
+        "review": "Re-read the difference from main at f0bc916da: a refused step now logs the failing field names and error codes, never values. The persistence and data calls are the same kinds and targets as on main.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
+      },
+      "securityRecheck20261231c": {
+        "previousSourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
+        "review": "Re-read the difference from ce9e507ab, already live as c8a69e798: reply-pace reporting to the stall guard and a log of times and counts when a step is abandoned. The persistence and data calls are the same kinds and targets as before.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
+      },
+      "securityRecheck20261231d": {
+        "previousSourceSha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
+        "review": "Read the difference since the last reviewed source: the step route is wrapped so a thrown error is logged by name only and answered with a fixed message. Route middleware and the persistence and data calls are unchanged.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
     {
@@ -31516,7 +31534,7 @@
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
-      "reason": "A connected computer has no user session, so a global client with a device-key boundary is the design. It cannot create or list devices, queue steps, or read another computer. No staged database test of the key path exists; the unit tests use an in-memory store. Rechecked 2026-12-31: the only change in this file since the last review logs the field path and code of a refused /step body, never a value; no persistence call, client or route mount changed. Rechecked 2026-12-31: since the last review this file only counts reply characters for a pace guard and logs times and counts for an abandoned step; no persistence call, client or route mount changed.",
+      "reason": "A connected computer has no user session, so a global client with a device-key boundary is the design. It cannot create or list devices, queue steps, or read another computer. No staged database test of the key path exists; the unit tests use an in-memory store.",
       "evidence": [
         {
           "path": "backend/src/routes/computer.ts",
@@ -31545,6 +31563,21 @@
         "review": "The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "securityRecheck20261231b": {
+        "previousSourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d",
+        "review": "Re-read the difference from main at f0bc916da: a refused step now logs the failing field names and error codes, never values. The persistence and data calls are the same kinds and targets as on main.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
+      },
+      "securityRecheck20261231c": {
+        "previousSourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
+        "review": "Re-read the difference from ce9e507ab, already live as c8a69e798: reply-pace reporting to the stall guard and a log of times and counts when a step is abandoned. The persistence and data calls are the same kinds and targets as before.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
+      },
+      "securityRecheck20261231d": {
+        "previousSourceSha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
+        "review": "Read the difference since the last reviewed source: the step route is wrapped so a thrown error is logged by name only and answered with a fixed message. Route middleware and the persistence and data calls are unchanged.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
     {
@@ -33553,10 +33586,10 @@
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       },
-      "securityRecheck20261231": {
+      "securityRecheck20261231c": {
         "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
-        "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
-        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
+        "review": "Re-read the difference from ce9e507ab, already live as c8a69e798: a user-clicked open of a delivered file or listed folder through the existing local helper. The persistence and data calls are the same kinds and targets as before.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
     {

@@ -196,6 +196,8 @@ void main() {
 
 /** How sharp to draw next, from how long frames have been taking: eases down when slow and back up when quick. */
 function postSharpness(scale, ms, target = 24, floor = 0.6) {
+  // Far behind, one step of a tenth at a time would leave a slideshow on screen for a minute: go straight there.
+  if (ms > target * 2) return Math.max(floor, Math.round(Math.min(scale - 0.1, scale * Math.sqrt(target / ms)) * 10) / 10);
   if (ms > target * 1.15) return Math.max(floor, Math.round((scale - 0.1) * 100) / 100);
   if (ms < target * 0.75) return Math.min(1, Math.round((scale + 0.1) * 100) / 100);
   return scale;
@@ -255,12 +257,17 @@ function realLook(THREE, { renderer, scene, camera, quality = 1, auto = true, ta
     render(dt = 1 / 60) {
       clock += dt;
       const stamp = globalThis.performance?.now() || 0;
-      if (last && stamp - last < 250) { spent += stamp - last; frames += 1; }
+      // Slow frames count too (only a hidden tab's long pause is left out), and a slow device is judged by time, not
+      // by a number of frames it takes a minute to draw.
+      if (last && stamp - last < 2000 && clock > 2) { spent += stamp - last; frames += 1; }
       last = stamp;
-      if (frames >= 60) {
-        const next = set.auto ? postSharpness(scale, spent / frames, targetMs) : 1;
+      if (frames >= 60 || (frames >= 4 && spent >= 1500)) {
+        const ms = spent / frames, next = set.auto ? postSharpness(scale, ms, targetMs) : 1;
+        // Already as small as it goes and still far behind: give up the edge smoothing and bounced light.
+        const spare = set.auto && set.quality > 0 && next === scale && ms > targetMs * 2;
         frames = 0; spent = 0;
-        if (next !== scale) { scale = next; build(); }
+        if (spare) set.quality = 0;
+        if (next !== scale || spare) { scale = next; build(); }
       }
       renderer.getDrawingBufferSize(passes.shrink.uniforms.texel.value);
       if (Math.abs(Math.round(passes.shrink.uniforms.texel.value.x * scale) - main.width) > 1) build();
