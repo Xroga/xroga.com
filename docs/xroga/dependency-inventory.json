@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "cae614ebf9b429a026709a39945f7159f905fd15",
+  "source_sha": "5bf960aaed3f7a37ea17062ba19445c663a6ee22",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -3606,6 +3606,7 @@
         "frontend/src/lib/game/sing.js",
         "frontend/src/lib/game/speech.js",
         "frontend/src/lib/game/vehicle.js",
+        "frontend/src/lib/game/world.js",
         "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/papers/names.ts",
         "frontend/src/lib/runPreview.ts",
@@ -3650,6 +3651,7 @@
         "frontend/src/lib/game/sing.js",
         "frontend/src/lib/game/speech.js",
         "frontend/src/lib/game/vehicle.js",
+        "frontend/src/lib/game/world.js",
         "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/papers/names.ts",
         "frontend/src/lib/runPreview.ts",
@@ -28988,7 +28990,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGame.ts",
-      "sha256": "617939de9cd24489a5a9272fbd7ac835abb6417ae5027be853d2c3f8d972d816"
+      "sha256": "96eae6e69ae977eea6a7ca41452c913c6437dc7c24d51049d133e7da015960da"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersGeology.ts",
@@ -29052,7 +29054,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "sha256": "22fd2fce33585ca79395f7988b0965faf11713f7c7204e1f3786eb64a1469fd2"
+      "sha256": "666caa349db24b0b543d3a71d0e5805e3d33e137ac3e24bfb02363d62016dc14"
     },
     {
       "path": "frontend/src/lib/browserBuilder/lineChanges.ts",
@@ -30368,7 +30370,7 @@
     },
     {
       "path": "frontend/src/lib/game/world.js",
-      "sha256": "5efc50fb323047292317b0614a3992630c060c1122b69bf34c040e9662c0f155"
+      "sha256": "af815f6141dfcb64566eff6801a5ff46fcaac77219062b731fb7815bb02578be"
     },
     {
       "path": "frontend/src/lib/game/worldplan.d.ts",
@@ -39208,6 +39210,27 @@
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/libraries.ts",
+      "line": 27,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/libraries.ts",
+      "line": 28,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/browserBuilder/libraries.ts",
+      "line": 65,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/programs.ts",
       "line": 25,
       "credentialsInUrl": false
@@ -39843,10 +39866,17 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/game/world.js",
+      "line": 86,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "dl.polyhaven.org",
       "protocol": "https:",
       "path": "frontend/src/lib/game/world.js",
-      "line": 350,
+      "line": 405,
       "credentialsInUrl": false
     },
     {
@@ -55337,7 +55367,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/libraries.ts",
-      "line": 35,
+      "line": 37,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
