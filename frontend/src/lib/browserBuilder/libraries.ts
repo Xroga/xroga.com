@@ -29,6 +29,8 @@ export const LIBRARIES: Readonly<Record<string, { version: string; url: string; 
   postprocessing: { version: '6.39.6', licence: 'Zlib', url: esm('postprocessing@6.39.6') },
   n8ao: { version: '2.1.2', licence: 'CC0-1.0', url: esm('n8ao@2.1.2', 'three,postprocessing') },
   'three.quarks': { version: '0.18.0', licence: 'MIT', url: esm('three.quarks@0.18.0') },
+  // three.quarks is built on this, and a build sometimes imports it by name.
+  'quarks.core': { version: '0.18.0', licence: 'MIT', url: esm('quarks.core@0.18.0', '') },
   'three-mesh-bvh': { version: '0.10.1', licence: 'MIT', url: esm('three-mesh-bvh@0.10.1') },
   meshoptimizer: { version: '1.3.0', licence: 'MIT', url: esm('meshoptimizer@1.3.0', '') },
   '@dimforge/rapier3d-compat': { version: '0.21.0', licence: 'Apache-2.0', url: esm('@dimforge/rapier3d-compat@0.21.0', '') },
