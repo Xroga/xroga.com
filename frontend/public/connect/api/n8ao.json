@@ -1,0 +1,1 @@
+{"name":"n8ao","repo":"N8python/n8ao","licence":"read the licence file","tools":[],"commands":[],"api":[["WebGLMultipleRenderTargetsCompat","","src/compat.js"],["FullScreenTriangle","","src/FullScreenTriangle.js"],["DepthType","","src/N8AOPass.js"]]}
