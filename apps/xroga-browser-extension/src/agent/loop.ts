@@ -107,7 +107,7 @@ import { demosFor, renderDemo, saveDemo, type SavedDemo } from './demo-tool';
 import { describeHit, renderSkill, searchSkills, skillById } from './skill-catalog';
 import { didYouMean } from './suggest';
 import { runMenuPath, validateMenuPath } from './menu-path';
-import { leadGrid, runWriteGrid, validateGrid, type GridArgs } from './grid-write';
+import { leadGrid, runWriteGrid, validateGrid, type GridArgs, NAME_BOX_CSS } from './grid-write';
 import { identify, matchSite, renderWhy } from './site-context';
 import { SKILL_CATALOG } from './skill-catalog';
 import { TaskPlan, type PlanSnapshot } from './task-plan';
@@ -3872,7 +3872,8 @@ ${renderSkill(top)}`);
       if (host === 'accounts.google.com' || /\/ServiceLogin|\/signin/i.test(url)) return { text: 'write_grid · nothing written: Google asks the person to sign in. The sign-in page is open in their tab; ask them to sign in, then call write_grid again.' };
       if (/\/spreadsheets\/d\/[^/]+/.test(url)) {
         const box = await layer.call('find', { tabId, role: 'textbox', name: 'Name Box' }, signal).catch(() => undefined);
-        if (box?.ok && Array.isArray(box.data) && box.data.length) return { tabId, url: url.replace(/#.*$/, '') };
+        const byId = box?.ok && Array.isArray(box.data) && box.data.length ? box : await layer.call('find', { tabId, css: NAME_BOX_CSS }, signal).catch(() => undefined);
+        if (byId?.ok && Array.isArray(byId.data) && byId.data.length) return { tabId, url: url.replace(/#.*$/, '') };
       }
       await new Promise(done => setTimeout(done, 500));
     }

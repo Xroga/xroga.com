@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bestFix, codeOf, lessonsFor, MAX_REPAIRS, RepairRun, changeRepairs, stepWords, type Observed, type RepairMap, type RepairStore } from '../repair-memory';
 import { DOCS, fixFrom, repairExcerpts } from '../repair-research';
 import { compactWay, knownWay, rememberWay, renderWay, wayStep, type ExperienceStore, type Way } from '../experience';
-import { HANG_MS, LONG_HANG_MS, unhung } from '../unhung';
+import { HANG_MS, LONG_HANG_MS, QUICK_HANG_MS, unhung } from '../unhung';
 import { CRASH_WINDOW_MS, takeRestart, worthRestarting } from '../../extension/crash-repair';
 
 function memory(): RepairStore & { map: RepairMap } {
@@ -180,10 +180,17 @@ describe('no call waits for ever', () => {
   afterEach(() => vi.useRealTimers());
   const never = () => new Promise<string>(() => undefined);
 
+  it('gives a quick page step a minute, not ten', async () => {
+    vi.useFakeTimers();
+    const result = unhung('tabs', new AbortController().signal, undefined, never, minutes => `hung ${minutes}`);
+    await vi.advanceTimersByTimeAsync(QUICK_HANG_MS + 5_000);
+    expect(await result).toBe('hung 1');
+  });
+
   it('ends a call that gives no sign of life, and cancels it', async () => {
     vi.useFakeTimers();
     let signal!: AbortSignal;
-    const result = unhung('click', new AbortController().signal, undefined, s => { signal = s; return never(); }, minutes => `hung ${minutes}`);
+    const result = unhung('navigate', new AbortController().signal, undefined, s => { signal = s; return never(); }, minutes => `hung ${minutes}`);
     await vi.advanceTimersByTimeAsync(HANG_MS + 5_000);
     expect(await result).toBe('hung 10');
     expect(signal.aborted).toBe(true);
@@ -191,7 +198,7 @@ describe('no call waits for ever', () => {
 
   it('answers the hang even when cancelling makes the call fail', async () => {
     vi.useFakeTimers();
-    const result = unhung('click', new AbortController().signal, undefined, s => new Promise<string>((_, no) => s.addEventListener('abort', () => no(new Error('cancelled')))), () => 'hung');
+    const result = unhung('navigate', new AbortController().signal, undefined, s => new Promise<string>((_, no) => s.addEventListener('abort', () => no(new Error('cancelled')))), () => 'hung');
     await vi.advanceTimersByTimeAsync(HANG_MS + 5_000);
     expect(await result).toBe('hung');
   });
@@ -200,14 +207,14 @@ describe('no call waits for ever', () => {
     vi.useFakeTimers();
     let alive!: () => void;
     let finish!: (v: string) => void;
-    const working = unhung('click', new AbortController().signal, undefined, (_, a) => { alive = a; return new Promise<string>(r => { finish = r; }); }, () => 'hung');
+    const working = unhung('navigate', new AbortController().signal, undefined, (_, a) => { alive = a; return new Promise<string>(r => { finish = r; }); }, () => 'hung');
     for (let i = 0; i < 4; i++) { await vi.advanceTimersByTimeAsync(HANG_MS - 10_000); alive(); }
     finish('done');
     expect(await working).toBe('done');
 
     let waiting = true;
     let settled = '';
-    void unhung('click', new AbortController().signal, () => waiting, never, () => 'hung').then(v => { settled = v; });
+    void unhung('navigate', new AbortController().signal, () => waiting, never, () => 'hung').then(v => { settled = v; });
     void unhung('hunt_leads', new AbortController().signal, undefined, never, () => 'hung long').then(v => { settled = v; });
     await vi.advanceTimersByTimeAsync(LONG_HANG_MS - 10_000);
     expect(settled).toBe('');
