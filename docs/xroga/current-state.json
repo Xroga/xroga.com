@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "b2eb4776f801411c1a743a7d39863924efd1218f9805becdd23bb47a68191af1",
+      "sha256": "d553bdac992fe2c1d00ffd6fbe16dff069c7a2bd5c72ed7bb3d75eb5d4ef56bd",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3164,6 +3164,7 @@
         "shares",
         "shellAsk",
         "shown",
+        "site",
         "size",
         "skill",
         "skills",
