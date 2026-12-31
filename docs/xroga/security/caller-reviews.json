@@ -31474,9 +31474,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
+      "sourceSha256": "3a02c1754551538df7f0fb89a04789102f9e114e9a11fc9cbe765792e3d4121d",
       "callIds": [
-        "261011665cbab2766b41"
+        "8172b676c09f701de66d"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
@@ -31485,7 +31485,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
-          "sha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7"
+          "sha256": "3a02c1754551538df7f0fb89a04789102f9e114e9a11fc9cbe765792e3d4121d"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -31519,13 +31519,18 @@
         "previousSourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
         "review": "Re-read the difference from ce9e507ab, already live as c8a69e798: reply-pace reporting to the stall guard and a log of times and counts when a step is abandoned. The persistence and data calls are the same kinds and targets as before.",
         "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
+      },
+      "securityRecheck20261231d": {
+        "previousSourceSha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
+        "review": "Read the difference since the last reviewed source: the step route is wrapped so a thrown error is logged by name only and answered with a fixed message. Route middleware and the persistence and data calls are unchanged.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
+      "sourceSha256": "3a02c1754551538df7f0fb89a04789102f9e114e9a11fc9cbe765792e3d4121d",
       "callIds": [
-        "ba92c4e1f527ac708943"
+        "80c3076c2ec6b12e29a5"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
@@ -31534,7 +31539,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
-          "sha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7"
+          "sha256": "3a02c1754551538df7f0fb89a04789102f9e114e9a11fc9cbe765792e3d4121d"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -31567,6 +31572,11 @@
       "securityRecheck20261231c": {
         "previousSourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
         "review": "Re-read the difference from ce9e507ab, already live as c8a69e798: reply-pace reporting to the stall guard and a log of times and counts when a step is abandoned. The persistence and data calls are the same kinds and targets as before.",
+        "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
+      },
+      "securityRecheck20261231d": {
+        "previousSourceSha256": "d403f5403156f7c2d89fac073e0cc013b2b181c8d5d5c53efc2cad2957a26cb7",
+        "review": "Read the difference since the last reviewed source: the step route is wrapped so a thrown error is logged by name only and answered with a fixed message. Route middleware and the persistence and data calls are unchanged.",
         "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
