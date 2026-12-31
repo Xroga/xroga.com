@@ -146641,7 +146641,7 @@
       "id": "surface:d9d4649892775c8f84e9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "4b0b58c8e59690326b68135b5c2c5890b0aa4cd53a1d094784996028d63d1fab",
+      "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97",
       "symbols": [
         "APP_MODE",
         "ComputerState",
@@ -221655,9 +221655,9 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:148687bfacfe2dd2fa07",
+      "id": "schedule:f11608de2be67c0c147c",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 356,
+      "line": 357,
       "kind": "setInterval",
       "symbol": "run",
       "reachable": true,
