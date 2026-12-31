@@ -6847,12 +6847,18 @@
       "callee": "fetch",
       "callSha256": "40ec7a7dafae8f212a368905170b1cf4bcc868b6ae0f4689db90e277b7b7ebcc",
       "destination": "https://api.polyhaven.com",
-      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
-      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "FIXED_ORIGIN_REVIEW",
-      "disposition": "PENDING_SOURCE_TRACE",
-      "evidence": null
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/scanned.js",
+          "marker": "fetch(`https://api.polyhaven.com/files/${name}`)",
+          "sha256": "ab98da8719a40d22c93b714ef0fca1fc6c41bb14f8ae653df2bc43374b6d247b"
+        }
+      ]
     },
     {
       "id": "2e6bd1868bd355b87f2c",
@@ -7827,8 +7833,8 @@
   ],
   "counts": {
     "total": 255,
-    "reviewed": 254,
-    "pending": 1,
+    "reviewed": 255,
+    "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }
 }

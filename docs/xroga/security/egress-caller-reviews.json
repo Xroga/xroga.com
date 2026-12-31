@@ -8151,6 +8151,22 @@
         }
       ],
       "review": "GET of one model file. The address must match the allow-list beside the call (grab3d.com/dl, polyfork.dev/cdn, the Objaverse folder on huggingface.co); redirects are refused except to Hugging Face file hosts; no credentials are sent; size bounded; bytes are stored and parsed as a GLB, never executed. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "1dc20260c21a78929f6b",
+      "callSha256": "40ec7a7dafae8f212a368905170b1cf4bcc868b6ae0f4689db90e277b7b7ebcc",
+      "sourceFileSha256": "ab98da8719a40d22c93b714ef0fca1fc6c41bb14f8ae653df2bc43374b6d247b",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/scanned.js",
+          "marker": "fetch(`https://api.polyhaven.com/files/${name}`)",
+          "sha256": "ab98da8719a40d22c93b714ef0fca1fc6c41bb14f8ae653df2bc43374b6d247b"
+        }
+      ],
+      "review": "Fixed public origin, and the name comes only from the fixed DRESSING list in the same file. No credential or personal data is sent. The file addresses in the answer are then loaded as Poly Haven gives them and are not restricted by this code. Source read by Claude on 2026-12-31; no separate human review is claimed."
     }
   ]
 }
