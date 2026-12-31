@@ -31205,13 +31205,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "d553bdac992fe2c1d00ffd6fbe16dff069c7a2bd5c72ed7bb3d75eb5d4ef56bd",
+      "sourceSha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46",
       "callIds": [
-        "185fae5d01c251cac377",
-        "498ec56435b879c77321",
-        "ca649ac8769a07f7d164",
-        "3c6547dbc119c2b9aa30",
-        "eac5f1ec5394449aac76"
+        "23fa81a9ed920d7beaf2",
+        "34f70e4dd2d03c083266",
+        "916ce824d9917776a8d2",
+        "9ed9e23bb573959a3c07",
+        "e74263549f28e3c3289e"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31220,17 +31220,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "d553bdac992fe2c1d00ffd6fbe16dff069c7a2bd5c72ed7bb3d75eb5d4ef56bd"
+          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "d553bdac992fe2c1d00ffd6fbe16dff069c7a2bd5c72ed7bb3d75eb5d4ef56bd"
+          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "d553bdac992fe2c1d00ffd6fbe16dff069c7a2bd5c72ed7bb3d75eb5d4ef56bd"
+          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
         }
       ],
       "dbCallReview20261225": {
@@ -31258,8 +31258,8 @@
         "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       },
       "securityRecheck20261231d": {
-        "previousSourceSha256": "8112481a9875f0f922d3aac2fe832d61b9e4dc4335f829fe82090456db2ea4ed",
-        "review": "Read the difference since the last reviewed source: planner wording about effort and shares, and writing a website at once. The persistence and data calls are the same kinds and targets as before.",
+        "previousSourceSha256": "d553bdac992fe2c1d00ffd6fbe16dff069c7a2bd5c72ed7bb3d75eb5d4ef56bd",
+        "review": "Read the difference since the last reviewed source: planner wording about effort and shares, writing a website at once, and leaving website layout and motion to the chosen directions. The persistence and data calls are the same kinds and targets as before.",
         "limit": "Difference read only by the agent that merged; no separate human review or runtime proof is claimed."
       }
     },
