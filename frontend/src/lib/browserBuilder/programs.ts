@@ -9,6 +9,7 @@ import { withMemoryStorage } from '@/lib/isolatedPreview';
 import type { BuildFiles } from './loop';
 import { PLACES, sourceMark } from './places';
 import { SERVER_DATA } from './serverData';
+import { THREE_VERSION } from './libraries';
 import { PYTHON_SERVE, SERVER_RUNTIME, pythonServerEntry, serverEntry, serviceEntries } from './serverRuntime';
 
 export type ProjectKind = 'site' | 'react' | 'server' | 'python' | 'program' | 'other';
@@ -160,7 +161,10 @@ function local(spec){return spec.charAt(0)==="."||spec.charAt(0)==="/"||spec.ind
 function address(spec){var parts=spec.split("/"),size=spec.charAt(0)==="@"?2:1,name=parts.slice(0,size).join("/"),rest=parts.slice(size).join("/");
 var wanted=(versions[name]||"").replace(/^[^0-9]*/,"");if(name==="react"||name==="react-dom")wanted="18.3.1";
 var shared=name==="react"?"":name==="react-dom"?"?deps=react@18.3.1":"?deps=react@18.3.1,react-dom@18.3.1";
-if(name!=="three"&&versions.three&&shared)shared+=",three@"+String(versions.three).replace(/^[^0-9]*/,"");
+var r3f={"@react-three/fiber":"8.18.0","@react-three/drei":"9.122.0","@react-three/postprocessing":"2.19.1"},three=String(versions.three||"").replace(/^[^0-9]*/,"")||(${Object.values(sources).some((text) => String(text).includes("@react-three/"))}?"${THREE_VERSION}":"");
+if(r3f[name])wanted=r3f[name];else if(name==="three")wanted=three;
+if(name!=="three"&&three&&shared)shared+=",three@"+three;
+if(r3f[name]&&name!=="@react-three/fiber")shared+=",@react-three/fiber@"+r3f["@react-three/fiber"];
 return ${data(MODULES)}+name+(wanted?"@"+wanted:"")+(rest?"/"+rest:"")+shared}
 function load(name){if(cache[name])return cache[name].exports;var module=cache[name]={exports:{}};
 if(/\\.css$/.test(name)){var style=document.createElement("style");style.textContent=files[name];document.head.appendChild(style);return module.exports}
