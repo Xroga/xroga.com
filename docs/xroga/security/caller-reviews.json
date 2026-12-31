@@ -31193,13 +31193,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "8351cf338dcbdc1af7e119138d9aad84ce027a0b7b1e26f00da113acffc6d349",
+      "sourceSha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382",
       "callIds": [
-        "39951270e15d3c18087f",
-        "20572ca8d2fd4906c010",
-        "67ddd52fafd7597c7c8d",
-        "55f575b369ecb8f526b8",
-        "ecea34b6fb80131591d9"
+        "325b3c590f33bedd02d1",
+        "3dac2659f0711d101fd7",
+        "28f2efdfc65954ed5e3e",
+        "2ddfd327a69db9608d4c",
+        "8c41df03cbf402310d30"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31208,17 +31208,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "8351cf338dcbdc1af7e119138d9aad84ce027a0b7b1e26f00da113acffc6d349"
+          "sha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "8351cf338dcbdc1af7e119138d9aad84ce027a0b7b1e26f00da113acffc6d349"
+          "sha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "8351cf338dcbdc1af7e119138d9aad84ce027a0b7b1e26f00da113acffc6d349"
+          "sha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382"
         }
       ],
       "dbCallReview20261225": {
