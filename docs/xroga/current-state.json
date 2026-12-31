@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "ca0c879274dd243d1e13cf5d5d30b5d7fb0f33d2112f2484a000e93c1a36a382",
+      "sha256": "15887b15abe6d3eb6b90f19e32b21da0b6dd6bdbd0b1b3698c5db028bb68ce65",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3161,6 +3161,7 @@
         "shares",
         "shellAsk",
         "shown",
+        "site",
         "size",
         "skill",
         "skills",
@@ -4385,7 +4386,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "79f2dd6e5355ab1956f8e85ad062681c52dfe2f47907e60c283097f7afb5fb95",
+      "sha256": "7a427a46e7890baf198e2b3fabf2adcb3bcb12a041ca306088aeaae49c5b7322",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -7004,7 +7005,7 @@
       "id": "surface:b64cd781bd12bda4b3f8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/designDirection.ts",
-      "sha256": "ceb96931cd92adf225ebc1e84404f5aaa5601fb1aa0e48e25908af2f08f4d7a8",
+      "sha256": "9e5a15646fe96de5d14c650e23ab532c65d5d5df8977a712061587f2d23ecb21",
       "symbols": [
         "AXES",
         "char",
@@ -223280,7 +223281,17 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7cb88e08664a68321e00",
+      "id": "finding:310aa628e135bbe126d3",
+      "sourcePath": "backend/src/ai/browserBuilderStep.ts",
+      "line": 151,
+      "kind": "SIMULATION",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:90c5f80840f7048f7f81",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 151,
       "kind": "SIMULATION",
@@ -223310,7 +223321,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3c8e2d1c74424a1ad772",
+      "id": "finding:221c631fd0fc22b54ee1",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 72,
       "kind": "PLACEHOLDER",
