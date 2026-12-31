@@ -171,6 +171,9 @@ const PASSING = new Set(['TIMEOUT', 'STALE_DOCUMENT', 'FRAME_DETACHED', 'DEBUGGE
 /** Looks at the documentation in one run, and how long before the same failure is looked up again. */
 /** A request for dozens of things or more, or one that asks for agents or parallel work. */
 const DROP_FOR_MESSAGE_MS = 8_000;
+const BLANK_SEARCH = 'https://www.google.com/';
+const AIMED_ACTIONS = new Set(['click', 'type', 'set', 'fill_form', 'press', 'hover']);
+const UNREACHED = new Set(['NOT_VISIBLE', 'NOT_STABLE', 'OBSCURED', 'INTERCEPTED', 'NO_MATCH']);
 const OTHER_WAYS = ['screenshot', 'canvas', 'drag', 'press', 'find', 'run_code'];
 const CLOSE_ASKED = /clos|band\b|bandh|hata|बंद|हटा|بند/i;
 const MANY_ITEMS = /\b([3-9]\d|\d{3,})\b|\b(agents?|workers?|parallel)\b/i;
@@ -1394,6 +1397,17 @@ ${ledger}` : ''),
           this.#debt = this.#debt.filter(d => d.toolCallId !== outcome.call.toolCallId);
           notes.push(note('The screenshot after this click is attached: check which tab is selected and what the page shows. No separate screenshot or wait is needed. Identical views on different tabs can be the real content.'));
         }
+      }
+    }
+    // A click or a field that could not be reached: the page is pictured at once, so the next action aims at what is there instead of spending a turn looking.
+    const stuck = !capture && this.options.model.profile.vision && outcome.isError && AIMED_ACTIONS.has(outcome.call.toolName) && UNREACHED.has(outcome.result?.error?.code ?? '');
+    if (stuck) {
+      const a = (outcome.call.input ?? {}) as Record<string, unknown>;
+      const tabId = outcome.result?.page?.tabId ?? a.tabId ?? this.#activeTab;
+      const shot = await this.options.layer.call('screenshot', { ...(typeof tabId === 'number' ? { tabId } : {}), marks: true }, this.options.signal).catch(() => undefined);
+      if (shot?.ok) {
+        capture = await this.#withThumb(this.#screenshotImage({ ...outcome, isError: false, call: { ...outcome.call, toolName: 'screenshot' }, result: shot }));
+        if (capture) notes.push(note('That action did not reach its target. The page as it looks now is attached: find the control in the picture and act on it at once.'));
       }
     }
     const image = this.options.model.profile.vision ? capture : undefined;
@@ -3343,7 +3357,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
    * so what has not arrived when a model turn starts joins the next one.
    */
   async #offerSkills(url: string, request: string): Promise<void> {
-    const id = identify(url);
+    // A blank search page is only where a task starts: notes about that site would be about nothing the person asked for.
+    const id = url === BLANK_SEARCH ? undefined : identify(url);
     // Once per run, for a real task: the methods that may fit the request, found in three places in this order of trust: the product makers' own skill (their repository), the
     // bundled pool (ranked on the device) and, when neither fits, the public catalogs. Every plausible skill is shown, however modest its rank: the model judges the fit, and no
     // number decides whether it may see a skill. Only a clear fit is also opened for it, so the first turn already has the method.
@@ -3454,7 +3469,8 @@ Routine "${name}" did not run through: the site may have changed. Take a snapsho
     }
     // Comparison builds only (WXT_AUTORUN_NO_SKILLS): no skill, guide or site hint is offered, to measure what skills add. Never set in a product build.
     if (import.meta.env.WXT_AUTORUN_NO_SKILLS === '1') return;
-    const id = identify(url);
+    // A blank search page is only where a task starts: notes about that site would be about nothing the person asked for.
+    const id = url === BLANK_SEARCH ? undefined : identify(url);
     if (id && !this.#routinesNoted.has(id.origin)) {
       this.#routinesNoted.add(id.origin);
       const macros = await macrosFor(id.origin).catch(() => []);

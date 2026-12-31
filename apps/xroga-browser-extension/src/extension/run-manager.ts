@@ -1856,7 +1856,7 @@ export class RunManager {
           ? `; a file named ${quote(check.filename, 120)} was already there, so a number was added`
           : `; it was saved under that name instead of ${quote(check.filename, 120)}`;
     return {
-      text: `save_file · saved ${quote(saved.name, 120)} (${check.bytes} bytes)${saveAs ? '' : ' in the Downloads folder'}${note}.`,
+      text: `save_file · saved ${quote(saved.name, 120)} (${check.bytes} bytes)${saveAs ? '' : ' in the Downloads folder'}${note}.${/\.html?$/i.test(saved.name) ? ' The browser cannot open a saved file, so do not navigate to it: tell the person to double-click it in Downloads.' : ''}`,
       isError: false,
     };
   }
@@ -2433,7 +2433,8 @@ export class RunManager {
               }
             : undefined,
           attachmentPreviewChars: canonical ? 8_000 : undefined,
-          thumbnail,
+          // Large enough to be read when opened in the chat.
+          thumbnail: (data: string, mediaType: string) => thumbnail(data, mediaType, 1100),
           localScreenshots: !!canonical,
           // Owner decision 2026-12-03: when no bundled skill fits a task, look in the public skill catalogs (a few keywords of the request, never the request itself, a page or a file).
           onlineSkills: true,

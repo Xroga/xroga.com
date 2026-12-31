@@ -157,6 +157,34 @@ export function Activity({ rows, phase, start, end, group, bare }: {
           ))}
         </ul>
       ) : null}
+      <Shots rows={rows} />
+    </div>
+  );
+}
+
+/** The pictures the agent looked at, always in view: a click opens one large, another click or Escape closes it. */
+function Shots({ rows }: { rows: ToolRow[] }) {
+  const [large, setLarge] = useState<string | null>(null);
+  const shots = rows.filter(r => r.thumbnail);
+  if (!shots.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5" data-role="shots">
+      {shots.map(r => (
+        <button key={r.toolCallId} type="button" className="cursor-zoom-in" onClick={() => setLarge(r.thumbnail!)}>
+          <img src={r.thumbnail} alt={t('act.thumbnail')} className="h-20 w-auto max-w-full rounded-md border border-nb-border" />
+        </button>
+      ))}
+      {large ? (
+        <button
+          type="button"
+          autoFocus
+          data-role="shot-large"
+          className="fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/85 p-3"
+          onClick={() => setLarge(null)}
+          onKeyDown={e => { if (e.key === 'Escape') setLarge(null); }}>
+          <img src={large} alt={t('act.thumbnail')} className="max-h-full max-w-full rounded-md" />
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -188,13 +216,6 @@ function Row({ row, live }: { row: ToolRow; live: boolean }) {
           ))}
         </span>
       </button>
-      {row.thumbnail ? (
-        <img
-          src={row.thumbnail}
-          alt={t('act.thumbnail')}
-          className="ml-5 mt-0.5 h-16 w-auto self-start rounded-md border border-nb-border"
-        />
-      ) : null}
       {line.details.map(d => (
         <span key={d} className="ml-5 text-[11px] text-nb-muted">
           {d}
