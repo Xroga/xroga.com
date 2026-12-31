@@ -8,7 +8,6 @@ import { applyModelPlan, isModelStep, noteLook, noteRepair, requestTitle } from 
 import { withHelpers } from './helpers';
 import { withModels } from '../model3d/modelModule';
 import { messageOf } from './places';
-import { DESKTOP_SHOT, PHONE_SHOT, shots } from './shots';
 export type Effort = 'none' | 'high' | 'max';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
@@ -687,7 +686,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
         if (stopped()) continue;
         if (media && (media.files !== session.files || session.writing)) await keep({ files: media.files, writing: undefined });
         const { picture, ...ran } = await deps.check(session.files, signal);
-        if (picture) void shots.add(session.id, picture, PHONE_SHOT);
+        if (picture) shots.set(session.id, picture);
         if (stopped()) continue;
         if (media?.failures.length) ran.failures = [...media.failures, ...ran.failures];
         // A change that is not in the files is a failure even when what is there runs.

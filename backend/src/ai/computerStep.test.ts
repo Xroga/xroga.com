@@ -982,3 +982,17 @@ test('a step with too many pictures keeps the newest five instead of being refus
   const parsed = computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: 'y', turns: [], others: Array.from({ length: 8 }, (_, n) => picture(n)) });
   assert.deepEqual(parsed.others, [3, 4, 5, 6, 7].map(picture));
 });
+
+test('a picture kept from an earlier look is not sent again once the files it showed have changed', () => {
+  const carried = '{"path":"hero.png"}\n[This is the picture attached below. You have not said yet what it shows: put that in "say", with what follows from it. It need not be taken again.]';
+  const base = { attempt: '00000000-0000-4000-8000-000000000000', request: 'make a dagger', computer: 'Windows 11', earlier: [], picture: 'data:image/jpeg;base64,AAAA', others: ['data:image/jpeg;base64,BBBB'] };
+  const sent = (turns: Array<{ tool: string; args: Record<string, unknown>; result: string }>) => JSON.stringify(computerStepMessages(computerStepSchema.parse({ ...base, turns })));
+  const look = { tool: 'see', args: { path: 'hero.png' }, result: carried };
+  const after = sent([look, { tool: 'edit', args: { path: 'blade.js' }, result: 'ok' }]);
+  assert.ok(!after.includes('image_url'));
+  assert.ok(!after.includes('picture attached below'));
+  assert.match(after, /look again/);
+  // Nothing has changed yet, or the look is fresh: the model still gets the pictures.
+  assert.ok(sent([look, { tool: 'output', args: { id: 1 }, result: 'ok' }]).includes('image_url'));
+  assert.ok(sent([{ tool: 'edit', args: { path: 'blade.js' }, result: 'ok' }, { ...look, result: '{"path":"hero.png"}' }]).includes('image_url'));
+});

@@ -60,8 +60,6 @@ export function BrowserBuild({ id }: { id: string }) {
   const [project, setProject] = useState<SupabasePublic>({});
   const frame = useRef<HTMLIFrameElement>(null);
   const [nonce] = useState(() => Math.random().toString(36).slice(2));
-  const pictures = useSyncExternalStore(shots.subscribe, () => shots.get(id), () => undefined);
-  const [enlarged, setEnlarged] = useState<number>();
   const [raised, setRaised] = useState<string>();
   /** The page of the site being looked at, and the link just pressed in it. */
   const [shown, setShown] = useState<string>();
@@ -194,14 +192,8 @@ export function BrowserBuild({ id }: { id: string }) {
     {pictures?.length ? <figure className="m-0 flex flex-col gap-1">
       {/* The one the person picked, or else the newest, large; the others small under it. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- a picture made on this device, held as data */}
-      <img src={(pictures[enlarged ?? -1] ?? pictures.at(-1)!).picture} alt={`The build ${(pictures[enlarged ?? -1] ?? pictures.at(-1)!).label.toLowerCase()}`} className="max-h-96 w-auto max-w-full self-start rounded-lg border border-[var(--border)]" />
-      <figcaption className="text-xs text-[var(--text-secondary)]">Test screenshot: {(pictures[enlarged ?? -1] ?? pictures.at(-1)!).label.toLowerCase()}</figcaption>
-      {pictures.length > 1 ? <div className="flex flex-wrap gap-2">
-        {pictures.map((shot, index) => <button key={index} type="button" onClick={() => setEnlarged(index)} aria-pressed={index === (enlarged ?? pictures.length - 1)} aria-label={`Test screenshot ${index + 1}: ${shot.label}`} className="rounded border border-[var(--border)] p-0 aria-pressed:border-[var(--text-secondary)]">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a picture made on this device, held as data */}
-          <img src={shot.picture} alt="" className="h-14 w-auto rounded" />
-        </button>)}
-      </div> : null}
+      <img src={shots.get(id)} alt="The build as it looked on a phone screen when it was checked" className="max-h-96 w-auto self-start rounded-lg border border-[var(--border)]" />
+      <figcaption className="text-xs text-[var(--text-secondary)]">How it looked on a phone screen when it was checked</figcaption>
     </figure> : null}
     {raised && !running ? <p role="alert">The preview raised: {messageOf(raised)}{' '}
       <button type="button" className={button} onClick={() => builds.pick(id, errorNote(raised))}>Fix with my next message</button>
