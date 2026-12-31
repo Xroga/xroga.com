@@ -10,12 +10,13 @@ const AXES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['surface', ['flat colour fields with hairlines', 'soft layered shadows', 'frosted glass over colour', 'bold borders and offset shadows', 'grain and printed texture', 'glowing edges on dark']],
 ];
 
-export function designDirection(seed: string): string {
+/** A website's layout and motion come from the website directions, fitted to its subject: a drawn lot gave a "calm" page to a person who asked for it to feel alive (seen live 2026-12-31). */
+export function designDirection(seed: string, website = false): string {
   let hash = 2166136261;
   for (const char of seed) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619) >>> 0;
   const picks = AXES.map(([name, list], index) => {
     hash = Math.imul(hash ^ (hash >>> 15), 2246822507 + index * 2) >>> 0;
     return `${name}: ${list[hash % list.length]}`;
-  });
+  }).filter((pick) => !website || !/^(?:layout|motion):/.test(pick));
   return `A starting direction for this one, so it looks like no other: ${picks.join('; ')}. It gives way wherever the request, its pictures, its brand or its subject point elsewhere; a business tool keeps it restrained.`;
 }
