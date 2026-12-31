@@ -184,7 +184,7 @@ function asked(step: BuilderStep): ChatMessage[] {
   // Services the request names come with their addresses, so no round is spent on looking them up.
   const services = step.step === 'write' && (!step.part || step.part.first) ? serviceNotes(step.request) : '';
   // A new project starts from its own direction, the same one for every writer of this build.
-  const direction = fresh ? `\n\n${designDirection(`${step.request}\n${(step.plan ?? []).join('\n')}`)}\n\n${nameNote().trim()}` : '';
+  const direction = fresh ? `\n\n${designDirection(`${step.request}\n${(step.plan ?? []).join('\n')}`, showcaseSkills(step.request).includes('award-website'))}\n\n${nameNote().trim()}` : '';
   // A game is built from a roadmap and the guides of its genre; the writers that fill in linked files follow the page.
   const game = step.step === 'write' && !step.repository && (!step.part || step.part.first) ? gameGuidance(step.request, step.skills) || motionGuidance(step.request, step.skills) : '';
   const rest = direction + (game ? `\n\n${game}` : '') + (services ? `\n\n${services}` : '') + (guidance ? `\n\nGuidance for this kind of work:\n${guidance}` : '')
