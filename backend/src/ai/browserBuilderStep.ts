@@ -175,6 +175,8 @@ function asked(step: BuilderStep): ChatMessage[] {
   const fresh = step.step === 'write' && !step.files && !step.repository;
   const named = [...(fresh && !step.skills?.length ? ['interface-design', 'animated-sites', ...productSkills(step.request)] : []), ...(step.skills ?? [])];
   if (fresh) named.unshift(...showcaseSkills(step.request).filter((name) => !named.includes(name)));
+  // An attached video is something to watch and rebuild, whether or not the plan named the method.
+  if ('attachments' in step && step.attachments?.some((file) => file.name === 'xroga-video-index.txt') && !named.includes('copy-a-design')) named.unshift('copy-a-design');
   // A repository named in the request brings the method for using it, whichever other skills were picked.
   // Naming repositories, by link or in words, is asking for them to be used.
   const repos = /\b(?:github|gitlab)\.com[/:][\w.-]+\/[\w.-]+|\bopen[ -]?source\b|\brepos?\b|\brepositor(?:y|ies)\b/i.test(step.request);
