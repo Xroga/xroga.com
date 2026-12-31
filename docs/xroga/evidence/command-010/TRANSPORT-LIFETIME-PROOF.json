@@ -120,9 +120,9 @@
     }
   ],
   "counts": {
-    "total": 254,
+    "total": 255,
     "reviewed": 254,
-    "pending": 0,
+    "pending": 1,
     "unresolvedHighRiskReviewCandidates": 0
   },
   "threeSdkFinalDispositions": "THREE_SCOPED_SDK_GUARDS_UPSTREAM_CALLERS_REMAIN_OPEN",

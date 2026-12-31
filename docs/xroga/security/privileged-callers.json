@@ -8700,7 +8700,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "b4da14e254a9b7b843b0"
+        "id": "6fb487e206d2dacd5ab7"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -11208,7 +11208,7 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "b4da14e254a9b7b843b0"
+        "id": "6fb487e206d2dacd5ab7"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -46176,15 +46176,15 @@
       "sourceSha256": "a654fea8b80d495383d3deced071d3d32d87725429660f1c861ea32e4b847c11"
     },
     {
-      "id": "b4da14e254a9b7b843b0",
+      "id": "6fb487e206d2dacd5ab7",
       "path": "frontend/src/lib/game/world.js",
-      "line": 461,
+      "line": 566,
       "enclosing": "richWorld",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "af815f6141dfcb64566eff6801a5ff46fcaac77219062b731fb7815bb02578be"
+      "sourceSha256": "e152a01e899fbfb811961801eb87e2f42f5147c3b18a91a28869d63b85c2c302"
     },
     {
       "id": "3b2a5cdf50bfa5b7df43",
