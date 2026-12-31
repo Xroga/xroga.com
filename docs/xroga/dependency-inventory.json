@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "cdb04ce49fa1873d2edcfaabb6afeed61e41cda0",
+  "source_sha": "c55dc15c790661c82aebb2aad75caab018c356d3",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21050,7 +21050,7 @@
     },
     {
       "path": "Dockerfile.api",
-      "sha256": "41556b4d7ca3b57b0f3dab13bb97729aba88dfc9c4cb5effe98957c027103cba"
+      "sha256": "67c10a7fd52c35b16c5b6ba0bf3c2b76b532cf68a0c1dfe1565190df9a835d7b"
     },
     {
       "path": "backend/src/ai/acrossRepository.ts",
