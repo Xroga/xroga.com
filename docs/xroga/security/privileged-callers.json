@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "d4a6b1805ba7e1ea3941d97128a8889b3dab86a8c8c0f59a886a07def529a237",
+  "reviewRegistrySha256": "82f9390ac0ee5af10bad05042e27b35f1cf009e41732c798eafd0c87d60129f9",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -5720,23 +5720,23 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "751fd054b0b994b64424"
+        "id": "eed379fa7972a33e8b7a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "fcfa6ab9b8a9ffa6fb1e"
+        "id": "a56a93f0bf9c8c4941d3"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "a32ed1439b43aa6eb7fe"
+        "id": "8fb87683ecc5864b50d9"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "030e3bf040fbcc102e17"
+        "id": "a15a04e39bb91b46dfb0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "26cf5499e7f5e0627675"
+        "id": "9b86d62ca4cc928a61d2"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9968,15 +9968,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "751fd054b0b994b64424"
+        "id": "eed379fa7972a33e8b7a"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "fcfa6ab9b8a9ffa6fb1e"
+        "id": "a56a93f0bf9c8c4941d3"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "030e3bf040fbcc102e17"
+        "id": "a15a04e39bb91b46dfb0"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -13188,11 +13188,11 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "a32ed1439b43aa6eb7fe"
+        "id": "8fb87683ecc5864b50d9"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "26cf5499e7f5e0627675"
+        "id": "9b86d62ca4cc928a61d2"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -26904,45 +26904,45 @@
       "sourceSha256": "cd5d1e62a16819cb32bb849215d3375eadbcaa494d5af7333c629d68f5709925"
     },
     {
-      "id": "751fd054b0b994b64424",
+      "id": "eed379fa7972a33e8b7a",
       "path": "backend/src/routes/computer.ts",
-      "line": 185,
+      "line": 189,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "projects",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
+      "sourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
     },
     {
-      "id": "fcfa6ab9b8a9ffa6fb1e",
+      "id": "a56a93f0bf9c8c4941d3",
       "path": "backend/src/routes/computer.ts",
-      "line": 185,
+      "line": 189,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
+      "sourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
     },
     {
-      "id": "a32ed1439b43aa6eb7fe",
+      "id": "8fb87683ecc5864b50d9",
       "path": "backend/src/routes/computer.ts",
-      "line": 203,
+      "line": 207,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d",
+      "sourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
       "semanticReview": {
         "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
-        "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question.",
+        "reason": "Only the owner-side construction is reviewed. Request bodies are strict zod objects that carry no user id. The approved flag on a step comes from the owner's client and is tracked separately in FINDINGS.md; it is not a tenant-scope question. Rechecked 2026-12-31: the only change in this file since the last review logs the field path and code of a refused /step body, never a value; no persistence call, client or route mount changed.",
         "evidence": [
           {
             "path": "backend/src/routes/computer.ts",
             "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
-            "sha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
+            "sha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
           },
           {
             "path": "backend/src/routes/computerDevices.ts",
@@ -26958,34 +26958,34 @@
       }
     },
     {
-      "id": "030e3bf040fbcc102e17",
+      "id": "a15a04e39bb91b46dfb0",
       "path": "backend/src/routes/computer.ts",
-      "line": 204,
+      "line": 208,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getTenantSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
+      "sourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
     },
     {
-      "id": "26cf5499e7f5e0627675",
+      "id": "9b86d62ca4cc928a61d2",
       "path": "backend/src/routes/computer.ts",
-      "line": 205,
+      "line": 209,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getGlobalSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "NARROW_EXCEPTION",
-      "sourceSha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d",
+      "sourceSha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0",
       "semanticReview": {
         "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
-        "reason": "A connected computer has no user session, so a global client with a device-key boundary is the design. It cannot create or list devices, queue steps, or read another computer. No staged database test of the key path exists; the unit tests use an in-memory store.",
+        "reason": "A connected computer has no user session, so a global client with a device-key boundary is the design. It cannot create or list devices, queue steps, or read another computer. No staged database test of the key path exists; the unit tests use an in-memory store. Rechecked 2026-12-31: the only change in this file since the last review logs the field path and code of a refused /step body, never a value; no persistence call, client or route mount changed.",
         "evidence": [
           {
             "path": "backend/src/routes/computer.ts",
             "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
-            "sha256": "6a2a620dfd96b3994e6983a3cd8dabea779f6d127c0909ad6ea4886677e0f78d"
+            "sha256": "fc3a9a9b4bf2a715bc10548a7ca02416ffd8b19c1757ba00b1b6b642a3e998d0"
           },
           {
             "path": "backend/src/routes/computerDevices.ts",
