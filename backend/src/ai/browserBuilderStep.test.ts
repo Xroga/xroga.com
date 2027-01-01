@@ -249,3 +249,7 @@ test('writers sharing one new build think at high even when its plan judged it m
   assert.equal(write('a multiplayer chess game', undefined), 'max');
   assert.equal(write('a multiplayer chess game, use max effort', part), 'max');
 });
+
+test('a plan with no files is asked again, not put to the person', () => {
+  assert.equal(readBuilderStep('write', 'PLAN:\n- Build the hero\n\nI built the page from the video, a'), undefined);
+});

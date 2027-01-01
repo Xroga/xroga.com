@@ -442,7 +442,8 @@ export function readBuilderStep(step: BuilderStep['step'], text: string, current
     if (next !== body) files[path] = next;
   }
   // A reply with no code at all is the model telling the person something, usually what it needs to know.
-  if (!Object.keys(files).length && !gone.size && !unapplied.length && !('everywhere' in everywhere)) return text.trim() && !/```|\bpath=|<<<<<<< SEARCH/.test(text) ? { question: text.trim().slice(0, 900) } : undefined;
+  // A plan with no files is work that was announced and not done: it is asked again, never put to the person as a question.
+  if (!Object.keys(files).length && !gone.size && !unapplied.length && !('everywhere' in everywhere)) return text.trim() && !/```|\bpath=|<<<<<<< SEARCH|^\s*PLAN:/.test(text) ? { question: text.trim().slice(0, 900) } : undefined;
   // What was just written is held to the project's own rules.
   const own = brokenRules(current, files);
   unapplied.unshift(...own.errors);
