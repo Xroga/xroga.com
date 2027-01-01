@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "e447ce11c6e8a0d94b8c42e2c207272b0c9a4e736814c1d0aaa646e8805c3231",
+  "sourceTreeDigest": "c92c4677f49e9089c0e0e7b733476517b3cd3008abefbd3923f58c7116663b26",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -7399,7 +7399,7 @@
     {
       "id": "7a98a01a2fceee42cce7",
       "file": "frontend/src/lib/site/scenes.js",
-      "line": 312,
+      "line": 309,
       "entryPoint": "findPhotos",
       "transport": "fetch",
       "callee": "fetch",
@@ -7414,7 +7414,7 @@
         {
           "path": "frontend/src/lib/site/scenes.js",
           "marker": "const answer = await fetch(`${PHOTOS}${encodeURIComponent(query)}",
-          "sha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c"
+          "sha256": "b67d4f25c40a7ab13830ce7b653a6c80392b1a5d9df253117c7009ef30c40e92"
         }
       ]
     },
