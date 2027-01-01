@@ -4,7 +4,7 @@ import * as devices from '../ai/computerDevices.js';
 import type { DeviceStore } from '../ai/computerDevices.js';
 import { COMPUTER_TOOLS } from '../ai/computerStep.js';
 import type { AuthRequest } from '../middleware/auth.js';
-import { requireTenantContext } from '../security/tenantContext.js';
+import { createTenantContext, requireTenantContext } from '../security/tenantContext.js';
 import { historySchema, runsOf, type HistoryStore } from '../ai/computerHistory.js';
 
 const id = z.string().uuid();
@@ -32,6 +32,7 @@ export function ownerRoutes(store: (req: AuthRequest) => DeviceStore): Router {
   router.get('/', handle(async (db, userId) => ({ devices: await devices.listDevices(db, userId) })));
   router.post('/', handle(async (db, userId, req) => { const body = named.parse(req.body); return devices.addDevice(db, userId, body.name, body.system); }));
   router.delete('/:device', handle(async (db, userId, req) => devices.removeDevice(db, userId, id.parse(req.params.device))));
+  router.post('/task-key', handle(async (db, userId, req) => { const body = named.parse(req.body); return devices.addTaskKey(db, userId, body.name, body.system); }));
   router.post('/:device/jobs', handle(async (db, userId, req) => ({ id: await devices.sendJob(db, userId, id.parse(req.params.device), step.parse(req.body) as never) })));
   router.post('/jobs/:job/approve', handle(async (db, userId, req) => ({ id: await devices.approveJob(db, userId, id.parse(req.params.job)) })));
   router.get('/jobs/:job', handle(async (db, userId, req) => devices.readJob(db, userId, id.parse(req.params.job))));
@@ -53,6 +54,21 @@ export function historyRoutes(store: (req: AuthRequest) => HistoryStore, owner: 
   router.post('/', handle(async (db, userId, req) => { const body = historySchema.parse(req.body); await db.add(userId, body.run, body.operations); }));
   router.delete('/', handle(async (db, userId) => { await db.clear(userId); }));
   return router;
+}
+
+/** Lets a paired computer's task key stand in for the sign-in on the one route it is meant for. */
+export function taskKeyOr(signedIn: RequestHandler, store: () => DeviceStore, now: () => number = Date.now): RequestHandler {
+  return async (req: AuthRequest, res, next) => {
+    const token = /^Bearer (xrt_\S*)$/.exec(String(req.headers.authorization ?? ''))?.[1];
+    if (!token) return signedIn(req, res, next);
+    delete req.userId; delete req.userEmail; delete req.accessToken; delete req.tenantContext;
+    try {
+      const { userId } = await devices.taskOwner(store(), token, now());
+      req.tenantContext = createTenantContext({ userId, via: 'persisted_owner' });
+      req.userId = userId;
+      next();
+    } catch (error) { failed(res, error); }
+  };
 }
 
 /** What a connected computer does, with its own key and no user session. */

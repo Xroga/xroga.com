@@ -23,7 +23,7 @@ import { lookUpForComputer } from '../ai/computerLookUp.js';
 import { lookUpSkill, readSkill, SKILL_RULE } from '../ai/skillLibrary.js';
 import { GithubRefused, githubSchema, handToGithub } from '../ai/computerGithub.js';
 import { supabaseDeviceStore } from '../ai/computerDeviceStore.js';
-import { computerRoutes, historyRoutes, ownerRoutes } from './computerDevices.js';
+import { computerRoutes, taskKeyOr, historyRoutes, ownerRoutes } from './computerDevices.js';
 import { supabaseHistoryStore } from '../ai/computerHistory.js';
 import { getGlobalSupabaseAdmin, getTenantSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import { getComputerTransferStore } from '../storage/runtime.js';
@@ -65,7 +65,7 @@ router.post('/step', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   if (closed()) return res.status(404).json({ error: 'Computer connection is unavailable.' });
   next();
-}, authMiddleware, answered(async (req: AuthRequest, res) => {
+}, taskKeyOr(authMiddleware, () => supabaseDeviceStore(getGlobalSupabaseAdmin('computer_device_agent'))), answered(async (req: AuthRequest, res) => {
   const body = computerStepSchema.safeParse(req.body);
   if (!body.success) {
     // Which field, never its value: a refused step ends the person's task and has to be traceable.

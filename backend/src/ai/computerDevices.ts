@@ -36,24 +36,46 @@ const asksFirst = (result: unknown) => (result as { needsApproval?: unknown } | 
 const MAX_DEVICES = 20;
 const MAX_WAITING = 20;
 export const TOKEN_SHAPE = /^xrc_[A-Za-z0-9_-]{43}$/;
+/** A key for one paired computer to ask for the next step of a task while no page is open. It can do nothing else: the key of a
+ *  computer reached over the internet cannot spend model credit, and this one cannot take that computer's steps. */
+export const TASK_TOKEN_SHAPE = /^xrt_[A-Za-z0-9_-]{43}$/;
+/** Each use renews it. One left unused this long is refused, and the page makes another when a task next needs it. */
+export const TASK_KEY_IDLE_MS = 30 * 24 * 60 * 60_000;
+const BACKGROUND = 'Background tasks: ';
+const tasksOnly = (device: Device) => device.name.startsWith(BACKGROUND);
 export const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 const gone = () => new DeviceRefused('That computer is not on your list any more.', 404);
 
 export async function listDevices(store: DeviceStore, userId: string, now = Date.now()) {
   return (await store.devices(userId)).filter(device => !device.revoked)
-    .map(({ id, name, system, lastSeen }) => ({ id, name, system, online: now - lastSeen < ONLINE_MS, lastSeen: lastSeen ? new Date(lastSeen).toISOString() : null }));
+    .map(device => ({ device, online: !tasksOnly(device) && now - device.lastSeen < ONLINE_MS }))
+    .map(({ device: { id, name, system, lastSeen }, online }) => ({ id, name, system, online, lastSeen: lastSeen ? new Date(lastSeen).toISOString() : null }));
 }
 
 /** The key is shown this once, to be written on the computer itself. */
-export async function addDevice(store: DeviceStore, userId: string, name: string, system: Device['system']) {
+export async function addDevice(store: DeviceStore, userId: string, name: string, system: Device['system'], prefix: 'xrc_' | 'xrt_' = 'xrc_') {
   const mine = (await store.devices(userId)).filter(device => !device.revoked);
   const clean = name.replace(/[\u0000-\u001f\u007f@]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   if (!clean) throw new DeviceRefused('Give the computer a name.');
   // Connecting the same computer again replaces its old key.
   for (const old of mine.filter(device => device.name.toLowerCase() === clean.toLowerCase())) await store.revoke(userId, old.id);
   if (mine.filter(device => device.name.toLowerCase() !== clean.toLowerCase()).length >= MAX_DEVICES) throw new DeviceRefused(`Up to ${MAX_DEVICES} computers. Remove one first.`);
-  const token = `xrc_${randomBytes(32).toString('base64url')}`;
+  const token = `${prefix}${randomBytes(32).toString('base64url')}`;
   return { id: await store.addDevice(userId, clean, system, tokenHash(token)), name: clean, token };
+}
+
+export async function addTaskKey(store: DeviceStore, userId: string, name: string, system: Device['system'], now = Date.now()) {
+  const key = await addDevice(store, userId, `${BACKGROUND}${name}`, system, 'xrt_');
+  await store.seen(key.id, now);
+  return key;
+}
+
+/** Whose task this key may go on with. */
+export async function taskOwner(store: DeviceStore, token: string, now = Date.now()) {
+  const device = TASK_TOKEN_SHAPE.test(token) ? await store.deviceByToken(tokenHash(token)) : null;
+  if (!device || device.revoked || now - device.lastSeen > TASK_KEY_IDLE_MS) throw new DeviceRefused('This computer was removed from Xroga.', 401);
+  await store.seen(device.id, now);
+  return { userId: device.userId, deviceId: device.id };
 }
 
 async function owned(store: DeviceStore, userId: string, deviceId: string) {
@@ -70,7 +92,7 @@ export async function removeDevice(store: DeviceStore, userId: string, deviceId:
 
 export async function sendJob(store: DeviceStore, userId: string, deviceId: string, step: { tool: string; args: Record<string, unknown> }, now = Date.now()) {
   const device = await owned(store, userId, deviceId);
-  if (now - device.lastSeen >= ONLINE_MS) throw new DeviceRefused(`${device.name} is not online. It must be on, awake and connected to the internet.`, 409);
+  if (tasksOnly(device) || now - device.lastSeen >= ONLINE_MS) throw new DeviceRefused(`${device.name} is not online. It must be on, awake and connected to the internet.`, 409);
   if ((await store.waiting(deviceId)).length >= MAX_WAITING) throw new DeviceRefused(`${device.name} already has ${MAX_WAITING} steps waiting.`, 429);
   await store.forget(deviceId, now - APPROVAL_MS);
   // Never approved here, whatever the request says: only approveJob can approve, and only a step already stored.
