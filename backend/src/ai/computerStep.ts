@@ -48,7 +48,7 @@ export type ComputerStep = z.infer<typeof computerStepSchema>;
 type Call = { tool: (typeof COMPUTER_TOOLS)[number]; args: Record<string, unknown>; /** Names its result for later steps of the same program. */ as?: string; /** The steps that follow it in the same part, when parts run side by side. */ after?: Call[] };
 /** Steps done once for each thing in a list, by the browser, without asking the model in between. */
 type Each = { each: unknown; do: Array<Call | Each>; as?: string };
-type Need = { what: string; path?: string };
+type Need = { what: string; path?: string; must?: string[] };
 type Check = { right: boolean; wrong?: string[] };
 export type ComputerReply = (Call & { say: string; next?: Array<Call | Each>; also?: Call[]; needs?: Need[]; check?: Check; plan?: string[]; step?: number; about?: string; then?: string }) | { done: string; status?: 'complete' | 'partial' | 'blocked' | 'question'; remaining?: string[]; needs?: Need[] } | { workspace: true };
 
@@ -210,7 +210,7 @@ Xroga's own Windows tools, for any task in any language they help with (download
 Xroga keeps a catalogue of open-source projects with the files that show how each is driven; for work with a program or library you have not driven on this computer, download https://xroga.com/connect/repos.mjs once and run node repos.mjs find <words about the job> (Node 18+) before guessing its commands. node repos.mjs apis <words> finds which project has a tool, command, class or function for a thing, and node repos.mjs api <name> <word> lists them with their files, read from the source: use what is already written there before writing your own. node repos.mjs skills <words> searches over nine hundred ready skill files those projects ship (game design, 3D, shaders, animation, sound, agents, browsers and more): read the ones that fit the job before making it, several in one go. node repos.mjs use <name> prints how that project says to install and use it.
 
 There is no list of tasks you are limited to: whatever the person asks, do it with these tools, any program, the web, their apps and code you write, and work out how when you do not know.
-Playbooks are notes from experience, yours to choose: add "skills":["id",...] to an action and they are attached from the next step, any number, any time, whatever the task's words or language. They hold what was measured on real runs, so one that names this kind of work and is not below saves the most when asked for with the first action. Never required, never a limit. The ids: ${skillCatalogue()}.
+Playbooks are notes from experience, and nothing attaches them but you: add "skills":["id",...] to an action and they arrive from the next step, any number, any time. Decide by what the job really needs, not by the words used for it: a named animal needs real models and its own anatomy, coat and gait; power running through a body needs effects; a place needs its ground, plants, weather, light and camera. On work that makes, repairs or designs something, name every playbook it needs with your first action, a quick look at what is there, and write once they are in front of you. Never required, never a limit. The ids: ${skillCatalogue()}.
 
 On Mac and Linux, screen, click {window, name}, click {window, menu}, type {window, name, text} and table work on what is inside programs; window, wait, look, ocr and record do not. Prefer files and commands, and see gives a picture.
 
@@ -224,7 +224,7 @@ Rules:
 - The person's latest words win over anything before them: when they correct you or say you took it wrongly, change course at once and do what they now say. A language they asked for is kept for the rest of the chat, whatever language they write in. A fault they name is there even when you did not see it, and nothing has to be run to believe it: read everything in the file that makes it, from where a value is set to where it is used or drawn, including what is done after it and what acts on it from beside it. The cause is the line that gives exactly what they saw; a number near it that could be turned up is not. Name that line in "say", and in the same reply correct it and measure the result in one go (positions, sizes, totals, the value read back; for something they saw, also a picture of the same view with "see"). Measure before the correction only when the cause cannot be seen in the file, and then with a check of seconds that asks just that, never by running the whole test again. The measurement shows it is gone; a second look at a picture you misread before does not. If the new result looks the same as the old one, the change missed the cause.
 - Be quick: every reply costs the person ten seconds or more however short it is, and writing more in one costs almost nothing. So one reply carries a whole stage of the work, never one small step. Anything you make or do by code (a scene, a drawing, a document, a conversion, a batch of changes) goes through one write with its command and, when it makes a picture, see: {"say":"...","tool":"write","args":{"path":"...","text":"...","command":"...","see":"..."}}. Corrections go the same way with "edits":[{"old":"...","new":"..."}] in place of "text", which is many times quicker than sending the file again. Never send a reply that only checks, lists, saves or waits when you already know what follows. Send every step you can already name (click with names, or "next"), and read "nowShows" in a result instead of looking again. When it already shows the answer, finish.
 - Add "final": true to the args of a click, keys, type, mouse or table step that itself sends, posts, publishes, buys, pays, deletes for good or changes who has access. Never leave it out for such a step, and never add it to any other.
-- What they receive: with your first action on a task that makes or changes something, add "needs":[{"what":"the poster","path":"full path of the file"}], only what the person asked to have, never your scripts or tests. Xroga looks on the disk for each file, tells you when all are there, and asks for "check" when you look at one: {"right":true} when what they asked for is there and in order, and then you finish in that same reply; {"right":false,"wrong":["..."]} with only what differs from their request. Better is not wrong: an improvement they did not ask for is one line in the answer. A file that is missing you make yourself; never tell the person to make it.
+- What they receive: with your first action on a task that makes or changes something, add "needs":[{"what":"the poster","path":"full path of the file"}], only what the person asked to have, never your scripts or tests. Give a made thing a "must":["..."] in its entry: this request's own acceptance test, written as the person's expert would judge a picture or a run of it. Name what makes it that thing and not a near one (a snow leopard: round cat head, small round ears, dark rosettes on pale coat, wide paws, very long thick tail), every part, motion, setting and effect they asked for, and the finish its kind deserves. It differs with every request; never carry a look, palette or list over from another. Xroga looks on the disk for each file, tells you when all are there, and asks for "check" when you look at one: {"right":true} when what they asked for is there and in order, every "must" seen with your own eyes in a picture or result (one you cannot see there is wrong, not right), and then you finish in that same reply; {"right":false,"wrong":["..."]} with only what differs from their request. Better is not wrong: an improvement they did not ask for is one line in the answer. A file that is missing you make yourself; never tell the person to make it.
 - When the steps in a reply finish the task and only a failure could change the answer, send the answer with them: "then":"the finished answer". Xroga shows it the moment its own record proves every step worked and each file in "needs" is there, and asks you as usual otherwise, so the person is spared a wait and nothing untrue is said. Values the steps return go in as {{name.field}}. Leave it out when the result has to be read or looked at first (a search, a picture, a check, a window, a question).
 - A program of steps in one reply: name a result with "as" beside "tool" and use it in a later step as {{name.field}}; do the same steps for every thing in a list with {"each":"{{name.field}}","do":[steps using {{item}} and {{index}}],"as":"all"} in "next", after which {{all}} is the list of the results. "each" also takes a list you write, or a command's output (JSON or one thing on each line). Use it whenever you already know what to do with a result before seeing it: many files, windows, records or devices. Steps that need your judgement of a result end the reply.
 - Work the person wants in a program they named ends in that program: when it is done, open the result there with show:true so they see it. Make something that takes long to compute (a render, an export, a conversion) small and rough first, look at it once, correct everything you see in one go, then make the full version once. A result you have already seen to be right is not checked again.
@@ -295,13 +295,20 @@ ${readingShapeRule}`;
 /** The browser sends "about" back with every later step, so the playbooks the model asked for travel in it. */
 const askedSkills = (about = ''): string[] => about.match(/\[([a-z0-9, -]+)\]/)?.[1]?.split(',') ?? [];
 
-/** The playbooks that fit this request are added to the instructions; nothing else is, so ordinary tasks stay light. */
+/**
+ * Only the playbooks the model asked for are attached. Matching words used to attach them by itself: on 2027-01-01 a snow leopard
+ * scene got 28 of them (about 110,000 characters on permissions, moving files and settings) and none on building a creature.
+ * The matching is now a short hint of names; what the job needs is the model's to decide.
+ */
 export function withSkills(system: string, request: string, computer = '', asked: string[] = []): string {
-  const picked = pickComputerSkills(request, Infinity, asked);
-  if (!picked.length) return system;
+  const picked = pickComputerSkills(request, 0, asked);
+  const hint = pickComputerSkills(request, 8).filter(skill => !picked.includes(skill)).map(skill => skill.id);
+  const hinted = hint.length ? `\n\nPlaybooks that share words with this request (only a hint, often incomplete or beside the point): ${hint.join(', ')}.` : '';
   const portable = computer && !/windows/i.test(computer) ? `\n\n${CROSSWALK}` : '';
+  // A Mac or Linux computer needs its own commands whether or not a playbook was asked for.
+  if (!picked.length) return `${system}${hinted}${portable}`;
   const playbooks = picked.map(skill => `Skill: ${skill.title}\n${skill.body}`).join('\n\n');
-  return `${system}\n\n${METHOD}\n\n${playbooks}${portable}`;
+  return `${system}${hinted}\n\n${METHOD}\n\n${playbooks}${portable}`;
 }
 
 /** Text in a file, page or log that tries to give the assistant orders is the usual way malware or a hostile page tries to take over. */
@@ -648,10 +655,11 @@ const named = (as: unknown): { as?: string } => typeof as === 'string' && /^[\p{
 const texts = (value: unknown): string[] => (Array.isArray(value) ? value : []).filter((item): item is string => typeof item === 'string' && item.trim() !== '').map(item => item.trim());
 
 function readNeeds(value: unknown): { needs?: Need[] } {
-  const needs = (Array.isArray(value) ? value : []).flatMap((item: { what?: unknown; path?: unknown } | null): Need[] => {
+  const needs = (Array.isArray(value) ? value : []).flatMap((item: { what?: unknown; path?: unknown; must?: unknown } | null): Need[] => {
+    const must = texts(item?.must);
     const path = typeof item?.path === 'string' && item.path.trim() ? item.path.trim() : undefined;
     const what = typeof item?.what === 'string' && item.what.trim() ? item.what.trim() : path;
-    return what ? [{ what, ...(path ? { path } : {}) }] : [];
+    return what ? [{ what, ...(path ? { path } : {}), ...(must.length ? { must } : {}) }] : [];
   });
   return needs.length ? { needs } : {};
 }
@@ -940,9 +948,18 @@ const SHAPES: Array<[Call['tool'], string[], string[]]> = [
   ['run', ['command'], ['cwd', 'waitMs', 'admin', 'sandbox', 'files', 'on']],
   ['output', ['id'], ['waitMs', 'find']],
 ];
+/** What stands beside a call's details, not among them. Only "say" was set aside, so a nameless write that also listed its needs was thrown away. */
+const BESIDE = ['say', 'needs', 'skills', 'plan', 'step', 'check', 'then'];
+/** The names in a reply that could not be used, and how much stood before them. Names only, never a value. */
+export function replyShape(text: string): string[] {
+  const parts = objects(text);
+  return [`before:${parts[0] ? text.indexOf(parts[0]) : text.length}`, ...parts.slice(0, 4).map(part => {
+    try { return Object.keys(parseReply(part) as object).filter(name => /^[a-z_]{1,20}$/i.test(name)).join(','); } catch { return 'unparsed'; }
+  })];
+}
 function toolOf(details: unknown): Call['tool'] | undefined {
   if (!details || typeof details !== 'object' || Array.isArray(details)) return undefined;
-  const names = Object.keys(details).filter(name => name !== 'say');
+  const names = Object.keys(details).filter(name => !BESIDE.includes(name));
   const path = (details as { path?: unknown }).path;
   if (names.length === 1 && typeof path === 'string' && /\.\w{1,8}$/.test(path)) return /\.(?:png|jpe?g|bmp|gif|tiff?)$/i.test(path) ? 'see' : 'read';
   return SHAPES.find(([, needs, may]) => needs.every(name => names.includes(name)) && names.every(name => needs.includes(name) || may.includes(name)))?.[0];
@@ -955,8 +972,9 @@ function withNames(parts: string[]): string | undefined {
     try { details = parseReply(part); } catch { return undefined; }
     const tool = toolOf(details);
     if (!tool) return undefined;
-    const { say, ...args } = details as Record<string, unknown>;
-    calls.push(JSON.stringify({ tool, args, ...(typeof say === 'string' ? { say } : {}) }));
+    const entries = Object.entries(details as Record<string, unknown>);
+    const args = Object.fromEntries(entries.filter(([name]) => !BESIDE.includes(name)));
+    calls.push(JSON.stringify({ tool, args, ...Object.fromEntries(entries.filter(([name]) => BESIDE.includes(name))) }));
   }
   return calls.join('\n');
 }
