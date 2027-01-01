@@ -265,3 +265,11 @@ test('a website’s look is thought about: the files beside the page, a video to
   assert.equal(effort({ step: 'repair', files: {}, failures: ['How it looks on screen: the hero is blank'], effort: 'none' }), 'high');
   assert.equal(effort({ step: 'repair', files: {}, failures: ['boom'], effort: 'none' }), 'none');
 });
+
+test('a website is planned and written with real photographs or 3D, never drawn product pictures', () => {
+  const attempt = '11111111-1111-4111-8111-111111111111';
+  const text = (step: object) => builderStepMessages(builderStepSchema.parse({ attempt, ...step }))[1]!.content as string;
+  assert.match(text({ step: 'plan', request: 'Make a website for my sneaker brand' }), /real photographs/);
+  assert.match(text({ step: 'write', request: 'Make a website for my sneaker brand', plan: [] }), /Never plan a step that draws/);
+  assert.doesNotMatch(text({ step: 'plan', request: 'Make a chess game' }), /Never plan a step that draws/);
+});
