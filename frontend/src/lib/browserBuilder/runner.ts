@@ -18,7 +18,7 @@ import { removedNames, type RemovedName } from './removedNames';
 import { folderPlans, runPlan, runWords } from './runPlan';
 import { storedStepIds, type StepIds } from './modelSteps';
 import { newBuildSession } from './newSession';
-import type { Across, BuildSession, BuilderDeps, Given, Need } from './loop';
+import type { Across, BuildSession, BuilderDeps, CheckResult, Given, Need } from './loop';
 import { createBuildRecorder, timedSteps } from './buildRecorder';
 import { loadSessions, saveSession } from './sessionStore';
 import { browserDisk, createBuilderStore, otherTabs } from './builderStore';
@@ -211,7 +211,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           const gone = start.repo || start.upload ? removedNames(files, latest.base, latest.removed) : [];
           const used = gone.length ? steps.uses?.(gone, start.repo, start.upload ? files : changed(), signal, start.upload?.id).then((found) => ({ found, missed: '' }), (error: unknown) => ({ found: [], missed: error instanceof Error ? error.message : 'it could not be read' })) : undefined;
           const [ran, branch, uses] = await Promise.all([!((start.repo || start.upload) && projectKind(files) === 'other') ? steps.check(files, signal)
-            : steps.syntax ? steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] }, steps.database?.(files, latest.base, signal), used]);
+            : steps.syntax ? steps.syntax(changed(), signal) : { failures: [], checked: [], unchecked: [NOT_RUN] } as CheckResult, steps.database?.(files, latest.base, signal), used]);
           if (uses?.missed) ran.unchecked = [...ran.unchecked, `Whether other files still use ${gone.slice(0, 5).map((item) => (item.name === '*' ? item.path : item.name)).join(', ')}, which this change took away: ${uses.missed}`];
           if (uses?.found.length) ran.failures = [...uses.found.map(({ path, name, files: users }) => `${name === '*' ? `${path} was deleted` : `“${name}” was taken out of ${path}`}, but ${users.slice(0, 12).join(', ')}${users.length > 12 ? ` and ${users.length - 12} more` : ''} still ${users.length === 1 ? 'uses' : 'use'} it. ${name === '*' ? 'Change those files too, or put it back.' : 'Keep the name working there, or change those files too.'}`), ...ran.failures];
           // What cannot run in a browser is said together with how to run it on a computer.

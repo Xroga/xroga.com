@@ -131,7 +131,7 @@ const slow = 'script.js waits 500 ms on purpose, although nothing is loading. Re
 
 test('what the check noticed is fixed before the build is finished, and is then no longer listed', async () => {
   const asked: string[][] = [];
-  const { deps } = world({ review: async () => [], repair: async (_r, _f, failures) => { asked.push(failures); return { 'index.html': '<p>quick</p>' }; } },
+  const { deps } = world({ review: async () => [], repair: async (_r, _f, failures) => { asked.push([...failures]); return { 'index.html': '<p>quick</p>' }; } },
     [{ ...pass, unchecked: [slow], improve: [slow] }, pass]);
   const done = await build(deps, 'Make a bakery website');
   assert.equal(done.status, 'done');
