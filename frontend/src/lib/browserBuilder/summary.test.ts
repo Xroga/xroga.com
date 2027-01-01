@@ -49,3 +49,10 @@ test('a page with nothing to press does not claim it tried 0 controls', async ()
   assert.deepEqual(none.checked, ['Opened the page']);
   assert.ok(checkFromReport({ pressed: 2, failed: [], quiet: [], loadErrors: [], responded: false } as never).checked.includes('Tried 2 controls'));
 });
+
+test('a page that only reads public photographs is not called unchecked', () => {
+  const session = (body: string) => ({ ...newBuildSession('n', 'a shop site'), status: 'done' as const, files: { 'index.html': body }, check: { failures: [], checked: ['Opened the page'], unchecked: ['Outside services, sign-in and saved data on a server'] } });
+  assert.doesNotMatch(buildSummary(session('<script>fetch("https://api.openverse.org/v1/images/?q=shoe")</script><p>Design in Turin</p>')), /Not checked/);
+  assert.match(buildSummary(session('<input type="password">')), /Not checked/);
+  assert.match(buildSummary(session('<script>fetch("/order", { method: "POST" })</script>')), /Not checked/);
+});

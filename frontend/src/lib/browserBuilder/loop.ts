@@ -549,14 +549,14 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
   };
 
   /** Ends the look-over: with the improved files when `better` says how they ran, else with the best version that worked. */
-  const finishArt = async (better?: CheckResult) => {
+  const finishArt = async (better?: CheckResult, stillSeen: readonly string[] = []) => {
     const good = session.art!.good!;
     // What a look saw and no kept version answers is told as not done: a build that stops here has not passed.
-    const open = better ? [] : (session.art!.asked ?? []).map((finding) => 'Seen when it was looked at, and not yet improved: ' + finding);
+    const open = (better ? stillSeen : session.art!.asked ?? []).map((finding) => 'Seen when it was looked at, and not yet improved: ' + finding);
     const stood = open.length ? { ...good.check, unresolved: (good.check.unresolved ?? 0) + open.length, unchecked: [...open, ...good.check.unchecked] } : good.check;
     await keep({
       status: 'done', art: { looks: session.art!.looks }, best: undefined, already: undefined, unapplied: undefined,
-      ...(better ? { check: { ...better, failures: [], unchecked: good.check.unchecked } } : { files: good.files, removed: good.removed, check: stood }),
+      ...(better ? { check: { ...better, failures: [], ...(open.length ? { unresolved: open.length } : {}), unchecked: [...open, ...good.check.unchecked] } } : { files: good.files, removed: good.removed, check: stood }),
       plan: mark(noteLook(session.plan, better ? 'Looked at it and improved how it looks' : session.art!.looks > 1 ? 'Looked at it and kept the best version' : 'Looked at it and kept the version that works', 'done'), 'done'),
     });
   };
@@ -714,8 +714,13 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
               await keep({ status: 'repairing', art: { ...session.art!, asked: findings }, check: { ...kept, failures: seenOnScreen(findings) }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
               continue;
             }
+            await finishArt(kept);
+            return session;
           }
-          await finishArt(kept);
+          // The last round of changes is looked at too: what is still wrong is told, never dropped.
+          const stillSeen = await judge(session.files, now);
+          if (stopped()) continue;
+          await finishArt(kept, stillSeen);
           return session;
         }
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.

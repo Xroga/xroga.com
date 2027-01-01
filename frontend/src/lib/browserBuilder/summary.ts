@@ -33,6 +33,12 @@ const ADVICE = /\) (?:has terms of its own|asks you to|does not allow commercial
 /** What was looked at and found wanting: it was checked, so it is not called unchecked either. */
 const SEEN = /^Seen when it was looked at/;
 
+/**
+ * A page has a part the check cannot reach only when it signs people in, keeps data on a server or sends something there.
+ * Reading a public photograph or model is not that, and saying "not checked" for it made finished sites look untested.
+ */
+const NEEDS_SERVER = /fetch\(\s*["'`]\/(?!\/)|supabase|firebase|WebSocket|XMLHttpRequest|<form[^>]*\baction=|type=["']password|method\s*:\s*["'`](?:post|put|patch|delete)|\b(?:sign|log)[ -]?in\b/i;
+
 /** What was tried and how it went, as one table. */
 function checks(passed: readonly string[], broken: readonly string[], untried: readonly string[]): string {
   const rows = [...broken.map((text) => ['{triangle-alert red} Problem', text]), ...passed.map((text) => ['{circle-check green} Passed', text]), ...untried.map((text) => [ADVICE.test(text) ? '{info violet} Note' : SEEN.test(text) ? '{info violet} Still to improve' : '{info violet} Not checked', text])];
@@ -104,7 +110,7 @@ export function buildSummary(session: BuildSession): string {
   const made = [...MADE_WITH.filter(([kind]) => changed.some((name) => kind.test(name))).map(([, name]) => name),
     ...USES.filter(([kind]) => kind.test(code)).map(([, name]) => name)].filter((name, at, all) => all.indexOf(name) === at);
   // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
-  const untried = (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code));
+  const untried = (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || NEEDS_SERVER.test(Object.entries(session.files).filter(([name]) => !/(^|\/)xroga-/.test(name)).map(([, body]) => body).join('\n')));
   return [
     opening,
     made.length ? `Made with ${made.map(logoed).join(', ')}` : '',
