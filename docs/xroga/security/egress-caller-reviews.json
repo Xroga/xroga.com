@@ -8182,6 +8182,22 @@
         }
       ],
       "review": "Fixed public origin, and the name comes only from the fixed DRESSING list in the same file. No credential or personal data is sent. The file addresses in the answer are then loaded as Poly Haven gives them and are not restricted by this code. Source read by Claude on 2026-12-31; no separate human review is claimed."
+    },
+    {
+      "id": "7a98a01a2fceee42cce7",
+      "callSha256": "8dc9dfea12396a023c893d388360f1528f7bee40f4092e44bcf227ab11e6806d",
+      "sourceFileSha256": "fa42b9a49b95aa3c47053bc5dacc5b414c74141a55bab5fe43c741ae6446ba89",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/site/scenes.js",
+          "marker": "const answer = await fetch(`${PHOTOS}${encodeURIComponent(query)}",
+          "sha256": "fa42b9a49b95aa3c47053bc5dacc5b414c74141a55bab5fe43c741ae6446ba89"
+        }
+      ],
+      "review": "Fixed public origin (api.openverse.org); the only thing sent is the encoded search words the built page asks with. No credential is sent and results are kept in that browser only. Picture addresses in the answer are then loaded as Openverse gives them and are not restricted by this code. Source read by Claude on 2027-01-01; no separate human review is claimed."
     }
   ]
 }

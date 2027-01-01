@@ -7405,12 +7405,18 @@
       "callee": "fetch",
       "callSha256": "8dc9dfea12396a023c893d388360f1528f7bee40f4092e44bcf227ab11e6806d",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
-      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
-      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
       "currentProtection": "NOT_CERTIFIED",
       "risk": "HIGH_RISK_PENDING_REVIEW",
-      "disposition": "PENDING_SOURCE_TRACE",
-      "evidence": null
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/site/scenes.js",
+          "marker": "const answer = await fetch(`${PHOTOS}${encodeURIComponent(query)}",
+          "sha256": "fa42b9a49b95aa3c47053bc5dacc5b414c74141a55bab5fe43c741ae6446ba89"
+        }
+      ]
     },
     {
       "id": "195e486260bf940789dd",
@@ -7850,8 +7856,8 @@
   ],
   "counts": {
     "total": 256,
-    "reviewed": 255,
-    "pending": 1,
-    "unresolvedHighRiskBypasses": 1
+    "reviewed": 256,
+    "pending": 0,
+    "unresolvedHighRiskBypasses": 0
   }
 }
