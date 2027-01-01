@@ -8186,7 +8186,7 @@
     {
       "id": "7a98a01a2fceee42cce7",
       "callSha256": "8dc9dfea12396a023c893d388360f1528f7bee40f4092e44bcf227ab11e6806d",
-      "sourceFileSha256": "b67d4f25c40a7ab13830ce7b653a6c80392b1a5d9df253117c7009ef30c40e92",
+      "sourceFileSha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -8194,7 +8194,7 @@
         {
           "path": "frontend/src/lib/site/scenes.js",
           "marker": "const answer = await fetch(`${PHOTOS}${encodeURIComponent(query)}",
-          "sha256": "b67d4f25c40a7ab13830ce7b653a6c80392b1a5d9df253117c7009ef30c40e92"
+          "sha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
         }
       ],
       "review": "Fixed public origin (api.openverse.org); the only thing sent is the encoded search words the built page asks with. No credential is sent and results are kept in that browser only. Picture addresses in the answer are then loaded as Openverse gives them and are not restricted by this code. Source read by Claude on 2027-01-01; no separate human review is claimed."
