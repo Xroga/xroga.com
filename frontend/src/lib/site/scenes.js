@@ -189,6 +189,8 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
   box.classList.add('xs-stage');
   if (box.clientHeight < 200) box.style.height = 'min(72vh, 640px)';
   const VIEWS = { front: [0.55, 0.2, 1], side: [1.5, 0.12, 0], rear: [-0.7, 0.28, -0.9], wheel: [0.85, 0.02, 0.55], top: [0.01, 1.3, 0.4] };
+  // The default car's nose points down -z (seen live: "Front" showed the tail lights); a glTF model of one's own faces +z.
+  if (model === `${CARS}ferrari.glb`) for (const view of Object.values(VIEWS)) view[2] = -view[2];
   let paintNow = colour, wanted = 'front', turn = null, live = true, stop = () => {};
   let apply = () => {};
   let rolling = 0;
@@ -247,11 +249,6 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
       car.add(contact);
     }
     const wheels = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'].map((name) => car.getObjectByName(name)).filter(Boolean);
-    if (model === `${CARS}ferrari.glb`) {
-      const contact = new THREE.Mesh(new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4), new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(`${CARS}ferrari_ao.png`), blending: THREE.MultiplyBlending, toneMapped: false, transparent: true, premultipliedAlpha: true }));
-      contact.rotation.x = -Math.PI / 2; contact.renderOrder = 2;
-      car.add(contact);
-    }
     const holder = new THREE.Group();
     holder.add(car); scene.add(holder);
     box.append(renderer.domElement);
