@@ -20,6 +20,8 @@ import { acrossRepository, usesOfRemoved } from '../ai/acrossRepository.js';
 import { dependentNotes, unusedNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
 import { withPasted } from '../ai/pastedText.js';
+import { huntLibraries, huntQueries } from '../ai/huntLibraries.js';
+import { showcaseSkills } from '../ai/builderSkills.js';
 import { documentEvidence } from '../ai/documentText.js';
 import { dataLinks } from '../ai/dataFiles.js';
 import { builderTables, withTables, type BuilderTable } from '../ai/builderTables.js';
@@ -293,8 +295,11 @@ router.post('/step', (req, res, next) => {
     // A published skill the person names is read at the same time too.
     const request = body.data.request;
     const notes = body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', request) : Promise.resolve('');
-    const [given, skill, remembered] = await Promise.all([seenBy(body.data, signal, context), body.data.step === 'plan' || body.data.step === 'write' ? notes.then((said) => askedSkillNotes(savedSkill(request, said, true))) : '', notes]);
-    const seen = skill ? { ...given, skill } : given;
+    // Where motion, effects or graphics are asked for, libraries are searched for before the writing starts.
+    const hunted = body.data.step === 'write' && !body.data.repository ? huntLibraries(huntQueries(request, body.data.plan, showcaseSkills(request).includes('award-website'))) : '';
+    const [given, skill, remembered, libraries] = await Promise.all([seenBy(body.data, signal, context), body.data.step === 'plan' || body.data.step === 'write' ? notes.then((said) => askedSkillNotes(savedSkill(request, said, true))) : '', notes, hunted]);
+    const taught = [skill, libraries].filter(Boolean).join('\n\n');
+    const seen = taught ? { ...given, skill: taught } : given;
     const { step: shown, restore, restoreReply } = hidden;
     const messages: ChatMessage[] = builderStepMessages(shown, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     // A habit is learned only from the person's own words: not where a page, file or looked-up text was part of the request.
