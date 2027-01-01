@@ -31474,9 +31474,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "811091d72381b7e1b2f9f8417cd9f107dc411ed4964a87ce42cb04d7561af49a",
+      "sourceSha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5",
       "callIds": [
-        "183333d72e2bcbbad5e4"
+        "e0eaf12836c9a2058fb9"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
@@ -31485,7 +31485,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
-          "sha256": "811091d72381b7e1b2f9f8417cd9f107dc411ed4964a87ce42cb04d7561af49a"
+          "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -31528,9 +31528,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "811091d72381b7e1b2f9f8417cd9f107dc411ed4964a87ce42cb04d7561af49a",
+      "sourceSha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5",
       "callIds": [
-        "cf76b8c97d30d0c3f330"
+        "c813b131e6449f5076a7"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
@@ -31539,7 +31539,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
-          "sha256": "811091d72381b7e1b2f9f8417cd9f107dc411ed4964a87ce42cb04d7561af49a"
+          "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
