@@ -1,6 +1,7 @@
 # Xroga computer connection for Windows (RFC-002).
-# Runs only while this window is open. It listens on this computer only (127.0.0.1), answers only the Xroga
-# website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
+# Runs in this window. It listens on this computer only (127.0.0.1), answers only the Xroga website that holds the
+# pairing key, and enforces the permission mode itself. Once connected it also starts when this person signs in to
+# Windows, minimised, until Disconnect is pressed in Xroga. No administrator rights and no service are involved.
 # Ideas studied: modelcontextprotocol/servers filesystem (Windows path traps), LocalForge MCP (mode checked
 # where tools run), Desktop Commander MCP (long commands read in pieces). No code was copied.
 # Started from the downloaded Xroga file, it also lets the website's "Connect my computer" button start it again
@@ -14,6 +15,11 @@ $env:XROGA_REMEMBER = $null
 $home_ = Join-Path $env:LOCALAPPDATA 'Xroga'
 $starter = Join-Path $home_ 'connect.cmd'
 $protocol = 'HKCU:\Software\Classes\xroga-computer'
+# Started at sign-in from these. The real sign-in list is only touched by the connection on its usual port.
+$launcher = Join-Path $home_ 'start.ps1'
+$launcherKey = Join-Path $home_ 'start.key'
+$startup = $env:XROGA_STARTUP_KEY
+if (-not $startup -and -not $env:XROGA_PORT) { $startup = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' }
 $port = 47820
 if ($env:XROGA_PORT) { $port = [int]$env:XROGA_PORT }
 # Other browsers of this person, such as a second Chrome profile, that were connected by opening their own Xroga file here.
@@ -46,7 +52,7 @@ New-Item -ItemType Directory -Path $work | Out-Null
 
 # --- Paths -------------------------------------------------------------------------------------------------
 # Credential stores are never read or changed by the file tools, in any mode.
-$secretPaths = '\\\.ssh(\\|$)|\\\.gnupg(\\|$)|\\\.aws(\\|$)|\\\.azure(\\|$)|\\\.kube(\\|$)|\\gcloud(\\|$)|\\Microsoft\\(Credentials|Protect|Vault|Crypto)(\\|$)|\\User Data(\\|$)|\\Mozilla\\Firefox\\Profiles(\\|$)|\\Xroga\\connect\.cmd$|\\Xroga\\tasks\\key$|\\(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$'
+$secretPaths = '\\\.ssh(\\|$)|\\\.gnupg(\\|$)|\\\.aws(\\|$)|\\\.azure(\\|$)|\\\.kube(\\|$)|\\gcloud(\\|$)|\\Microsoft\\(Credentials|Protect|Vault|Crypto)(\\|$)|\\User Data(\\|$)|\\Mozilla\\Firefox\\Profiles(\\|$)|\\Xroga\\connect\.cmd$|\\Xroga\\tasks\\key$|\\Xroga\\start\.(ps1|key)$|\\(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$'
 
 # Where a path really leads: every part is followed, so a linked folder higher up or a short 8.3 name
 # cannot hide where it ends.
@@ -3452,6 +3458,8 @@ function Receive-Request($client) {
     } elseif ($path -eq '/disconnect') {
       $state.stop = $true
       Clear-Tasks
+      if ($startup) { Remove-ItemProperty -LiteralPath $startup -Name 'XrogaConnect' -ErrorAction SilentlyContinue }
+      foreach ($file in $launcher, $launcherKey) { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue } }
       if (Test-Path -LiteralPath $others) { Remove-Item -LiteralPath $others -Recurse -Force -ErrorAction SilentlyContinue }
       if (Test-Path -LiteralPath $starter) { Remove-Item -LiteralPath $starter -Force; Remove-Item -LiteralPath $protocol -Recurse -Force -ErrorAction SilentlyContinue }
       Send-Response $stream 200 $origin @{ ok = $true; result = @{} }
@@ -3506,7 +3514,8 @@ for ($i = 0; $i -lt $bannerLines.Count; $i++) {
 Write-Host '  Super Intelligence, running on your computer' -ForegroundColor Blue
 Write-Host ''
 Write-Host 'Xroga is connected to this computer.' -ForegroundColor Green
-Write-Host 'Everything it does is listed below. Close this window to disconnect; a command already running goes on until it finishes.'
+Write-Host 'Everything it does is listed below. Close this window to stop it for now; it starts again when you sign in to Windows.'
+Write-Host 'To remove it, press Disconnect in Xroga. A command already running goes on until it finishes.'
 # Earlier versions registered a browser link that started this helper through cmd.exe. That link is removed: the one way to
 # start is the downloaded Xroga file, so the browser never asks to open a Windows Command Processor.
 try { if (Test-Path -LiteralPath $protocol) { Remove-Item -LiteralPath $protocol -Recurse -Force -ErrorAction Stop } } catch {}
@@ -3514,6 +3523,26 @@ try { if (Test-Path -LiteralPath $starter) { Remove-Item -LiteralPath $starter -
 Write-Host ''
 # What the website serves now; a later difference means there is a newer version to switch to.
 try { $state.source = [string](Invoke-RestMethod -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/windows.ps1") } catch {}
+# The same connection after a restart: a saved copy of this program and the pairing key, which Windows encrypts for
+# this account only. The launcher holds no key and downloads nothing.
+if ($startup) {
+  try {
+    New-Item -ItemType Directory -Force -Path $home_ | Out-Null
+    if ($state.source) { [IO.File]::WriteAllText((Join-Path $home_ 'connect.ps1'), $state.source, (New-Object Text.UTF8Encoding($true))) }
+    if (Test-Path -LiteralPath (Join-Path $home_ 'connect.ps1')) {
+      Set-Content -LiteralPath $launcherKey -Encoding ASCII -Value (ConvertFrom-SecureString (ConvertTo-SecureString $key -AsPlainText -Force))
+      Set-Content -LiteralPath $launcher -Encoding UTF8 -Value @(
+        "# Starts the Xroga computer connection at sign-in. Disconnect in Xroga removes it.",
+        "try { `$secure = ConvertTo-SecureString (Get-Content -LiteralPath (Join-Path `$PSScriptRoot 'start.key') -Raw).Trim() } catch { return }",
+        "`$env:XROGA_KEY = (New-Object Net.NetworkCredential('', `$secure)).Password",
+        "`$env:XROGA_ORIGIN = '$($origins[0] -replace "'", "''")'",
+        "`$env:XROGA_MODE = 'ask'",
+        "& (Join-Path `$PSScriptRoot 'connect.ps1')")
+      if (-not (Test-Path -LiteralPath $startup)) { New-Item -Path $startup -Force | Out-Null }
+      New-ItemProperty -LiteralPath $startup -Name 'XrogaConnect' -PropertyType String -Force -Value "powershell.exe -NoProfile -WindowStyle Minimized -ExecutionPolicy Bypass -File `"$launcher`"" | Out-Null
+    }
+  } catch { Write-Host 'Windows would not let Xroga start at sign-in; open the Xroga file again after a restart.' -ForegroundColor DarkGray }
+}
 $waiting = New-Object System.Collections.ArrayList
 try {
   while (-not $state.stop) {

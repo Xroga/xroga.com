@@ -2636,14 +2636,29 @@ def remembered():
     return starter, handler
 
 
+def login_entry():
+    return os.path.join(HOME, 'Library', 'LaunchAgents', 'com.xroga.connect.plist') if MAC else os.path.join(HOME, '.config', 'autostart', 'xroga-computer.desktop')
+
+
 def remember(key):
     """After the first connection, "Connect my computer" is enough, as on Windows. The link that is clicked passes
     nothing on: any page that opens it can only start this same connection."""
     starter, handler = remembered()
     os.makedirs(os.path.dirname(starter), mode=0o700, exist_ok=True)
     with open(os.open(starter, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o700), 'w') as out:
-        out.write('#!/bin/sh\ncurl -fsSL %s/connect/unix.py | XROGA_KEY=%s XROGA_REMEMBER=1 python3\n' % (ORIGINS[0], key))
+        # At sign-in the network is often not up yet, so it waits for the website instead of giving up.
+        out.write('#!/bin/sh\nuntil page=$(curl -fsSL %s/connect/unix.py); do sleep 5; done\nprintf \'%%s\\n\' "$page" | XROGA_KEY=%s XROGA_REMEMBER=1 XROGA_MODE=ask python3\n' % (ORIGINS[0], key))
     os.chmod(starter, 0o700)
+    # The same connection starts when this person signs in again, until Disconnect is pressed in Xroga.
+    login = login_entry()
+    os.makedirs(os.path.dirname(login), exist_ok=True)
+    if MAC:
+        import plistlib
+        with open(login, 'wb') as stream:
+            plistlib.dump({'Label': 'com.xroga.connect', 'ProgramArguments': ['/usr/bin/open', starter], 'RunAtLoad': True}, stream)
+    else:
+        with open(login, 'w') as out:
+            out.write('[Desktop Entry]\nType=Application\nName=Xroga Connect\nExec=/bin/sh "%s"\nTerminal=true\n' % starter)
     if MAC:
         import plistlib
         os.makedirs(os.path.dirname(handler), exist_ok=True)
@@ -2879,7 +2894,7 @@ def invoke_task(request, origin):
 
 def forget():
     starter, handler = remembered()
-    for path in (starter, handler):
+    for path in (starter, handler, login_entry()):
         try:
             shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
         except OSError:
