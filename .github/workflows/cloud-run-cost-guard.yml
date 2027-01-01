@@ -1,0 +1,20 @@
+name: Cloud Run cost guard
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  nothing-billed-while-idle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - name: Guard and release-gate tests
+        run: node --test scripts/infrastructure/*.test.mjs
+      - name: No deploy file may bill while idle
+        run: node scripts/infrastructure/no-always-on.mjs repo

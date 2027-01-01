@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkManifestText, checkCommand, checkLive } from './no-always-on.mjs';
+import { checkManifestText, checkCommand, checkLive, checkFiles } from './no-always-on.mjs';
+
+test('the repository scan finds always-on settings in deploy files and names the file', () => {
+  const found = checkFiles([
+    { path: 'deploy/a.yaml', text: "run.googleapis.com/cpu-throttling: 'false'\n" },
+    { path: '.github/workflows/b.yml', text: '        run: gcloud run deploy x --min-instances 2\n' },
+    { path: 'deploy/ok.yaml', text: "run.googleapis.com/cpu-throttling: 'true'\n" },
+    { path: 'docs/c.md', text: 'gcloud run deploy x --no-cpu-throttling' },
+    { path: 'scripts/x.test.mjs', text: 'gcloud run deploy x --no-cpu-throttling' },
+    { path: 'scripts/infrastructure/no-always-on.mjs', text: '--no-cpu-throttling' },
+  ]);
+  assert.deepEqual(found.map(f => f.split(':')[0]), ['deploy/a.yaml', '.github/workflows/b.yml']);
+});
 
 const revision = (annotations = {}) => ({ metadata: { name: 'r1', annotations } });
 const ok = { 'run.googleapis.com/cpu-throttling': 'true', 'autoscaling.knative.dev/minScale': '0' };

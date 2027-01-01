@@ -3,6 +3,7 @@
 // minimum instances above zero (service, revision or tagged revision), manual scaling.
 //   node no-always-on.mjs live              check what is deployed now
 //   node no-always-on.mjs manifest <file>   check a service definition before applying it
+//   node no-always-on.mjs repo              check every deploy file in the repository (CI)
 //   node no-always-on.mjs hook              Claude Code PreToolUse hook (command on stdin)
 import { readFileSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -69,6 +70,21 @@ export function checkLive(services, revisions) {
   return out;
 }
 
+const DEPLOY_FILE = /\.(?:ya?ml|json|sh|ps1|cmd|tf|mjs|py|toml)$|(?:^|\/)Dockerfile[^/]*$/i;
+// Tests and this guard spell out the forbidden settings on purpose; docs deploy nothing.
+const NOT_DEPLOYED = /(?:^|\/)(?:docs|tests?|node_modules)\/|\.test\.|(?:^|\/)no-always-on\.mjs$|^apps\/|^frontend\//;
+
+export function checkFiles(files) {
+  const out = [];
+  for (const { path, text } of files) {
+    if (!DEPLOY_FILE.test(path) || NOT_DEPLOYED.test(path)) continue;
+    const found = new Set([...checkManifestText(text), ...checkCommand(text.replace(/^\s*(?:-\s*)?run:\s*/gm, ''))
+      .filter(v => !v.startsWith('cannot read'))]);
+    for (const v of found) out.push(`${path}: ${v}`);
+  }
+  return out;
+}
+
 const project = process.env.XROGA_GCP_PROJECT || 'project-c40d4821-e647-4fa2-92d';
 const region = process.env.XROGA_GCP_REGION || 'us-east4';
 function gcloud(args) {
@@ -93,6 +109,10 @@ function main([mode, file]) {
   }
   let found;
   if (mode === 'manifest' && file) found = checkManifestText(readFileSync(file, 'utf8'));
+  else if (mode === 'repo') {
+    const paths = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+    found = checkFiles(paths.filter(p => DEPLOY_FILE.test(p) && !NOT_DEPLOYED.test(p)).map(path => ({ path, text: readFileSync(path, 'utf8') })));
+  }
   else if (mode === 'live') {
     const services = gcloud(['services', 'list']);
     const revisions = Object.fromEntries(gcloud(['revisions', 'list', '--region', region]).map(r => [r.metadata.name, r]));
