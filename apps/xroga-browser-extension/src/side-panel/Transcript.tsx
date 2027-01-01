@@ -135,13 +135,14 @@ function took(items: Item[]): string | undefined {
   return ms > 0 ? elapsed(ms) : undefined;
 }
 
-function FinishLine({ kind, time }: { kind: FinishKind; time?: string }) {
+function FinishLine({ kind, time, at }: { kind: FinishKind; time?: string; at?: string }) {
   const { label, icon: Icon, tone } = FINISH[kind];
   return (
     <p className={`flex items-center gap-1.5 border-t border-nb-border pt-2 text-sm font-medium ${tone}`} data-role="finish" data-finish={kind}>
       <Icon size={16} aria-hidden="true" className="shrink-0" />
       <span>{t(label)}</span>
       {time ? <span className="text-xs font-normal tabular-nums text-nb-muted">{time}</span> : null}
+      {at ? <Time at={at} /> : null}
     </p>
   );
 }
@@ -178,7 +179,6 @@ export function Transcript({
     if (el && atBottom) el.scrollTop = el.scrollHeight;
   });
 
-  const now = useMinute();
   const { items, floor, opened } = group(entries);
   const lastItem = items.at(-1);
   const pending = streaming && !entries.some(e => e.id === streaming.id) ? streaming : null;
@@ -202,8 +202,8 @@ export function Transcript({
           {items.map((item, i) => (
             <li key={item.id} style={items.length > LONG_LIST && i < settledBefore ? OFFSCREEN : undefined}>
               <ItemView
+                earlier={i < items.findLastIndex(x => x.kind === 'run')}
                 item={item}
-                now={now}
                 streaming={streaming}
                 live={item === liveRun ? { waiting: !!live?.waiting } : undefined}
                 settled={i < settledBefore}
@@ -223,7 +223,7 @@ export function Transcript({
           ) : null}
           {finished && !working && lastItem && lastItem.kind !== 'user' ? (
             <li>
-              <FinishLine kind={finished} time={took(items)} />
+              <FinishLine kind={finished} time={took(items)} at={items.findLast(item => item.kind === 'run')?.replies.at(-1)?.at} />
             </li>
           ) : null}
           {pending && shows(pending.text) ? (
@@ -258,24 +258,14 @@ const action =
 const iconAction =
   'flex size-6 items-center justify-center rounded-md text-nb-muted transition-colors hover:bg-nb-surface hover:text-nb-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-nb-accent';
 
-/** The current time, every 30 seconds, for the times under the messages. */
-function useMinute(): number {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
-
-/** A message's time: short under it, in full as the tooltip. */
-function Time({ at, now }: { at: string; now: number }) {
+/** A date and time, with the time zone in the tooltip. */
+function Time({ at }: { at: string }) {
   const language = useLanguage();
   const ms = Date.parse(at);
   if (!ms) return null;
   return (
     <time dateTime={at} title={messageTimeFull(ms, language)} className="px-1 text-xs text-nb-muted">
-      {messageTime(ms, now, language)}
+      {messageTime(ms, language)}
     </time>
   );
 }
@@ -309,16 +299,17 @@ function CopyButton({ text }: { text: string }) {
 }
 
 function ItemView({
+  earlier,
   item,
-  now,
   streaming,
   live,
   settled,
   actions,
   retry,
 }: {
+  /** A later command has its own block. */
+  earlier: boolean;
   item: Item;
-  now: number;
   streaming: LiveReply | null;
   live?: { waiting: boolean };
   /** The run this block belongs to has stopped. */
@@ -335,7 +326,6 @@ function ItemView({
         attachments={item.attachments}
         quotes={item.quotes}
         at={item.at}
-        now={now}
         actions={actions}
       />
       {item.more?.map(m => <Added key={m.id} m={m} />)}
@@ -361,7 +351,7 @@ function ItemView({
   }
   if (item.kind === 'download') return <SavedFile name={item.name} downloadId={item.downloadId} bytes={item.bytes} />;
   if (item.kind === 'lead-file') return <LeadFile name={item.name} ids={item.ids} actions={actions} />;
-  return <RunView item={item} now={now} streaming={streaming} live={live} settled={settled} />;
+  return <RunView item={item} earlier={earlier} streaming={streaming} live={live} settled={settled} />;
 }
 
 /**
@@ -441,7 +431,6 @@ function UserMessage({
   attachments,
   quotes,
   at,
-  now,
   actions,
 }: {
   id: string;
@@ -449,7 +438,6 @@ function UserMessage({
   attachments?: AttachmentRef[];
   quotes?: Array<{ text: string; url: string; title: string }>;
   at: string;
-  now: number;
   actions?: MessageActions;
 }) {
   const [editing, setEditing] = useState(false);
@@ -495,10 +483,12 @@ function UserMessage({
         {text}
         <AttachmentChips files={(attachments ?? []).map(ref => ({ ref }))} />
       </div>
-      {/* Over the gap below the message, shown on hover or while a button in it has focus; the buttons stay in place
-          for the keyboard. */}
+      {/* When the command was given, always in view; in the gap below it, its buttons on hover or while one has focus,
+          which stay in place for the keyboard. */}
+      <div className="mt-0.5">
+        <Time at={at} />
+      </div>
       <div className="absolute right-0 top-full z-10 flex items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-        <Time at={at} now={now} />
         <CopyButton text={text} />
         {actions?.idle ? (
           <>
@@ -529,14 +519,14 @@ function UserMessage({
 }
 
 function RunView({
+  earlier,
   item,
-  now,
   streaming,
   live,
   settled,
 }: {
+  earlier: boolean;
   item: RunItem;
-  now: number;
   streaming: LiveReply | null;
   live?: { waiting: boolean };
   settled: boolean;
@@ -554,8 +544,12 @@ function RunView({
     .filter(Boolean)
     .join('\n\n');
   const activeText = Boolean(streaming?.text.trim());
+  const ended = last.ran ? finishKind(last.ran.status, last.ran.outcome) : undefined;
   return (
     <div className="flex flex-col gap-2 text-sm" data-role="assistant">
+      <div className="-mb-1" data-role="started">
+        <Time at={new Date(start).toISOString()} />
+      </div>
       {/* As in the Workspace: one thinking line on top (held in view while working) that opens to every step, then the updates; the plan sits above them. */}
       {plan ? <PlanChecklist plan={plan} live={!!live} /> : null}
       {item.added?.map(m => <Added key={m.id} m={m} />)}
@@ -585,7 +579,9 @@ function RunView({
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">
           {answer ? <CopyButton text={answer} /> : null}
-          <Time at={last.at} now={now} />
+          <Time at={last.at} />
+          {/* An older command says how it ended here; the latest one has its own line below. */}
+          {earlier && ended ? <span className={`px-1 text-xs ${FINISH[ended].tone}`}>{t(FINISH[ended].label)}</span> : null}
         </div>
       ) : null}
     </div>

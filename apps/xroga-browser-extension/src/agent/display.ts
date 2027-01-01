@@ -58,6 +58,7 @@ export function assistantDisplay(entry: EntryOf<'message'>): Extract<DisplayEntr
     durationMs: entry.meta?.durationMs,
     runStartedAt: entry.meta?.runStartedAt,
     stopReason: entry.meta?.stopReason,
+    ...(entry.ran ? { ran: entry.ran } : {}),
     tools,
   };
 }

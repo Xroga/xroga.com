@@ -78,6 +78,20 @@ const WRITABLE = ['ur', 'hi', 'en', 'ar', 'pa', 'bn', 'fa', 'tr', 'es', 'fr', 'd
 const SOUND_ALIKE = ['ur', 'hi'];
 
 /**
+ * One reply can itself switch between the Urdu and the Hindi writing part way through. Which to ask for then: the one
+ * the person reads, else the one already used, else the one most of the reply is in.
+ */
+function mixedScripts(text: string, readers: ReadonlySet<string>, spoken?: string): 'ur' | 'hi' | undefined {
+  const hindi = text.match(/[\u0900-\u0963\u0970-\u097F]/g)?.length ?? 0;
+  const urdu = text.match(/[\u0620-\u064A\u0671-\u06D3]/g)?.length ?? 0;
+  if (!hindi || !urdu) return undefined;
+  if (readers.has('ur') && !readers.has('hi')) return 'ur';
+  if (readers.has('hi') && !readers.has('ur')) return 'hi';
+  if (spoken === 'ur' || spoken === 'hi') return spoken;
+  return urdu > hindi ? 'ur' : 'hi';
+}
+
+/**
  * Automatic detection judges every piece alone, so one recording can come back in two scripts, or a short piece in a
  * language nobody spoke. Such a piece is written again in the language of the rest; for Urdu and Hindi the browser's
  * own languages say which script this person reads. Nobody picks anything.
@@ -91,6 +105,15 @@ export function steadyLanguage(
   const open = (heard: Heard) => (typeof heard === 'string' ? { text: heard, language: undefined } : heard);
   return async wav => {
     const first = open(await transcribe(wav));
+    const mixed = mixedScripts(first.text, readers, spoken);
+    if (mixed) {
+      spoken ??= mixed;
+      try {
+        return open(await transcribe(wav, mixed)).text || first.text;
+      } catch {
+        return first.text;
+      }
+    }
     const heard = first.language;
     if (!heard || !WRITABLE.includes(heard)) return first.text;
     const seconds = (wav.length - 44) / 2 / DICTATION_RATE;

@@ -11,7 +11,8 @@ import { findChrome } from './find-chrome.mjs';
 const root = resolve(import.meta.dirname, '..');
 const scratch = mkdtempSync(join(tmpdir(), 'nb3-selfupdate-'));
 const ext = join(scratch, 'ext');
-cpSync(join(root, 'dist'), ext, { recursive: true });
+// A folder to check may be named, for example one extracted from a zip.
+cpSync(process.argv[2] ?? join(root, 'dist'), ext, { recursive: true });
 const first = JSON.parse(readFileSync(join(ext, 'build.json'), 'utf8'));
 const PORT = 9357;
 const manifest = JSON.parse(readFileSync(join(ext, 'manifest.json'), 'utf8'));

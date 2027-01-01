@@ -108,3 +108,15 @@ it('turns a quiet recording up before it is sent', () => {
   for (let at = 44; at < wav.length; at += 2) peak = Math.max(peak, Math.abs(view.getInt16(at, true)));
   expect(peak).toBeGreaterThan(5000);
 });
+
+  it('writes a reply that switches between the two scripts again in one of them', async () => {
+    const asked: Array<string | undefined> = [];
+    const server = async (_wav: Uint8Array, language?: string) => {
+      asked.push(language);
+      return language ? `in ${language}` : { text: 'अच्छा यह देखो تو یہ میں نے اب ری لوڈ کر دیا ہے', language: 'hi' };
+    };
+    expect(await steadyLanguage(server, ['en-US', 'ur-PK'])(new Uint8Array(44 + 5 * DICTATION_RATE * 2))).toBe('in ur');
+    // With nothing said about what the person reads, the script most of the reply is in.
+    expect(await steadyLanguage(server)(new Uint8Array(44 + 5 * DICTATION_RATE * 2))).toBe('in ur');
+    expect(asked).toEqual([undefined, 'ur', undefined, 'ur']);
+  });

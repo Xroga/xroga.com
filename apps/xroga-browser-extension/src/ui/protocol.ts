@@ -147,6 +147,8 @@ export type DisplayEntry =
       /** When the run that wrote the reply began. */
       runStartedAt?: string;
       stopReason?: string;
+      /** How the run that ended on this reply ended. */
+      ran?: { status: RunStatus; outcome?: 'success' | 'partial' | 'failed' };
       tools: ToolRow[];
     }
   | { kind: 'notice'; id: string; text: string; tone: 'info' | 'warn' | 'error'; at: string }
