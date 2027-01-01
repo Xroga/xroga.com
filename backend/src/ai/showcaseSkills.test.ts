@@ -12,7 +12,7 @@ test('ordinary work does not', () => {
 });
 
 test('any website gets the award website method, in whatever language it is asked', () => {
-  for (const asked of ['a website for my bakery', 'meri dukan ke liye ek website banao', 'मेरे लिए एक वेबसाइट बनाओ', 'portfolio for a photographer']) assert.deepEqual(showcaseSkills(asked), ['award-website', 'website-directions'], asked);
+  for (const asked of ['a website for my bakery', 'meri dukan ke liye ek website banao', 'मेरे लिए एक वेबसाइट बनाओ', 'portfolio for a photographer']) assert.deepEqual(showcaseSkills(asked), ['award-website', 'website-directions', 'real-world-motion'], asked);
 });
 
 test('a product site is given a real 3D product to start from', () => {
