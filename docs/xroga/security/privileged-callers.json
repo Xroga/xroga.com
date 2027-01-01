@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "da8c3c736038051f617e87a4328b105589bb668ff7928d4bed3e1a6da8209ca3",
+  "reviewRegistrySha256": "073f94043d8a7409d07b7c15796175b1e4cfdd129655fb17a72620e714367c15",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -9540,7 +9540,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d63d0705ba25271905b9"
+        "id": "1bd7c41e0ab15bc5b2c7"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -15768,7 +15768,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "d63d0705ba25271905b9"
+        "id": "1bd7c41e0ab15bc5b2c7"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -49140,23 +49140,23 @@
       "sourceSha256": "0d80e59c8e51766319fde93137ef681fbfd562d44c6df5961ca49e649fbfd60a"
     },
     {
-      "id": "d63d0705ba25271905b9",
+      "id": "1bd7c41e0ab15bc5b2c7",
       "path": "frontend/src/lib/voiceDictation.ts",
-      "line": 141,
+      "line": 150,
       "enclosing": "createDictationPipeline",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "87d4a66b8b0a9a4ec7a9fef5a191204b05dad06230648db085d95a28439f4c29",
+      "sourceSha256": "59cbdc309fcc940c51466d88467136733877587e27cf77ec728aa107dfe0b181",
       "semanticReview": {
         "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
-        "reason": "Lines 141 (createDictationPipeline): the static scanner matched the method name from.",
+        "reason": "Lines 150 (createDictationPipeline): the static scanner matched the method name from.",
         "evidence": [
           {
             "path": "frontend/src/lib/voiceDictation.ts",
             "marker": "Array.from({length: MAX_CONCURRENT_UPLOADS}, again));",
-            "sha256": "87d4a66b8b0a9a4ec7a9fef5a191204b05dad06230648db085d95a28439f4c29"
+            "sha256": "59cbdc309fcc940c51466d88467136733877587e27cf77ec728aa107dfe0b181"
           }
         ]
       }
