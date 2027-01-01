@@ -68,6 +68,7 @@ flowchart LR
   endpoint_api_supabase_com["Source-defined endpoint api.supabase.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_vercel_com["Source-defined endpoint api.vercel.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_whop_com["Source-defined endpoint api.whop.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_api_wikimedia_org["Source-defined endpoint api.wikimedia.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_worldbank_org["Source-defined endpoint api.worldbank.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_app_netlify_com["Source-defined endpoint app.netlify.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_appstoreconnect_apple_com["Source-defined endpoint appstoreconnect.apple.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -372,6 +373,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_api_supabase_com
   api -. "source host/reference; unverified" .-> endpoint_api_vercel_com
   api -. "source host/reference; unverified" .-> endpoint_api_whop_com
+  frontend -. "source host/reference; unverified" .-> endpoint_api_wikimedia_org
   api -. "source host/reference; unverified" .-> endpoint_api_worldbank_org
   frontend -. "source host/reference; unverified" .-> endpoint_app_netlify_com
   api -. "source host/reference; unverified" .-> endpoint_appstoreconnect_apple_com

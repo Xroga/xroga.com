@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `d054ec2a2ea6fefcd82b17c143a5b49234280919`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `4e2d9a871844c313fb867a995fdc7de8aedd536e`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -72,6 +72,7 @@ Source SHA: `d054ec2a2ea6fefcd82b17c143a5b49234280919`; exact current source/con
 | endpoint-api-supabase-com | Source-defined endpoint api.supabase.com | CONFIGURED_BUT_UNVERIFIED | api.supabase.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-vercel-com | Source-defined endpoint api.vercel.com | CONFIGURED_BUT_UNVERIFIED | api.vercel.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-whop-com | Source-defined endpoint api.whop.com | CONFIGURED_BUT_UNVERIFIED | api.whop.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-api-wikimedia-org | Source-defined endpoint api.wikimedia.org | CONFIGURED_BUT_UNVERIFIED | api.wikimedia.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-worldbank-org | Source-defined endpoint api.worldbank.org | CONFIGURED_BUT_UNVERIFIED | api.worldbank.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-app-netlify-com | Source-defined endpoint app.netlify.com | CONFIGURED_BUT_UNVERIFIED | app.netlify.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-appstoreconnect-apple-com | Source-defined endpoint appstoreconnect.apple.com | CONFIGURED_BUT_UNVERIFIED | appstoreconnect.apple.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -350,4 +351,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-2688 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+2690 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
