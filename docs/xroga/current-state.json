@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46",
+      "sha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -4421,7 +4421,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "047eb05e08b71dfaab192e32b2f8bc2711c6100a813d50d012bf2c243c8ebafb",
+      "sha256": "b256b9de7a8449c2c074c55bd7ff497280a7e48913c0c8d1ffc454778364b30d",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -5909,7 +5909,7 @@
       "id": "surface:1b4f27cce13dc4167515",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "sha256": "40081dfa77177787a5195ee7a5bd86519d173add62193fc4759ccbd7ff26d707",
+      "sha256": "5df24aa3ba8a8ab88eb4481bfdb470cb2c980824d344a14d0b25c77dec400cb7",
       "symbols": [
         "COMPUTER_SKILLS",
         "CROSSWALK",
@@ -5977,7 +5977,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "6e89ecddd112980160994aba9037493924d01e0158270311ba17ff853a7b1668",
+      "sha256": "4fdaadff7378efd940d8b7de9b5ea43f1c18f5cc7cf2d0a62f84b6b86f40fc96",
       "symbols": [
         "ACTION",
         "CALCULATE",
@@ -134726,7 +134726,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:44"
+        "frontend/src/lib/browserBuilder/helpers.ts:45"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -135691,7 +135691,7 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/codeHelper.test.ts:4",
-        "frontend/src/lib/browserBuilder/helpers.ts:30"
+        "frontend/src/lib/browserBuilder/helpers.ts:31"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -135796,7 +135796,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:47"
+        "frontend/src/lib/browserBuilder/helpers.ts:48"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -137636,7 +137636,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:32"
+        "frontend/src/lib/browserBuilder/helpers.ts:33"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -137679,7 +137679,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:33"
+        "frontend/src/lib/browserBuilder/helpers.ts:34"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -137855,7 +137855,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:48"
+        "frontend/src/lib/browserBuilder/helpers.ts:49"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138013,7 +138013,7 @@
       "id": "surface:d334657eb8f07c30118b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "b0b72fdfd1499cb8cef17a5be953c9f223979c4d4a32d64cb6b34611f42c7424",
+      "sha256": "48878e4579dbbe3497915a9d416a6c69453999063890c7263ca4c8075b7d7755",
       "symbols": [
         "APPROVALS",
         "COMPUTER_LIBRARIES",
@@ -138076,6 +138076,7 @@
         "./helpersParts",
         "./helpersPlants",
         "./helpersProduct",
+        "./helpersScenes",
         "./helpersShape",
         "./helpersSite",
         "./helpersSound",
@@ -138118,6 +138119,7 @@
         "frontend/src/lib/browserBuilder/helpersParts.ts",
         "frontend/src/lib/browserBuilder/helpersPlants.ts",
         "frontend/src/lib/browserBuilder/helpersProduct.ts",
+        "frontend/src/lib/browserBuilder/helpersScenes.ts",
         "frontend/src/lib/browserBuilder/helpersShape.ts",
         "frontend/src/lib/browserBuilder/helpersSite.ts",
         "frontend/src/lib/browserBuilder/helpersSound.ts",
@@ -138255,7 +138257,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:39",
+        "frontend/src/lib/browserBuilder/helpers.ts:40",
         "frontend/src/lib/browserBuilder/helpers3d.test.ts:5",
         "frontend/src/lib/model3d/model3d.test.ts:7"
       ],
@@ -138301,7 +138303,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:43",
+        "frontend/src/lib/browserBuilder/helpers.ts:44",
         "frontend/src/lib/browserBuilder/helpersAi.test.ts:4"
       ],
       "reachable": true,
@@ -138344,7 +138346,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:61",
+        "frontend/src/lib/browserBuilder/helpers.ts:62",
         "frontend/src/lib/browserBuilder/helpersAnimals.test.ts:4"
       ],
       "reachable": true,
@@ -138392,7 +138394,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:42",
+        "frontend/src/lib/browserBuilder/helpers.ts:43",
         "frontend/src/lib/browserBuilder/helpersAssets.test.ts:3",
         "frontend/src/lib/browserBuilder/helpersSound.test.ts:4"
       ],
@@ -138437,7 +138439,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:66"
+        "frontend/src/lib/browserBuilder/helpers.ts:68"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138477,7 +138479,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:57"
+        "frontend/src/lib/browserBuilder/helpers.ts:58"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138519,7 +138521,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:31",
+        "frontend/src/lib/browserBuilder/helpers.ts:32",
         "frontend/src/lib/film/film.test.ts:5",
         "frontend/src/lib/film/page.test.ts:4"
       ],
@@ -138564,7 +138566,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:55",
+        "frontend/src/lib/browserBuilder/helpers.ts:56",
         "frontend/src/lib/game/city.test.ts:8",
         "frontend/src/lib/game/clay.test.ts:3",
         "frontend/src/lib/game/fracture.test.ts:3",
@@ -138615,7 +138617,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:64",
+        "frontend/src/lib/browserBuilder/helpers.ts:65",
         "frontend/src/lib/browserBuilder/helpersGeology.test.ts:4"
       ],
       "reachable": true,
@@ -138658,7 +138660,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:65"
+        "frontend/src/lib/browserBuilder/helpers.ts:66"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138742,7 +138744,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:59"
+        "frontend/src/lib/browserBuilder/helpers.ts:60"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138822,7 +138824,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:60",
+        "frontend/src/lib/browserBuilder/helpers.ts:61",
         "frontend/src/lib/browserBuilder/helpersPlants.test.ts:3"
       ],
       "reachable": true,
@@ -138866,7 +138868,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:53",
+        "frontend/src/lib/browserBuilder/helpers.ts:54",
         "frontend/src/lib/browserBuilder/helpersProduct.test.ts:3",
         "frontend/src/lib/chatExtras.test.ts:6"
       ],
@@ -138882,6 +138884,46 @@
         "frontend/src/lib/browserBuilder/helpersProduct.test.ts",
         "frontend/src/lib/chatExtras.test.ts"
       ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:9e199212fec3a0d0e5ea",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersScenes.ts",
+      "sha256": "20a90f0f5a13aa16487a9d5547ab41552c8b7f25b6b7813946d39ac944577308",
+      "symbols": [
+        "XROGA_SCENES"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/agents/page.tsx",
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/browserBuilder/helpers.ts:67"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
@@ -138911,7 +138953,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:54"
+        "frontend/src/lib/browserBuilder/helpers.ts:55"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138951,7 +138993,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:58"
+        "frontend/src/lib/browserBuilder/helpers.ts:59"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138996,7 +139038,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:41",
+        "frontend/src/lib/browserBuilder/helpers.ts:42",
         "frontend/src/lib/browserBuilder/helpersSound.test.ts:5"
       ],
       "reachable": true,
@@ -139039,7 +139081,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:63",
+        "frontend/src/lib/browserBuilder/helpers.ts:64",
         "frontend/src/lib/browserBuilder/helpersWeather.test.ts:3"
       ],
       "reachable": true,
@@ -139082,7 +139124,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:62",
+        "frontend/src/lib/browserBuilder/helpers.ts:63",
         "frontend/src/lib/browserBuilder/helpersWildlife.test.ts:3"
       ],
       "reachable": true,
@@ -139126,7 +139168,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:40",
+        "frontend/src/lib/browserBuilder/helpers.ts:41",
         "frontend/src/lib/browserBuilder/helpersWorld.test.ts:4"
       ],
       "reachable": true,
@@ -139170,7 +139212,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:50"
+        "frontend/src/lib/browserBuilder/helpers.ts:51"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -139278,7 +139320,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:56",
+        "frontend/src/lib/browserBuilder/helpers.ts:57",
         "frontend/src/lib/browserBuilder/libraries.test.ts:5",
         "frontend/src/lib/browserBuilder/programs.ts:12"
       ],
@@ -139664,7 +139706,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:35"
+        "frontend/src/lib/browserBuilder/helpers.ts:36"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -139707,7 +139749,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:49"
+        "frontend/src/lib/browserBuilder/helpers.ts:50"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -140129,7 +140171,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:36"
+        "frontend/src/lib/browserBuilder/helpers.ts:37"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -141240,7 +141282,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:28"
+        "frontend/src/lib/browserBuilder/helpers.ts:29"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -141572,7 +141614,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:37",
+        "frontend/src/lib/browserBuilder/helpers.ts:38",
         "frontend/src/lib/browserBuilder/shopDesk.test.ts:4"
       ],
       "reachable": true,
@@ -141618,7 +141660,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:38",
+        "frontend/src/lib/browserBuilder/helpers.ts:39",
         "frontend/src/lib/browserBuilder/shopHelper.test.ts:4"
       ],
       "reachable": true,
@@ -141731,7 +141773,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:51"
+        "frontend/src/lib/browserBuilder/helpers.ts:52"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -141772,7 +141814,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:45"
+        "frontend/src/lib/browserBuilder/helpers.ts:46"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -142117,7 +142159,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:52"
+        "frontend/src/lib/browserBuilder/helpers.ts:53"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -142158,7 +142200,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:46"
+        "frontend/src/lib/browserBuilder/helpers.ts:47"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -142242,7 +142284,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:29"
+        "frontend/src/lib/browserBuilder/helpers.ts:30"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -142285,7 +142327,7 @@
       ],
       "callers": [
         "frontend/src/lib/browserBuilder/engines.test.ts:8",
-        "frontend/src/lib/browserBuilder/helpers.ts:67"
+        "frontend/src/lib/browserBuilder/helpers.ts:69"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -186004,6 +186046,194 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:78d297f8f16c667212e0",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/site/scenes.d.ts",
+      "sha256": "d2de6879b6b8463fcada6626da671ec000653d92e2a90c7b7f5efc4f1ba1f656",
+      "symbols": [
+        "carStage",
+        "findPhotos",
+        "gather",
+        "giantWord",
+        "photo",
+        "riseWords",
+        "scrollScene",
+        "scrollTimeline",
+        "unveil",
+        "wipeIn"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:6b92f901d9a0bce93b5f",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/site/scenes.js",
+      "sha256": "fa42b9a49b95aa3c47053bc5dacc5b414c74141a55bab5fe43c741ae6446ba89",
+      "symbols": [
+        "CARS",
+        "PHOTOS",
+        "THREE_AT",
+        "VIEWS",
+        "aim",
+        "all",
+        "angle",
+        "answer",
+        "apart",
+        "apply",
+        "ask",
+        "at",
+        "away",
+        "base",
+        "began",
+        "big",
+        "body",
+        "bounds",
+        "box",
+        "camera",
+        "canvas",
+        "car",
+        "carStage",
+        "chapter",
+        "chapters",
+        "child",
+        "clamp01",
+        "controls",
+        "counting",
+        "draco",
+        "draw",
+        "easeOut",
+        "edge",
+        "element",
+        "findPhotos",
+        "fit",
+        "floor",
+        "fold",
+        "found",
+        "from",
+        "gather",
+        "giantWord",
+        "goal",
+        "gone",
+        "height",
+        "holder",
+        "i",
+        "id",
+        "index",
+        "inner",
+        "kept",
+        "key",
+        "lacquer",
+        "last",
+        "lift",
+        "light",
+        "live",
+        "make",
+        "mark",
+        "marks",
+        "measure",
+        "middle",
+        "moving",
+        "node",
+        "note",
+        "now",
+        "ok",
+        "one",
+        "oneOf",
+        "open",
+        "outer",
+        "paintNow",
+        "parts",
+        "pen",
+        "photo",
+        "picture",
+        "pin",
+        "progress",
+        "pull",
+        "rail",
+        "ready",
+        "rect",
+        "renderer",
+        "rgb",
+        "rim",
+        "riseWords",
+        "run",
+        "scale",
+        "scene",
+        "sceneStyle",
+        "scenes",
+        "scrollScene",
+        "scrollTimeline",
+        "seen",
+        "show",
+        "shown",
+        "shut",
+        "size",
+        "sized",
+        "span",
+        "split",
+        "stack",
+        "started",
+        "step",
+        "stillScene",
+        "stop",
+        "strips",
+        "style",
+        "to",
+        "turn",
+        "u",
+        "unveil",
+        "url",
+        "waiting",
+        "wanted",
+        "watcher",
+        "width",
+        "wipeIn",
+        "year"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "declared-host:api.openverse.org",
+        "declared-host:cdn.jsdelivr.net",
+        "declared-host:threejs.org",
+        "declared-host:www.gstatic.com"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:058921238e398b053dd4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/siteHealthAudit.ts",
@@ -192932,7 +193162,7 @@
       "id": "surface:d34fb94bfd2cc6879b24",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/video/evidence.ts",
-      "sha256": "492c2925c32e74f51eb4871d2d20a7296ae4b90b78976599b1c05004779716e8",
+      "sha256": "588f049bc722b9d8b1b6b6fb70f4d2e81eb90dea6a874bd43ed54523c6bd53a8",
       "symbols": [
         "VIDEO_INDEX_NAME",
         "before",
@@ -211520,7 +211750,7 @@
       "id": "surface:e11232ea767f923ddde8",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/xroga/write-shape-helper.mjs",
-      "sha256": "fdda2b5cc6ed07b52909486214343ff97a57e44b37a705f8cce7343d4df04d66",
+      "sha256": "c6af39c3fcf8fe8ecd843837957ceed38c440372dd112914857113aae39dd344",
       "symbols": [
         "PACKED",
         "engine",
@@ -228057,7 +228287,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c5fc328ebb68a620cd05",
+      "id": "finding:393d40de09240b70abb0",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 74,
       "kind": "PLACEHOLDER",
@@ -228087,7 +228317,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e151e5431125ee4f2a4e",
+      "id": "finding:c99b1fd0d34e74c4f487",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 266,
       "kind": "SIMULATION",
@@ -228097,7 +228327,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:639dcbf7092c9b7b2d31",
+      "id": "finding:12a4fe624b68b53125ff",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 266,
       "kind": "SIMULATION",
@@ -228107,7 +228337,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:ee58df967711be9f9ea6",
+      "id": "finding:7b9c74a03ce42e278d30",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 267,
       "kind": "SIMULATED",
@@ -228117,7 +228347,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:afd1109fbb200db0cdbc",
+      "id": "finding:ac458b021e3ba1acf1a4",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 307,
       "kind": "SIMULATE",
@@ -228127,7 +228357,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1da1792e9f3ba6e466c3",
+      "id": "finding:3deaa3caf8e33a248a35",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 308,
       "kind": "SIMULATION",
@@ -228137,7 +228367,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a55613e5a8c816380538",
+      "id": "finding:cf10b56bab83066c173c",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 323,
       "kind": "SIMULATION",
@@ -228147,7 +228377,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c9ec0bd6eb68dbc458af",
+      "id": "finding:059dd172a044fb994145",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 323,
       "kind": "SIMULATION",
@@ -228157,7 +228387,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d4843bb4c4ada15d5ce5",
+      "id": "finding:8aa6560abe6dfce0a574",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 331,
       "kind": "SIMULATION",
@@ -228167,7 +228397,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:d267cd37c29e5d661736",
+      "id": "finding:9a5cc86f0ebf6e38c6ac",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 331,
       "kind": "SIMULATION",
@@ -228177,7 +228407,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1c1a3005c413518769ea",
+      "id": "finding:f554716ad575985dc0c4",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 333,
       "kind": "SIMULATION",
@@ -228187,7 +228417,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a1ac52c45ef1e866b853",
+      "id": "finding:098bd9779bd59d51f857",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 337,
       "kind": "SIMULATION",
@@ -228197,7 +228427,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8f3bb7c6eff6ccaa419d",
+      "id": "finding:d0e40dc52ef4c8b89041",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 353,
       "kind": "SIMULATED",
@@ -228207,7 +228437,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2d77b9a3a7401155e623",
+      "id": "finding:27475cff68be3ed5e5ae",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 353,
       "kind": "SIMULATION",
@@ -238911,6 +239141,13 @@
       "reachable": true
     },
     {
+      "id": "frontend-call:608f6ebe79a19c3ccf45",
+      "sourcePath": "frontend/src/lib/site/scenes.js",
+      "line": 279,
+      "callee": "fetch",
+      "reachable": false
+    },
+    {
       "id": "frontend-call:00ce261116899383a68a",
       "sourcePath": "frontend/src/lib/supabase/authProviders.ts",
       "line": 5,
@@ -243066,7 +243303,7 @@
     {
       "id": "test-suite:af888e7fe583cc5cc455",
       "sourcePath": "backend/src/ai/computerStep.test.ts",
-      "declaredTests": 95,
+      "declaredTests": 96,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -251396,7 +251633,7 @@
     {
       "id": "test-suite:7c773936c453f09b1025",
       "sourcePath": "frontend/src/lib/computer/assetFinder.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -251739,7 +251976,7 @@
     {
       "id": "test-suite:9878053fa786125dcb8c",
       "sourcePath": "frontend/src/lib/computer/repos.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
