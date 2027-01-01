@@ -3237,6 +3237,89 @@ function Invoke-Work([string]$op, $a) {
   }
 }
 
+# --- Tasks that go on after the Xroga page is closed -------------------------------------------------------
+# The page leaves a copy of the running task here and, when it is closed, asks for it to be carried on. The runner is
+# Xroga's own program from the Xroga website, run by Node. Sign-in and pairing keys go to it on standard input only.
+$tasks = Join-Path $home_ 'tasks'
+$nodeHash = '471961cb355311c9a9dd8ba417eca8269ead32a2231653084112554cda52e8b3'
+
+function Get-TaskFolder([string]$id) {
+  if ($id -notmatch '^[A-Za-z0-9-]{8,64}$') { throw 'Unknown task.' }
+  Join-Path $tasks $id
+}
+
+function Get-NodePath {
+  if ($env:XROGA_NODE) { return $env:XROGA_NODE }
+  $own = Join-Path $home_ 'node-22.21.1\node.exe'
+  if (Test-Path -LiteralPath $own) { return $own }
+  $found = Get-Command node.exe -ErrorAction SilentlyContinue
+  if ($found -and [string]$found.Version -match '^(2\d|[3-9]\d)\.') { return $found.Source }
+  return $null
+}
+
+# Fetched beside everything else, so the connection goes on answering, and kept only if it is exactly the file Node published.
+function Start-NodeDownload {
+  if ($state.nodeFetch -and -not $state.nodeFetch.HasExited) { return }
+  $to = Join-Path $home_ 'node-22.21.1'
+  $script = "`$ProgressPreference='SilentlyContinue'; New-Item -ItemType Directory -Force -Path '$to' | Out-Null; Invoke-WebRequest -UseBasicParsing 'https://nodejs.org/dist/v22.21.1/win-x64/node.exe' -OutFile '$to\node.part'; if ((Get-FileHash '$to\node.part' -Algorithm SHA256).Hash -eq '$nodeHash') { Move-Item -Force '$to\node.part' '$to\node.exe' } else { Remove-Item -Force '$to\node.part' }"
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+  $state.nodeFetch = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList "-NoProfile -EncodedCommand $encoded" -WindowStyle Hidden -PassThru
+}
+
+function Stop-Task([string]$folder) {
+  $note = Join-Path $folder 'pid'
+  if (-not (Test-Path -LiteralPath $note)) { return }
+  $running = Get-Process -Id ([int](Get-Content -LiteralPath $note -TotalCount 1)) -ErrorAction SilentlyContinue
+  # Only the runner itself: after a restart of the computer the number may belong to something else.
+  if ($running -and $running.ProcessName -eq 'node') { Stop-Tree $running.Id; $null = $running.WaitForExit(3000) }
+  Remove-Item -LiteralPath $note -Force -ErrorAction SilentlyContinue
+}
+
+function Invoke-Task($request) {
+  $op = [string]$request.op
+  if ($op -eq 'prepare') {
+    New-Item -ItemType Directory -Force -Path $tasks | Out-Null
+    $runner = Join-Path $tasks 'taskrunner.mjs'
+    try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/taskrunner.mjs" -OutFile "$runner.part"; Move-Item -Force -LiteralPath "$runner.part" -Destination $runner } catch {}
+    if (-not (Get-NodePath)) { Start-NodeDownload }
+    return @{ ready = [bool]((Get-NodePath) -and (Test-Path -LiteralPath $runner)) }
+  }
+  $folder = Get-TaskFolder ([string]$request.runId)
+  $file = Join-Path $folder 'job.json'
+  if ($op -eq 'put') {
+    Stop-Task $folder
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    [IO.File]::WriteAllText($file, [string]$request.job, (New-Object Text.UTF8Encoding($false)))
+    return @{ kept = $true }
+  }
+  if ($op -eq 'start') {
+    $node = Get-NodePath
+    $runner = Join-Path $tasks 'taskrunner.mjs'
+    if (-not $node -or -not (Test-Path -LiteralPath $runner) -or -not (Test-Path -LiteralPath $file)) { return @{ started = $false } }
+    Stop-Task $folder
+    $start = New-Object Diagnostics.ProcessStartInfo
+    $start.FileName = $node
+    $start.Arguments = "`"$runner`" `"$folder`""
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardInput = $true
+    $process = [Diagnostics.Process]::Start($start)
+    $process.StandardInput.Write((ConvertTo-Json -Compress -InputObject @{ token = [string]$request.token; key = $key }))
+    $process.StandardInput.Close()
+    Set-Content -LiteralPath (Join-Path $folder 'pid') -Value $process.Id
+    Write-Host "$(Get-Date -Format HH:mm:ss)  the page was closed; the task goes on" -ForegroundColor Cyan
+    return @{ started = $true }
+  }
+  if ($op -eq 'take') {
+    # The page is back: the runner stops and hands over what it has.
+    Stop-Task $folder
+    $job = if (Test-Path -LiteralPath $file) { [IO.File]::ReadAllText($file) } else { $null }
+    if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
+    return @{ job = $job }
+  }
+  throw 'Unknown task request.'
+}
+
 # --- Server ------------------------------------------------------------------------------------------------
 function Test-Key([string]$given) {
   if ($given.Length -ge 32 -and $given -cne $key -and (Test-Path -LiteralPath $others) -and (Test-Path -LiteralPath (Join-Path $others (Get-Fingerprint $given)))) { return $true }
@@ -3299,8 +3382,11 @@ function Receive-Request($client) {
       if ($fresh -and $fresh -cne $state.source) { try { $null = [scriptblock]::Create($fresh); $updating = $true } catch {} }
       if ($updating) { $state.update = $fresh; $state.stop = $true }
       Send-Response $stream 200 $origin @{ ok = $true; result = @{ updating = $updating } }
+    } elseif ($path -eq '/task') {
+      Send-Response $stream 200 $origin @{ ok = $true; result = (Invoke-Task $request) }
     } elseif ($path -eq '/disconnect') {
       $state.stop = $true
+      if (Test-Path -LiteralPath $tasks) { Get-ChildItem -LiteralPath $tasks -Directory | ForEach-Object { Stop-Task $_.FullName } }
       if (Test-Path -LiteralPath $others) { Remove-Item -LiteralPath $others -Recurse -Force -ErrorAction SilentlyContinue }
       if (Test-Path -LiteralPath $starter) { Remove-Item -LiteralPath $starter -Force; Remove-Item -LiteralPath $protocol -Recurse -Force -ErrorAction SilentlyContinue }
       Send-Response $stream 200 $origin @{ ok = $true; result = @{} }
