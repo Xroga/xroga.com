@@ -31205,13 +31205,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "ad339a01416f4b9307564a75ff324074bdbff2fe1c6efe3411d3b3feb9a03717",
+      "sourceSha256": "7a5f0da0656f28f222092da029d78c2285ef5de1620b5901aa36e1fc0a8f04d3",
       "callIds": [
-        "454adb271b1609c45691",
-        "ca114862713fefe7101d",
-        "d2c9e8ff985e65901b54",
-        "d8f935a112ab5fdbc204",
-        "2bec06238d3c2a89edc9"
+        "89d8f72c4cdbee60df98",
+        "36b1ad8ca966aeb69cb8",
+        "2a2a55ee7650b86c67fd",
+        "267b00593147b0b1fabc",
+        "1ef30f6abb65c0162aac"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31220,17 +31220,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "ad339a01416f4b9307564a75ff324074bdbff2fe1c6efe3411d3b3feb9a03717"
+          "sha256": "7a5f0da0656f28f222092da029d78c2285ef5de1620b5901aa36e1fc0a8f04d3"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "ad339a01416f4b9307564a75ff324074bdbff2fe1c6efe3411d3b3feb9a03717"
+          "sha256": "7a5f0da0656f28f222092da029d78c2285ef5de1620b5901aa36e1fc0a8f04d3"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "ad339a01416f4b9307564a75ff324074bdbff2fe1c6efe3411d3b3feb9a03717"
+          "sha256": "7a5f0da0656f28f222092da029d78c2285ef5de1620b5901aa36e1fc0a8f04d3"
         }
       ],
       "dbCallReview20261225": {
@@ -33790,7 +33790,7 @@
         "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
       },
       "securityRecheck20270101": {
-        "previousSourceSha256": "87d4a66b8b0a9a4ec7a9fef5a191204b05dad06230648db085d95a28439f4c29",
+        "previousSourceSha256": "59cbdc309fcc940c51466d88467136733877587e27cf77ec728aa107dfe0b181",
         "review": "The same in-memory Array.from call, read again after the script-writing change around it. It opens no database, storage client or identity.",
         "limit": "Source read only by the author of the change; no separate human review is claimed."
       }
