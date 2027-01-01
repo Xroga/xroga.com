@@ -1015,6 +1015,26 @@ export function stepCallKey(attempt: string, copy: StepCopy, again = false): str
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+/**
+ * About 16,000 tokens of thought. A working step that is deciding something needs a few thousand; one far past this is writing its
+ * file in its head, where nothing is saved, and then writes it a second time. Measured live 2027-01-01: 84,721 thinking tokens and
+ * 458 s for a 21 KB file, though the instructions say not to.
+ */
+export const DRAFTING_CHARS = 64_000;
+export const WRITE_NOW = 'You were drafting the file in thought, where none of it is saved. The decisions are made: write it now, whole and at its full quality, in the call itself.';
+
+/** Watches one thinking step for drafting. Not after a failed action, where long thought is real debugging, and not at other levels. */
+export function draftingWatch(step: ComputerStep, effort: ReasoningEffort) {
+  if (effort !== 'high' || FAILED.test(step.turns.at(-1)?.result ?? '')) return undefined;
+  const own = new AbortController();
+  let thought = 0, replying = false;
+  return {
+    signal: own.signal,
+    thought(characters: number) { thought += characters; if (!replying && thought > DRAFTING_CHARS) own.abort(new DOMException('Drafting in thought.', 'AbortError')); },
+    answered() { replying = true; },
+  };
+}
+
 type StepResult = { text: string; finishReason?: string | null };
 const EMPTY_REPLY = 'Your reply had no text in it, so nothing happened. A native tool or function call is not seen here, and neither is anything you only thought. Write the reply as text now: exactly one JSON object, either the next action {"tool": ..., "args": ...} or the finished answer {"done": ..., "status": ...}.';
 
