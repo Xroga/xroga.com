@@ -5663,7 +5663,8 @@
       "runtimeImports": [],
       "entryPoints": [],
       "callers": [
-        "backend/src/ai/computerDevices.test.ts:4"
+        "backend/src/ai/computerDevices.test.ts:4",
+        "backend/src/ai/computerTaskKey.test.ts:5"
       ],
       "reachable": false,
       "persistenceDependencies": [],
@@ -5676,7 +5677,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "backend/src/ai/computerDevices.test.ts"
+        "backend/src/ai/computerDevices.test.ts",
+        "backend/src/ai/computerTaskKey.test.ts"
       ],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
@@ -5689,9 +5691,10 @@
       "id": "surface:db8a7981e8aa8c486e30",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerDevices.ts",
-      "sha256": "ad80d650da2d67803dbbf19b702ced8eff8e7d069e4f8a97cdc327abc1057933",
+      "sha256": "90d0f1c5ce28516f9f00f7004f92eef5938d4e6d1f5cc9b3c271773529c5dcf1",
       "symbols": [
         "APPROVAL_MS",
+        "BACKGROUND",
         "Device",
         "DeviceRefused",
         "DeviceStore",
@@ -5701,8 +5704,11 @@
         "MAX_WAITING",
         "ONLINE_MS",
         "QUEUE_MS",
+        "TASK_KEY_IDLE_MS",
+        "TASK_TOKEN_SHAPE",
         "TOKEN_SHAPE",
         "addDevice",
+        "addTaskKey",
         "approveJob",
         "asksFirst",
         "authenticate",
@@ -5713,6 +5719,7 @@
         "finishJob",
         "gone",
         "job",
+        "key",
         "listDevices",
         "mine",
         "old",
@@ -5723,6 +5730,8 @@
         "removeDevice",
         "result",
         "sendJob",
+        "taskOwner",
+        "tasksOnly",
         "token",
         "tokenHash"
       ],
@@ -5735,6 +5744,7 @@
       ],
       "callers": [
         "backend/src/ai/computerDevices.test.ts:3",
+        "backend/src/ai/computerTaskKey.test.ts:4",
         "backend/src/routes/computerDevices.ts:3",
         "backend/tests/computerDeviceStore.local.integration.ts:8"
       ],
@@ -5754,6 +5764,7 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/ai/computerDevices.test.ts",
+        "backend/src/ai/computerTaskKey.test.ts",
         "backend/tests/computerDeviceStore.local.integration.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -42700,6 +42711,7 @@
         "backend/src/middleware/auth.ts#verifyAccessToken"
       ],
       "testCoverage": [
+        "backend/src/ai/computerTaskKey.test.ts",
         "backend/src/e2e/xrogaGoldenJourneys.test.ts",
         "backend/src/lib/authRoundTrips.test.ts",
         "backend/src/middleware/admin.test.ts",
@@ -46996,7 +47008,7 @@
       "id": "surface:3fa357fa5219e58ecc40",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/computer.ts",
-      "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5",
+      "sha256": "bb9cf03c4620eb70b430ae6176c2411e1def4973727b42f943724f8767dcb046",
       "symbols": [
         "HEDGE_AFTER_MS",
         "HEDGE_THINKING_MS",
@@ -47141,7 +47153,7 @@
       "id": "surface:e8f1e232525784175484",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "sha256": "0ed5445cbacb0b1acddc418542e4a337d6bd481d478375eeffbf0f5131443403",
+      "sha256": "b13865eb27db0bc7d5c85670b508208797817c747dfb18a6a0b65d23c504b6bd",
       "symbols": [
         "HISTORY_ROWS",
         "answer",
@@ -47156,6 +47168,7 @@
         "ownerRoutes",
         "router",
         "step",
+        "taskKeyOr",
         "token"
       ],
       "imports": [
@@ -47178,6 +47191,7 @@
       ],
       "callers": [
         "backend/src/ai/computerHistory.test.ts:6",
+        "backend/src/ai/computerTaskKey.test.ts:6",
         "backend/src/routes/computer.ts:26"
       ],
       "reachable": true,
@@ -47194,7 +47208,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "backend/src/ai/computerHistory.test.ts"
+        "backend/src/ai/computerHistory.test.ts",
+        "backend/src/ai/computerTaskKey.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -54853,6 +54868,7 @@
         "backend/src/ai/budgetOwnerBoundary.test.ts:4",
         "backend/src/ai/buildOutcomeMemory.test.ts:12",
         "backend/src/ai/buildOutcomeMemory.ts:2",
+        "backend/src/ai/computerTaskKey.test.ts:7",
         "backend/src/ai/converter.ts:3",
         "backend/src/ai/databaseReads.test.ts:3",
         "backend/src/ai/executionRuntime.ts:6",
@@ -55206,6 +55222,7 @@
         "backend/src/ai/budgetOwnerBoundary.test.ts",
         "backend/src/ai/buildOutcomeMemory.test.ts",
         "backend/src/ai/computerGithub.test.ts",
+        "backend/src/ai/computerTaskKey.test.ts",
         "backend/src/ai/databaseReads.test.ts",
         "backend/src/ai/modelContext.security.test.ts",
         "backend/src/ai/openaiCompat.egress.test.ts",
@@ -119456,12 +119473,15 @@
       "id": "surface:7b9229931014660d2327",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/settings/DataAiSettingsPanel.tsx",
-      "sha256": "2efc3acfe8907814fcf823a1ebe4901dcc363d11c0572e50f2e62a61b677c02e",
+      "sha256": "1e1f6eaafee769b0ed913eaa61c5d0fe050e0693a11a2b21b0a76718ab6c0cc1",
       "symbols": [
         "DataAiSettingsPanel",
+        "copyChats",
         "err",
         "handleDeleteAccount",
-        "supabase"
+        "report",
+        "supabase",
+        "userId"
       ],
       "imports": [
         "@/components/settings/ComputerActivityCard",
@@ -119469,7 +119489,10 @@
         "@/components/ui/Button",
         "@/components/ui/Dialog",
         "@/lib/api",
+        "@/lib/chatArchiveStore",
+        "@/lib/chatDeviceCopy",
         "@/lib/exportUserData",
+        "@/lib/sidebarOrganization",
         "@/lib/supabase/client",
         "lucide-react",
         "next/link",
@@ -119482,7 +119505,10 @@
         "frontend/src/components/ui/Button.tsx",
         "frontend/src/components/ui/Dialog.tsx",
         "frontend/src/lib/api.ts",
+        "frontend/src/lib/chatArchiveStore.ts",
+        "frontend/src/lib/chatDeviceCopy.ts",
         "frontend/src/lib/exportUserData.ts",
+        "frontend/src/lib/sidebarOrganization.ts",
         "frontend/src/lib/supabase/client.ts"
       ],
       "entryPoints": [
@@ -143721,7 +143747,8 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
-        "frontend/src/lib/chatArchiveShare.test.ts"
+        "frontend/src/lib/chatArchiveShare.test.ts",
+        "frontend/src/lib/chatDeviceCopy.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -143771,6 +143798,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/settings/DataAiSettingsPanel.tsx:15",
         "frontend/src/lib/chatArchive.ts:4"
       ],
       "reachable": true,
@@ -143817,6 +143845,72 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/chatComposerSizing.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:2ff3c9ccd9a99745e2c6",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/chatDeviceCopy.ts",
+      "sha256": "c65714cb33643d3ea602133ee4abfb73854c8ac77f37aa22cea258c7c1023209",
+      "symbols": [
+        "DeviceArchive",
+        "DeviceCopyReport",
+        "Message",
+        "ServerChat",
+        "back",
+        "changed",
+        "copyChatsToDevice",
+        "expected",
+        "found",
+        "from",
+        "got",
+        "have",
+        "here",
+        "joined",
+        "kept",
+        "line",
+        "message",
+        "messages",
+        "messagesOf",
+        "missed",
+        "onServer",
+        "row",
+        "rows",
+        "server",
+        "sha256",
+        "theirs",
+        "unmatched",
+        "verified"
+      ],
+      "imports": [
+        "./chatArchive"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/settings/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/settings/DataAiSettingsPanel.tsx:14",
+        "frontend/src/lib/chatDeviceCopy.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [
+        "frontend/src/lib/chatDeviceCopy.ts#verified"
+      ],
+      "testCoverage": [
+        "frontend/src/lib/chatDeviceCopy.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -144010,6 +144104,7 @@
         "frontend/src/app/(shell)/dashboard/projects/page.tsx",
         "frontend/src/app/(shell)/error.tsx",
         "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
@@ -144080,6 +144175,7 @@
         "frontend/src/app/(shell)/dashboard/projects/page.tsx",
         "frontend/src/app/(shell)/error.tsx",
         "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
@@ -145813,7 +145909,7 @@
         "frontend/src/lib/computer/buildWorker.ts:9",
         "frontend/src/lib/computer/checkpoint.test.ts:3",
         "frontend/src/lib/computer/handoff.ts:8",
-        "frontend/src/lib/computer/handoverStore.test.ts:36",
+        "frontend/src/lib/computer/handoverStore.test.ts:41",
         "frontend/src/lib/computer/keptWork.test.ts:5",
         "frontend/src/lib/computer/resume.test.ts:3",
         "frontend/src/lib/computer/saveBuild.ts:7",
@@ -145850,7 +145946,7 @@
       "id": "surface:ef0ef2d8f1cee99a50e6",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/detached.ts",
-      "sha256": "15e71099fc439c84978ef6e95d28636ae1a4304ae20bd2f2620d655d517f6463",
+      "sha256": "245c510846babd9e11bc7d1c0dcd2c92bf8eb0bf650da84312fbf03992f7d0bf",
       "symbols": [
         "DetachedDeps",
         "DetachedJob",
@@ -145861,9 +145957,11 @@
         "error",
         "halt",
         "job",
+        "passing",
         "pause",
         "paused",
-        "runDetached"
+        "runDetached",
+        "status"
       ],
       "imports": [
         "./agent"
@@ -145898,12 +145996,15 @@
       "id": "surface:acffba327dbd339754f1",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/detachedMain.ts",
-      "sha256": "f3980159a2422b5e17596b5416d8b2d4b04e77da3910dc31b366a2afebf38736",
+      "sha256": "52ab41d35ca7cf4066bb33814032c7565a10981bb6f390da44baf3408f3a2931",
       "symbols": [
         "HostedJob",
+        "before",
+        "ended",
         "file",
         "folder",
         "job",
+        "pause",
         "post",
         "reply",
         "response",
@@ -146579,7 +146680,7 @@
       "id": "surface:c82e9e3c421202975c96",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/handover.ts",
-      "sha256": "f142c88ad71f8954d89cbc8ba3675684006bf76d4227b889e02a988b02bac105",
+      "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44",
       "symbols": [
         "Handover",
         "answer",
@@ -147746,13 +147847,15 @@
       "id": "surface:d9d4649892775c8f84e9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "0ddad4322b2deb86be17bfb244f4a54e0874b438afb1c117511c0efbc973c27f",
+      "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9",
       "symbols": [
         "APP_MODE",
         "ComputerState",
         "HELPER",
         "KEY_NAME",
         "READY_NAME",
+        "TASK_KEY_ID",
+        "TASK_KEY_NAME",
         "TASK_LOCK",
         "about",
         "allowAll",
@@ -147785,6 +147888,7 @@
         "given",
         "hand",
         "held",
+        "heldTask",
         "helper",
         "here",
         "inFolder",
@@ -147799,6 +147903,8 @@
         "link",
         "listeners",
         "log",
+        "made",
+        "makeTaskKey",
         "mode",
         "modeOfApps",
         "more",
@@ -147831,8 +147937,10 @@
         "steps",
         "stopped",
         "switching",
+        "system",
         "systemOf",
         "tabs",
+        "taken",
         "text",
         "updateHelper",
         "wait"
@@ -147917,7 +148025,7 @@
         "frontend/src/context/TerminalChatContext.tsx:97",
         "frontend/src/lib/computer/bootstrap.test.ts:5",
         "frontend/src/lib/computer/earlier.test.ts:4",
-        "frontend/src/lib/computer/handoverStore.test.ts:34",
+        "frontend/src/lib/computer/handoverStore.test.ts:39",
         "frontend/src/lib/computer/mac.test.ts:3",
         "frontend/src/lib/computer/mac.test.ts:39",
         "frontend/src/lib/computer/permission.test.ts:18",
@@ -148321,6 +148429,7 @@
         "frontend/src/app/(shell)/dashboard/projects/page.tsx",
         "frontend/src/app/(shell)/error.tsx",
         "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
@@ -185783,7 +185892,7 @@
       "id": "surface:3f2965f2e342555c0e07",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/sidebarOrganization.ts",
-      "sha256": "0f99dd573f8814456547e4d9ba7930119578d664a47f031ecb94a908d06be116",
+      "sha256": "32573c0aa5525ce01882f1046595c169937a3f3ba919a93a589367405ada7ebc",
       "symbols": [
         "SidebarChat",
         "SidebarKind",
@@ -185832,6 +185941,7 @@
         "scheduleProjectConversationLink",
         "scheduleSidebarChatSave",
         "sessions",
+        "sidebarChatPage",
         "sortPinned",
         "stored",
         "swapSidebarPins",
@@ -185863,6 +185973,7 @@
         "frontend/src/app/(shell)/dashboard/projects/page.tsx",
         "frontend/src/app/(shell)/error.tsx",
         "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
@@ -185872,6 +185983,7 @@
       ],
       "callers": [
         "frontend/src/components/layout/SidebarProjectHistory.tsx:15",
+        "frontend/src/components/settings/DataAiSettingsPanel.tsx:16",
         "frontend/src/components/terminal/WorkspaceConversationMenu.tsx:12",
         "frontend/src/context/TerminalChatContext.tsx:1613",
         "frontend/src/context/TerminalChatContext.tsx:1652",
@@ -185895,16 +186007,17 @@
         "frontend/src/lib/sidebarOrganization.ts:33 (user_id)",
         "frontend/src/lib/sidebarOrganization.ts:37 (user_id)",
         "frontend/src/lib/sidebarOrganization.ts:41 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:45 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:63 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:92 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:96 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:112 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:120 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:124 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:172 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:174 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:176 (user_id)"
+        "frontend/src/lib/sidebarOrganization.ts:46 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:50 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:68 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:97 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:101 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:117 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:125 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:129 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:177 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:179 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:181 (user_id)"
       ],
       "approvalBoundary": [],
       "costBoundary": [],
@@ -185942,6 +186055,7 @@
         "frontend/src/app/(shell)/dashboard/projects/page.tsx",
         "frontend/src/app/(shell)/error.tsx",
         "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/dashboard/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
@@ -209062,29 +209176,34 @@
       "id": "surface:30dfcaba4f4d3f65c074",
       "subsystem": "browser_sandbox",
       "sourcePath": "scripts/xroga/check-handover-browser.mjs",
-      "sha256": "7d5afe7ad3421a2f1b1ab984a9026bb69ba4ae9577f7f24ea999fdf8e3b1eb69",
+      "sha256": "5ad46f93c0c0336989e87f3be9b1386cddff92b5be44864e92f66aa6b0b1c48d",
       "symbols": [
         "KEY",
-        "again",
+        "TASK_KEY",
         "at",
         "back",
         "browser",
         "call",
+        "cdp",
+        "collect",
         "connect",
         "context",
-        "hand",
+        "gone",
         "helper",
         "home",
+        "how",
         "origin",
         "page",
         "piece",
         "port",
         "runId",
         "script",
+        "server",
         "site",
         "sleep",
+        "start",
         "steps",
-        "tabClosed",
+        "until",
         "windows"
       ],
       "imports": [
@@ -215421,14 +215540,14 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:a0ae9b3badc9e7b965f9",
+      "id": "registration:833ac592499876926c6b",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 64,
       "receiver": "router",
       "method": "post",
       "path": "/step",
       "handlers": [
-        "authMiddleware",
+        "taskKeyOr()",
         "answered()"
       ],
       "scope": "module",
@@ -215436,7 +215555,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:f3d71220aff66f158c59",
+      "id": "registration:dd24aeb20d3776928a1d",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 167,
       "receiver": "router",
@@ -215450,7 +215569,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:5ec6988bf9d61a5b2228",
+      "id": "registration:128d32a2b2901e2d8ace",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 184,
       "receiver": "router",
@@ -215464,7 +215583,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:d1b5a845852bdad2c566",
+      "id": "registration:804d759199d62a9931b3",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 202,
       "receiver": "router",
@@ -215478,7 +215597,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:0d449c424accffc40d69",
+      "id": "registration:93587dfdd755ccf829ae",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 232,
       "receiver": "router",
@@ -215494,7 +215613,7 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:046d513cdc75a71a3d16",
+      "id": "registration:2ec8d28c5bd4d9d9b0fc",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 233,
       "receiver": "router",
@@ -215510,7 +215629,7 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:4f89a814b8e9b9b6c03d",
+      "id": "registration:34ec03f9796006af4374",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 234,
       "receiver": "router",
@@ -215525,7 +215644,7 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:ea3f21cada797bc921e0",
+      "id": "registration:1588e55a905214fec13a",
       "sourcePath": "backend/src/routes/computerDevices.ts",
       "line": 32,
       "receiver": "router",
@@ -215539,7 +215658,7 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:db3e1e512870d91f78d4",
+      "id": "registration:0aa52eff672a5018346f",
       "sourcePath": "backend/src/routes/computerDevices.ts",
       "line": 33,
       "receiver": "router",
@@ -215553,7 +215672,7 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:87da72d26aedf8142f03",
+      "id": "registration:a5fc3be051b70f61c474",
       "sourcePath": "backend/src/routes/computerDevices.ts",
       "line": 34,
       "receiver": "router",
@@ -215567,9 +215686,23 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:21d5c2f164430925ba21",
+      "id": "registration:2e63ee9174b433280831",
       "sourcePath": "backend/src/routes/computerDevices.ts",
       "line": 35,
+      "receiver": "router",
+      "method": "post",
+      "path": "/task-key",
+      "handlers": [
+        "handle()"
+      ],
+      "scope": "function",
+      "functionName": "ownerRoutes",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:be862614b02e729870a1",
+      "sourcePath": "backend/src/routes/computerDevices.ts",
+      "line": 36,
       "receiver": "router",
       "method": "post",
       "path": "/:device/jobs",
@@ -215581,9 +215714,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:fa9f28189655bd7d5c40",
+      "id": "registration:b98db0cd65cf6af6e375",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 36,
+      "line": 37,
       "receiver": "router",
       "method": "post",
       "path": "/jobs/:job/approve",
@@ -215595,9 +215728,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:3adb61776ab2088cb142",
+      "id": "registration:a0bb22e3985af0f0c36f",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 37,
+      "line": 38,
       "receiver": "router",
       "method": "get",
       "path": "/jobs/:job",
@@ -215609,9 +215742,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:c97f25c4f11d7cc39dd2",
+      "id": "registration:5d25a70ba0597fdca560",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 38,
+      "line": 39,
       "receiver": "router",
       "method": "delete",
       "path": "/jobs/:job",
@@ -215623,9 +215756,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:3baaa02fd23191ccbc79",
+      "id": "registration:31dbf4936c14a0f8fcb2",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 52,
+      "line": 53,
       "receiver": "router",
       "method": "get",
       "path": "/",
@@ -215637,9 +215770,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:3c3c54f4e74a3bd42e49",
+      "id": "registration:9049c9635582455f8a3d",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 53,
+      "line": 54,
       "receiver": "router",
       "method": "post",
       "path": "/",
@@ -215651,9 +215784,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:3ba2743fc65b0fd822ca",
+      "id": "registration:86511d51a84f746b1f7b",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 54,
+      "line": 55,
       "receiver": "router",
       "method": "delete",
       "path": "/",
@@ -215665,9 +215798,9 @@
       "inlineResponse": false
     },
     {
-      "id": "registration:31790c93a8200bc31ec6",
+      "id": "registration:5fbef63fbd12981c94d4",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 62,
+      "line": 78,
       "receiver": "router",
       "method": "post",
       "path": "/poll",
@@ -215677,9 +215810,9 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:4d0a8b60e1af85c9e51a",
+      "id": "registration:291c0219d95495dccb65",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 68,
+      "line": 84,
       "receiver": "router",
       "method": "post",
       "path": "/result",
@@ -220938,8 +221071,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:0373a08e2883026060e2",
-      "registrationId": "registration:a0ae9b3badc9e7b965f9",
+      "id": "route:c88ae53cd9800489cfc7",
+      "registrationId": "registration:833ac592499876926c6b",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 64,
       "method": "POST",
@@ -220947,16 +221080,14 @@
       "mountChain": [
         "backend/src/index.ts:280"
       ],
-      "authBoundary": [
-        "authMiddleware"
-      ],
+      "authBoundary": [],
       "reachable": true,
       "state": "IMPLEMENTED_AND_REACHABLE",
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:9a9f2bda2b28261dd044",
-      "registrationId": "registration:f3d71220aff66f158c59",
+      "id": "route:973c7d752e8fa82616ba",
+      "registrationId": "registration:dd24aeb20d3776928a1d",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 167,
       "method": "POST",
@@ -220972,8 +221103,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:40474dabe117fe553c91",
-      "registrationId": "registration:5ec6988bf9d61a5b2228",
+      "id": "route:c2f3d3435e9d9fb55c5c",
+      "registrationId": "registration:128d32a2b2901e2d8ace",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 184,
       "method": "POST",
@@ -220989,8 +221120,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:6b89174b4ff7bcffac0a",
-      "registrationId": "registration:d1b5a845852bdad2c566",
+      "id": "route:422e4eae220ddf5c72aa",
+      "registrationId": "registration:804d759199d62a9931b3",
       "sourcePath": "backend/src/routes/computer.ts",
       "line": 202,
       "method": "POST",
@@ -226554,8 +226685,8 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:0b61b6cf6dcc9730623b",
-      "registrationId": "registration:ea3f21cada797bc921e0",
+      "id": "route-unmounted:a2a6ac4dc4a66b36805c",
+      "registrationId": "registration:1588e55a905214fec13a",
       "sourcePath": "backend/src/routes/computerDevices.ts",
       "line": 32,
       "method": "GET",
@@ -226567,8 +226698,8 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:9fd3599aef9868af45a2",
-      "registrationId": "registration:db3e1e512870d91f78d4",
+      "id": "route-unmounted:9587c70e7788b8a57208",
+      "registrationId": "registration:0aa52eff672a5018346f",
       "sourcePath": "backend/src/routes/computerDevices.ts",
       "line": 33,
       "method": "POST",
@@ -226580,8 +226711,8 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:6164868edc477060838b",
-      "registrationId": "registration:87da72d26aedf8142f03",
+      "id": "route-unmounted:55d591f61732f5d180e9",
+      "registrationId": "registration:a5fc3be051b70f61c474",
       "sourcePath": "backend/src/routes/computerDevices.ts",
       "line": 34,
       "method": "DELETE",
@@ -226593,10 +226724,23 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:82fc2c34b27914890a85",
-      "registrationId": "registration:21d5c2f164430925ba21",
+      "id": "route-unmounted:799c2f051c2a62f6bbc2",
+      "registrationId": "registration:2e63ee9174b433280831",
       "sourcePath": "backend/src/routes/computerDevices.ts",
       "line": 35,
+      "method": "POST",
+      "path": "/task-key",
+      "mountChain": [],
+      "authBoundary": [],
+      "reachable": false,
+      "state": "DEAD_OR_UNREACHABLE",
+      "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
+    },
+    {
+      "id": "route-unmounted:50314e81a22156d375f8",
+      "registrationId": "registration:be862614b02e729870a1",
+      "sourcePath": "backend/src/routes/computerDevices.ts",
+      "line": 36,
       "method": "POST",
       "path": "/:device/jobs",
       "mountChain": [],
@@ -226606,10 +226750,10 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:004b8b34ee9ef45da7ca",
-      "registrationId": "registration:fa9f28189655bd7d5c40",
+      "id": "route-unmounted:edeee1414f519d113500",
+      "registrationId": "registration:b98db0cd65cf6af6e375",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 36,
+      "line": 37,
       "method": "POST",
       "path": "/jobs/:job/approve",
       "mountChain": [],
@@ -226619,10 +226763,10 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:92a7315be12bb0fb5bf4",
-      "registrationId": "registration:3adb61776ab2088cb142",
+      "id": "route-unmounted:63166457c2b27ae623c2",
+      "registrationId": "registration:a0bb22e3985af0f0c36f",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 37,
+      "line": 38,
       "method": "GET",
       "path": "/jobs/:job",
       "mountChain": [],
@@ -226632,10 +226776,10 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:f40e1c36d8c7f588e025",
-      "registrationId": "registration:c97f25c4f11d7cc39dd2",
+      "id": "route-unmounted:6369d6caa1682d9e5076",
+      "registrationId": "registration:5d25a70ba0597fdca560",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 38,
+      "line": 39,
       "method": "DELETE",
       "path": "/jobs/:job",
       "mountChain": [],
@@ -226645,10 +226789,10 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:9ed3af118da53b943ab6",
-      "registrationId": "registration:3baaa02fd23191ccbc79",
+      "id": "route-unmounted:1c9a0de01d5f344ee02e",
+      "registrationId": "registration:31dbf4936c14a0f8fcb2",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 52,
+      "line": 53,
       "method": "GET",
       "path": "/",
       "mountChain": [],
@@ -226658,10 +226802,10 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:9db25166a612807eb345",
-      "registrationId": "registration:3c3c54f4e74a3bd42e49",
+      "id": "route-unmounted:a517c3a24cb1e4a62d65",
+      "registrationId": "registration:9049c9635582455f8a3d",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 53,
+      "line": 54,
       "method": "POST",
       "path": "/",
       "mountChain": [],
@@ -226671,10 +226815,10 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:76b590ebd80f87d775d7",
-      "registrationId": "registration:3ba2743fc65b0fd822ca",
+      "id": "route-unmounted:59b0934e8ae7cca9aada",
+      "registrationId": "registration:86511d51a84f746b1f7b",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 54,
+      "line": 55,
       "method": "DELETE",
       "path": "/",
       "mountChain": [],
@@ -226684,10 +226828,10 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:7599c758aabc524e6f27",
-      "registrationId": "registration:31790c93a8200bc31ec6",
+      "id": "route-unmounted:a897c10c85d988670c9d",
+      "registrationId": "registration:5fbef63fbd12981c94d4",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 62,
+      "line": 78,
       "method": "POST",
       "path": "/poll",
       "mountChain": [],
@@ -226697,10 +226841,10 @@
       "reason": "No mount chain from backend/src/index.ts; not treated as a reachable endpoint."
     },
     {
-      "id": "route-unmounted:afc9c739fe0bf598cea0",
-      "registrationId": "registration:4d0a8b60e1af85c9e51a",
+      "id": "route-unmounted:1278c4a7f734fbe740c9",
+      "registrationId": "registration:291c0219d95495dccb65",
       "sourcePath": "backend/src/routes/computerDevices.ts",
-      "line": 68,
+      "line": 84,
       "method": "POST",
       "path": "/result",
       "mountChain": [],
@@ -227333,9 +227477,9 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:429dbfa805ef67625ec7",
+      "id": "schedule:5d89ff0aa62dc61890fc",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 368,
+      "line": 389,
       "kind": "setInterval",
       "symbol": "run",
       "reachable": true,
@@ -233720,9 +233864,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:eee7e59525fe03724e75",
+      "id": "finding:bf2ad4a92cbba30293e4",
       "sourcePath": "frontend/src/components/settings/DataAiSettingsPanel.tsx",
-      "line": 134,
+      "line": 169,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -235810,9 +235954,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a47b764870bd39d708f0",
+      "id": "finding:de55329f29f47b8d5b6f",
       "sourcePath": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 58,
+      "line": 63,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -235820,9 +235964,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:56cf5d8f4331f45b7edf",
+      "id": "finding:fee3d04829b50ff24adc",
       "sourcePath": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 59,
+      "line": 64,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -238101,9 +238245,9 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:00b55b4283d1ffab2ba2",
+      "id": "frontend-call:e36e77f7859e7ea6e172",
       "sourcePath": "frontend/src/components/settings/DataAiSettingsPanel.tsx",
-      "line": 24,
+      "line": 50,
       "callee": "api.profile.deleteAccount",
       "reachable": true
     },
@@ -239242,21 +239386,21 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:b3f406945a8331eda3e5",
+      "id": "frontend-call:536c321cd1ebd06bfc52",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 114,
+      "line": 130,
       "callee": "fetch",
       "reachable": true
     },
     {
-      "id": "frontend-call:282161220590e176e38f",
+      "id": "frontend-call:464065fd56bb17b32988",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 152,
+      "line": 168,
       "callee": "api.phase1.plan",
       "reachable": true
     },
     {
-      "id": "frontend-call:db14c5586da0d5bed43d",
+      "id": "frontend-call:45145b5e6a52fb9c785f",
       "sourcePath": "frontend/src/lib/computer/taskHosting.test.ts",
       "line": 33,
       "callee": "fetch",
@@ -244231,6 +244375,13 @@
       "id": "test-suite:af888e7fe583cc5cc455",
       "sourcePath": "backend/src/ai/computerStep.test.ts",
       "declaredTests": 102,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:cab8592aa6d0ab932fc1",
+      "sourcePath": "backend/src/ai/computerTaskKey.test.ts",
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -252432,6 +252583,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:2658222ebe152497d567",
+      "sourcePath": "frontend/src/lib/chatDeviceCopy.test.ts",
+      "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:1adfa45adac40b38bb15",
       "sourcePath": "frontend/src/lib/chatExtras.test.ts",
       "declaredTests": 7,
@@ -252805,7 +252963,7 @@
     {
       "id": "test-suite:6207a5dfbc7ef224201a",
       "sourcePath": "frontend/src/lib/computer/handover.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -253029,14 +253187,14 @@
     {
       "id": "test-suite:e10d79f106468680b728",
       "sourcePath": "frontend/src/lib/computer/taskHosting.test.ts",
-      "declaredTests": 1,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
     {
       "id": "test-suite:6b24a7c4072c6dab3374",
       "sourcePath": "frontend/src/lib/computer/taskrunner.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
