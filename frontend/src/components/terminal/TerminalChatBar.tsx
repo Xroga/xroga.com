@@ -554,19 +554,40 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     [addFiles, files, incognito, isGuest]
   );
 
+  // The box is one line until it is being written in, and again once the person leaves it or shrinks it.
+  const [composing, setComposing] = useState(false);
+  const [shrunk, setShrunk] = useState(false);
+  const [tall, setTall] = useState(false);
   const resizeComposer = useCallback(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
     const maxH = composerMaxHeight();
-    const nextH = Math.max(MIN_INPUT_H, Math.min(el.scrollHeight, maxH));
-    el.style.height = `${nextH}px`;
-    el.style.overflowY = el.scrollHeight > maxH ? 'auto' : 'hidden';
-  }, []);
+    // An empty box is not measured: a long placeholder in a narrow panel would leave it tall.
+    const needed = el.value ? el.scrollHeight : MIN_INPUT_H;
+    const open = composing && !shrunk;
+    el.style.height = `${open ? Math.max(MIN_INPUT_H, Math.min(needed, maxH)) : MIN_INPUT_H}px`;
+    el.style.overflowY = needed > (open ? maxH : MIN_INPUT_H + 8) ? 'auto' : 'hidden';
+    setTall(needed > MIN_INPUT_H + 8);
+  }, [composing, shrunk]);
 
   useEffect(() => {
     resizeComposer();
   }, [draft, resizeComposer]);
+
+  // The panel beside the chat opens and closes without the window changing size.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let width = el.clientWidth;
+    const seen = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      resizeComposer();
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [resizeComposer]);
 
   useEffect(() => {
     const onResize = () => resizeComposer();
@@ -865,6 +886,10 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                 setSendState('idle');
               }}
             >
+              <div className="relative min-w-0 w-full flex-1">
+              {composing && tall ? <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setShrunk((was) => !was)}
+                aria-label={shrunk ? 'Enlarge the message box' : 'Minimize the message box'} title={shrunk ? 'Enlarge' : 'Minimize'}
+                className="absolute right-0 top-0 z-10 rounded-md bg-[var(--card,transparent)] px-1.5 text-xs leading-5 text-[var(--muted)] hover:text-[var(--foreground)]">{shrunk ? '\u25B4' : '\u25BE'}</button> : null}
               <textarea
                 ref={textareaRef}
                 data-terminal-composer=""
@@ -876,13 +901,17 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                 value={draft}
                 onChange={(e) => {
                   const next = e.target.value;
+                  setComposing(true);
+                  setShrunk(false);
                   delete e.currentTarget.dataset.insertHighlight;
                   if (selectedTool && !next.startsWith(selectedTool.scaffold)) setSelectedTool(null);
                   setDraft(next);
                   draftRef.current = next;
                   triggerComposerSignal(900);
                 }}
-                onFocus={() => dispatchCompanionEvent({ type: 'composer_focused', source: 'runtime' })}
+                onFocus={() => { setComposing(true); setShrunk(false); dispatchCompanionEvent({ type: 'composer_focused', source: 'runtime' }); }}
+                onBlur={() => setComposing(false)}
+                onClick={() => setShrunk(false)}
                 onCompositionStart={() => {
                   composingRef.current = true;
                 }}
@@ -924,6 +953,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
                   !loading && !draft && 'cursor-blink'
                 )}
               />
+              </div>
             </ChatBarInputRow>
             <input
               ref={fileRef}

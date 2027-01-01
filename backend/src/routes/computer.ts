@@ -14,7 +14,7 @@ import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { firstWordRace, lost } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
-import { computerNotesScope, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, STEP_COPIES, stepCallKey, workingEffort, stepFailureReceipt, takeComputerStep, whyUnusable } from '../ai/computerStep.js';
+import { computerNotesScope, computerStepMessages, handBack, inOrder, sentBack, replyShape, computerStepSchema, pictureBytes, STEP_COPIES, stepCallKey, workingEffort, stepFailureReceipt, takeComputerStep, whyUnusable, draftingWatch, WRITE_NOW } from '../ai/computerStep.js';
 import { askCalculating } from '../ai/computerWork.js';
 import { higherEffort } from '../ai/reasoningPolicy.js';
 
@@ -93,7 +93,7 @@ router.post('/step', (_req, res, next) => {
     const maxTokens = MAX_TOKENS;
     // The plan balance is reserved before the call and settled from the provider's receipt by the existing ledger.
     const answers: ChatResult[] = [];
-    const askOnce = (turn: ChatMessage[], key: string, first: boolean, json: boolean, signal: AbortSignal, claim: () => boolean) => withTenantModelReservation({
+    const askOnce = (turn: ChatMessage[], key: string, first: boolean, json: boolean, signal: AbortSignal, claim: () => boolean, level = effort, watch?: ReturnType<typeof draftingWatch>) => withTenantModelReservation({
       scope: {
         context, userId: context.userId, connectedAccountId: 'platform',
         revalidateBeforeDispatch: async () => {
@@ -105,7 +105,7 @@ router.post('/step', (_req, res, next) => {
       estimatedInputTokens: Buffer.byteLength(JSON.stringify(turn), 'utf8') - pictures.length + pictures.count * 4_000,
       maximumOutputTokens: maxTokens, raced: signal,
       execute: dispatch => chatCompletionStream(modelId, dispatch.payload.messages as ChatMessage[], {
-        maxTokens, temperature: 0.2, reasoningMode: effort, json,
+        maxTokens, temperature: 0.2, reasoningMode: level, json,
         // A step that is still thinking or writing is never cut by the clock: 310 s threw away a whole scene on 2026-12-22 and
         // began it again. Silence is what ends it (`quiet`), and the person's Stop.
         totalTimeoutMs: 0,
@@ -114,14 +114,24 @@ router.post('/step', (_req, res, next) => {
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => { sent ??= Date.now() - began; if (first) quiet.alive(); },
         // One blank character is not a reply: on 2026-12-24 it cancelled the copy that would have answered, and nothing followed it.
-        onProviderDelta: piece => { if (piece.trim()) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(piece.length); } },
-        onActivity: (_answer, thought) => { if (thought) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(thought); } }, signal,
+        onProviderDelta: piece => { if (piece.trim()) { watch?.answered(); firstWord ??= Date.now() - began; if (claim()) quiet.alive(piece.length); } },
+        onActivity: (_answer, thought) => { if (thought) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(thought); watch?.thought(thought); } }, signal,
         credentialOverride: dispatch.credentialOverride,
       }),
     });
-    const ask = (turn: ChatMessage[], again: boolean, work = '') => firstWordRace((index, signal, claim) =>
-      askOnce(turn, stepCallKey(`${body.data.attempt}${work}`, STEP_COPIES[index]!, again), index === 0, asJson(again, answers.at(-1)), signal, claim),
-      quiet.signal, effort === 'none' ? HEDGE_AFTER_MS : HEDGE_THINKING_MS, endsRace, STEP_COPIES.length).finally(() => quiet.done());
+    let redrafted = false;
+    const attempt = (turn: ChatMessage[], again: boolean, suffix: string, level: typeof effort, watch?: ReturnType<typeof draftingWatch>) => firstWordRace((index, signal, claim) =>
+      askOnce(turn, stepCallKey(`${body.data.attempt}${suffix}`, STEP_COPIES[index]!, again), index === 0, asJson(again, answers.at(-1)), watch ? AbortSignal.any([signal, watch.signal]) : signal, claim, level, watch),
+      quiet.signal, level === 'none' ? HEDGE_AFTER_MS : HEDGE_THINKING_MS, endsRace, STEP_COPIES.length);
+    // A step that starts writing its file in thought is stopped once and asked to write it instead.
+    const ask = async (turn: ChatMessage[], again: boolean, work = '') => {
+      const watch = draftingWatch(body.data, effort);
+      try { return await attempt(turn, again, work, effort, watch); } catch (error) {
+        if (!watch?.signal.aborted || controller.signal.aborted) throw error;
+        redrafted = true;
+        return await attempt([...turn, { role: 'user', content: WRITE_NOW }], again, `${work}:written`, 'none');
+      } finally { quiet.done(); }
+    };
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
     // A step may first ask for exact figures; only the person's own words name a web page a job may read.
@@ -132,9 +142,9 @@ router.post('/step', (_req, res, next) => {
     }, body.data.turns);
     // One line a step: which model answered, how hard it thought, and where the time of the whole task went. Nothing of the person's.
     const receipt = answers.at(-1);
-    console.info('[computer-step]', JSON.stringify({ ms: Date.now() - began, checked, sent, firstWord, calls: answers.length, asked: modelId, model: receipt?.apiModel, requestId: receipt?.providerRequestId, effort, pictures: pictures.count,
+    console.info('[computer-step]', JSON.stringify({ ms: Date.now() - began, checked, sent, firstWord, calls: answers.length, asked: modelId, model: receipt?.apiModel, requestId: receipt?.providerRequestId, effort, redrafted: redrafted || undefined, pictures: pictures.count,
       inputTokens: receipt?.inputTokens, cachedTokens: receipt?.cachedInputTokens, outputTokens: receipt?.outputTokens, characters: receipt?.text.length, reasoningTokens: receipt?.reasoningTokens,
-      turns: body.data.turns.length, plain: read && 'done' in read && !/"done"\s*:/.test(receipt?.text ?? '') || undefined, back: sentBack(body.data.turns), did: !read ? 'unusable' : 'tool' in read ? read.tool : 'done' in read ? read.status ?? 'done' : 'workspace', ...(read && answers.length < 2 ? {} : { why: (read ? answers.slice(0, -1) : answers).map(answer => `${answer.finishReason}:${answer.text.length}:${whyUnusable(answer.text)}`) }), task: body.data.clock }));
+      turns: body.data.turns.length, plain: read && 'done' in read && !/"done"\s*:/.test(receipt?.text ?? '') || undefined, back: sentBack(body.data.turns), rejected: answers.length > 1 || !read ? answers.slice(0, read ? -1 : answers.length).map(answer => replyShape(answer.text)) : undefined, did: !read ? 'unusable' : 'tool' in read ? read.tool : 'done' in read ? read.status ?? 'done' : 'workspace', ...(read && answers.length < 2 ? {} : { why: (read ? answers.slice(0, -1) : answers).map(answer => `${answer.finishReason}:${answer.text.length}:${whyUnusable(answer.text)}`) }), task: body.data.clock }));
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
     return res.json(handBack(body.data, body.data.parts ? read : inOrder(read)));
   } catch (error) {

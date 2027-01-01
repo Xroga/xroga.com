@@ -1,5 +1,6 @@
 import {AuthorityError} from '../security/authority/enforce.js';
 import {EgressDenied} from '../security/egress/egressPolicy.js';
+import { withPasted } from './pastedText.js';
 import { containsCredentialSecretText } from '../security/egress/dataClassification.js';
 import { randomUUID } from 'crypto';
 import {requireTenantContext,requireResourceOwner,type TenantContext} from '../security/tenantContext.js';
@@ -1097,6 +1098,9 @@ export async function runChatPipeline(opts: {
   approvedResearch?:{bundle:ResearchBundle;evidence:string};
 }): Promise<ChatPipelineResult> {
   requireResourceOwner(requireTenantContext(opts.tenantContext),opts.userId);
+  // What was pasted into the box is the person's own message: what it asks is decided and done, not only read.
+  const paste = withPasted(opts.prompt, opts.attachments, containsCredentialSecretText);
+  if (paste.pasted.length) opts = { ...opts, prompt: paste.request, attachments: paste.rest };
   // The quota, the saved notes and the saved style do not depend on each other, so they are read together: one wait
   // for the database before the model is asked, not three. The budget reservation still follows, on its own, and is
   // what decides whether anything may be spent.
@@ -1115,7 +1119,7 @@ export async function runChatPipeline(opts: {
   // How long each real step took, in milliseconds. Numbers only; nothing about the request.
   const timing: Record<string, number> = {};
   const prepared = await prepareAttachments([...(opts.attachments ?? []), ...links.map(({ sheet, ...link }) => ({ ...link, linked: sheet ? 'sheet' as const : 'file' as const }))], { keepData: true, question: opts.prompt });
-  if (prepared.hasDocuments) opts.onFilesRead?.(readFileTexts(prepared, links));
+  if (prepared.hasDocuments || paste.pasted.length) opts.onFilesRead?.([...paste.pasted, ...(prepared.hasDocuments ? readFileTexts(prepared, links) : [])]);
   try { return await answerChat(opts, prepared, checkQuotaBeforePreparation, standingLookRead, startedAt, timing); }
   finally { prepared.data?.close(); }
 }

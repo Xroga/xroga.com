@@ -120,8 +120,8 @@
     }
   ],
   "counts": {
-    "total": 255,
-    "reviewed": 255,
+    "total": 256,
+    "reviewed": 256,
     "pending": 0,
     "unresolvedHighRiskReviewCandidates": 0
   },
@@ -364,7 +364,7 @@
     },
     {
       "path": "backend/src/ai/pipeline.ts",
-      "sha256": "e98f33e7a2807d95d6a428fcd5e9c53916a857399291b7a7b85f068fdea85492",
+      "sha256": "649ed7d97dda27c85fcaf4868c9ac4c52a0613c24b25dc5a864b75b872bf2978",
       "previousGenericSdkBinding": {
         "sha256": "e5b3b4a3dc538e708fa8c005a8da6584db01b3dd425833373d59decbd2bfcb93",
         "scope": "PRESERVED_PREVIOUS_BINDING_NOT_CURRENT_EXECUTION_PROOF"
@@ -1043,7 +1043,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "fb20be0581a68694e4e0203e2de2dce8f4ec3f0bd3c226a4e095145dd9548468",
+      "sha256": "fe78493e9d97f64c76de8f1131a127688d27ec5228836659c8fd5150b0386563",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -1774,5 +1774,16 @@
       "unresolvedHighRiskReviewCandidates": 0
     },
     "countsFrom": "The stored egress-callers.json inventory; the counts were copied, not re-reviewed."
+  },
+  "scenePhotosContinuation": {
+    "date": "2027-01-01",
+    "beforeCounts": {
+      "total": 255,
+      "reviewed": 255,
+      "pending": 0,
+      "unresolvedHighRiskReviewCandidates": 0
+    },
+    "added": "findPhotos fetch in frontend/src/lib/site/scenes.js (fixed Openverse origin, no credential), recorded in egress-caller-reviews.json",
+    "limit": "Source read only; no separate human review or runtime proof is claimed."
   }
 }

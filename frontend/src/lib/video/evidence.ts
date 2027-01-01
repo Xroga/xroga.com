@@ -58,7 +58,8 @@ export function sheetPlan(videos: number, slots: number): { perVideo: number[]; 
   if (videos <= 0) return { perVideo: [], shared: 0 };
   // Four videos to a picture keeps every frame large enough to read.
   if (videos > room) return { perVideo: Array.from({ length: videos }, () => 0), shared: Math.min(room, Math.ceil(videos / 4)) };
-  const each = Math.min(3, Math.floor(room / videos));
+  // One video is usually the thing to rebuild, so it is seen at twice as many moments.
+  const each = Math.min(videos === 1 ? 6 : 3, Math.floor(room / videos));
   return { perVideo: Array.from({ length: videos }, () => each), shared: 0 };
 }
 

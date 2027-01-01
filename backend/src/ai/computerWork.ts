@@ -15,8 +15,8 @@ const ROUNDS = 20;
 /** The jobs a reply asks for, when its first action is `calculate`. */
 export function readCalculation(text: string): WorkJob[] | undefined {
   let asked: unknown;
-  if (text.includes('<｜DSML｜')) {
-    const call = /<｜DSML｜ invoke name="([^"]+)">[\s\S]*?<｜DSML｜ parameter name="jobs" string="false">([\s\S]*?)<\/｜DSML｜ parameter>/.exec(text);
+  if (/<[|｜]+DSML[|｜]/.test(text)) {
+    const call = /<｜+DSML｜+ ?invoke name="([^"]+)">[\s\S]*?<｜+DSML｜+ ?parameter name="jobs" string="false">([\s\S]*?)<\/｜+DSML｜+ ?parameter>/.exec(text);
     if (call?.[1] !== 'calculate') return undefined;
     try { asked = JSON.parse(call[2]!); } catch { return undefined; }
   } else {

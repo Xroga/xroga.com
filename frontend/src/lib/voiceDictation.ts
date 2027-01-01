@@ -26,6 +26,12 @@ export type TranscribeSegment = (wav: Blob, signal: AbortSignal, script?: string
 /** Spoken Urdu and Hindi sound alike and are told apart piece by piece, so one recording can come out
  * in two scripts. The pieces in the less used script are written again in the other one. */
 const SHARED_SPEECH: readonly string[] = ['ur', 'hi'];
+/** Letters of each writing; one reply can itself switch from one to the other part way through. */
+const DEVANAGARI = /[\u0900-\u0963\u0970-\u097F]/g, ARABIC = /[\u0620-\u064A\u0671-\u06D3]/g;
+const letters = (text: string, writing: RegExp) => text.match(writing)?.length ?? 0;
+const mixedWriting = (text: string) => letters(text, DEVANAGARI) > 0 && letters(text, ARABIC) > 0;
+/** Longest Stop waits when a piece itself is in two scripts: writing it again takes as long as the first time. */
+export const MIXED_WAIT_MS = 6000;
 /** A short piece can be mistaken for a language nobody in the recording speaks. It is written again in
  * the recording's script only when it is the sole piece in that language, brief, and far outweighed by
  * Urdu or Hindi; a language heard twice, a long passage and English are always left as heard. */
@@ -122,11 +128,14 @@ export function createDictationPipeline(options: {
     if (stopped() || !shared.length) return;
     const written = (language: string) => shared.reduce((length, item) => item.language === language ? length + item.text!.length : length, 0);
     const first = shared[0].language!, second = shared.find(item => item.language !== first)?.language;
-    const script = second && written(second) > written(first) ? second : first;
+    const all = shared.map(item => item.text!).join(' ');
+    // With a piece in two scripts the pieces' labels say little, so the letters are counted.
+    const script = shared.some(item => mixedWriting(item.text!)) ? letters(all, ARABIC) > letters(all, DEVANAGARI) ? 'ur' : 'hi'
+      : second && written(second) > written(first) ? second : first;
     const sharedLength = shared.reduce((length, item) => length + item.text!.length, 0);
     const stray = (item: Item) => /^[a-z]{2,3}$/.test(item.language ?? '') && item.language !== 'en' && !SHARED_SPEECH.includes(item.language!)
       && item.seconds <= STRAY_MAX_SECONDS && heard.filter(other => other.language === item.language).length === 1 && sharedLength > 2 * item.text!.length;
-    const others = heard.filter(item => item.spare && (SHARED_SPEECH.includes(item.language ?? '') ? item.language !== script : stray(item)));
+    const others = heard.filter(item => item.spare && (SHARED_SPEECH.includes(item.language ?? '') ? item.language !== script || mixedWriting(item.text!) : stray(item)));
     const again = async () => {
       for (let item = others.shift(); item && !stopped(); item = others.shift()) {
         const wav = item.spare!;
@@ -169,7 +178,7 @@ export function createDictationPipeline(options: {
       unifying ??= unify().finally(() => { unifying = undefined; });
       // The words are already here. The tidy-up gets a moment, never a long wait.
       let timer: ReturnType<typeof setTimeout> | undefined;
-      await Promise.race([unifying, new Promise<void>(resolve => { timer = setTimeout(resolve, UNIFY_WAIT_MS); })]);
+      await Promise.race([unifying, new Promise<void>(resolve => { timer = setTimeout(resolve, [...items.values()].some(item => mixedWriting(item.text ?? '')) ? MIXED_WAIT_MS : UNIFY_WAIT_MS); })]);
       clearTimeout(timer);
     },
     retry(): Promise<void> {

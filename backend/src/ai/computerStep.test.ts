@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, STEP_COPIES, stepCallKey, stepFailureReceipt, takeComputerStep, sentBack } from './computerStep.js';
+import { draftingWatch, DRAFTING_CHARS, whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, STEP_COPIES, stepCallKey, stepFailureReceipt, takeComputerStep, sentBack , replyShape } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -392,7 +392,10 @@ test('a task in another language gets its playbooks once the lead has said what 
   assert.doesNotMatch(system({}), /\nSkill: /);
   const read = readComputerStep('{"tool":"info","args":{},"about":"update laptop drivers"}');
   assert.equal(read && 'about' in read ? read.about : '', 'update laptop drivers');
-  assert.match(system({ about: 'update laptop drivers' }), /\nSkill: /);
+  // The words only name likely playbooks; their text comes when the model asks for it.
+  assert.match(system({ about: 'update laptop drivers' }), /share words with this request[^\n]*drivers/);
+  assert.doesNotMatch(system({ about: 'update laptop drivers' }), /\nSkill: /);
+  assert.match(system({ about: 'update laptop drivers [drivers]' }), /\nSkill: Driver Engineering/);
 });
 
 test('the model picks any playbook by name, whatever words the task used', () => {
@@ -1017,3 +1020,69 @@ test('a measurement with a raw line break, as a shortened result has, is read an
   const odd = '{"measured":"a \\x escape that is not JSON"}';
   for (const result of [torn, odd]) assert.ok(computerStepEffort({ ...base, turns: [open(result), open(result)] } as never));
 });
+
+test('a working step is told that what it drafts while thinking is not saved', () => {
+  // Live 2026-12-31: two steps thought for 316 s and 173 s (81,000 and 36,000 tokens), writing the files out before writing them.
+  const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'make a lantern in 3D', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  assert.match(system, /nothing written while thinking is saved/i);
+  assert.match(system, /the file itself is written once, in the call/i);
+});
+
+test('a working step designs each piece for its own request and chooses found models by looking at them', () => {
+  const system = String(computerStepMessages(computerStepSchema.parse({ attempt: '11111111-1111-4111-8111-111111111111', request: 'make me a snow leopard with lightning', computer: 'Windows 11', turns: [] }))[0]!.content);
+  assert.match(system, /never a house style/i);
+  assert.match(system, /grows out of that body/i);
+  assert.match(system, /find models <words> --look/);
+});
+
+test('a step that drafts its file in thought is stopped once and told to write it, and debugging keeps all its thinking', () => {
+  const step = (result: string) => computerStepSchema.parse({ attempt: '11111111-1111-4111-8111-111111111111', request: 'make a scene', computer: 'Windows 11', turns: [{ tool: 'run', args: { command: 'node build.mjs' }, result }] });
+  const drafting = draftingWatch(step('{"exitCode":0}'), 'high')!;
+  drafting.thought(DRAFTING_CHARS - 1);
+  assert.equal(drafting.signal.aborted, false);
+  drafting.thought(2);
+  assert.equal(drafting.signal.aborted, true);
+  // Once the reply has started the thinking is over: nothing is thrown away.
+  const answering = draftingWatch(step('{"exitCode":0}'), 'high')!;
+  answering.answered();
+  answering.thought(DRAFTING_CHARS * 2);
+  assert.equal(answering.signal.aborted, false);
+  assert.equal(draftingWatch(step('Failed: TypeError in build.mjs'), 'high'), undefined);
+  assert.equal(draftingWatch(step('{"exitCode":0}'), 'max'), undefined);
+  assert.equal(draftingWatch(step('{"exitCode":0}'), 'none'), undefined);
+});
+
+test('a call written as text with doubled bars is carried out, not shown to the person as the answer', () => {
+  const reply = '<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name="output">\n<｜｜DSML｜｜ parameter name="args" string="false">{"id": 140, "waitMs": 120000}</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>';
+  assert.deepEqual(readComputerStep(reply), readComputerStep('{"tool":"output","args":{"id":140,"waitMs":120000}}'));
+  assert.equal(readComputerStep('<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name="output">'), undefined);
+});
+
+test('a creative request attaches no playbook the model did not ask for', () => {
+  const request = 'Make a magical snow leopard prowling in a night storm with living lightning in its fur and forest under its paws';
+  const system = ask(request);
+  assert.doesNotMatch(system, /\nSkill: /);
+  assert.ok(system.length < 120_000, String(system.length));
+  assert.match(system, /living-worlds \(/);
+  assert.match(system, /showpiece-3d \(/);
+});
+
+test('a made thing carries its own acceptance test with the needs', () => {
+  const read = readComputerStep('{"tool":"info","args":{},"needs":[{"what":"the scene","path":"C:\\\\a\\\\index.html","must":["round cat head","dark rosettes",""]}]}');
+  assert.deepEqual(read && 'needs' in read ? read.needs?.[0]?.must : undefined, ['round cat head', 'dark rosettes']);
+});
+
+test('a nameless write that also lists its needs is carried out, and what was rejected is logged by name only', () => {
+  const read = readComputerStep('{"path":"C:\\\\a\\\\x.js","text":"secret words","needs":[{"what":"x","path":"C:\\\\a\\\\x.js"}]}');
+  assert.equal(read && 'tool' in read ? read.tool : undefined, 'write');
+  assert.ok(read && 'needs' in read && read.needs);
+  assert.deepEqual(replyShape('ok {"path":"a","to":"secret words"}'), ['before:3', 'path,to']);
+});
+
+test('the first reply of a task is told, beside the request, to choose playbooks and search before writing; later replies are not', () => {
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a running horse', computer: 'Windows 11' };
+  const user = (turns: object[]) => JSON.stringify(computerStepMessages(computerStepSchema.parse({ ...base, turns }))[1]!.content);
+  assert.match(user([]), /find models <the exact thing>/);
+  assert.doesNotMatch(user([{ tool: 'info', args: {}, result: 'Windows 11' }]), /for your first reply only/);
+});
+

@@ -38,12 +38,15 @@ test('a game is looked at again after each repair and stops when nothing is left
   assert.ok(!calls.includes('review'));
 });
 
-test('no more than three looks and three repairs are ever made', async () => {
+test('no more than three repairs are ever made, and the last one is looked at too', async () => {
   let version = 0;
   const { deps, calls } = world({ repair: async () => { calls.push('repair'); return { 'index.html': `<p>v${++version}</p>` }; } });
   const done = await build(deps);
-  assert.equal(calls.filter((call) => call === 'review').length, 3);
+  assert.equal(calls.filter((call) => call === 'review').length, 4);
   assert.equal(calls.filter((call) => call === 'repair').length, 3);
+  // What the last look still saw is told, not dropped.
+  assert.ok(done.check!.unresolved! > 0);
+  assert.match(done.check!.unchecked.join(' '), /Seen when it was looked at/);
   assert.equal(done.status, 'done');
   assert.equal(done.files['index.html'], '<p>v3</p>');
 });

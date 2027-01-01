@@ -1,6 +1,6 @@
 # Secret and environment name inventory
 
-Values are forbidden. Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`. Names and source discovery do not prove that a capability is configured or accepted.
+Values are forbidden. Source SHA: `cefcc6bb81176a675bc65d02d893dea864754b70`. Names and source discovery do not prove that a capability is configured or accepted.
 
 | Name | Classification | Requirement | Dependency |
 | --- | --- | --- | --- |
@@ -310,6 +310,7 @@ Values are forbidden. Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`. Na
 | XROGA_GOOGLE_WORKER_IMAGE | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | google-delivery |
 | XROGA_GOOGLE_WORKER_JOB | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | google-delivery |
 | XROGA_ISOLATED_AUTH_BUILD | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-127-0-0-1 |
+| XROGA_KEEPALIVE_URL | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
 | XROGA_LEARNING_ENABLED | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-127-0-0-1 |
 | XROGA_LEGACY_CREDENTIAL_MIGRATION | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
 | XROGA_LOCAL_BROWSER_ALLOWED_USER_IDS | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |

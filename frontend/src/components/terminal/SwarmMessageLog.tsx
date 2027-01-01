@@ -15,6 +15,8 @@ import { FeatureOutputView } from './FeatureOutputView';
 import { readNativeWorkspaceAnswer, readNativeWorkspaceProse, NativeWorkspaceAnswer, buildNativeOpenUiShare } from '@/components/native-openui/NativeWorkspaceAnswer';
 import { appendCitationReferences } from '@/lib/xrogaCitations';
 import { ConversationTurnV2 } from '@/components/response-experience-v2/ConversationTurnV2';
+import { messageStamp } from '@/lib/workStamp';
+import { buildIdsIn } from '@/lib/browserBuilder/runner';
 import { responseTextV2 } from '@/components/response-experience-v2/exportText';
 import { conversationActivityV2 } from '@/components/response-experience-v2/conversation';
 import { coalesceActivity, mergeActivitySnapshots } from '@/lib/terminal/activityPresentation';
@@ -622,6 +624,8 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
                   <ConversationTurnV2 role={msg.role} content={msg.content}
                     message={msg}
                     attachedFiles={msg.attachedFiles}
+                    // A build says for itself when it ended; its message only handed it over.
+                    stamp={msg.role === 'assistant' && buildIdsIn([msg]).length ? undefined : messageStamp(msg, currentTurn)}
                     madeFiles={msg.madeFiles}
                     onEdit={msg.role === 'user' ? () => {
                       setPrompt(msg.content);

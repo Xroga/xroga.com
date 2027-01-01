@@ -4,7 +4,7 @@
  * there and right ends the work. On 2026-12-22 a room was good after 85 seconds and was still being polished 16 minutes later.
  * Nothing here ends a task on a count, a clock or a guess of its own.
  */
-export interface Need { what: string; path?: string }
+export interface Need { what: string; path?: string; must?: string[] }
 export interface Check { right: boolean; wrong?: string[] }
 
 /** Tools that only show, carry or put away a finished result: allowed after everything is right. */

@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `cefcc6bb81176a675bc65d02d893dea864754b70`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -63,6 +63,7 @@ Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`; exact current source/con
 | endpoint-api-netlify-com | Source-defined endpoint api.netlify.com | CONFIGURED_BUT_UNVERIFIED | api.netlify.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-nuget-org | Source-defined endpoint api.nuget.org | CONFIGURED_BUT_UNVERIFIED | api.nuget.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-openai-com | Source-defined endpoint api.openai.com | CONFIGURED_BUT_UNVERIFIED | api.openai.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-api-openverse-org | Source-defined endpoint api.openverse.org | CONFIGURED_BUT_UNVERIFIED | api.openverse.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-osv-dev | Source-defined endpoint api.osv.dev | CONFIGURED_BUT_UNVERIFIED | api.osv.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-polyhaven-com | Source-defined endpoint api.polyhaven.com | CONFIGURED_BUT_UNVERIFIED | api.polyhaven.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-sketchfab-com | Source-defined endpoint api.sketchfab.com | CONFIGURED_BUT_UNVERIFIED | api.sketchfab.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -71,6 +72,7 @@ Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`; exact current source/con
 | endpoint-api-supabase-com | Source-defined endpoint api.supabase.com | CONFIGURED_BUT_UNVERIFIED | api.supabase.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-vercel-com | Source-defined endpoint api.vercel.com | CONFIGURED_BUT_UNVERIFIED | api.vercel.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-whop-com | Source-defined endpoint api.whop.com | CONFIGURED_BUT_UNVERIFIED | api.whop.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-api-wikimedia-org | Source-defined endpoint api.wikimedia.org | CONFIGURED_BUT_UNVERIFIED | api.wikimedia.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-api-worldbank-org | Source-defined endpoint api.worldbank.org | CONFIGURED_BUT_UNVERIFIED | api.worldbank.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-app-netlify-com | Source-defined endpoint app.netlify.com | CONFIGURED_BUT_UNVERIFIED | app.netlify.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-appstoreconnect-apple-com | Source-defined endpoint appstoreconnect.apple.com | CONFIGURED_BUT_UNVERIFIED | appstoreconnect.apple.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -252,6 +254,7 @@ Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`; exact current source/con
 | endpoint-support-bolt-new | Source-defined endpoint support.bolt.new | CONFIGURED_BUT_UNVERIFIED | support.bolt.new | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-support-google-com | Source-defined endpoint support.google.com | CONFIGURED_BUT_UNVERIFIED | support.google.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-temporal-io | Source-defined endpoint temporal.io | CONFIGURED_BUT_UNVERIFIED | temporal.io | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-threejs-org | Source-defined endpoint threejs.org | CONFIGURED_BUT_UNVERIFIED | threejs.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-token-actions-githubusercontent-com | Source-defined endpoint token.actions.githubusercontent.com | CONFIGURED_BUT_UNVERIFIED | token.actions.githubusercontent.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-twitter-com | Source-defined endpoint twitter.com | CONFIGURED_BUT_UNVERIFIED | twitter.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-typescriptlang-org | Source-defined endpoint typescriptlang.org | CONFIGURED_BUT_UNVERIFIED | typescriptlang.org | NOT_INDEPENDENTLY_VERIFIED |
@@ -279,6 +282,7 @@ Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`; exact current source/con
 | endpoint-www-google-com | Source-defined endpoint www.google.com | CONFIGURED_BUT_UNVERIFIED | www.google.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-googleapis-com | Source-defined endpoint www.googleapis.com | CONFIGURED_BUT_UNVERIFIED | www.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-googletagmanager-com | Source-defined endpoint www.googletagmanager.com | CONFIGURED_BUT_UNVERIFIED | www.googletagmanager.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-www-gstatic-com | Source-defined endpoint www.gstatic.com | CONFIGURED_BUT_UNVERIFIED | www.gstatic.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-hubspot-com | Source-defined endpoint www.hubspot.com | CONFIGURED_BUT_UNVERIFIED | www.hubspot.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-instagram-com | Source-defined endpoint www.instagram.com | CONFIGURED_BUT_UNVERIFIED | www.instagram.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-www-intercom-com | Source-defined endpoint www.intercom.com | CONFIGURED_BUT_UNVERIFIED | www.intercom.com | NOT_INDEPENDENTLY_VERIFIED |
@@ -347,4 +351,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-2686 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+2696 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.

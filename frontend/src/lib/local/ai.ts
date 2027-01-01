@@ -77,8 +77,12 @@ function mustAsk(bytes: number) {
   const link = (navigator as Navigator & { connection?: { saveData?: boolean; type?: string } }).connection;
   return bytes > (link?.saveData || link?.type === 'cellular' ? 10e6 : 250e6);
 }
+const DECLINED = 'The one-time model download was declined, so this was not made.';
+// “Not now” holds for the rest of that piece of work (its stop signal): a build that makes six pictures asks once, not six times.
+const declined = new WeakMap<AbortSignal, Set<LocalTask>>();
 async function agree(bytes: number, task: LocalTask, signal?: AbortSignal) {
   if (!mustAsk(bytes)) return;
+  if (signal && declined.get(signal)?.has(task)) throw new Error(DECLINED);
   if (!watchers.size) throw new Error('This needs a large one-time download, which could not be confirmed here.');
   const yes = await new Promise<boolean>(answer => {
     const stop = () => answer(false);
@@ -86,7 +90,10 @@ async function agree(bytes: number, task: LocalTask, signal?: AbortSignal) {
     say({ bytes, use: USES[task] ?? 'do this', answer(value) { signal?.removeEventListener('abort', stop); answer(value); } });
   }).finally(() => say());
   signal?.throwIfAborted();
-  if (!yes) throw new Error('The one-time model download was declined, so this was not made.');
+  if (!yes) {
+    if (signal) declined.set(signal, (declined.get(signal) ?? new Set<LocalTask>()).add(task));
+    throw new Error(DECLINED);
+  }
   // Otherwise the browser may clear gigabytes away when space runs short, and they would be downloaded again.
   void navigator.storage?.persist?.().catch(() => false);
 }

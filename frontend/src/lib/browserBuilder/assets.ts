@@ -131,7 +131,7 @@ export async function withAssets(files: BuildFiles, make: MakeAssets, signal?: A
   const made = await make(wishes.filter((one) => needed.has(one)), signal, onMaking);
   for (const wish of due) {
     const one = made.get(wish.key), room = PIECE * MOST_PIECES / 4 * 3;
-    if (!one || typeof one === 'string') { failures.push(`“${wish.name}” of ${ASSET_LIST} was not made: ${one || 'nothing came back'}. Correct the entry, or do without it.`); continue; }
+    if (!one || typeof one === 'string') { failures.push(`“${wish.name}” of ${ASSET_LIST} was not made: ${one || 'nothing came back'}. ${/download was declined/.test(String(one)) ? 'Do without it: take its entry and its use out. Do not draw a stand-in, and do not call anything else a picture or photo.' : 'Correct the entry, or do without it.'}`); continue; }
     if (one.bytes.length > room) { failures.push(`“${wish.name}” is ${(one.bytes.length / 1e6).toFixed(1)} MB; an app holds media files up to ${(room / 1e6).toFixed(1)} MB. Make it shorter or smaller (for a video a size such as [854,480] and fewer seconds).`); continue; }
     for (const spot of places.get(wish.key)!) {
       const kept = Object.fromEntries(Object.entries(out).filter(([path]) => !isPart(path, spot.path))), parts = assetFiles(wish.key, one, spot, markOf(wish, wishes));

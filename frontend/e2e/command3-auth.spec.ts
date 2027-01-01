@@ -861,7 +861,8 @@ test('regular Workspace composes, copies, shares and reopens a settled native an
     await page.mouse.wheel(0, -260);
     await expect.poll(() => transcript.evaluate(element => element.scrollTop)).toBeLessThan(end);
     await page.mouse.wheel(0, 1000);
-    await expect.poll(() => transcript.evaluate(element => Math.ceil(element.scrollTop))).toBeGreaterThanOrEqual(Math.floor(end));
+    // Back at the end, within the pixel a fractional line height rounds away: the message box is one line high since 2027-01-01.
+    await expect.poll(() => transcript.evaluate(element => Math.ceil(element.scrollTop))).toBeGreaterThanOrEqual(Math.floor(end) - 1);
   }
   expect(chatCalls).toBe(9);
   await page.goto('/workspace?conversation=' + architectureSession);
