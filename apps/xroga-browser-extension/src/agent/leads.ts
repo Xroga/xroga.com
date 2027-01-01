@@ -734,10 +734,24 @@ export async function enrichLeads(
   let picked = matching(await store.get(), { ...args, has_email: false }, today).filter(l => !l.emailBad && l.stage !== STOP && (l.website || l.url) && (!only || only.has((l.website || l.url)!)));
   if (!picked.length) return { text: 'leads enrich · no saved lead without an e-mail has a website or link to look at.', isError: false };
   const now = clock().toISOString();
+  // The budget covers every wait, not only the gaps between batches: one site or profile that never answers must not hold the call (seen: ten minutes).
+  const started = Date.now();
+  const budget = run.budgetMs ?? ENRICH_BUDGET_MS;
+  let late = false;
+  const within = async <T>(work: Promise<T>, empty: T, atMost = budget): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const over = new Promise<T>(resolve => (timer = setTimeout(() => { late = true; resolve(empty); }, Math.min(atMost, Math.max(budget / 20, budget - (Date.now() - started))))));
+    try {
+      return await Promise.race([work.catch(() => empty), over]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   // A saved ask is first reached through its author: the e-mail in their public profile, else the website that profile links (author-contacts.ts).
   // A lead that already got a website keeps it; the post page is read only for those the profile did not settle.
   const post = (l: Lead): AuthorPost | null => (l.url && l.source && l.name && !l.website ? { source: l.source, author: l.name, url: l.url } : null);
-  const profiles = authors ? await authors(picked.map(post).filter((p): p is AuthorPost => !!p)).catch(() => new Map<string, AuthorContact>()) : new Map<string, AuthorContact>();
+  const profiles = authors ? await within(authors(picked.map(post).filter((p): p is AuthorPost => !!p)), new Map<string, AuthorContact>(), budget / 3) : new Map<string, AuthorContact>();
+  late = false;
   const profileOf = (l: Lead) => { const p = post(l); return p ? profiles.get(authorKey(p)) : undefined; };
   let fromProfile = 0;
   await inBook(async () => {
@@ -769,12 +783,17 @@ export async function enrichLeads(
   let emailed = 0;
   let sited = 0;
   // Read in small batches, each saved as soon as it is read: a long book never holds its results until the last site, and never runs past the time a call may take.
-  const started = Date.now();
-  const inTime = () => !run.stopped?.() && Date.now() - started < (run.budgetMs ?? ENRICH_BUDGET_MS);
+  const inTime = () => !run.stopped?.() && Date.now() - started < budget;
   let looked = 0;
   while (looked < picked.length && !run.stopped?.() && (looked === 0 || inTime())) {
   const batch = picked.slice(looked, looked + ENRICH_BATCH);
-  const byEntry = new Map((await find([...new Set(batch.map(l => (l.website || l.url)!))])).map(f => [f.entry, f]));
+  const found = await within(find([...new Set(batch.map(l => (l.website || l.url)!))]), null);
+  if (!found) {
+    // Out of time or the reader failed: these stay untried, and everything found so far is saved.
+    if (late) break;
+    throw new Error('the sites of these leads could not be read');
+  }
+  const byEntry = new Map(found.map(f => [f.entry, f]));
   await inBook(async () => {
     const all = await store.get();
     for (const lead of batch) {
@@ -809,7 +828,7 @@ export async function enrichLeads(
   let lookedUp = 0;
   const unreached = lookUp ? (await store.get()).filter(l => !l.email && picked.some(p => p.id === l.id)) : [];
   for (let from = 0; lookUp && from < unreached.length && inTime(); from += ENRICH_BATCH) {
-    const addresses = await lookUp(unreached.slice(from, from + ENRICH_BATCH).map(l => ({ key: l.id, title: l.fit ?? '', text: l.evidence ?? '', url: (l.url || l.website)!, ...(l.name ? { name: l.name } : {}), ...(l.company ? { company: l.company } : {}) }))).catch(() => new Map<string, FoundAddress>());
+    const addresses = await within(lookUp(unreached.slice(from, from + ENRICH_BATCH).map(l => ({ key: l.id, title: l.fit ?? '', text: l.evidence ?? '', url: (l.url || l.website)!, ...(l.name ? { name: l.name } : {}), ...(l.company ? { company: l.company } : {}) }))), new Map<string, FoundAddress>());
     await inBook(async () => {
       const all = await store.get();
       for (const [id, f] of addresses) {

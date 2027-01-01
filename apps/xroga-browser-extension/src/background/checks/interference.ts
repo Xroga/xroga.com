@@ -30,6 +30,17 @@ defineCheck({
       await panel(page.id!, 'type-send', { text: `${tag}: add a row` });
       await sleep(2500);
       await chrome.tabs.update(page.id!, { active: true });
+      // A frame of the page takes the focus, as a Docs or Sheets editor does, and the key lands inside it.
+      await chrome.scripting.executeScript({
+        target: { tabId: page.id! },
+        func: () => {
+          const frame = document.createElement('iframe');
+          frame.srcdoc = '<input>';
+          document.body.appendChild(frame);
+          frame.onload = () => frame.contentDocument!.querySelector('input')!.focus();
+        },
+      });
+      await sleep(600);
       for (const type of ['keyDown', 'keyUp']) await chrome.debugger.sendCommand({ tabId: page.id! }, 'Input.dispatchKeyEvent', { type, key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 });
       await sleep(900);
       const [warning] = await chrome.scripting.executeScript({

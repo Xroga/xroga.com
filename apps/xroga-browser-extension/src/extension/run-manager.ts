@@ -860,7 +860,8 @@ export class RunManager {
         void hold(command.conversationId).catch(() => undefined);
         this.#autoResumes.delete(command.conversationId);
         void clearCutOff(command.conversationId).catch(() => undefined);
-        if (XROGA_PRODUCT && this.#canonicalRuns.has(command.conversationId)) {
+        // Any run that is working stops here, one the server has no record of yet included: a button that only sometimes pauses is no control.
+        if (this.#runs.has(command.conversationId)) {
           this.#pauseRequested.add(command.conversationId);
           this.#stop(command.conversationId);
         }
@@ -2502,7 +2503,7 @@ export class RunManager {
                 const only = (input.leads ?? []).filter(l => !l.email && (l.website || l.url)).map(l => String(l.website || l.url).trim());
                 if (only.length) {
                   const deps = contactDeps();
-                  const more = await enrichLeads({ action: 'enrich', only }, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal)).catch(() => null);
+                  const more = await enrichLeads({ action: 'enrich', only }, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal), undefined, { stopped: () => signal.aborted }).catch(() => null);
                   if (more) return { ...done, text: `${done.text}\n\n${more.text}` };
                 }
               }

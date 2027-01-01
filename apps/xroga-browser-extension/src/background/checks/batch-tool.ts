@@ -64,6 +64,7 @@ defineCheck({
       const rows = new Set((batch?.text.split('\n\n').slice(1).join('\n\n') ?? '').match(/Row \d+/g) ?? []).size;
       const report = {
         status, ms, rows,
+        said: status === 'Done' ? undefined : (await panel(page.id!, 'read')).transcript.slice(-300),
         modelRequests: requests.length,
         batchTrail: batch?.text.split('\n')[0],
         toolResults: results.map(r => r.tool),

@@ -20,8 +20,8 @@ export function markDisturbed(tabId: number): void {
 }
 
 /** Whether the events are the person's; then the tab is marked and, not too often, a beep sounds. */
-export function personInput(tabId: number, events: SeenInput[], now = Date.now()): { warn: boolean } {
-  if (!unexplained(events, recentAgentInput(tabId, 10_000), true).length) return { warn: false };
+export function personInput(tabId: number, events: SeenInput[], topFrame = true, now = Date.now()): { warn: boolean } {
+  if (!unexplained(events, recentAgentInput(tabId, 10_000), topFrame).length) return { warn: false };
   markDisturbed(tabId);
   if (now - warnedAt < WARN_EVERY_MS) return { warn: false };
   warnedAt = now;
