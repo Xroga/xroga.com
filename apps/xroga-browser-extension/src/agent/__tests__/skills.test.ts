@@ -140,3 +140,17 @@ it('a question about a large code base brings the code mapping method, an ordina
   expect(ids('Explain how this large repository handles sign-in and who calls it')).toContain('code-mapping');
   expect(ids('find me three flights to Dubai')).not.toContain('code-mapping');
 });
+
+describe('email, data collection, help desk and social posting methods', () => {
+  const ids = (request: string) => skillsFor(request).map(skill => skill.id);
+  it('fit the requests that call for them', () => {
+    expect(ids('reply to the unread emails from Sara in Gmail')).toContain('email');
+    expect(ids('scrape all product prices from this shop into a sheet')).toContain('web-extraction');
+    expect(ids('answer the open support tickets in Zendesk')).toContain('support-desk');
+    expect(ids('post this announcement on LinkedIn')).toContain('social-posting');
+  });
+  it('stay out of other work', () => {
+    expect(ids('fill in this form')).not.toContain('email');
+    expect(ids('open the settings page')).not.toContain('social-posting');
+  });
+});
