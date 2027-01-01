@@ -3115,7 +3115,7 @@
     {
       "id": "c09bb8607fa4d00f23b7",
       "callSha256": "0f007db3755a07e13dfaf95ef36d99a6884d9a3cc3101513301f73201bd21224",
-      "sourceFileSha256": "d64c9162519261d2ac3a67a042a8e62349d081030ce45d6c3334b2c694751b9d",
+      "sourceFileSha256": "bf3417b962f24c50023169c33e25bbc2a200a867d46a5e385f3971d047526575",
       "disposition": "VERIFIED_GUARD",
       "trust": "CONFIGURED_FIRST_PARTY_API_ORIGIN_ONLY_NO_REDIRECT_OR_CREDENTIAL_BODY_FORWARDING",
       "tenantAuthority": "EXISTING_BROWSER_SESSION_TOKEN_OR_GUEST_SESSION_ONLY_BACKEND_MUST_ENFORCE_ORIGINAL_ISSUED_ACTOR_OWNER_AND_ACTION_AUTHORITY_NO_UPSTREAM_PROMOTION",
@@ -3342,6 +3342,11 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "rebinding20270101": {
+        "previousCallSha256": "0f007db3755a07e13dfaf95ef36d99a6884d9a3cc3101513301f73201bd21224",
+        "previousSourceFileSha256": "d64c9162519261d2ac3a67a042a8e62349d081030ce45d6c3334b2c694751b9d",
+        "note": "Only change in the file: the post of attachments to the retired upload route was removed. This call is unchanged. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
       }
     },
     {
@@ -5523,8 +5528,8 @@
     },
     {
       "id": "63f1b9000b6b62805349",
-      "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97",
+      "callSha256": "a3a745b1ab02df09cdbbc49b7ed442f88cb68820b20032d472f60f72409a98c4",
+      "sourceFileSha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -5572,6 +5577,11 @@
         "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
         "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
+      },
+      "rebinding20270101": {
+        "previousCallSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
+        "previousSourceFileSha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97",
+        "note": "The call now adds the id of the task the computer holds to a /tool body, so a page that was taken over cannot act. Address, key and headers are unchanged. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
       }
     },
     {
@@ -6075,7 +6085,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6110,6 +6120,11 @@
         "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
         "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
+      },
+      "rebinding20270101": {
+        "previousCallSha256": "a3c7fd447b5f6a56ee1e5b42dd076adda37820f68a1bd2ec1cf4860e47e6a528",
+        "previousSourceFileSha256": "3260833553f7cb068f854acdb1e2d125a2ac22367d2ccefcc229b70b1f211a48",
+        "note": "Only the evidence file store.ts changed; this call and the fixed helper address are unchanged. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
       }
     },
     {
@@ -6123,7 +6138,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6158,6 +6173,11 @@
         "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
         "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
+      },
+      "rebinding20270101": {
+        "previousCallSha256": "9c7ccee9cac42988668d9c5aa41b8cc27a4a1b860b3afec079d2bfb03ed13b17",
+        "previousSourceFileSha256": "3260833553f7cb068f854acdb1e2d125a2ac22367d2ccefcc229b70b1f211a48",
+        "note": "Only the evidence file store.ts changed; this call and the fixed helper address are unchanged. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
       }
     },
     {
@@ -8213,6 +8233,232 @@
         }
       ],
       "review": "GET only, to fixed public origins written in this file (api.openverse.org, api.wikimedia.org, commons.wikimedia.org, en.wikipedia.org); what is sent is the encoded search words the built page asks with and picture titles those archives returned. No credential is sent; results stay in that browser. Picture addresses in the answers are loaded as given and are not restricted by this code. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "a6ab3a2e696dd0db4a49",
+      "callSha256": "26f31947fc32f1095cd254bea605a572336c41105a4051fb8b98f813294ead37",
+      "sourceFileSha256": "52ab41d35ca7cf4066bb33814032c7565a10981bb6f390da44baf3408f3a2931",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "TRUSTED_XROGA_ORIGIN_CHECKED_BEFORE_USE_OR_LOOPBACK_HELPER",
+      "tenantAuthority": "SERVER_DERIVES_OWNER_FROM_THE_STORED_TASK_KEY_ON_THE_STEP_ROUTE_ONLY_HELPER_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/detachedMain.ts",
+          "marker": "const trusted = (address: string)",
+          "sha256": "52ab41d35ca7cf4066bb33814032c7565a10981bb6f390da44baf3408f3a2931"
+        },
+        {
+          "path": "frontend/src/lib/computer/detachedMain.ts",
+          "marker": "if (!trusted(job.api))",
+          "sha256": "52ab41d35ca7cf4066bb33814032c7565a10981bb6f390da44baf3408f3a2931"
+        },
+        {
+          "path": "backend/src/ai/computerTaskKey.test.ts",
+          "marker": "the step route takes a task key in place of a sign-in",
+          "sha256": "4c4c5c206ddb1c40631e9ad6c3a321b4ec1b96c3bbd8f3b8fbfcf7238620c2cb"
+        }
+      ],
+      "review": "Runs on the person's computer. Posts the task turns to job.api only after it is checked against the origins the connection itself trusts, and tool steps to 127.0.0.1. The task key goes only to the step route; the pairing key only to loopback. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "1ce990a2e71cc532976d",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "sourceFileSha256": "6bc674848ad38c69b071631c0df9cf8023169227cf070ccb3ec8eae73fc1879a",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIRST_PARTY_API_THROUGH_THE_SIGNED_IN_CLIENT_FIXED_PATH",
+      "tenantAuthority": "BACKEND_ENFORCES_COMPUTER_OWNERSHIP_ON_EVERY_JOB",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/devices.ts",
+          "marker": "const BASE = '/api/computer/devices';",
+          "sha256": "6bc674848ad38c69b071631c0df9cf8023169227cf070ccb3ec8eae73fc1879a"
+        }
+      ],
+      "review": "A local helper named send that posts one step to /api/computer/devices/{id}/jobs with the app client; the id comes from the account's own list. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "41d59778feee7f638303",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "sourceFileSha256": "6bc674848ad38c69b071631c0df9cf8023169227cf070ccb3ec8eae73fc1879a",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIRST_PARTY_API_THROUGH_THE_SIGNED_IN_CLIENT_FIXED_PATH",
+      "tenantAuthority": "BACKEND_ENFORCES_COMPUTER_OWNERSHIP_ON_EVERY_JOB",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/devices.ts",
+          "marker": "const BASE = '/api/computer/devices';",
+          "sha256": "6bc674848ad38c69b071631c0df9cf8023169227cf070ccb3ec8eae73fc1879a"
+        }
+      ],
+      "review": "A local helper named send that posts one step to /api/computer/devices/{id}/jobs with the app client; the id comes from the account's own list. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "efb4505f74ea54d3089c",
+      "callSha256": "ed9bb22b4d308b78a5b9608742ca81638a681cd7df36f98b109c97a1d58360cd",
+      "sourceFileSha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ],
+      "review": "Calls the one local function that posts to /task on the loopback helper. The body is the task copy, a run id or the task-only key; never the sign-in. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "283b0be2749503b8fc5a",
+      "callSha256": "c75417655a12f6bf34b8fd8a3e4c30da4be2cfeb98e5039d02d44ecfa2bdac80",
+      "sourceFileSha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ],
+      "review": "Calls the one local function that posts to /task on the loopback helper. The body is the task copy, a run id or the task-only key; never the sign-in. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "f7a340c5b0e2cedb4ed3",
+      "callSha256": "74432b14d68674d975ae6fa0ff31f1d400ef96a963a3248459761f3c367fb277",
+      "sourceFileSha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ],
+      "review": "Calls the one local function that posts to /task on the loopback helper. The body is the task copy, a run id or the task-only key; never the sign-in. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "614686f984ac96cd92dd",
+      "callSha256": "cebef333b873554c776e3aa2f25b1aae763a73890e1286f62682f825fabb5642",
+      "sourceFileSha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ],
+      "review": "Calls the one local function that posts to /task on the loopback helper. The body is the task copy, a run id or the task-only key; never the sign-in. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "e496c47f11d192beedb9",
+      "callSha256": "ee849b3cd7b4fe408209a538d246b29b2e382a633244f382c6b1a49dc32aba91",
+      "sourceFileSha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ],
+      "review": "Calls the one local function that posts to /task on the loopback helper. The body is the task copy, a run id or the task-only key; never the sign-in. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "24ce84b7c69fb5f520c6",
+      "callSha256": "c75417655a12f6bf34b8fd8a3e4c30da4be2cfeb98e5039d02d44ecfa2bdac80",
+      "sourceFileSha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ],
+      "review": "Calls the one local function that posts to /task on the loopback helper. The body is the task copy, a run id or the task-only key; never the sign-in. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "79cf39d49657c9a747a1",
+      "callSha256": "d8778473123d1f0c6e6a9ce7bb429ecbedfe951c1ef6f1820353bf3c3d34893e",
+      "sourceFileSha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ],
+      "review": "Calls the one local function that posts to /task on the loopback helper. The body is the task copy, a run id or the task-only key; never the sign-in. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "bd1dd52602ef308765a3",
+      "callSha256": "c75417655a12f6bf34b8fd8a3e4c30da4be2cfeb98e5039d02d44ecfa2bdac80",
+      "sourceFileSha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ],
+      "review": "Calls the one local function that posts to /task on the loopback helper. The body is the task copy, a run id or the task-only key; never the sign-in. The owner asked on 2027-01-01 to fix the failing network-security tests. Source read by Claude on 2027-01-01; no separate human review is claimed."
     }
   ]
 }

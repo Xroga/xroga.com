@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "024498d240d70a4782dadea4955bd1a579fa7b553b160f9c130af223aa14ced0",
+  "sourceTreeDigest": "b0a098e6bf052d3ef9535fc4391d4a56c8fe4616d4d30b06130e1f9b1a7acf45",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -6215,6 +6215,82 @@
       ]
     },
     {
+      "id": "a6ab3a2e696dd0db4a49",
+      "file": "frontend/src/lib/computer/detachedMain.ts",
+      "line": 34,
+      "entryPoint": "post",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "26f31947fc32f1095cd254bea605a572336c41105a4051fb8b98f813294ead37",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "TRUSTED_XROGA_ORIGIN_CHECKED_BEFORE_USE_OR_LOOPBACK_HELPER",
+      "tenantAuthority": "SERVER_DERIVES_OWNER_FROM_THE_STORED_TASK_KEY_ON_THE_STEP_ROUTE_ONLY_HELPER_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/detachedMain.ts",
+          "marker": "const trusted = (address: string)",
+          "sha256": "52ab41d35ca7cf4066bb33814032c7565a10981bb6f390da44baf3408f3a2931"
+        },
+        {
+          "path": "frontend/src/lib/computer/detachedMain.ts",
+          "marker": "if (!trusted(job.api))",
+          "sha256": "52ab41d35ca7cf4066bb33814032c7565a10981bb6f390da44baf3408f3a2931"
+        },
+        {
+          "path": "backend/src/ai/computerTaskKey.test.ts",
+          "marker": "the step route takes a task key in place of a sign-in",
+          "sha256": "4c4c5c206ddb1c40631e9ad6c3a321b4ec1b96c3bbd8f3b8fbfcf7238620c2cb"
+        }
+      ]
+    },
+    {
+      "id": "1ce990a2e71cc532976d",
+      "file": "frontend/src/lib/computer/devices.ts",
+      "line": 78,
+      "entryPoint": "runOn",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIRST_PARTY_API_THROUGH_THE_SIGNED_IN_CLIENT_FIXED_PATH",
+      "tenantAuthority": "BACKEND_ENFORCES_COMPUTER_OWNERSHIP_ON_EVERY_JOB",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/devices.ts",
+          "marker": "const BASE = '/api/computer/devices';",
+          "sha256": "6bc674848ad38c69b071631c0df9cf8023169227cf070ccb3ec8eae73fc1879a"
+        }
+      ]
+    },
+    {
+      "id": "41d59778feee7f638303",
+      "file": "frontend/src/lib/computer/devices.ts",
+      "line": 106,
+      "entryPoint": "runOn",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIRST_PARTY_API_THROUGH_THE_SIGNED_IN_CLIENT_FIXED_PATH",
+      "tenantAuthority": "BACKEND_ENFORCES_COMPUTER_OWNERSHIP_ON_EVERY_JOB",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/devices.ts",
+          "marker": "const BASE = '/api/computer/devices';",
+          "sha256": "6bc674848ad38c69b071631c0df9cf8023169227cf070ccb3ec8eae73fc1879a"
+        }
+      ]
+    },
+    {
       "id": "fd37c706fd4652b0e49f",
       "file": "frontend/src/lib/computer/github.ts",
       "line": 71,
@@ -6233,6 +6309,222 @@
           "path": "frontend/src/lib/computer/github.ts",
           "marker": "await deps.send(",
           "sha256": "88a100d5e0bf72bf2009ebb5ec8fdd5240d5c27dabccbd9c9158d4ad0f809497"
+        }
+      ]
+    },
+    {
+      "id": "efb4505f74ea54d3089c",
+      "file": "frontend/src/lib/computer/handover.ts",
+      "line": 43,
+      "entryPoint": "leave",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "ed9bb22b4d308b78a5b9608742ca81638a681cd7df36f98b109c97a1d58360cd",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ]
+    },
+    {
+      "id": "283b0be2749503b8fc5a",
+      "file": "frontend/src/lib/computer/handover.ts",
+      "line": 45,
+      "entryPoint": "back",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "c75417655a12f6bf34b8fd8a3e4c30da4be2cfeb98e5039d02d44ecfa2bdac80",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ]
+    },
+    {
+      "id": "f7a340c5b0e2cedb4ed3",
+      "file": "frontend/src/lib/computer/handover.ts",
+      "line": 50,
+      "entryPoint": "keep",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "74432b14d68674d975ae6fa0ff31f1d400ef96a963a3248459761f3c367fb277",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ]
+    },
+    {
+      "id": "614686f984ac96cd92dd",
+      "file": "frontend/src/lib/computer/handover.ts",
+      "line": 54,
+      "entryPoint": "keep",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "cebef333b873554c776e3aa2f25b1aae763a73890e1286f62682f825fabb5642",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ]
+    },
+    {
+      "id": "e496c47f11d192beedb9",
+      "file": "frontend/src/lib/computer/handover.ts",
+      "line": 57,
+      "entryPoint": "keep",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "ee849b3cd7b4fe408209a538d246b29b2e382a633244f382c6b1a49dc32aba91",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ]
+    },
+    {
+      "id": "24ce84b7c69fb5f520c6",
+      "file": "frontend/src/lib/computer/handover.ts",
+      "line": 71,
+      "entryPoint": "end",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "c75417655a12f6bf34b8fd8a3e4c30da4be2cfeb98e5039d02d44ecfa2bdac80",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ]
+    },
+    {
+      "id": "79cf39d49657c9a747a1",
+      "file": "frontend/src/lib/computer/handover.ts",
+      "line": 76,
+      "entryPoint": "alive",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "d8778473123d1f0c6e6a9ce7bb429ecbedfe951c1ef6f1820353bf3c3d34893e",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
+        }
+      ]
+    },
+    {
+      "id": "bd1dd52602ef308765a3",
+      "file": "frontend/src/lib/computer/handover.ts",
+      "line": 80,
+      "entryPoint": "take",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "c75417655a12f6bf34b8fd8a3e4c30da4be2cfeb98e5039d02d44ecfa2bdac80",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
+      "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/computer/handover.ts",
+          "marker": "method: 'POST', cache: 'no-store', credentials: 'omit', keepalive,",
+          "sha256": "16cafcc9ea92abbf3e99d84b68693ef870cac3db7306e0b82b77aaf5c22f4c44"
+        },
+        {
+          "path": "frontend/src/lib/computer/store.ts",
+          "marker": "export const HELPER = 'http://127.0.0.1:47820';",
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
         }
       ]
     },
@@ -6276,7 +6568,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6308,7 +6600,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
+          "sha256": "83447fab08700df42b425bbc762136674a034ff1c8e1cb103ce0356c282749f9"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6325,11 +6617,11 @@
     {
       "id": "63f1b9000b6b62805349",
       "file": "frontend/src/lib/computer/store.ts",
-      "line": 113,
+      "line": 130,
       "entryPoint": "helper",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
+      "callSha256": "a3a745b1ab02df09cdbbc49b7ed442f88cb68820b20032d472f60f72409a98c4",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -7605,7 +7897,17 @@
         "c2889e318d19df39ff51",
         "fbd48846203cfe089f0c",
         "f65e1b91696630c70cab",
+        "1ce990a2e71cc532976d",
+        "41d59778feee7f638303",
         "fd37c706fd4652b0e49f",
+        "efb4505f74ea54d3089c",
+        "283b0be2749503b8fc5a",
+        "f7a340c5b0e2cedb4ed3",
+        "614686f984ac96cd92dd",
+        "e496c47f11d192beedb9",
+        "24ce84b7c69fb5f520c6",
+        "79cf39d49657c9a747a1",
+        "bd1dd52602ef308765a3",
         "ca5f10bd9d1e847f7e11",
         "ef4a0d1d88abf3f8dabd",
         "dc6534ceb63bd4c0d75c",
@@ -7734,6 +8036,7 @@
         "cdb06c27a9af2703e05c",
         "49e1ed4ce6ce10d45410",
         "5d8ee8acf018abe6f826",
+        "a6ab3a2e696dd0db4a49",
         "63f1b9000b6b62805349",
         "5800fc4b17cb5c7a1e28",
         "078ebf34a540721248e5",
@@ -7855,8 +8158,8 @@
     }
   ],
   "counts": {
-    "total": 256,
-    "reviewed": 256,
+    "total": 267,
+    "reviewed": 267,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }
