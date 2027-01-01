@@ -2,7 +2,8 @@
 
 import { OUT_OF_CREDITS } from '@/components/terminal/usageGauge';
 import { carryOnLeftTurn } from '@/lib/carryOnLeftTurn';
-import { connectionLost, leaveRun, ReplyStillComing, replyStillRunning, serverStillWriting, stopRun } from '@/lib/chatRunControl';
+import { chatActivity } from '@/lib/chatActivity';
+import { LEFT, connectionLost, leaveRun, ReplyStillComing, replyStillRunning, serverStillWriting, stopRun } from '@/lib/chatRunControl';
 import { summarizeSteps, type StepEvidence, type StepKind } from '@/lib/computer/narration';
 import {
   createContext,
@@ -1538,8 +1539,9 @@ const stopRequestedRunIdRef =
       restoringRef.current = true;
       setSessionRestoring(true);
       // Leaving a chat lets go of this browser's connection only; the server finishes the answer and stores it.
+      // A question asked beside a build goes on too, and its answer is put into its own chat.
       leaveCurrentRun();
-      lightAbortRef.current?.abort();
+      lightAbortRef.current = null;
       setHeavyLoading(false);
       setLightLoading(false);
       setHeavyBuildActive(false);
@@ -1757,7 +1759,7 @@ const stopRequestedRunIdRef =
     (thread: ChatMessage[], threadPrompt: string, jumpMessageId?: string) => {
       if (incognito) return;
       leaveCurrentRun();
-      lightAbortRef.current?.abort();
+      lightAbortRef.current = null;
       setHeavyLoading(false);
       setLightLoading(false);
       setHeavyBuildActive(false);
@@ -2542,7 +2544,6 @@ const stopRequestedRunIdRef =
     setHeavyAssistantId(null);
     setDeepseekPeakNudge(null);
     lightBusyRef.current = false;
-    lightAbortRef.current?.abort();
     lightAbortRef.current = null;
     setSwarmRunning(false);
     setAnimatingId(null);
@@ -2883,6 +2884,14 @@ const stopRequestedRunIdRef =
 
       const controller = new AbortController();
       lightAbortRef.current = controller;
+      const originating = sessionIdRef.current;
+      const leftIt = () => sessionIdRef.current !== originating;
+      const keepThere = (content: string) => {
+        const entry = loadTerminalHistory().find(item => item.id === originating);
+        if (entry) saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originating, prompt: displayPrompt, messages: withReply(entry.messages, { id: assistantId, role: 'assistant', content, createdAt: Date.now(), agent: 'Xroga AI Brain' } as ChatMessage), flushSidebar: true });
+        window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
+      };
+      if (!incognito) chatActivity.began(originating, assistantId, 'side');
       setAnimatingId(assistantId);
       setMessages((m) => [
         ...m,
@@ -2924,6 +2933,8 @@ const stopRequestedRunIdRef =
           },
         });
         const enhanced = enhanceAiResponse(result.response, assistantId, result.completion, result.responseSource);
+        chatActivity.ended(originating, assistantId, 'done', leftIt());
+        if (leftIt()) { keepThere(enhanced.content); return; }
         setMessages((current) => current.map((message) =>
           message.id === assistantId
             ? { ...message, content: enhanced.content, featureOutput: enhanced.output, agent: 'Xroga AI Brain' }
@@ -3000,6 +3011,8 @@ const stopRequestedRunIdRef =
           toast('Build queued — it starts after the current build finishes.');
           return;
         }
+        chatActivity.ended(originating, assistantId, (err as Error)?.name === 'AbortError' ? 'stopped' : 'failed', leftIt());
+        if (leftIt()) { keepThere((err as Error)?.message || 'Chat failed'); return; }
         if ((err as Error)?.name !== 'AbortError') {
           const msg = (err as Error)?.message || 'Chat failed';
           setMessages((m) =>
@@ -3008,6 +3021,8 @@ const stopRequestedRunIdRef =
           toast.error(msg);
         }
       } finally {
+        // The open chat's own side question is not touched by one that belongs to a chat that was left.
+        if (leftIt()) return;
         lightBusyRef.current = false;
         lightAbortRef.current = null;
         setLightLoading(false);
@@ -3201,8 +3216,10 @@ const stopRequestedRunIdRef =
       let semanticBuildPlanned = false;
       const originatingSessionId = sessionIdRef.current;
       let phase1AnswerSettled = false;
+      let turnFailed = false, serverWritesOn = false;
       const controller = new AbortController();
       abortRef.current = controller;
+      if (!incognito) chatActivity.began(originatingSessionId, assistantId, 'answer');
 
       startTerminalRun();
 
@@ -3530,33 +3547,49 @@ const stopRequestedRunIdRef =
         if (earlyAnswer) letGoOnceDecided(earlyAnswer);
         let builderSkillNames: string[] | undefined;
         // Read now: these belong to this chat, and another one is open by the time they are used.
-        if (earlyAnswer && !incognito && !resumeRunId && !connected) {
+        // What was asked still gets done when its chat is left before anything runs that could go on by itself.
+        if (!incognito && !resumeRunId) {
           const earlierBuilds = buildIdsIn(buildChatRef.current), media = mediaOfChat();
           const keep = (reply: Partial<ChatMessage>) => {
             const entry = loadTerminalHistory().find(item => item.id === originatingSessionId);
+            chatActivity.ended(originatingSessionId, assistantId, 'done', sessionIdRef.current !== originatingSessionId);
             if (!entry) return;
             const patch = { id: assistantId, role: 'assistant' as const, createdAt: turnStartedAt, agent: 'Xroga AI', replyState: undefined, replyError: undefined, ...reply } as ChatMessage;
             if (sessionIdRef.current === originatingSessionId) setMessages(current => withReply(current, patch));
             saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: withReply(entry.messages, patch), flushSidebar: true });
             window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
           };
-          leftTurnRef.current = () => void carryOnLeftTurn({
-            call: earlyAnswer!,
-            answer: async worker => {
-              const goalContract = worker ? writtenPlanFor(displayPrompt, worker, { connected: false, project: canonicalProjectContext }).goalContract : provisionalGoal(displayPrompt);
-              const result = await phase1ChatWithProgress({ message: displayPrompt, history, goalContract, sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore, ...(attachments?.length ? { attachments } : {}) });
-              if (result.response?.trim()) keep({ content: result.response, ...(result.webSources?.length ? { webSources: result.webSources } : {}) } as Partial<ChatMessage>);
-            },
-            build: worker => {
-              const buildId = crypto.randomUUID();
-              const continues = chooseEarlierBuild(earlierBuilds, worker.target?.target, worker.target?.ref);
-              builds.setOwner(session.user.id);
-              void builds.start(buildId, displayPrompt, continues && worker.target?.ref === undefined ? earlierBuilds : continues,
-                stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
-                givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, otherBuildsOfChat(earlierBuilds, continues), media), attachedProject(attachments) ?? projectSinceBuild(messages), worker.skills);
-              keep({ content: '```xroga-build\n' + buildId + '\n```' });
-            },
-          }).catch(() => undefined);
+          const answerLater = async (goalContract: Parameters<typeof phase1ChatWithProgress>[0]['goalContract']) => {
+            const result = await phase1ChatWithProgress({ message: displayPrompt, history, goalContract, sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore, ...(attachments?.length ? { attachments } : {}) });
+            if (result.response?.trim()) keep({ content: result.response, ...(result.webSources?.length ? { webSources: result.webSources } : {}) } as Partial<ChatMessage>);
+          };
+          const buildLater = (target?: string, ref?: number, skills?: string[]) => {
+            const buildId = crypto.randomUUID();
+            const continues = chooseEarlierBuild(earlierBuilds, target as never, ref);
+            builds.setOwner(session.user.id);
+            chatActivity.began(originatingSessionId, buildId, 'build');
+            void builds.start(buildId, displayPrompt, continues && ref === undefined ? earlierBuilds : continues,
+              stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
+              givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, otherBuildsOfChat(earlierBuilds, continues), media), attachedProject(attachments) ?? projectSinceBuild(messages), skills);
+            keep({ content: '```xroga-build\n' + buildId + '\n```' });
+          };
+          // The page carries it, so the server is not asked whether it has finished.
+          const carrying = () => chatActivity.began(originatingSessionId, assistantId, 'side');
+          if (earlyAnswer && !connected) {
+            leftTurnRef.current = () => { carrying(); void carryOnLeftTurn({
+              call: earlyAnswer!,
+              answer: worker => answerLater(worker ? writtenPlanFor(displayPrompt, worker, { connected: false, project: canonicalProjectContext }).goalContract : provisionalGoal(displayPrompt)),
+              build: worker => buildLater(worker.target?.target, worker.target?.ref, worker.skills),
+            }).then(carried => { if (carried !== 'build') chatActivity.ended(originatingSessionId, assistantId, carried === 'page' ? 'stopped' : 'done'); }).catch(() => chatActivity.ended(originatingSessionId, assistantId, 'failed')); };
+          } else if (!earlyAnswer && (startingHeavyBuild || asksForBuild(displayPrompt))) {
+            // A build asked for outright made no first call. Work the lead has already taken is kept by the lead.
+            leftTurnRef.current = () => { if (workIn(originatingSessionId)) return; carrying(); void (async () => {
+              const plan = asksForBuild(displayPrompt) ? writtenBuildPlan(displayPrompt) : await planWith(new AbortController().signal);
+              if (requiresSoftwareExecution(plan) && !needsTeam(plan)) buildLater(plan.goalContract.buildTarget, plan.goalContract.buildRef);
+              else if (plan.directResponse?.trim()) keep({ content: plan.directResponse.trim() });
+              else chatActivity.ended(originatingSessionId, assistantId, 'stopped');
+            })().catch(() => chatActivity.ended(originatingSessionId, assistantId, 'failed')); };
+          }
         }
         // The first call decides: its words are the answer, or it names who does the job. When it broke off it is asked once more;
         // the separate planner is only the last resort after that.
@@ -3695,6 +3728,7 @@ const startBrowserBuild = () => {
   // A different product asked for in the same chat is its own build; only a change to the build before it continues that build.
   const continuesEarlier = chooseEarlierBuild(buildIdsIn(buildChatRef.current), semanticPlan.goalContract.buildTarget, semanticPlan.goalContract.buildRef);
   // Several products in one chat with none named: all are given, and the step that reads them says which one it is about.
+  if (!incognito) chatActivity.began(originatingSessionId, buildId, 'build');
   void builds.start(buildId, displayPrompt, continuesEarlier && semanticPlan.goalContract.buildRef === undefined ? buildIdsIn(buildChatRef.current) : continuesEarlier,
     stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
     givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, otherBuildsOfChat(buildIdsIn(buildChatRef.current), continuesEarlier), mediaOfChat()), attachedProject(attachments) ?? projectSinceBuild(messages), builderSkillNames);
@@ -5149,6 +5183,8 @@ active.applyBuild({
         // A newer message took over: this one is already marked as stopped, and what is on screen belongs to the new one.
         if (abortRef.current && abortRef.current !== controller) { interruptRef.current = false; return; }
         // The page waits for a reply the server goes on writing, or finds out that it will not come (the look-up above).
+        serverWritesOn = err instanceof ReplyStillComing || (!incognito && !controller.signal.aborted && !buildHadVisibleResult && connectionLost(err));
+        turnFailed = !serverWritesOn && !(err instanceof DOMException && err.name === 'AbortError');
         if (err instanceof ReplyStillComing || (!incognito && !controller.signal.aborted && !buildHadVisibleResult && connectionLost(err))) {
           setMessages((current) => current.map((message) => message.id === assistantId
             ? { ...message, content: '', draft: undefined, replyState: 'running', createdAt: message.createdAt ?? Date.now(), executionActivity: mergeActivitySnapshots(message.executionActivity, coalesceActivity(terminalEventsRef.current)) } : message));
@@ -5511,6 +5547,16 @@ active.applyBuild({
         });
       } finally {
         void (goingOn ?? Promise.resolve()).finally(letGoOfTurn);
+        {
+          const carried = workIn(originatingSessionId), elsewhere = sessionIdRef.current !== originatingSessionId;
+          if (controller.signal.aborted && controller.signal.reason === LEFT && carried?.assistantId === assistantId) {
+            const task = assistantId + ':task';
+            chatActivity.began(originatingSessionId, task, 'task');
+            chatActivity.ended(originatingSessionId, assistantId, 'done', false);
+            void carried.done.then(() => chatActivity.ended(originatingSessionId, task, carried.signal.aborted ? 'stopped' : 'done'));
+          } else if (serverWritesOn || (controller.signal.aborted && controller.signal.reason === LEFT)) chatActivity.away(originatingSessionId, assistantId);
+          else chatActivity.ended(originatingSessionId, assistantId, controller.signal.aborted ? 'stopped' : turnFailed ? 'failed' : 'done', elsewhere);
+        }
         // Nothing below may touch what a newer message has started: it cleared that message's Stop button and its waiting line.
         const replaced = Boolean(abortRef.current && abortRef.current !== controller);
         if (!replaced) {

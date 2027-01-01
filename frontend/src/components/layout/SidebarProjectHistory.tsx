@@ -8,7 +8,8 @@ import { activateSidebarProject, clearActiveSidebarProject, getActiveSidebarProj
 import { clearSelectedRepoContext, consumeFreshTerminalIntent } from '@/lib/repoContext';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useThemeStore } from '@/store/useThemeStore';
-import { Cloud, FolderOpen, GitBranch, ChevronDown, ChevronRight, Pin, PinOff, MoreHorizontal, Plus, ArrowUp, ArrowDown } from 'lucide-react';
+import { Cloud, FolderOpen, GitBranch, ChevronDown, ChevronRight, Pin, PinOff, MoreHorizontal, Plus, ArrowUp, ArrowDown, Loader2 } from 'lucide-react';
+import { chatActivity, type ChatMarks } from '@/lib/chatActivity';
 import { SidebarActionMenu, type SidebarActionId, type SidebarMenuAction } from './SidebarActionMenu';
 import { SidebarMovingTitle } from './SidebarMovingTitle';
 import './SidebarOrganize.css';
@@ -95,6 +96,20 @@ const REPO_FILTERS = [
   ['all', 'All repositories', 'Every repository, newest first'],
   ['current', 'Current repository', 'Only the selected workspace'],
 ] as const;
+
+/** A turning circle while a chat has work running, with the count when there are several; a dot for how it ended. */
+function ChatMark({ state }: { state?: ChatMarks }) {
+  if (state?.running) {
+    const words = state.running === 1 ? 'Running' : `${state.running} commands running`;
+    return <span className="shrink-0 mr-1 flex items-center gap-0.5" role="img" aria-label={words} title={words}>
+      <Loader2 size={11} className="animate-spin text-sky-500" aria-hidden="true"/>
+      {state.running > 1 ? <span className="text-[9px] tabular-nums text-sky-500">{state.running}</span> : null}
+    </span>;
+  }
+  if (!state?.ended) return null;
+  const [colour, words] = state.ended === 'done' ? ['bg-emerald-500', 'Finished'] : state.ended === 'failed' ? ['bg-red-500', 'Failed'] : ['bg-amber-500', 'Stopped'];
+  return <span className={'shrink-0 mr-1.5 h-2 w-2 rounded-full ' + colour} role="img" aria-label={words} title={words}/>;
+}
 
 function RepositoryFilterPopover({
   open,
@@ -201,6 +216,8 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
   const [shownProjects,setShownProjects] = useState(5);
   const [shownPins,setShownPins] = useState(10);
   const [shownRecents,setShownRecents] = useState(12);
+  // What each chat is running, and how the last command in it ended.
+  const [marks,setMarks] = useState<Map<string,ChatMarks>>(new Map());
   const [allProjectChats,setAllProjectChats] = useState<Record<string,boolean>>({});
   const [archivedOpen,setArchivedOpen] = useState(false);
   const [projectsHasMore,setProjectsHasMore] = useState(false);
@@ -220,6 +237,17 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [activeSidebarProjectId, setActiveSidebarProjectId] = useState<string | null>(null);
+  useEffect(()=>{
+    const show=()=>setMarks(chatActivity.marks());
+    const off=chatActivity.subscribe(show);
+    let stop=()=>{},gone=false;
+    // The builder comes with the watcher, so it is loaded only once the list is on screen.
+    void import('@/lib/chatActivityWatch').then(({watchChatActivity})=>{if(!gone)stop=watchChatActivity();});
+    show();
+    return ()=>{gone=true;off();stop();};
+  },[]);
+  // The open chat's ending has been seen.
+  useEffect(()=>{ if(activeSessionId&&marks.get(activeSessionId)?.ended) chatActivity.seen(activeSessionId); },[activeSessionId,marks]);
 
   /**
    * Live chat state is read through refs, not closed over.
@@ -916,7 +944,8 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
   const recentConversations=activeItems;
   const standaloneRecents=recentConversations.filter(session=>
     isRecentWithoutProject(metaOf('conversation',session.id)?.project_id)
-  );
+  // Chats with something running come first; the rest keep their order.
+  ).sort((a,b)=>Number(Boolean(marks.get(b.id)?.running))-Number(Boolean(marks.get(a.id)?.running)));
   function conversationTitle(session:RepoSession){
     return metaOf('conversation',session.id)?.title_override ||
       meaningfulSidebarTitle(session.title,session.entry?.prompt||session.preview);
@@ -1008,6 +1037,7 @@ export function SidebarProjectHistory({ expanded }: { expanded: boolean }) {
       }}>
       <button type="button" onClick={open} className="min-w-0 flex-1 flex items-center text-[10px] font-normal leading-[1.35] text-left py-1 px-1.5 rounded-md focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
         aria-label={label}>
+        {kind==='conversation'?<ChatMark state={marks.get(id)}/>:null}
         <SidebarMovingTitle text={label}/>
       </button>
       <div className="xv-sidebar-work-actions shrink-0 flex items-center gap-0.5">
