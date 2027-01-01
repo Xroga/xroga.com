@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "2cc0850e2738168941b502d3e43c567d4010b5ab",
+  "source_sha": "6faf15e281eda3c6cab0e2a2678d27e325c5f1f4",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -5004,7 +5004,8 @@
         "frontend/src/lib/game/interior.js",
         "frontend/src/lib/game/jungle.js",
         "frontend/src/lib/game/real.js",
-        "frontend/src/lib/game/world.js"
+        "frontend/src/lib/game/world.js",
+        "frontend/src/lib/site/scenes.js"
       ],
       "hostnames": [
         "dl.polyhaven.org"
@@ -5029,7 +5030,8 @@
         "frontend/src/lib/game/interior.js",
         "frontend/src/lib/game/jungle.js",
         "frontend/src/lib/game/real.js",
-        "frontend/src/lib/game/world.js"
+        "frontend/src/lib/game/world.js",
+        "frontend/src/lib/site/scenes.js"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -21298,7 +21300,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "352bac6cfcdb59fd2f76563ac25c61225bc6caec7394d2b4f3121d0000a6cd80"
+      "sha256": "b8b6d6bf3457a06b4f64c4c6aff20727edb1bce0d9256acdaa4877e34ce82fc9"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -21366,7 +21368,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "57f638c7810d8f33c5a7f763155569b9d2f9b40c5cd46700dbcd238cd73b94be"
+      "sha256": "c5122e900964e7f4475b37ea94bfd96dd905f17ec58d8d0e6a0a3caccd215aea"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -31386,7 +31388,7 @@
     },
     {
       "path": "frontend/src/lib/site/scenes.js",
-      "sha256": "8e2daa0902e958122f1bfcd4e7675eb582a2a1608fe13c10bfb828958460458b"
+      "sha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c"
     },
     {
       "path": "frontend/src/lib/siteHealthAudit.ts",
@@ -42171,49 +42173,63 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 195,
+      "line": 197,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 195,
+      "line": 197,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 195,
+      "line": 197,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 196,
+      "line": 198,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 196,
+      "line": 198,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 208,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "dl.polyhaven.org",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 209,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.gstatic.com",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 212,
+      "line": 220,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.openverse.org",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 272,
+      "line": 306,
       "credentialsInUrl": false
     },
     {
@@ -43074,21 +43090,21 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 174,
+      "line": 176,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 177,
+      "line": 179,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 195,
+      "line": 197,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
