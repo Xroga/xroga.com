@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "b3c42cdae767918a493e26f99af73496f5362861c913baef7c351aa99549dccc",
+  "sourceTreeDigest": "1d8c695bcf107f0040eef3647a6ed64ada00abb17d2226ee8fb89b96f8bea825",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -7103,7 +7103,7 @@
     {
       "id": "cb38786a4bb8813f1f52",
       "file": "frontend/src/lib/local/ai.ts",
-      "line": 99,
+      "line": 106,
       "entryPoint": "askLocal",
       "transport": "send",
       "callee": "send",
@@ -7118,14 +7118,14 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ]
     },
     {
       "id": "3d8284c06a91a705ad7c",
       "file": "frontend/src/lib/local/ai.ts",
-      "line": 108,
+      "line": 115,
       "entryPoint": "run",
       "transport": "send",
       "callee": "send",
@@ -7140,14 +7140,14 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ]
     },
     {
       "id": "a4f67005bd11e7c854c1",
       "file": "frontend/src/lib/local/ai.ts",
-      "line": 117,
+      "line": 124,
       "entryPoint": "forgetModels",
       "transport": "send",
       "callee": "send",
@@ -7162,7 +7162,7 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ]
     },
@@ -7442,6 +7442,28 @@
           "path": "frontend/src/lib/showcase/auraGroq.security.test.ts",
           "marker": "actual Aura provider and Next route use the existing durable guest boundary",
           "sha256": "0cf30d52719560b66043306c53bd5f5be0bd825e82000289fabae0dddb1f1f71"
+        }
+      ]
+    },
+    {
+      "id": "9d0670690467716c3825",
+      "file": "frontend/src/lib/site/scenes.js",
+      "line": 324,
+      "entryPoint": "readJson",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "13153bd133765e30e2d61b237f8ff677954730e2a2d5798402358ab6abfb4e46",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/site/scenes.js",
+          "marker": "const readJson = (url) => fetch(url,",
+          "sha256": "1ed62ea5cf0d4d22446dbae258b57ab559dcbbbc8cdc3516b8d39768e793d9a8"
         }
       ]
     },
@@ -7789,6 +7811,7 @@
         "e079c51ab00e88b88aa7",
         "20618341b2f95ca0ba5e",
         "805931ff0dc022677403",
+        "9d0670690467716c3825",
         "195e486260bf940789dd",
         "eb39e5759b146603faf0",
         "e1ddea7115498d92341b"
@@ -7883,8 +7906,8 @@
     }
   ],
   "counts": {
-    "total": 257,
-    "reviewed": 257,
+    "total": 258,
+    "reviewed": 258,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }

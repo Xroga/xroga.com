@@ -3447,7 +3447,7 @@
     {
       "id": "d836bcd400bd13ddac6c",
       "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
-      "sourceFileSha256": "3345223b6dda367c08e50d05d9ee4b68dbdbabe5aee970b1351e8dc9daf11e06",
+      "sourceFileSha256": "691bae661e7c10cee92aee1ac15fcab89329364c40354017de4640e00358b6a3",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "LOCAL_FILE_OBJECT_URL_TO_EXPLICIT_USER_CLIPBOARD_ONLY",
       "tenantAuthority": "LOCAL_OR_SCOPED_FIXED_DEPENDENCY_ONLY_NO_NEW_ACTOR_PROVIDER_OR_CONSEQUENTIAL_ACTION_GRANT_HIGHER_CALLERS_UNPROMOTED",
@@ -4854,7 +4854,7 @@
     {
       "id": "19343161fc1afbd3f2fb",
       "callSha256": "e0dd4c3db934a9e16a5fd17e4c715e71ece2b715816fb1f48e18c3bbb91da185",
-      "sourceFileSha256": "d09f30e4e3118b9267cd4cc1bcc271c413ed8869b57890adf730b7f13c4c6b8f",
+      "sourceFileSha256": "daa27db0cc2e79ac55d5a6f87c4b6d48cf0ad20e750c0bb5015abf5a2ad9f015",
       "disposition": "VERIFIED_GUARD",
       "trust": "EXACT_AUTHENTICATED_MANUAL_PCM_TO_PINNED_FREE_CLOUDFLARE_ACCOUNT_AND_MODEL_ONLY",
       "tenantAuthority": "ISSUED_ACTOR_OWNER_RESERVATION_AUDIT_REVOCATION_CANCELLATION_AND_ZERO_SETTLEMENT_BEFORE_PUBLICATION_NO_PAID_FALLBACK",
@@ -7578,7 +7578,7 @@
     {
       "id": "cb38786a4bb8813f1f52",
       "callSha256": "13d7534ad303b4ea49db82744b87a838433dcb6f0da9ae088a62f4a66c1c6944",
-      "sourceFileSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+      "sourceFileSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
       "disposition": "VERIFIED_GUARD",
       "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
       "tenantAuthority": "NONE_GRANTED",
@@ -7586,7 +7586,7 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ],
       "securityRecheck20261226": {
@@ -7595,12 +7595,17 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20270101": {
+        "previousSourceSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
+        "review": "The call is unchanged. Only the code that asks before a model download changed, so a refusal is remembered.",
+        "limit": "Source read by Claude only. No separate human review is claimed."
       }
     },
     {
       "id": "3d8284c06a91a705ad7c",
       "callSha256": "a37d5ee7f698c37b3bfe54c039c7c466f206d979235c892b45034fa854f5ec54",
-      "sourceFileSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+      "sourceFileSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
       "disposition": "VERIFIED_GUARD",
       "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
       "tenantAuthority": "NONE_GRANTED",
@@ -7608,7 +7613,7 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ],
       "securityRecheck20261226": {
@@ -7617,12 +7622,17 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20270101": {
+        "previousSourceSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
+        "review": "The call is unchanged. Only the code that asks before a model download changed, so a refusal is remembered.",
+        "limit": "Source read by Claude only. No separate human review is claimed."
       }
     },
     {
       "id": "a4f67005bd11e7c854c1",
       "callSha256": "16ccb046d1fca548bf098459637e7056e6ce0e0acc7158fd821488355a647e71",
-      "sourceFileSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+      "sourceFileSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
       "disposition": "VERIFIED_GUARD",
       "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
       "tenantAuthority": "NONE_GRANTED",
@@ -7630,7 +7640,7 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ],
       "securityRecheck20261226": {
@@ -7639,6 +7649,11 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20270101": {
+        "previousSourceSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
+        "review": "The call is unchanged. Only the code that asks before a model download changed, so a refusal is remembered.",
+        "limit": "Source read by Claude only. No separate human review is claimed."
       }
     },
     {
@@ -8182,6 +8197,22 @@
         }
       ],
       "review": "Fixed public origin, and the name comes only from the fixed DRESSING list in the same file. No credential or personal data is sent. The file addresses in the answer are then loaded as Poly Haven gives them and are not restricted by this code. Source read by Claude on 2026-12-31; no separate human review is claimed."
+    },
+    {
+      "id": "9d0670690467716c3825",
+      "callSha256": "13153bd133765e30e2d61b237f8ff677954730e2a2d5798402358ab6abfb4e46",
+      "sourceFileSha256": "1ed62ea5cf0d4d22446dbae258b57ab559dcbbbc8cdc3516b8d39768e793d9a8",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/site/scenes.js",
+          "marker": "const readJson = (url) => fetch(url,",
+          "sha256": "1ed62ea5cf0d4d22446dbae258b57ab559dcbbbc8cdc3516b8d39768e793d9a8"
+        }
+      ],
+      "review": "GET only, to fixed public origins written in this file (api.openverse.org, api.wikimedia.org, commons.wikimedia.org, en.wikipedia.org); what is sent is the encoded search words the built page asks with and picture titles those archives returned. No credential is sent; results stay in that browser. Picture addresses in the answers are loaded as given and are not restricted by this code. Source read by Claude on 2027-01-01; no separate human review is claimed."
     },
     {
       "id": "5e63426f65b998c91590",

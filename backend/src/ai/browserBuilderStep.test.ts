@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readBuilderStep } from './browserBuilderStep.js';
+import { builderStepLimits, needsThought, builderStepMessages, builderStepSchema, lookInRepository, readBuilderStep } from './browserBuilderStep.js';
 import { BUILDER_SKILLS, skillGuidance } from './builderSkills.js';
 
 const attempt = '00000000-0000-4000-8000-000000000000';
@@ -248,4 +248,46 @@ test('writers sharing one new build think at high even when its plan judged it m
   assert.equal(write('a multiplayer chess game', part), 'high');
   assert.equal(write('a multiplayer chess game', undefined), 'max');
   assert.equal(write('a multiplayer chess game, use max effort', part), 'max');
+});
+
+test('a plan with no files is asked again, not put to the person', () => {
+  assert.equal(readBuilderStep('write', 'PLAN:\n- Build the hero\n\nI built the page from the video, a'), undefined);
+});
+
+test('a website’s look is thought about: the files beside the page, a video to rebuild, and what was seen on screen', () => {
+  const attempt = '11111111-1111-4111-8111-111111111111';
+  const effort = (step: object) => builderStepLimits(builderStepSchema.parse({ attempt, request: 'a luxury car showroom website', ...step })).reasoningMode;
+  const share = (first: boolean) => ({ files: ['styles.css'], others: ['index.html'], agreement: 'one page', first });
+  assert.equal(effort({ step: 'write', plan: [] }), 'none');
+  assert.equal(effort({ step: 'write', plan: [], part: share(true) }), 'none');
+  assert.equal(effort({ step: 'write', plan: [], part: share(false) }), 'high');
+  assert.equal(effort({ step: 'write', plan: [], attachments: [{ url: 'data:text/plain;base64,eA==', name: 'xroga-video-index.txt' }] }), 'high');
+  assert.equal(effort({ step: 'repair', files: {}, failures: ['How it looks on screen: the hero is blank'], effort: 'none' }), 'high');
+  assert.equal(effort({ step: 'repair', files: {}, failures: ['boom'], effort: 'none' }), 'none');
+});
+
+test('a website is planned and written with real photographs or 3D, never drawn product pictures', () => {
+  const attempt = '11111111-1111-4111-8111-111111111111';
+  const text = (step: object) => builderStepMessages(builderStepSchema.parse({ attempt, ...step }))[1]!.content as string;
+  assert.match(text({ step: 'plan', request: 'Make a website for my sneaker brand' }), /real photographs/);
+  assert.match(text({ step: 'write', request: 'Make a website for my sneaker brand', plan: [] }), /they look real/);
+  assert.doesNotMatch(text({ step: 'plan', request: 'Make a chess game' }), /they look real/);
+});
+
+test('a change to a website keeps its standard and may hunt for what is missing', () => {
+  const said = (extra: Record<string, unknown>) => builderStepMessages({ step: 'write', request: 'make the motion better', plan: [], history: [], failures: [], ...extra } as never)[1]!.content as string;
+  const change = said({ files: { 'index.html': '<h1>Shop</h1>' }, history: ['a website for my shoe shop'] });
+  assert.match(change, /never weaker/);
+  assert.match(change, /real-world-motion/);
+  assert.doesNotMatch(said({ files: { 'index.html': '<h1>Sum</h1>' }, history: ['a tip calculator'] }), /never weaker/);
+  assert.match(said({ request: 'a website for my shoe shop' }), /hunt for it/);
+});
+
+test('a detailed or unhappy request is thought about before it is written, a short one is not', () => {
+  assert.equal(needsThought('a luxury car showroom website', false), false);
+  assert.equal(needsThought('x'.repeat(700), false), true);
+  assert.equal(needsThought('a shop\n- cart\n- search\n- login\n- dark mode\n- map', false), true);
+  assert.equal(needsThought('change the title to Hello', true), false);
+  assert.equal(needsThought('the car still looks fake', true), true);
+  assert.equal(needsThought('ये अभी भी घटिया है', true), true);
 });

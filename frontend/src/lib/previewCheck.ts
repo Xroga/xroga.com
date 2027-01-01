@@ -93,6 +93,7 @@ if(errors.length>errorsBefore)failed.push({name:'the keyboard and the pointer',e
 }catch(error){}
 var visible=Array.prototype.some.call(document.body.querySelectorAll('*'),function(e){return shown(e)&&((e.innerText&&e.innerText.trim())||/^(CANVAS|IMG|SVG|VIDEO|IFRAME|PICTURE)$/i.test(e.tagName))});
 if(!visible)loadErrors.push('The screen is empty after opening: nothing is shown.');
+var over=document.documentElement.scrollWidth-innerWidth;if(innerWidth&&over>24)loadErrors.push('The page is '+over+'px wider than the '+innerWidth+'px screen, so it slides sideways and things look oversized or cut off. Fit every part to the screen.');
 parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors,responded:responded,canvas:canvas}},'*');
 },300)});</script>`;
 

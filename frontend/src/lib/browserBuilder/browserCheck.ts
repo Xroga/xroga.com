@@ -468,6 +468,7 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
     all.loadErrors.push(...report.loadErrors.map((error) => on + error));
   }
   if (phone) {
+    all.loadErrors.push(...phone.loadErrors.filter((error) => /wider than the \d+px screen/.test(error)).map((error) => `On a phone: ${error}`));
     all.failed.push(...phone.failed.filter((item) => !all.failed.some((met) => met.name.endsWith(item.name))).map((item) => ({ ...item, name: `${item.name} (on a phone)` })));
     all.quiet.push(...phone.quiet.filter((item) => !all.quiet.some((met) => met.endsWith(item))).map((item) => `${item} (on a phone)`));
   }

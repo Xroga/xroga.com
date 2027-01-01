@@ -25,6 +25,7 @@ import { FONTS, recolor, refont, themeColors } from '@/lib/browserBuilder/theme'
 import { errorNote, readPointer, withPointer } from '@/lib/browserBuilder/pointer';
 // A build answers in the same presentation as every other Xroga answer: its text, icons, code blocks and badges.
 import { MarkdownBlocks } from '@/components/native-openui/upstream/components/markdown';
+import { buildStamp } from '@/lib/workStamp';
 
 // The renderer every chat answer uses. Loaded when first drawn: it brings its own styles and imports this file back.
 const BuildThinking = dynamic(() => import('./BuildThinking'));
@@ -178,6 +179,7 @@ export function BrowserBuild({ id }: { id: string }) {
     {problem ? <p role="alert">{problem}</p> : null}
     {session.status === 'cancelled' && !running ? <p role="status">You stopped this build. Say “continue” to carry on from here.</p> : null}
     {summary && !running ? <div className="iui-markdown"><MarkdownBlocks text={withoutLongDashes(summary)} /></div> : null}
+    {!running && buildStamp(session) ? <p className="m-0 text-xs text-[var(--text-secondary)]">{buildStamp(session)}</p> : null}
     {previewOpen && (chosen || (openable && (preview || program))) ? <BuildPreviewPanel title={chosen ?? (program ? 'Preview' : page)} onClose={closePreview}>
       {chosen && session.files[chosen] !== undefined ? <BuildFileChange name={chosen} before={session.base?.[chosen]} now={session.files[chosen]!} /> : program ? <iframe key={program} allow="clipboard-write" title="The build running" sandbox="allow-scripts" src={RUN_FRAME}
         onLoad={(event) => event.currentTarget.contentWindow?.postMessage({ xrogaRun: program }, '*')} />
