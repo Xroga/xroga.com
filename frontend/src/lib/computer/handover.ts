@@ -7,8 +7,8 @@ import type { Turn } from './agent';
 import type { DetachedJob } from './detached';
 
 export interface Handover {
-  /** Gives the computer the task as it stands now. */
-  keep(turns: Turn[], body: Record<string, unknown>): Promise<void>;
+  /** Gives the computer the task as it stands now. True once it has it. */
+  keep(turns: Turn[], body: Record<string, unknown>): Promise<boolean>;
   /** The task ended or was stopped here: nothing is left on the computer. */
   end(): Promise<void>;
   /** What the computer did while the page was away. */
@@ -42,14 +42,17 @@ export function handover(deps: {
   return {
     keep(turns, body) {
       const job = JSON.stringify({ ...deps.job, runId: deps.runId, turns, body, state: 'running' });
-      return last = last.then(async () => {
+      const given = last.then(async () => {
         ready ??= send({ op: 'prepare' }).then(answer => answer?.ready === true);
-        if (left || !await ready) return;
+        if (left || !await ready) return false;
         token = await deps.token();
-        if (left || !await send({ op: 'put', runId: deps.runId, job })) return;
+        if (left || !await send({ op: 'put', runId: deps.runId, job })) return false;
         if (!kept) { deps.page.addEventListener('pagehide', leave); deps.page.addEventListener('pageshow', back); }
         kept = true;
-      });
+        return true;
+      }).catch(() => false);
+      last = given.then(() => undefined);
+      return given;
     },
     async end() {
       await last;

@@ -81,7 +81,9 @@ export function renderCheckpoint(at: Notes = open): string[] {
 /** The steps of the task in hand, kept so a closed or reloaded page does not start it again from nothing. */
 /** `live` is when a step was last saved while the task was still running; 0 once it ended with a message. */
 /** `runId` names the task for as long as it lives: a resume after a closed page, a reload or a lost connection keeps it, so it is one task and not a new one. */
-export interface SavedTask { request: string; runId?: string; /** Steps noted in the lasting record so far. */ logged?: number; turns: Array<{ tool: string; args: Record<string, unknown>; result: string }>; live?: number }
+export interface SavedTask { request: string; runId?: string; /** Steps noted in the lasting record so far. */ logged?: number; turns: Array<{ tool: string; args: Record<string, unknown>; result: string }>; live?: number;
+  /** The computer holds a copy to go on with if the page closes, so there is something to collect even before a first step. */
+  away?: boolean }
 const taskKey = (at: Notes) => (at.kept ? `${at.kept.key}:task` : '');
 export function keepTask(task: SavedTask, at: Notes = open): void { try { if (at.kept) at.kept.store.setItem(taskKey(at), JSON.stringify({ live: Date.now(), ...task })); } catch { /* storage may be full or unavailable */ } }
 const readTask = (at: Notes): SavedTask | null => { try { return JSON.parse((at.kept && at.kept.store.getItem(taskKey(at))) || 'null') as SavedTask | null; } catch { return null; } };
@@ -90,7 +92,7 @@ export function pauseTask(at: Notes = open): void { const task = readTask(at); i
 /** A task cut off while running (page closed or reloaded, power or connection lost). */
 export function interruptedTask(at: Notes = open): string | undefined {
   const task = readTask(at);
-  return task?.live && task.turns?.length ? task.request : undefined;
+  return task?.live && (task.turns?.length || task.away) ? task.request : undefined;
 }
 /** What Xroga itself sends to go on with a task that was cut off. Shown as a short line, not as words of the person. */
 export const CARRY_ON = 'Continue where you stopped';
@@ -122,7 +124,7 @@ export function savedTask(request: string, at: Notes = open): SavedTask | undefi
   try {
     const task = JSON.parse((at.kept && at.kept.store.getItem(taskKey(at))) || 'null') as SavedTask | null;
     const same = (text: string) => text.trim().toLowerCase();
-    return task?.turns?.length && (same(task.request) === same(request) || /^(continue|resume|carry on|go on)\b.{0,20}$/i.test(request.trim())) ? task : undefined;
+    return (task?.turns?.length || task?.away) && (same(task.request) === same(request) || /^(continue|resume|carry on|go on)\b.{0,20}$/i.test(request.trim())) ? task : undefined;
   } catch { return undefined; }
 }
 

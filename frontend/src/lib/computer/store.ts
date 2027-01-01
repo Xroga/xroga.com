@@ -367,6 +367,7 @@ export const computer = {
     // While a task runs, the helper is asked every 10 seconds which mode it holds, and told again if it restarted and fell back to "ask".
     const keepMode = state.connected ? setInterval(() => void computer.check(), 10_000) : undefined;
     log.add('user.request_received', (saved?.request ?? request).replace(/\s+/g, ' ').slice(0, 200), 'done', received);
+    let ended = false;
     try {
       const answer = await runTask({
         resume,
@@ -375,7 +376,10 @@ export const computer = {
         keep: turns => { rememberTurns(turns.slice(-30)); lastTurns = turns; void hand?.keep(trimHistory(turns), lastBody); keepTask({ request: saved?.request ?? request, runId, logged: log.count(), turns: trimHistory(turns) }, notes); },
         trace: (name, what, stateOf, from) => log.add(name, what, stateOf, from),
         step: async (turns, stepSignal, picture, clock, others, broken) => { const given = await attached; lastBody = { request: (saved?.request ?? request).slice(0, 400_000), parts: true, computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(notes), ...stopped, ...builtNote(link.buildId, builds)], earlier), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) };
-          void hand?.keep(turns.length ? turns : lastTurns, lastBody);
+          void hand?.keep(turns.length ? turns : lastTurns, lastBody).then(held => {
+            // Closed before the first step is back, the computer still goes on: the page must know to ask it.
+            if (held && !lastTurns.length && !ended) keepTask({ request: saved?.request ?? request, runId, turns: [], away: true }, notes);
+          });
           const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), ...lastBody, turns, picture, ...(others?.length ? { others } : {}), ...(clock ? { clock } : {}), ...(broken ? { broken } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved }, notes)
@@ -459,10 +463,12 @@ export const computer = {
         },
         learn: (turns, took, said) => { try { rememberRun(saved?.request ?? request, turns, took); if (said && state.connected) saveRoutine(request, turns); } catch { /* storage may be unavailable */ } },
       }, signal);
+      ended = true;
       dropTask(saved?.request ?? request, notes);
       log.add('workspace.response_delivered', '', 'done', received);
       return answer;
     } catch (error) {
+      ended = true;
       log.add('workspace.response_delivered', '', signal.aborted ? 'stopped' : 'failed', received);
       // Stop only stops: the steps are kept for "continue", and it does not start again by itself.
       if (signal.aborted) { pauseTask(notes); throw error; }
