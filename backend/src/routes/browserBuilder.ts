@@ -22,6 +22,8 @@ import { prepareAttachments } from '../ai/attachments.js';
 import { withPasted } from '../ai/pastedText.js';
 import { huntLibraries, huntQueries } from '../ai/huntLibraries.js';
 import { showcaseSkills } from '../ai/builderSkills.js';
+import { wantsGame } from '../ai/gameRoadmap.js';
+import { photoSubjects, realPhotos } from '../ai/realPhotos.js';
 import { documentEvidence } from '../ai/documentText.js';
 import { dataLinks } from '../ai/dataFiles.js';
 import { builderTables, withTables, type BuilderTable } from '../ai/builderTables.js';
@@ -297,11 +299,14 @@ router.post('/step', (req, res, next) => {
     const notes = body.data.step === 'plan' || body.data.step === 'write' ? loadMemoryBlock(context, 'builder', request) : Promise.resolve('');
     // Where motion, effects or graphics are asked for, libraries are searched for before the writing starts.
     const hunted = body.data.step === 'write' && !body.data.repository ? huntLibraries(huntQueries(request, body.data.plan, showcaseSkills(request).includes('award-website'))) : '';
-    const [given, skill, remembered, libraries] = await Promise.all([seenBy(body.data, signal, context), body.data.step === 'plan' || body.data.step === 'write' ? notes.then((said) => askedSkillNotes(savedSkill(request, said, true))) : '', notes, hunted]);
+    // A new site that shows real things is given its photographs now, so that none depends on a visitor's search.
+    const pictured = body.data.step === 'write' && !body.data.files && !body.data.repository && !body.data.attachments?.length && !wantsGame(request)
+      && showcaseSkills(request).includes('award-website') ? realPhotos(photoSubjects(request, body.data.plan), signal) : '';
+    const [photos, given, skill, remembered, libraries] = await Promise.all([pictured, seenBy(body.data, signal, context), body.data.step === 'plan' || body.data.step === 'write' ? notes.then((said) => askedSkillNotes(savedSkill(request, said, true))) : '', notes, hunted]);
     const taught = [skill, libraries].filter(Boolean).join('\n\n');
     const seen = taught ? { ...given, skill: taught } : given;
     const { step: shown, restore, restoreReply } = hidden;
-    const messages: ChatMessage[] = builderStepMessages(shown, { ...seen, who: context.userId, ...(remembered ? { text: [remembered, seen.text].filter(Boolean).join('\n\n') } : {}) });
+    const messages: ChatMessage[] = builderStepMessages(shown, { ...seen, who: context.userId, ...(photos ? { photos } : {}), ...(remembered ? { text: [remembered, seen.text].filter(Boolean).join('\n\n') } : {}) });
     // A habit is learned only from the person's own words: not where a page, file or looked-up text was part of the request.
     const learns = body.data.step === 'write' && (!body.data.part || body.data.part.first) && !body.data.notes && !seen.text && !seen.images?.length && !seen.screenshot;
     const mine = 'habits' in body.data && body.data.habits?.length && await memoryEnabled(context).catch(() => false) ? habitGuidance(body.data.habits) : '';
