@@ -242373,7 +242373,7 @@
     {
       "id": "test-suite:6a72152348644f16efd7",
       "sourcePath": "apps/xroga-browser-extension/src/update/__tests__/self-reload.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
