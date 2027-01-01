@@ -249,3 +249,27 @@ test('writers sharing one new build think at high even when its plan judged it m
   assert.equal(write('a multiplayer chess game', undefined), 'max');
   assert.equal(write('a multiplayer chess game, use max effort', part), 'max');
 });
+
+test('a plan with no files is asked again, not put to the person', () => {
+  assert.equal(readBuilderStep('write', 'PLAN:\n- Build the hero\n\nI built the page from the video, a'), undefined);
+});
+
+test('a website’s look is thought about: the files beside the page, a video to rebuild, and what was seen on screen', () => {
+  const attempt = '11111111-1111-4111-8111-111111111111';
+  const effort = (step: object) => builderStepLimits(builderStepSchema.parse({ attempt, request: 'a luxury car showroom website', ...step })).reasoningMode;
+  const share = (first: boolean) => ({ files: ['styles.css'], others: ['index.html'], agreement: 'one page', first });
+  assert.equal(effort({ step: 'write', plan: [] }), 'none');
+  assert.equal(effort({ step: 'write', plan: [], part: share(true) }), 'none');
+  assert.equal(effort({ step: 'write', plan: [], part: share(false) }), 'high');
+  assert.equal(effort({ step: 'write', plan: [], attachments: [{ url: 'data:text/plain;base64,eA==', name: 'xroga-video-index.txt' }] }), 'high');
+  assert.equal(effort({ step: 'repair', files: {}, failures: ['How it looks on screen: the hero is blank'], effort: 'none' }), 'high');
+  assert.equal(effort({ step: 'repair', files: {}, failures: ['boom'], effort: 'none' }), 'none');
+});
+
+test('a website is planned and written with real photographs or 3D, never drawn product pictures', () => {
+  const attempt = '11111111-1111-4111-8111-111111111111';
+  const text = (step: object) => builderStepMessages(builderStepSchema.parse({ attempt, ...step }))[1]!.content as string;
+  assert.match(text({ step: 'plan', request: 'Make a website for my sneaker brand' }), /real photographs/);
+  assert.match(text({ step: 'write', request: 'Make a website for my sneaker brand', plan: [] }), /Never plan a step that draws/);
+  assert.doesNotMatch(text({ step: 'plan', request: 'Make a chess game' }), /Never plan a step that draws/);
+});
