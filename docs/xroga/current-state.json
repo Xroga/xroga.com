@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46",
+      "sha256": "4890c8f0c430519a9ceecd8a63c95a62006add4c0099733b0aafd0c967a6577b",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -227837,7 +227837,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:aa0a6e63f50b2352432d",
+      "id": "finding:c85360a57c9e76cf9389",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 75,
       "kind": "PLACEHOLDER",
@@ -227847,7 +227847,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:479c80434b97856cb651",
+      "id": "finding:8f76d436f5cc3917727d",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 156,
       "kind": "SIMULATION",
@@ -227857,7 +227857,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7b308f3ebfad48d2b78d",
+      "id": "finding:3f895bbb3c1a0c5c71bf",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 156,
       "kind": "SIMULATION",
