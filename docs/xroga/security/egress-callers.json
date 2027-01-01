@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "1db1d9df1e983387488188f3c4552685fad82f96b6d1cf8167f11dc688f6dc08",
+  "sourceTreeDigest": "0f8d99290bb172485fa5f1f323f07b31b23ee004dfa2e44aca3f0e0961d7fc76",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -7397,13 +7397,13 @@
       ]
     },
     {
-      "id": "7a98a01a2fceee42cce7",
+      "id": "9d0670690467716c3825",
       "file": "frontend/src/lib/site/scenes.js",
-      "line": 326,
-      "entryPoint": "findPhotos",
+      "line": 324,
+      "entryPoint": "readJson",
       "transport": "fetch",
       "callee": "fetch",
-      "callSha256": "8dc9dfea12396a023c893d388360f1528f7bee40f4092e44bcf227ab11e6806d",
+      "callSha256": "13153bd133765e30e2d61b237f8ff677954730e2a2d5798402358ab6abfb4e46",
       "destination": "DYNAMIC_OR_SDK_INTERNAL",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -7413,8 +7413,8 @@
       "evidence": [
         {
           "path": "frontend/src/lib/site/scenes.js",
-          "marker": "const answer = await fetch(`${PHOTOS}${encodeURIComponent(query)}",
-          "sha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
+          "marker": "const readJson = (url) => fetch(url,",
+          "sha256": "1ed62ea5cf0d4d22446dbae258b57ab559dcbbbc8cdc3516b8d39768e793d9a8"
         }
       ]
     },
@@ -7760,7 +7760,7 @@
         "e079c51ab00e88b88aa7",
         "20618341b2f95ca0ba5e",
         "805931ff0dc022677403",
-        "7a98a01a2fceee42cce7",
+        "9d0670690467716c3825",
         "195e486260bf940789dd",
         "eb39e5759b146603faf0",
         "e1ddea7115498d92341b"
