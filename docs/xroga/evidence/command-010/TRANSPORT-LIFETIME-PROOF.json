@@ -120,8 +120,8 @@
     }
   ],
   "counts": {
-    "total": 255,
-    "reviewed": 255,
+    "total": 256,
+    "reviewed": 256,
     "pending": 0,
     "unresolvedHighRiskReviewCandidates": 0
   },
@@ -1774,5 +1774,16 @@
       "unresolvedHighRiskReviewCandidates": 0
     },
     "countsFrom": "The stored egress-callers.json inventory; the counts were copied, not re-reviewed."
+  },
+  "scenePhotosContinuation": {
+    "date": "2027-01-01",
+    "beforeCounts": {
+      "total": 255,
+      "reviewed": 255,
+      "pending": 0,
+      "unresolvedHighRiskReviewCandidates": 0
+    },
+    "added": "findPhotos fetch in frontend/src/lib/site/scenes.js (fixed Openverse origin, no credential), recorded in egress-caller-reviews.json",
+    "limit": "Source read only; no separate human review or runtime proof is claimed."
   }
 }
