@@ -233408,6 +233408,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:8e268b3b5e1623a0d50d",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/attached-by-name.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:b12f21352a0d0dff411e",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/attachments.test.ts",
       "declaredTests": 19,
@@ -233754,6 +233761,13 @@
       "id": "test-suite:0650d0e6914815aa6e06",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/domain-check.test.ts",
       "declaredTests": 4,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:14fa946e7e985b321e6d",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/downloaded-from.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -235854,6 +235868,13 @@
       "id": "test-suite:3336b7f66d1c193f4777",
       "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/held-tasks.test.ts",
       "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:5ed0afbd6c97591c6a1d",
+      "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/interference.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },
