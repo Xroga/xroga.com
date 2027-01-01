@@ -30,6 +30,13 @@ export async function reloadIfNewer(): Promise<boolean> {
 
 export function watchForNewBuild(): void {
   void reloadIfNewer().catch(() => undefined);
+  // The panel closing is what usually frees a waiting build: look then, and not only at the next alarm. The short wait
+  // is for Chrome to stop counting the closed panel.
+  chrome.runtime.onConnect?.addListener(port => {
+    port.onDisconnect.addListener(() => {
+      setTimeout(() => void reloadIfNewer().catch(() => undefined), 1_500);
+    });
+  });
   chrome.alarms?.create(ALARM, { periodInMinutes: 0.5 });
   chrome.alarms?.onAlarm.addListener(alarm => {
     if (alarm.name === ALARM) void reloadIfNewer().catch(() => undefined);
