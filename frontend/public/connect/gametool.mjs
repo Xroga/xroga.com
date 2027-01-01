@@ -118,11 +118,14 @@ if (what === 'new') {
     console.log(`Licence: ${answer.license?.name ?? 'not named'}${answer.license?.attributionRequired ? ' (credit the author)' : ''}.`);
   } else if (id.startsWith('grab3d:')) {
     const slug = id.slice(7), model = await listing(`${GRAB}/api/v1/models/${slug}.json`), format = opt.format === undefined || opt.format === true ? 'glb' : opt.format, variant = opt.light ? 'light' : 'full';
-    const file = model?.files?.find(f => f.format === format && f.variant === variant) ?? model?.files?.find(f => f.format === format);
+    // A model that can move is listed a second time with its skeleton and clips; that one is taken unless the still one is asked for.
+    const rig = opt.still ? undefined : model?.rigged, bones = rig?.files?.find(f => f.format === format);
+    const file = bones ?? model?.files?.find(f => f.format === format && f.variant === variant) ?? model?.files?.find(f => f.format === format);
     if (!file) stop(model ? `${slug} has no ${format}; it has ${[...new Set(model.files.map(f => f.format))].join(', ')}` : `Grab3D did not give ${slug}`);
     if (!/^[\w-]+(\.[\w-]+)+$/.test(file.file) || new URL(file.url).origin !== new URL(GRAB).origin) stop(`${slug} names a file or address that is not Grab3D's own`);
     const bytes = await load(file.url), to = resolve(opt.to ?? 'assets'); if (file.bytes && bytes.length !== file.bytes) stop(`${file.url} arrived damaged`);
     mkdirSync(to, { recursive: true }); writeFileSync(join(to, file.file), bytes); console.log(`${join(to, file.file)}  ${(bytes.length / 1e6).toFixed(1)} MB`);
+    if (bones) console.log(`It has a skeleton and moves: ${(rig.animations ?? []).join(', ')}. Play the clips with THREE.AnimationMixer; --still gives the unrigged model.`);
     console.log(`Free for any use (CC0), from Grab3D.${model.origin?.aiContent ? ' Grab3D says AI tools helped make it.' : ''}`);
   } else {
   const files = JSON.parse(await load(`${HAVEN}/files/${id}`)), to = resolve(opt.to ?? 'assets'); mkdirSync(to, { recursive: true });

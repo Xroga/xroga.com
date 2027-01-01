@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "d054ec2a2ea6fefcd82b17c143a5b49234280919",
+  "source_sha": "4ba9dbc664a37fbb23fea40efb9150ba4d5bdf1e",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -3001,6 +3001,40 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-api-wikimedia-org",
+      "provider": "Source-defined endpoint api.wikimedia.org",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/site/scenes.js"
+      ],
+      "hostnames": [
+        "api.wikimedia.org"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/site/scenes.js"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-api-worldbank-org",
       "provider": "Source-defined endpoint api.worldbank.org",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -4140,7 +4174,8 @@
       "state": "CONFIGURED_BUT_UNVERIFIED",
       "runtime_owner": "backend/API or explicitly proposed component",
       "config_sources": [
-        "backend/src/ai/answerPictures.ts"
+        "backend/src/ai/answerPictures.ts",
+        "frontend/src/lib/site/scenes.js"
       ],
       "hostnames": [
         "commons.wikimedia.org"
@@ -4161,7 +4196,8 @@
       "failure_mode": "Safe user-facing failure required; internal details restricted",
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
-        "backend/src/ai/answerPictures.ts"
+        "backend/src/ai/answerPictures.ts",
+        "frontend/src/lib/site/scenes.js"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -5727,6 +5763,7 @@
       "runtime_owner": "backend/API or explicitly proposed component",
       "config_sources": [
         "backend/src/ai/answerPictures.ts",
+        "frontend/src/lib/site/scenes.js",
         "frontend/src/lib/video/footage.ts"
       ],
       "hostnames": [
@@ -5749,6 +5786,7 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "backend/src/ai/answerPictures.ts",
+        "frontend/src/lib/site/scenes.js",
         "frontend/src/lib/video/footage.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
@@ -21302,7 +21340,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "a089c3a057277914eb189cbe34d16db9e884e7903184130f68ae201d286c7872"
+      "sha256": "c7ca08f8d69a41b68ec3d8ded0d6778a1169a4ad020430139acbb5bd26f97f9a"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -21370,7 +21408,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "b8bb2270c7c37bb617bd68aaafb3350e144fe955289b3efe05f6669bc60cd543"
+      "sha256": "9095dc4e91bbbaf4caf918f8adb76b4cf021f70918e08dd10be4a6f1d253cc16"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -21470,7 +21508,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "38200284bddab45d6203c28d07885a8b58059ce0eb474c58b114f0cad3bd0de1"
+      "sha256": "9e0ecd7022d86e9826c38895389872fbbedb16883a6d2e4c595b8d00822adb1d"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -21898,7 +21936,7 @@
     },
     {
       "path": "backend/src/ai/readerContext.ts",
-      "sha256": "0c46707a68abdb7b5e6a29f64e56512fa08b49814c99ff95791715170d745974"
+      "sha256": "292b906ce23c3ecf27344e6720072b808817591f46ed7d606564fadc1b517f3f"
     },
     {
       "path": "backend/src/ai/reasoningPolicy.ts",
@@ -22190,7 +22228,7 @@
     },
     {
       "path": "backend/src/ai/studiedProducts.ts",
-      "sha256": "a40c27b098cb53b4c865f1c5f77b083efd5fe062df853e8a78f3232ed4ee431d"
+      "sha256": "e62d69ecf22e20d7206ffff526193beddb3d64be3b0194dcb44d095300026777"
     },
     {
       "path": "backend/src/ai/subAgentService.ts",
@@ -29158,7 +29196,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersScenes.ts",
-      "sha256": "44d4fc248ffe3a81ab48823e96bb81184f52127e014027c301e2cf694fa00f9f"
+      "sha256": "c299b754268ff47f6fbd7e34ca369164753332b7aa6ec560347315c8637a7a36"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersShape.ts",
@@ -31394,7 +31432,7 @@
     },
     {
       "path": "frontend/src/lib/site/scenes.js",
-      "sha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
+      "sha256": "1ed62ea5cf0d4d22446dbae258b57ab559dcbbbc8cdc3516b8d39768e793d9a8"
     },
     {
       "path": "frontend/src/lib/siteHealthAudit.ts",
@@ -42250,6 +42288,34 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "api.wikimedia.org",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 322,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "commons.wikimedia.org",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 322,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "en.wikipedia.org",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 354,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "commons.wikimedia.org",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 361,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "cdn.deepseek.com",
       "protocol": "https:",
       "path": "frontend/src/lib/siteIcon.ts",
@@ -42883,98 +42949,98 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 135,
+      "line": 149,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 342,
+      "line": 356,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 357,
+      "line": 371,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 399,
+      "line": 413,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 407,
+      "line": 421,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 407,
+      "line": 421,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 415,
+      "line": 429,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 507,
+      "line": 521,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 523,
+      "line": 537,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 523,
+      "line": 537,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 540,
+      "line": 554,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 540,
+      "line": 554,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 602,
+      "line": 616,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 656,
+      "line": 670,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43373,21 +43439,14 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 428,
+      "line": 434,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 492,
-      "scope": "MODULE_LIFETIME",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/computerStep.ts",
-      "line": 493,
+      "line": 498,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43395,48 +43454,55 @@
     {
       "path": "backend/src/ai/computerStep.ts",
       "line": 499,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerStep.ts",
+      "line": 505,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 499,
+      "line": 505,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 591,
+      "line": 597,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 593,
+      "line": 599,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 602,
+      "line": 608,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 929,
+      "line": 935,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 1088,
+      "line": 1094,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -60223,6 +60289,20 @@
     {
       "path": "frontend/src/lib/site/scenes.js",
       "line": 262,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 341,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 355,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

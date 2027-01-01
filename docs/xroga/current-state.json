@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "a089c3a057277914eb189cbe34d16db9e884e7903184130f68ae201d286c7872",
+      "sha256": "c7ca08f8d69a41b68ec3d8ded0d6778a1169a4ad020430139acbb5bd26f97f9a",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -2999,6 +2999,7 @@
         "DEFINITION",
         "FILES",
         "FILES_SHELL",
+        "FIND_REAL",
         "GENERATED",
         "KEEP_GAME",
         "KEEP_SITE",
@@ -4427,7 +4428,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "b8bb2270c7c37bb617bd68aaafb3350e144fe955289b3efe05f6669bc60cd543",
+      "sha256": "9095dc4e91bbbaf4caf918f8adb76b4cf021f70918e08dd10be4a6f1d253cc16",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -5988,7 +5989,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "38200284bddab45d6203c28d07885a8b58059ce0eb474c58b114f0cad3bd0de1",
+      "sha256": "9e0ecd7022d86e9826c38895389872fbbedb16883a6d2e4c595b8d00822adb1d",
       "symbols": [
         "ACTION",
         "BESIDE",
@@ -6010,6 +6011,7 @@
         "Each",
         "FAILED",
         "FINDING",
+        "FIRST_REPLY",
         "INVENTED",
         "INVOKE",
         "MARK",
@@ -17084,7 +17086,7 @@
       "id": "surface:32e4acaf37af015f1763",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/readerContext.ts",
-      "sha256": "0c46707a68abdb7b5e6a29f64e56512fa08b49814c99ff95791715170d745974",
+      "sha256": "292b906ce23c3ecf27344e6720072b808817591f46ed7d606564fadc1b517f3f",
       "symbols": [
         "canonicalZone",
         "city",
@@ -17095,12 +17097,14 @@
         "facts",
         "languageTag",
         "letters",
+        "local",
         "name",
         "names",
         "place",
         "readerCity",
         "readerCountry",
         "readerInstruction",
+        "readerNow",
         "readerPlaceRule",
         "realZone",
         "region",
@@ -17122,6 +17126,7 @@
         "backend/src/ai/readerContext.test.ts:18",
         "backend/src/ai/readerContext.test.ts:3",
         "backend/src/ai/readerCountry.test.ts:3",
+        "backend/src/ai/readerNow.test.ts:3",
         "backend/src/routes/phase1.ts:3"
       ],
       "reachable": true,
@@ -17135,7 +17140,8 @@
       "testCoverage": [
         "backend/src/ai/readerContext.devices.test.ts",
         "backend/src/ai/readerContext.test.ts",
-        "backend/src/ai/readerCountry.test.ts"
+        "backend/src/ai/readerCountry.test.ts",
+        "backend/src/ai/readerNow.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -22496,7 +22502,7 @@
       "id": "surface:020ca9e7db78e846691e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/studiedProducts.ts",
-      "sha256": "a40c27b098cb53b4c865f1c5f77b083efd5fe062df853e8a78f3232ed4ee431d",
+      "sha256": "e62d69ecf22e20d7206ffff526193beddb3d64be3b0194dcb44d095300026777",
       "symbols": [
         "PRODUCT_LESSONS",
         "STUDIED_SKILLS"
@@ -138976,7 +138982,7 @@
       "id": "surface:9e199212fec3a0d0e5ea",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersScenes.ts",
-      "sha256": "44d4fc248ffe3a81ab48823e96bb81184f52127e014027c301e2cf694fa00f9f",
+      "sha256": "c299b754268ff47f6fbd7e34ca369164753332b7aa6ec560347315c8637a7a36",
       "symbols": [
         "XROGA_SCENES"
       ],
@@ -186178,20 +186184,28 @@
       "id": "surface:6b92f901d9a0bce93b5f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/site/scenes.js",
-      "sha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42",
+      "sha256": "1ed62ea5cf0d4d22446dbae258b57ab559dcbbbc8cdc3516b8d39768e793d9a8",
       "symbols": [
+        "ARCHIVES",
         "CARS",
         "CONCEPT",
+        "JUDGED",
         "PHOTOS",
         "SURFACES",
         "VIEWS",
+        "about",
+        "address",
         "aim",
+        "alive",
         "all",
         "angle",
         "answer",
         "apart",
         "apply",
+        "archivePages",
+        "artist",
         "ask",
+        "asked",
         "at",
         "away",
         "base",
@@ -186211,6 +186225,7 @@
         "contact",
         "controls",
         "counting",
+        "door",
         "draco",
         "draw",
         "easeOut",
@@ -186219,10 +186234,12 @@
         "faint",
         "findPhotos",
         "fit",
+        "fits",
         "floor",
         "fold",
         "found",
         "from",
+        "fromArchive",
         "gather",
         "giantWord",
         "glass",
@@ -186245,9 +186262,11 @@
         "mark",
         "marks",
         "measure",
+        "meta",
         "middle",
         "mirrored",
         "moving",
+        "named",
         "node",
         "note",
         "now",
@@ -186269,6 +186288,7 @@
         "progress",
         "pull",
         "rail",
+        "readJson",
         "ready",
         "rect",
         "renderer",
@@ -186277,6 +186297,7 @@
         "riseWords",
         "rolling",
         "run",
+        "said",
         "scale",
         "scene",
         "sceneStyle",
@@ -186298,8 +186319,12 @@
         "stop",
         "strips",
         "style",
+        "subject",
         "surface",
+        "thing",
         "to",
+        "told",
+        "tries",
         "turn",
         "u",
         "unveil",
@@ -186312,6 +186337,7 @@
         "wheels",
         "width",
         "wipeIn",
+        "words",
         "year"
       ],
       "imports": [
@@ -186324,12 +186350,16 @@
       ],
       "runtimeImports": [],
       "entryPoints": [],
-      "callers": [],
+      "callers": [
+        "frontend/src/lib/browserBuilder/photos.test.ts:3"
+      ],
       "reachable": false,
       "persistenceDependencies": [],
       "externalProviderDependencies": [
         "declared-host:api.openverse.org",
+        "declared-host:api.wikimedia.org",
         "declared-host:cdn.jsdelivr.net",
+        "declared-host:commons.wikimedia.org",
         "declared-host:dl.polyhaven.org",
         "declared-host:raw.githubusercontent.com",
         "declared-host:threejs.org",
@@ -186346,7 +186376,9 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/photos.test.ts"
+      ],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
@@ -228232,9 +228264,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:4acfa258caaccca765bd",
+      "id": "finding:25aced372b0c80dbd13e",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 78,
+      "line": 92,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -228242,9 +228274,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9d29d363c746d5b3d753",
+      "id": "finding:991565a6c282d9c39df3",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 162,
+      "line": 176,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -228252,9 +228284,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:daeeeec84a9fc4072ad6",
+      "id": "finding:ed3249648a96cd8be44b",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 162,
+      "line": 176,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -228442,7 +228474,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:8ec6b20fc9fa1b1ef77e",
+      "id": "finding:d5285eadc8fe5a06b7e9",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 43,
       "kind": "SIMULATE",
@@ -228452,7 +228484,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:788ae88c237232097bb7",
+      "id": "finding:ed357a85731c52e4d8bc",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 77,
       "kind": "PLACEHOLDER",
@@ -239336,9 +239368,23 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:317a390ef13edfb1ca3f",
+      "id": "frontend-call:7df8a87998c3381bd0b4",
       "sourcePath": "frontend/src/lib/site/scenes.js",
-      "line": 326,
+      "line": 324,
+      "callee": "fetch().then().catch",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:f0bd331a161bebd0c9a2",
+      "sourcePath": "frontend/src/lib/site/scenes.js",
+      "line": 324,
+      "callee": "fetch().then",
+      "reachable": false
+    },
+    {
+      "id": "frontend-call:9b8594b301f536011ddb",
+      "sourcePath": "frontend/src/lib/site/scenes.js",
+      "line": 324,
       "callee": "fetch",
       "reachable": false
     },
@@ -243498,7 +243544,7 @@
     {
       "id": "test-suite:af888e7fe583cc5cc455",
       "sourcePath": "backend/src/ai/computerStep.test.ts",
-      "declaredTests": 101,
+      "declaredTests": 102,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -244430,6 +244476,13 @@
       "id": "test-suite:71fb55e499c9bbe5cfa7",
       "sourcePath": "backend/src/ai/readerCountry.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:e504ed0a578487ecc65a",
+      "sourcePath": "backend/src/ai/readerNow.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -251290,6 +251343,13 @@
       "id": "test-suite:c9a74e23a317aab1cc0f",
       "sourcePath": "frontend/src/lib/browserBuilder/patience.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:5fd211c3a8a1ddd16cd3",
+      "sourcePath": "frontend/src/lib/browserBuilder/photos.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },

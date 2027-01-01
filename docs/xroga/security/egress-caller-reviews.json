@@ -8184,20 +8184,20 @@
       "review": "Fixed public origin, and the name comes only from the fixed DRESSING list in the same file. No credential or personal data is sent. The file addresses in the answer are then loaded as Poly Haven gives them and are not restricted by this code. Source read by Claude on 2026-12-31; no separate human review is claimed."
     },
     {
-      "id": "7a98a01a2fceee42cce7",
-      "callSha256": "8dc9dfea12396a023c893d388360f1528f7bee40f4092e44bcf227ab11e6806d",
-      "sourceFileSha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42",
+      "id": "9d0670690467716c3825",
+      "callSha256": "13153bd133765e30e2d61b237f8ff677954730e2a2d5798402358ab6abfb4e46",
+      "sourceFileSha256": "1ed62ea5cf0d4d22446dbae258b57ab559dcbbbc8cdc3516b8d39768e793d9a8",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
       "evidence": [
         {
           "path": "frontend/src/lib/site/scenes.js",
-          "marker": "const answer = await fetch(`${PHOTOS}${encodeURIComponent(query)}",
-          "sha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
+          "marker": "const readJson = (url) => fetch(url,",
+          "sha256": "1ed62ea5cf0d4d22446dbae258b57ab559dcbbbc8cdc3516b8d39768e793d9a8"
         }
       ],
-      "review": "Fixed public origin (api.openverse.org); the only thing sent is the encoded search words the built page asks with. No credential is sent and results are kept in that browser only. Picture addresses in the answer are then loaded as Openverse gives them and are not restricted by this code. Source read by Claude on 2027-01-01; no separate human review is claimed."
+      "review": "GET only, to fixed public origins written in this file (api.openverse.org, api.wikimedia.org, commons.wikimedia.org, en.wikipedia.org); what is sent is the encoded search words the built page asks with and picture titles those archives returned. No credential is sent; results stay in that browser. Picture addresses in the answers are loaded as given and are not restricted by this code. Source read by Claude on 2027-01-01; no separate human review is claimed."
     }
   ]
 }
