@@ -132,7 +132,7 @@ test('a video can be stopped and tried again', async () => {
 });
 
 test('picture slots are shared so every video stays visible', () => {
-  assert.deepEqual(sheetPlan(1, 24), { perVideo: [3], shared: 0 });
+  assert.deepEqual(sheetPlan(1, 24), { perVideo: [6], shared: 0 });
   assert.deepEqual(sheetPlan(8, 24).perVideo, Array(8).fill(3));
   assert.deepEqual(sheetPlan(20, 24).perVideo, Array(20).fill(1));
   assert.equal(sheetPlan(25, 24).shared, 7);

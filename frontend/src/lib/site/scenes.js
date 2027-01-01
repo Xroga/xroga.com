@@ -270,4 +270,66 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
   };
 }
 
-export { scrollScene, riseWords, giantWord, unveil, scrollTimeline, carStage };
+const PHOTOS = "https://api.openverse.org/v1/images/?license_type=commercial&mature=false&size=large&q=";
+/** Real, free-to-use photographs for a few words: [{ url, small, credit, page }]. Kept in this browser; [] when none can be had. */
+async function findPhotos(query, { count = 6, wide = true } = {}) {
+  const key = `xs-photos:${query}:${wide}`;
+  try { const kept = JSON.parse(localStorage.getItem(key) ?? "null"); if (kept?.length) return kept.slice(0, count); } catch { /* storage may be closed */ }
+  try {
+    const answer = await fetch(`${PHOTOS}${encodeURIComponent(query)}${wide ? "&aspect_ratio=wide" : ""}&page_size=20`, { signal: AbortSignal.timeout(9000) });
+    if (!answer.ok) return [];
+    const found = ((await answer.json()).results ?? []).filter((one) => one.url && one.width >= 900).map((one) => ({ url: one.url, small: one.thumbnail ?? one.url, page: one.foreign_landing_url ?? one.url, credit: `${one.creator || "Unknown"}, ${String(one.license).toUpperCase()}` }));
+    try { localStorage.setItem(key, JSON.stringify(found)); } catch { /* full or closed */ }
+    return found.slice(0, count);
+  } catch { return []; }
+}
+
+/** Puts a real photograph in a box (its own size decides the crop). The box is never left empty: it holds a lit surface until, and unless, a picture loads. */
+async function photo(target, query, { pick = 0, alt = query } = {}) {
+  const box = oneOf(target);
+  if (!box) return null;
+  if (getComputedStyle(box).position === "static") box.style.position = "relative";
+  if (box.clientHeight < 40) box.style.minHeight = "46vh";
+  box.style.overflow = "hidden";
+  box.style.background = `radial-gradient(120% 90% at ${30 + ((pick * 23) % 50)}% 25%, rgba(255,255,255,.16), transparent 55%), linear-gradient(${150 + pick * 35}deg, #2a2a30, #0c0c0f 70%)`;
+  const found = await findPhotos(query, { count: pick + 6 });
+  for (const one of [...found.slice(pick), ...found.slice(0, pick)]) {
+    for (const url of [one.url, one.small]) {
+      const picture = new Image();
+      picture.alt = alt; picture.decoding = "async";
+      const ok = await new Promise((done) => { picture.onload = () => done(true); picture.onerror = () => done(false); picture.src = url; });
+      if (!ok) continue;
+      Object.assign(picture.style, { position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" });
+      picture.title = `Photo: ${one.credit}`;
+      box.prepend(picture);
+      return one;
+    }
+  }
+  return null;
+}
+
+/** Tiles that drift in from around a headline and gather behind it as the section is scrolled. tiles: elements, often filled with photo(). */
+function gather(section, tiles) {
+  const box = oneOf(section), all = typeof tiles === "string" ? Array.from(box?.querySelectorAll(tiles) ?? []) : Array.from(tiles ?? []);
+  if (!box || !all.length || stillScene()) return { dispose() {} };
+  return scrollScene(box, (at) => all.forEach((tile, i) => {
+    const angle = (i / all.length) * Math.PI * 2 + 0.6, apart = 1 - easeOut(clamp01(at * 1.8));
+    tile.style.transform = `translate3d(${Math.cos(angle) * apart * 42}vw, ${Math.sin(angle) * apart * 38}vh, 0) scale(${0.8 + 0.3 * (1 - apart) + (i % 3) * 0.04})`;
+    tile.style.opacity = String(0.35 + 0.65 * (1 - apart * 0.6));
+  }));
+}
+
+/** A picture box that is wiped open and settles from a slow zoom as it passes through the screen. */
+function wipeIn(target, { from = "left" } = {}) {
+  const all = typeof target === "string" ? Array.from(document.querySelectorAll(target)) : [target].filter(Boolean);
+  if (stillScene()) return { dispose() {} };
+  const scenes = all.map((box) => scrollScene(box, (at) => {
+    const open = easeOut(clamp01(at * 2.6)), shut = `${(1 - open) * 100}%`;
+    box.style.clipPath = from === "right" ? `inset(0 0 0 ${shut})` : from === "up" ? `inset(${shut} 0 0 0)` : `inset(0 ${shut} 0 0)`;
+    const picture = box.querySelector("img");
+    if (picture) picture.style.transform = `scale(${1.25 - 0.25 * clamp01(at * 1.4)})`;
+  }));
+  return { dispose() { scenes.forEach((scene) => scene.dispose()); } };
+}
+
+export { scrollScene, riseWords, giantWord, unveil, scrollTimeline, carStage, findPhotos, photo, gather, wipeIn };
