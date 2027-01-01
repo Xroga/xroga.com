@@ -1017,3 +1017,10 @@ test('a measurement with a raw line break, as a shortened result has, is read an
   const odd = '{"measured":"a \\x escape that is not JSON"}';
   for (const result of [torn, odd]) assert.ok(computerStepEffort({ ...base, turns: [open(result), open(result)] } as never));
 });
+
+test('a working step is told that what it drafts while thinking is not saved', () => {
+  // Live 2026-12-31: two steps thought for 316 s and 173 s (81,000 and 36,000 tokens), writing the files out before writing them.
+  const system = String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request: 'make a lantern in 3D', computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
+  assert.match(system, /nothing written while thinking is saved/i);
+  assert.match(system, /the file itself is written once, in the call/i);
+});

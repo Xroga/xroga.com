@@ -204,6 +204,10 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   return (
     <section className={styles.timeline} aria-label="Activity" data-state={state} data-testid="activity-timeline">
       <span className={styles.sr} role="status" aria-live="polite">{shortStep(lineText)}</span>
+      {/* What is being done now sits under the work already done, where the reader is, as the newest thing. */}
+      {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} times={times} now={now} flat={narrated} /> : null}
+      {/* The plan stays under the newest work while the run goes on, and leaves once every step is done. */}
+      {plan.some(entry => entry.type === 'note' && entry.planStatus !== 'done') ? <ProcessingStream entries={plan} rows={openRows} /> : null}
       <div className={styles.working} data-waiting={waiting ? 'true' : undefined}>
         {/* One thinking line. Pressing it shows the steps beneath it. */}
         <button type="button" className={`${styles.row} ${styles.liveLine}`} data-testid="live-line"
@@ -236,9 +240,6 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
         </div> : null}
         {note ? <p className={styles.note}>{note}</p> : null}
       </div>
-      {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} times={times} now={now} flat={narrated} /> : null}
-      {/* The plan stays under the newest work while the run goes on, and leaves once every step is done. */}
-      {plan.some(entry => entry.type === 'note' && entry.planStatus !== 'done') ? <ProcessingStream entries={plan} rows={openRows} /> : null}
     </section>
   );
 }
