@@ -10,6 +10,7 @@ import { adminAllowlist, decideConsoleAccess, verifiedTokenAssurance } from '../
 import { buildInsights } from '../admin/insights.js';
 import { configuredTargets, runExport, type ExportRow, type ExportStore, type ExportTarget } from '../admin/export.js';
 import { MODELS } from '../ai/models.js';
+import { redactText } from '../runtime/safeLogging.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,6 +18,8 @@ const FILTERS = ['all', 'new', 'returning', 'active', 'inactive', 'never_used'];
 const SORTS = ['signup', 'activity', 'engaged', 'tokens', 'cost'];
 const PROVIDERS = ['zurelay', 'google_cloud', 'vercel', 'supabase', 'cloudflare', 'azure', 'other'];
 const REQUESTS_PER_MINUTE = 120;
+const CATEGORIES = ['App building', 'Images and video', 'Automation', 'Coding', 'Research', 'Web search', 'Writing', 'Data analysis', 'Questions', 'Chat and other'];
+const MAX_RECIPIENTS = 1000;
 const CACHE_MS = 30_000;
 const POLL_AUDIT_MS = 5 * 60_000;
 
@@ -175,6 +178,70 @@ router.get('/insights', handle(async (req) => {
     cached<{ errors: Parameters<typeof buildInsights>[2] }>('admin_ai', values),
   ]);
   return { data: buildInsights(features, retention.funnel, ai.errors) };
+}));
+
+/** Keys, tokens, passwords and card numbers people pasted into a request are not shown to anyone here. */
+export function hideSecrets(text: string): string {
+  return redactText(text).replace(/\b(?:\d[ -]?){13,19}\b/g, '[redacted number]');
+}
+
+function optionalText(value: unknown, maximum: number): string | null {
+  if (value === undefined || value === '') return null;
+  if (typeof value !== 'string' || value.length > maximum) throw new BadRequest('Invalid search');
+  return value;
+}
+
+router.get('/all-prompts', handle(async (req) => {
+  const { user, category } = req.query;
+  if (user !== undefined && (typeof user !== 'string' || !UUID.test(user))) throw new BadRequest('Invalid user id');
+  if (category !== undefined && category !== '' && (typeof category !== 'string' || !CATEGORIES.includes(category))) throw new BadRequest('Unknown category');
+  const args = {
+    ...range(req), p_user: (user as string | undefined) ?? null, p_category: (category as string | undefined) || null,
+    p_search: optionalText(req.query.search, 100), p_limit: integer(req.query.limit, 50, 1, 200), p_offset: integer(req.query.offset, 0, 0, 1_000_000),
+  };
+  await audit(req, 'prompts_read', args.p_user, { category: args.p_category, searched: Boolean(args.p_search), offset: args.p_offset });
+  const data = await rpc<{ total: number; rows: Array<{ text: string }> }>('admin_prompts', args);
+  return { data: { total: data.total, rows: data.rows.map((row) => ({ ...row, text: hideSecrets(row.text) })) } };
+}));
+
+report('/usage-mix', 'admin_usage_mix', range);
+report('/sources', 'admin_sources', range);
+
+router.get('/people', handle(async (req) => {
+  const args = { p_search: optionalText(req.query.search, 100), p_limit: integer(req.query.limit, 25, 1, 100), p_offset: integer(req.query.offset, 0, 0, 1_000_000) };
+  await audit(req, 'people', args.p_search && UUID.test(args.p_search) ? args.p_search.toLowerCase() : null, { searched: Boolean(args.p_search), offset: args.p_offset });
+  return { data: await rpc('admin_people', args) };
+}));
+
+router.get('/messages', handle(async (req) => {
+  await audit(req, 'messages');
+  return { data: await rpc('admin_message_history', { p_limit: 100 }) };
+}));
+
+/** `to` is the word "all" or a list of user ids, so that an empty or missing list can never mean everyone. */
+export function parseMessage(body: unknown): { p_id: string; p_users: string[] | null; p_title: string; p_body: string; p_link: string | null } {
+  const { id, to, title, message, link } = (body ?? {}) as Record<string, unknown>;
+  if (typeof id !== 'string' || !UUID.test(id)) throw new BadRequest('Missing message id');
+  if (to !== 'all' && !(Array.isArray(to) && to.length > 0 && to.length <= MAX_RECIPIENTS && to.every((user) => typeof user === 'string' && UUID.test(user)))) {
+    throw new BadRequest('Choose who receives the message');
+  }
+  if (typeof title !== 'string' || !title.trim() || title.trim().length > 120) throw new BadRequest('The title needs 1 to 120 characters');
+  if (typeof message !== 'string' || !message.trim() || message.trim().length > 2000) throw new BadRequest('The message needs 1 to 2000 characters');
+  if (link !== undefined && link !== '' && (typeof link !== 'string' || link.length > 300 || !/^\/(?![/\\])\S*$/.test(link))) {
+    throw new BadRequest('A link must be a page on Xroga, starting with /');
+  }
+  return { p_id: id, p_users: to === 'all' ? null : [...new Set(to as string[])], p_title: title.trim(), p_body: message.trim(), p_link: (link as string) || null };
+}
+
+router.post('/messages', handle(async (req) => {
+  const args = parseMessage(req.body);
+  await audit(req, 'message_sent', args.p_users?.length === 1 ? args.p_users[0] : null, { messageId: args.p_id, audience: args.p_users ? args.p_users.length : 'all', title: args.p_title });
+  const { data, error } = await db().rpc('admin_send_message', { ...args, p_actor: req.userId });
+  if (error) {
+    if (error.code === '23505') throw new BadRequest('That message was already sent');
+    throw new Error('send');
+  }
+  return { sent: data };
 }));
 
 router.get('/audit', handle(async (req) => {

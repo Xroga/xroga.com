@@ -52,7 +52,9 @@ export function validateCurrentMigrationAdditions(additions,files,readMigration)
     xroga_computer_operations:['20261224150000_computer_operations.sql','20261224150000_computer_operations.sql'],
     admin_audit_logs:['20270101000000_admin_analytics.sql','20270101000000_admin_analytics.sql'],
     admin_provider_cost_records:['20270101000000_admin_analytics.sql','20270101000000_admin_analytics.sql'],
-    admin_export_cursors:['20270101000000_admin_analytics.sql','20270101000000_admin_analytics.sql']};
+    admin_export_cursors:['20270101000000_admin_analytics.sql','20270101000000_admin_analytics.sql'],
+    user_acquisition:['20270102000000_admin_people.sql','20270102000000_admin_people.sql'],
+    admin_messages:['20270102000000_admin_people.sql','20270102000000_admin_people.sql']};
   assert.deepEqual(additions.tables.map(t=>`${t.schema}.${t.table_name}`),Object.keys(reviewed).map(name=>'public.'+name));
   for(const entry of additions.tables){
     assert.deepEqual([entry.migration,entry.authorizationMigration],reviewed[entry.table_name],'Only the explicitly reviewed creation and ownership migrations apply');

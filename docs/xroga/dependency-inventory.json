@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "3641ce1bb079d8caf16f6fb446165ddf73870528",
+  "source_sha": "79660fa894a3802e1b0403faf68fdf8bb6f91acb",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -23801,7 +23801,7 @@
     },
     {
       "path": "backend/src/routes/adminInsights.ts",
-      "sha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294"
+      "sha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01"
     },
     {
       "path": "backend/src/routes/analytics.ts",
@@ -24421,7 +24421,7 @@
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64"
+      "sha256": "7639c7f7ca8060a1eafc109b4a1430855023483ee0d5880c758138239743c254"
     },
     {
       "path": "backend/src/security/softwareAgentSdk.local.integration.ts",
@@ -25837,7 +25837,7 @@
     },
     {
       "path": "frontend/src/app/admin/AdminConsole.tsx",
-      "sha256": "4e11eb887d5be559907032c3f8396b4f48c801414fe22322f6fc3d1ca72b1482"
+      "sha256": "a2add83343e756a20b64fff6c7175c1e4f00564147f27de8660dfb63c79fe87a"
     },
     {
       "path": "frontend/src/app/admin/MfaStepUp.tsx",
@@ -25854,6 +25854,14 @@
     {
       "path": "frontend/src/app/admin/page.tsx",
       "sha256": "a885a7ded684b90a5040712f99bb10b4ace38b4b3d9d896ff7c68d14bccfb0b4"
+    },
+    {
+      "path": "frontend/src/app/admin/people.tsx",
+      "sha256": "ba24755ade28926142c01a46a3a0b5f5248ca88c95f9d1c827b8255954fe9d3d"
+    },
+    {
+      "path": "frontend/src/app/admin/shared.tsx",
+      "sha256": "0b646abd58040d22c7d1c4a7435a75a86197988cded808d978d6fee2c050f10f"
     },
     {
       "path": "frontend/src/app/ai-app-builder/page.tsx",
@@ -25878,6 +25886,10 @@
     {
       "path": "frontend/src/app/api/browser-view/route.ts",
       "sha256": "32a340e8c942c965f0ec08179234ee7431efb32f77dceb6a809ee7b1b9451293"
+    },
+    {
+      "path": "frontend/src/app/api/first-touch/route.ts",
+      "sha256": "d6e5fde5ae656567aab8a4694db4d5509caafb3c02a1063a9d689fc81c6a64b1"
     },
     {
       "path": "frontend/src/app/api/geo/route.ts",
@@ -26117,7 +26129,7 @@
     },
     {
       "path": "frontend/src/app/layout.tsx",
-      "sha256": "838122fee2c402ecf1feebbed26753371ee942607077c927f919e33758ccab44"
+      "sha256": "a64ecf4cd94cb73652a1c96520e2dbd4b6c3431fc9c06f806c1e272ec569f0ab"
     },
     {
       "path": "frontend/src/app/learn/page.tsx",
@@ -26213,7 +26225,7 @@
     },
     {
       "path": "frontend/src/app/privacy/page.tsx",
-      "sha256": "5b7aa5f805e3f2672abdc015fef6da65c056ce8a6ac26714e1afa868bf1ee5b6"
+      "sha256": "a10a80f0f1008809e94c6ee274b478d8948b018a9ab9972e9d528bd936cb5f1a"
     },
     {
       "path": "frontend/src/app/ref/[code]/page.tsx",
@@ -26830,6 +26842,14 @@
     {
       "path": "frontend/src/components/game-builder/SceneOutline.tsx",
       "sha256": "5a07361cbd22edb604c65d6a09f303ea1980273cc09a083984207070577c7301"
+    },
+    {
+      "path": "frontend/src/components/growth/FirstTouch.tsx",
+      "sha256": "892a9083e6d8df6e46b011e5cbe435538d2914c6290ab77b6fb359d0467c0197"
+    },
+    {
+      "path": "frontend/src/components/growth/RecordVisit.tsx",
+      "sha256": "8277bc29809f5405712f75f5232954284527a97a1637bcddf563170aa35ef71c"
     },
     {
       "path": "frontend/src/components/homepage-next/ambient/Ambient.tsx",
@@ -28036,6 +28056,10 @@
       "sha256": "db693be2392490144fbd096f3567f8e3164398489991c0b326f036f6d0c1b0ef"
     },
     {
+      "path": "frontend/src/components/notifications/TeamMessage.tsx",
+      "sha256": "03be81d5cbb5d104f8100479889354826990725dd89f361ba583fb93b487d164"
+    },
+    {
       "path": "frontend/src/components/os-preview/Command2Sections.tsx",
       "sha256": "2f011d4c98ae3a12b59a81f588660f13470ad6ffd1cf501f86e4cb33298f40df"
     },
@@ -28089,7 +28113,7 @@
     },
     {
       "path": "frontend/src/components/providers/AppProviders.tsx",
-      "sha256": "143e7d2d1e51d624755e178ae964bfa6adbd09de33c0f9b14dce3a923bd0e36f"
+      "sha256": "b06c85b2057a6452d7388bba6de8d9fb597954cb50e685abc4e85c86d686bb13"
     },
     {
       "path": "frontend/src/components/providers/CurrencyDetector.tsx",
@@ -30186,6 +30210,10 @@
     {
       "path": "frontend/src/lib/film/voices.js",
       "sha256": "b0cd72c7e9f26e5caf6b6889afb4cd33ecba7273eedbd9d81d019a8142f363b4"
+    },
+    {
+      "path": "frontend/src/lib/firstTouch.ts",
+      "sha256": "94cbcac6c5d12201391c37ce0df57204ed1fd8728e15421bbcb041d2a061346b"
     },
     {
       "path": "frontend/src/lib/flowLinks.ts",
@@ -37867,28 +37895,21 @@
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "frontend/src/app/layout.tsx",
-      "line": 24,
+      "line": 25,
       "credentialsInUrl": false
     },
     {
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "frontend/src/app/layout.tsx",
-      "line": 26,
+      "line": 27,
       "credentialsInUrl": false
     },
     {
       "hostname": "analytics.ahrefs.com",
       "protocol": "https:",
       "path": "frontend/src/app/layout.tsx",
-      "line": 61,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "api.xroga.com",
-      "protocol": "https:",
-      "path": "frontend/src/app/layout.tsx",
-      "line": 69,
+      "line": 62,
       "credentialsInUrl": false
     },
     {
@@ -37896,6 +37917,13 @@
       "protocol": "https:",
       "path": "frontend/src/app/layout.tsx",
       "line": 70,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "api.xroga.com",
+      "protocol": "https:",
+      "path": "frontend/src/app/layout.tsx",
+      "line": 71,
       "credentialsInUrl": false
     },
     {
@@ -50880,22 +50908,29 @@
     },
     {
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 28,
+      "line": 31,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 29,
+      "line": 32,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 30,
+      "line": 33,
       "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/routes/adminInsights.ts",
+      "line": 233,
+      "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },

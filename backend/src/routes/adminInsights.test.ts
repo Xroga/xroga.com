@@ -24,7 +24,7 @@ mock.module('../security/serviceRoleGuard.js', { namedExports: { getGlobalSupaba
   from: table,
   rpc: async (name: string) => { state.calls.push(name); return { data: { name, rows: [] }, error: null }; },
 }) } });
-const { default: router, dateRange } = await import('./adminInsights.js');
+const { default: router, dateRange, hideSecrets, parseMessage } = await import('./adminInsights.js');
 
 const token = (claims: Record<string, unknown>) => `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.y`;
 
@@ -180,4 +180,21 @@ test('insights come only from counts above a minimum, with confidence from sampl
   assert.match(found[0]!.metrics, /230 of 253/);
   assert.equal(found[0]!.confidence, 'high');
   assert.deepEqual(buildInsights([{ ...feature, failed: 0, cancelled: 0 }], [], []), []);
+});
+
+test('a message needs an explicit audience: an empty or missing list never means everyone', () => {
+  const base = { id: '11111111-1111-4111-8111-111111111111', title: ' Hi ', message: ' Body ' };
+  const user = '22222222-2222-4222-8222-222222222222';
+  assert.deepEqual(parseMessage({ ...base, to: 'all' }), { p_id: base.id, p_users: null, p_title: 'Hi', p_body: 'Body', p_link: null });
+  assert.deepEqual(parseMessage({ ...base, to: [user, user], link: '/workspace' }).p_users, [user]);
+  for (const to of [undefined, null, [], 'everyone', ['x'], [user, 7]]) assert.throws(() => parseMessage({ ...base, to }), /Choose who/);
+  for (const link of ['https://evil.example', '//evil.example', '/\\evil', 'workspace', '/a b']) assert.throws(() => parseMessage({ ...base, to: 'all', link }), /link/);
+  assert.throws(() => parseMessage({ ...base, to: 'all', title: ' ' }), /title/);
+  assert.throws(() => parseMessage({ ...base, to: 'all', message: 'x'.repeat(2001) }), /message/);
+});
+
+test('credential shapes and card numbers are hidden from prompt text', () => {
+  const shown = hideSecrets('my password: hunter2secret card 4111 1111 1111 1111 token ghp_abcdefghijklmnopqrstuvwxyz123456 and hello');
+  for (const secret of ['hunter2secret', '4111 1111', 'ghp_abcdefghij']) assert.ok(!shown.includes(secret), secret);
+  assert.ok(shown.includes('and hello'));
 });
