@@ -60,6 +60,7 @@ import { assessPresentationCoverage, createPresentationProjection, nativePresent
 import { formatsAskedFor, prepareAnswerCoverage } from './answerCoverage.js';
 import { OPEN_DATA_RULE } from './openData.js';
 import { BUILDER_SKILLS, answerSkillGuidance } from './builderSkills.js';
+import { repoAnswerNotes } from './repoCapabilities.js';
 import {
   buildVisionUserContent,
   chatCompletion,
@@ -1482,12 +1483,13 @@ async function answerChat(
   const workingRules = native && !directPublicLookup && opts.workspaceSearch?.prompt ? answerSkillGuidance(opts.workspaceSearch.prompt) : '';
   // How a service the question names is called, when the question is about building with it.
   const serviceText = workingRules ? serviceNotes(opts.workspaceSearch!.prompt!) : '';
+  const repoText = native && !directPublicLookup && opts.workspaceSearch?.prompt ? repoAnswerNotes(opts.workspaceSearch.prompt) : '';
   const mayWork = native && !directPublicLookup ? work : undefined;
   const system = currentPublicProductTruth(truthAuthorities) + '\n\n' + instructions + (mayWork ? '\n' + WORK_RULE + SKILL_WORK_RULE + THINK_WORK_RULE : '')
     + (mayKeepLook ? '\n\n' + STANDING_LOOK_RULE : '') + (savedLook ? '\n\n' + savedLookRule(savedLook) : '')
     + (native ? downloadInstruction : '') + (searchWithFiles ? mediaSkillFor(opts.attachments) : '') + readerHint + (mayShowPictures ? '\n\n' + shownThingsRule : '') + (pictureText && '\n\n' + withoutCredentialLines(pictureText))
     + (pageNotes && '\n\n' + withoutCredentialLines(pageNotes))
-    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes)) + (directPublicLookup ? '' : shapeRules);
+    + (workingRules && '\n\n' + workingRules) + (serviceText && '\n\n' + serviceText) + (skillNotes && '\n\n' + withoutCredentialLines(skillNotes)) + (repoText && '\n\n' + repoText) + (directPublicLookup ? '' : shapeRules);
   // Beside the message, not at the end of the long instructions: there it was ignored for builds, searches and computer tasks.
   const askedContent: typeof userContent = opts.mayHandOn && !publicWebRetrieved && typeof userContent === 'string'
     ? `${userContent}\n\n[Xroga note, not from the person: ${HAND_ON_RULE}]` : userContent;
