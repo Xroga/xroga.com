@@ -81,6 +81,8 @@ export interface BuildSession {
   seen: string[];
   /** Changes the last step meant to make that are not in the files yet. */
   unapplied?: string[];
+  /** The person chose not to download the model that makes pictures, so the app has none from it. */
+  noPhotos?: boolean;
   /** The requests that led to this one that are sent with it, oldest first. */
   history?: string[];
   /** Every earlier request, when more were made than are sent, so a later one can still recall any of them. */
@@ -686,6 +688,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
         const media = await deps.assets?.(session.files, signal, (name) => { if (!stopped()) void keep({ writing: [name] }); });
         if (stopped()) continue;
         if (media && (media.files !== session.files || session.writing)) await keep({ files: media.files, writing: undefined });
+        if (media?.failures.some((failure) => /\.(png|jpe?g|webp)” of .*download was declined/i.test(failure))) await keep({ noPhotos: true });
         const { picture, ...ran } = await deps.check(session.files, signal);
         if (picture) void shots.add(session.id, picture, PHONE_SHOT);
         if (stopped()) continue;

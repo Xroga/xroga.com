@@ -101,6 +101,8 @@ export function buildSummary(session: BuildSession): string {
   const untried = (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || /fetch\(|XMLHttpRequest|WebSocket|supabase|<form[^>]*action|sign.?in|log.?in|password/i.test(code));
   return [
     opening,
+    // Said by Xroga itself: the model's own words may still speak of pictures.
+    session.noPhotos ? '**No photos were made.** You chose not to download the picture model, so where a photo belongs there is a drawing or an empty space. Ask again and choose Download for real pictures.' : '',
     made.length ? `Made with ${made.map(logoed).join(', ')}` : '',
     services(changed.map((name) => session.files[name]!)),
     gone.length ? `Removed: ${gone.slice(0, 20).map((name) => '`' + name + '`').join(', ')}${gone.length > 20 ? ` and ${gone.length - 20} more` : ''}` : '',

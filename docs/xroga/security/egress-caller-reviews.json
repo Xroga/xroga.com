@@ -7578,7 +7578,7 @@
     {
       "id": "cb38786a4bb8813f1f52",
       "callSha256": "13d7534ad303b4ea49db82744b87a838433dcb6f0da9ae088a62f4a66c1c6944",
-      "sourceFileSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+      "sourceFileSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
       "disposition": "VERIFIED_GUARD",
       "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
       "tenantAuthority": "NONE_GRANTED",
@@ -7586,7 +7586,7 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ],
       "securityRecheck20261226": {
@@ -7595,12 +7595,17 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20270101": {
+        "previousSourceSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+        "review": "The call is unchanged. Only the code that asks before a model download changed, so a refusal is remembered.",
+        "limit": "Source read by Claude only. No separate human review is claimed."
       }
     },
     {
       "id": "3d8284c06a91a705ad7c",
       "callSha256": "a37d5ee7f698c37b3bfe54c039c7c466f206d979235c892b45034fa854f5ec54",
-      "sourceFileSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+      "sourceFileSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
       "disposition": "VERIFIED_GUARD",
       "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
       "tenantAuthority": "NONE_GRANTED",
@@ -7608,7 +7613,7 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ],
       "securityRecheck20261226": {
@@ -7617,12 +7622,17 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20270101": {
+        "previousSourceSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+        "review": "The call is unchanged. Only the code that asks before a model download changed, so a refusal is remembered.",
+        "limit": "Source read by Claude only. No separate human review is claimed."
       }
     },
     {
       "id": "a4f67005bd11e7c854c1",
       "callSha256": "16ccb046d1fca548bf098459637e7056e6ce0e0acc7158fd821488355a647e71",
-      "sourceFileSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+      "sourceFileSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
       "disposition": "VERIFIED_GUARD",
       "trust": "IN_PROCESS_OR_IN_BROWSER_CALL_NO_XROGA_SERVER_DESTINATION",
       "tenantAuthority": "NONE_GRANTED",
@@ -7630,7 +7640,7 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ],
       "securityRecheck20261226": {
@@ -7639,6 +7649,11 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20270101": {
+        "previousSourceSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+        "review": "The call is unchanged. Only the code that asks before a model download changed, so a refusal is remembered.",
+        "limit": "Source read by Claude only. No separate human review is claimed."
       }
     },
     {

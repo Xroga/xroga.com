@@ -134951,7 +134951,7 @@
       "id": "surface:0df738a239483713356e",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/assets.ts",
-      "sha256": "993d7de856b6c9da1560e50f62d182f484749472b5578c786f636a0ecd2e8298",
+      "sha256": "961407daa39de8d5ee84fde7016cbc1d6a0105bf76d013730b1460869cd727c3",
       "symbols": [
         "ASSET_LIST",
         "AssetPlace",
@@ -139371,7 +139371,7 @@
       "id": "surface:9d078d6ec4efbfbce191",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "cdae68ead408f1c293fd255578f24faf41794d03b0c82a9b643f4e1e31f23de3",
+      "sha256": "294fd40bf4b40d9e7e7809ce71ba92a97285e171c3295283077723c9e8984d5f",
       "symbols": [
         "AGAIN",
         "ART_PASSES",
@@ -139889,7 +139889,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/loop.ts:184",
+        "frontend/src/lib/browserBuilder/loop.ts:186",
         "frontend/src/lib/browserBuilder/runner.ts:20"
       ],
       "reachable": true,
@@ -141895,7 +141895,7 @@
       "id": "surface:911b9b349b427627ab5b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.ts",
-      "sha256": "91df8b41b6045b2aa1696f484bb80fb9fa05269f1fb13d93b296d8ff7fed242d",
+      "sha256": "4603017217271c659ebf11acdf364ea1d53dc26a0f39a8f13a1b7fab6b24fc99",
       "symbols": [
         "HOME",
         "MADE_WITH",
@@ -172822,10 +172822,11 @@
       "id": "surface:e9c38bb4e3dc568c4331",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/local/ai.ts",
-      "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+      "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
       "symbols": [
         "Area",
         "ChipStopped",
+        "DECLINED",
         "DownloadAsk",
         "Found",
         "LocalDevice",
@@ -172839,6 +172840,7 @@
         "askLocal",
         "asking",
         "counter",
+        "declined",
         "downloadAsk",
         "drawn",
         "error",
@@ -233587,9 +233589,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:c9e12d15ec2dbfd5073d",
+      "id": "finding:4ed32aab029fd9ffc146",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.ts",
-      "line": 110,
+      "line": 112,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -251039,7 +251041,7 @@
     {
       "id": "test-suite:66e80fef5a40e9c715e8",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },

@@ -49,3 +49,9 @@ test('a page with nothing to press does not claim it tried 0 controls', async ()
   assert.deepEqual(none.checked, ['Opened the page']);
   assert.ok(checkFromReport({ pressed: 2, failed: [], quiet: [], loadErrors: [], responded: false } as never).checked.includes('Tried 2 controls'));
 });
+
+test('a refused picture model is said plainly, whatever the model wrote', () => {
+  const text = buildSummary({ ...done, report: 'I made six pictures for the page.', noPhotos: true });
+  assert.match(text, /No photos were made/);
+  assert.doesNotMatch(buildSummary(done), /No photos were made/);
+});
