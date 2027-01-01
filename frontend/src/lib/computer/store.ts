@@ -1,6 +1,6 @@
 /** The connection to the reader's computer. Tasks on it run inside the ordinary Workspace chat. Only this browser holds the pairing key. */
 import { lineBroke } from '../chatRunControl';
-import { apiFetch, API_URL } from '@/lib/api';
+import { apiFetch, API_URL, getAccessToken } from '@/lib/api';
 import { computersTool, describeDevices, devices, overInternet, runOn, type DeviceDeps } from './devices';
 import { announce } from '../work/leases';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
@@ -9,6 +9,7 @@ import { learnedHints, rememberRun } from './learned';
 import { forgetRoutine, nameRoutine, routineFor, saveRoutine } from './routines';
 import { stayAwake } from './awake';
 import { journal } from './history';
+import { handover } from './handover';
 import { beginGoal, claimCarryOn, dropTask, holdNotes, interruptedTask, stoppedTask, keepTask, pauseTask, savedTask, markBlocked, markDone, renderCheckpoint, setRemaining, type Notes } from './checkpoint';
 import { inParts, saveBuild } from './saveBuild';
 import { sketchPicture } from './sketch';
@@ -344,6 +345,15 @@ export const computer = {
     });
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) { letGo(); return named; }
+    // With the full connection, the task can go on after this page is closed.
+    const hand = state.connected && !inFolder && typeof window !== 'undefined' ? handover({
+      url: HELPER, key: pairingKey, runId, page: window, token: getAccessToken,
+      job: { request: saved?.request ?? request, api: API_URL || location.origin, origin: location.origin, port: Number(new URL(HELPER).port), posix: !/"system":"Windows"/.test(state.computer) },
+    }) : undefined;
+    const away = saved ? await hand?.take() : undefined;
+    if (away?.state === 'done' && away.answer) { dropTask(saved!.request, notes); letGo(); return away.answer; }
+    const resume = away && away.turns.length > (saved?.turns.length ?? 0) ? away.turns : saved?.turns;
+    let lastBody: Record<string, unknown> = {}, lastTurns = resume ?? [];
     const over = announce(`computer-${runId}`, goal);
     if (state.connected && !inFolder) await switching;
     let release = () => {};
@@ -359,12 +369,14 @@ export const computer = {
     log.add('user.request_received', (saved?.request ?? request).replace(/\s+/g, ' ').slice(0, 200), 'done', received);
     try {
       const answer = await runTask({
-        resume: saved?.turns,
+        resume,
         added: link.added,
         sketch: sketchPicture,
-        keep: turns => { rememberTurns(turns.slice(-30)); keepTask({ request: saved?.request ?? request, runId, logged: log.count(), turns: trimHistory(turns) }, notes); },
+        keep: turns => { rememberTurns(turns.slice(-30)); lastTurns = turns; void hand?.keep(trimHistory(turns), lastBody); keepTask({ request: saved?.request ?? request, runId, logged: log.count(), turns: trimHistory(turns) }, notes); },
         trace: (name, what, stateOf, from) => log.add(name, what, stateOf, from),
-        step: async (turns, stepSignal, picture, clock, others, broken) => { const given = await attached; const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), request: (saved?.request ?? request).slice(0, 400_000), parts: true, computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(notes), ...stopped, ...builtNote(link.buildId, builds)], earlier), turns, picture, ...(others?.length ? { others } : {}), ...(clock ? { clock } : {}), ...(broken ? { broken } : {}), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) }) }); if (reply.about) about = reply.about; return reply; },
+        step: async (turns, stepSignal, picture, clock, others, broken) => { const given = await attached; lastBody = { request: (saved?.request ?? request).slice(0, 400_000), parts: true, computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(notes), ...stopped, ...builtNote(link.buildId, builds)], earlier), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) };
+          void hand?.keep(turns.length ? turns : lastTurns, lastBody);
+          const reply = await apiFetch<Reply>('/api/computer/step', { method: 'POST', signal: stepSignal, body: JSON.stringify({ attempt: crypto.randomUUID(), ...lastBody, turns, picture, ...(others?.length ? { others } : {}), ...(clock ? { clock } : {}), ...(broken ? { broken } : {}) }) }); if (reply.about) about = reply.about; return reply; },
         tool: async (name, args, approved, toolSignal) => name === 'browser'
           ? runBrowserTask(args, toolSignal, undefined, { mode: state.mode, approved }, notes)
           : name === 'app'
@@ -463,6 +475,7 @@ export const computer = {
       return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}`;
     } finally {
       if (keepMode) clearInterval(keepMode);
+      void hand?.end();
       void log.flush();
       release();
       letGo();
