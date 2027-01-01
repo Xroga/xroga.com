@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "b8b6d6bf3457a06b4f64c4c6aff20727edb1bce0d9256acdaa4877e34ce82fc9",
+      "sha256": "a089c3a057277914eb189cbe34d16db9e884e7903184130f68ae201d286c7872",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3001,6 +3001,7 @@
         "FILES_SHELL",
         "GENERATED",
         "KEEP_GAME",
+        "KEEP_SITE",
         "LARGE",
         "LATER_REPORT",
         "LEAN",
@@ -3048,6 +3049,7 @@
         "byWords",
         "change",
         "changes",
+        "changing",
         "chosen",
         "content",
         "creating",
@@ -228190,7 +228192,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:173f8f38de03720a8af8",
+      "id": "finding:9d29d363c746d5b3d753",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 162,
       "kind": "SIMULATION",
@@ -228200,7 +228202,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7e1a3839cec0bc3351b1",
+      "id": "finding:daeeeec84a9fc4072ad6",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 162,
       "kind": "SIMULATION",
@@ -243145,7 +243147,7 @@
     {
       "id": "test-suite:81f70af2ad9d34a9f065",
       "sourcePath": "backend/src/ai/browserBuilderStep.test.ts",
-      "declaredTests": 36,
+      "declaredTests": 37,
       "skipLocations": [],
       "focusLocations": []
     },
