@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { builderStepLimits, builderStepMessages, builderStepSchema, lookInRepository, readBuilderStep } from './browserBuilderStep.js';
+import { builderStepLimits, needsThought, builderStepMessages, builderStepSchema, lookInRepository, readBuilderStep } from './browserBuilderStep.js';
 import { BUILDER_SKILLS, skillGuidance } from './builderSkills.js';
 
 const attempt = '00000000-0000-4000-8000-000000000000';
@@ -281,4 +281,13 @@ test('a change to a website keeps its standard and may hunt for what is missing'
   assert.match(change, /real-world-motion/);
   assert.doesNotMatch(said({ files: { 'index.html': '<h1>Sum</h1>' }, history: ['a tip calculator'] }), /never weaker/);
   assert.match(said({ request: 'a website for my shoe shop' }), /hunt for it/);
+});
+
+test('a detailed or unhappy request is thought about before it is written, a short one is not', () => {
+  assert.equal(needsThought('a luxury car showroom website', false), false);
+  assert.equal(needsThought('x'.repeat(700), false), true);
+  assert.equal(needsThought('a shop\n- cart\n- search\n- login\n- dark mode\n- map', false), true);
+  assert.equal(needsThought('change the title to Hello', true), false);
+  assert.equal(needsThought('the car still looks fake', true), true);
+  assert.equal(needsThought('ये अभी भी घटिया है', true), true);
 });
