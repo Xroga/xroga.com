@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "3a688e7553ab6f1e4115d4bceedb1f8ab211a1f7",
+  "source_sha": "a4fe525792dd0c0cfeda190acf9800f357f9a587",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21370,7 +21370,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "ba00ae7a1f991a6cb7193854c1cb10f4c091f1d1060af2ca6b6d7b7599113cbc"
+      "sha256": "b8bb2270c7c37bb617bd68aaafb3350e144fe955289b3efe05f6669bc60cd543"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -21470,7 +21470,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "720cb4b8241215931b70958f167c78ae75aae8cf840af3c52c4e582a36d73848"
+      "sha256": "38200284bddab45d6203c28d07885a8b58059ce0eb474c58b114f0cad3bd0de1"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -22187,6 +22187,10 @@
     {
       "path": "backend/src/ai/structuralRewrite.ts",
       "sha256": "b15a1a5693fd70c4197a6f1a8b8a7c83ccef0c366357827f783a64fd2d560e01"
+    },
+    {
+      "path": "backend/src/ai/studiedProducts.ts",
+      "sha256": "a40c27b098cb53b4c865f1c5f77b083efd5fe062df853e8a78f3232ed4ee431d"
     },
     {
       "path": "backend/src/ai/subAgentService.ts",
@@ -23522,7 +23526,7 @@
     },
     {
       "path": "backend/src/routes/browserBuilder.ts",
-      "sha256": "5e4a0dc68778b9a9b4692d188c4f82bc76c10e6e78399fdf6a0c3741cf2f0f5c"
+      "sha256": "ea08fee83647a48cc93d413043b2489161af7c1392596f978d6d323266428fc6"
     },
     {
       "path": "backend/src/routes/browserDocuments.ts",
@@ -23582,7 +23586,7 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sha256": "811091d72381b7e1b2f9f8417cd9f107dc411ed4964a87ce42cb04d7561af49a"
+      "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5"
     },
     {
       "path": "backend/src/routes/computerDevices.ts",
@@ -29106,7 +29110,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAssets.ts",
-      "sha256": "acd4de536f1a31b9a379401730bc9434a1c2773fb8da0c0f55856e144d0b9a48"
+      "sha256": "71e4d30f93ff70069f0626349175ba9995e6349342edb141a9fce6300285f4f4"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersAudit.ts",
@@ -29198,7 +29202,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "sha256": "0b9abdd978c020c158c3781b1a8fc363056e3a845f23ae8cd410caca3cb81c18"
+      "sha256": "cb4fec43fd12b471b4d2964a3d1b9d3fdba75ffd82367b7677cc7b0fe4fbf45b"
     },
     {
       "path": "frontend/src/lib/browserBuilder/mediaHelper.ts",
@@ -29342,7 +29346,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/summary.ts",
-      "sha256": "1f2aa48bf363fe3ccd92c67b608ed18149b695196e8a512294ce2bee974070b2"
+      "sha256": "74f4bafcd4b584c3bd5486d890df108345b6cb85605ca269519f48f422dd79ad"
     },
     {
       "path": "frontend/src/lib/browserBuilder/testStage.ts",
@@ -29578,7 +29582,7 @@
     },
     {
       "path": "frontend/src/lib/computer/finish.ts",
-      "sha256": "7b500733394365d89cbd7d9bd982f4659e222d60179a63d8e2698c0ce49f34bd"
+      "sha256": "d47459a6bf16741761418a4f7e8b6c6a4df7ca9c3637b52f653f41eddd575599"
     },
     {
       "path": "frontend/src/lib/computer/folder.ts",
@@ -43103,21 +43107,21 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 178,
+      "line": 183,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 181,
+      "line": 186,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 199,
+      "line": 204,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43362,35 +43366,14 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 373,
+      "line": 380,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 421,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/computerStep.ts",
-      "line": 485,
-      "scope": "MODULE_LIFETIME",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/computerStep.ts",
-      "line": 486,
-      "scope": "MODULE_LIFETIME",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/ai/computerStep.ts",
-      "line": 492,
+      "line": 428,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43398,41 +43381,62 @@
     {
       "path": "backend/src/ai/computerStep.ts",
       "line": 492,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerStep.ts",
+      "line": 493,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerStep.ts",
+      "line": 499,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 584,
+      "line": 499,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 586,
+      "line": 591,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 595,
+      "line": 593,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 921,
+      "line": 602,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 1070,
+      "line": 929,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/ai/computerStep.ts",
+      "line": 1088,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56137,7 +56141,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 784,
+      "line": 789,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56361,7 +56365,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/summary.ts",
-      "line": 117,
+      "line": 123,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
