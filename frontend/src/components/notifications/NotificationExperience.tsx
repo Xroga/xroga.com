@@ -49,9 +49,12 @@ export function NotificationExperience() {
     void refreshBrowserPushAccount().catch(() => { /* preserve in-app notifications */ });
     let disposed = false;
     let polling = false;
+    let lastPoll = Date.now();
     async function poll() {
       if (polling) return;
       polling = true;
+      const since = lastPoll;
+      lastPoll = Date.now();
       try {
         const [list, count] = await Promise.all([api.notifications.list(), api.notifications.unreadCount()]);
         if (disposed) return;
@@ -63,7 +66,7 @@ export function NotificationExperience() {
           for (const n of fresh) seen.add(n.id);
           rememberSeenNotifications(userId, seen);
           // Old unread items stay in the inbox without replaying a stale popup or chime.
-          const recent = fresh.filter((n) => Date.now() - Date.parse(n.created_at) < 120_000);
+          const recent = fresh.filter((n) => Date.now() - Date.parse(n.created_at) < Math.max(120_000, Date.now() - since + 30_000));
           if (recent.length && notificationPreference(NOTIFICATION_STACK_KEY)) {
             setAlerts((previous) => [...recent, ...previous].filter((n, index, all) => all.findIndex((item) => item.id === n.id) === index).slice(0, 6));
           }
@@ -79,7 +82,10 @@ export function NotificationExperience() {
       finally { polling = false; }
     }
     void poll();
-    const timer = window.setInterval(() => void poll(), 15000);
+    // Every 30 seconds while the tab is looked at, every 5 minutes while it is not; returning to it asks at once.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden' || Date.now() - lastPoll >= 300_000) void poll();
+    }, 30_000);
     const onFocus = () => void poll();
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);

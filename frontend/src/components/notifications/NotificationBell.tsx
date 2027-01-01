@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Bell, Download, Copy, Share2, Trash2, ExternalLink } from 'lucide-react';
 import { api, type Notification } from '@/lib/api';
@@ -37,19 +37,6 @@ export function NotificationBell({ className, variant = 'header' }: Notification
   const setNotifications = useAppStore((s) => s.setNotifications);
   const setUnreadCount = useAppStore((s) => s.setUnreadCount);
 
-  const refreshNotifications = useCallback(async () => {
-    try {
-      const [count, list] = await Promise.all([
-        api.notifications.unreadCount(),
-        api.notifications.list(),
-      ]);
-      setUnreadCount(count.count);
-      setNotifications(list.slice(0, 10));
-    } catch {
-      /* ignore */
-    }
-  }, [setNotifications, setUnreadCount]);
-
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -59,14 +46,6 @@ export function NotificationBell({ className, variant = 'header' }: Notification
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
-
-  useEffect(() => {
-    void refreshNotifications();
-    const id = setInterval(() => {
-      void refreshNotifications();
-    }, 30000);
-    return () => clearInterval(id);
-  }, [refreshNotifications]);
 
   async function handleMarkRead(n: Notification) {
     if (!n.read) {
