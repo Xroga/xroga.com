@@ -4714,10 +4714,17 @@ body.theme-gray * {
   }
   .xv-file-kind { top: 4px; left: 4px; min-width: 20px; min-height: 20px; padding: 3px 4px; font-size: 7px; font-weight: 750; }
   .xv-file-kind .xv-animated-icon-host { width: 12px; height: 12px; }
-  .xv-file-size { left: 4px; bottom: 4px; max-width: calc(100% - 8px); min-height: 17px; padding: 2px 5px; font-size: 7px; font-weight: 650; white-space: nowrap; }
+  .xv-file-size { left: 4px; bottom: 4px; max-width: calc(100% - 8px); min-height: 17px; padding: 2px 5px; font-size: 9px; font-weight: 650; white-space: nowrap; }
   .xv-file-remove { top: 4px; right: 4px; width: 20px; height: 20px; cursor: pointer; transition: background 140ms ease; }
   .xv-file-size { right: 4px; justify-content: space-between; gap: 3px; }
   .xv-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .xv-file-bytes { flex: none; }
+  .xv-file-tile.xv-file-tile--doc { width: 220px; max-width: 100%; flex-basis: 220px; justify-content: flex-start; }
+  .xv-file-tile--doc .xv-file-fallback { width: 44px; flex: none; }
+  .xv-file-tile--doc .xv-file-kind { top: auto; bottom: 4px; }
+  .xv-file-tile--doc .xv-file-size { position: static; flex: 1; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 4px 26px 4px 8px; background: none; color: var(--foreground); backdrop-filter: none; font-size: 12px; white-space: normal; text-align: left; }
+  .xv-file-tile--doc .xv-file-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.25; }
+  .xv-file-tile--doc .xv-file-bytes { color: var(--muted); font-size: 11px; font-weight: 500; }
   .xv-file-remove:hover { background: rgba(185, 28, 28, 0.88); }
   @media (max-width: 639px) {
     .xv-file-tile { width: 68px; height: 68px; flex-basis: 68px; border-radius: 11px; }

@@ -3,6 +3,7 @@
  * the answer, shown as it is written, or a marker naming the worker that has to do it, which then starts at once. The planner
  * is asked only when a repository is open, a build is resumed, or the first call gave no decision.
  */
+import { LEFT } from './chatRunControl';
 import type { Phase1ChatResult, SemanticRequestPlan } from './api';
 
 type Goal = SemanticRequestPlan['goalContract'];
@@ -232,9 +233,18 @@ export function wordsAreTheAnswer(text: string): boolean | undefined {
   return HAND_ON.startsWith(start) || USE_DEVICE.startsWith(start) || BUILD_MARK.startsWith(start) ? undefined : true;
 }
 
+/** The turn on screen stops waiting the moment its chat is left or Stop is pressed, whatever the call does. */
+export const whileHere = <T>(wait: Promise<T>, chat: AbortSignal): Promise<T> => new Promise<T>((resolve, reject) => {
+  const gone = () => reject(chat.reason);
+  if (chat.aborted) { gone(); return; }
+  chat.addEventListener('abort', gone, { once: true });
+  wait.then(resolve, reject).finally(() => chat.removeEventListener('abort', gone));
+});
+
 export function startEarlyAnswer(body: Record<string, unknown>, signal: AbortSignal, run: RunAnswer): EarlyAnswer {
   const controller = new AbortController();
-  const stop = () => controller.abort();
+  // Leaving the chat only stops listening: who does the job is still needed, to carry it on.
+  const stop = () => { if (signal.reason !== LEFT) controller.abort(); };
   if (signal.aborted) stop();
   else signal.addEventListener('abort', stop, { once: true });
   let live: AnswerHandlers | undefined;

@@ -230,7 +230,9 @@ export function ChatBarFileGrid({
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setPreviewIdx(i); }}
               className={cn(
                 'group xv-file-tile cursor-pointer',
-                isImage && 'xv-file-tile--image'
+                isImage && 'xv-file-tile--image',
+                // A document has no picture to tell it by: it is wide enough to read its name.
+                !isImage && !isVideo && 'xv-file-tile--doc'
               )}
               aria-label={`Preview ${f.name}`}
             >
@@ -253,7 +255,7 @@ export function ChatBarFileGrid({
                 {isImage ? <AnimatedIcon icon={ImageIcon} size={12} intro={false} /> : <AnimatedIcon icon={FileTextIcon} size={12} intro={false} />}
               </span>
               <span className="xv-file-size" title={f.name}>
-                <span className="xv-file-name">{f.name}</span> {formatSize(f.size)}
+                <span className="xv-file-name">{f.name}</span> <span className="xv-file-bytes">{formatSize(f.size)}</span>
               </span>
               <button
                 type="button"
