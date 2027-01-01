@@ -5,7 +5,7 @@
  */
 import { runTask, type AgentDeps, type Turn } from './agent';
 
-export type DetachedState = 'running' | 'done' | 'needs_approval' | 'needs_workspace' | 'signed_out' | 'stopped' | 'failed';
+export type DetachedState = 'running' | 'waiting' | 'done' | 'needs_approval' | 'needs_workspace' | 'signed_out' | 'stopped' | 'failed';
 export interface DetachedJob { runId: string; request: string; turns: Turn[]; state: DetachedState; answer?: string; waitingFor?: string }
 
 export interface DetachedDeps extends Pick<AgentDeps, 'step' | 'tool' | 'posix'> {
@@ -41,7 +41,10 @@ export async function runDetached(deps: DetachedDeps, signal: AbortSignal): Prom
     job.state = paused ?? 'done';
     if (!paused) job.answer = answer ?? '';
   } catch (error) {
-    job.state = paused ?? (signal.aborted ? 'stopped' : (error as { status?: number }).status === 401 ? 'signed_out' : 'failed');
+    const status = (error as { status?: number }).status;
+    // No connection, or the server busy for a moment: not an ending. The host waits and runs it again.
+    const passing = error instanceof TypeError ? /fetch|network|connection|terminated/i.test(error.message) : status === 429 || (status ?? 0) >= 500;
+    job.state = paused ?? (signal.aborted ? 'stopped' : status === 401 ? 'signed_out' : passing ? 'waiting' : 'failed');
   }
   deps.store.save(job);
   return job;

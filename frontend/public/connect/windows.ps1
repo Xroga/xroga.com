@@ -46,7 +46,7 @@ New-Item -ItemType Directory -Path $work | Out-Null
 
 # --- Paths -------------------------------------------------------------------------------------------------
 # Credential stores are never read or changed by the file tools, in any mode.
-$secretPaths = '\\\.ssh(\\|$)|\\\.gnupg(\\|$)|\\\.aws(\\|$)|\\\.azure(\\|$)|\\\.kube(\\|$)|\\gcloud(\\|$)|\\Microsoft\\(Credentials|Protect|Vault|Crypto)(\\|$)|\\User Data(\\|$)|\\Mozilla\\Firefox\\Profiles(\\|$)|\\Xroga\\connect\.cmd$|\\(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$'
+$secretPaths = '\\\.ssh(\\|$)|\\\.gnupg(\\|$)|\\\.aws(\\|$)|\\\.azure(\\|$)|\\\.kube(\\|$)|\\gcloud(\\|$)|\\Microsoft\\(Credentials|Protect|Vault|Crypto)(\\|$)|\\User Data(\\|$)|\\Mozilla\\Firefox\\Profiles(\\|$)|\\Xroga\\connect\.cmd$|\\Xroga\\tasks\\key$|\\(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$'
 
 # Where a path really leads: every part is followed, so a linked folder higher up or a short 8.3 name
 # cannot hide where it ends.
@@ -3275,53 +3275,115 @@ function Stop-Task([string]$folder) {
   Remove-Item -LiteralPath $note -Force -ErrorAction SilentlyContinue
 }
 
+# The page says now and then that it is there. Silent for this long, and the computer goes on by itself.
+$lease = if ($env:XROGA_TASK_LEASE) { [int]$env:XROGA_TASK_LEASE } else { 180 }
+$taskKeyFile = Join-Path $tasks 'key'
+$runnerFile = Join-Path $tasks 'taskrunner.mjs'
+
+# Only a runner fetched just now is used, and it is noted, so that nothing swapped in later is ever given the task key.
+function Update-Runner {
+  New-Item -ItemType Directory -Force -Path $tasks | Out-Null
+  $state.runnerHash = $null
+  try {
+    Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/taskrunner.mjs" -OutFile "$runnerFile.part"
+    Move-Item -Force -LiteralPath "$runnerFile.part" -Destination $runnerFile
+    $state.runnerHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $runnerFile).Hash
+  } catch {}
+}
+# The task key is kept encrypted for this Windows account. It can only ask for the next step of a task.
+function Get-TaskKey {
+  try { return (New-Object Net.NetworkCredential('', (ConvertTo-SecureString ([IO.File]::ReadAllText($taskKeyFile))))).Password } catch { return $null }
+}
+function Start-Task([string]$folder) {
+  $node = Get-NodePath
+  $file = Join-Path $folder 'job.json'
+  $token = Get-TaskKey
+  if (-not $node -or -not $token -or -not $state.runnerHash -or -not (Test-Path -LiteralPath $file) -or -not (Test-Path -LiteralPath $runnerFile)) { return $false }
+  if ((Get-FileHash -Algorithm SHA256 -LiteralPath $runnerFile).Hash -ne $state.runnerHash) { return $false }
+  Stop-Task $folder
+  $start = New-Object Diagnostics.ProcessStartInfo
+  $start.FileName = $node
+  $start.Arguments = "`"$runnerFile`" `"$folder`""
+  $start.UseShellExecute = $false
+  $start.CreateNoWindow = $true
+  $start.RedirectStandardInput = $true
+  $process = [Diagnostics.Process]::Start($start)
+  $process.StandardInput.Write((ConvertTo-Json -Compress -InputObject @{ token = $token; key = $key; origins = $origins }))
+  $process.StandardInput.Close()
+  $state.running[$folder] = $process
+  Set-Content -LiteralPath (Join-Path $folder 'pid') -Value $process.Id
+  Set-Content -LiteralPath (Join-Path $folder 'taken') -Value '1'
+  Write-Host "$(Get-Date -Format HH:mm:ss)  the page is away; the task goes on" -ForegroundColor Cyan
+  return $true
+}
+function Test-Taken([string]$runId) {
+  return ($runId -match '^[A-Za-z0-9-]{8,64}$') -and (Test-Path -LiteralPath (Join-Path (Join-Path $tasks $runId) 'taken'))
+}
+# Takes over a task whose page has been silent, and one left unfinished when this window was closed or the computer restarted.
+function Watch-Tasks {
+  if (((Get-Date) - $state.watched).TotalSeconds -lt 1) { return }
+  $state.watched = Get-Date
+  foreach ($folder in @($state.alive.Keys)) {
+    if (((Get-Date) - $state.alive[$folder]).TotalSeconds -lt $lease) { continue }
+    if ($state.running[$folder] -and -not $state.running[$folder].HasExited) { continue }
+    $state.alive[$folder] = Get-Date
+    $file = Join-Path $folder 'job.json'
+    $unfinished = (Test-Path -LiteralPath $file) -and ([IO.File]::ReadAllText($file) -match '"state":"(running|waiting)"')
+    if (-not $unfinished) { $state.alive.Remove($folder); continue }
+    if (-not $state.runnerHash) { Update-Runner }
+    if (-not (Start-Task $folder)) { Write-Host 'A task is waiting to go on: Xroga could not be reached yet.' -ForegroundColor DarkGray }
+  }
+}
+function Clear-Tasks {
+  if (Test-Path -LiteralPath $tasks) { Get-ChildItem -LiteralPath $tasks -Directory | ForEach-Object { Stop-Task $_.FullName; Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue } }
+  if (Test-Path -LiteralPath $taskKeyFile) { Remove-Item -LiteralPath $taskKeyFile -Force }
+  $state.alive.Clear()
+}
 function Invoke-Task($request) {
   $op = [string]$request.op
   if ($op -eq 'prepare') {
-    New-Item -ItemType Directory -Force -Path $tasks | Out-Null
-    $runner = Join-Path $tasks 'taskrunner.mjs'
-    # Only a runner fetched just now is used, and it is noted, so that nothing swapped in later is ever given the sign-in.
-    $script:runnerHash = $null
-    try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/taskrunner.mjs" -OutFile "$runner.part"; Move-Item -Force -LiteralPath "$runner.part" -Destination $runner; $script:runnerHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $runner).Hash } catch {}
+    Update-Runner
     if (-not (Get-NodePath)) { Start-NodeDownload }
-    return @{ ready = [bool]((Get-NodePath) -and $script:runnerHash) }
+    return @{ ready = [bool]((Get-NodePath) -and $state.runnerHash); key = [bool](Get-TaskKey) }
+  }
+  if ($op -eq 'key') {
+    if ([string]$request.token -notmatch '^xrt_[A-Za-z0-9_-]{43}$') { throw 'Unknown task key.' }
+    New-Item -ItemType Directory -Force -Path $tasks | Out-Null
+    [IO.File]::WriteAllText($taskKeyFile, (ConvertFrom-SecureString (ConvertTo-SecureString ([string]$request.token) -AsPlainText -Force)))
+    return @{ kept = $true }
   }
   $folder = Get-TaskFolder ([string]$request.runId)
   $file = Join-Path $folder 'job.json'
   if ($op -eq 'put') {
-    Stop-Task $folder
+    if (Test-Path -LiteralPath (Join-Path $folder 'taken')) { return @{ kept = $false; taken = $true } }
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     [IO.File]::WriteAllText($file, [string]$request.job, (New-Object Text.UTF8Encoding($false)))
+    $state.alive[$folder] = Get-Date
     return @{ kept = $true }
   }
-  if ($op -eq 'start') {
-    $node = Get-NodePath
-    $runner = Join-Path $tasks 'taskrunner.mjs'
-    if (-not $node -or -not (Test-Path -LiteralPath $runner) -or -not (Test-Path -LiteralPath $file)) { return @{ started = $false } }
-    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $runner).Hash -ne $script:runnerHash) { return @{ started = $false } }
-    Stop-Task $folder
-    $start = New-Object Diagnostics.ProcessStartInfo
-    $start.FileName = $node
-    $start.Arguments = "`"$runner`" `"$folder`""
-    $start.UseShellExecute = $false
-    $start.CreateNoWindow = $true
-    $start.RedirectStandardInput = $true
-    $process = [Diagnostics.Process]::Start($start)
-    $process.StandardInput.Write((ConvertTo-Json -Compress -InputObject @{ token = [string]$request.token; key = $key; origins = $origins }))
-    $process.StandardInput.Close()
-    Set-Content -LiteralPath (Join-Path $folder 'pid') -Value $process.Id
-    Write-Host "$(Get-Date -Format HH:mm:ss)  the page was closed; the task goes on" -ForegroundColor Cyan
-    return @{ started = $true }
+  if ($op -eq 'alive') {
+    $taken = Test-Path -LiteralPath (Join-Path $folder 'taken')
+    if (-not $taken -and $state.alive.ContainsKey($folder)) { $state.alive[$folder] = Get-Date }
+    return @{ taken = $taken }
   }
+  if ($op -eq 'start') { return @{ started = [bool](Start-Task $folder) } }
   if ($op -eq 'take') {
     # The page is back: the runner stops and hands over what it has.
     Stop-Task $folder
+    $state.alive.Remove($folder)
     $job = if (Test-Path -LiteralPath $file) { [IO.File]::ReadAllText($file) } else { $null }
+    # A key that was refused is forgotten, so that the page makes a new one.
+    if ($job -match '"state":"signed_out"' -and (Test-Path -LiteralPath $taskKeyFile)) { Remove-Item -LiteralPath $taskKeyFile -Force }
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
     return @{ job = $job }
   }
   throw 'Unknown task request.'
 }
+$state.alive = @{}
+$state.running = @{}
+$state.runnerHash = $null
+$state.watched = Get-Date
+if (Test-Path -LiteralPath $tasks) { Get-ChildItem -LiteralPath $tasks -Directory | ForEach-Object { $state.alive[$_.FullName] = Get-Date } }
 
 # --- Server ------------------------------------------------------------------------------------------------
 function Test-Key([string]$given) {
@@ -3389,11 +3451,12 @@ function Receive-Request($client) {
       Send-Response $stream 200 $origin @{ ok = $true; result = (Invoke-Task $request) }
     } elseif ($path -eq '/disconnect') {
       $state.stop = $true
-      if (Test-Path -LiteralPath $tasks) { Get-ChildItem -LiteralPath $tasks -Directory | ForEach-Object { Stop-Task $_.FullName } }
+      Clear-Tasks
       if (Test-Path -LiteralPath $others) { Remove-Item -LiteralPath $others -Recurse -Force -ErrorAction SilentlyContinue }
       if (Test-Path -LiteralPath $starter) { Remove-Item -LiteralPath $starter -Force; Remove-Item -LiteralPath $protocol -Recurse -Force -ErrorAction SilentlyContinue }
       Send-Response $stream 200 $origin @{ ok = $true; result = @{} }
     } elseif ($path -eq '/tool') {
+      if ($request.task -and (Test-Taken ([string]$request.task))) { Send-Response $stream 200 $origin @{ ok = $false; error = 'This task is being carried on by this computer. Open it again to collect it.' }; return }
       $op = [string]$request.tool
       $a = $request.args
       if ($null -eq $a) { $a = New-Object PSObject }
@@ -3459,6 +3522,7 @@ try {
     if ($awake -ne $state.awake) { $null = [Xroga.Mouse]::SetThreadExecutionState($(if ($awake) { [uint32]'0x80000003' } else { [uint32]'0x80000000' })); $state.awake = $awake }
     Hide-Frame
     Return-Front
+    Watch-Tasks
     while ($listener.Pending()) { $null = $waiting.Add(@{ client = $listener.AcceptTcpClient(); since = Get-Date }) }
     foreach ($entry in @($waiting)) {
       # Browsers open spare connections that stay silent; only one with data is read.

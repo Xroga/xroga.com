@@ -1,6 +1,6 @@
 /** The connection to the reader's computer. Tasks on it run inside the ordinary Workspace chat. Only this browser holds the pairing key. */
 import { lineBroke } from '../chatRunControl';
-import { apiFetch, API_URL, getAccessToken } from '@/lib/api';
+import { apiFetch, API_URL } from '@/lib/api';
 import { computersTool, describeDevices, devices, overInternet, runOn, type DeviceDeps } from './devices';
 import { announce } from '../work/leases';
 import { xrogaConnect, type XrogaPluginPermissionMode } from '@/lib/xrogaConnect';
@@ -110,11 +110,27 @@ export async function browserBlocks(): Promise<boolean> {
   return false;
 }
 
+/** The task the computer holds a copy of: a page it has taken over from may no longer act on the computer for it. */
+let heldTask: string | undefined;
+const TASK_KEY_ID = 'xroga-computer-task-key';
+const TASK_KEY_NAME = 'xroga-computer-task-name';
+/** A key that can only ask for the next step of a task, for the computer to keep. The person removes it with the computer. */
+async function makeTaskKey(): Promise<string | null> {
+  const system = /"system":"Windows"/.test(state.computer) ? 'Windows' : /"system":"mac/i.test(state.computer) ? 'Mac' : 'Linux';
+  let name = localStorage.getItem(TASK_KEY_NAME);
+  if (!name) localStorage.setItem(TASK_KEY_NAME, name = `${system} ${globalThis.crypto.randomUUID().slice(0, 4)}`);
+  try {
+    const made = await apiFetch<{ id: string; token: string }>('/api/computer/devices/task-key', { method: 'POST', body: JSON.stringify({ name, system }) });
+    localStorage.setItem(TASK_KEY_ID, made.id);
+    return made.token;
+  } catch { return null; }   // the task then runs here only, as it did before
+}
+
 async function helper(path: '/tool' | '/mode' | '/disconnect' | '/update', body: unknown, signal?: AbortSignal, again = false): Promise<ToolAnswer> {
   const response = await fetch(`${HELPER}${path}`, {
     method: 'POST', signal, cache: 'no-store', credentials: 'omit',
     headers: { authorization: `Bearer ${pairingKey()}`, 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(path === '/tool' && heldTask ? { ...(body as object), task: heldTask } : body),
   });
   if (response.status === 401) throw Object.assign(new Error('This browser is not paired with the computer that is connected. Choose "Connect my computer" here and open the file it gives once: the connection that is open stays, and both browsers can use it.'), { final: true });
   const answer = await response.json() as ToolAnswer;
@@ -297,6 +313,11 @@ export const computer = {
   async disconnect() {
     state.pending?.answer(false);
     await helper('/disconnect', {}).catch(() => undefined);
+    const held = localStorage.getItem(TASK_KEY_ID);
+    if (held) {
+      localStorage.removeItem(TASK_KEY_ID);
+      void apiFetch(`/api/computer/devices/${held}`, { method: 'DELETE' }).catch(() => undefined);
+    }
     // Disconnect removes what the link started, so the next "Connect computer" sets it up again.
     localStorage.removeItem(READY_NAME);
     folder = undefined;
@@ -347,7 +368,7 @@ export const computer = {
     if (named) { letGo(); return named; }
     // With the full connection, the task can go on after this page is closed.
     const hand = state.connected && !inFolder && typeof window !== 'undefined' && typeof location !== 'undefined' ? handover({
-      url: HELPER, key: pairingKey, runId, page: window, token: getAccessToken,
+      url: HELPER, key: pairingKey, runId, page: window, taskKey: makeTaskKey,
       job: { request: saved?.request ?? request, api: API_URL || location.origin, origin: location.origin, port: Number(new URL(HELPER).port), posix: !/"system":"Windows"/.test(state.computer) },
     }) : undefined;
     const away = saved ? await hand?.take() : undefined;
@@ -365,7 +386,9 @@ export const computer = {
     let allowAll = false;
     try { learned = learnedHints(saved?.request ?? request); } catch { /* storage may be unavailable */ }
     // While a task runs, the helper is asked every 10 seconds which mode it holds, and told again if it restarted and fell back to "ask".
-    const keepMode = state.connected ? setInterval(() => void computer.check(), 10_000) : undefined;
+    const keepMode = state.connected ? setInterval(() => { void computer.check(); void hand?.alive(); }, 10_000) : undefined;
+    heldTask = hand ? runId : undefined;
+    let taken = false;
     log.add('user.request_received', (saved?.request ?? request).replace(/\s+/g, ' ').slice(0, 200), 'done', received);
     let ended = false;
     try {
@@ -376,6 +399,8 @@ export const computer = {
         keep: turns => { rememberTurns(turns.slice(-30)); lastTurns = turns; void hand?.keep(trimHistory(turns), lastBody); keepTask({ request: saved?.request ?? request, runId, logged: log.count(), turns: trimHistory(turns) }, notes); },
         trace: (name, what, stateOf, from) => log.add(name, what, stateOf, from),
         step: async (turns, stepSignal, picture, clock, others, broken) => { const given = await attached; lastBody = { request: (saved?.request ?? request).slice(0, 400_000), parts: true, computer: describeHere(), earlier: shapeEarlier([...renderCheckpoint(notes), ...stopped, ...builtNote(link.buildId, builds)], earlier), ...(given ? { attached: given } : {}), ...(about ? { about } : {}), ...(learned.length ? { learned } : {}) };
+          // The page was silent long enough for the computer to take the task: it stays there, and this page collects it.
+          if (await hand?.alive()) { taken = true; throw new TypeError('network connection: the computer is carrying this task on'); }
           void hand?.keep(turns.length ? turns : lastTurns, lastBody).then(held => {
             // Closed before the first step is back, the computer still goes on: the page must know to ask it.
             if (held && !lastTurns.length && !ended) keepTask({ request: saved?.request ?? request, runId, turns: [], away: true }, notes);
@@ -477,10 +502,12 @@ export const computer = {
       if (!broke) pauseTask(notes);
       if (!steps.length) return null;
       const done = steps.slice(-8).map(step => `- ${step}`).join('\n');
+      if (taken) return '{=Carried on by your computer yellow}\n\nYour computer went on with this task while the page was away. Xroga collects it in a moment.';
       if (broke) return `{=Waiting for the connection yellow}\n\nThe connection was lost. The task goes on by itself as soon as it is back.\n\nLast steps tried:\n${done}`;
       return `{=Stopped before finishing red}\n\n${error instanceof Error ? error.message : 'Unknown reason.'}\n\nLast steps tried:\n${done}`;
     } finally {
       if (keepMode) clearInterval(keepMode);
+      heldTask = undefined;
       void hand?.end();
       void log.flush();
       release();

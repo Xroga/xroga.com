@@ -72,3 +72,27 @@ test('the committed runner is what the source builds now', () => {
   const checked = spawnSync(process.execPath, [resolve(__dirname, '../../../../scripts/xroga/build-taskrunner.mjs'), '--check'], { encoding: 'utf8' });
   assert.equal(checked.status, 0, checked.stderr);
 });
+
+test('a lost connection is waited out and the task goes on', async () => {
+  let asked = 0;
+  const server = createServer((request, response) => {
+    if (asked++ === 0) return void request.socket.destroy();
+    response.setHeader('content-type', 'application/json');
+    response.end('{"done":"Done after the line came back."}');
+  });
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const folder = mkdtempSync(join(tmpdir(), 'xroga-task-'));
+  try {
+    writeFileSync(join(folder, 'job.json'), JSON.stringify({ runId: 'r2', request: 'x', turns: [], state: 'running', api: origin, origin, port: 1, body: {} }));
+    const child = spawn(process.execPath, [bundle, folder], { stdio: ['pipe', 'ignore', 'ignore'] });
+    child.stdin.end(JSON.stringify({ token: 'T', key: 'K', origins: [origin] }));
+    await new Promise(done => child.on('exit', done));
+    const job = JSON.parse(readFileSync(join(folder, 'job.json'), 'utf8'));
+    assert.equal(job.state, 'done', JSON.stringify(job));
+  } finally {
+    server.closeAllConnections();
+    server.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});

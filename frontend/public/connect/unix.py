@@ -58,7 +58,7 @@ def computer_map(name):
 
 # Credential stores are never read or changed by the file tools, in any mode.
 SECRET_PATHS = re.compile(
-    r'(?i)/(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.password-store|keychains|keyrings|gcloud)(/|$)'
+    r'(?i)/\.xroga/tasks/key$|/(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.password-store|keychains|keyrings|gcloud)(/|$)'
     r'|/\.mozilla/firefox(/|$)|/Firefox/Profiles(/|$)|/(Google/Chrome|google-chrome|chromium|BraveSoftware|Microsoft Edge|microsoft-edge)(/|$)'
     r'|/\.config/xroga(/|$)|/\.xroga/connect\.|/(id_rsa|id_ed25519|\.git-credentials|\.npmrc|\.netrc)$|\.(pem|pfx|p12|kdbx)$|^/etc/(shadow|gshadow|sudoers)')
 SECRET_LINE = re.compile(r'(?im)^(\s*(?:export\s+)?[\w.-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CONNECTION_STRING)[\w.-]*\s*[=:]\s*)\S.*$')
@@ -2599,8 +2599,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == '/task':
                 return self.reply(200, origin, {'ok': True, 'result': invoke_task(request, origin)})
             if self.path == '/disconnect':
-                for folder in list(STATE.get('tasks', {})):
-                    stop_task(folder)
+                clear_tasks()
                 forget()   # first: once stop is set the program may end at any moment
                 shutil.rmtree(OTHERS, ignore_errors=True)
                 STATE['disconnected'] = True
@@ -2608,6 +2607,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, origin, {'ok': True, 'result': {}})
             if self.path != '/tool':
                 return self.reply(404, origin, {'error': 'Not found.'})
+            if request.get('task') and task_taken(str(request['task'])):
+                return self.reply(200, origin, {'ok': False, 'error': 'This task is being carried on by this computer. Open it again to collect it.'})
             op, a = str(request.get('tool')), request.get('args') or {}
             # "approved" is set by the website only after the person presses Allow; the model cannot send it.
             if request.get('approved') is not True:
@@ -2737,55 +2738,140 @@ def stop_task(folder):
         os.remove(note)
 
 
+# The page says now and then that it is there. Silent for this long, and the computer goes on by itself.
+LEASE = int(os.environ.get('XROGA_TASK_LEASE') or 180)
+TASK_KEY = os.path.join(TASKS, 'key')
+RUNNER = os.path.join(TASKS, 'taskrunner.mjs')
+ALIVE = {}
+
+
+def update_runner():
+    # Only a runner fetched just now is used, and it is noted, so that nothing swapped in later is ever given the task key.
+    os.makedirs(TASKS, exist_ok=True)
+    STATE['runner'] = None
+    with contextlib.suppress(Exception):
+        with urllib.request.urlopen(ORIGINS[0] + '/connect/taskrunner.mjs', timeout=8) as got:
+            fresh = got.read()
+        with open(RUNNER, 'wb') as kept:
+            kept.write(fresh)
+        STATE['runner'] = hashlib.sha256(fresh).hexdigest()
+
+
+def task_key():
+    # Readable by this account only. It can only ask for the next step of a task.
+    try:
+        with open(TASK_KEY) as kept:
+            return kept.read()
+    except OSError:
+        return ''
+
+
+def start_task(folder):
+    node, token = node_path(), task_key()
+    if not node or not token or not STATE.get('runner') or not os.path.exists(os.path.join(folder, 'job.json')) or not os.path.exists(RUNNER):
+        return False
+    with open(RUNNER, 'rb') as got:
+        if hashlib.sha256(got.read()).hexdigest() != STATE['runner']:
+            return False
+    stop_task(folder)
+    # Its own session, so that closing this Terminal window does not end the task.
+    running = subprocess.Popen([node, RUNNER, folder], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    running.stdin.write(json.dumps({'token': token, 'key': KEY, 'origins': ORIGINS}).encode())
+    running.stdin.close()
+    STATE.setdefault('tasks', {})[folder] = running
+    with open(os.path.join(folder, 'pid'), 'w') as kept:
+        kept.write(str(running.pid))
+    with open(os.path.join(folder, 'taken'), 'w') as kept:
+        kept.write('1')
+    print(time.strftime('%H:%M:%S'), ' the page is away; the task goes on', flush=True)
+    return True
+
+
+def task_taken(run_id):
+    return bool(re.fullmatch(r'[A-Za-z0-9-]{8,64}', run_id)) and os.path.exists(os.path.join(TASKS, run_id, 'taken'))
+
+
+def watch_tasks():
+    # Takes over a task whose page has been silent, and one left unfinished when this window was closed or the computer restarted.
+    if time.time() - STATE.get('watched', 0) < 1:
+        return
+    STATE['watched'] = time.time()
+    for folder, seen in list(ALIVE.items()):
+        running = STATE.get('tasks', {}).get(folder)
+        if time.time() - seen < LEASE or (running and running.poll() is None):
+            continue
+        ALIVE[folder] = time.time()
+        try:
+            with open(os.path.join(folder, 'job.json'), encoding='utf-8') as kept:
+                unfinished = re.search(r'"state":"(running|waiting)"', kept.read())
+        except OSError:
+            unfinished = None
+        if not unfinished:
+            ALIVE.pop(folder, None)
+            continue
+        if not STATE.get('runner'):
+            update_runner()
+        if not start_task(folder):
+            print('A task is waiting to go on: Xroga could not be reached yet.', flush=True)
+
+
+def clear_tasks():
+    with contextlib.suppress(OSError):
+        for name in os.listdir(TASKS):
+            folder = os.path.join(TASKS, name)
+            if os.path.isdir(folder):
+                stop_task(folder)
+                shutil.rmtree(folder, ignore_errors=True)
+    with contextlib.suppress(OSError):
+        os.remove(TASK_KEY)
+    ALIVE.clear()
+
+
 def invoke_task(request, origin):
     op = str(request.get('op'))
-    runner = os.path.join(TASKS, 'taskrunner.mjs')
     if op == 'prepare':
-        os.makedirs(TASKS, exist_ok=True)
-        # Only a runner fetched just now is used, and it is noted, so that nothing swapped in later is ever given the sign-in.
-        STATE['runner'] = None
-        with contextlib.suppress(Exception):
-            with urllib.request.urlopen(ORIGINS[0] + '/connect/taskrunner.mjs', timeout=8) as got:
-                fresh = got.read()
-            with open(runner, 'wb') as kept:
-                kept.write(fresh)
-            STATE['runner'] = hashlib.sha256(fresh).hexdigest()
+        update_runner()
         if not node_path() and not (STATE.get('node_fetch') and STATE['node_fetch'].is_alive()):
             STATE['node_fetch'] = threading.Thread(target=fetch_node, daemon=True)
             STATE['node_fetch'].start()
-        return {'ready': bool(node_path() and STATE['runner'])}
+        return {'ready': bool(node_path() and STATE.get('runner')), 'key': bool(task_key())}
+    if op == 'key':
+        token = str(request.get('token'))
+        if not re.fullmatch(r'xrt_[A-Za-z0-9_-]{43}', token):
+            raise ValueError('Unknown task key.')
+        os.makedirs(TASKS, exist_ok=True)
+        with os.fdopen(os.open(TASK_KEY, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as kept:
+            kept.write(token)
+        return {'kept': True}
     folder = task_folder(str(request.get('runId')))
     file = os.path.join(folder, 'job.json')
+    taken = os.path.exists(os.path.join(folder, 'taken'))
     if op == 'put':
-        stop_task(folder)
+        if taken:
+            return {'kept': False, 'taken': True}
         os.makedirs(folder, mode=0o700, exist_ok=True)
         with open(file, 'w', encoding='utf-8') as kept:
             kept.write(str(request.get('job')))
+        ALIVE[folder] = time.time()
         return {'kept': True}
+    if op == 'alive':
+        if not taken and folder in ALIVE:
+            ALIVE[folder] = time.time()
+        return {'taken': taken}
     if op == 'start':
-        node = node_path()
-        if not node or not os.path.exists(runner) or not os.path.exists(file):
-            return {'started': False}
-        with open(runner, 'rb') as got:
-            if hashlib.sha256(got.read()).hexdigest() != STATE.get('runner'):
-                return {'started': False}
-        stop_task(folder)
-        # Its own session, so that closing this Terminal window does not end the task.
-        running = subprocess.Popen([node, runner, folder], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        running.stdin.write(json.dumps({'token': str(request.get('token')), 'key': KEY, 'origins': ORIGINS}).encode())
-        running.stdin.close()
-        STATE.setdefault('tasks', {})[folder] = running
-        with open(os.path.join(folder, 'pid'), 'w') as kept:
-            kept.write(str(running.pid))
-        print(time.strftime('%H:%M:%S'), ' the page was closed; the task goes on', flush=True)
-        return {'started': True}
+        return {'started': start_task(folder)}
     if op == 'take':
         # The page is back: the runner stops and hands over what it has.
         stop_task(folder)
+        ALIVE.pop(folder, None)
         job = None
         if os.path.exists(file):
             with open(file, encoding='utf-8') as kept:
                 job = kept.read()
+        # A key that was refused is forgotten, so that the page makes a new one.
+        if job and '"state":"signed_out"' in job:
+            with contextlib.suppress(OSError):
+                os.remove(TASK_KEY)
         shutil.rmtree(folder, ignore_errors=True)
         return {'job': job}
     raise ValueError('Unknown task request.')
@@ -2865,8 +2951,14 @@ def main():
     os.environ.pop('XROGA_MODE', None)
     STATE['source'] = served()
     try:
+        with contextlib.suppress(OSError):
+            for name in os.listdir(TASKS):
+                ALIVE[os.path.join(TASKS, name)] = time.time()
+            ALIVE.pop(TASK_KEY, None)
+            ALIVE.pop(RUNNER, None)
         while not STATE['stop']:
             server.handle_request()
+            watch_tasks()
     except KeyboardInterrupt:
         pass
     finally:

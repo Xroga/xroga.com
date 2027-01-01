@@ -16,12 +16,17 @@ test('a tab closed before the first step finished still collects what the comput
   define('setInterval', ((...given: Parameters<typeof setInterval>) => { const timer = every(...given); timer.unref?.(); return timer; }) as typeof setInterval);
   const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } });
   let stored = '', asked = 0;
+  const keys: string[] = [], server: string[] = [];
+  let toolTask: unknown;
   const real = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input), body = init?.body ? JSON.parse(String(init.body)) : {};
     // The step never comes back: this page is gone before it does.
     if (url.endsWith('/api/computer/step')) { asked += 1; return new Promise<Response>((_, fail) => init!.signal?.addEventListener('abort', () => fail(new Error('gone')))); }
+    if (url.endsWith('/api/computer/devices/task-key')) { server.push(`${init!.method} task-key ${body.system}`); return json({ id: 'dev-1', token: 'xrt_TASK' }); }
+    if (url.includes('/api/computer/devices/')) { server.push(`${init!.method} ${url.split('/').at(-1)}`); return json({ ok: true }); }
     if (url.endsWith('/task')) {
+      if (body.op === 'key') { keys.push(body.token); return json({ ok: true, result: { kept: true } }); }
       if (body.op === 'prepare') return json({ ok: true, result: { ready: true } });
       if (body.op === 'put') { stored = body.job; return json({ ok: true, result: { kept: true } }); }
       return json({ ok: true, result: { job: JSON.stringify({ ...JSON.parse(stored), state: 'done', answer: 'Finished while you were away.' }) } });
@@ -40,9 +45,15 @@ test('a tab closed before the first step finished still collects what the comput
     await new Promise(done => setTimeout(done, 50));
     // What the page finds when it is opened again.
     assert.equal(await computer.interrupted(), 'tidy my downloads folder');
+    // The computer was given its own key, made for this account, never the sign-in.
+    assert.deepEqual(keys, ['xrt_TASK']);
+    assert.deepEqual(server, ['POST task-key Windows']);
     const answer = await computer.run('Continue where you stopped', [], new AbortController().signal, () => undefined);
     assert.equal(answer, 'Finished while you were away.');
     assert.equal(await computer.interrupted(), undefined);
+    await computer.disconnect();
+    await new Promise(done => setTimeout(done, 20));
+    assert.equal(server.at(-1), 'DELETE dev-1', 'disconnecting removes the key on the server too');
   } finally { first.abort(); globalThis.fetch = real; define('setInterval', every); }
 });
 

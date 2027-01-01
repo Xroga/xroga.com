@@ -50,7 +50,10 @@ if (!trusted(job.api)) {
   process.exit(0);
 }
 
-await runDetached({
+/** A lost connection is waited out, however long it lasts. */
+for (let pause = 2_000; ; pause = Math.min(pause * 2, 30_000)) {
+  const before = job.turns.length;
+  const ended = await runDetached({
   store: { load: () => job, save },
   posix: job.posix,
   step: async (turns, signal, picture, clock, others, broken) => {
@@ -64,3 +67,7 @@ await runDetached({
   tool: (name, args, approved, signal) => post<ToolAnswer>(`http://127.0.0.1:${job.port}/tool`,
     { authorization: `Bearer ${secrets.key}`, origin: job.origin }, { tool: name, args, approved }, signal),
 }, new AbortController().signal);
+  if (ended.state !== 'waiting') break;
+  if (job.turns.length > before) pause = 2_000;
+  await new Promise(done => setTimeout(done, pause));
+}

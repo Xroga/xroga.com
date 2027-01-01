@@ -1486,7 +1486,9 @@ async function runDetached(deps, signal) {
     job2.state = paused ?? "done";
     if (!paused) job2.answer = answer ?? "";
   } catch (error) {
-    job2.state = paused ?? (signal.aborted ? "stopped" : error.status === 401 ? "signed_out" : "failed");
+    const status = error.status;
+    const passing = error instanceof TypeError ? /fetch|network|connection|terminated/i.test(error.message) : status === 429 || (status ?? 0) >= 500;
+    job2.state = paused ?? (signal.aborted ? "stopped" : status === 401 ? "signed_out" : passing ? "waiting" : "failed");
   }
   deps.store.save(job2);
   return job2;
@@ -1518,26 +1520,32 @@ if (!trusted(job.api)) {
   save({ ...job, state: "failed", waitingFor: "a trusted address" });
   process.exit(0);
 }
-await runDetached({
-  store: { load: () => job, save },
-  posix: job.posix,
-  step: async (turns, signal, picture, clock, others, broken) => {
-    const reply = await post(`${job.api}/api/computer/step`, { authorization: `Bearer ${secrets.token}` }, {
-      ...job.body,
-      attempt: crypto.randomUUID(),
-      turns,
-      picture,
-      ...others?.length ? { others } : {},
-      ...clock ? { clock } : {},
-      ...broken ? { broken } : {}
-    }, signal);
-    if (reply.about) job.body = { ...job.body, about: reply.about };
-    return reply;
-  },
-  tool: (name, args, approved, signal) => post(
-    `http://127.0.0.1:${job.port}/tool`,
-    { authorization: `Bearer ${secrets.key}`, origin: job.origin },
-    { tool: name, args, approved },
-    signal
-  )
-}, new AbortController().signal);
+for (let pause = 2e3; ; pause = Math.min(pause * 2, 3e4)) {
+  const before = job.turns.length;
+  const ended = await runDetached({
+    store: { load: () => job, save },
+    posix: job.posix,
+    step: async (turns, signal, picture, clock, others, broken) => {
+      const reply = await post(`${job.api}/api/computer/step`, { authorization: `Bearer ${secrets.token}` }, {
+        ...job.body,
+        attempt: crypto.randomUUID(),
+        turns,
+        picture,
+        ...others?.length ? { others } : {},
+        ...clock ? { clock } : {},
+        ...broken ? { broken } : {}
+      }, signal);
+      if (reply.about) job.body = { ...job.body, about: reply.about };
+      return reply;
+    },
+    tool: (name, args, approved, signal) => post(
+      `http://127.0.0.1:${job.port}/tool`,
+      { authorization: `Bearer ${secrets.key}`, origin: job.origin },
+      { tool: name, args, approved },
+      signal
+    )
+  }, new AbortController().signal);
+  if (ended.state !== "waiting") break;
+  if (job.turns.length > before) pause = 2e3;
+  await new Promise((done2) => setTimeout(done2, pause));
+}
