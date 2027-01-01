@@ -4,7 +4,6 @@ import { AppShell } from '@/components/layout/AppShell';
 import { AppProviders } from '@/components/providers/AppProviders';
 import type { Metadata } from 'next';
 import { UserCacheScopeBootstrap } from '@/components/bootstrap/UserCacheScopeBootstrap';
-import { ChatDeviceSync } from '@/components/bootstrap/ChatDeviceSync';
 import { WorkspaceIdentityProvider } from '@/components/layout/WorkspaceIdentityContext';
 import { resolveUserDisplayName } from '@/lib/userDisplayName';
 
@@ -29,7 +28,6 @@ export default async function ShellLayout({
   return (
     <>
       <UserCacheScopeBootstrap userId={user?.id ?? 'guest'} />
-      {user && <ChatDeviceSync userId={user.id} />}
       <WorkspaceIdentityProvider
         status={status}
         userId={user?.id}
