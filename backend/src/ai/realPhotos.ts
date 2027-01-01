@@ -15,7 +15,7 @@ const ENOUGH = 3;
 // The library asks automated callers to name themselves.
 const CLIENT = { 'User-Agent': 'XrogaBuilder/1.0 (https://xroga.com)' };
 const SUBJECTS = 4;
-const EACH = 5;
+const EACH = 8;
 const KEPT = 300;
 const kept = new Map<string, Photo[]>();
 
@@ -51,12 +51,16 @@ export async function findPhotos(subject: string, signal: AbortSignal, fetcher: 
   // Wide pictures only: a tall one cannot lead a screen.
   const wide = (list: Page[]) => list.filter((page) => page.title && page.thumbnail?.url && (page.thumbnail.width ?? 0) > (page.thumbnail.height ?? 0));
   const thing = key.split(' ').at(-1)!.replace(/s$/, '');
-  const names = (page: Page) => Number(Boolean(page.title?.toLowerCase().includes(thing)));
-  const byName = (list: Page[]) => wide(list).sort((a, b) => names(b) - names(a));
-  const pages = byName(await search(JUDGED));
+  // A word of its own: "e-Sneaker" is a car.
+  const word = new RegExp(`(?<![\\p{L}\\p{N}-])${thing.replace(/[^\p{L}\p{N} ]/gu, '')}`, 'iu');
+  const names = (page: Page) => word.test(page.title?.slice(5) ?? '');
+  // The search also reads descriptions ("burger" once brought castles), so a picture counts when its own name says the thing.
+  const pages = wide(await search(JUDGED)).filter(names);
   if (pages.length < ENOUGH) {
     const have = new Set(pages.map((page) => page.title));
-    pages.push(...byName(await search('')).filter((page) => !have.has(page.title)));
+    const rest = wide(await search('')).filter((page) => !have.has(page.title));
+    pages.push(...rest.filter(names));
+    if (pages.length < ENOUGH) pages.push(...rest.filter((page) => !names(page)));
   }
   const found = pages
     .slice(0, EACH)
@@ -82,7 +86,7 @@ export async function realPhotos(subjects: readonly string[], signal: AbortSigna
   }
   if (!lists.length) return '';
   return 'REAL PHOTOGRAPHS FOR THIS SITE, found and checked for this build. Write these exact addresses into the page, and never another: do not write code that searches for pictures, '
-    + 'and draw nothing to stand in for one. The opening screen leads with a large one of them, brought to life with a slow camera push, layers parting in parallax or a light sweep; '
+    + 'and draw nothing to stand in for one. Each file name says what its picture shows: use those that really show this site\'s subject and leave the rest. The opening screen leads with a large one of them, brought to life with a slow camera push, layers parting in parallax or a light sweep; '
     + 'every product, card and section that shows a real thing has its own. Each is wide, so crop with object-fit:cover, and link each picture\'s credit page.\n'
     + lists.join('\n');
 }
