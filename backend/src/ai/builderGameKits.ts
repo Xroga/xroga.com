@@ -140,6 +140,25 @@ export function gameKitsBody(request = ''): string {
   return [INTRO, ...(best.length ? [`CLOSEST TO THIS REQUEST, IF THEY SERVE IT:\n\n${lines(best)}`, `ALSO AVAILABLE:\n\n${lines(rest)}`] : [lines(rest)])].join('\n\n');
 }
 
+// The parts a website can use as well as a game, and the subjects that call for each. The words are tighter than a
+// game's: a shop that sells "house tools" is not asking for a 3D house.
+const FOR_SITES: ReadonlyArray<readonly [string, RegExp]> = [
+  ['character.wildlife', /\b(?:animals?|wildlife|zoo|safari|pets?|vets?|veterinary|horses?|equestrian|dogs?|birds?|farm|ranch|dairy|deer|sanctuary)\b/i],
+  ['character.animals', /\b(?:animals?|wildlife|zoo|safari|pets?|cats?|lions?|tigers?|wolf|wolves|sharks?|fish|aquarium|snakes?|eagles?|jungle)\b/i],
+  ['world.plants', /\b(?:flowers?|florist|plants?|gardens?|gardening|nursery|farm|forest|botanic(?:al)?|vineyard|orchard|meadow|nature)\b/i],
+  ['world.rock', /\b(?:mountains?|climb(?:ing)?|cliffs?|caves?|desert|canyon|quarry|trek(?:king)?|hik(?:e|es|ing)|geology|volcano|stonework)\b/i],
+  ['world.weather', /\b(?:weather|rain|storm|snow|ski(?:ing)?|surf(?:ing)?|sail(?:ing)?|sunset|sunrise|seasons?|outdoors?|camping)\b/i],
+  ['world.ocean', /\b(?:ocean|boats?|yachts?|sail(?:ing)?|island|div(?:e|ing)|marine|cruise)\b/i],
+  ['vfx.effects', /\b(?:fire|smoke|explosions?|magic|lightning|portal|vfx|particles?|special effects)\b/i],
+];
+
+/** The finished 3D parts a website's subject calls for; at most three, so the writer is not buried. */
+export function siteKitsBody(words: string): string {
+  const ids = FOR_SITES.filter(([, asks]) => asks.test(words)).slice(0, 3).map(([id]) => id);
+  const lines = ids.flatMap((id) => GAME_KITS.filter((kit) => kit.id === id).map((kit) => kit.line));
+  return lines.length ? ['FINISHED 3D PARTS THAT WEBSITES USE TOO, from the helper files named below (they are added for you; never write or edit them). Where a line speaks of a game, make the same calls in the site\'s own 3D scene, behind or beside its content: load after the page shows, pause out of view, and keep a still fallback. Use one only where it serves this subject:', ...lines].join('\n\n') : '';
+}
+
 export const GAME_KITS_SKILL = {
   name: 'game-kits',
   building: true as const,

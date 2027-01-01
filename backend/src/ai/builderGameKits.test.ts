@@ -43,3 +43,13 @@ test('a change to a game that names no game still gets the kits, and is told to 
   const plain = builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request: 'make it faster', plan: ['Faster'], files: { 'script.js': 'const a = 1;' } });
   assert.ok(!builderStepMessages(plain).map((m) => String(m.content)).join('\n').includes('## game-kits'));
 });
+
+test('a website is told of the finished parts its subject calls for, and no others', async () => {
+  const { siteKitsBody } = await import('./builderGameKits.js');
+  const zoo = siteKitsBody('build a beautiful website for our zoo and wildlife sanctuary');
+  assert.match(zoo, /xroga-wildlife/);
+  assert.match(zoo, /xroga-animals/);
+  assert.match(siteKitsBody('a landing page for a mountain climbing school'), /xroga-geology/);
+  assert.match(siteKitsBody('a florist website with our flowers'), /xroga-plants/);
+  assert.equal(siteKitsBody('a website for our accounting firm and its house tools'), '');
+});
