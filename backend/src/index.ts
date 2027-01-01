@@ -51,6 +51,7 @@ import businessAutomationSchedulerRouter from './routes/businessAutomationSchedu
 import storageReconcileRouter from './routes/storageReconcileScheduler.js';
 import browserRunInternalRouter from './routes/browserRunInternal.js';
 import { startBusinessAutomationScheduler } from './services/integrations/businessAutomations.js';
+import { AWAKE_PATH, stayAwake } from './lib/stayAwake.js';
 import dashboardRouter from './routes/dashboard.js';
 import tasksRouter from './routes/tasks.js';
 import referralsRouter from './routes/referrals.js';
@@ -111,6 +112,8 @@ const app = express();
  * The gateway validates the signed Preview hostname and proxies only
  * to the exact private runtime Machine represented by that grant.
  */
+app.post(AWAKE_PATH, stayAwake.answer);
+app.use(stayAwake.watch);
 app.use(runtimePreviewGateway);
 
 const port = Number(process.env.PORT) || 8080;
