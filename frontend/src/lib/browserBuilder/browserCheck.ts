@@ -314,7 +314,24 @@ export async function checkDatabase(files: BuildFiles, base: BuildFiles = {}, si
   return result;
 }
 
+/** Code that reaches a server, signs people in or saves their data somewhere else. */
+const NEEDS_SERVER = /fetch\(\s*["'`]\/(?!\/)|supabase|firebase|WebSocket|XMLHttpRequest|<form[^>]*\baction=|type=["']password|method\s*:\s*["'`](?:post|put|patch|delete)|\b(?:sign|log)[ -]?in\b/i;
+
+/** What a check could not try is listed only where the project has such a thing: nothing else is left "not checked". */
+export function leftToTry(unchecked: readonly string[], files: BuildFiles): string[] {
+  const own = Object.entries(files).filter(([name]) => !/(^|\/)xroga-/.test(name));
+  const text = own.map(([, body]) => body).join('\n');
+  return unchecked.filter((item) => (/^Outside services, sign-in/.test(item) ? NEEDS_SERVER.test(text)
+    : item === 'Types were not checked' ? own.some(([name]) => /\.tsx?$/.test(name))
+      : item === 'Its forms were not filled in' ? /<(?:form|input|textarea|select)\b/i.test(text) : true));
+}
+
 export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<CheckResult> {
+  const result = await tryIt(files, signal, page);
+  return { ...result, unchecked: leftToTry(result.unchecked, files) };
+}
+
+async function tryIt(files: BuildFiles, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {
   const kind = projectKind(files);
   // One program in another language is run when the reader opens Preview; its output is theirs to judge.
   if (kind === 'program') return { failures: [], checked: [], unchecked: ['It was not run automatically: open Preview to run it'] };
