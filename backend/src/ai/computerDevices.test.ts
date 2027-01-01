@@ -101,3 +101,15 @@ test('a step is approved only by allowing the one the server holds, once and in 
   await devices.poll(store, pc.token, at());
   await assert.rejects(devices.approveJob(store, ALICE, late, at()), { status: 409 });
 });
+
+test('a step for a computer that fell asleep is said to be waiting for it, and one never picked up can be sent again', async () => {
+  const { store, pc, at, pass } = await setup();
+  const id = await devices.sendJob(store, ALICE, pc.id, step, at());
+  assert.deepEqual(await devices.readJob(store, ALICE, id, at()), { status: 'queued' });
+  pass(devices.ONLINE_MS);
+  assert.deepEqual(await devices.readJob(store, ALICE, id, at()), { status: 'queued', away: true });
+  pass(devices.QUEUE_MS);
+  const gone = await devices.readJob(store, ALICE, id, at());
+  assert.equal(gone.status, 'failed');
+  assert.equal((gone.result as { notStarted?: boolean }).notStarted, true);
+});

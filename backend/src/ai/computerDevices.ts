@@ -94,9 +94,13 @@ export async function readJob(store: DeviceStore, userId: string, jobId: string,
   const job = await store.job(userId, jobId);
   if (!job) throw new DeviceRefused('No such step.', 404);
   if (job.status === 'queued' && now - job.created > QUEUE_MS && await store.move(job.id, 'queued', 'failed', { args: null })) {
-    return { status: 'failed' as const, result: { ok: false, error: 'The computer did not pick this up in time. Nothing was done.' } };
+    return { status: 'failed' as const, result: { ok: false, notStarted: true, error: 'The computer did not pick this up in time. Nothing was done.' } };
   }
-  if (job.status === 'queued' || job.status === 'running') return { status: job.status };
+  if (job.status === 'queued' || job.status === 'running') {
+    // Asleep, switched off or cut off: the step waits for that same computer and is not failed or moved elsewhere.
+    const device = (await store.devices(userId)).find(item => item.id === job.deviceId);
+    return device && now - device.lastSeen >= ONLINE_MS ? { status: job.status, away: true as const } : { status: job.status };
+  }
   const result = job.result ?? { ok: false, error: job.status === 'cancelled' ? 'This step was cancelled.' : 'The computer stopped before answering. It may or may not have happened: look before doing it again.' };
   if (job.result !== null) await store.move(job.id, job.status, job.status, { result: null, ...(asksFirst(job.result) ? {} : { args: null }) });
   return { status: job.status, result };

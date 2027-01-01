@@ -46,3 +46,35 @@ test('an Allow is carried to the server as an approval of the step it holds, nev
   assert.ok(sent.some(([call]) => call === 'POST /jobs/j1/approve'));
   assert.ok(sent.every(([, body]) => !body.includes('approved')));
 });
+
+test('a sleeping computer pauses the step; it runs once when the same computer is back', async () => {
+  let online = false, sends = 0;
+  const seen: string[] = [];
+  const api = (async (path: string, init?: { method?: string }) => {
+    if (path.endsWith('/jobs') && init?.method === 'POST') {
+      if (!online) throw Object.assign(new Error('Box is not online. It must be on, awake and connected to the internet.'), { status: 409 });
+      sends += 1; return { id: `j${sends}` };
+    }
+    if (path.endsWith('/jobs/j1')) return { status: 'failed', result: { ok: false, notStarted: true, error: 'not picked up' } };
+    if (path.endsWith('/jobs/j2')) return { status: 'done', result: { ok: true, result: 'done' } };
+    return { devices: [{ id: 'd1', name: 'Box', online }] };
+  }) as DeviceDeps['api'];
+  let waits = 0;
+  const deps = { api, pause: async () => { waits += 1; if (waits === 3) online = true; }, onPaused: (name: string) => seen.push(name) } as unknown as DeviceDeps;
+  const result = await runOn({ on: 'Box', command: 'x' }, 'run', false, new AbortController().signal, deps);
+  assert.deepEqual(result, { ok: true, result: 'done' });
+  assert.equal(sends, 2, 'the second send only because the first was never started');
+  assert.ok(seen.includes('Box'));
+});
+
+test('time spent asleep does not use up the time a running step has to answer, and it is never sent twice', async () => {
+  let asked = 0, sends = 0;
+  const api = (async (path: string, init?: { method?: string }) => {
+    if (path.endsWith('/jobs') && init?.method === 'POST') { sends += 1; return { id: 'j1' }; }
+    if (path.endsWith('/jobs/j1')) { asked += 1; return asked < 900 ? { status: 'running', away: true } : { status: 'done', result: { ok: true } }; }
+    return { devices: [{ id: 'd1', name: 'Box', online: true }] };
+  }) as DeviceDeps['api'];
+  const result = await runOn({ on: 'Box' }, 'run', false, new AbortController().signal, { api, pause: async () => {} } as unknown as DeviceDeps);
+  assert.deepEqual(result, { ok: true });
+  assert.equal(sends, 1);
+});

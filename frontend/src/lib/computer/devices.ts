@@ -13,6 +13,8 @@ export interface DeviceDeps {
   /** What the connected computer says it is. */
   here: string;
   pause?: (ms: number, signal: AbortSignal) => Promise<void>;
+  /** PAUSED_DEVICE_UNAVAILABLE: a step is waiting for this computer to wake or reconnect. */
+  onPaused?: (name: string) => void;
 }
 
 const BASE = '/api/computer/devices';
@@ -46,12 +48,35 @@ export async function runOn(args: Record<string, unknown>, tool: string, approve
   let device = find(await devices(deps.api), String(on));
   if (!device?.online) device = find(await devices(deps.api, true), String(on));
   if (!device) return { ok: false, error: `No computer is called "${on}". computers {action:"list"} shows them.` };
+  const wanted = device;
+  /** Waits, for as long as the person lets the task run, until the same computer answers again. */
+  const back = async () => {
+    deps.onPaused?.(wanted.name);
+    for (;;) {
+      await (deps.pause ?? sleep)(3_000, signal);
+      signal.throwIfAborted();
+      const now = (await devices(deps.api, true)).find(item => item.id === wanted.id);
+      if (now?.online) return;
+    }
+  };
+  /** Nothing has run when this is called, so sending after a wait cannot do anything twice. */
+  const send = async () => {
+    for (;;) {
+      try {
+        return (await deps.api<{ id: string }>(`${BASE}/${wanted.id}/jobs`, { method: 'POST', signal, body: JSON.stringify({ tool, args: rest }) })).id;
+      } catch (error) {
+        signal.throwIfAborted();
+        if (!(error instanceof Error && / is not online/.test(error.message))) throw error;
+        await back();
+      }
+    }
+  };
   let id: string;
   try {
-    ({ id } = await deps.api<{ id: string }>(`${BASE}/${device.id}/jobs`, { method: 'POST', signal, body: JSON.stringify({ tool, args: rest }) }));
+    id = await send();
   } catch (error) {
     signal.throwIfAborted();
-    // Offline, removed or too much waiting: said plainly, so the model can tell the person.
+    // Removed or too much waiting: said plainly, so the model can tell the person.
     forgetDevices();
     return { ok: false, error: error instanceof Error ? error.message : 'That computer could not be reached.' };
   }
@@ -62,11 +87,24 @@ export async function runOn(args: Record<string, unknown>, tool: string, approve
     // Ten minutes is the longest one step may take to answer; long commands answer at once and are watched.
     for (let asked = 0; asked < 700; asked += 1) {
       await (deps.pause ?? sleep)(asked < 30 ? 500 : 1_000, signal);
-      const reply = await deps.api<{ status: string; result?: ToolAnswer }>(`${BASE}/jobs/${id}`, { signal }).catch(error => {
+      const reply = await deps.api<{ status: string; away?: boolean; result?: ToolAnswer & { notStarted?: boolean } }>(`${BASE}/jobs/${id}`, { signal }).catch(error => {
         signal.throwIfAborted();
         if (asked > 600) throw error;
         return { status: 'running' as const, result: undefined };
       });
+      if (reply.away) {
+        // Time asleep is not time taken to answer.
+        deps.onPaused?.(wanted.name);
+        asked -= 1;
+        await (deps.pause ?? sleep)(3_000, signal);
+        continue;
+      }
+      if (reply.result?.notStarted) {
+        await back();
+        id = await send();
+        asked = -1;
+        continue;
+      }
       if (reply.result?.needsApproval && approved && !allowed) {
         // The person clicked Allow: the server approves the step it already holds, and that one is waited for.
         allowed = true;

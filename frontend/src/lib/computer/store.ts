@@ -136,7 +136,8 @@ const ofThatFile = (name: string, args: Record<string, unknown>, answer: ToolAns
     : answer;
 
 /** What reaching the person's other computers over the internet needs. */
-const reach = (signal: AbortSignal, local: boolean): DeviceDeps => ({
+const reach = (signal: AbortSignal, local: boolean, onProgress?: (event: Progress) => void): DeviceDeps => ({
+  onPaused: () => onProgress?.({ phase: 'waiting', what: 'computer' }),
   api: apiFetch,
   local: local ? (tool, args, approved) => helper('/tool', { tool, args, approved }, signal) : undefined,
   pairingKey,
@@ -384,15 +385,15 @@ export const computer = {
             return text;
           } }), toolSignal, builds)
           : name === 'computers'
-          ? computersTool(args, approved, toolSignal, reach(toolSignal, state.connected))
+          ? computersTool(args, approved, toolSignal, reach(toolSignal, state.connected, onProgress))
           : name === 'save_attached' && (inFolder || !(state.connected || overInternet(args)))
           ? { ok: false, error: 'Putting an attached file on the computer needs the full computer connection.' }
           : name === 'save_attached'
           ? saveAttached(link.attached, args, approved, (tool, toolArgs, ok) => overInternet(args)
-            ? runOn({ ...toolArgs, on: args.on }, tool, ok, toolSignal, reach(toolSignal, state.connected))
+            ? runOn({ ...toolArgs, on: args.on }, tool, ok, toolSignal, reach(toolSignal, state.connected, onProgress))
             : helper('/tool', { tool, args: toolArgs, approved: ok }, toolSignal))
           : overInternet(args)
-          ? runOn(args, name, approved, toolSignal, reach(toolSignal, state.connected))
+          ? runOn(args, name, approved, toolSignal, reach(toolSignal, state.connected, onProgress))
           : !state.connected && !inFolder
           ? { ok: false, error: 'No computer is connected, so this cannot be done here.' }
           : name === 'save_build'
