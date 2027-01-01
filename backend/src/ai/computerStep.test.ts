@@ -1024,3 +1024,10 @@ test('a working step is told that what it drafts while thinking is not saved', (
   assert.match(system, /nothing written while thinking is saved/i);
   assert.match(system, /the file itself is written once, in the call/i);
 });
+
+test('a working step designs each piece for its own request and chooses found models by looking at them', () => {
+  const system = String(computerStepMessages(computerStepSchema.parse({ attempt: '11111111-1111-4111-8111-111111111111', request: 'make me a snow leopard with lightning', computer: 'Windows 11', turns: [] }))[0]!.content);
+  assert.match(system, /never a house style/i);
+  assert.match(system, /grows out of that body/i);
+  assert.match(system, /find models <words> --look/);
+});
