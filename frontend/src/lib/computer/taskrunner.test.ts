@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type IncomingMessage } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+
+const bundle = resolve(__dirname, '../../../public/connect/taskrunner.mjs');
+const read = async (request: IncomingMessage) => { let text = ''; for await (const piece of request) text += piece; return JSON.parse(text); };
+
+test('the shipped runner carries a task on as its own process and keeps no secret on disk', async () => {
+  const seen: Array<{ url: string; auth: string; origin: string; body: any }> = [];
+  let asked = 0;
+  const server = createServer(async (request, response) => {
+    seen.push({ url: request.url!, auth: String(request.headers.authorization), origin: String(request.headers.origin), body: await read(request) });
+    response.setHeader('content-type', 'application/json');
+    response.end(JSON.stringify(request.url === '/tool' ? { ok: true, result: { files: ['a.txt'] } }
+      : asked++ === 0 ? { tool: 'list', args: { path: 'a' } } : { done: 'Listed the folder.' }));
+  });
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address() as { port: number };
+  const folder = mkdtempSync(join(tmpdir(), 'xroga-task-'));
+  try {
+    writeFileSync(join(folder, 'job.json'), JSON.stringify({ runId: 'r1', request: 'list a', turns: [], state: 'running',
+      api: `http://127.0.0.1:${port}`, origin: 'https://xroga.com', port, body: { request: 'list a', parts: true } }));
+    const child = spawn(process.execPath, [bundle, folder], { stdio: ['pipe', 'ignore', 'pipe'] });
+    let errors = '';
+    child.stderr.on('data', piece => { errors += piece; });
+    child.stdin.end(JSON.stringify({ token: 'SIGN-IN-TOKEN', key: 'PAIRING-KEY' }));
+    const code = await new Promise(done => child.on('exit', done));
+    assert.equal(code, 0, errors);
+    const text = readFileSync(join(folder, 'job.json'), 'utf8');
+    const job = JSON.parse(text);
+    assert.equal(job.state, 'done');
+    assert.match(job.answer, /Listed the folder\./);
+    assert.ok(!text.includes('SIGN-IN-TOKEN') && !text.includes('PAIRING-KEY'));
+    assert.deepEqual(seen.map(call => call.url), ['/api/computer/step', '/tool', '/api/computer/step']);
+    assert.equal(seen[0]!.auth, 'Bearer SIGN-IN-TOKEN');
+    assert.equal(seen[1]!.auth, 'Bearer PAIRING-KEY');
+    assert.equal(seen[1]!.origin, 'https://xroga.com');
+    assert.equal(seen[2]!.body.request, 'list a');
+    assert.ok(seen[2]!.body.turns.some((turn: { tool: string }) => turn.tool === 'list'));
+  } finally {
+    server.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
