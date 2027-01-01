@@ -73,7 +73,7 @@ defineCheck({
         throw new Error('navigate not marked as written by the agent');
       // Under the answer: Copy and its time, and no message info.
       const answered = await read();
-      report.answerLine = answered.buttons?.includes('Copy') && /\bnow\b|minute/.test(answered.transcript);
+      report.answerLine = answered.buttons?.includes('Copy') && /\b[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}/.test(answered.transcript);
       if (!report.answerLine || /tokens ·/.test(answered.transcript))
         throw new Error(`answer line:\n${answered.transcript}`);
 

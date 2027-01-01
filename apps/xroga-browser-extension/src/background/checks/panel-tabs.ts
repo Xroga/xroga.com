@@ -22,7 +22,8 @@ defineCheck({
     await seedFixtureModel();
     await scriptReplies([
       { toolCalls: [{ name: 'tabs', input: { action: 'open', url: `${FIXTURE_ORIGIN}/c-effects.html` } }] },
-      { toolCalls: [{ name: 'done', input: { outcome: 'partial', summary: 'Opened the effects page.' } }] },
+      // The task then waits for an answer: one that had ended would have closed the tab it opened.
+      { text: 'Opened the effects page.', toolCalls: [{ name: 'ask_user', input: { question: 'Go on?' } }] },
     ]);
     const start = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
     const other = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/index.html`, active: false });

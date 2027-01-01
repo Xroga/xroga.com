@@ -9,6 +9,8 @@ import { roleOf, valueOf } from './ax';
 /** Limits: 20 frames, depth 5, minimum 10×10 px, ad frames skipped; 10 s per capture command. */
 export const FRAME_LIMITS = { maxFrames: 20, maxDepth: 5, minSize: 10 };
 export const CAPTURE_COMMAND_TIMEOUT_MS = 10_000;
+/** The main page may be very large (a table of thousands of rows takes Chrome longer than 10 s to describe); without it there is nothing to read at all. */
+export const MAIN_CAPTURE_TIMEOUT_MS = 25_000;
 /** One small question about one element: a page that cannot answer in this time does not hold the whole read. */
 const LOOKUP_TIMEOUT_MS = 4_000;
 const MAX_FIELD_LOOKUPS = 300;
@@ -275,7 +277,7 @@ export async function captureTier1(
             frame.sessionId,
             'Accessibility.getFullAXTree',
             { frameId: frame.frameId },
-            CAPTURE_COMMAND_TIMEOUT_MS,
+            frame.parentFrameId ? CAPTURE_COMMAND_TIMEOUT_MS : MAIN_CAPTURE_TIMEOUT_MS,
           );
           frame.nodes = nodes;
           frame.fields = await fieldFacts(cdp, frame.sessionId, nodes);

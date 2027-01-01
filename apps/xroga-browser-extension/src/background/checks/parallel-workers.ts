@@ -24,8 +24,8 @@ defineCheck({
   title: 'Parallel worker runs',
   description: 'A parent run starts three workers in three windows, collects their compact results and finishes; one worker takes a helper for part of its own work.',
   async run() {
-    await seedFixtureModel();
-    await chrome.storage.local.set({ 'nb.providers': [FIXTURE_PROVIDER] });
+    // The parent run is offered every tool: after other checks the 32k default window is too small for it.
+    await seedFixtureModel(64000);
     await chrome.storage.local.remove('xroga_parallel_jobs_v1');
     await scriptReplies([
       {

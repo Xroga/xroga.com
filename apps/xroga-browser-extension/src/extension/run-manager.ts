@@ -568,6 +568,11 @@ export class RunManager {
       this.#pauseRequested.add(id);
       this.#stop(id);
     }
+    // The tabs Xroga opened go with its panel, those of paused and finished tasks alike. The person's own tabs stay.
+    await Promise.all((await this.scope.tasksWithAgentTabs()).map(async id => {
+      await this.#runs.get(id)?.done.catch(() => undefined);
+      await this.scope.finish(id).catch(() => undefined);
+    }));
   }
 
   async controlCanonical(type: 'pause-task' | 'resume-task', runId: string): Promise<void> {
@@ -1453,6 +1458,10 @@ export class RunManager {
     entryId?: string,
     text?: string,
   ): Promise<void> {
+    // A run that has already shown how it ended is only putting things away: Retry pressed then waits for it, and is not refused.
+    const ending = this.#runs.get(conversationId);
+    const shown = this.#records.get(conversationId)?.status;
+    if (ending && shown && shown !== 'running' && shown !== 'awaiting_user') await ending.done.catch(() => undefined);
     if (this.#runs.has(conversationId)) {
       this.journal.direct(conversationId, connection.sink, { type: 'error', message: 'run.stopFirst' });
       return;
@@ -2186,6 +2195,7 @@ export class RunManager {
       let end: LoopEnd | undefined;
       let crashed = false;
       let offline = false;
+      let resumesByItself = false;
       let canonical: Awaited<ReturnType<typeof startXrogaModelRun>> | undefined;
       // Adaptive: no reasoning on routine turns, high after an error, a result in doubt or a read-back of written work, max on a stall (measured 2026-11-23: 17 of 18 replica tasks, about a third to a half faster than high on routine work).
       // Adaptive, never above high (owner: no max). Planning turns and every turn after an error, a result in doubt or a read-back of written work run at high; routine
@@ -2841,6 +2851,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
             ) {
               const tries = this.#autoResumes.get(conversationId) ?? 0;
               this.#autoResumes.set(conversationId, tries + 1);
+              resumesByItself = true;
               setTimeout(() => {
                 if (this.#stoppedByPerson.has(conversationId)) return;
                 void this.#continue(conversationId, 'interrupted', 'the model request timed out and the run resumed by itself; observe before acting.').catch(() => undefined);
@@ -2870,9 +2881,16 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         await this.#closeSession(conversationId).catch(() => undefined);
         // A worker compact result goes to its parent; a parent that ended stops the workers it still has.
         const wasWorker = this.#workerConversations.has(conversationId);
-        if (!wasWorker && !crashed && end?.status === 'done' && end.outcome === 'success' && !end.chat && !(this.#queues.get(conversationId)?.length)) {
-          const closed = await this.scope.finish(conversationId, end.summary ?? '').catch(() => 0);
-          await this.#notice(conversationId, `Task finished.${closed ? ` I closed ${closed} tab${closed === 1 ? '' : 's'} I had opened and no longer need; your result and your own tabs are still open.` : ''} What should I do next?`, 'info');
+        // Its tabs are closed however it ended. They stay while it only waits: for an answer, for the person who paused it, or to go on by itself.
+        const waits = crashed || offline || connectionLost || pausedByUser || resumesByItself
+          || end?.status === 'awaiting_user' || record.status === 'awaiting_user' || !!this.#queues.get(conversationId)?.length;
+        if (!waits) {
+          const tidied = await this.scope.finish(conversationId).catch(() => ({ closed: 0, documents: [] as string[] }));
+          const succeeded = end?.status === 'done' && end.outcome === 'success' && !end.chat;
+          const closed = tidied.closed ? `I closed ${tidied.closed} tab${tidied.closed === 1 ? '' : 's'} I had opened; your own tabs are still open.` : '';
+          const documents = tidied.documents.length ? `\nSaved in: ${tidied.documents.join(' ')}` : '';
+          if (!wasWorker && succeeded) await this.#notice(conversationId, `Task finished.${closed ? ` ${closed}` : ''} What should I do next?${documents}`, 'info');
+          else if (!wasWorker && closed) await this.#notice(conversationId, `${closed}${documents}`, 'info');
         }
         if (this.#workerConversations.has(conversationId)) {
           const branch = await activeBranch(conversationId).catch(() => []);

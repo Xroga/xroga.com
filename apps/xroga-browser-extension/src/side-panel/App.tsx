@@ -230,6 +230,8 @@ export function App() {
     let room = (XROGA_PRODUCT ? MAX_XROGA_FILES : MAX_FILES) - files.length;
     const available = MAX_XROGA_FILES - files.length;
     if (XROGA_PRODUCT && list.length > available) setAttachError('Attach up to ten files per task.');
+    // A file past the limit is not kept: say so, or it looks attached.
+    if (!XROGA_PRODUCT && list.length > room) setAttachError(t('composer.attachFull', { count: MAX_FILES }));
     for (let file of XROGA_PRODUCT ? list.slice(0, Math.max(0, available)) : list) {
       if (XROGA_PRODUCT && /\.(?:pdf|docx|xlsx)$/i.test(file.name) && file.size <= MAX_XROGA_FILE) {
         try {

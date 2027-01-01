@@ -16,7 +16,8 @@ defineCheck({
   description:
     'Drops a text file, an image and a PDF on the composer, sends, and checks the request and the canary; then drops 17 files.',
   async run() {
-    await seedFixtureModel();
+    // Three attached files and every instruction need more than the small default window.
+      await seedFixtureModel(64000);
     const tab = await chrome.tabs.create({ url: chrome.runtime.getURL('/sidepanel.html'), active: true });
     await waitForLoad(tab.id!);
     await sleep(600);
@@ -42,7 +43,7 @@ defineCheck({
       const requests = (await (await fetch('http://localhost:8787/__llm/requests')).json()) as Array<{
         messages: Array<{ role: string; content: unknown }>;
       }>;
-      const request = requests.at(-1)!;
+      const request = requests.find(r => JSON.stringify(r.messages).includes('Kq7Canary')) ?? requests.at(-1)!;
       const userText = request.messages
         .filter(m => m.role === 'user')
         .flatMap(m =>
@@ -66,7 +67,7 @@ defineCheck({
       const many = (await panel(id, 'read')).body as string;
       const report = {
         chipsShown: /notes\.md/.test(chips) && /pixel\.png/.test(chips),
-        pdfRefused: /PDF and Office files cannot be read/.test(chips) && !/report\.pdf\s*\d/.test(chips),
+        pdfKept: /report\.pdf\s*\d/.test(chips),
         textInBoundary:
           /<<<page-content \w+ source=attachment «Kq7Canary notes\.md»>>>[\s\S]*The meeting is at 3pm\.[\s\S]*<<<end-page-content/.test(
             userText,
@@ -76,7 +77,7 @@ defineCheck({
         visionNotice: /cannot see images: pixel\.png/.test(after.transcript),
         chipsOnMessage: /Kq7Canary notes\.md/.test(after.transcript),
         movedToConversation:
-          conversationBlobs.length === 2 && (await getBlob(conversationBlobs[0].id))?.conversationId !== '',
+          conversationBlobs.length === 3 && (await getBlob(conversationBlobs[0].id))?.conversationId !== '',
         sixteenKept: /many-16\.txt/.test(many) && !/many-17\.txt/.test(many),
         fullNotice: /A message can have up to 16 files and screenshots/.test(many),
         leaks: canaryLeaks(userText),

@@ -35,6 +35,7 @@ const CALLS: Call[] = [
   ['compose_video', { help: 'spec' }], ['record_screen', { action: 'status' }], ['record_demo', { action: 'list' }], ['export_workflow', { action: 'list' }],
   ['leads', { action: 'save', leads: [{ name: 'Every Tool', company: 'Check Ltd', email: 'hello@every-tool.example', url: 'https://every-tool.example', evidence: 'https://every-tool.example/contact' }] }],
   ['leads', { action: 'list' }], ['outreach', { action: 'due' }], ['job_alerts', { emails: [{ subject: 'New job: Video editor', text: 'Video editor wanted at Check Ltd https://example.com/jobs/1' }] }],
+  ['domain_check', { domain: 'example.com' }], ['verify_emails', { emails: ['ann@example.com', 'bob@gmial.com'] }],
   ['batch', { steps: [{ tool: 'snapshot' }, { tool: 'read' }] }], ['parallel_task_status', {}],
   ['find_contacts', { sites: ['https://example.com'] }], ['delegate', { jobs: [{ url: 'https://example.com' }] }],
   ['plan', { action: 'update', id: 'a', status: 'done', note: 'Every tool answered.' }],
@@ -43,7 +44,7 @@ const CALLS: Call[] = [
 const ELSEWHERE: Record<string, string> = {
   screenshot: 'needs a model that sees: canvas checks', hunt_leads: 'live hunts', find_opportunities: 'live hunts', find_businesses: 'live-new-tools', find_hiring: 'live-new-tools', menu_path: 'painted menus',
   write_grid: 'sheet checks', read_sheet: 'sheet checks', sheet_guard: 'sheet checks', site_action: 'needs a listed site', transcribe: 'media', media: 'media', convert_media: 'media',
-  edit_xlsx: 'needs an attachment', convert_image: 'media', start_parallel_tasks: 'parallel checks', find_image: 'repo-features',
+  edit_xlsx: 'needs an attachment', submit_each: 'needs a form of its own: batch-plan tests', convert_image: 'media', start_parallel_tasks: 'parallel checks', find_image: 'repo-features',
 };
 
 defineCheck({
