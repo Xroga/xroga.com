@@ -942,7 +942,17 @@ const submittedRequestLimit =
   /** Carries this turn's question or build on if the chat is left before anything that goes on by itself has begun. */
   const leftTurnRef = useRef<(() => void) | null>(null);
   /** Leave the chat: an answer that was waiting on its plan is started first, then only the connection is let go. */
+  /** The open turn is working on files in this browser, which only this page can finish. */
+  const browserPassRef = useRef(false);
   const leaveCurrentRun = useCallback(() => {
+    // Leaving its chat only takes it off the screen: it goes on, and its answer is put into its own chat.
+    if (browserPassRef.current) {
+      browserPassRef.current = false;
+      unsentAnswerRef.current = null;
+      leftTurnRef.current = null;
+      abortRef.current = null;
+      return;
+    }
     const start = unsentAnswerRef.current;
     unsentAnswerRef.current = null;
     start?.();
@@ -3219,6 +3229,7 @@ const stopRequestedRunIdRef =
       let turnFailed = false, serverWritesOn = false;
       const controller = new AbortController();
       abortRef.current = controller;
+      browserPassRef.current = false;
       if (!incognito) chatActivity.began(originatingSessionId, assistantId, 'answer');
 
       startTerminalRun();
@@ -3832,8 +3843,9 @@ if (
               kind: needsCurrentSources || semanticPlan.goalContract.requiredCapabilities.includes('research.public-web')
                 ? 'source-backed' : 'standard',
             });
+            browserPassRef.current = !incognito && Boolean(mediaWish || attachments?.some(file => file.name === VIDEO_INDEX_NAME || file.name === PICTURE_INDEX_NAME));
             let answerFiles = mediaWish ? await withPlannedMedia(mediaWish) : attachments;
-            if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+            if (controller.signal.aborted || (!browserPassRef.current && abortRef.current === controller && sessionIdRef.current !== originatingSessionId)) return;
             let looksAtVideo = Boolean(answerFiles?.some(file => file.name === VIDEO_INDEX_NAME || file.name === PICTURE_INDEX_NAME));
             let worksOnPapers = Boolean(answerFiles?.some(file => file.name === PAPER_INDEX_NAME));
             const handlers = { signal: controller.signal, onProgress: (frame: Record<string, unknown>) => pushTerminalEvent('progress', frame),
@@ -3902,8 +3914,9 @@ if (
             const toolsAsked = Boolean(drafted.response?.includes(FILES_MARK)) && !looksAtVideo && !papersAsked.length && !controller.signal.aborted;
             if (toolsAsked) {
               looksAtVideo = true;
+              if (!incognito && sessionIdRef.current === originatingSessionId) browserPassRef.current = true;
               sentAttachments = answerFiles = await withPlannedMedia(messages.some(message => [...(message.attachedFiles ?? []), ...(message.madeFiles ?? [])].some(file => file.videoId || file.pictureId || (file as MadeCard).designId)) ? 'change' : 'make');
-              if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+              if (controller.signal.aborted || (!browserPassRef.current && abortRef.current === controller && sessionIdRef.current !== originatingSessionId)) return;
               setPendingReply({ messageId: assistantId, kind: 'standard' });
             }
             const firstResult = earlierTables.length || papersAsked.length || toolsAsked ? await askForAnswer() : drafted;
@@ -3943,7 +3956,23 @@ if (
               ask: note => { sentAttachments = withPaperNote([...(answerFiles ?? []), ...papersAsked], note); return askForAnswer(); },
               onProgress: text => { if (!controller.signal.aborted && sessionIdRef.current === originatingSessionId) setPipelineMessage(text); },
             }).finally(() => setPendingReply((current) => current?.messageId === assistantId ? null : current));
-            if (controller.signal.aborted || sessionIdRef.current !== originatingSessionId) return;
+            if (controller.signal.aborted) return;
+            if (abortRef.current !== controller && (sentAttachments?.length || looksAtVideo)) {
+              // Its chat was left while files were worked on: the answer and what was made are put into that chat.
+              const entry = loadTerminalHistory().find(item => item.id === originatingSessionId);
+              const content = withoutBuildMarks(beforeReferences(result.response || '')).split(CALCULATE_MARK).join('').split(PAPER_MARK).join('').split(FILES_MARK).join('').trim();
+              const made = (result as { madeFiles?: MadeCard[] }).madeFiles;
+              if (made?.length) void import('@/lib/video/made').then(({ storeMade }) => storeMade(made));
+              if (entry && (content || made?.length)) {
+                const reply = { id: assistantId, role: 'assistant', content, createdAt: turnStartedAt, agent: 'Xroga AI Brain', replyState: undefined, ...(made?.length ? { madeFiles: made } : {}) } as ChatMessage;
+                saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: withReply(entry.messages, reply), flushSidebar: true });
+                if (sessionIdRef.current === originatingSessionId) setMessages((current) => withReply(current, reply));
+                else window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
+              }
+              chatActivity.ended(originatingSessionId, assistantId, 'done', sessionIdRef.current !== originatingSessionId);
+              return;
+            }
+            if (sessionIdRef.current !== originatingSessionId) return;
             const readNow = (result as { readFiles?: Array<{ name: string; url?: string }> }).readFiles;
             // A linked table is remembered by its address, an attached one by its rows.
             const linked = (Array.isArray(readNow) ? readNow : []).flatMap(file => (typeof file.url === 'string' && file.url.startsWith('https://') ? [{ url: file.url, name: file.name }] : []));
