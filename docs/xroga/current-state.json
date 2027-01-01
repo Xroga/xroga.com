@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "1f44a39fe81e697276cde44873c85ba68d1369135f4e40adc60973281387b84d",
+      "sha256": "c7ca08f8d69a41b68ec3d8ded0d6778a1169a4ad020430139acbb5bd26f97f9a",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -2999,6 +2999,7 @@
         "DEFINITION",
         "FILES",
         "FILES_SHELL",
+        "FIND_REAL",
         "GENERATED",
         "KEEP_GAME",
         "KEEP_SITE",
@@ -4427,7 +4428,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "df26c8a9d4b9bb38ec95baf92e74e028d1cea9943461976d43352626c15e8caf",
+      "sha256": "9095dc4e91bbbaf4caf918f8adb76b4cf021f70918e08dd10be4a6f1d253cc16",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -5988,7 +5989,7 @@
       "id": "surface:38e2dc24ce49ddff299e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerStep.ts",
-      "sha256": "cfba72183ed6b1be8e432d2bf1441985a3d7fb886ba86d99e438e60c5a1a9dee",
+      "sha256": "9e0ecd7022d86e9826c38895389872fbbedb16883a6d2e4c595b8d00822adb1d",
       "symbols": [
         "ACTION",
         "BESIDE",
@@ -22501,7 +22502,7 @@
       "id": "surface:020ca9e7db78e846691e",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/studiedProducts.ts",
-      "sha256": "a40c27b098cb53b4c865f1c5f77b083efd5fe062df853e8a78f3232ed4ee431d",
+      "sha256": "e62d69ecf22e20d7206ffff526193beddb3d64be3b0194dcb44d095300026777",
       "symbols": [
         "PRODUCT_LESSONS",
         "STUDIED_SKILLS"
@@ -228263,9 +228264,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:132d3667231999e5ebae",
+      "id": "finding:25aced372b0c80dbd13e",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 78,
+      "line": 92,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -228273,9 +228274,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:70bc682b075ccd45aed7",
+      "id": "finding:991565a6c282d9c39df3",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 162,
+      "line": 176,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -228283,9 +228284,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:669e0c211b6faa6645c5",
+      "id": "finding:ed3249648a96cd8be44b",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 162,
+      "line": 176,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -228483,7 +228484,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3566d082cb2a3c2389bb",
+      "id": "finding:ed357a85731c52e4d8bc",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 77,
       "kind": "PLACEHOLDER",
