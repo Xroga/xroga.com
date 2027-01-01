@@ -290,7 +290,7 @@ router.post('/step', (req, res, next) => {
     const { step: shown, restore, restoreReply } = hidden;
     const messages: ChatMessage[] = builderStepMessages(shown, remembered ? { ...seen, text: [remembered, seen.text].filter(Boolean).join('\n\n') } : seen);
     // A habit is learned only from the person's own words: not where a page, file or looked-up text was part of the request.
-    const learns = body.data.step === 'write' && !body.data.part && !body.data.notes && !seen.text && !seen.images?.length && !seen.screenshot;
+    const learns = body.data.step === 'write' && (!body.data.part || body.data.part.first) && !body.data.notes && !seen.text && !seen.images?.length && !seen.screenshot;
     const mine = 'habits' in body.data && body.data.habits?.length && await memoryEnabled(context).catch(() => false) ? habitGuidance(body.data.habits) : '';
     if (mine && messages[0]?.role === 'system') messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${mine}` };
     if (learns && messages[0]?.role === 'system') messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${LEARN_ASK}` };
