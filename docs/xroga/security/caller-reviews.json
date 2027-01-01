@@ -29907,7 +29907,7 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sourceSha256": "47a943159e3190da934fcbc4393551b69885ea7275d80a7e0c4044f72943eb43",
+      "sourceSha256": "c3aff4d0ed9bda2e65bafee67c082f3c96ee274cc291ba03938e80b7c121c3b1",
       "callIds": [
         "e84a17b4e32175cb6b10"
       ],
