@@ -175,7 +175,6 @@ function scrollTimeline(section, items, { onChange } = {}) {
 }
 
 const CARS = 'https://threejs.org/examples/models/gltf/';
-const THREE_AT = 'https://cdn.jsdelivr.net/npm/three@0.170.0';
 
 /**
  * A studio-lit 3D car that looks photographed: lacquered paint, reflections, a soft shadow, a slow turn and drag to
@@ -193,8 +192,8 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
   let apply = () => {};
   const ready = (async () => {
     const [THREE, { GLTFLoader }, { DRACOLoader }, { RoomEnvironment }, { OrbitControls }] = await Promise.all([
-      import(`${THREE_AT}/+esm`), import(`${THREE_AT}/examples/jsm/loaders/GLTFLoader.js/+esm`), import(`${THREE_AT}/examples/jsm/loaders/DRACOLoader.js/+esm`),
-      import(`${THREE_AT}/examples/jsm/environments/RoomEnvironment.js/+esm`), import(`${THREE_AT}/examples/jsm/controls/OrbitControls.js/+esm`)]);
+      import('https://cdn.jsdelivr.net/npm/three@0.170.0/+esm'), import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm'), import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js/+esm'),
+      import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm'), import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm')]);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

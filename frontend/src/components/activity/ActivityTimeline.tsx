@@ -219,7 +219,7 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           {waiting ? null : <span className={styles.sr}>Working</span>}
           <span className={styles.liveText} dir="auto" title={lineText}>{shortStep(lineText)}</span>
           {/* What is going on now counts its own seconds from where the last step ended, beside the whole run's time. */}
-          {elapsed ? <span className={styles.meta} aria-hidden="true">{since ? `${since} · ${elapsed}` : elapsed}</span> : null}
+          {elapsed ? <span className={styles.meta} aria-hidden="true">{[plan.length > 1 ? `${plan.filter(entry => entry.type === 'note' && entry.planStatus === 'done').length} of ${plan.length} tasks` : '', since, elapsed].filter(Boolean).join(' · ')}</span> : null}
           {hasDetails ? <ChevronDown className={styles.chevron} aria-hidden="true" /> : null}
         </button>
         {processing?.checklist && (!hasStream || processing.checklistSource === 'plan') ? <ProcessingSurface view={processing} listOnly /> : null}
