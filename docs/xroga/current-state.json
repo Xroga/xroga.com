@@ -4421,7 +4421,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "7f48c0eae3a7397b6712c2c0f141a595ad2332ba6cb755d4d736d9cab062d092",
+      "sha256": "20b3db11b9d307cef7897c323c3c37a3c5ba768f99390832392d280a3e718f17",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -24527,7 +24527,7 @@
       "id": "surface:2caccad5e3c57290edad",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "fb20be0581a68694e4e0203e2de2dce8f4ec3f0bd3c226a4e095145dd9548468",
+      "sha256": "fe78493e9d97f64c76de8f1131a127688d27ec5228836659c8fd5150b0386563",
       "symbols": [
         "CONNECTED_COMPUTER_RULE",
         "NO_COMPUTER_RULE",
@@ -88506,7 +88506,7 @@
       "id": "surface:1dacf962de020747d05b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "5e7448b424dc7da50d954047488051338bb363e3b78a475e40fbd8779c6c82c8",
+      "sha256": "bfd2b1fc5946c47949302945f963f7c5809f32e005ab50c654043de759bfbea8",
       "symbols": [
         "ActivityTimeline",
         "ActivityTimelineProps",
@@ -228300,7 +228300,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:52be724ca960b83ea717",
+      "id": "finding:a6579f1b6e52182f48f6",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 74,
       "kind": "PLACEHOLDER",
@@ -230030,7 +230030,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:0194c46d0f2020dda618",
+      "id": "finding:4a29d039e30f213039ec",
       "sourcePath": "backend/src/ai/universal/semanticRequestPlanner.ts",
       "line": 843,
       "kind": "TODO",
