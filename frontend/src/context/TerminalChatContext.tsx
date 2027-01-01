@@ -536,6 +536,8 @@ export interface ChatMessage {
   madeFiles?: MadeCard[];
   agent?: string;
   createdAt?: number;
+  /** When the answer was finished on this device; absent while it is being written. */
+  finishedAt?: number;
   featureOutput?: unknown;
   webSources?: Array<{
     title: string;
@@ -753,6 +755,14 @@ export function TerminalChatProvider({
   const buildChatRef = useRef(messages);
   buildChatRef.current = messages;
   const [animatingId, setAnimatingId] = useState<string | null>(null);
+  const answeringRef = useRef<string | null>(null);
+  // Stamps the moment an answer stops being written, however it ended.
+  useEffect(() => {
+    const now = loading ? heavyAssistantId ?? animatingId : null;
+    const before = answeringRef.current;
+    answeringRef.current = now;
+    if (before && before !== now) setMessages((list) => list.map((row) => (row.id === before && !row.finishedAt ? { ...row, finishedAt: Date.now() } : row)));
+  }, [loading, heavyAssistantId, animatingId]);
   const [pendingReply, setPendingReply] = useState<TerminalChatContextValue['pendingReply']>(null);
   const [swarmActiveAgent, setSwarmActiveAgent] = useState<string | null>(null);
   const [pipelineMessage, setPipelineMessage] = useState<string | null>(null);

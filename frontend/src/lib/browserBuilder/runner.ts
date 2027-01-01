@@ -267,7 +267,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     noRetry(id);
     mark(liveKey(owner, id), '');
     const { session } = view(id);
-    const stopped = session && { ...session, status: 'cancelled' as const };
+    const stopped = session && { ...session, status: 'cancelled' as const, finishedAt: Date.now() };
     if (stopped) saveSession(storage(), owner, stopped);
     put(id, { session: stopped, running: false });
   };
