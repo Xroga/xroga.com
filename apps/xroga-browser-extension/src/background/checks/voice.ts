@@ -111,10 +111,12 @@ defineCheck({
 
     const mic = await chrome.tabs.create({ url: chrome.runtime.getURL('/permission.html'), active: true });
     await waitForLoad(mic.id!);
-    await sleep(600);
-    const [title] = await chrome.tabs.query({ active: true, currentWindow: true });
+    // With the microphone already allowed the page closes itself a moment later: its title is read at once.
+    await sleep(100);
+    const title = await chrome.tabs.get(mic.id!).catch(() => undefined);
     report.micPage = title?.title === 'Microphone for Nanobrowser';
-    await chrome.tabs.remove(mic.id!);
+    // With the microphone already allowed the page may have closed itself.
+    await chrome.tabs.remove(mic.id!).catch(() => undefined);
 
     await chrome.storage.local.set({
       'nb.keys': {},

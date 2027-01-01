@@ -182,7 +182,7 @@ export function App() {
   const [held, setHeld] = useState<string | null>(null);
   /** Tabs picked with @ before the conversation exists; shared with the first message. */
   const [pluginsOpen, setPluginsOpen] = useState(false);
-  const [stayOnTabFor, setStayOnTabFor] = useState<string>();
+  const [followFor, setFollowFor] = useState<string>();
   const [pendingTabs, setPendingTabs] = useState<Array<{ tabId: number; title: string }>>([]);
   const [confirmNewChat, setConfirmNewChat] = useState(false);
   /** Text to put back into the composer: queued messages returned on Stop, or one taken back to edit. */
@@ -728,14 +728,14 @@ export function App() {
       />
       {XROGA_PRODUCT && active && state.conversationId ? (
         <div className="flex flex-wrap items-center gap-2 px-3 pb-1 text-xs text-nb-muted">
-          <button type="button" aria-pressed={stayOnTabFor !== state.conversationId}
+          <button type="button" aria-pressed={followFor === state.conversationId}
             className="rounded-full border border-teal-600 bg-teal-600 px-2.5 py-1 font-medium text-white hover:bg-teal-700 aria-[pressed=false]:bg-transparent aria-[pressed=false]:text-teal-700 dark:aria-[pressed=false]:text-teal-300"
             onClick={() => {
               if (!state.conversationId) return;
-              const follow = stayOnTabFor === state.conversationId;
-              setStayOnTabFor(follow ? undefined : state.conversationId);
+              const follow = followFor !== state.conversationId;
+              setFollowFor(follow ? state.conversationId : undefined);
               client?.send({ type: 'follow-agent', conversationId: state.conversationId, follow });
-            }}>{stayOnTabFor === state.conversationId ? 'Stay on current tab' : 'Follow agent'}</button>
+            }}>{followFor === state.conversationId ? 'Following the task' : 'Follow the task'}</button>
           <button type="button" className="rounded-full border border-indigo-600 bg-indigo-600 px-2.5 py-1 font-medium text-white hover:bg-indigo-700"
             onClick={() => state.conversationId && client?.send({ type: 'jump-agent', conversationId: state.conversationId })}>
             Jump to task tab

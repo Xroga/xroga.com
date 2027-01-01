@@ -186,28 +186,35 @@ export function Activity({ rows, phase, start, end, group, bare, thought, next }
   );
 }
 
-/** The pictures the agent looked at, always in view: a click opens one large, another click or Escape closes it. */
+/** The pictures the agent looked at, small and always in view: a click opens one large, with zoom; Close, Escape or a click beside it closes it. */
 function Shots({ rows }: { rows: ToolRow[] }) {
   const [large, setLarge] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const zoomBy = (step: number) => setZoom(z => Math.min(5, Math.max(1, z + step)));
+  const control = 'min-w-9 rounded-md border border-white/40 px-3 py-1 text-sm font-medium text-white hover:bg-white/15 disabled:opacity-40';
   const shots = rows.filter(r => r.thumbnail);
   if (!shots.length) return null;
   return (
     <div className="flex flex-wrap gap-1.5" data-role="shots">
       {shots.map(r => (
-        <button key={r.toolCallId} type="button" aria-label={t('act.thumbnail')} className="cursor-zoom-in" onClick={() => setLarge(r.thumbnail!)}>
-          <img src={r.thumbnail} alt={t('act.thumbnail')} className="h-20 w-auto max-w-full rounded-md border border-nb-border" />
+        <button key={r.toolCallId} type="button" aria-label={t('act.thumbnail')} className="cursor-zoom-in" onClick={() => { setZoom(1); setLarge(r.thumbnail!); }}>
+          <img src={r.thumbnail} alt={t('act.thumbnail')} className="h-12 w-auto max-w-24 rounded border border-nb-border object-cover" />
         </button>
       ))}
       {large ? (
-        <button
-          type="button"
-          autoFocus
-          data-role="shot-large"
-          className="fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/85 p-3"
-          onClick={() => setLarge(null)}
-          onKeyDown={e => { if (e.key === 'Escape') setLarge(null); }}>
-          <img src={large} alt={t('act.thumbnail')} className="max-h-full max-w-full rounded-md" />
-        </button>
+        <div role="dialog" aria-label={t('act.thumbnail')} data-role="shot-large" className="fixed inset-0 z-50 flex flex-col bg-black/90"
+          onKeyDown={e => { if (e.key === 'Escape') setLarge(null); else if (e.key === '+' || e.key === '=') zoomBy(0.5); else if (e.key === '-') zoomBy(-0.5); }}>
+          <div className="flex items-center justify-end gap-2 p-2">
+            <button type="button" className={control} aria-label={t('act.zoomOut')} disabled={zoom <= 1} onClick={() => zoomBy(-0.5)}>−</button>
+            <span className="min-w-12 text-center text-sm text-white">{Math.round(zoom * 100)}%</span>
+            <button type="button" className={control} aria-label={t('act.zoomIn')} disabled={zoom >= 5} onClick={() => zoomBy(0.5)}>+</button>
+            <button type="button" autoFocus className={control} onClick={() => setLarge(null)}>{t('act.zoomClose')}</button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-auto p-2" onClick={e => { if (e.target === e.currentTarget) setLarge(null); }}>
+            <img src={large} alt={t('act.thumbnail')} className={`mx-auto rounded-md ${zoom < 5 ? 'cursor-zoom-in' : 'cursor-zoom-out'}`}
+              style={{ width: `${zoom * 100}%`, maxWidth: 'none' }} onClick={() => (zoom < 5 ? zoomBy(1) : setZoom(1))} />
+          </div>
+        </div>
       ) : null}
     </div>
   );

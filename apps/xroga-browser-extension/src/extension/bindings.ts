@@ -31,7 +31,7 @@ const KEY = 'nb.scope';
 const GROUP_BRAND = XROGA_PRODUCT ? 'Xroga' : 'Nanobrowser';
 
 interface ScopeState {
-  tabs: Record<string, { conversationId: string; origin: ScopeTab['origin'] }>;
+  tabs: Record<string, { conversationId: string; origin: ScopeTab['origin']; kept?: boolean }>;
   groups: Record<string, { groupId: number; windowId: number }>;
 }
 
@@ -171,6 +171,15 @@ export class TabScope {
     return { ok: true };
   }
 
+  /** The tab holds something the task made or sent: it stays open when the task ends. */
+  async keep(tabId: number): Promise<void> {
+    const state = await load();
+    const bound = state.tabs[tabId];
+    if (!bound || bound.kept) return;
+    bound.kept = true;
+    await save();
+  }
+
   /** Unshares a tab: it leaves the group, its panel is disabled, and it stays open. */
   async remove(
     conversationId: string,
@@ -227,7 +236,7 @@ export class TabScope {
     for (const [id, b] of Object.entries(state.tabs)) {
       if (b.conversationId !== conversationId) continue;
       const tab = await chrome.tabs.get(Number(id)).catch(() => null);
-      if (tab) tabs.push({ id: tab.id!, url: tab.url ?? '', active: !!tab.active, pinned: !!tab.pinned, origin: b.origin });
+      if (tab) tabs.push({ id: tab.id!, url: tab.url ?? '', active: !!tab.active, pinned: !!tab.pinned, origin: b.origin, kept: b.kept });
     }
     // Asked side by side, and only of the pages that do not save themselves.
     await Promise.all(tabs.map(async t => {

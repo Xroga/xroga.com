@@ -473,7 +473,7 @@ export function Composer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waitingToSend, sendBlocked]);
 
-  // Enter while speaking (or while the words are still coming) ends the recording and sends them as soon as they are written.
+  // Enter while speaking ends the recording and writes the words into the box; Enter again sends them (pressed while they are still coming, they go once written).
   const [sendSpoken, setSendSpoken] = useState(false);
   useEffect(() => {
     if (!sendSpoken || voice !== 'idle') return;
@@ -483,7 +483,8 @@ export function Composer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sendSpoken, voice]);
 
-  const send = () => {
+  const send = (byKey = false) => {
+    if (phase.current === 'recording' && byKey) return void finishRecording();
     if (phase.current === 'recording' || phase.current === 'transcribing') {
       setSendSpoken(true);
       if (phase.current === 'recording') void finishRecording();
@@ -657,7 +658,7 @@ export function Composer({
             if (e.key === 'Enter' && !e.shiftKey && !composing) {
               e.preventDefault();
               // While the agent works, Enter queues the message.
-              send();
+              send(true);
               return;
             }
             if (e.key === 'ArrowUp' && history.length && (text === '' || recall !== null)) {
@@ -824,7 +825,7 @@ export function Composer({
               aria-label={t('composer.send')}
               title={t('composer.send')}
               className="flex size-7 shrink-0 items-center justify-center rounded-full bg-nb-accent text-white shadow-sm transition-colors hover:bg-nb-accent-strong disabled:opacity-40 disabled:shadow-none disabled:hover:bg-nb-accent"
-              onClick={send}>
+              onClick={() => send()}>
               <SendIcon size={14} />
             </button>
           )}

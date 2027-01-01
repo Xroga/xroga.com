@@ -23,7 +23,7 @@ defineCheck({
   title: 'The panel for runs',
   description: 'Activity rows, the answer line, Edit, Restart from here, Retry, Settings → General and Permissions.',
   async run() {
-    await seedFixtureModel();
+    await seedFixtureModel(64000);
     const page = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/g-writes.html`, active: false });
     await waitForLoad(page.id!);
     const view = await chrome.tabs.create({

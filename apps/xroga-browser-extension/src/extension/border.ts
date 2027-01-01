@@ -20,6 +20,8 @@ export interface PointerCommand {
   label?: string;
   /** Show the red notice: the person touched the page. */
   warn?: boolean;
+  /** The tab the command was given in: it is marked as such, on the page and in the tab strip. */
+  home?: boolean;
 }
 
 export interface BorderPorts {
@@ -39,6 +41,8 @@ export interface BorderPorts {
   visible?(tabId: number): Promise<boolean>;
   /** Runs `setBorder(state, pointer)` in the tab's top frame, or in one document of it; resolves when it has. */
   inject(tabId: number, state: BorderState, documentId?: string, pointer?: PointerCommand): Promise<void>;
+  /** Whether the task was started in this tab. */
+  home?(tabId: number): Promise<boolean>;
   /**
    * A page that cannot show the overlay (a blank tab, an error page, a browser page) is marked on the toolbar button instead, so
    * the user still sees which tab Xroga works in. `true` while the task works there, `false` to clear it.
@@ -85,6 +89,8 @@ export class PageBorder {
   #anchors = new Map<number, { x: number; y: number; kind: PointerKind }>();
   /** Tabs the agent has acted in while its run works: only there is the person's input a disturbance. */
   #worked = new Set<number>();
+  /** Tabs a task was started in: they carry the mark. */
+  #home = new Set<number>();
   /** The status each working conversation shows now. */
   #labels = new Map<string, string>();
   /** The newest overlay command per tab, so a slow visibility check never lets an old 'on' land after a later 'off'. */
@@ -222,12 +228,16 @@ export class PageBorder {
   /** The conversation a tab belongs to when its run is working and the border is on; otherwise null. */
   async #wanted(tabId: number): Promise<string | null> {
     const conversationId = await this.ports.conversationOf(tabId);
-    return conversationId !== null && this.#running.has(conversationId) && (await this.ports.enabled()) ? conversationId : null;
+    if (conversationId === null || !this.#running.has(conversationId) || !(await this.ports.enabled())) return null;
+    // Known before anything is drawn, so drawing itself never waits: a late 'on' must not land after an 'off'.
+    if (await this.ports.home?.(tabId).catch(() => false)) this.#home.add(tabId);
+    else this.#home.delete(tabId);
+    return this.#running.has(conversationId) ? conversationId : null;
   }
 
   #pointerFor(tabId: number, conversationId: string): PointerCommand {
     const anchor = this.#anchors.get(tabId);
-    return { ...(anchor ?? {}), label: this.#labels.get(conversationId) ?? (anchor ? KIND_LABEL[anchor.kind] : NEUTRAL_LABEL) };
+    return { ...(anchor ?? {}), label: this.#labels.get(conversationId) ?? (anchor ? KIND_LABEL[anchor.kind] : NEUTRAL_LABEL), ...(this.#home.has(tabId) ? { home: true } : {}) };
   }
 
   async #apply(tabId: number): Promise<void> {
@@ -284,6 +294,8 @@ export function setBorder(state: BorderState, pointer?: PointerCommand | null): 
     ring: HTMLElement;
     timer: ReturnType<typeof setInterval>;
     onHide: () => void;
+    blink?: ReturnType<typeof setInterval>;
+    mark?: HTMLLinkElement;
   };
   const g = globalThis as unknown as Record<string, Border | undefined>;
   // An older worker drew a short-lived pointer of its own; never leave one behind after an update.
@@ -292,6 +304,8 @@ export function setBorder(state: BorderState, pointer?: PointerCommand | null): 
     const b = g[KEY];
     if (!b) return;
     clearInterval(b.timer);
+    clearInterval(b.blink);
+    b.mark?.remove();
     removeEventListener('pagehide', b.onHide);
     b.host.remove();
     g[KEY] = undefined;
@@ -358,6 +372,24 @@ export function setBorder(state: BorderState, pointer?: PointerCommand | null): 
     g[KEY] = b;
   }
   const { glow, ptr, chip, ring } = b;
+  if (pointer?.home && !b.blink) {
+    // Inside the glow, so a screenshot for the model never shows it.
+    const banner = document.createElement('div');
+    banner.style.cssText = 'position:absolute;top:8px;left:50%;transform:translateX(-50%);max-width:90%;background:#0f766e;color:#fff;padding:7px 14px;border-radius:999px;border:2px solid #fff;box-shadow:0 4px 16px #0006;font:700 13px/1.3 system-ui;white-space:nowrap';
+    banner.textContent = '★ Xroga main tab: you gave your command here';
+    glow.appendChild(banner);
+    // The tab's icon blinks, so the tab is found among many. data-xroga-mark keeps the page-is-quiet count from seeing it.
+    const link = document.createElement('link');
+    link.rel = 'icon';
+    link.setAttribute('data-xroga-mark', '');
+    const dot = (colour: string) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${colour}"/><path d="M10 10l12 12M22 10L10 22" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`);
+    const frames = [dot('#0f766e'), dot('#f59e0b')];
+    let at = 0;
+    link.href = frames[0]!;
+    document.head?.appendChild(link);
+    b.mark = link;
+    b.blink = setInterval(() => { link.href = frames[(at ^= 1)]!; }, 900);
+  }
   if (pointer?.warn) {
     let box = b.root.querySelector<HTMLElement & { hideAt?: ReturnType<typeof setTimeout> }>('.warn');
     if (!box) {

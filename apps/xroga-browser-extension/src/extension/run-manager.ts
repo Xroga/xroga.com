@@ -239,7 +239,11 @@ export class RunManager {
   #connectionLost = new Set<string>();
   /** Stopped by the person and not sent anything since: no timer of ours starts it again. */
   #stoppedByPerson = new Set<string>();
-  #stayOnTab = new Set<string>();
+  /** Whether the person asked for the view to follow a task. In the product it does not unless asked: the screen stays where the person is. */
+  #follow = new Map<string, boolean>();
+  #mayFollow(conversationId: string): boolean {
+    return this.#follow.get(conversationId) ?? !XROGA_PRODUCT;
+  }
   #pauseRequested = new Set<string>();
   #autoResumes = new Map<string, number>();
   #settling = new Set<string>();
@@ -323,6 +327,7 @@ export class RunManager {
       tabsOf: conversationId => this.scope.tabsOf(conversationId),
       scopedTabs: () => this.scope.scopedTabs(),
       enabled: async () => ((await settingsStorage.get()) ?? DEFAULT_SETTINGS).pageBorder,
+      home: async tabId => (await this.scope.originOf(tabId)) === 'start',
       inject: injectBorder,
       unreachable: async (tabId, working) => {
         await chrome.action?.setBadgeText({ tabId, text: working ? 'AI' : '' });
@@ -492,14 +497,18 @@ export class RunManager {
     // Controller start-up and the permission store load do not depend on each other.
     const [controller] = await Promise.all([controllerReady, this.permissions.ready()]);
     const session = createAgentSession(controller, {
-      decideWrite: question => this.permissions.decide(this.#modes.get(conversationId) ?? 'ask', question),
+      decideWrite: question => {
+        // A tab where something was sent, deleted or uploaded holds the person's result: it is not closed when the task ends.
+        void this.scope.keep(question.tabId);
+        return this.permissions.decide(this.#modes.get(conversationId) ?? 'ask', question);
+      },
       urlPolicy: this.permissions.navigationPolicy(),
       // The watching rule: a tab becomes visible only while the user is on the conversation's tabs.
-      reveal: async () => !this.#stayOnTab.has(conversationId) && await this.scope.watching(conversationId),
+      reveal: async () => this.#mayFollow(conversationId) && await this.scope.watching(conversationId),
       onTabJoined: (tabId, how) => {
         if (how === 'shared') return;
         void (async () => {
-          const watching = !this.#stayOnTab.has(conversationId) && await this.scope.watching(conversationId);
+          const watching = this.#mayFollow(conversationId) && await this.scope.watching(conversationId);
           await this.scope.add(conversationId, tabId, 'agent');
           // Chrome brings a page-opened tab forward; out of view, the user's tab goes back on top.
           if (how === 'page-opened' && !watching) await this.scope.restoreView(tabId);
@@ -848,15 +857,19 @@ export class RunManager {
         return;
       case 'follow-agent':
         if (connection.conversationId === command.conversationId) {
-          if (command.follow) this.#stayOnTab.delete(command.conversationId);
-          else this.#stayOnTab.add(command.conversationId);
+          this.#follow.set(command.conversationId, command.follow);
         }
         return;
       case 'jump-agent': {
         if (connection.conversationId !== command.conversationId) return;
-        const tabId = this.#sessions.get(command.conversationId)?.activeTabId ?? (await this.scope.tabsOf(command.conversationId)).at(-1);
-        // The tab's window comes to the front too: the button must work when the task runs in another window.
-        const tab = tabId != null ? await chrome.tabs.update(tabId, { active: true }).catch(() => undefined) : undefined;
+        // The tab being worked in may be gone (closed once read): the next one that still exists is shown. The tab's window comes to
+        // the front too: the button must work when the task runs in another window.
+        const candidates = [this.#sessions.get(command.conversationId)?.activeTabId, ...(await this.scope.tabsOf(command.conversationId)).reverse()];
+        let tab: chrome.tabs.Tab | undefined;
+        for (const id of candidates) {
+          if (id != null) tab = await chrome.tabs.update(id, { active: true }).catch(() => undefined);
+          if (tab) break;
+        }
         if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
         return;
       }
