@@ -12,7 +12,7 @@ States: DONE (tested), PART (some of it works and is tested), OPEN (not done).
 | 2 Secrets and KMS | OPEN | Consumer map not done. Nothing deleted or rotated. |
 | 2 Polling and preflights | PART | Earlier commit "let the API sleep between requests"; saving not measured. |
 | 3 Local-first data | PART | Settings, Data & AI: 'Keep all chats on this device' copies every saved chat, reads it back and compares counts and SHA-256; changes nothing on the server (`lib/chatDeviceCopy.ts`, 4 tests; 15,000 messages checked in a real browser). Not deployed, not run on real data. Projects, files, media, memory and run records are not covered. No server data removed. |
-| 4 Background execution | PART | Computer Agent tasks: the connection takes over when the tab closes, crashes or the browser is killed, with its own revocable task-only key (never the sign-in), picks up after its own restart, waits out a lost connection, and refuses late actions from that page. Proven on this PC with real Chromium, the real Windows connection and a stand-in site and model; takeover, restart and refusal also checked on Linux (WSL). NOT proven: the signed-in Workspace with the real API, Mac, sleep, and the automatic runtime download (86 MB from nodejs.org, pinned hash; tests used the installed Node). Tasks needing approval or page-only tools still wait. Builder runs are NOT handed over. Needs the API and website deployed. |
+| 4 Background execution | PART | Computer Agent tasks: the connection takes over when the tab closes, crashes or the browser is killed, with its own revocable task-only key (never the sign-in), picks up after its own restart, waits out a lost connection, and refuses late actions from that page. Proven on this PC with real Chromium, the real Windows connection and a stand-in site and model; takeover, restart and refusal also checked on Linux (WSL). NOT proven: the signed-in Workspace with the real API, Mac, sleep, and the runtime download on Mac/Linux. The Windows runtime download was run for real with no Node visible (86 MB, pinned hash matched, a task ran on it: `scripts/xroga/check-runtime-download.mjs`). Tasks needing approval or page-only tools still wait. Builder runs are NOT handed over. Needs the API and website deployed. |
 | 5 Zurelay delegated keys | Investigated | No documented programmatic per-customer key. Gateway stays. Question to Zurelay not sent. |
 | 6 Repository capability extraction | OPEN | Nothing extracted under this order. |
 | 7 Keep-alive fix | DONE | In the live API (the Computer Agent's release merged it). |
@@ -21,7 +21,7 @@ States: DONE (tested), PART (some of it works and is tested), OPEN (not done).
 | 9 Baseline, browser, device, multi-user tests | OPEN | Not run. |
 
 ## Next, in order
-1. Background execution: security review records, runtime download proof, Builder hand-over, deploy (needs approval), real signed-in and device tests.
+1. Background execution: security review records, Builder hand-over, deploy (needs approval), real signed-in and device tests.
 2. Local-first chat history with count and SHA-256 verification, old rows kept.
 3. Repository register, one capability at a time, built and proven.
 4. Load-balancer replacement tests.
