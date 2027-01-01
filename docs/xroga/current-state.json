@@ -4425,7 +4425,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "c5122e900964e7f4475b37ea94bfd96dd905f17ec58d8d0e6a0a3caccd215aea",
+      "sha256": "ba00ae7a1f991a6cb7193854c1cb10f4c091f1d1060af2ca6b6d7b7599113cbc",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -5913,7 +5913,7 @@
       "id": "surface:1b4f27cce13dc4167515",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerSkills.ts",
-      "sha256": "d6a3e87e706736a40fb4ea07dda118d756a0f59305e0e7c98cebf21f1db03d18",
+      "sha256": "2f84c38f5e56eb7db59c2a5abeab1bda630ea08f8e3658a69eced7b4d5c84074",
       "symbols": [
         "COMPUTER_SKILLS",
         "CROSSWALK",
@@ -116663,7 +116663,7 @@
       "id": "surface:25cc0a5b860692abe56d",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
-      "sha256": "015fa0a41bb356375422e3255e117617e536f7ae57561d53738b341e28da3392",
+      "sha256": "fe5a4c26a8de0b6862e349057cb6510782a3238b0b407ac21d6169e0910b112d",
       "symbols": [
         "ConversationTurnV2",
         "PersonMessage",
@@ -138926,7 +138926,7 @@
       "id": "surface:9e199212fec3a0d0e5ea",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersScenes.ts",
-      "sha256": "dee7c64e6de4d8d382c78d2500110ef671efc54edc1ef8a184a1701ae2194a94",
+      "sha256": "44d4fc248ffe3a81ab48823e96bb81184f52127e014027c301e2cf694fa00f9f",
       "symbols": [
         "XROGA_SCENES"
       ],
@@ -138944,7 +138944,8 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/helpers.ts:67"
+        "frontend/src/lib/browserBuilder/helpers.ts:67",
+        "frontend/src/lib/browserBuilder/helpersScenes.test.ts:4"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -138954,11 +138955,13 @@
       "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
-      "testCoverage": [],
+      "testCoverage": [
+        "frontend/src/lib/browserBuilder/helpersScenes.test.ts"
+      ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -186123,9 +186126,10 @@
       "id": "surface:6b92f901d9a0bce93b5f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/site/scenes.js",
-      "sha256": "b67d4f25c40a7ab13830ce7b653a6c80392b1a5d9df253117c7009ef30c40e92",
+      "sha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42",
       "symbols": [
         "CARS",
+        "CONCEPT",
         "PHOTOS",
         "SURFACES",
         "VIEWS",
@@ -186160,6 +186164,7 @@
         "easeOut",
         "edge",
         "element",
+        "faint",
         "findPhotos",
         "fit",
         "floor",
@@ -186189,6 +186194,7 @@
         "marks",
         "measure",
         "middle",
+        "mirrored",
         "moving",
         "node",
         "note",
@@ -186199,7 +186205,9 @@
         "open",
         "outer",
         "paintNow",
+        "painted",
         "pane",
+        "panel",
         "parts",
         "pen",
         "photo",
@@ -186271,6 +186279,7 @@
         "declared-host:api.openverse.org",
         "declared-host:cdn.jsdelivr.net",
         "declared-host:dl.polyhaven.org",
+        "declared-host:raw.githubusercontent.com",
         "declared-host:threejs.org",
         "declared-host:www.gstatic.com",
         "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm",
@@ -228391,9 +228400,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1ec6bba4279722145f92",
+      "id": "finding:929466e9e13107b606aa",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "line": 74,
+      "line": 76,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -228421,7 +228430,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e005b3a2047e2edb702f",
+      "id": "finding:fdfa02db39d3c34e6ac1",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 266,
       "kind": "SIMULATION",
@@ -228431,7 +228440,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5d1a58a0ea710a1576da",
+      "id": "finding:bdde8971c235b93ee4e1",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 266,
       "kind": "SIMULATION",
@@ -228441,7 +228450,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2388edc1335bfa71903f",
+      "id": "finding:5148d3d72e4254b586bd",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 267,
       "kind": "SIMULATED",
@@ -228451,7 +228460,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:5e3cb4530be8ed7385b3",
+      "id": "finding:bd72e36db2d0c2caedca",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 307,
       "kind": "SIMULATE",
@@ -228461,7 +228470,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e3c871ef4dae65f153b9",
+      "id": "finding:fed0f8461f4a5e94a88e",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 308,
       "kind": "SIMULATION",
@@ -228471,7 +228480,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:00998f175c5f1b6e4642",
+      "id": "finding:8059bbb3d385cb32327c",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 323,
       "kind": "SIMULATION",
@@ -228481,7 +228490,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:9528957d95ca4b31b5e2",
+      "id": "finding:cca0145d27f1b3edf1cd",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 323,
       "kind": "SIMULATION",
@@ -228491,7 +228500,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:289ea2f7aea0a2559ecc",
+      "id": "finding:5e56bbf8b2f31799c762",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 331,
       "kind": "SIMULATION",
@@ -228501,7 +228510,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:733b6998717d19335060",
+      "id": "finding:f33985224e47bbbb7e89",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 331,
       "kind": "SIMULATION",
@@ -228511,7 +228520,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:3a00ef53e62e1414e244",
+      "id": "finding:81ee7cc3984e4b7b0982",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 333,
       "kind": "SIMULATION",
@@ -228521,7 +228530,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fde14600ceeab5ac06d9",
+      "id": "finding:bcdf5d8a8bbc1e44daaa",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 337,
       "kind": "SIMULATION",
@@ -228531,7 +228540,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:73d55df986d45ed4954b",
+      "id": "finding:8c9f14ca26fc1dfb68b5",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 353,
       "kind": "SIMULATED",
@@ -228541,7 +228550,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:2155f60f175d7a700996",
+      "id": "finding:fbc550748e9f59de0244",
       "sourcePath": "backend/src/ai/computerSkills.ts",
       "line": 353,
       "kind": "SIMULATION",
@@ -233901,6 +233910,16 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
+      "id": "finding:770f70a9e2b1c786c123",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersScenes.ts",
+      "line": 5,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
       "id": "finding:06a011a0e9a12afe7255",
       "sourcePath": "frontend/src/lib/browserBuilder/pageAuditText.ts",
       "line": 3,
@@ -235041,9 +235060,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:e50c4a87a17ca2c5ebf4",
+      "id": "finding:0758eeb05ed9520905f1",
       "sourcePath": "frontend/src/lib/site/scenes.js",
-      "line": 233,
+      "line": 240,
       "kind": "PLACEHOLDER",
       "reachable": false,
       "state": "PARTIAL",
@@ -239265,9 +239284,9 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:77509ef9d42bf3c8d40d",
+      "id": "frontend-call:317a390ef13edfb1ca3f",
       "sourcePath": "frontend/src/lib/site/scenes.js",
-      "line": 309,
+      "line": 326,
       "callee": "fetch",
       "reachable": false
     },
@@ -251044,6 +251063,13 @@
       "id": "test-suite:700e2978e591918e1cdc",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersProduct.test.ts",
       "declaredTests": 10,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:1c900f5cc8600da88278",
+      "sourcePath": "frontend/src/lib/browserBuilder/helpersScenes.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
