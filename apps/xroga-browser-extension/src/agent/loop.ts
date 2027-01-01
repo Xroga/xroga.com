@@ -4026,7 +4026,7 @@ ${renderSkill(top)}`);
       const sinceAct = Date.now() - this.#lastActAt;
       const settleMs = this.#lastActSawChange ? SETTLE_AFTER_SEEN_CHANGE_MS : SETTLE_AFTER_ACT_MS;
       if (sinceAct < settleMs) await new Promise(r => setTimeout(r, settleMs - sinceAct));
-      const key = JSON.stringify([args.tabId ?? this.#activeTab ?? null, args.ref ?? null, args.region ?? null, args.mark ?? null, !!args.marks, args.grid ?? null]);
+      const key = JSON.stringify([args.tabId ?? this.#activeTab ?? null, args.ref ?? null, args.region ?? null, args.mark ?? null, !!args.marks, args.grid ?? null, args.width ?? null]);
       repeatedShot = this.#lastShot?.key === key && this.#lastShot.acts === this.#acts;
       if (!repeatedShot) this.#lastShot = { key, acts: this.#acts };
     }

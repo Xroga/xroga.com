@@ -394,6 +394,20 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
   const attachment = await ctx.attach();
   const tab = ctx.tab();
   const { cdp } = attachment;
+  if (args.width) {
+    // The page laid out as a screen of that width would show it, then put back.
+    const { width, ...rest } = args;
+    const phone = width <= 500;
+    await cdp.send(undefined, 'Emulation.setDeviceMetricsOverride', { width, height: phone ? 844 : width <= 1024 ? 1180 : 900, deviceScaleFactor: 1, mobile: phone });
+    try {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      tab.last = undefined;
+      return await screenshot(ctx, rest);
+    } finally {
+      await cdp.send(undefined, 'Emulation.clearDeviceMetricsOverride').catch(() => undefined);
+      tab.last = undefined;
+    }
+  }
   const frames = await attachment.topology.frames();
   const scroll = await scrollOffset(cdp, undefined);
   if (args.tooltips) {

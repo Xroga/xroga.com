@@ -24,6 +24,8 @@ const STRAY_SECONDS = 6;
 const MAX_CONCURRENT = 2;
 /** A recording this short is also written once as a whole at the end: a sentence heard in one piece is heard better. */
 const WHOLE_SECONDS = 30;
+/** How long the words wait for that better version once the pieces are written: never a long spinner for it. */
+const WHOLE_GRACE_MS = 1_200;
 
 export function dictationSupported(): boolean {
   return typeof AudioContext !== 'undefined' && typeof AudioWorkletNode !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
@@ -409,13 +411,17 @@ export class Dictation {
       this.#release();
       this.#segmenter.flush();
     }
-    const whole = await this.#whole();
-    if (whole) {
-      this.#queue.dispose();
-      return whole;
-    }
+    // Both are asked at once: the pieces (mostly written already) and, for a short recording, the whole.
+    const whole = this.#whole();
     await this.#queue.settle();
     const { text, error } = this.#queue.result();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const better = error !== undefined || !text ? await whole : await Promise.race([whole, new Promise<string>(resolve => (timer = setTimeout(() => resolve(''), WHOLE_GRACE_MS)))]);
+    clearTimeout(timer);
+    if (better) {
+      this.#queue.dispose();
+      return better;
+    }
     this.#queue.dispose();
     // What was understood travels with the error, so it still reaches the chat box.
     if (error !== undefined) {

@@ -31,7 +31,7 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
 };
 const TONES: Record<ToolRow['status'], string> = {
   running: 'text-nb-link',
-  done: 'text-nb-muted',
+  done: 'text-green-600 dark:text-green-400',
   failed: 'text-red-600 dark:text-red-400',
   skipped: 'text-nb-muted',
   waiting: 'text-amber-600 dark:text-amber-400',
@@ -139,9 +139,9 @@ export function Activity({ rows, phase, start, end, group, bare, thought, next }
       <span className="min-w-0 flex-1 break-words">
         <span className="flex flex-wrap items-baseline gap-x-1.5">
           <span className={phase ? 'font-semibold text-nb-fg' : ''}>{working ? t('activity.blackHoleWorking') : label}</span>
-          {phase ? <span aria-hidden="true" className="text-xs tabular-nums opacity-70">{time}</span> : null}
+          {phase ? <span aria-hidden="true" className="text-xs font-semibold tabular-nums text-cyan-600 dark:text-cyan-300">{time}</span> : null}
         </span>
-        {working ? <span className={`block text-xs ${running ? 'nb-shimmer' : ''}`}>{label}{stepMs >= 3_000 ? ` · ${elapsed(stepMs)}` : ''}</span> : null}
+        {working ? <span className={`block text-xs ${running ? 'nb-shimmer' : ''}`}>{label}{stepMs >= 3_000 ? <span className="font-semibold tabular-nums text-cyan-600 dark:text-cyan-300">{` · ${elapsed(stepMs)}`}</span> : ''}</span> : null}
       </span>
     </>
   );
@@ -231,7 +231,7 @@ function Row({ row, live }: { row: ToolRow; live: boolean }) {
         className="flex items-start gap-1.5 rounded-md px-1 py-0.5 text-left hover:bg-nb-surface"
         onClick={() => setOpen(o => !o)}>
         <Icon size={13} aria-hidden="true" className={`shrink-0 ${unconfirmed ? 'text-nb-muted' : TONES[row.status]}`} />
-        <span className="min-w-0 flex-1 break-words">
+        <span className={`min-w-0 flex-1 break-words ${row.status === 'failed' ? 'text-red-600 dark:text-red-400' : ''}`}>
           {row.status === 'done' ? line.label : liveToolLabel(row)}
           {[...(status ? [t(status)] : []), ...line.tags].map(tag => (
             <span key={tag} className="ml-1 rounded-full bg-nb-surface px-1.5 text-[10px] text-nb-muted">

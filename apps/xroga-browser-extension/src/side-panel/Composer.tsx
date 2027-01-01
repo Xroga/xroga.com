@@ -345,10 +345,12 @@ export function Composer({
       }
       if (!alive.current) return;
       if (said) add(said);
-      else if (!early) setVoiceNotice({ title: 'composer.voiceNothingTitle', text: t('composer.voiceNothing') });
+      else if (!early) setSendSpoken(false), setVoiceNotice({ title: 'composer.voiceNothingTitle', text: t('composer.voiceNothing') });
     } catch (error) {
       const { partial } = error as { partial?: string };
       if (partial) add(partial);
+      // What could not be fully written is the person's to check before it goes.
+      setSendSpoken(false);
       setVoiceNotice({
         title: 'composer.voiceErrorTitle',
         text: t('composer.voiceError', { error: (error as Error).message || String(error) }),
@@ -471,7 +473,22 @@ export function Composer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waitingToSend, sendBlocked]);
 
+  // Enter while speaking (or while the words are still coming) ends the recording and sends them as soon as they are written.
+  const [sendSpoken, setSendSpoken] = useState(false);
+  useEffect(() => {
+    if (!sendSpoken || voice !== 'idle') return;
+    setSendSpoken(false);
+    send();
+    // Runs once, when the words are in the box.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendSpoken, voice]);
+
   const send = () => {
+    if (phase.current === 'recording' || phase.current === 'transcribing') {
+      setSendSpoken(true);
+      if (phase.current === 'recording') void finishRecording();
+      return;
+    }
     if (sendBlocked) return setWaitingToSend(true);
     if (onSignIn) {
       if (text.trim()) onSignIn();
@@ -506,6 +523,9 @@ export function Composer({
           <CloseIcon size={13} />
         </button>
         <VoiceWave levels={recorder.current instanceof Dictation ? recorder.current.levels : []} className="h-6 min-w-0 flex-1 text-nb-fg" />
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-cyan-600 dark:text-cyan-300" aria-hidden="true">
+          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+        </span>
       </div>
     ) : voice === 'transcribing' ? (
       <p role="status" className="mx-3 mb-1 text-xs text-nb-muted">
@@ -742,7 +762,7 @@ export function Composer({
           <span className="flex-1" />
           {transcribe !== undefined ? (
             <>
-              {voice === 'recording' ? (
+              {voice === 'recording' && !dictating ? (
                 <span className="shrink-0 text-xs tabular-nums text-red-600 dark:text-red-300" aria-hidden="true">
                   {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
                 </span>
@@ -783,10 +803,10 @@ export function Composer({
               aria-label={t('composer.addToTask')}
               title={t('composer.addToTaskHint')}
               disabled={!model}
-              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-nb-accent px-3 max-[419px]:px-2 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nb-accent-strong disabled:opacity-40"
+              className="flex min-w-7 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full bg-nb-accent px-3 max-[419px]:px-2 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nb-accent-strong disabled:opacity-40"
               onClick={() => (text.trim() || files.length || quotes.length ? send() : input.current?.focus())}>
               <PlusIcon size={13} />
-              <span className="max-[359px]:sr-only">{t('composer.addToTask')}</span>
+              <span className="truncate max-[359px]:sr-only">{t('composer.addToTask')}</span>
             </button>
           ) : null}
           {active ? (
