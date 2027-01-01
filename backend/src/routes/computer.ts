@@ -14,7 +14,7 @@ import { stallGuard } from '../ai/stall.js';
 import { isTerminalModelFailure } from '../ai/providerRuntime.js';
 import { firstWordRace, lost } from '../workers/stallRace.js';
 import { loadMemoryBlock } from '../ai/userMemoryStore.js';
-import { computerNotesScope, computerStepMessages, handBack, inOrder, sentBack, computerStepSchema, pictureBytes, STEP_COPIES, stepCallKey, workingEffort, stepFailureReceipt, takeComputerStep, whyUnusable, draftingWatch, WRITE_NOW } from '../ai/computerStep.js';
+import { computerNotesScope, computerStepMessages, handBack, inOrder, sentBack, replyShape, computerStepSchema, pictureBytes, STEP_COPIES, stepCallKey, workingEffort, stepFailureReceipt, takeComputerStep, whyUnusable, draftingWatch, WRITE_NOW } from '../ai/computerStep.js';
 import { askCalculating } from '../ai/computerWork.js';
 import { higherEffort } from '../ai/reasoningPolicy.js';
 
@@ -144,7 +144,7 @@ router.post('/step', (_req, res, next) => {
     const receipt = answers.at(-1);
     console.info('[computer-step]', JSON.stringify({ ms: Date.now() - began, checked, sent, firstWord, calls: answers.length, asked: modelId, model: receipt?.apiModel, requestId: receipt?.providerRequestId, effort, redrafted: redrafted || undefined, pictures: pictures.count,
       inputTokens: receipt?.inputTokens, cachedTokens: receipt?.cachedInputTokens, outputTokens: receipt?.outputTokens, characters: receipt?.text.length, reasoningTokens: receipt?.reasoningTokens,
-      turns: body.data.turns.length, plain: read && 'done' in read && !/"done"\s*:/.test(receipt?.text ?? '') || undefined, back: sentBack(body.data.turns), did: !read ? 'unusable' : 'tool' in read ? read.tool : 'done' in read ? read.status ?? 'done' : 'workspace', ...(read && answers.length < 2 ? {} : { why: (read ? answers.slice(0, -1) : answers).map(answer => `${answer.finishReason}:${answer.text.length}:${whyUnusable(answer.text)}`) }), task: body.data.clock }));
+      turns: body.data.turns.length, plain: read && 'done' in read && !/"done"\s*:/.test(receipt?.text ?? '') || undefined, back: sentBack(body.data.turns), rejected: answers.length > 1 || !read ? answers.slice(0, read ? -1 : answers.length).map(answer => replyShape(answer.text)) : undefined, did: !read ? 'unusable' : 'tool' in read ? read.tool : 'done' in read ? read.status ?? 'done' : 'workspace', ...(read && answers.length < 2 ? {} : { why: (read ? answers.slice(0, -1) : answers).map(answer => `${answer.finishReason}:${answer.text.length}:${whyUnusable(answer.text)}`) }), task: body.data.clock }));
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
     return res.json(handBack(body.data, body.data.parts ? read : inOrder(read)));
   } catch (error) {

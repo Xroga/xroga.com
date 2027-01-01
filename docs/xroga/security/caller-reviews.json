@@ -31205,13 +31205,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "b8b6d6bf3457a06b4f64c4c6aff20727edb1bce0d9256acdaa4877e34ce82fc9",
+      "sourceSha256": "a089c3a057277914eb189cbe34d16db9e884e7903184130f68ae201d286c7872",
       "callIds": [
-        "033500e5169d78a8ff1c",
-        "8d341e2f2f9f9c1452b1",
-        "cfe8bd5b9043a50fb514",
-        "a8c15c3b7c91e6c353ec",
-        "eb54d25a779920c20d52"
+        "9be83fa4a6a4929f78e5",
+        "4761acbb0e4a338c086b",
+        "a85ce486d87bab34e006",
+        "07361599b6f6fadf9890",
+        "3d1c0f327e9d740bca28"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31220,17 +31220,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "b8b6d6bf3457a06b4f64c4c6aff20727edb1bce0d9256acdaa4877e34ce82fc9"
+          "sha256": "a089c3a057277914eb189cbe34d16db9e884e7903184130f68ae201d286c7872"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "b8b6d6bf3457a06b4f64c4c6aff20727edb1bce0d9256acdaa4877e34ce82fc9"
+          "sha256": "a089c3a057277914eb189cbe34d16db9e884e7903184130f68ae201d286c7872"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "b8b6d6bf3457a06b4f64c4c6aff20727edb1bce0d9256acdaa4877e34ce82fc9"
+          "sha256": "a089c3a057277914eb189cbe34d16db9e884e7903184130f68ae201d286c7872"
         }
       ],
       "dbCallReview20261225": {
@@ -31474,9 +31474,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "811091d72381b7e1b2f9f8417cd9f107dc411ed4964a87ce42cb04d7561af49a",
+      "sourceSha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5",
       "callIds": [
-        "183333d72e2bcbbad5e4"
+        "e0eaf12836c9a2058fb9"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
@@ -31485,7 +31485,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
-          "sha256": "811091d72381b7e1b2f9f8417cd9f107dc411ed4964a87ce42cb04d7561af49a"
+          "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -31528,9 +31528,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "811091d72381b7e1b2f9f8417cd9f107dc411ed4964a87ce42cb04d7561af49a",
+      "sourceSha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5",
       "callIds": [
-        "cf76b8c97d30d0c3f330"
+        "c813b131e6449f5076a7"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
@@ -31539,7 +31539,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
-          "sha256": "811091d72381b7e1b2f9f8417cd9f107dc411ed4964a87ce42cb04d7561af49a"
+          "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
