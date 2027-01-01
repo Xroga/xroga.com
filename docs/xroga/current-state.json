@@ -234129,6 +234129,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:3d7e75930561a01f207a",
+      "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/leads-never-hang.test.ts",
+      "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:8994dd0e18842b4da8b5",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/leads-scale.test.ts",
       "declaredTests": 1,
