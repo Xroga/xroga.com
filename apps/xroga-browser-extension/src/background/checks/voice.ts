@@ -107,6 +107,22 @@ defineCheck({
       sent?.timestamps === false &&
       sent?.wav === true &&
       Number(sent?.seconds) >= 0.5;
+    // Enter while speaking writes the words into the box and sends nothing; the next Enter sends them.
+    await panel(view.id!, 'fill', { label: 'Ask anything…', text: '' });
+    await panel(view.id!, 'click', { label: 'Voice input' });
+    for (let i = 0; i < 50 && !((await panel(view.id!, 'read')).buttons ?? []).includes('Stop recording'); i++) await sleep(100);
+    await sleep(1000);
+    await panel(view.id!, 'key', { key: 'Enter' });
+    report.firstEnterWrites = (await waitForInput(view.id!, SENTENCE)).endsWith(SENTENCE);
+    await sleep(700);
+    report.firstEnterSendsNothing = (await panel(view.id!, 'read')).input.endsWith(SENTENCE);
+    await panel(view.id!, 'key', { key: 'Enter' });
+    let left = SENTENCE;
+    for (let i = 0; i < 50 && left; i++) {
+      await sleep(200);
+      left = (await panel(view.id!, 'read')).input;
+    }
+    report.secondEnterSends = left === '';
     await chrome.tabs.remove(view.id!);
 
     const mic = await chrome.tabs.create({ url: chrome.runtime.getURL('/permission.html'), active: true });

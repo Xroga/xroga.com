@@ -100,6 +100,7 @@ import { askedFor, needsWork, judgeTask, type Asked } from './task-judge';
 import { meetsRequest, pickDelivered } from './lead-file';
 import { ownMachine, servesInTurn, withinReason } from './side-turn';
 import { riskNote } from './site-risk';
+import { editsPage } from '../extension/finish-tidy';
 import { PaintedInputDeliveryGuard } from './painted-input-delivery';
 import { ProgressTracker } from './progress-tracker';
 import { DeadSpots } from './dead-spots';
@@ -264,6 +265,8 @@ export interface Request {
 export const NO_PROGRESS_STALLS = 4;
 
 export interface LoopOptions {
+  /** A call put something into the page of this tab. */
+  edited?: (tabId: number) => void;
   /** The run checks itself: an independent end check of the request against the trace, and a coach look at the first change (product and eval runs set it; scripted tests have no reply for those calls). */
   selfCheck?: boolean;
   /** Self-repair: what broke before and what got past it, shared by every run. Product runs give it; without it nothing is remembered or looked up. */
@@ -2509,6 +2512,11 @@ ${ledger}` : ''),
   async #record(outcome: CallOutcome): Promise<void> {
     if (!outcome.skipped) {
       if (outcome.call.toolName !== 'done') this.#workCalls++;
+      if (!outcome.isError && this.options.edited && editsPage(outcome.call.toolName, outcome.call.input)) {
+        const named = (outcome.call.input as { tabId?: unknown } | undefined)?.tabId;
+        const tabId = typeof named === 'number' ? named : (await this.options.layer.tabs().catch(() => null))?.activeTabId;
+        if (typeof tabId === 'number') this.options.edited(tabId);
+      }
       this.#coach.note(outcome.isError);
       if (!outcome.isError && ['audit_page', 'site_scan', 'lighthouse', 'extract_rows', 'data_ops', 'python_repl', 'save_file'].includes(outcome.call.toolName)) this.#coach.progress();
     }

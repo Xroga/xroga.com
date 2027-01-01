@@ -2408,6 +2408,7 @@ export class RunManager {
         const sourcesRefused = new Map<string, string>();
         const loop = new AgentLoop({
           selfCheck: true,
+          edited: tabId => void this.scope.keep(tabId),
           repair: chromeRepairStore,
           experience: chromeExperienceStore,
           // Any prompt on screen, this run's or a worker's: waiting for the person is never a hung call.
