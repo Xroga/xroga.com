@@ -236,7 +236,7 @@ function asked(step: BuilderStep, who = '', photos = ''): ChatMessage[] {
   const playing = built || wantsGame(asked) || plannedGuides(step.skills).length > 0 || Boolean(step.skills?.some((name) => SCENE_SKILLS.has(name)));
   const kits = !step.repository && playing ? `${step.files ? `${KEEP_GAME}\n\n` : ''}${skillGuidance(['game-kits']).replace(GAME_KITS_SKILL.body, () => gameKitsBody(asked))}\n\n` : '';
   // A website is not a game, yet its animals, plants, rocks and weather are as finished as a game's.
-  const about = `${asked}\n${(step.plan ?? []).join('\n')}`;
+  const about = `${asked}\n${('plan' in step ? step.plan ?? [] : []).join('\n')}`;
   const siteKits = !step.repository && !playing && (!step.files || changing) && showcaseSkills(asked).includes('award-website') ? siteKitsBody(about) : '';
   const guidance = kits && chosen.includes('## game-kits') ? chosen.replace(skillGuidance(['game-kits']), '').trim() : chosen;
   // Services the request names come with their addresses, so no round is spent on looking them up.
