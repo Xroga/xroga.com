@@ -178,18 +178,20 @@ const CARS = 'https://threejs.org/examples/models/gltf/';
 
 /**
  * A studio-lit 3D car that looks photographed: lacquered paint, reflections, a soft shadow, a slow turn and drag to
- * look around. Returns at once: paint(colour), view('front', 'side', 'rear', 'wheel', 'top'), turnTo(0 to 1), ready.
+ * look around. Returns at once: paint(colour), view('front', 'side', 'rear', 'wheel', 'top'), turnTo(0 to 1),
+ * roll(speed) turns the wheels while the car travels (0 stops them), ready.
  * Car model by vicent091036 (three.js examples): credit it on the page. Your own GLB goes in model.
  */
 function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', background = null, spin = 0.12 } = {}) {
   sceneStyle();
   const box = oneOf(target);
-  if (!box) return { paint() {}, view() {}, turnTo() {}, dispose() {}, ready: Promise.resolve(false) };
+  if (!box) return { paint() {}, view() {}, turnTo() {}, roll() {}, dispose() {}, ready: Promise.resolve(false) };
   box.classList.add('xs-stage');
   if (box.clientHeight < 200) box.style.height = 'min(72vh, 640px)';
   const VIEWS = { front: [0.55, 0.2, 1], side: [1.5, 0.12, 0], rear: [-0.7, 0.28, -0.9], wheel: [0.85, 0.02, 0.55], top: [0.01, 1.3, 0.4] };
   let paintNow = colour, wanted = 'front', turn = null, live = true, stop = () => {};
   let apply = () => {};
+  let rolling = 0;
   const ready = (async () => {
     const [THREE, { GLTFLoader }, { DRACOLoader }, { RoomEnvironment }, { OrbitControls }] = await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/+esm'), import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm'), import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js/+esm'),
@@ -200,7 +202,13 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
     if (background) scene.background = new THREE.Color(background);
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    const prefilter = new THREE.PMREMGenerator(renderer);
+    scene.environment = prefilter.fromScene(new RoomEnvironment(), 0.04).texture;
+    // A photographed studio then takes its place: its real soft boxes are what make paint and chrome read as metal.
+    import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/RGBELoader.js/+esm')
+      .then(({ RGBELoader }) => new RGBELoader().loadAsync('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr'))
+      .then((studio) => { if (!live) return; studio.mapping = THREE.EquirectangularReflectionMapping; scene.environment = prefilter.fromEquirectangular(studio).texture; studio.dispose(); })
+      .catch(() => {});
     const key = new THREE.DirectionalLight(0xffffff, 2.2);
     key.position.set(4, 7, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 8;
     Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
@@ -220,6 +228,30 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
     let body = car.getObjectByName('body');
     car.traverse((part) => { if (part.isMesh) { part.castShadow = true; if (!body && /body|paint|carpaint/i.test(`${part.name} ${part.material?.name}`)) body = part; } });
     if (body?.isMesh) body.material = lacquer;
+    // The car that comes with the library has flat placeholder materials: give each surface what it is made of (colour,
+    // metal, roughness), so tyres are rubber, wheels are metal and the cabin is dark, and put its shadow under it.
+    const SURFACES = { Tires: [0x0c0c0d, 0, 0.88], Carbon_Fiber: [0x15161a, 0.5, 0.4], Carpet: [0x101011, 0, 1], Leather: [0x1d1a18, 0, 0.62], Leather_red: [0x3d1216, 0, 0.55], Interior_dark: [0x17181a, 0.1, 0.7], Interior_light: [0x35363a, 0.1, 0.65], plastic_gray: [0x232427, 0, 0.55], metal_gray: [0x8f939b, 1, 0.3], metal_chrome: [0xe8eaee, 1, 0.08] };
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0x0b1014, metalness: 0.25, roughness: 0, transparent: true, opacity: 0.66, clearcoat: 1 });
+    const pane = car.getObjectByName('glass');
+    if (pane?.isMesh) pane.material = glass;
+    car.traverse((part) => {
+      const surface = part.isMesh && part !== body && part !== pane && SURFACES[part.material?.name];
+      if (!surface) return;
+      const [tone, metalness, roughness] = surface;
+      part.material = part.material.clone();
+      part.material.color.set(tone); Object.assign(part.material, { metalness, roughness });
+    });
+    if (model === `${CARS}ferrari.glb`) {
+      const contact = new THREE.Mesh(new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4), new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(`${CARS}ferrari_ao.png`), blending: THREE.MultiplyBlending, toneMapped: false, transparent: true, premultipliedAlpha: true }));
+      contact.rotation.x = -Math.PI / 2; contact.renderOrder = 2;
+      car.add(contact);
+    }
+    const wheels = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'].map((name) => car.getObjectByName(name)).filter(Boolean);
+    if (model === `${CARS}ferrari.glb`) {
+      const contact = new THREE.Mesh(new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4), new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(`${CARS}ferrari_ao.png`), blending: THREE.MultiplyBlending, toneMapped: false, transparent: true, premultipliedAlpha: true }));
+      contact.rotation.x = -Math.PI / 2; contact.renderOrder = 2;
+      car.add(contact);
+    }
     const holder = new THREE.Group();
     holder.add(car); scene.add(holder);
     box.append(renderer.domElement);
@@ -250,6 +282,7 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
       if (moving) { camera.position.lerp(goal, 1 - Math.exp(-step * 3)); if (camera.position.distanceTo(goal) < 0.02) moving = false; }
       if (turn !== null) holder.rotation.y += (turn * Math.PI * 2 - holder.rotation.y) * (1 - Math.exp(-step * 6));
       else if (!stillScene()) holder.rotation.y += step * spin;
+      if (rolling && !stillScene()) for (const wheel of wheels) wheel.rotation.x -= step * rolling;
       controls.update();
       renderer.render(scene, camera);
     });
@@ -265,6 +298,7 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
     paint(next) { paintNow = next; apply(); },
     view(name) { wanted = name; apply(); },
     turnTo(at) { turn = at; },
+    roll(speed = 0) { rolling = speed; },
     dispose() { live = false; stop(); },
   };
 }
