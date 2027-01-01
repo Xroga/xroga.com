@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "325dcd8501911eb70a8f578f493256a613de65e8",
+  "source_sha": "50079e98794b276f990bad9e8ba5e2b0c3459c16",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -31782,7 +31782,7 @@
     },
     {
       "path": "frontend/src/lib/voiceDictation.ts",
-      "sha256": "87d4a66b8b0a9a4ec7a9fef5a191204b05dad06230648db085d95a28439f4c29"
+      "sha256": "59cbdc309fcc940c51466d88467136733877587e27cf77ec728aa107dfe0b181"
     },
     {
       "path": "frontend/src/lib/voiceLanguage.ts",
@@ -60787,7 +60787,7 @@
     },
     {
       "path": "frontend/src/lib/voiceDictation.ts",
-      "line": 61,
+      "line": 67,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
