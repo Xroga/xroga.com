@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "352bac6cfcdb59fd2f76563ac25c61225bc6caec7394d2b4f3121d0000a6cd80",
+      "sha256": "b8b6d6bf3457a06b4f64c4c6aff20727edb1bce0d9256acdaa4877e34ce82fc9",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -4425,7 +4425,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "57f638c7810d8f33c5a7f763155569b9d2f9b40c5cd46700dbcd238cd73b94be",
+      "sha256": "c5122e900964e7f4475b37ea94bfd96dd905f17ec58d8d0e6a0a3caccd215aea",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -186112,10 +186112,11 @@
       "id": "surface:6b92f901d9a0bce93b5f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/site/scenes.js",
-      "sha256": "8e2daa0902e958122f1bfcd4e7675eb582a2a1608fe13c10bfb828958460458b",
+      "sha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c",
       "symbols": [
         "CARS",
         "PHOTOS",
+        "SURFACES",
         "VIEWS",
         "aim",
         "all",
@@ -186140,6 +186141,7 @@
         "chapters",
         "child",
         "clamp01",
+        "contact",
         "controls",
         "counting",
         "draco",
@@ -186155,6 +186157,7 @@
         "from",
         "gather",
         "giantWord",
+        "glass",
         "goal",
         "gone",
         "height",
@@ -186185,11 +186188,13 @@
         "open",
         "outer",
         "paintNow",
+        "pane",
         "parts",
         "pen",
         "photo",
         "picture",
         "pin",
+        "prefilter",
         "progress",
         "pull",
         "rail",
@@ -186199,6 +186204,7 @@
         "rgb",
         "rim",
         "riseWords",
+        "rolling",
         "run",
         "scale",
         "scene",
@@ -186221,6 +186227,7 @@
         "stop",
         "strips",
         "style",
+        "surface",
         "to",
         "turn",
         "u",
@@ -186229,6 +186236,8 @@
         "waiting",
         "wanted",
         "watcher",
+        "wheel",
+        "wheels",
         "width",
         "wipeIn",
         "year"
@@ -186238,7 +186247,8 @@
         "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm",
         "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm",
         "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js/+esm",
-        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm"
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/RGBELoader.js/+esm"
       ],
       "runtimeImports": [],
       "entryPoints": [],
@@ -186248,13 +186258,15 @@
       "externalProviderDependencies": [
         "declared-host:api.openverse.org",
         "declared-host:cdn.jsdelivr.net",
+        "declared-host:dl.polyhaven.org",
         "declared-host:threejs.org",
         "declared-host:www.gstatic.com",
         "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm",
         "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm",
         "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm",
         "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js/+esm",
-        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm"
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/RGBELoader.js/+esm"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -186265,7 +186277,7 @@
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
       "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -228103,7 +228115,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:bed18cce3b8d8e36222e",
+      "id": "finding:4acfa258caaccca765bd",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 78,
       "kind": "PLACEHOLDER",
@@ -228113,7 +228125,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a911cb73875adbd55bb3",
+      "id": "finding:173f8f38de03720a8af8",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 162,
       "kind": "SIMULATION",
@@ -228123,7 +228135,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:189c5d677cfabeeaa650",
+      "id": "finding:7e1a3839cec0bc3351b1",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
       "line": 162,
       "kind": "SIMULATION",
@@ -228323,7 +228335,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:32a37c8111df0af81538",
+      "id": "finding:1ec6bba4279722145f92",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 74,
       "kind": "PLACEHOLDER",
@@ -234963,6 +234975,16 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
+      "id": "finding:37bd9810cf53be41684e",
+      "sourcePath": "frontend/src/lib/site/scenes.js",
+      "line": 231,
+      "kind": "PLACEHOLDER",
+      "reachable": false,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
       "id": "finding:c861614b33eefadee1d3",
       "sourcePath": "frontend/src/lib/syncRepoTerminalSessions.ts",
       "line": 100,
@@ -239177,9 +239199,9 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:95c2cb33932489eb07ca",
+      "id": "frontend-call:6aeb181dfc3ed89219a0",
       "sourcePath": "frontend/src/lib/site/scenes.js",
-      "line": 278,
+      "line": 312,
       "callee": "fetch",
       "reachable": false
     },
