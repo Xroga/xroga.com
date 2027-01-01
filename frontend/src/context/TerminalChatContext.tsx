@@ -1,6 +1,7 @@
 'use client';
 
 import { OUT_OF_CREDITS } from '@/components/terminal/usageGauge';
+import { carryOnLeftTurn } from '@/lib/carryOnLeftTurn';
 import { connectionLost, leaveRun, ReplyStillComing, replyStillRunning, serverStillWriting, stopRun } from '@/lib/chatRunControl';
 import { summarizeSteps, type StepEvidence, type StepKind } from '@/lib/computer/narration';
 import {
@@ -29,7 +30,7 @@ import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { closeUnanswered, CUT_OFF } from '@/lib/closeUnanswered';
 import { claimTurn, holdTurn, unanswered } from '@/lib/carryOnUnanswered';
 import { noteHeld } from '@/lib/chatMerge';
-import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, saysScheduled, writtenBuildPlan, writtenPlanFor, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
+import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, saysScheduled, writtenBuildPlan, writtenPlanFor, whileHere, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
 import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
 import { MAX_CHAT_ATTACHMENTS } from '@/lib/chatUploads';
 import type { MadeCard } from '@/lib/video/made';
@@ -935,11 +936,16 @@ const submittedRequestLimit =
   const abortRef = useRef<AbortController | null>(null);
   /** Starts this turn's answer on the server if the person leaves while the plan is still being made and no answer request exists yet. */
   const unsentAnswerRef = useRef<(() => void) | null>(null);
+  /** Carries this turn's question or build on if the chat is left before anything that goes on by itself has begun. */
+  const leftTurnRef = useRef<(() => void) | null>(null);
   /** Leave the chat: an answer that was waiting on its plan is started first, then only the connection is let go. */
   const leaveCurrentRun = useCallback(() => {
     const start = unsentAnswerRef.current;
     unsentAnswerRef.current = null;
     start?.();
+    const carry = leftTurnRef.current;
+    leftTurnRef.current = null;
+    carry?.();
     leaveRun(abortRef.current);
   }, []);
   /** Opening another section (Plugins, Library, the plan) ends this component, not the work: see the effect that uses it. */
@@ -2449,6 +2455,7 @@ const stopRequestedRunIdRef =
   const startNewChat = useCallback(() => {
     const discard = discardNextNewChatRef.current;
     discardNextNewChatRef.current = false;
+    if (discard) leftTurnRef.current = null;
     leaveCurrentRun();
     if (!discard && !usePrivacyStore.getState().incognito && messages.length > 0) {
       // Keep prior chat under the selected GitHub repo (#N) in permanent account storage
@@ -3474,17 +3481,46 @@ const stopRequestedRunIdRef =
         const letGoOnceDecided = (call: EarlyAnswer) => { void call.words.then(async (words) => { if (!words) { await call.worker; call.discard(); } }); };
         if (earlyAnswer) letGoOnceDecided(earlyAnswer);
         let builderSkillNames: string[] | undefined;
+        // Read now: these belong to this chat, and another one is open by the time they are used.
+        if (earlyAnswer && !incognito && !resumeRunId && !connected) {
+          const earlierBuilds = buildIdsIn(buildChatRef.current), media = mediaOfChat();
+          const keep = (reply: Partial<ChatMessage>) => {
+            const entry = loadTerminalHistory().find(item => item.id === originatingSessionId);
+            if (!entry) return;
+            const patch = { id: assistantId, role: 'assistant' as const, createdAt: turnStartedAt, agent: 'Xroga AI', replyState: undefined, replyError: undefined, ...reply } as ChatMessage;
+            if (sessionIdRef.current === originatingSessionId) setMessages(current => withReply(current, patch));
+            saveTerminalHistorySession({ ownerId: workspaceIdentity.userId, sessionId: originatingSessionId, prompt: displayPrompt, messages: withReply(entry.messages, patch), flushSidebar: true });
+            window.dispatchEvent(new CustomEvent('xroga-resume-workspace'));
+          };
+          leftTurnRef.current = () => void carryOnLeftTurn({
+            call: earlyAnswer!,
+            answer: async worker => {
+              const goalContract = worker ? writtenPlanFor(displayPrompt, worker, { connected: false, project: canonicalProjectContext }).goalContract : provisionalGoal(displayPrompt);
+              const result = await phase1ChatWithProgress({ message: displayPrompt, history, goalContract, sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore, ...(attachments?.length ? { attachments } : {}) });
+              if (result.response?.trim()) keep({ content: result.response, ...(result.webSources?.length ? { webSources: result.webSources } : {}) } as Partial<ChatMessage>);
+            },
+            build: worker => {
+              const buildId = crypto.randomUUID();
+              const continues = chooseEarlierBuild(earlierBuilds, worker.target?.target, worker.target?.ref);
+              builds.setOwner(session.user.id);
+              void builds.start(buildId, displayPrompt, continues && worker.target?.ref === undefined ? earlierBuilds : continues,
+                stickyTargetRepo?.includes('/') ? { name: stickyTargetRepo, branch: stickyTargetBranch || 'main' } : undefined,
+                givenWithBuild(history, stickyTargetRepo?.includes('/') ? attachments : attachments?.filter(file => !isProject(file)), describeBuild, otherBuildsOfChat(earlierBuilds, continues), media), attachedProject(attachments) ?? projectSinceBuild(messages), worker.skills);
+              keep({ content: '```xroga-build\n' + buildId + '\n```' });
+            },
+          }).catch(() => undefined);
+        }
         // The first call decides: its words are the answer, or it names who does the job. When it broke off it is asked once more;
         // the separate planner is only the last resort after that.
         const requestPlan = async (): ReturnType<typeof planWith> => {
           if (!earlyAnswer) return asksForBuild(displayPrompt) ? writtenBuildPlan(displayPrompt) : planWith(controller.signal);
-          let words = await earlyAnswer.words;
-          let worker = words ? false : await earlyAnswer.worker;
+          let words = await whileHere(earlyAnswer.words, controller.signal);
+          let worker = words ? false : await whileHere(earlyAnswer.worker, controller.signal);
           if (!words && !worker && !controller.signal.aborted && worthDecidingAgain(earlyAnswer.failure())) {
             earlyAnswer = firstCall();
             letGoOnceDecided(earlyAnswer);
-            words = await earlyAnswer.words;
-            worker = words ? false : await earlyAnswer.worker;
+            words = await whileHere(earlyAnswer.words, controller.signal);
+            worker = words ? false : await whileHere(earlyAnswer.worker, controller.signal);
           }
           if (controller.signal.aborted) throw new DOMException('Stopped', 'AbortError');
           if (pressedWebSearch(displayPrompt) && (words || !worker)) return writtenSearchPlan(displayPrompt);
@@ -3523,6 +3559,8 @@ plannedAlongside?.then(plan => { if (leadIsFree(plan) && !leadActed) handOver.ab
           return planWith(controller.signal);
         });
         // A blocked action keeps the help already written for it (a draft), which says plainly that nothing was done.
+        // A chat that has been left starts nothing from here: what was carried on is already on its way.
+        if (controller.signal.aborted) return;
         const semanticPlan = earlyAnswer && planned.dispatch === 'blocked' && await earlyAnswer.words ? planned : withoutEmptyRefusal(planned);
         /*
  * Clicking Retry on a stopped build is explicit execution intent.
@@ -3600,6 +3638,7 @@ if (!showEarlyAnswer && !helpDespiteBlock) earlyAnswer?.discard();
 // Every build, change and resumed build is made by the browser builder, inside this answer; a selected repository is
 // its starting point.
 const startBrowserBuild = () => {
+  leftTurnRef.current = null;
   const buildId = crypto.randomUUID();
   fullReply = '```xroga-build\n' + buildId + '\n```';
   builds.setOwner(session.user.id);
@@ -3733,7 +3772,7 @@ if (
               } };
             let sentAttachments = answerFiles;
             let sentHistory = history;
-            const sendAnswerRequest = () => (unsentAnswerRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history: sentHistory, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
+            const sendAnswerRequest = () => (unsentAnswerRef.current = null, leftTurnRef.current = null, phase1ChatWithProgress({ message: displayPrompt, history: sentHistory, ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }), ...(sentAttachments?.length ? { attachments: sentAttachments } : {}), ...(semanticPlan.goalContract ? { goalContract: semanticPlan.goalContract } : {}) }, handlers));
             // A lost connection does not end the reply: the server goes on with it, and asking again would do the work twice.
             const orWait = async (lost: unknown) => {
               if (!incognito && !controller.signal.aborted && connectionLost(lost)
@@ -5486,6 +5525,7 @@ active.applyBuild({
         activeRunIdRef.current = null;
         abortRef.current = null;
         unsentAnswerRef.current = null;
+        leftTurnRef.current = null;
         if (startingHeavyJob) {
           setHeavyLoading(false);
           heavyJobActiveRef.current = false;

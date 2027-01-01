@@ -101,7 +101,7 @@ const CANVASES = 'var copies=clone.querySelectorAll("canvas");[].forEach.call(do
  * A picture that truly failed to load is left as it is, so that is still seen.
  */
 export const PICTURES = 'window.__pictures=function(){var held={},unseen="data:image/svg+xml,"+encodeURIComponent("<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"800\\" height=\\"500\\"><rect width=\\"800\\" height=\\"500\\" fill=\\"#8a8a8a\\"/></svg>");'
-  + 'var take=function(url){return held[url]||(held[url]=new Promise(function(done){var i=new Image(),late=setTimeout(function(){done(unseen)},3000);i.crossOrigin="anonymous";'
+  + 'var take=function(url){return held[url]||(held[url]=new Promise(function(done){var i=new Image(),late=setTimeout(function(){done(unseen)},6000);i.crossOrigin="anonymous";'
   + 'i.onload=function(){clearTimeout(late);try{var k=Math.min(1,1000/Math.max(i.naturalWidth,1)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext("2d").drawImage(i,0,0,c.width,c.height);done(c.toDataURL("image/jpeg",0.8))}catch(e){done(unseen)}};'
   + 'i.onerror=function(){clearTimeout(late);var plain=new Image();plain.onload=function(){done(unseen)};plain.onerror=function(){done("")};plain.src=url};i.src=url}))};'
   + 'var far=function(u){return /^https?:/i.test(u)},jobs=[];'
@@ -111,8 +111,15 @@ export const PICTURES = 'window.__pictures=function(){var held={},unseen="data:i
   + 'window.__putPictures=function(clone,got){var imgs=clone.querySelectorAll("img"),all=clone.querySelectorAll("body,body *");[].forEach.call(clone.querySelectorAll("source"),function(e){e.remove()});'
   + 'got.forEach(function(one){if(one.src&&imgs[one.at]){imgs[one.at].removeAttribute("srcset");imgs[one.at].removeAttribute("loading");imgs[one.at].setAttribute("src",one.src)}if(one.css&&all[one.back])all[one.back].style.backgroundImage=one.css})};';
 
+/**
+ * A page that searches for its photographs has none yet a moment after it opens. Drawn then, it showed empty boxes, and the
+ * builder "repaired" a page that was right (live run, 2027-01-01). The picture waits until nothing is still on its way.
+ */
+const SETTLE = '(function(){var busy=0,real=window.fetch;if(real)window.fetch=function(){busy++;var got=real.apply(this,arguments),over=function(){busy--};got.then(over,over);return got};'
+  + 'window.__settle=function(){return new Promise(function(done){var quiet=0,waited=0,tick=function(){var loading=[].some.call(document.images,function(i){return i.getAttribute("src")&&!i.complete&&(i.loading!=="lazy"||i.getBoundingClientRect().top<innerHeight)});quiet=busy<=0&&!loading?quiet+1:0;waited+=250;if(quiet>=3||waited>=9000)return done();window.__beat&&window.__beat();setTimeout(tick,250)};setTimeout(tick,250)})}})();';
+
 /** The page as it looks on this screen, drawn by the page itself: the document is copied into a picture and drawn on a canvas. */
-const SHOT = PICTURES + 'window.__shot=function(){return Promise.resolve(window.__before&&window.__before()).catch(function(){}).then(function(){return window.__pictures().catch(function(){return[]})}).then(function(got){return new Promise(function(resolve){try{if(window.__empty)return resolve("");var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
+const SHOT = SETTLE + PICTURES + 'window.__shot=function(){return Promise.resolve(window.__before&&window.__before()).catch(function(){}).then(window.__settle).then(function(){return window.__pictures().catch(function(){return[]})}).then(function(got){return new Promise(function(resolve){try{if(window.__empty)return resolve("");var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
   + 'var css="";[].forEach.call(document.styleSheets,function(s){try{[].forEach.call(s.cssRules,function(r){css+=r.cssText+" "})}catch(e){}});'
   + 'var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll("script,noscript,iframe,link"),function(e){e.remove()});'
   // The drawing shows an animation at its first moment, where what fades in is not there yet: it is shown as it ends.

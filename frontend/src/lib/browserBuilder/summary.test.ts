@@ -56,3 +56,9 @@ test('a page that only reads public photographs is not called unchecked', () => 
   assert.match(buildSummary(session('<input type="password">')), /Not checked/);
   assert.match(buildSummary(session('<script>fetch("/order", { method: "POST" })</script>')), /Not checked/);
 });
+
+test('a refused picture model is said plainly, whatever the model wrote', () => {
+  const text = buildSummary({ ...done, report: 'I made six pictures for the page.', noPhotos: true });
+  assert.match(text, /No photos were made/);
+  assert.doesNotMatch(buildSummary(done), /No photos were made/);
+});

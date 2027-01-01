@@ -333,7 +333,9 @@ async function one(get: typeof fetch, line: string): Promise<string> {
     if (words.length <= 2) break;
   }
   if (!found.length) return `No repository was found for “${line}”. Try fewer words, or use "web:".`;
-  const best = scoredRepositories(found, line).slice(0, 6);
+  // One of each name: the same project pushed under several accounts filled the whole list (seen live 2027-01-01).
+  const names = new Set<string>();
+  const best = scoredRepositories(found, line).filter((item) => { const name = item.full_name.split('/')[1]!.toLowerCase(); return !names.has(name) && Boolean(names.add(name)); }).slice(0, 6);
   const list = best.map((item) => `- ${item.full_name} (${item.stargazers_count ?? 0} stars, licence ${item.license?.spdx_id ?? 'none stated'}${item.pushed_at ? `, last change ${item.pushed_at.slice(0, 7)}` : ''}${item.archived ? ', ARCHIVED (no longer kept up)' : ''}${item.reasons ? `; ${item.reasons}` : ''}): ${(item.description ?? '').slice(0, 200)}`).join('\n');
   return [`Open-source repositories for “${line}”:\n${list}`, await read(get, best[0]!.full_name, undefined, 8_000)].filter(Boolean).join('\n\n');
 }
