@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "51dab3ca7af127d97f40bb479df06f1d1ae1f3c0",
+  "source_sha": "3641ce1bb079d8caf16f6fb446165ddf73870528",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -24293,7 +24293,7 @@
     },
     {
       "path": "backend/src/security/frontendScope.local.integration.ts",
-      "sha256": "111b5a6f631c56051fc6eeda8138aa5a8e8b62b503bb0c67e483daebbb2c3206"
+      "sha256": "1f85cc3a9d8f1f4fc7c23ceb733f3d48c0c63a68f27d1e87e2934de3e8ccda05"
     },
     {
       "path": "backend/src/security/genericSdk.local.integration.ts",
