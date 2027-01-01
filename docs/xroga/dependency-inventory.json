@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "533cb971e782a52547dfdbf1838046a97d1efdd7",
+  "source_sha": "18659b842efd650e4d4f064a5603f035e9825612",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21366,7 +21366,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "b256b9de7a8449c2c074c55bd7ff497280a7e48913c0c8d1ffc454778364b30d"
+      "sha256": "7f48c0eae3a7397b6712c2c0f141a595ad2332ba6cb755d4d736d9cab062d092"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -26018,7 +26018,7 @@
     },
     {
       "path": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "a261dc8c119830fc4e3567727d1df0eea97a82594961c89471ba13f6feb0d8dd"
+      "sha256": "5e7448b424dc7da50d954047488051338bb363e3b78a475e40fbd8779c6c82c8"
     },
     {
       "path": "frontend/src/components/activity/BlackHoleIndicator.tsx",
@@ -28966,7 +28966,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "06d2986a280b241072d75e462c5fb771b1d67700b470e1f0a613101d2373164f"
+      "sha256": "d6980ee7d7edb0438916929c38aedc0a4935c6117f2390b1c8bbe42faccc932f"
     },
     {
       "path": "frontend/src/lib/browserBuilder/buildNotes.ts",
@@ -31086,7 +31086,7 @@
     },
     {
       "path": "frontend/src/lib/previewCheck.ts",
-      "sha256": "c85df490ef5a079cdaba6922ab99305ea4addb45506ffd25fa050050e6949537"
+      "sha256": "e3dee9c8d0a3c45e070125b0e4a8d5e352246124b7bf562953406763644e8410"
     },
     {
       "path": "frontend/src/lib/privateFileUrl.ts",
@@ -31386,7 +31386,7 @@
     },
     {
       "path": "frontend/src/lib/site/scenes.js",
-      "sha256": "fa42b9a49b95aa3c47053bc5dacc5b414c74141a55bab5fe43c741ae6446ba89"
+      "sha256": "8e2daa0902e958122f1bfcd4e7675eb582a2a1608fe13c10bfb828958460458b"
     },
     {
       "path": "frontend/src/lib/siteHealthAudit.ts",
@@ -42171,21 +42171,49 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 178,
+      "line": 195,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 195,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 195,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 196,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 196,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.gstatic.com",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 213,
+      "line": 212,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.openverse.org",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 273,
+      "line": 272,
       "credentialsInUrl": false
     },
     {
