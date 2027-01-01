@@ -116,3 +116,10 @@ test('a long piece in another language is kept even when it appears once', async
   await pipeline.settle();
   assert.equal(asked.filter(Boolean).length, 0);
 });
+
+test('one piece that itself switches script is written again in the script of most of its letters', async () => {
+  const {pipeline, asked} = speaker([hi('अच्छा यह देखो تو یہ میں نے اب ری لوڈ کر دیا ہے اور اس کے بعد')]);
+  await pipeline.settle();
+  assert.deepEqual(asked.filter(Boolean), ['ur']);
+  assert.equal(pipeline.result().text, 'rewritten-ur');
+});

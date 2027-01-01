@@ -228,7 +228,7 @@
 .xv-attached-files li { display: flex; align-items: center; gap: .5rem; max-width: 16rem; padding: .5rem .75rem; border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--foreground) 5%, transparent); text-align: start; }
 .xv-attached-files li svg { flex: none; color: var(--answer-sky, #5c97ff); }
 .xv-attached-files span { display: grid; min-width: 0; line-height: 1.3; }
-.xv-attached-files strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 600; }
+.xv-attached-files strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: .8125rem; font-weight: 600; }
 .xv-attached-files small { color: var(--muted); font-size: .75rem; }
 
 .xv-attached-files img { width: 2.75rem; height: 2rem; flex: none; border-radius: 6px; object-fit: cover; }

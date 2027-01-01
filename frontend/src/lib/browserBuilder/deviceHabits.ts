@@ -1,3 +1,4 @@
+import { messageOf } from './places';
 /** How this person likes work done, learned from their own builds. Kept only on their device, one list for each account. */
 export interface Habit { id: string; text: string }
 export interface Learned { note: string; replaces?: string }
@@ -36,4 +37,15 @@ export async function habitAccount(): Promise<string | undefined> {
     const { createClient } = await import('@/lib/supabase/client');
     return (await createClient().auth.getSession()).data.session?.user.id;
   } catch { return undefined; }
+}
+
+const LESSONS = 'Mistakes earlier builds here had to repair, so write these right the first time: ';
+
+/** One note, kept like any other, of what a build here had to repair. Addresses are left out; the newest come first. */
+export function keepLessons(account: string, failures: readonly string[], disk: Disk = window.localStorage): void {
+  const found = failures.map((failure) => messageOf(failure).replace(/\b(?:https?|blob|xroga):\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 110)).filter(Boolean);
+  const before = readHabits(account, disk).find((habit) => habit.text.startsWith(LESSONS))?.text;
+  const all = [...new Set([...found, ...(before?.slice(LESSONS.length).split(' | ') ?? [])])];
+  while (all.length && LESSONS.length + all.join(' | ').length > 500) all.pop();
+  if (found.length && all.length) keepHabit(account, { note: LESSONS + all.join(' | '), ...(before ? { replaces: before } : {}) }, disk);
 }
