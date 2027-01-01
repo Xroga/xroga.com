@@ -33,6 +33,8 @@ export interface ScheduledTask {
   condition: string | null;
   timezone: string;
   enabled: boolean;
+  /** Stopped by the person, who can start it again. A one-time task that has run is neither enabled nor paused. */
+  paused?: boolean;
   nextRunAt: string | null;
   lastRunAt: string | null;
   createdAt: string;
@@ -133,7 +135,7 @@ export function nextRunAfter(repeat: Repeat, tz: string, after: number): number 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export function describeRepeat(repeat: Repeat, tz: string): string {
   if (repeat.kind === 'every') return repeat.minutes % 1440 === 0 ? `every ${repeat.minutes / 1440 === 1 ? 'day' : `${repeat.minutes / 1440} days`}`
-    : repeat.minutes % 60 === 0 ? `every ${repeat.minutes / 60 === 1 ? 'hour' : `${repeat.minutes / 60} hours`}` : `every ${repeat.minutes} minutes`;
+    : repeat.minutes % 60 === 0 ? `every ${repeat.minutes / 60 === 1 ? 'hour' : `${repeat.minutes / 60} hours`}` : repeat.minutes === 1 ? 'every minute' : `every ${repeat.minutes} minutes`;
   if (repeat.kind === 'once') return `once, on ${new Intl.DateTimeFormat('en-GB', { timeZone: tz, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(repeat.at))}`;
   const when = repeat.days?.length ? `every ${repeat.days.map((d) => DAY_NAMES[d]).join(', ')}` : 'every day';
   return `${when} at ${repeat.time}`;
@@ -147,8 +149,10 @@ interface Row {
 function toTask(row: Row): ScheduledTask {
   const timezone = validTimezone(row.timezone);
   return { id: row.id, name: row.name, task: row.request, repeat: parseRepeat(row.repeat), sources: parseSources(row.steps), condition: row.condition, timezone,
-    enabled: row.enabled, nextRunAt: row.next_run_at, lastRunAt: row.last_run_at, createdAt: row.created_at, ...(triggersOf(row.repeat).length ? { instant: true } : {}) };
+    enabled: row.enabled, nextRunAt: row.enabled ? row.next_run_at : null, lastRunAt: row.last_run_at, createdAt: row.created_at, ...(isPaused(row) ? { paused: true } : {}), ...(triggersOf(row.repeat).length ? { instant: true } : {}) };
 }
+
+const isPaused = (row: Pick<Row, 'enabled' | 'repeat'>) => !row.enabled && (row.repeat as { paused?: unknown } | null)?.paused === true;
 
 export async function createScheduledTask(context: TenantContext, input: { task: string; name?: string; repeat: unknown; sources?: unknown; condition?: string; timezone?: string }): Promise<ScheduledTask> {
   const { userId } = requireTenantContext(context);
@@ -172,10 +176,10 @@ export async function createScheduledTask(context: TenantContext, input: { task:
 export async function listScheduledTasks(context: TenantContext): Promise<ScheduledTask[]> {
   const { userId } = requireTenantContext(context);
   const admin = getSupabaseAdmin();
-  const { data, error } = await admin.from('business_automation_rules').select('*').eq('user_id', userId).eq('run_kind', 'prompt').eq('enabled', true)
-    .order('created_at', { ascending: true }).limit(200);
+  const { data, error } = await admin.from('business_automation_rules').select('*').eq('user_id', userId).eq('run_kind', 'prompt')
+    .order('created_at', { ascending: true }).limit(500);
   if (error) throw new Error('Your scheduled tasks could not be loaded.');
-  const tasks = (data ?? []).map((row) => toTask(row as Row));
+  const tasks = ((data ?? []) as Row[]).filter((row) => row.enabled || isPaused(row)).map(toTask);
   if (!tasks.length) return tasks;
   const { data: events } = await admin.from('business_automation_events').select('rule_id,finished_at,outcome,answer')
     .eq('user_id', userId).in('rule_id', tasks.map((t) => t.id)).eq('outcome', 'told').order('finished_at', { ascending: false }).limit(400);
@@ -399,11 +403,11 @@ async function produce(rule: Row, context: TenantContext, previous: { outcome: s
   return { outcome: 'told', answer: message || `${rule.name}: ${rule.condition}` };
 }
 
-async function runTask(rule: Row, eventKey: string): Promise<void> {
+async function runTask(rule: Row, eventKey: string): Promise<Finished | null> {
   const admin = getSupabaseAdmin();
   const { data: event, error } = await admin.from('business_automation_events')
     .insert({ rule_id: rule.id, user_id: rule.user_id, event_key: eventKey, status: 'started' }).select('id').maybeSingle();
-  if (error?.code === '23505') return;
+  if (error?.code === '23505') return null;
   if (error || !event?.id) throw new Error('The run could not be recorded.');
   const context = createTenantContext({ userId: rule.user_id, via: 'persisted_owner' });
   const { data: past } = await admin.from('business_automation_events').select('outcome,answer,finished_at')
@@ -420,12 +424,13 @@ async function runTask(rule: Row, eventKey: string): Promise<void> {
   await admin.from('business_automation_events').update({ status: 'finished', outcome: done.outcome, answer, finished_at: new Date().toISOString() })
     .eq('id', event.id).eq('user_id', rule.user_id);
   // The same trouble is told once, not at every check.
-  if (done.outcome === 'quiet' || (done.outcome === 'failed' && past?.[0]?.outcome === 'failed' && past[0].answer === answer)) return;
+  if (done.outcome === 'quiet' || (done.outcome === 'failed' && past?.[0]?.outcome === 'failed' && past[0].answer === answer)) return done;
   // A task removed while it ran tells nobody.
   const { data: still } = await admin.from('business_automation_rules').select('id').eq('id', rule.id).eq('user_id', rule.user_id).maybeSingle();
-  if (!still) return;
-  await pushNotification(context, { title: rule.name, message: answer.replace(/\s+/g, ' ').slice(0, 500), type: done.outcome === 'told' ? 'info' : 'warning', link: '/dashboard',
+  if (!still) return done;
+  await pushNotification(context, { title: rule.name, message: answer.replace(/\s+/g, ' ').slice(0, 500), type: done.outcome === 'told' ? 'info' : 'warning', link: `/schedules?report=${event.id}`,
     metadata: { kind: 'scheduled_task', ruleId: rule.id, eventId: event.id, answer } });
+  return done;
 }
 
 /** A run cut off by a restart is closed and, unless its next turn is near anyway, done again once. */
@@ -470,15 +475,143 @@ export async function processDueScheduledTasks(): Promise<void> {
     .catch((e) => console.warn('[scheduledTasks] run failed', e instanceof Error ? e.message : 'unknown')))]);
 }
 
+/** Something the person asked for that cannot be done, in words they can read. */
+export class ScheduleRefusal extends Error {
+  constructor(message: string, readonly status = 409) { super(message); }
+}
+
+async function ownRule(context: TenantContext, id: string): Promise<Row> {
+  const { userId } = requireTenantContext(context);
+  const { data, error } = await getSupabaseAdmin().from('business_automation_rules').select('*')
+    .eq('id', id).eq('user_id', userId).eq('run_kind', 'prompt').maybeSingle();
+  if (error) throw new Error('Your scheduled tasks could not be loaded.');
+  if (!data) throw new ScheduleRefusal('That task is no longer there.', 404);
+  return data as Row;
+}
+
+/** Writes only when the row is still as it was read, so a run or another window in between is never overwritten. */
+async function saveRule(row: Row, change: Record<string, unknown>): Promise<Row> {
+  const { data, error } = await getSupabaseAdmin().from('business_automation_rules').update({ ...change, updated_at: new Date().toISOString() })
+    .eq('id', row.id).eq('user_id', row.user_id).eq('run_kind', 'prompt').eq('enabled', row.enabled).select('*').maybeSingle();
+  if (error) throw new Error('The task could not be saved.');
+  if (!data) throw new ScheduleRefusal('The task changed just now. Please try again.');
+  return data as Row;
+}
+
+const withoutPause = (repeat: unknown): Record<string, unknown> => { const { paused: _paused, ...rest } = repeat as Record<string, unknown>; return rest; };
+
+/** Pausing keeps the task and its history. Resuming counts from now: times missed while paused are not run afterwards. */
+export async function setScheduledTaskPaused(context: TenantContext, id: string, paused: boolean): Promise<ScheduledTask> {
+  const row = await ownRule(context, id);
+  if (paused) {
+    if (isPaused(row)) return toTask(row);
+    if (!row.enabled) throw new ScheduleRefusal('That task has already finished.');
+    return toTask(await saveRule(row, { enabled: false, repeat: { ...(row.repeat as Record<string, unknown>), paused: true } }));
+  }
+  if (row.enabled) return toTask(row);
+  const next = nextRunAfter(parseRepeat(row.repeat), validTimezone(row.timezone), Date.now());
+  if (next === null) throw new ScheduleRefusal('That time has passed. Give it a new time instead.');
+  return toTask(await saveRule(row, { enabled: true, repeat: withoutPause(row.repeat), next_run_at: new Date(next).toISOString() }));
+}
+
+/** A new name or time, in place, so the history stays. A new time also starts a finished task again; a paused one stays paused. */
+export async function editScheduledTask(context: TenantContext, id: string, change: { name?: string; repeat?: Record<string, unknown>; timezone?: string }): Promise<ScheduledTask> {
+  const row = await ownRule(context, id);
+  const update: Record<string, unknown> = {};
+  if (change.name !== undefined) {
+    const name = change.name.replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (name.length < 3) throw new ScheduleRefusal('Give it a name of at least three letters.', 400);
+    update.name = name;
+  }
+  if (change.repeat !== undefined || change.timezone !== undefined) {
+    const timezone = validTimezone(change.timezone ?? row.timezone);
+    let repeat: Repeat;
+    try { repeat = parseRepeat(change.repeat === undefined ? row.repeat : resolveRepeat(change.repeat, timezone)); }
+    catch (error) { throw new ScheduleRefusal((error as Error).message, 400); }
+    const next = nextRunAfter(repeat, timezone, Date.now());
+    if (next === null) throw new ScheduleRefusal('That time has already passed.', 400);
+    const kept = triggersOf(row.repeat);
+    Object.assign(update, { timezone, repeat: { ...repeat, ...(kept.length ? { triggers: kept } : {}), ...(isPaused(row) ? { paused: true } : {}) },
+      ...(isPaused(row) ? {} : { enabled: true, next_run_at: new Date(next).toISOString() }) });
+  }
+  if (!Object.keys(update).length) return toTask(row);
+  return toTask(await saveRule(row, update));
+}
+
+/** Runs it now, beside its usual times, and gives back what it found. The usual next time does not move. */
+export async function runScheduledTaskNow(context: TenantContext, id: string): Promise<{ outcome: string; answer: string }> {
+  const row = await ownRule(context, id);
+  const busy = new ScheduleRefusal('It is running now. The result will appear when it finishes.');
+  const { data: working, error } = await getSupabaseAdmin().from('business_automation_events').select('id').eq('rule_id', row.id).eq('user_id', row.user_id)
+    .eq('status', 'started').gt('created_at', new Date(Date.now() - 20 * 60_000).toISOString()).limit(1);
+  if (error) throw new Error('Its history could not be loaded.');
+  if (working?.length) throw busy;
+  // The same key within a few seconds: a double press starts one run.
+  const done = await runTask(row, `prompt:now:${Math.floor(Date.now() / 5_000)}`);
+  if (!done) throw busy;
+  return done;
+}
+
+export interface ScheduledRun { id: string; at: string; status: 'running' | 'told' | 'quiet' | 'failed'; answer: string | null }
+export interface ScheduleBoardTask extends Omit<ScheduledTask, 'sources' | 'lastAnswer'> {
+  when: string;
+  status: 'active' | 'running' | 'paused' | 'finished';
+  /** What each run does in their apps, and what it reads, in words. */
+  does: string[];
+  reads: string[];
+  /** What a run uses: remind, app, page, search or do. */
+  kinds: string[];
+  /** The coming run times; a task that runs many times a day appears once for each day. */
+  upcoming: string[];
+  runs: ScheduledRun[];
+}
+
+const AHEAD_MS = 62 * 86_400_000;
+export function upcomingRuns(repeat: Repeat, tz: string, first: string | null, now = Date.now()): string[] {
+  if (!first) return [];
+  const out: string[] = [];
+  const often = repeat.kind === 'every' && repeat.minutes < 1440;
+  for (let at: number | null = Math.max(Date.parse(first), now); at !== null && at <= now + AHEAD_MS && out.length < 62;
+    at = often ? at + 86_400_000 : nextRunAfter(repeat, tz, at)) out.push(new Date(at).toISOString());
+  return out;
+}
+
+/** Everything the Schedules page shows: every task of this person, also paused and finished ones, with its last runs. */
+export async function scheduleBoard(context: TenantContext): Promise<ScheduleBoardTask[]> {
+  const { userId } = requireTenantContext(context);
+  const admin = getSupabaseAdmin();
+  const { data, error } = await admin.from('business_automation_rules').select('*').eq('user_id', userId).eq('run_kind', 'prompt')
+    .order('created_at', { ascending: false }).limit(200);
+  if (error) throw new Error('Your scheduled tasks could not be loaded.');
+  const rows = (data ?? []) as Row[];
+  // One read per task, so a task that checks every minute never pushes another task's history out.
+  return Promise.all(rows.map(async (row): Promise<ScheduleBoardTask> => {
+    const { sources, lastAnswer: _lastAnswer, ...task } = toTask(row);
+    const { data: events, error: failed } = await admin.from('business_automation_events').select('id,status,outcome,answer,created_at,finished_at')
+      .eq('rule_id', row.id).eq('user_id', userId).order('created_at', { ascending: false }).limit(10);
+    if (failed) throw new Error('The history of your tasks could not be loaded.');
+    const runs = (events ?? []).map((event): ScheduledRun => ({ id: event.id, at: event.finished_at ?? event.created_at,
+      status: event.status === 'started' ? 'running' : event.outcome === 'told' || event.outcome === 'quiet' ? event.outcome : 'failed',
+      answer: typeof event.answer === 'string' ? event.answer : null }));
+    const running = runs[0]?.status === 'running' && Date.parse(runs[0].at) > Date.now() - 20 * 60_000;
+    return { ...task, when: describeRepeat(task.repeat, task.timezone), runs,
+      status: running ? 'running' : task.paused ? 'paused' : task.enabled ? 'active' : 'finished',
+      does: sources.flatMap((one) => one.kind === 'do' ? parseAction(one.value)?.summary ?? [] : []),
+      reads: sources.filter((one) => one.kind === 'app' || one.kind === 'page' || one.kind === 'search').map((one) => one.value),
+      kinds: [...new Set(sources.map((one) => one.kind).filter((kind) => kind !== 'new'))],
+      upcoming: upcomingRuns(task.repeat, task.timezone, task.nextRunAt) };
+  }));
+}
+
 const MANAGE_SYSTEM = [
   'You manage the scheduled tasks of one person in an AI workspace. A scheduled task runs a request later, once or again and again, and the result reaches the person as a notification. It can also act in their connected apps, and watch something and tell them or act only when a condition holds.',
   'Read the latest message with the recent conversation, in any language and any wording, and reply with JSON only:',
-  '{"action":"create|change|list|remove|none","task":"the complete instruction to run each time, written so it makes sense on its own later, in the language of the person","name":"a short title","sources":[{"kind":"remind|app|page|search","value":"..."}],"do":["..."],"repeat":{"kind":"every","minutes":60} or {"kind":"daily","time":"HH:MM","days":[0-6, Sunday is 0, leave out for every day]} or {"kind":"once","local":"YYYY-MM-DDTHH:MM"},"new":true only when it waits for something new,"condition":"only for alerts: what must be true for the person to be told","ids":["ids of the tasks to change or remove"],"all":false,"reply":"a short answer to the person, in their language"}',
+  '{"action":"create|change|pause|resume|run|list|remove|none","task":"the complete instruction to run each time, written so it makes sense on its own later, without when or how often it runs (that is in repeat), in the language of the person","name":"a short title","sources":[{"kind":"remind|app|page|search","value":"..."}],"do":["..."],"repeat":{"kind":"every","minutes":60} or {"kind":"daily","time":"HH:MM","days":[0-6, Sunday is 0, leave out for every day]} or {"kind":"once","local":"YYYY-MM-DDTHH:MM"},"new":true only when it waits for something new,"condition":"only for alerts: what must be true for the person to be told","ids":["ids of the tasks to change or remove"],"all":false,"reply":"a short answer to the person, in their language"}',
   'sources is what a run needs, all of it fetched at the same moment. remind: a plain reminder; value is the finished text they will read, and it is the only source. app: data from an app or account of theirs (their shop, sales, mail, calendar, sheets, analytics); value is one read request that names the app when it is known, such as Get the orders of today from Shopify. page: one web address to open live, to check that it works or read what it says. search: one web search for current public facts. Give every one the task needs, and none when it needs no outside facts.',
   'do is what a run changes or sends in their apps, one line for each action, written as a complete order that names the app, the action and exactly where it goes, all taken from the words of the person: the address, channel, page, or the link of the sheet and its tab. Text that is only known at a run is written as a name in double braces, never the place it goes to, such as Append a row to the tab Prices of the Google Sheet <its link> with the values {{date}}, {{price}}. Leave do out when nothing has to be changed or sent; when a needed address or link is missing, use none and ask for it.',
   'new: true when the task reacts to things that arrive or are added, each one once: a new email, order, payment, message, issue, file, row, booking, post, job or article, in an app of theirs or on a page or feed. Its sources are app or page, and an app value asks for the newest ones first, with no date in it, such as Get the 25 newest emails in the inbox of Gmail. condition then says which of the new things count, and is left out when all do. A line in do is carried out for each new thing by itself. Leave new out for everything else, such as a level that is crossed or a regular report.',
   'create: they want something done later or repeatedly, a reminder, or an alert. Times are in their local time, given below; resolve words like tomorrow, tonight, Friday or in two hours against it. If no time is said, choose a sensible one and say it in the reply; an alert with no time said is checked every hour, or more often when it is urgent (every minute is the fastest); a task with new is checked every 15 minutes unless they want it faster.',
-  'change: they want an existing task different; give its id and every field of the task as it should be afterwards. list: they ask what is scheduled; the reply names each task, when it runs, when it is next, and its last result. remove: they want one, several or all of their tasks stopped, turned off, cancelled or deleted; give the ids, all=true only when they mean every task. If what to do is unclear, or an alert or check does not say which app or website and the conversation does not either, use none and ask one short question in reply.',
+  'change: they want an existing task different; give its id and every field of the task as it should be afterwards. list: they ask what is scheduled; the reply names each task, when it runs, when it is next, and its last result. remove: they want one, several or all of their tasks stopped, turned off, cancelled or deleted; give the ids, all=true only when they mean every task. pause: they want tasks to stop for now and be kept (pause, hold, not this week); resume: start paused ones again; give the ids, all=true only when they mean every task. A task marked paused stays paused until resumed. run: they want one existing task done right now, once; give its id. Never create a second task for one that exists: when they speak of a task already listed, change, pause, resume or run that one. If what to do is unclear, or an alert or check does not say which app or website and the conversation does not either, use none and ask one short question in reply.',
   'A run cannot use their own computer or pay for anything. When they ask for that, schedule the part that can be done and say plainly in the reply what will not happen by itself. For create, the reply also says the result comes as a notification and that they can tell you to stop it at any time.',
 ].join('\n');
 
@@ -502,17 +635,17 @@ function resolveRepeat(raw: Record<string, unknown> | undefined, tz: string): un
 function describeTask(task: ScheduledTask): string {
   const when = describeRepeat(task.repeat, task.timezone);
   const next = task.nextRunAt ? new Intl.DateTimeFormat('en-GB', { timeZone: task.timezone, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(task.nextRunAt)) : null;
-  return `**${task.name}**: ${task.instant ? `the moment it happens, and checked ${when}` : when}${task.condition ? `, tells you only when ${task.condition}` : ''}${next ? ` (next: ${next})` : ''}`;
+  return `**${task.name}**${task.paused ? ' (paused)' : ''}: ${task.instant ? `the moment it happens, and checked ${when}` : when}${task.condition ? `, tells you only when ${task.condition}` : ''}${next ? ` (next: ${next})` : ''}`;
 }
 
-export interface ScheduleChatResult { reply: string; tasks: ScheduledTask[]; changed: 'created' | 'removed' | null }
+export interface ScheduleChatResult { reply: string; tasks: ScheduledTask[]; changed: 'created' | 'updated' | 'removed' | null }
 
 /** One chat message about scheduled tasks: understood by the model, carried out by the server, answered in a short reply. */
 export async function handleScheduleMessage(context: TenantContext, input: { message: string; history?: readonly string[]; timeZone?: string }): Promise<ScheduleChatResult> {
   const { userId } = requireTenantContext(context);
   const timezone = validTimezone(input.timeZone);
   const existing = await listScheduledTasks(context);
-  const listed = existing.map((t) => `${t.id}: ${t.name} | ${describeRepeat(t.repeat, t.timezone)} | ${t.task} | sources: ${JSON.stringify(t.sources.filter((one) => one.kind !== 'new').map(({ kind, value }) => ({ kind, value })))}${t.sources.some((one) => one.kind === 'new') ? ' | new: true' : ''}${t.condition ? ` | alert when ${t.condition}` : ''} | next: ${t.nextRunAt ? localNow(timezone, Date.parse(t.nextRunAt)) : 'none'}${t.lastAnswer?.answer ? ` | last result: ${t.lastAnswer.answer.slice(0, 500)}` : ''}`).join('\n') || 'none';
+  const listed = existing.map((t) => `${t.id}: ${t.name} | ${describeRepeat(t.repeat, t.timezone)} | ${t.task} | sources: ${JSON.stringify(t.sources.filter((one) => one.kind !== 'new').map(({ kind, value }) => ({ kind, value })))}${t.sources.some((one) => one.kind === 'new') ? ' | new: true' : ''}${t.condition ? ` | alert when ${t.condition}` : ''} | next: ${t.nextRunAt ? localNow(timezone, Date.parse(t.nextRunAt)) : 'none'}${t.paused ? ' | paused' : ''}${t.lastAnswer?.answer ? ` | last result: ${t.lastAnswer.answer.slice(0, 500)}` : ''}`).join('\n') || 'none';
   const user = [
     `Local time of the person: ${localNow(timezone)} (${timezone}).`,
     `Their scheduled tasks:\n${listed}`,
@@ -543,6 +676,10 @@ export async function handleScheduleMessage(context: TenantContext, input: { mes
       const created = await createScheduledTask(context, { task: String(decision.task ?? input.message), name: decision.name, repeat: resolveRepeat(decision.repeat, timezone), sources: [...reads, ...actions.map((one) => ({ kind: 'do', value: JSON.stringify(one.action) })), ...(waits ? [{ kind: 'new', value: '{}' }] : [])],
         condition: waits && !String(decision.condition ?? '').trim() ? ANYTHING_NEW : decision.condition, timezone });
       // The new one is saved before the old one goes, so a failure never leaves the person with neither.
+      for (const old of replaced) {
+        await getSupabaseAdmin().from('business_automation_events').update({ rule_id: created.id }).eq('rule_id', old.id).eq('user_id', userId);
+        if (old.paused) await setScheduledTaskPaused(context, created.id, true);
+      }
       await removeScheduledTasks(context, replaced.map((t) => t.id));
       // An app the task needs is tried now, so a missing connection is known today and not at the first run.
       // For a task that waits for something new, this first look is also what it compares with from now on.
@@ -558,6 +695,34 @@ export async function handleScheduleMessage(context: TenantContext, input: { mes
         ...(actions.some((one) => one.asks) ? ['You are asked before this kind of action, so each run will tell you it is ready instead of doing it. Turn on Full access under the message box to let it happen by itself.'] : []), ...new Set(missing)].join('\n\n'), tasks, changed: 'created' };
     } catch (caught) {
       return { reply: caught instanceof Error ? caught.message : 'The task could not be saved.', tasks: existing, changed: null };
+    }
+  }
+  if (decision.action === 'pause' || decision.action === 'resume') {
+    const pause = decision.action === 'pause';
+    const chosen = decision.all ? existing.filter((t) => Boolean(t.paused) !== pause) : existing.filter((t) => ids.includes(t.id));
+    if (!chosen.length) return { reply: existing.length ? `Which one should I ${decision.action}?\n\n${existing.map(describeTask).join('\n')}` : 'You have no scheduled tasks.', tasks: existing, changed: null };
+    const lines: string[] = [], after = new Map<string, ScheduledTask>();
+    for (const task of chosen) {
+      try {
+        const saved = await setScheduledTaskPaused(context, task.id, pause);
+        after.set(task.id, saved);
+        lines.push(pause ? `Paused **${saved.name}**. It is kept until you resume it.` : `Resumed ${describeTask(saved)}`);
+      } catch (caught) {
+        if (!(caught instanceof ScheduleRefusal)) throw caught;
+        lines.push(`**${task.name}**: ${caught.message}`);
+      }
+    }
+    return { reply: lines.join('\n'), tasks: existing.map((t) => after.get(t.id) ?? t), changed: after.size ? 'updated' : null };
+  }
+  if (decision.action === 'run') {
+    const task = existing.find((t) => t.id === ids[0]);
+    if (!task || ids.length !== 1) return { reply: existing.length ? `Which one should I run now?\n\n${existing.map(describeTask).join('\n')}` : 'You have no scheduled tasks.', tasks: existing, changed: null };
+    try {
+      const done = await runScheduledTaskNow(context, task.id);
+      return { reply: `**${task.name}**\n\n${done.answer}`, tasks: existing, changed: 'updated' };
+    } catch (caught) {
+      if (!(caught instanceof ScheduleRefusal)) throw caught;
+      return { reply: caught.message, tasks: existing, changed: null };
     }
   }
   if (decision.action === 'remove') {

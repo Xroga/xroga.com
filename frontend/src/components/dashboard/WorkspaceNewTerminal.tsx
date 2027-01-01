@@ -31,8 +31,8 @@ const AUTOMATIONS = [
   { id: 'workflows', title: 'Workflows', icon: Layers, description: 'Build repeatable steps that move work from idea to verified result.', features: [
     ['Create a workflow', 'Build a workflow for this outcome: '], ['Review a workflow', 'Review and improve this workflow: '],
   ] },
-  { id: 'scheduled-tasks', title: 'Scheduled Tasks', icon: Bot, description: 'Plan recurring work and review each run before it acts.', features: [
-    ['Plan a schedule', 'Plan a scheduled task for: '], ['Review recurring work', 'Review the schedule and safeguards for: '],
+  { id: 'scheduled-tasks', title: 'Scheduled Tasks', icon: Bot, description: 'Say what and when. The reports wait for you in Schedules.', features: [
+    ['Schedule something', '/schedule '], ['Report on Friday', '/schedule Research this and give me a report on Friday at 9 AM: '],
   ] },
   { id: 'employees', title: 'AI Employees', icon: Users, description: 'Delegate research, content and everyday work to specialized AI employees.', features: [
     ['Research assistant', 'Help me delegate this research task to an AI employee: '], ['Content assistant', 'Help me delegate this content task to an AI employee: '],
@@ -245,7 +245,7 @@ function FeatureCard({ card, onInteraction }: { card: Capability; onInteraction?
           <button type="button" onClick={() => { close(); anchorRef.current?.focus(); }} aria-label="Close features"><X size={14} /></button>
         </div>
         <p>{card.description}</p>
-        {'id' in card && AUTOMATIONS.some(item => item.id === card.id) ? <Link href={`/dashboard/automations#${card.id === 'employees' ? 'ai-employees' : card.id}`} className={controls.featureChoose} onClick={close}>Open {card.title} workspace <ChevronRight size={14} aria-hidden="true" /></Link> : null}
+        {'id' in card && AUTOMATIONS.some(item => item.id === card.id) ? <Link href={card.id === 'scheduled-tasks' ? '/schedules' : `/dashboard/automations#${card.id === 'employees' ? 'ai-employees' : card.id}`} className={controls.featureChoose} onClick={close}>Open {card.title} workspace <ChevronRight size={14} aria-hidden="true" /></Link> : null}
         {selectedFeature === null ? <div className={controls.featureOptions} role="group" aria-label={`${card.title} categories`}>
           {card.features.map((feature, index) => <button type="button" role="menuitem"
             key={feature[0]}

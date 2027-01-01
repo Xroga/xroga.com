@@ -30,7 +30,8 @@ import { VIDEO_INDEX_NAME } from '@/lib/video/evidence';
 import { closeUnanswered, CUT_OFF } from '@/lib/closeUnanswered';
 import { claimTurn, holdTurn, unanswered } from '@/lib/carryOnUnanswered';
 import { noteHeld } from '@/lib/chatMerge';
-import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, saysScheduled, writtenBuildPlan, writtenPlanFor, whileHere, writtenSearchPlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
+import { asksForBuild, blockedReply, openProjectNote, worthAskingAgain, worthDecidingAgain, canWriteWhilePlanning, draftInsteadOfRefusal, plannedAsPlainAnswer, planningUnavailable, provisionalGoal, startEarlyAnswer, pressedWebSearch, writtenAnswerPlan, saysScheduled, writtenBuildPlan, writtenPlanFor, whileHere, writtenSearchPlan, writtenSchedulePlan, type EarlyAnswer } from '@/lib/writeWhilePlanning';
+import { isScheduleCommand } from '@/lib/scheduledTaskAnswer';
 import { PICTURE_INDEX_NAME } from '@/lib/video/pictures';
 import { MAX_CHAT_ATTACHMENTS } from '@/lib/chatUploads';
 import type { MadeCard } from '@/lib/video/made';
@@ -3446,21 +3447,23 @@ const stopRequestedRunIdRef =
         // The first call is told which project is open and decides itself whether the message is about it.
         const openNotes = [buildNote, canonicalProjectContext ? openProjectNote(canonicalProjectContext) : undefined, incognito || resumeRunId ? undefined : computerWorkNote(thread)].filter((note): note is string => Boolean(note));
         const modelHistory = openNotes.length ? [...history, { role: 'assistant' as const, content: openNotes.join('\n\n') }] : history;
-        const mayDecide = canWriteWhilePlanning({
+        // The /schedule command says what this is: nothing is written ahead, decided or handed to the computer for it.
+        const scheduleCommand = isScheduleCommand(displayPrompt);
+        const mayDecide = !scheduleCommand && canWriteWhilePlanning({
           prompt: displayPrompt,
           isBuildWork: startingHeavyBuild || startingHeavyJob || Boolean(resumeRunId),
         });
         const firstCall = () => startEarlyAnswer({ message: displayPrompt, history: modelHistory, ...(attachments?.length ? { attachments } : {}), goalContract: provisionalGoal(displayPrompt), ...(incognito ? {} : { sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }) }, controller.signal, phase1ChatWithProgress);
         let earlyAnswer = mayDecide ? firstCall() : null;
         // A turn whose answer waits for its plan (it may search the web) is started anyway if the person leaves first.
-        unsentAnswerRef.current = !earlyAnswer && !incognito && !attachments?.length && !canonicalProjectContext && !resumeRunId && !startingHeavyBuild && !startingHeavyJob
+        unsentAnswerRef.current = !earlyAnswer && !scheduleCommand && !incognito && !attachments?.length && !canonicalProjectContext && !resumeRunId && !startingHeavyBuild && !startingHeavyJob
           ? () => { void phase1ChatWithProgress({ message: displayPrompt, history, goalContract: provisionalGoal(displayPrompt), sessionId: originatingSessionId, assistantMessageId: assistantId, chatStore: answerStore }).catch(() => undefined); }
           : null;
         // Looking for a computer takes about a second, so the answer is already on its way before it starts.
         // With a computer or the browser extension connected, a message for either is carried out here, in this same turn.
         // Anything else carries on as an ordinary answer, which has been writing and planning alongside, so handing
         // it back costs the reader no wait. A task that is carried out leaves that answer unread.
-        const connected = !incognito && !resumeRunId && (browserOperatorReady() || await computer.ready());
+        const connected = !scheduleCommand && !incognito && !resumeRunId && (browserOperatorReady() || await computer.ready());
         const buildInChat = !incognito && !resumeRunId && Boolean(lastBuildId(buildChatRef.current));
         const planWith = (signal: AbortSignal) => api.phase1.plan(
           displayPrompt,
@@ -3513,6 +3516,7 @@ const stopRequestedRunIdRef =
         // The first call decides: its words are the answer, or it names who does the job. When it broke off it is asked once more;
         // the separate planner is only the last resort after that.
         const requestPlan = async (): ReturnType<typeof planWith> => {
+          if (scheduleCommand) return writtenSchedulePlan(displayPrompt);
           if (!earlyAnswer) return asksForBuild(displayPrompt) ? writtenBuildPlan(displayPrompt) : planWith(controller.signal);
           let words = await whileHere(earlyAnswer.words, controller.signal);
           let worker = words ? false : await whileHere(earlyAnswer.worker, controller.signal);
