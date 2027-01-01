@@ -81,6 +81,8 @@ export interface BuildSession {
   seen: string[];
   /** Changes the last step meant to make that are not in the files yet. */
   unapplied?: string[];
+  /** The person chose not to download the model that makes pictures, so the app has none from it. */
+  noPhotos?: boolean;
   /** The requests that led to this one that are sent with it, oldest first. */
   history?: string[];
   /** Every earlier request, when more were made than are sent, so a later one can still recall any of them. */
@@ -121,6 +123,8 @@ export interface BuildSession {
   best?: { files: BuildFiles; removed?: string[]; failures: string[] };
   /** When the finished build was first run. Repairing and improving it has a limit of time from here. */
   firstCheckedAt?: number;
+  /** When the work last ended, completed or not; cleared when it starts again. */
+  finishedAt?: number;
   /** Set once the finished game has been looked at: `looks` counts the reviews bought, `good` is the best working state so far. */
   art?: { looks: number; asked?: string[]; good?: { files: BuildFiles; removed?: string[]; failures: string[]; check: CheckResult; size: number } };
   /** Problems the project had before this change, found out once something still fails after a repair. */
@@ -244,7 +248,7 @@ const TAKEN_BACK = 'The last repair removed none of these problems and caused ne
 const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way. If the code is right for the real platform, the preview may be unable to run that call: write it another way that behaves the same.';
 /** A problem that outlives two repairs gets a different method each time. The build is never given up. */
 /** How long a build that already runs may go on being repaired before it is shown as it is. */
-export const REPAIR_TIME_MS = 12 * 60_000;
+export const REPAIR_TIME_MS = 20 * 60_000;
 
 const METHODS = [
   'Throw away the part that fails and write it again from scratch with a simpler design. Return the whole file, not edits.',
@@ -431,7 +435,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
     const held = (session.locked ?? []).filter((name) => was(name) !== undefined);
     if (change.files) change = { ...change, files: withModels(withHelpers(change.files)) };
     if (change.files && held.length) change = { ...change, files: { ...change.files, ...Object.fromEntries(held.map((name) => [name, was(name)!])) } };
-    session = { ...session, ...(change.status || change.files ? { writing: change.status ? undefined : session.writing, reasoning: change.status ? undefined : session.reasoning, live: undefined } : {}), ...change };
+    session = { ...session, ...(change.status || change.files ? { writing: change.status ? undefined : session.writing, reasoning: change.status ? undefined : session.reasoning, live: undefined } : {}), ...(change.status ? { finishedAt: ['done', 'needs_reader', 'cancelled'].includes(change.status) ? Date.now() : undefined } : {}), ...change };
     await deps.save({ ...session, live: undefined });
     show();
   };
@@ -547,14 +551,14 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
   };
 
   /** Ends the look-over: with the improved files when `better` says how they ran, else with the best version that worked. */
-  const finishArt = async (better?: CheckResult) => {
+  const finishArt = async (better?: CheckResult, stillSeen: readonly string[] = []) => {
     const good = session.art!.good!;
     // What a look saw and no kept version answers is told as not done: a build that stops here has not passed.
-    const open = better ? [] : (session.art!.asked ?? []).map((finding) => 'Seen when it was looked at, and not yet improved: ' + finding);
+    const open = (better ? stillSeen : session.art!.asked ?? []).map((finding) => 'Seen when it was looked at, and not yet improved: ' + finding);
     const stood = open.length ? { ...good.check, unresolved: (good.check.unresolved ?? 0) + open.length, unchecked: [...open, ...good.check.unchecked] } : good.check;
     await keep({
       status: 'done', art: { looks: session.art!.looks }, best: undefined, already: undefined, unapplied: undefined,
-      ...(better ? { check: { ...better, failures: [], unchecked: good.check.unchecked } } : { files: good.files, removed: good.removed, check: stood }),
+      ...(better ? { check: { ...better, failures: [], ...(open.length ? { unresolved: open.length } : {}), unchecked: [...open, ...good.check.unchecked] } } : { files: good.files, removed: good.removed, check: stood }),
       plan: mark(noteLook(session.plan, better ? 'Looked at it and improved how it looks' : session.art!.looks > 1 ? 'Looked at it and kept the best version' : 'Looked at it and kept the version that works', 'done'), 'done'),
     });
   };
@@ -686,6 +690,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
         const media = await deps.assets?.(session.files, signal, (name) => { if (!stopped()) void keep({ writing: [name] }); });
         if (stopped()) continue;
         if (media && (media.files !== session.files || session.writing)) await keep({ files: media.files, writing: undefined });
+        if (media?.failures.some((failure) => /\.(png|jpe?g|webp)” of .*download was declined/i.test(failure))) await keep({ noPhotos: true });
         const { picture, ...ran } = await deps.check(session.files, signal);
         if (picture) void shots.add(session.id, picture, PHONE_SHOT);
         if (stopped()) continue;
@@ -712,8 +717,13 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
               await keep({ status: 'repairing', art: { ...session.art!, asked: findings }, check: { ...kept, failures: seenOnScreen(findings) }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
               continue;
             }
+            await finishArt(kept);
+            return session;
           }
-          await finishArt(kept);
+          // The last round of changes is looked at too: what is still wrong is told, never dropped.
+          const stillSeen = await judge(session.files, now);
+          if (stopped()) continue;
+          await finishArt(kept, stillSeen);
           return session;
         }
         // A control that still does nothing after one repair is told to the reader; it never holds the build back.

@@ -32,3 +32,9 @@ test('a job finds its projects, and a path cannot leave the project', async () =
   assert.equal(outside.code, 2);
   assert.equal((await run(['show', 'no-such-project'])).code, 1);
 });
+
+test('a realistic person has a project and a tool that makes one', async () => {
+  assert.match((await run(['find', 'realistic', 'people'])).out, /mpfb2/);
+  const tool = readFileSync(new URL('../../../public/connect/humantool.py', import.meta.url), 'utf8');
+  assert.match(tool, /HUMAN READY/);
+});

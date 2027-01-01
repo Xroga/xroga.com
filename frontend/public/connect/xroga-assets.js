@@ -105,8 +105,9 @@ function libraryList() {
 function findAsset(words) {
   const asked = String(words).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
   return libraryList().filter((m) => {
-    const text = (m.pack + ' ' + m.name).toLowerCase();
-    return asked.some((w) => text.includes(w));
+    // Whole words, so that "shoe" does not bring back a horseshoe, nor "car" a carpet.
+    const words = (m.pack + ' ' + m.name).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/);
+    return asked.some((w) => words.some((word) => word === w || word === w + 's' || (w.length > 3 && word.startsWith(w))));
   }).map((m) => ({ id: m.id, pack: m.pack, name: m.name, animated: m.pack.includes('animated'), blocky: /cube|voxel|block/.test(m.pack) }));
 }
 /**

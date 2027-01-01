@@ -44,7 +44,15 @@ export function readerPlaceRule(reader: unknown): string {
   return country && `The person is most likely in ${country}${city ? ` (device time zone city: ${city})` : ''}. Whatever they would buy, book, price, apply for or visit locally is searched and answered for ${country}: its own shops and sellers, its currency and availability there. A foreign shop or currency is used only when ${country} has none, and that is said. A place named in the request or the conversation always wins.`;
 }
 
-export function readerInstruction(reader: unknown): string {
+/** The date and clock where the person is, so that "today" and "tomorrow" are theirs and not the server's. */
+export function readerNow(reader: unknown, now: Date = new Date()): string {
+  const zone = reader && typeof reader === 'object' ? realZone((reader as { timeZone?: unknown }).timeZone) : '';
+  if (!zone) return '';
+  const local = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+  return `For this person it is now ${local} (${zone}). Use this date and clock, not any other, for today, tomorrow, deadlines and every time or date you state to them.`;
+}
+
+export function readerInstruction(reader: unknown, now: Date = new Date()): string {
   if (!reader || typeof reader !== 'object') return '';
   const { language, timeZone } = reader as { language?: unknown; timeZone?: unknown };
   const tag = typeof language === 'string' && language.length <= 35 && languageTag.test(language) ? language : '';
@@ -53,5 +61,5 @@ export function readerInstruction(reader: unknown): string {
   const place = readerPlaceRule(reader);
   const connected = String((reader as { devices?: unknown }).devices ?? '').split(' ').filter(item => item === 'computer' || item === 'browser');
   const devices = connected.length ? `Their ${connected.join(' and ')} ${connected.length > 1 ? 'are' : 'is'} connected to Xroga right now, so never ask them to connect ${connected.length > 1 ? 'them' : 'it'}. This reply cannot use ${connected.length > 1 ? 'them' : 'it'}: when a correct answer needs anything read or done there, reply with exactly [[use-device]] and nothing else, and Xroga carries it out. ` : '';
-  return devices + (facts && `${place ? place + ' ' : ''}The reader's browser reports ${facts}. When the request and the conversation do not say otherwise, use this to choose the local currency, units, date style, places and examples. The language of the request and any place the reader names always come first. Never mention these browser settings.`);
+  return devices + (facts && `${zone ? readerNow(reader, now) + ' ' : ''}${place ? place + ' ' : ''}The reader's browser reports ${facts}. When the request and the conversation do not say otherwise, use this to choose the local currency, units, date style, places and examples. The language of the request and any place the reader names always come first. Never mention these browser settings.`);
 }

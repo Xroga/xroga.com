@@ -267,7 +267,7 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
     noRetry(id);
     mark(liveKey(owner, id), '');
     const { session } = view(id);
-    const stopped = session && { ...session, status: 'cancelled' as const };
+    const stopped = session && { ...session, status: 'cancelled' as const, finishedAt: Date.now() };
     if (stopped) saveSession(storage(), owner, stopped);
     put(id, { session: stopped, running: false });
   };
@@ -492,10 +492,12 @@ export const builds = createRunner(
       ...modelSteps(Object.assign((body: Record<string, unknown>, signal?: AbortSignal, alive?: () => void, turn?: { id: string; rejoin: boolean }) => {
         const release = stopOnServerWhenAborted(body.attempt, signal, (attempt) => apiFetch('/api/browser-builder/cancel', { method: 'POST', body: JSON.stringify({ attempt }) }));
         // How this person likes work done goes with each write, from their device, and what a reply learns comes back to it.
-        return import('./deviceHabits').then(async ({ habitAccount, readHabits, keepHabit }) => {
+        return import('./deviceHabits').then(async ({ habitAccount, readHabits, keepHabit, keepLessons }) => {
         const account = await habitAccount();
         const habits = account && (body.step === 'write' || body.step === 'repair') ? readHabits(account).map((habit) => habit.text) : [];
         if (habits.length) body = { ...body, habits };
+        // What has to be repaired is remembered, so a later build writes it right the first time. The words a repair adds about its own method are left out.
+        if (account && body.step === 'repair' && Array.isArray(body.failures)) keepLessons(account, body.failures.filter((one): one is string => typeof one === 'string' && !/^(?:The last repair|This problem was still|\d+ repairs have)/.test(one)));
         return apiFetchLines(`/api/browser-builder/step${turn?.rejoin ? '?rejoin=1' : ''}`, body, signal,
         (line: Record<string, unknown>) => {
           if (typeof line.writing === 'string') watch.file?.(line.writing);

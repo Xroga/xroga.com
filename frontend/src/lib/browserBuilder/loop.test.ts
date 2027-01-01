@@ -400,7 +400,7 @@ test('a build that keeps finding something new is shown once the time for repair
   let now = 1_000_000;
   t.mock.method(Date, 'now', () => now);
   let found = 0;
-  const { deps } = world([], { check: async () => { now += 5 * 60_000; return fail('Problem ' + ++found); } });
+  const { deps } = world([], { check: async () => { now += 8 * 60_000; return fail('Problem ' + ++found); } });
   const done = await runBuild(newBuildSession('late', 'Build'), deps);
   assert.equal(done.status, 'done');
   assert.ok(done.repairs <= 3, String(done.repairs));
