@@ -1,9 +1,14 @@
 # Secret and environment name inventory
 
-Values are forbidden. Source SHA: `1ee429c8b6beb285dbe5255585b627ab63f87710`. Names and source discovery do not prove that a capability is configured or accepted.
+Values are forbidden. Source SHA: `3641ce1bb079d8caf16f6fb446165ddf73870528`. Names and source discovery do not prove that a capability is configured or accepted.
 
 | Name | Classification | Requirement | Dependency |
 | --- | --- | --- | --- |
+| ADMIN_LANGFUSE_HOST | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-cloud-langfuse-com, endpoint-us-i-posthog-com |
+| ADMIN_LANGFUSE_PUBLIC_KEY | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | endpoint-cloud-langfuse-com, endpoint-us-i-posthog-com |
+| ADMIN_LANGFUSE_SECRET_KEY | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | endpoint-cloud-langfuse-com, endpoint-us-i-posthog-com |
+| ADMIN_POSTHOG_HOST | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-cloud-langfuse-com, endpoint-us-i-posthog-com |
+| ADMIN_POSTHOG_PROJECT_KEY | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | endpoint-cloud-langfuse-com, endpoint-us-i-posthog-com |
 | AGNES_API_KEY | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | runtime-controls-and-conditional-aliases |
 | AHREFS_API_TOKEN | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | runtime-controls-and-conditional-aliases |
 | ANTHROPIC_API_KEY | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | runtime-controls-and-conditional-aliases |
@@ -223,6 +228,7 @@ Values are forbidden. Source SHA: `1ee429c8b6beb285dbe5255585b627ab63f87710`. Na
 | XB01_DISPOSABLE_SUPABASE | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-127-0-0-1, endpoint-api-github-com, endpoint-api-vercel-com, endpoint-api-whop-com, endpoint-backend-composio-dev, endpoint-example-invalid, endpoint-fcm-googleapis-com, endpoint-fixture, endpoint-fixture-invalid, endpoint-fixture-supabase-co, endpoint-fixtureproject-supabase-co, endpoint-public-example-invalid, endpoint-whop-com |
 | XB01_LOCAL_DATABASE_URL | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | endpoint-127-0-0-1, endpoint-api-whop-com, endpoint-backend-composio-dev, endpoint-example-invalid, endpoint-fcm-googleapis-com, endpoint-fixture-invalid, endpoint-public-example-invalid |
 | XB01_TEST_SOURCE_SHA | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-127-0-0-1 |
+| XROGA_ADMIN_EMAILS | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
 | XROGA_ALLOWED_MODELS | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
 | XROGA_ANSWER_PICTURES | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-github-com |
 | XROGA_ANSWER_REVIEW_USERS | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |

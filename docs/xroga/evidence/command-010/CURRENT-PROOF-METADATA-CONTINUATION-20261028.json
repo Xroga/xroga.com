@@ -6,7 +6,7 @@
       "path": "docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json",
       "archive": "docs/xroga/evidence/command-010/historical/TRANSPORT-LIFETIME-PROOF-87e33b94.json",
       "historicalSha256": "9950d43b6acdd1c5ad4e4bf784ef5115d47af775141905e918525f4ac3cfb4a0",
-      "currentSha256": "278a660f739f8ba110807d6a5a9d2f0c052acac08429e379bf55d24ed3c5fdda",
+      "currentSha256": "d24e546a6a4cbcf96778b2f67e4ac03e13b81acc9fc6ea95d97f60695c9b6961",
       "beforeStreamedAnswerSha256": "4d397820ded57d188d10be7b161f60cc52ae68c62e3f3c8c3e3e1ac30adc90dd",
       "beforeTxtDownloadRoutingSha256": "2f143e3f6a8962acdde67ce8f5672d676de383232d67dd4691b144dbb5c1ec8e",
       "beforeNamedDocumentPromptFixtureSha256": "80b4ea2aadb2c6b492bad62182fb59e111ccdc5044b001a9db4c0c102563b6c7",
@@ -274,7 +274,12 @@
         "ownerApproval": "On 2026-12-08 the owner said to complete and release all things, after being told computer access would be released if its checks pass. On 2026-12-08 the owner asked to finish and release batch 1 of the builder overnight. On 2026-12-06 the repository owner asked in the owner session for these answer fixes (figures shown as cards or tables, language that lasts, writing cards, full black dark theme). On 2026-12-08 the owner said to release the new browser builder. On 2026-12-07 the owner approved full access for connected apps with delete, payment, send, publish and access changes still asked. The owner has not separately reviewed these pinned records.",
         "finding": "A pinned record (docs/xroga/evidence/command-010/TRANSPORT-LIFETIME-PROOF.json) was rebound for the photo answer change; its reviewed content is otherwise unchanged."
       },
-      "beforeHistoryLimitLedgerSha256": "8c39f5c70ce2e286cf456282fbbaa34d44a872e5d9bb643dbb8c6f3767972e27"
+      "beforeHistoryLimitLedgerSha256": "8c39f5c70ce2e286cf456282fbbaa34d44a872e5d9bb643dbb8c6f3767972e27",
+      "adminConsoleSelfReview20270101": {
+        "previousSha256": "278a660f739f8ba110807d6a5a9d2f0c052acac08429e379bf55d24ed3c5fdda",
+        "review": "SELF-REVIEW by Claude, the change author, on 2027-01-02. Not independently reviewed, and not a security approval. Rebound after the outbound call counts changed.",
+        "independentReview": "REQUIRED"
+      }
     },
     {
       "path": "docs/xroga/evidence/command-010/SOURCE-LIFETIME-PROOF.json",

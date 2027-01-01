@@ -2,14 +2,14 @@
   "version": "1.0",
   "identity": {
     "repository": "https://github.com/Xroga/xroga.com.git",
-    "branch": "claude/workspace-batch4-20261215",
-    "sha": "19d1d1ad02675b13402f1e9db1e57fc577be7f9b",
-    "sourceTimestampUtc": "2026-12-26T17:38:47+05:00",
-    "auditStartedUtc": "2026-12-26T12:52:28.955Z",
+    "branch": "claude/admin-analytics-20270101",
+    "sha": "3641ce1bb079d8caf16f6fb446165ddf73870528",
+    "sourceTimestampUtc": "2027-01-02T02:13:59+05:00",
+    "auditStartedUtc": "2027-01-01T21:37:15.137Z",
     "initialWorkingTreeState": "Generation-base identity plus tracked file hashes describe this snapshot. Phase1 entry changes are preserved in PHASE-1-BASELINE.json; exact clean verification identity is recorded by immutable CI artifacts.",
     "sourceTreeState": "Tracked source read from working tree; source hashes recorded; CI rejects stale inventory.",
-    "node": "v24.18.0",
-    "npm": "11.16.0",
+    "node": "v22.21.1",
+    "npm": "10.9.4",
     "lockfiles": [
       "apps/xroga-browser-extension/pnpm-lock.yaml",
       "backend/package-lock.json",
@@ -26,6 +26,7 @@
       ".github/workflows/command3-auth-browser.yml",
       ".github/workflows/command4-authority.yml",
       ".github/workflows/community-security.yml",
+      ".github/workflows/engine-downloads.yml",
       ".github/workflows/feedback-rls.yml",
       ".github/workflows/fly-deploy.yml",
       ".github/workflows/fly-sandbox-browser-verification.yml",
@@ -253,6 +254,168 @@
     }
   ],
   "surfaces": [
+    {
+      "id": "surface:7a50b92cd677ef03b739",
+      "subsystem": "backend_infrastructure",
+      "sourcePath": "backend/src/admin/access.ts",
+      "sha256": "d80f7cc8087ab1dfe5f45f54a2d7724e790e09c3090a8e81dfeacce8a5d0af2b",
+      "symbols": [
+        "ConsoleDenial",
+        "DEFAULT_ADMIN_EMAIL",
+        "adminAllowlist",
+        "decideConsoleAccess",
+        "email",
+        "extra",
+        "payload",
+        "verifiedTokenAssurance"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts"
+      ],
+      "callers": [
+        "backend/src/routes/adminInsights.test.ts:7",
+        "backend/src/routes/adminInsights.ts:9"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [
+        "backend/src/admin/access.ts#verifiedTokenAssurance"
+      ],
+      "testCoverage": [
+        "backend/src/routes/adminInsights.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:df9c3085c9042ca39d68",
+      "subsystem": "backend_infrastructure",
+      "sourcePath": "backend/src/admin/export.ts",
+      "sha256": "9038441b55c730ee70b5a6434384afbfe694cc17b9b728888cbeafe1e4cab7b2",
+      "symbols": [
+        "ExportRow",
+        "ExportStore",
+        "ExportTarget",
+        "after",
+        "auth",
+        "configuredTargets",
+        "hex",
+        "https",
+        "langfuseRequest",
+        "last",
+        "local",
+        "nanos",
+        "posthogRequest",
+        "request",
+        "response",
+        "round",
+        "rows",
+        "runExport",
+        "sent",
+        "spans",
+        "start",
+        "targets",
+        "text",
+        "url"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts"
+      ],
+      "callers": [
+        "backend/src/routes/adminInsights.test.ts:8",
+        "backend/src/routes/adminInsights.ts:11"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "declared-host:cloud.langfuse.com",
+        "declared-host:us.i.posthog.com"
+      ],
+      "authBoundary": [
+        "backend/src/admin/export.ts#auth"
+      ],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "backend/src/routes/adminInsights.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:4d150912a11c25a319f6",
+      "subsystem": "backend_infrastructure",
+      "sourcePath": "backend/src/admin/insights.ts",
+      "sha256": "28215a11306404c17ea9275cd4a08c48047f61e61bd10ea48bde853eee5e813f",
+      "symbols": [
+        "ErrorRow",
+        "FeatureRow",
+        "FunnelStep",
+        "Insight",
+        "before",
+        "buildInsights",
+        "confidence",
+        "f",
+        "failRate",
+        "failedErrors",
+        "finished",
+        "found",
+        "i",
+        "lost",
+        "name",
+        "onceRate",
+        "percent",
+        "rate",
+        "step",
+        "unfinished",
+        "unfinishedRate"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "backend/src/index.ts"
+      ],
+      "callers": [
+        "backend/src/routes/adminInsights.test.ts:9",
+        "backend/src/routes/adminInsights.ts:10"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "backend/src/routes/adminInsights.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
     {
       "id": "surface:4df2e1dfbba6195572e6",
       "subsystem": "ai_execution",
@@ -9830,6 +9993,7 @@
         "backend/src/hardening/launchHardening.test.ts:18",
         "backend/src/lib/adaptiveOrchestrator.ts:1",
         "backend/src/operations/benchmarkAdapter.ts:20",
+        "backend/src/routes/adminInsights.ts:12",
         "backend/src/routes/browserBuilder.ts:14",
         "backend/src/routes/browserRuns.ts:29",
         "backend/src/routes/guestChat.ts:14",
@@ -45374,7 +45538,7 @@
       "id": "surface:9cf56c86a002c17e3dd5",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/admin.ts",
-      "sha256": "2e9c04a38f096a4b4d3711e53a3278d8850732e15014ee42b0a688e268275554",
+      "sha256": "c838d65e14bfea3c32d8eeb201835f3f0e5283da4bed3f52373f4bc4511bc53d",
       "symbols": [
         "api",
         "boundedLimit",
@@ -45389,12 +45553,14 @@
         "../middleware/auth.js",
         "../operations/operationsEngine.js",
         "../security/serviceRoleGuard.js",
+        "./adminInsights.js",
         "./engineeringOperator.js",
         "express"
       ],
       "runtimeImports": [
         "backend/src/lib/platformReady.ts",
         "backend/src/operations/operationsEngine.ts",
+        "backend/src/routes/adminInsights.ts",
         "backend/src/routes/engineeringOperator.ts",
         "backend/src/security/serviceRoleGuard.ts"
       ],
@@ -45422,6 +45588,115 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "backend/src/routes/admin.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:84df298e415549931bd5",
+      "subsystem": "backend_routes",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "sha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "symbols": [
+        "BadRequest",
+        "CACHE_MS",
+        "DAY",
+        "FILTERS",
+        "POLL_AUDIT_MS",
+        "PROVIDERS",
+        "REQUESTS_PER_MINUTE",
+        "SORTS",
+        "UUID",
+        "args",
+        "audit",
+        "audited",
+        "before",
+        "body",
+        "cache",
+        "cached",
+        "dateRange",
+        "day",
+        "db",
+        "decision",
+        "end",
+        "exportStore",
+        "from",
+        "handle",
+        "held",
+        "hits",
+        "id",
+        "integer",
+        "key",
+        "limit",
+        "now",
+        "offset",
+        "parsed",
+        "range",
+        "report",
+        "router",
+        "rpc",
+        "start",
+        "target",
+        "targets",
+        "to",
+        "today",
+        "user",
+        "userId",
+        "validDay",
+        "value",
+        "values",
+        "window"
+      ],
+      "imports": [
+        "../admin/access.js",
+        "../admin/export.js",
+        "../admin/insights.js",
+        "../ai/models.js",
+        "../middleware/auth.js",
+        "../security/serviceRoleGuard.js",
+        "../security/tenantContext.js",
+        "express"
+      ],
+      "runtimeImports": [
+        "backend/src/admin/access.ts",
+        "backend/src/admin/export.ts",
+        "backend/src/admin/insights.ts",
+        "backend/src/ai/models.ts",
+        "backend/src/security/serviceRoleGuard.ts",
+        "backend/src/security/tenantContext.ts"
+      ],
+      "entryPoints": [
+        "backend/src/index.ts"
+      ],
+      "callers": [
+        "backend/src/routes/admin.ts:71",
+        "backend/src/routes/adminInsights.test.ts:27"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [
+        "admin_audit_logs",
+        "admin_export_cursors",
+        "admin_provider_cost_records",
+        "profiles"
+      ],
+      "externalProviderDependencies": [
+        "express"
+      ],
+      "authBoundary": [
+        "backend/src/routes/adminInsights.ts#AuthRequest"
+      ],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [
+        "backend/src/routes/adminInsights.ts#verifiedTokenAssurance"
+      ],
+      "testCoverage": [
+        "backend/src/routes/adminInsights.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -54710,7 +54985,7 @@
       "id": "surface:e31c62507c56bf4fa325",
       "subsystem": "backend_infrastructure",
       "sourcePath": "backend/src/security/serviceRoleGuard.ts",
-      "sha256": "3c78e711174ffae50d371b374bde35386964e19a88820ecf3edff23a629194d4",
+      "sha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
       "symbols": [
         "GlobalDataOperation",
         "getGlobalSupabaseAdmin",
@@ -54758,6 +55033,7 @@
         "backend/src/index.ts:90",
         "backend/src/middleware/admin.ts:2",
         "backend/src/routes/admin.ts:2",
+        "backend/src/routes/adminInsights.ts:6",
         "backend/src/routes/billingWebhook.ts:4",
         "backend/src/routes/computer.ts:28",
         "backend/src/routes/existingSource.ts:38",
@@ -54925,6 +55201,8 @@
         "backend/src/middleware/auth.tenantContext.test.ts:9",
         "backend/src/middleware/auth.ts:4",
         "backend/src/routes/admin.test.ts:5",
+        "backend/src/routes/adminInsights.test.ts:6",
+        "backend/src/routes/adminInsights.ts:7",
         "backend/src/routes/billing.ts:5",
         "backend/src/routes/billingCheckout.security.test.ts:3",
         "backend/src/routes/browserBuilder.ts:7",
@@ -55247,6 +55525,7 @@
         "backend/src/middleware/auth.tenantContext.remote.test.ts",
         "backend/src/middleware/auth.tenantContext.test.ts",
         "backend/src/routes/admin.test.ts",
+        "backend/src/routes/adminInsights.test.ts",
         "backend/src/routes/billingCheckout.security.test.ts",
         "backend/src/routes/browserRunInternal.test.ts",
         "backend/src/routes/browserRuns.test.ts",
@@ -80997,10 +81276,10 @@
         "frontend/src/lib/supabase/client.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx"
+        "frontend/src/app/admin/page.tsx"
       ],
       "callers": [
-        "frontend/src/app/(shell)/admin/page.tsx:3"
+        "frontend/src/app/admin/AdminConsole.tsx:9"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -81017,48 +81296,6 @@
       "confidence": "MEDIUM",
       "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
       "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
-      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
-      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
-    },
-    {
-      "id": "surface:1c5715b1a655744b1a8d",
-      "subsystem": "frontend",
-      "sourcePath": "frontend/src/app/(shell)/admin/page.tsx",
-      "sha256": "995af6cd7e5990488ff17887d0687d8c009888c8959cbbd4845b74aeacbdb2fe",
-      "symbols": [
-        "AdminPage",
-        "isAdmin",
-        "metadata",
-        "supabase"
-      ],
-      "imports": [
-        "./AdminPageClient",
-        "@/lib/supabase/server",
-        "next/navigation"
-      ],
-      "runtimeImports": [
-        "frontend/src/app/(shell)/admin/AdminPageClient.tsx",
-        "frontend/src/lib/supabase/server.ts"
-      ],
-      "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx"
-      ],
-      "callers": [],
-      "reachable": true,
-      "persistenceDependencies": [],
-      "externalProviderDependencies": [
-        "next/navigation"
-      ],
-      "authBoundary": [],
-      "tenantBoundary": [],
-      "approvalBoundary": [],
-      "costBoundary": [],
-      "evidenceBoundary": [],
-      "testCoverage": [],
-      "state": "IMPLEMENTED_BUT_UNVERIFIED",
-      "confidence": "MEDIUM",
-      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
-      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
       "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
@@ -83336,6 +83573,148 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:9b1d5509d619eae2d752",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/app/admin/AdminConsole.tsx",
+      "sha256": "4e11eb887d5be559907032c3f8396b4f48c801414fe22322f6fc3d1ca72b1482",
+      "symbols": [
+        "AdminConsole",
+        "Ai",
+        "Chart",
+        "Column",
+        "Features",
+        "InvoiceForm",
+        "Journeys",
+        "Live",
+        "Overview",
+        "Profile",
+        "RANGED",
+        "Row",
+        "SECTIONS",
+        "Section",
+        "Settings",
+        "Simple",
+        "Status",
+        "Table",
+        "Tiles",
+        "Users",
+        "axis",
+        "body",
+        "call",
+        "count",
+        "data",
+        "empty",
+        "error",
+        "featureColumns",
+        "form",
+        "fromHash",
+        "isoDay",
+        "live",
+        "next",
+        "open",
+        "query",
+        "reload",
+        "report",
+        "response",
+        "seconds",
+        "send",
+        "share",
+        "shown",
+        "signOut",
+        "slug",
+        "submit",
+        "timer",
+        "toggle",
+        "tooltip",
+        "usd",
+        "useReport",
+        "userLink",
+        "values",
+        "when",
+        "words"
+      ],
+      "imports": [
+        "../(shell)/admin/AdminPageClient",
+        "./admin.module.css",
+        "@/lib/api",
+        "@/lib/supabase/client",
+        "react",
+        "recharts"
+      ],
+      "runtimeImports": [
+        "frontend/src/app/(shell)/admin/AdminPageClient.tsx",
+        "frontend/src/app/admin/admin.module.css",
+        "frontend/src/lib/api.ts",
+        "frontend/src/lib/supabase/client.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/admin/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/app/admin/page.tsx:6"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react",
+        "recharts"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:29824702785278bd33c1",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/app/admin/MfaStepUp.tsx",
+      "sha256": "9769740de56b9975d455ec4d6996c033218fdbb72126c1245c05345654cb8a0a",
+      "symbols": [
+        "MfaStepUp",
+        "submit"
+      ],
+      "imports": [
+        "./admin.module.css",
+        "@/lib/supabase/client",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/app/admin/admin.module.css",
+        "frontend/src/lib/supabase/client.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/admin/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/app/admin/page.tsx:7"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:24b6ae0cb99855fca350",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/app/admin/community/page.tsx",
@@ -83434,6 +83813,57 @@
       "approvalBoundary": [
         "frontend/src/app/admin/feedback/page.tsx#authorizeFounderRequest"
       ],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:aeed671fb8fac954010b",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/app/admin/page.tsx",
+      "sha256": "a885a7ded684b90a5040712f99bb10b4ace38b4b3d9d896ff7c68d14bccfb0b4",
+      "symbols": [
+        "AdminPage",
+        "dynamic",
+        "metadata",
+        "state",
+        "supabase"
+      ],
+      "imports": [
+        "./AdminConsole",
+        "./MfaStepUp",
+        "@/lib/adminConsoleAccess",
+        "@/lib/api",
+        "@/lib/supabase/server",
+        "next",
+        "next/navigation"
+      ],
+      "runtimeImports": [
+        "frontend/src/app/admin/AdminConsole.tsx",
+        "frontend/src/app/admin/MfaStepUp.tsx",
+        "frontend/src/lib/adminConsoleAccess.ts",
+        "frontend/src/lib/api.ts",
+        "frontend/src/lib/supabase/server.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/admin/page.tsx"
+      ],
+      "callers": [],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "next",
+        "next/navigation"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [],
@@ -133468,6 +133898,47 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:f201c348f06862fd64dc",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/adminConsoleAccess.ts",
+      "sha256": "3d7efa2c8864e83c42c402418d085340766b0fc669180aa9e7012282a63fd20b",
+      "symbols": [
+        "ConsoleState",
+        "consoleAllowlist",
+        "consoleState",
+        "email",
+        "extra"
+      ],
+      "imports": [],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/admin/page.tsx",
+        "frontend/src/middleware.ts"
+      ],
+      "callers": [
+        "frontend/src/app/admin/page.tsx:4",
+        "frontend/src/lib/adminConsoleAccess.test.ts:5",
+        "frontend/src/lib/supabase/middleware.ts:8"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/adminConsoleAccess.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:ec90a545c35fc31a6e38",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/agentProcessingFormat.ts",
@@ -134399,7 +134870,6 @@
         "frontend/src/lib/turnTiming.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -134437,6 +134907,7 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/auth/confirm/page.tsx",
@@ -134479,6 +134950,8 @@
         "frontend/src/app/(shell)/dashboard/projects/page.tsx:25",
         "frontend/src/app/(shell)/dashboard/publish/cws/callback/page.tsx:5",
         "frontend/src/app/(shell)/dashboard/workflows/[id]/page.tsx:5",
+        "frontend/src/app/admin/AdminConsole.tsx:8",
+        "frontend/src/app/admin/page.tsx:5",
         "frontend/src/app/auth/github/callback/page.tsx:5",
         "frontend/src/app/share/[token]/page.tsx:13",
         "frontend/src/components/agents/AgentsClient.tsx:4",
@@ -149920,7 +150393,6 @@
         "frontend/src/lib/terminal/terminalRedaction.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -149958,6 +150430,7 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/auth/confirm/page.tsx",
@@ -172776,7 +173249,6 @@
       ],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -172814,6 +173286,7 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/auth/confirm/page.tsx",
@@ -182919,7 +183392,6 @@
         "frontend/src/lib/landingOutcome.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -182957,6 +183429,7 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/auth/confirm/page.tsx",
@@ -187146,7 +187619,6 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -187184,6 +187656,7 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/auth/confirm/page.tsx",
@@ -187314,7 +187787,6 @@
       ],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -187353,6 +187825,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
         "frontend/src/app/admin/feedback/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/api/private-files/[projectId]/[fileId]/route.ts",
@@ -187590,7 +188063,6 @@
         "frontend/src/lib/supabase/config.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -187628,6 +188100,7 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/auth/confirm/page.tsx",
@@ -187660,6 +188133,8 @@
       ],
       "callers": [
         "frontend/src/app/(shell)/admin/AdminPageClient.tsx:4",
+        "frontend/src/app/admin/AdminConsole.tsx:7",
+        "frontend/src/app/admin/MfaStepUp.tsx:4",
         "frontend/src/app/auth/confirm/page.tsx:7",
         "frontend/src/app/auth/contact/page.tsx:9",
         "frontend/src/app/auth/forgot-password/page.tsx:7",
@@ -187743,7 +188218,6 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -187782,6 +188256,7 @@
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
         "frontend/src/app/admin/feedback/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/api/private-files/[projectId]/[fileId]/route.ts",
@@ -187936,7 +188411,7 @@
       "id": "surface:3429bc7b9d142e3943e4",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/supabase/middleware.ts",
-      "sha256": "cf02023ee5b3a7b24e029cc5a9d9942ef78f10ad8b6fc6b6200948a75d7364c7",
+      "sha256": "7ef59b698857a6ba295c7b5295cdf113be2166fa161b41e6458c553ddb78b36d",
       "symbols": [
         "authUnavailableResponse",
         "config",
@@ -187954,6 +188429,7 @@
         "user"
       ],
       "imports": [
+        "../adminConsoleAccess",
         "../osFounderAccess",
         "../workspaceAccess",
         "./authCookiePolicy",
@@ -187963,6 +188439,7 @@
         "next/server"
       ],
       "runtimeImports": [
+        "frontend/src/lib/adminConsoleAccess.ts",
         "frontend/src/lib/osFounderAccess.ts",
         "frontend/src/lib/supabase/authCookiePolicy.ts",
         "frontend/src/lib/supabase/config.ts",
@@ -188177,12 +188654,12 @@
         "frontend/src/lib/supabase/config.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/operations/page.tsx",
         "frontend/src/app/(shell)/layout.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/admin/community/page.tsx",
         "frontend/src/app/admin/feedback/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/api/private-files/[projectId]/[fileId]/route.ts",
         "frontend/src/app/api/session/route.ts",
         "frontend/src/app/auth/callback/route.ts",
@@ -188193,12 +188670,12 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/app/(shell)/admin/page.tsx:2",
         "frontend/src/app/(shell)/dashboard/operations/page.tsx:4",
         "frontend/src/app/(shell)/layout.tsx:2",
         "frontend/src/app/(workspace)/layout.tsx:3",
         "frontend/src/app/admin/community/page.tsx:5",
         "frontend/src/app/admin/feedback/page.tsx:6",
+        "frontend/src/app/admin/page.tsx:3",
         "frontend/src/app/api/private-files/[projectId]/[fileId]/route.ts:1",
         "frontend/src/app/api/session/route.ts:2",
         "frontend/src/app/auth/callback/route.ts:2",
@@ -188356,7 +188833,6 @@
         "frontend/src/lib/engineeringArtifact.ts"
       ],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -188394,6 +188870,7 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/auth/confirm/page.tsx",
@@ -190124,7 +190601,6 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -190162,6 +190638,7 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/auth/confirm/page.tsx",
@@ -190844,7 +191321,6 @@
       "imports": [],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(shell)/admin/page.tsx",
         "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
         "frontend/src/app/(shell)/dashboard/agents/page.tsx",
         "frontend/src/app/(shell)/dashboard/analytics/page.tsx",
@@ -190882,6 +191358,7 @@
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/admin/community/page.tsx",
+        "frontend/src/app/admin/page.tsx",
         "frontend/src/app/ai-app-builder/page.tsx",
         "frontend/src/app/ai-coding-agent/page.tsx",
         "frontend/src/app/auth/confirm/page.tsx",
@@ -206559,7 +207036,7 @@
       "id": "surface:a741178549139c6d7626",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/security/schema-catalog.mjs",
-      "sha256": "521091e9bf01c80c2755db728eeea7f1ea77c61497bf855efa3c06a5500c522b",
+      "sha256": "2b75a910a3dd1c0ec774cd3e9fcf671994af39d30cec67e9ed76769b05834cc5",
       "symbols": [
         "assertDisposableSource",
         "collectSchemaCatalog",
@@ -213670,6 +214147,173 @@
       "path": "/engineering",
       "handlers": [
         "engineeringOperatorRouter"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:2aabb7f8d015cca44914",
+      "sourcePath": "backend/src/routes/admin.ts",
+      "line": 72,
+      "receiver": "router",
+      "method": "use",
+      "path": "/insights",
+      "handlers": [
+        "adminInsightsRouter"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:cbc6c2a0d7890c4487f4",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 32,
+      "receiver": "router",
+      "method": "use",
+      "path": null,
+      "handlers": [],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": true
+    },
+    {
+      "id": "registration:3a4e84bbb47c541c5cdb",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 121,
+      "receiver": "router",
+      "method": "get",
+      "path": null,
+      "handlers": [
+        "path",
+        "handle()"
+      ],
+      "scope": "function",
+      "functionName": "report",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:9d7df29552a603e0f742",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 137,
+      "receiver": "router",
+      "method": "get",
+      "path": "/me",
+      "handlers": [
+        "handle()"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:236cfc4587c1aec67b21",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 139,
+      "receiver": "router",
+      "method": "get",
+      "path": "/users",
+      "handlers": [
+        "handle()"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:30e523d87f993ebd85a6",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 149,
+      "receiver": "router",
+      "method": "get",
+      "path": "/users/:id",
+      "handlers": [
+        "handle()"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:fe684bd4b74688026d4c",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 160,
+      "receiver": "router",
+      "method": "get",
+      "path": "/activity",
+      "handlers": [
+        "handle()"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:6f7f7d705ad2b7899d4c",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 169,
+      "receiver": "router",
+      "method": "get",
+      "path": "/insights",
+      "handlers": [
+        "handle()"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:0ea42f0da325cfc08a33",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 180,
+      "receiver": "router",
+      "method": "get",
+      "path": "/audit",
+      "handlers": [
+        "handle()"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:61cb28ed7fabbdb1afdc",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 190,
+      "receiver": "router",
+      "method": "get",
+      "path": "/settings",
+      "handlers": [
+        "handle()"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:16a7692afe4494511aae",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 201,
+      "receiver": "router",
+      "method": "post",
+      "path": "/costs",
+      "handlers": [
+        "handle()"
+      ],
+      "scope": "module",
+      "functionName": "<module>",
+      "inlineResponse": false
+    },
+    {
+      "id": "registration:24729a6ef3ce10e97cfa",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 235,
+      "receiver": "router",
+      "method": "post",
+      "path": "/export",
+      "handlers": [
+        "handle()"
       ],
       "scope": "module",
       "functionName": "<module>",
@@ -221544,6 +222188,216 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
+      "id": "route:d6cccd1a024c521962d3",
+      "registrationId": "registration:3a4e84bbb47c541c5cdb",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 121,
+      "method": "GET",
+      "path": "/api/admin/insights/<dynamic:registration:3a4e84bbb47c541c5cdb>",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": false,
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "reason": "Registration is conditional or inside a function; execution must be verified."
+    },
+    {
+      "id": "route:17d8edd956e5464b43f7",
+      "registrationId": "registration:9d7df29552a603e0f742",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 137,
+      "method": "GET",
+      "path": "/api/admin/insights/me",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
+      "id": "route:9de5c4d056de67f65c7b",
+      "registrationId": "registration:236cfc4587c1aec67b21",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 139,
+      "method": "GET",
+      "path": "/api/admin/insights/users",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
+      "id": "route:206ce527c48a12a56aab",
+      "registrationId": "registration:30e523d87f993ebd85a6",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 149,
+      "method": "GET",
+      "path": "/api/admin/insights/users/:id",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
+      "id": "route:aa427d1444d07623068d",
+      "registrationId": "registration:fe684bd4b74688026d4c",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 160,
+      "method": "GET",
+      "path": "/api/admin/insights/activity",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
+      "id": "route:6690bc0ceb1f87a65d55",
+      "registrationId": "registration:6f7f7d705ad2b7899d4c",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 169,
+      "method": "GET",
+      "path": "/api/admin/insights/insights",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
+      "id": "route:3137b44fadf818b597cf",
+      "registrationId": "registration:0ea42f0da325cfc08a33",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 180,
+      "method": "GET",
+      "path": "/api/admin/insights/audit",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
+      "id": "route:0984b941ea85e51f7562",
+      "registrationId": "registration:61cb28ed7fabbdb1afdc",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 190,
+      "method": "GET",
+      "path": "/api/admin/insights/settings",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
+      "id": "route:26878fcc60317b7c3ccc",
+      "registrationId": "registration:16a7692afe4494511aae",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 201,
+      "method": "POST",
+      "path": "/api/admin/insights/costs",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
+      "id": "route:a46fe49db1be7009c53c",
+      "registrationId": "registration:24729a6ef3ce10e97cfa",
+      "sourcePath": "backend/src/routes/adminInsights.ts",
+      "line": 235,
+      "method": "POST",
+      "path": "/api/admin/insights/export",
+      "mountChain": [
+        "backend/src/index.ts:295",
+        "backend/src/routes/admin.ts:72"
+      ],
+      "authBoundary": [
+        "adminInsightsRouter",
+        "adminMiddleware",
+        "adminRouter",
+        "authMiddleware"
+      ],
+      "reachable": true,
+      "state": "IMPLEMENTED_AND_REACHABLE",
+      "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
+    },
+    {
       "id": "route:3aba71eb7c22fc7f3c70",
       "registrationId": "registration:b932def42cba5e16898f",
       "sourcePath": "backend/src/routes/operations.ts",
@@ -226805,6 +227659,15 @@
       "state": "IMPLEMENTED_BUT_UNVERIFIED"
     },
     {
+      "id": "schedule:4ac64a74a7271c3840a3",
+      "sourcePath": "frontend/src/app/admin/AdminConsole.tsx",
+      "line": 56,
+      "kind": "setInterval",
+      "symbol": "useReport",
+      "reachable": true,
+      "state": "IMPLEMENTED_BUT_UNVERIFIED"
+    },
+    {
       "id": "schedule:fe0a5f0dad0f14e1e306",
       "sourcePath": "frontend/src/components/automations/Activity.tsx",
       "line": 47,
@@ -228358,6 +229221,13 @@
       "version": "20261225090000",
       "order": 182,
       "sha256": "147419c3463dede989099b4c6039e201d58badea9f433009e0b514aaad21b590"
+    },
+    {
+      "id": "migration:7bd83d319c7c7b71e956",
+      "sourcePath": "supabase/migrations/20270101000000_admin_analytics.sql",
+      "version": "20270101000000",
+      "order": 183,
+      "sha256": "51f391ec66040746ffa2133487b9b60335096e4b6a748f9d49f46df46fb28c61"
     }
   ],
   "workflows": [
@@ -231326,6 +232196,36 @@
       "id": "finding:2896dfadf1f17cd9065e",
       "sourcePath": "frontend/src/app/(shell)/dashboard/projects/page.tsx",
       "line": 307,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:e2f0d10a8397d8f1daad",
+      "sourcePath": "frontend/src/app/admin/AdminConsole.tsx",
+      "line": 196,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:174a4b108ce7beea6c21",
+      "sourcePath": "frontend/src/app/admin/AdminConsole.tsx",
+      "line": 299,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
+      "id": "finding:1a25881fdd419411365c",
+      "sourcePath": "frontend/src/app/admin/AdminConsole.tsx",
+      "line": 300,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -236362,6 +237262,13 @@
       "sourcePath": "frontend/src/app/(shell)/dashboard/publish/cws/callback/page.tsx",
       "line": 60,
       "callee": "api.publish.completeCwsOAuth",
+      "reachable": true
+    },
+    {
+      "id": "frontend-call:8aa171f024bbd428e8cd",
+      "sourcePath": "frontend/src/app/admin/AdminConsole.tsx",
+      "line": 32,
+      "callee": "fetchApiResponse",
       "reachable": true
     },
     {
@@ -246953,6 +247860,13 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:1607cf22c6fad62d5c56",
+      "sourcePath": "backend/src/routes/adminInsights.test.ts",
+      "declaredTests": 13,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:ac9260aca8e52d28f1df",
       "sourcePath": "backend/src/routes/billingCheckout.security.test.ts",
       "declaredTests": 1,
@@ -251119,6 +252033,13 @@
       "id": "test-suite:fc5f1cb10a4ce124dec2",
       "sourcePath": "frontend/src/lib/accountBoundaryIsolation.test.ts",
       "declaredTests": 3,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:cdd79664cd58e14c3b95",
+      "sourcePath": "frontend/src/lib/adminConsoleAccess.test.ts",
+      "declaredTests": 2,
       "skipLocations": [],
       "focusLocations": []
     },

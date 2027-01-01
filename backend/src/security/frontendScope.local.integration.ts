@@ -61,13 +61,16 @@ export function registerFrontendScopeTests(admin:SupabaseClient):void{
    const response=await page(`${path}?userId=${member.id}&tenantId=${member.id}`);assert.equal(response.status,200);const body=await response.text();assert.ok(body.includes(owner.label),`${path} must render its exact verified profile label`);assert.ok(!body.includes(member.label));
   }
   const completed=await page(`/onboarding?userId=${member.id}`);await uiRedirect(completed,'/workspace',member.label);
-  for(const path of ['/admin','/admin/community']){const response=await page(`${path}?userId=${member.id}&role=member`);assert.equal(response.status,200);assert.ok(!(await response.text()).includes('Community staff only'));}
+  // The analytics console is narrower than staff: an owner who is not on the administrator list is refused.
+  const consoleRefused=async(response:Response)=>{assert.equal(response.status,403);assert.equal(await response.text(),'Access denied.');};
+  await consoleRefused(await page(`/admin?userId=${member.id}&role=member`));
+  {const response=await page(`/admin/community?userId=${member.id}&role=member`);assert.equal(response.status,200);assert.ok(!(await response.text()).includes('Community staff only'));}
   assert.equal((await client.auth.signOut()).error,null);assert.equal((await client.auth.signInWithPassword({email:member.email,password})).error,null);assert.equal((await client.auth.getUser()).data.user?.id,member.id);await role('member');
   await setup(member,pending);const publicProfile=await client.from('profiles').select('id,display_name').eq('id',owner.id).single();assert.equal(publicProfile.error,null);assert.deepEqual(publicProfile.data,{id:owner.id,display_name:owner.label});assert.equal((await client.from('profiles').select('onboarding').eq('id',owner.id)).error?.code,'42501');
   // Setup was removed: the old link lands in the Workspace, whatever the query claims.
   const onboarding=await page(`/onboarding?userId=${owner.id}&role=owner`);await uiRedirect(onboarding,'/workspace');
   assert.equal((await admin.from('profiles').update({onboarding:complete}).eq('id',member.id)).error,null);
-  const denied=await page(`/admin?userId=${owner.id}&role=owner`);await uiRedirect(denied,'/dashboard');
+  await consoleRefused(await page(`/admin?userId=${owner.id}&role=owner`));
   const community=await page(`/admin/community?userId=${owner.id}&role=owner`);assert.equal(community.status,200);assert.ok((await community.text()).includes('Community staff only'));
   // Current database role, not user metadata or the earlier JWT, decides access.
   assert.equal((await page('/os-preview/founder')).status,403);
@@ -79,7 +82,7 @@ export function registerFrontendScopeTests(admin:SupabaseClient):void{
   const bytes:number[]=[];for(let n=0;n+8<=bits.length;n+=8)bytes.push(parseInt(bits.slice(n,n+8),2));const counter=Buffer.alloc(8);counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30_000)));const digest=createHmac('sha1',Buffer.from(bytes)).update(counter).digest(),offset=digest[digest.length-1]&15,code=((digest.readUInt32BE(offset)&0x7fffffff)%1_000_000).toString().padStart(6,'0');
   assert.equal((await client.auth.mfa.verify({factorId:enrolled.data.id,challengeId:challenge.data.id,code})).error,null);
   const founder=await page(`/os-preview/founder?userId=${owner.id}`);assert.equal(founder.status,200);assert.ok((await founder.text()).includes('Private interactive example'));
-  assert.equal((await admin.from('profiles').update({role:'member'}).eq('id',member.id)).error,null);await role('member');await uiRedirect(await page('/admin'),'/dashboard');assert.equal((await page('/os-preview/founder')).status,403);
+  assert.equal((await admin.from('profiles').update({role:'member'}).eq('id',member.id)).error,null);await role('member');await consoleRefused(await page('/admin'));assert.equal((await page('/os-preview/founder')).status,403);
   // A fresh OAuth-style account sees the optional contact prompt once.
   const noPhoneEmail=`contact-scope-${randomUUID()}@example.invalid`;
   const noPhone=await admin.auth.admin.createUser({email:noPhoneEmail,password,email_confirm:true});assert.equal(noPhone.error,null);assert.ok(noPhone.data.user);

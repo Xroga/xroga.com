@@ -8213,6 +8213,41 @@
         }
       ],
       "review": "GET only, to fixed public origins written in this file (api.openverse.org, api.wikimedia.org, commons.wikimedia.org, en.wikipedia.org); what is sent is the encoded search words the built page asks with and picture titles those archives returned. No credential is sent; results stay in that browser. Picture addresses in the answers are loaded as given and are not restricted by this code. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "5e63426f65b998c91590",
+      "callSha256": "42b2983b8b1775ad17dd9d28cb93b37a18f51e22d507288abe20f20ac08e84d0",
+      "sourceFileSha256": "9038441b55c730ee70b5a6434384afbfe694cc17b9b728888cbeafe1e4cab7b2",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "AUTHOR_SELF_REVIEW_20270101_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "FOUNDER_ONLY_ROUTE._DESTINATION_COMES_FROM_SERVER_ENVIRONMENT,_HTTPS_EXCEPT_LOOPBACK,_REDIRECTS_REFUSED,_IDS_AND_COUNTS_ONLY._NOT_TESTED_AGAINST_THE_REAL_SERVICES.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "export is off without keys and sends ids and counts only",
+          "sha256": "1f64a5a30d487da0115b5e847e529b33e0b91f88cd6c23e5d0df646e2e40d794"
+        },
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "the export cursor moves only after the receiver accepts",
+          "sha256": "1f64a5a30d487da0115b5e847e529b33e0b91f88cd6c23e5d0df646e2e40d794"
+        }
+      ]
+    },
+    {
+      "id": "76ae4e8d389dc26a3fdc",
+      "callSha256": "b39cc814609a6b90e9201312261ae4faebdf0cc8836501b4872d918232ec902b",
+      "sourceFileSha256": "4e11eb887d5be559907032c3f8396b4f48c801414fe22322f6fc3d1ca72b1482",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "AUTHOR_SELF_REVIEW_20270101_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "A_LOCAL_BUTTON_HANDLER_NAMED_SEND._IT_CALLS_THE_CONFIGURED_XROGA_API_EXPORT_ROUTE,_WHICH_REFUSES_ANYONE_BUT_THE_VERIFIED_FOUNDER.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder",
+          "sha256": "1f64a5a30d487da0115b5e847e529b33e0b91f88cd6c23e5d0df646e2e40d794"
+        }
+      ]
     }
   ]
 }
