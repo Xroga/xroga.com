@@ -1,7 +1,7 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "34a79f8658ce88df1880daa3fd82385604dcafae1b7ed35c1560cd397991b1c5",
+  "reviewRegistrySha256": "228a7f43d50608a84b6131176d281905ee43c9af601bf1c7d073e06762abab36",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
@@ -8140,15 +8140,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9e746f69e50dbf4cb562"
+        "id": "8097139e7802b3cacc4c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "ebda96f52d5d0d7c072e"
+        "id": "a614b56b4d41e36f8fbd"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "e21a426d320364b2cd9d"
+        "id": "2df0858b92b346944a6a"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -9208,15 +9208,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7e888c162befa31fc59d"
+        "id": "7e0bc9dafbab1f2801eb"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f77e88b2f8a63bed7e77"
+        "id": "bacc68c9a0a5db76d2bc"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1b55b8e2d9d264448b39"
+        "id": "5c2f7891cd6fc343c261"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10704,15 +10704,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9e746f69e50dbf4cb562"
+        "id": "8097139e7802b3cacc4c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "ebda96f52d5d0d7c072e"
+        "id": "a614b56b4d41e36f8fbd"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "e21a426d320364b2cd9d"
+        "id": "2df0858b92b346944a6a"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -11672,15 +11672,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "7e888c162befa31fc59d"
+        "id": "7e0bc9dafbab1f2801eb"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "f77e88b2f8a63bed7e77"
+        "id": "bacc68c9a0a5db76d2bc"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "1b55b8e2d9d264448b39"
+        "id": "5c2f7891cd6fc343c261"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -43877,7 +43877,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "47a943159e3190da934fcbc4393551b69885ea7275d80a7e0c4044f72943eb43",
+      "sourceSha256": "c3aff4d0ed9bda2e65bafee67c082f3c96ee274cc291ba03938e80b7c121c3b1",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -44450,37 +44450,37 @@
       "sourceSha256": "9a8065b0cc3be6b1b935cd5fb20afd2e1984ea5d365cdb614ed8073723a6c4e9"
     },
     {
-      "id": "9e746f69e50dbf4cb562",
+      "id": "8097139e7802b3cacc4c",
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 231,
+      "line": 233,
       "enclosing": "lookups",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "cdae68ead408f1c293fd255578f24faf41794d03b0c82a9b643f4e1e31f23de3"
+      "sourceSha256": "0b9abdd978c020c158c3781b1a8fc363056e3a845f23ae8cd410caca3cb81c18"
     },
     {
-      "id": "ebda96f52d5d0d7c072e",
+      "id": "a614b56b4d41e36f8fbd",
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 335,
+      "line": 337,
       "enclosing": "linkedFiles",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "cdae68ead408f1c293fd255578f24faf41794d03b0c82a9b643f4e1e31f23de3"
+      "sourceSha256": "0b9abdd978c020c158c3781b1a8fc363056e3a845f23ae8cd410caca3cb81c18"
     },
     {
-      "id": "e21a426d320364b2cd9d",
+      "id": "2df0858b92b346944a6a",
       "path": "frontend/src/lib/browserBuilder/loop.ts",
-      "line": 353,
+      "line": 355,
       "enclosing": "writeLinked",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "cdae68ead408f1c293fd255578f24faf41794d03b0c82a9b643f4e1e31f23de3"
+      "sourceSha256": "0b9abdd978c020c158c3781b1a8fc363056e3a845f23ae8cd410caca3cb81c18"
     },
     {
       "id": "eab607c4d75f1e534484",
@@ -48048,7 +48048,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c"
+      "sourceSha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
     },
     {
       "id": "1f52211a367d39b8f7d9",
@@ -48059,40 +48059,40 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c"
+      "sourceSha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
     },
     {
-      "id": "7e888c162befa31fc59d",
+      "id": "7e0bc9dafbab1f2801eb",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 346,
+      "line": 360,
       "enclosing": "gather",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c"
+      "sourceSha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
     },
     {
-      "id": "f77e88b2f8a63bed7e77",
+      "id": "bacc68c9a0a5db76d2bc",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 346,
+      "line": 360,
       "enclosing": "gather",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c"
+      "sourceSha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
     },
     {
-      "id": "1b55b8e2d9d264448b39",
+      "id": "5c2f7891cd6fc343c261",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 357,
+      "line": 371,
       "enclosing": "wipeIn",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c"
+      "sourceSha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
     },
     {
       "id": "66603d4f9153d6ce36e1",

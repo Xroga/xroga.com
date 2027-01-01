@@ -617,7 +617,7 @@ export const workingEffort = (step: ComputerStep): ReasoningEffort => {
 };
 
 /** What stands before a name in tool-call markup. The model writes it with its own mark, or as plain tags. */
-const MARK = '(?:[|｜]DSML[|｜] ?|antml:)?';
+const MARK = '(?:[|｜]+DSML[|｜]+ ?|antml:)?';
 const INVOKE = new RegExp(`<${MARK}invoke name="([^"]+)"[^>]*>([\\s\\S]*?)</${MARK}invoke>`, 'g');
 const PARAMETER = new RegExp(`<${MARK}parameter name="([^"]+)"(?: string="(true|false)")?[^>]*>([\\s\\S]*?)</${MARK}parameter>`, 'g');
 /**
@@ -1125,7 +1125,7 @@ function answerOf(text: string, parts: string[]): ComputerReply | undefined {
 
 export function readComputerStep(text: string): ComputerReply | undefined {
   if (unreadable(text) || !says(text)) return undefined;
-  if (text.includes('<｜DSML｜')) return readMarkupCall(text);
+  if (/<[|｜]+DSML[|｜]/.test(text)) return readMarkupCall(text);
   const parts = objects(text);
   if (isMarkup(outside(text, parts)) || (/^\s*</.test(text) && isMarkup(text))) return readMarkupCall(text);
   if (INVENTED.test(outside(text, parts))) return undefined;

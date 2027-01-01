@@ -1048,3 +1048,9 @@ test('a step that drafts its file in thought is stopped once and told to write i
   assert.equal(draftingWatch(step('{"exitCode":0}'), 'max'), undefined);
   assert.equal(draftingWatch(step('{"exitCode":0}'), 'none'), undefined);
 });
+
+test('a call written as text with doubled bars is carried out, not shown to the person as the answer', () => {
+  const reply = '<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name="output">\n<｜｜DSML｜｜ parameter name="args" string="false">{"id": 140, "waitMs": 120000}</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>';
+  assert.deepEqual(readComputerStep(reply), readComputerStep('{"tool":"output","args":{"id":140,"waitMs":120000}}'));
+  assert.equal(readComputerStep('<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name="output">'), undefined);
+});
