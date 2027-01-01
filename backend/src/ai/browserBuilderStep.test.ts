@@ -273,3 +273,12 @@ test('a website is planned and written with real photographs or 3D, never drawn 
   assert.match(text({ step: 'write', request: 'Make a website for my sneaker brand', plan: [] }), /they look real/);
   assert.doesNotMatch(text({ step: 'plan', request: 'Make a chess game' }), /they look real/);
 });
+
+test('a change to a website keeps its standard and may hunt for what is missing', () => {
+  const said = (extra: Record<string, unknown>) => builderStepMessages({ step: 'write', request: 'make the motion better', plan: [], history: [], failures: [], ...extra } as never)[1]!.content as string;
+  const change = said({ files: { 'index.html': '<h1>Shop</h1>' }, history: ['a website for my shoe shop'] });
+  assert.match(change, /never weaker/);
+  assert.match(change, /real-world-motion/);
+  assert.doesNotMatch(said({ files: { 'index.html': '<h1>Sum</h1>' }, history: ['a tip calculator'] }), /never weaker/);
+  assert.match(said({ request: 'a website for my shoe shop' }), /hunt for it/);
+});
