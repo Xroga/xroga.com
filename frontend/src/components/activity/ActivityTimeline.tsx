@@ -189,6 +189,8 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const text = active ? liveLabel(active, otherActive) : pendingLabel;
   const startedAt = runStartedAt ?? active?.startedAt ?? null;
   const elapsed = startedAt ? formatElapsed(now - startedAt) : '';
+  const current = times?.last && startedAt && times.last - startedAt >= 1000 ? now - times.last : 0;
+  const since = current >= 1000 ? formatElapsed(current) : '';
   const waiting = state === 'waiting';
   const WaitingIcon = active?.kind === 'approval' || active?.kind === 'connection' ? Hand : Clock;
   const hasStream = stream.length > 0;
@@ -216,7 +218,8 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           {waiting ? <WaitingIcon className={styles.icon} aria-hidden="true" /> : <BlackHoleIndicator family={family} />}
           {waiting ? null : <span className={styles.sr}>Working</span>}
           <span className={styles.liveText} dir="auto" title={lineText}>{shortStep(lineText)}</span>
-          {elapsed ? <span className={styles.meta} aria-hidden="true">{elapsed}</span> : null}
+          {/* What is going on now counts its own seconds from where the last step ended, beside the whole run's time. */}
+          {elapsed ? <span className={styles.meta} aria-hidden="true">{since ? `${since} · ${elapsed}` : elapsed}</span> : null}
           {hasDetails ? <ChevronDown className={styles.chevron} aria-hidden="true" /> : null}
         </button>
         {processing?.checklist && (!hasStream || processing.checklistSource === 'plan') ? <ProcessingSurface view={processing} listOnly /> : null}
