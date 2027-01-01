@@ -9,12 +9,18 @@
 export interface Photo { url: string; credit: string }
 
 const SEARCH = 'https://api.wikimedia.org/core/v1/commons/search/page?limit=30&q=';
+// Photographs the library's own reviewers passed as sharp and well taken; any other only when these are too few.
+const JUDGED = ' incategory:"Quality images"';
+const ENOUGH = 3;
 // The library asks automated callers to name themselves.
 const CLIENT = { 'User-Agent': 'XrogaBuilder/1.0 (https://xroga.com)' };
 const SUBJECTS = 4;
 const EACH = 5;
 const KEPT = 300;
 const kept = new Map<string, Photo[]>();
+
+/** A change to a site that is about its pictures, in the languages people ask in. */
+export const ABOUT_PICTURES = /\b(?:photos?|photographs?|pictures?|images?|blur(?:ry|red)?|pixelated)\b|तस्वीर|फोटो|इमेज|पिक्चर|ब्लर|تصویر|فوٹو|امیج|پکچر/i;
 
 /** Words that say what is being built, or how fine it is, and never what a photograph shows. */
 const NOT_A_SUBJECT = new Set(('a an the my our your new one single page website web site app landing brand shop store company business agency studio service '
@@ -37,15 +43,22 @@ export async function findPhotos(subject: string, signal: AbortSignal, fetcher: 
   const key = subject.toLowerCase();
   const before = kept.get(key);
   if (before) return before;
-  const answer = await fetcher(SEARCH + encodeURIComponent(`${subject} filetype:bitmap filew:>2000`), { headers: CLIENT, signal }).catch(() => null);
-  if (!answer?.ok) return [];
-  const pages = ((await answer.json().catch(() => null)) as { pages?: Page[] } | null)?.pages ?? [];
+  const search = async (more: string): Promise<Page[]> => {
+    const answer = await fetcher(SEARCH + encodeURIComponent(`${subject}${more} filetype:bitmap filew:>2000`), { headers: CLIENT, signal }).catch(() => null);
+    if (!answer?.ok) return [];
+    return ((await answer.json().catch(() => null)) as { pages?: Page[] } | null)?.pages ?? [];
+  };
+  // Wide pictures only: a tall one cannot lead a screen.
+  const wide = (list: Page[]) => list.filter((page) => page.title && page.thumbnail?.url && (page.thumbnail.width ?? 0) > (page.thumbnail.height ?? 0));
   const thing = key.split(' ').at(-1)!.replace(/s$/, '');
   const names = (page: Page) => Number(Boolean(page.title?.toLowerCase().includes(thing)));
+  const byName = (list: Page[]) => wide(list).sort((a, b) => names(b) - names(a));
+  const pages = byName(await search(JUDGED));
+  if (pages.length < ENOUGH) {
+    const have = new Set(pages.map((page) => page.title));
+    pages.push(...byName(await search('')).filter((page) => !have.has(page.title)));
+  }
   const found = pages
-    // Wide pictures only: a tall one cannot lead a screen.
-    .filter((page) => page.title && page.thumbnail?.url && (page.thumbnail.width ?? 0) > (page.thumbnail.height ?? 0))
-    .sort((a, b) => names(b) - names(a))
     .slice(0, EACH)
     .map((page) => ({
       url: page.thumbnail!.url!.replace(/^\/\//, 'https://').split('?')[0]!.replace(/\d+px-(?=[^/]*$)/, '1920px-'),

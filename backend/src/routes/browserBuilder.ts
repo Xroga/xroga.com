@@ -23,7 +23,7 @@ import { withPasted } from '../ai/pastedText.js';
 import { huntLibraries, huntQueries } from '../ai/huntLibraries.js';
 import { showcaseSkills } from '../ai/builderSkills.js';
 import { wantsGame } from '../ai/gameRoadmap.js';
-import { photoSubjects, realPhotos } from '../ai/realPhotos.js';
+import { ABOUT_PICTURES, photoSubjects, realPhotos } from '../ai/realPhotos.js';
 import { documentEvidence } from '../ai/documentText.js';
 import { dataLinks } from '../ai/dataFiles.js';
 import { builderTables, withTables, type BuilderTable } from '../ai/builderTables.js';
@@ -300,8 +300,10 @@ router.post('/step', (req, res, next) => {
     // Where motion, effects or graphics are asked for, libraries are searched for before the writing starts.
     const hunted = body.data.step === 'write' && !body.data.repository ? huntLibraries(huntQueries(request, body.data.plan, showcaseSkills(request).includes('award-website'))) : '';
     // A new site that shows real things is given its photographs now, so that none depends on a visitor's search.
-    const pictured = body.data.step === 'write' && !body.data.files && !body.data.repository && !body.data.attachments?.length && !wantsGame(request)
-      && showcaseSkills(request).includes('award-website') ? realPhotos(photoSubjects(request, body.data.plan), signal) : '';
+    // So is a change that asks about the pictures; what they show is then read from the earlier request.
+    const pictured = body.data.step === 'write' && !body.data.repository && !body.data.attachments?.length && !wantsGame(request)
+      && (body.data.files ? ABOUT_PICTURES.test(request) : showcaseSkills(request).includes('award-website'))
+      ? realPhotos(photoSubjects([...(body.data.history ?? []), request].join('\n'), body.data.plan), signal) : '';
     const [photos, given, skill, remembered, libraries] = await Promise.all([pictured, seenBy(body.data, signal, context), body.data.step === 'plan' || body.data.step === 'write' ? notes.then((said) => askedSkillNotes(savedSkill(request, said, true))) : '', notes, hunted]);
     const taught = [skill, libraries].filter(Boolean).join('\n\n');
     const seen = taught ? { ...given, skill: taught } : given;

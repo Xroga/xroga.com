@@ -17,7 +17,8 @@ async function pictureFor(file: File): Promise<MadeAsset> {
       const context = canvas.getContext('2d')!;
       context.imageSmoothingQuality = 'high';
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      for (const quality of [0.86, 0.76]) {
+      // A large picture pressed harder stays sharper than a smaller one shown at the same size.
+      for (const quality of side === 1920 ? [0.86, 0.76, 0.66] : [0.86, 0.76]) {
         const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/webp', quality));
         // A browser that writes no WebP gives a PNG, which keeps see-through parts but is larger.
         if (blob && blob.size <= PICTURE_BYTES) return { bytes: new Uint8Array(await blob.arrayBuffer()), type: blob.type, name: file.name, width: canvas.width, height: canvas.height };

@@ -33,3 +33,19 @@ test('the writer is given the addresses in place of a search of its own', async 
   assert.doesNotMatch(asked({ photos }), /async function findReal/);
   assert.match(asked({}), /async function findReal/);
 });
+
+test('judged photographs lead, and a change about pictures is recognised', async () => {
+  const asked: string[] = [];
+  const both = (async (url: string) => {
+    asked.push(decodeURIComponent(String(url)));
+    const judged = asked.at(-1)!.includes('Quality images');
+    return new Response(JSON.stringify({ pages: [page(judged ? 'File:Fine lamp.jpg' : 'File:Any lamp.jpg')] }));
+  }) as unknown as typeof fetch;
+  const found = await findPhotos('brass lamp', now(), both);
+  assert.equal(asked.length, 2);
+  assert.match(found[0]!.url, /Fine_lamp/);
+  assert.match(found[1]!.url, /Any_lamp/);
+  const { ABOUT_PICTURES } = await import('./realPhotos.js');
+  for (const words of ['the images look blurry', 'इमेज क्वालिटी गंदी है', 'تصویر ٹھیک کرو']) assert.match(words, ABOUT_PICTURES);
+  assert.doesNotMatch('add a contact form', ABOUT_PICTURES);
+});
