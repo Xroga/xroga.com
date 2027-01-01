@@ -19,6 +19,7 @@ import { partAsked } from '../ai/symbolParts.js';
 import { acrossRepository, usesOfRemoved } from '../ai/acrossRepository.js';
 import { dependentNotes, unusedNotes } from '../ai/codeMap.js';
 import { prepareAttachments } from '../ai/attachments.js';
+import { withPasted } from '../ai/pastedText.js';
 import { documentEvidence } from '../ai/documentText.js';
 import { dataLinks } from '../ai/dataFiles.js';
 import { builderTables, withTables, type BuilderTable } from '../ai/builderTables.js';
@@ -170,6 +171,13 @@ router.post('/step', (req, res, next) => {
     const wrong = [...new Set(body.error.issues.map((issue) => `${issue.path.slice(0, 1).join('') || 'step'}:${issue.code}`))].slice(0, 8);
     console.warn('[browser-builder] step refused', { fields: wrong });
     return res.status(400).json({ error: `The builder could not read this request (${wrong.join(', ')}). Send it again.` });
+  }
+  // What was pasted into the box is the person's own request, not a file to look things up in.
+  const sent = body.data as { request?: string; attachments?: Array<{ url: string; name?: string }> };
+  if (typeof sent.request === 'string' && sent.attachments?.length) {
+    const paste = withPasted(sent.request, sent.attachments, containsCredentialSecretText);
+    sent.request = paste.request;
+    sent.attachments = paste.rest;
   }
 
   // The step's own attempt id joins these times to the browser's request; the log holds only a short hash of it.
