@@ -241,7 +241,13 @@ export function builderStepLimits(step: BuilderStep): { reasoningMode: Reasoning
   // high it thought for over five minutes before the first file (seen live 2026-12-31, twice). The person's own words
   // still ask for more, and repairs still climb.
   const site = creating && showcaseSkills(step.request).includes('award-website');
-  const reasoningMode = site ? settleEffort(step.request, 0) : !creating ? settled : !step.effort ? higherEffort(settled, 'high') : share && settled === 'max' ? 'high' : settled;
+  // Quality without the wait (owner 2027-01-01): the page itself is still written at once so something shows, while the
+  // files written beside it, which hold the look and the motion, are thought about. So is rebuilding what an attached video
+  // shows, and mending what was seen on the screen, which written at once stayed unmended.
+  const look = (step.step === 'write' && ((site && Boolean(step.part) && !step.part!.first) || Boolean(step.attachments?.some((file) => file.name === 'xroga-video-index.txt'))))
+    || (step.step === 'repair' && step.failures.some((failure) => failure.startsWith('How it looks on screen: ')));
+  const usual = site ? settleEffort(step.request, 0) : !creating ? settled : !step.effort ? higherEffort(settled, 'high') : share && settled === 'max' ? 'high' : settled;
+  const reasoningMode = look ? higherEffort(usual, 'high') : usual;
   return { reasoningMode, maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
 }
 
