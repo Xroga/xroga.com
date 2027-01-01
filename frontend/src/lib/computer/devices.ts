@@ -90,7 +90,7 @@ export async function runOn(args: Record<string, unknown>, tool: string, approve
       const reply = await deps.api<{ status: string; away?: boolean; result?: ToolAnswer & { notStarted?: boolean } }>(`${BASE}/jobs/${id}`, { signal }).catch(error => {
         signal.throwIfAborted();
         if (asked > 600) throw error;
-        return { status: 'running' as const, result: undefined };
+        return { status: 'running' as const, away: false, result: undefined };
       });
       if (reply.away) {
         // Time asleep is not time taken to answer.
