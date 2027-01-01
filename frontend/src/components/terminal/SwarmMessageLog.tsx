@@ -94,9 +94,40 @@ function transcriptScrollRoot(transcript: HTMLElement | null): HTMLElement {
     ?? document.documentElement;
 }
 
+function isEarlierThanLatestTurn(messages: ReadonlyArray<{ id: string; role: string }>, id: string): boolean {
+  const at = messages.findIndex((message) => message.id === id);
+  return at >= 0 && at < messages.findLastIndex((message) => message.role === 'user');
+}
+
 function scrollToMessage(root: HTMLElement, message: HTMLElement, behavior: ScrollBehavior, offset = 18) {
   const top = root === document.documentElement ? 0 : root.getBoundingClientRect().top + root.clientTop;
   root.scrollTo({ top: root.scrollTop + message.getBoundingClientRect().top - top - offset, behavior });
+}
+
+/** Where the last words end. The blank room kept under the newest prompt comes after them and is not part of the chat. */
+function endOfTranscript(root: HTMLElement, space: HTMLElement | null): number {
+  return Math.max(0, root.scrollHeight - (space?.offsetHeight ?? 0) - root.clientHeight);
+}
+
+/**
+ * Shows the end of the chat and stays there while it is still taking shape (pictures, previews, saved text arriving),
+ * until the person moves it themselves. Returns what stops it.
+ */
+function holdAtEnd(root: HTMLElement, body: HTMLElement, space: () => HTMLElement | null): () => void {
+  const pin = () => root.scrollTo({ top: endOfTranscript(root, space()), behavior: 'instant' });
+  const moves = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+  const observer = new ResizeObserver(pin);
+  const stop = () => {
+    observer.disconnect();
+    window.clearTimeout(timer);
+    for (const move of moves) root.removeEventListener(move, stop);
+  };
+  const timer = window.setTimeout(stop, 4_000);
+  for (const move of moves) root.addEventListener(move, stop, { passive: true });
+  observer.observe(body);
+  observer.observe(root);
+  pin();
+  return stop;
 }
 
 export function SwarmMessageLog({ compact, incognito = false, chromeless = false }: SwarmMessageLogProps) {
@@ -123,6 +154,11 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
   const anchoredPromptId = useRef<string | null>(null);
   const turnSpaceRef = useRef<HTMLDivElement>(null);
   const jumpHandledRef = useRef<string | null>(null);
+  // The chat already brought into view, the prompt it was opened with, and what is holding it at its end.
+  const openedChatRef = useRef<string | null>(null);
+  const openedPromptId = useRef<string | null>(null);
+  const releaseRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => releaseRef.current?.(), []);
   const [searchHit, setSearchHit] = useState<string | null>(null);
   const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
   // The marker shows which message was jumped to, then gets out of the way.
@@ -133,8 +169,15 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
   }, [searchHit]);
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
-    const root = transcriptScrollRoot(transcriptRef.current);
-    root.scrollTo({ top: root.scrollHeight, behavior });
+    const body = transcriptRef.current;
+    const root = transcriptScrollRoot(body);
+    releaseRef.current?.();
+    if (!body || root === document.documentElement) {
+      root.scrollTo({ top: root.scrollHeight, behavior });
+      return;
+    }
+    // A glide stops short of a chat that is still growing, so this goes straight there and stays.
+    releaseRef.current = holdAtEnd(root, body, () => turnSpaceRef.current);
   }, []);
 
   useEffect(() => {
@@ -165,7 +208,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
     const root = transcriptScrollRoot(body);
     const scrollTarget = root === document.documentElement ? document : root;
     const sync = () => {
-      setShowJumpToLatest(root.scrollHeight - root.scrollTop - root.clientHeight >= 140);
+      setShowJumpToLatest(endOfTranscript(root, turnSpaceRef.current) - root.scrollTop >= 140);
     };
     const observer = new ResizeObserver(() => { reserveTurnSpace(); sync(); });
     observer.observe(body);
@@ -194,10 +237,30 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
 
   const latestPromptId = visibleMessages[visibleMessages.findLastIndex(message => message.role === 'user')]?.id;
   const renderedPromptId = renderedMessages[renderedMessages.findLastIndex(message => message.role === 'user')]?.id;
+  // A chat that is opened or come back to starts at its very end, whether or not its work is still running.
+  useLayoutEffect(() => {
+    if (sessionRestoring || openedChatRef.current === sessionId) return;
+    openedChatRef.current = sessionId;
+    releaseRef.current?.();
+    // The chat that was left must not lend this one its place or its blank room.
+    anchoredPromptId.current = null;
+    pendingPromptId.current = null;
+    openedPromptId.current = latestPromptId ?? null;
+    if (turnSpaceRef.current) turnSpaceRef.current.style.height = '0px';
+    const body = transcriptRef.current;
+    const root = transcriptScrollRoot(body);
+    if (!body || !renderedMessages.length || root === document.documentElement) return;
+    // A search or notification that points at an earlier message keeps its place.
+    const jumpId = loadWorkspaceSession()?.jumpMessageId;
+    if (jumpId && jumpId !== jumpHandledRef.current && isEarlierThanLatestTurn(visibleMessages, jumpId)) return;
+    releaseRef.current = holdAtEnd(root, body, () => turnSpaceRef.current);
+  }, [sessionId, sessionRestoring, renderedMessages.length, latestPromptId]);
+
   useLayoutEffect(() => {
     // Loading can commit before the deferred transcript. Wait until its user
     // bubble is mounted, and anchor once even if the reply arrives in one chunk.
-    if (loading && !sessionRestoring && latestPromptId && latestPromptId !== anchoredPromptId.current) {
+    if (loading && !sessionRestoring && latestPromptId && latestPromptId !== anchoredPromptId.current
+      && latestPromptId !== openedPromptId.current) {
       pendingPromptId.current = latestPromptId;
     }
     if (!renderedPromptId || pendingPromptId.current !== renderedPromptId || latestPromptId !== renderedPromptId) return;
@@ -206,6 +269,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
     const root = transcriptScrollRoot(transcriptRef.current);
     anchoredPromptId.current = renderedPromptId;
     pendingPromptId.current = null;
+    releaseRef.current?.();
     reserveTurnSpace();
     scrollToMessage(root, prompt, 'auto');
   }, [loading, sessionRestoring, latestPromptId, renderedPromptId, reserveTurnSpace]);
@@ -215,6 +279,9 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
     const target = jumpId && messageRefs.current[jumpId];
     if (!jumpId || !target || jumpHandledRef.current === jumpId) return;
     jumpHandledRef.current = jumpId;
+    // Opening a chat names its last message, which is where it already is: centring it left the chat half way up.
+    if (!isEarlierThanLatestTurn(visibleMessages, jumpId)) return;
+    releaseRef.current?.();
     const root = transcriptScrollRoot(transcriptRef.current);
     scrollToMessage(root, target, 'smooth', Math.max(18, (root.clientHeight - target.offsetHeight) / 2));
     setSearchHit(jumpId);
@@ -648,7 +715,7 @@ export function SwarmMessageLog({ compact, incognito = false, chromeless = false
               </div>
             );
           })}
-          <div ref={turnSpaceRef} aria-hidden="true" data-turn-space className="!m-0" style={{ overflowAnchor: 'none' }} />
+          <div ref={turnSpaceRef} data-turn-space aria-hidden="true" className="!m-0" style={{ overflowAnchor: 'none' }} />
         </div>
 
       </div>

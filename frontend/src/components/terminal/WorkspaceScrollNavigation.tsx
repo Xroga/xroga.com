@@ -42,7 +42,8 @@ export function WorkspaceScrollNavigation({
       const next: ScrollPosition = {
         scrollable: maxScroll > 8,
         atTop: scroller.scrollTop <= 48, // first response sits below a small inset
-        atBottom: maxScroll - scroller.scrollTop <= 6,
+        // The blank room kept under the newest prompt is not part of the chat.
+        atBottom: maxScroll - (scroller.querySelector<HTMLElement>('[data-turn-space]')?.offsetHeight ?? 0) - scroller.scrollTop <= 6,
       };
       setPosition(current => current.scrollable === next.scrollable &&
         current.atTop === next.atTop && current.atBottom === next.atBottom ? current : next);
