@@ -10,7 +10,7 @@ import {voiceLines} from '../ai/voiceLines.js';
 const router = Router();
 /** Product vocabulary only. Measured on 17 human clips (Urdu, Hindi, Arabic, English): no harm to word error
  * or script, and fewer technical-term errors. It names terms, never instructions, and no language. */
-export const VOICE_VOCABULARY = 'Xroga, Next.js, TypeScript, Supabase, Cloudflare, Google Cloud Run, GitHub, React, API, Claude, Codex.';
+export const VOICE_VOCABULARY = 'Xroga, Xroga Workspace, extension, builder mode, website, preview, video, repo, prompt, deploy, push, screen, mobile, laptop, tablet, Vercel, DeepSeek, Next.js, TypeScript, Supabase, Cloudflare, Google Cloud Run, GitHub, React, API, Claude, Codex.';
 /** Speech languages a speaker may name. Without a choice the model detects the language itself. */
 const SPOKEN_LANGUAGES: ReadonlySet<string> = new Set(['en', 'ur', 'hi', 'ar', 'bn', 'de', 'es', 'fa', 'fr', 'pa', 'pt', 'ru', 'tr', 'zh']);
 // Per-instance burst guard only. Durable spend and quota truth stays in the
