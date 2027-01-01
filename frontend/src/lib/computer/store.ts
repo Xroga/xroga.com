@@ -346,7 +346,7 @@ export const computer = {
     const named = state.connected ? nameRoutine(request) : undefined;
     if (named) { letGo(); return named; }
     // With the full connection, the task can go on after this page is closed.
-    const hand = state.connected && !inFolder && typeof window !== 'undefined' ? handover({
+    const hand = state.connected && !inFolder && typeof window !== 'undefined' && typeof location !== 'undefined' ? handover({
       url: HELPER, key: pairingKey, runId, page: window, token: getAccessToken,
       job: { request: saved?.request ?? request, api: API_URL || location.origin, origin: location.origin, port: Number(new URL(HELPER).port), posix: !/"system":"Windows"/.test(state.computer) },
     }) : undefined;
