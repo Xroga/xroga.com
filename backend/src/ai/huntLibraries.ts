@@ -13,9 +13,13 @@ const WANTS: ReadonlyArray<[asked: RegExp, query: string]> = [
 ];
 const SHOWPIECE = ['webgl image transition effect', 'scroll animation javascript'];
 const MOST_QUERIES = 4;
+// A build never waits longer than this for the search.
+const MOST_WAIT_MS = 9_000;
 const NOTES_CHARS = 24_000;
 const PERMISSIVE = /^(?:MIT|Apache-2\.0|BSD-2-Clause|BSD-3-Clause|ISC|0BSD|Unlicense|CC0-1\.0)$/i;
-const OTHER_FRAMEWORK = /(?:^|[-/@])(?:react|vue|angular|svelte|ember|solid|preact|native|types|eslint|babel|webpack|vite|rollup)(?:$|[-/])/i;
+// Made for a framework or a build tool, or a part of another program: a plain page cannot use these as they are.
+const NOT_FOR_A_PAGE = /(?:^|[-/@.])(?:react|vue|angular|svelte|ember|solid|preact|native|types|eslint|babel|webpack|vite|rollup|postcss|tailwind\w*|framer|addons?|plugins?|loader|cli|jimp|xterm|d3|glslify)(?:$|[-/.])/i;
+const SAYS_NOT_FOR_A_PAGE = /\b(?:react(?:\.js)? (?:[\w-]+ ){0,4}(?:component|hook|library|binding)s?|for react\b|vue (?:component|plugin)|tailwind\w*|node\.?js[- ]style|webpack|command[- ]line)\b/i;
 
 /** What to search for: the lines the plan wrote as "open: …", and what the request asks to see. */
 export function huntQueries(request: string, plan: readonly string[] = [], showpiece = false): string[] {
@@ -32,8 +36,9 @@ async function importable(query: string, get: typeof fetch): Promise<string[]> {
     const response = await get(`https://registry.npmjs.org/-/v1/search?size=20&text=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(6_000) });
     if (!response.ok) return [];
     const objects = ((await response.json()) as { objects?: Found[] }).objects ?? [];
-    return objects.filter(({ package: one, downloads }) => one?.name && one.version && PERMISSIVE.test(one.license ?? '') && !OTHER_FRAMEWORK.test(one.name) && (downloads?.weekly ?? 0) >= 500)
-      .sort((a, b) => (b.downloads?.weekly ?? 0) - (a.downloads?.weekly ?? 0)).slice(0, 5)
+    return objects.filter(({ package: one, downloads }) => one?.name && one.version && PERMISSIVE.test(one.license ?? '') && !NOT_FOR_A_PAGE.test(one.name) && !SAYS_NOT_FOR_A_PAGE.test(one.description ?? '') && (downloads?.weekly ?? 0) >= 500)
+      // Kept in the registry’s own order, best match first: by downloads the parts of large programs came out on top.
+      .slice(0, 5)
       .map(({ package: one, downloads }) => `- ${one!.name} ${one!.version} (${one!.license}, ${downloads!.weekly} downloads a week): ${(one!.description ?? '').replace(/\s+/g, ' ').slice(0, 140)}\n  import from "https://esm.sh/${one!.name}@${one!.version}"`);
   } catch { return []; }
 }
@@ -58,7 +63,8 @@ export async function huntLibraries(queries: readonly string[], get: typeof fetc
   const key = queries.join('|'), kept = held.get(key);
   if (kept && Date.now() - kept.at < 600_000) return kept.notes;
   if (held.size > 100) held.clear();
-  const notes = look(queries, get).then((text) => { if (!text) held.delete(key); return text; }).catch(() => { held.delete(key); return ''; });
+  const late = new Promise<string>((done) => { setTimeout(() => done(''), MOST_WAIT_MS).unref?.(); });
+  const notes = Promise.race([look(queries, get), late]).then((text) => { if (!text) held.delete(key); return text; }).catch(() => { held.delete(key); return ''; });
   held.set(key, { at: Date.now(), notes });
   return notes;
 }
