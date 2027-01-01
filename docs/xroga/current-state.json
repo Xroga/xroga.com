@@ -172878,6 +172878,7 @@
       "callers": [
         "frontend/src/components/terminal/ModelDownloadDialog.tsx:5",
         "frontend/src/lib/design/make.ts:5",
+        "frontend/src/lib/local/ai.test.ts:3",
         "frontend/src/lib/papers/trained.ts:6",
         "frontend/src/lib/video/cameraWatch.ts:2",
         "frontend/src/lib/video/finding.ts:2",
@@ -172898,6 +172899,7 @@
       "costBoundary": [],
       "evidenceBoundary": [],
       "testCoverage": [
+        "frontend/src/lib/local/ai.test.ts",
         "frontend/src/lib/papers/trained.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
@@ -252646,6 +252648,13 @@
     {
       "id": "test-suite:ced7dcc064cafef182fc",
       "sourcePath": "frontend/src/lib/livePriceNames.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:51c4d16d33a5493159a3",
+      "sourcePath": "frontend/src/lib/local/ai.test.ts",
       "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
