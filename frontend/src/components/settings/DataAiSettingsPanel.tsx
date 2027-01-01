@@ -11,11 +11,37 @@ import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { SettingsCard, SettingsPanelHeader, SettingsStack } from '@/components/settings/SettingsPrimitives';
 import { ComputerActivityCard } from '@/components/settings/ComputerActivityCard';
+import { copyChatsToDevice } from '@/lib/chatDeviceCopy';
+import { allArchiveEntries, putArchiveEntries } from '@/lib/chatArchiveStore';
+import { sidebarChatPage } from '@/lib/sidebarOrganization';
 
 export function DataAiSettingsPanel({ email }: { email: string }) {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleting, setDeleting] = useState(false);
+
+  const [copying, setCopying] = useState(false);
+  const [copied, setCopied] = useState('');
+
+  async function copyChats() {
+    if (copying) return;
+    setCopying(true);
+    setCopied('');
+    try {
+      const { data } = await createClient().auth.getUser();
+      const userId = data.user?.id;
+      // The device keeps one store per account: never copy into another account's.
+      if (!userId || localStorage.getItem('xroga-cache-owner') !== userId) throw new Error('Reload the page and try again.');
+      const report = await copyChatsToDevice((from, size) => sidebarChatPage(userId, from, size), { all: allArchiveEntries, put: putArchiveEntries });
+      setCopied(report.complete
+        ? `All ${report.chats} chats (${report.messages} messages) are on this device and checked. Fingerprint ${report.deviceSha256.slice(0, 12)}.`
+        : `${report.verified} of ${report.messages} messages are on this device and match; ${report.unmatched.length} chats differ or are missing. Nothing was changed on the server.`);
+    } catch (err) {
+      setCopied((err as Error).message || 'The chats could not be copied. Try again.');
+    } finally {
+      setCopying(false);
+    }
+  }
 
   async function handleDeleteAccount() {
     if (deleteConfirm !== 'DELETE' || deleting) return;
@@ -79,6 +105,15 @@ export function DataAiSettingsPanel({ email }: { email: string }) {
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export data
         </Button>
+        {email && (
+          <>
+            <p className="mt-4 text-xs text-[var(--text-secondary)]">Copy every saved chat onto this device and check each message against the server.</p>
+            <Button variant="secondary" size="sm" className="mt-3" onClick={() => void copyChats()} disabled={copying}>
+              {copying ? 'Copying and checking…' : 'Keep all chats on this device'}
+            </Button>
+            {copied && <p role="status" className="mt-2 text-xs text-[var(--text-secondary)]">{copied}</p>}
+          </>
+        )}
       </SettingsCard>
 
       {email && <ComputerActivityCard />}
