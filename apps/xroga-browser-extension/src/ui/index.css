@@ -141,7 +141,9 @@ h3 {
   height: calc(var(--orb) * 2.3);
   margin: calc(var(--orb) * -1.15) 0 0 calc(var(--orb) * -1.15);
   background: radial-gradient(closest-side, rgb(40 140 255 / 0.9), rgb(0 106 255 / 0.35) 48%, transparent);
-  animation: nb-halo 2s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+  /* The start screen greets, then rests. Animations that never end kept about two thirds of a processor core busy
+     on an untouched panel (measured 2027-01-01). */
+  animation: nb-halo 2s cubic-bezier(0.3, 0, 0.2, 1) 7 forwards;
 }
 /* The wave of light each beat releases. */
 .nb-heart::after {
@@ -149,10 +151,10 @@ h3 {
   height: calc(var(--orb) * 1.35);
   margin: calc(var(--orb) * -0.675) 0 0 calc(var(--orb) * -0.675);
   background: radial-gradient(closest-side, transparent 38%, rgb(0 120 255 / 0.55) 68%, transparent);
-  animation: nb-wave-out 2s ease-out infinite;
+  animation: nb-wave-out 2s ease-out 7 forwards;
 }
 .nb-heart .nb-orb {
-  animation: nb-beat 2s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+  animation: nb-beat 2s cubic-bezier(0.3, 0, 0.2, 1) 7;
 }
 @keyframes nb-beat {
   0%, 40%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px rgb(0 106 255 / 0.45)) brightness(0.95); }
@@ -189,7 +191,7 @@ h3 {
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: nb-orbit 4s linear infinite;
+  animation: nb-orbit 4s linear 4;
 }
 @keyframes nb-orbit {
   to { --nb-angle: 360deg; }
@@ -289,7 +291,8 @@ h3 {
   background-size: 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
-  animation: nb-shimmer 1.8s linear infinite;
+  /* Fifteen frames a second: it runs as long as a task does, and every frame is a repaint. */
+  animation: nb-shimmer 1.8s steps(27) infinite;
 }
 @keyframes nb-shimmer {
   from { background-position: 100% 0; }
