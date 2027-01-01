@@ -138897,7 +138897,7 @@
       "id": "surface:9e199212fec3a0d0e5ea",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/helpersScenes.ts",
-      "sha256": "20a90f0f5a13aa16487a9d5547ab41552c8b7f25b6b7813946d39ac944577308",
+      "sha256": "dee7c64e6de4d8d382c78d2500110ef671efc54edc1ef8a184a1701ae2194a94",
       "symbols": [
         "XROGA_SCENES"
       ],
