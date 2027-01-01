@@ -13,6 +13,7 @@
     "backend"
   ],
   "scripts": {
+    "build:taskrunner": "node scripts/xroga/build-taskrunner.mjs",
     "local:run": "python -B scripts/local/local_maintenance.py run",
     "local:cleanup": "python -B scripts/local/local_maintenance.py clean",
     "test:local-cleanup": "python -B scripts/local/test_policy.py",

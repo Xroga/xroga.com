@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -66,4 +66,9 @@ test('the sign-in goes only to the website the connection trusts, whatever the t
     server.close();
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test('the committed runner is what the source builds now', () => {
+  const checked = spawnSync(process.execPath, [resolve(__dirname, '../../../../scripts/xroga/build-taskrunner.mjs'), '--check'], { encoding: 'utf8' });
+  assert.equal(checked.status, 0, checked.stderr);
 });
