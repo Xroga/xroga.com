@@ -33771,23 +33771,28 @@
     },
     {
       "path": "frontend/src/lib/voiceDictation.ts",
-      "sourceSha256": "87d4a66b8b0a9a4ec7a9fef5a191204b05dad06230648db085d95a28439f4c29",
+      "sourceSha256": "59cbdc309fcc940c51466d88467136733877587e27cf77ec728aa107dfe0b181",
       "callIds": [
-        "d63d0705ba25271905b9"
+        "1bd7c41e0ab15bc5b2c7"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
-      "reason": "Lines 141 (createDictationPipeline): the static scanner matched the method name from.",
+      "reason": "Lines 150 (createDictationPipeline): the static scanner matched the method name from.",
       "evidence": [
         {
           "path": "frontend/src/lib/voiceDictation.ts",
           "marker": "Array.from({length: MAX_CONCURRENT_UPLOADS}, again));",
-          "sha256": "87d4a66b8b0a9a4ec7a9fef5a191204b05dad06230648db085d95a28439f4c29"
+          "sha256": "59cbdc309fcc940c51466d88467136733877587e27cf77ec728aa107dfe0b181"
         }
       ],
       "backlogReview20261225": {
         "reviewedFrom": "74b409b37",
         "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
+      },
+      "securityRecheck20270101": {
+        "previousSourceSha256": "87d4a66b8b0a9a4ec7a9fef5a191204b05dad06230648db085d95a28439f4c29",
+        "review": "The same in-memory Array.from call, read again after the script-writing change around it. It opens no database, storage client or identity.",
+        "limit": "Source read only by the author of the change; no separate human review is claimed."
       }
     },
     {
