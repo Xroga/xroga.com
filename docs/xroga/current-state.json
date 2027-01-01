@@ -5691,7 +5691,7 @@
       "id": "surface:db8a7981e8aa8c486e30",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/computerDevices.ts",
-      "sha256": "90d0f1c5ce28516f9f00f7004f92eef5938d4e6d1f5cc9b3c271773529c5dcf1",
+      "sha256": "0697ac2985151fbccb8ed39713974cd5c2559fc86ba3ad8f5ba6df4e32d98ae1",
       "symbols": [
         "APPROVAL_MS",
         "BACKGROUND",
@@ -5704,7 +5704,6 @@
         "MAX_WAITING",
         "ONLINE_MS",
         "QUEUE_MS",
-        "TASK_KEY_IDLE_MS",
         "TASK_TOKEN_SHAPE",
         "TOKEN_SHAPE",
         "addDevice",
@@ -91185,6 +91184,51 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:c6aa2cfaac8e66024b0b",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/components/bootstrap/ChatDeviceSync.tsx",
+      "sha256": "a3975655492d3aafaf0e732747e6073d9d627df73e903e918762c0bd2803c9d0",
+      "symbols": [
+        "ChatDeviceSync",
+        "timer"
+      ],
+      "imports": [
+        "@/lib/chatArchiveStore",
+        "@/lib/chatDeviceSync",
+        "@/lib/sidebarOrganization",
+        "react"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/chatArchiveStore.ts",
+        "frontend/src/lib/chatDeviceSync.ts",
+        "frontend/src/lib/sidebarOrganization.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/bootstrap/UserCacheScopeBootstrap.tsx:1"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "react"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:c21d3eba12e30e147554",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/bootstrap/StorageBootstrap.tsx",
@@ -91224,15 +91268,17 @@
       "id": "surface:4c2c2124ce4f34b531eb",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/bootstrap/UserCacheScopeBootstrap.tsx",
-      "sha256": "6267ed345f17658d2aae78da083e3283f401196e7b8a79abe4dc02f51b2678f1",
+      "sha256": "7eedc62c7c5cc155357982fc6c9b00e938c469cb72ee598655370289787f6872",
       "symbols": [
         "UserCacheScopeBootstrap",
         "script"
       ],
       "imports": [
+        "@/components/bootstrap/ChatDeviceSync",
         "@/lib/userScopedCache"
       ],
       "runtimeImports": [
+        "frontend/src/components/bootstrap/ChatDeviceSync.tsx",
         "frontend/src/lib/userScopedCache.ts"
       ],
       "entryPoints": [
@@ -119414,7 +119460,7 @@
       "id": "surface:aae4e57cdb1f4aa2c5c7",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/settings/ComputerActivityCard.tsx",
-      "sha256": "889965e2f80b70b65e280fd3b32eb6fa3b243614fa2c7f01e9cd33ad450ecd71",
+      "sha256": "7f8b199efe7c150ae26032a7c969adca80503ff0c30c06b79341ecf79776772f",
       "symbols": [
         "ComputerActivityCard",
         "ICONS",
@@ -119422,7 +119468,9 @@
         "ended",
         "error",
         "isStep",
+        "removeKey",
         "show",
+        "showKeys",
         "steps",
         "sum",
         "title",
@@ -119433,6 +119481,7 @@
         "@/components/settings/SettingsPrimitives",
         "@/components/ui/Button",
         "@/lib/api",
+        "@/lib/computer/devices",
         "@/lib/computer/history",
         "lucide-react",
         "react",
@@ -119946,7 +119995,7 @@
       "callers": [
         "frontend/src/components/integrations/ConnectedServicesSection.tsx:8",
         "frontend/src/components/integrations/XrogaConnectPanel.tsx:31",
-        "frontend/src/components/settings/ComputerActivityCard.tsx:9",
+        "frontend/src/components/settings/ComputerActivityCard.tsx:10",
         "frontend/src/components/settings/DataAiSettingsPanel.tsx:12",
         "frontend/src/components/settings/GeneralSettingsPanel.tsx:15",
         "frontend/src/components/settings/MemorySettingsPanel.tsx:8",
@@ -129467,7 +129516,7 @@
         "frontend/src/app/showcase/page.tsx"
       ],
       "callers": [
-        "frontend/src/components/settings/ComputerActivityCard.tsx:8",
+        "frontend/src/components/settings/ComputerActivityCard.tsx:9",
         "frontend/src/components/settings/DataAiSettingsPanel.tsx:10",
         "frontend/src/components/settings/GeneralSettingsPanel.tsx:13",
         "frontend/src/components/settings/NotificationsSettingsPanel.tsx:7",
@@ -134246,7 +134295,7 @@
       "id": "surface:fc0647beab64e4906eb6",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/api.ts",
-      "sha256": "d64c9162519261d2ac3a67a042a8e62349d081030ce45d6c3334b2c694751b9d",
+      "sha256": "bf3417b962f24c50023169c33e25bbc2a200a867d46a5e385f3971d047526575",
       "symbols": [
         "API_URL",
         "ActivityLog",
@@ -134304,12 +134353,10 @@
         "cachedAccessTokenExpiresAt",
         "clientRunId",
         "cn",
-        "comma",
         "complete",
         "configured",
         "contentType",
         "data",
-        "dataBase64",
         "dataLine",
         "dataUrl",
         "deadline",
@@ -143748,7 +143795,8 @@
       "evidenceBoundary": [],
       "testCoverage": [
         "frontend/src/lib/chatArchiveShare.test.ts",
-        "frontend/src/lib/chatDeviceCopy.test.ts"
+        "frontend/src/lib/chatDeviceCopy.test.ts",
+        "frontend/src/lib/chatDeviceSync.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -143798,6 +143846,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/bootstrap/ChatDeviceSync.tsx:4",
         "frontend/src/components/settings/DataAiSettingsPanel.tsx:15",
         "frontend/src/lib/chatArchive.ts:4"
       ],
@@ -143857,7 +143906,7 @@
       "id": "surface:2ff3c9ccd9a99745e2c6",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/chatDeviceCopy.ts",
-      "sha256": "c65714cb33643d3ea602133ee4abfb73854c8ac77f37aa22cea258c7c1023209",
+      "sha256": "ff222e0df9bb8c6305b42f29f80732e030a932cfad950aa4c7dd85d2daff347e",
       "symbols": [
         "DeviceArchive",
         "DeviceCopyReport",
@@ -143867,10 +143916,12 @@
         "changed",
         "copyChatsToDevice",
         "expected",
+        "finished",
         "found",
         "from",
         "got",
         "have",
+        "held",
         "here",
         "joined",
         "kept",
@@ -143893,11 +143944,14 @@
       ],
       "runtimeImports": [],
       "entryPoints": [
-        "frontend/src/app/(shell)/settings/page.tsx"
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(shell)/settings/page.tsx",
+        "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
         "frontend/src/components/settings/DataAiSettingsPanel.tsx:14",
-        "frontend/src/lib/chatDeviceCopy.test.ts:3"
+        "frontend/src/lib/chatDeviceCopy.test.ts:3",
+        "frontend/src/lib/chatDeviceSync.ts:5"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -143911,6 +143965,53 @@
       ],
       "testCoverage": [
         "frontend/src/lib/chatDeviceCopy.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Production source contains annotated mock/TODO/placeholder/simulation markers; individual findings classified separately.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:626d05a2e6c6ae91719d",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/chatDeviceSync.ts",
+      "sha256": "b38719d736b443742e76eb02144c4615963b6f58bde1a51468446f51f4757283",
+      "symbols": [
+        "MARK",
+        "Row",
+        "newest",
+        "report",
+        "row",
+        "rows",
+        "since",
+        "syncChatsToDevice"
+      ],
+      "imports": [
+        "./chatDeviceCopy"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/chatDeviceCopy.ts"
+      ],
+      "entryPoints": [
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx"
+      ],
+      "callers": [
+        "frontend/src/components/bootstrap/ChatDeviceSync.tsx:5",
+        "frontend/src/lib/chatDeviceSync.test.ts:3"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/chatDeviceSync.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -146048,7 +146149,7 @@
       "id": "surface:3250237ce76b8884ed71",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/devices.ts",
-      "sha256": "5b3094bde7b307bfdde54fa9f542bec9afd85de74e326dfec4dabaf0a14a1fca",
+      "sha256": "6bc674848ad38c69b071631c0df9cf8023169227cf070ccb3ec8eae73fc1879a",
       "symbols": [
         "Api",
         "BASE",
@@ -185892,7 +185993,7 @@
       "id": "surface:3f2965f2e342555c0e07",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/sidebarOrganization.ts",
-      "sha256": "32573c0aa5525ce01882f1046595c169937a3f3ba919a93a589367405ada7ebc",
+      "sha256": "8a18f0be0dda029f7d88e08e2bffbf044659e10bf3a65575b7c5929115e9573d",
       "symbols": [
         "SidebarChat",
         "SidebarKind",
@@ -185901,6 +186002,7 @@
         "SidebarSection",
         "active",
         "activeChatSaves",
+        "all",
         "at",
         "c",
         "changeSidebarMeta",
@@ -185982,6 +186084,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
+        "frontend/src/components/bootstrap/ChatDeviceSync.tsx:6",
         "frontend/src/components/layout/SidebarProjectHistory.tsx:15",
         "frontend/src/components/settings/DataAiSettingsPanel.tsx:16",
         "frontend/src/components/terminal/WorkspaceConversationMenu.tsx:12",
@@ -186008,16 +186111,16 @@
         "frontend/src/lib/sidebarOrganization.ts:37 (user_id)",
         "frontend/src/lib/sidebarOrganization.ts:41 (user_id)",
         "frontend/src/lib/sidebarOrganization.ts:46 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:50 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:68 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:97 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:101 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:117 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:125 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:129 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:177 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:179 (user_id)",
-        "frontend/src/lib/sidebarOrganization.ts:181 (user_id)"
+        "frontend/src/lib/sidebarOrganization.ts:51 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:69 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:98 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:102 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:118 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:126 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:130 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:178 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:180 (user_id)",
+        "frontend/src/lib/sidebarOrganization.ts:182 (user_id)"
       ],
       "approvalBoundary": [],
       "costBoundary": [],
@@ -191620,7 +191723,7 @@
         "frontend/src/app/(workspace)/layout.tsx"
       ],
       "callers": [
-        "frontend/src/components/bootstrap/UserCacheScopeBootstrap.tsx:1",
+        "frontend/src/components/bootstrap/UserCacheScopeBootstrap.tsx:2",
         "frontend/src/components/layout/Sidebar.tsx:68",
         "frontend/src/components/settings/SecuritySettingsPanel.tsx:10",
         "frontend/src/lib/userScopedCache.test.ts:5"
@@ -235120,6 +235223,16 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
+      "id": "finding:ebb292cf9e09f57b2e37",
+      "sourcePath": "frontend/src/lib/chatDeviceCopy.ts",
+      "line": 25,
+      "kind": "PLACEHOLDER",
+      "reachable": true,
+      "state": "PARTIAL",
+      "reason": "Static annotation/token occurrence; not automatically evidence of fake success. The enclosing behavior requires inspection.",
+      "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
+    },
+    {
       "id": "finding:04efb344388753ce66fa",
       "sourcePath": "frontend/src/lib/connectableIntegrations.ts",
       "line": 1,
@@ -236020,9 +236133,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:de55329f29f47b8d5b6f",
+      "id": "finding:638320d83c19d4fe9c16",
       "sourcePath": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 63,
+      "line": 64,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -236030,9 +236143,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:fee3d04829b50ff24adc",
+      "id": "finding:11f46b6a3dc848c069ca",
       "sourcePath": "frontend/src/lib/sidebarOrganization.ts",
-      "line": 64,
+      "line": 65,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -239270,44 +239383,44 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:17b507e31bde247ad81b",
+      "id": "frontend-call:01ecfc562c5655729efc",
       "sourcePath": "frontend/src/lib/api.ts",
-      "line": 1703,
+      "line": 1657,
       "callee": "fetchApiResponse",
       "reachable": true
     },
     {
-      "id": "frontend-call:ec9a20cdf7bbe16da210",
+      "id": "frontend-call:1c372cda98a1845eac10",
       "sourcePath": "frontend/src/lib/api.ts",
-      "line": 1741,
+      "line": 1695,
       "callee": "fetchApiResponse",
       "reachable": true
     },
     {
-      "id": "frontend-call:487ffb0399c5d469e6e9",
+      "id": "frontend-call:6a25dbbc2614a4ef7bd6",
       "sourcePath": "frontend/src/lib/api.ts",
-      "line": 1802,
+      "line": 1756,
       "callee": "fetchApiResponse().catch",
       "reachable": true
     },
     {
-      "id": "frontend-call:1cac9d951b7782bbe313",
+      "id": "frontend-call:67df148d11d8d7b55833",
       "sourcePath": "frontend/src/lib/api.ts",
-      "line": 1802,
+      "line": 1756,
       "callee": "fetchApiResponse",
       "reachable": true
     },
     {
-      "id": "frontend-call:2dff0279564ef435e431",
+      "id": "frontend-call:5aaf645ff5b9a2bac31e",
       "sourcePath": "frontend/src/lib/api.ts",
-      "line": 1881,
+      "line": 1835,
       "callee": "fetchApiResponse",
       "reachable": true
     },
     {
-      "id": "frontend-call:a0d95d0b2a78d7d8ac96",
+      "id": "frontend-call:05895c073bd7dadb3d95",
       "sourcePath": "frontend/src/lib/api.ts",
-      "line": 6948,
+      "line": 6902,
       "callee": "fetchApiResponse",
       "reachable": true
     },
@@ -239450,6 +239563,13 @@
       "line": 58,
       "callee": "fetchFootage",
       "reachable": true
+    },
+    {
+      "id": "frontend-call:b6f76f78b0833622fcfc",
+      "sourcePath": "frontend/src/lib/computer/signInStart.test.ts",
+      "line": 27,
+      "callee": "fetch",
+      "reachable": false
     },
     {
       "id": "frontend-call:536c321cd1ebd06bfc52",
@@ -244447,7 +244567,7 @@
     {
       "id": "test-suite:cab8592aa6d0ab932fc1",
       "sourcePath": "backend/src/ai/computerTaskKey.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 5,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -252651,7 +252771,21 @@
     {
       "id": "test-suite:2658222ebe152497d567",
       "sourcePath": "frontend/src/lib/chatDeviceCopy.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:a2eacb2fb681d6e57c57",
+      "sourcePath": "frontend/src/lib/chatDeviceSync.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:f697dca2e761481bcbc9",
+      "sourcePath": "frontend/src/lib/chatDeviceSyncWiring.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -253247,6 +253381,13 @@
       "id": "test-suite:9fc20d63aa4617417333",
       "sourcePath": "frontend/src/lib/computer/shareFolder.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:8064d1dc3bd014e87490",
+      "sourcePath": "frontend/src/lib/computer/signInStart.test.ts",
+      "declaredTests": 1,
       "skipLocations": [],
       "focusLocations": []
     },
