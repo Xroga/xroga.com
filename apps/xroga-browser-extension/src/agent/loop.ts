@@ -4181,14 +4181,15 @@ If the file was not found, tell the person you could not find it: they did not a
           address = tabs?.tabs.find(t => t.tabId === (typeof args.tabId === 'number' ? args.tabId : (this.#boundTab ?? tabs.activeTabId)))?.url ?? '';
         } catch { /* no page */ }
       }
-      if (!/^https?:\/\//i.test(address)) {
-        outcome = { call, kind, text: 'error: read_pdf needs the address of a PDF on the web (https or http): open the PDF in a tab, or give its url. A PDF on this computer cannot be read this way.', isError: true };
+      // Only a file of this conversation may be named by an attachment: address.
+      if (!/^https?:\/\//i.test(address) && !(await this.#ownAttachment(address))) {
+        outcome = { call, kind, text: 'error: read_pdf needs the address of a PDF on the web (https or http): open the PDF in a tab, or give its url. A PDF attached to this chat is read with url attachment:<its id>. Another PDF on this computer cannot be read this way.', isError: true };
       } else {
         try {
           const { readPdfFile } = await import('@src/extension/pdf');
           const result = await readPdfFile(address, { pages: typeof args.pages === 'string' ? args.pages : undefined, picture: args.ocr === true, structure: args.structure === true, layout: args.layout === true, lang: OCR_LANGUAGES[String(args.language ?? 'english')] ?? 'eng' });
           let host = 'a PDF';
-          try { host = new URL(address).hostname; } catch { /* keep */ }
+          try { host = new URL(address).hostname || 'the attached file'; } catch { /* keep */ }
           outcome = { call, kind, text: this.options.layer.wrap(describePdf(result, { find: typeof args.find === 'string' ? args.find : undefined, requested: parsePages(typeof args.pages === 'string' ? args.pages : undefined, result.pageCount) }), { site: host }), isError: false };
         } catch (error) {
           outcome = { call, kind, text: 'error: the PDF could not be read (' + (error instanceof Error ? error.message : String(error)).slice(0, 200) + '). If it needs a sign-in the person has not done in this browser, or is not a PDF, read the page another way.', isError: true };

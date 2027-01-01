@@ -282,7 +282,8 @@ async function readPdf(url: string, spec: string | undefined, forcePicture: bool
   (globalThis as unknown as { pdfjsWorker?: unknown }).pdfjsWorker = await import(/* @vite-ignore */ chrome.runtime.getURL('pdf/pdf.worker.min.mjs'));
   pdfSteps.push('library and worker module loaded');
   pdfjs.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL('pdf/pdf.worker.min.mjs');
-  const res = await fetch(url, { credentials: 'include' });
+  // A PDF attached to the chat is read from the device's own store.
+  const res = url.startsWith('attachment:') ? await fetchRetry(url) : await fetch(url, { credentials: 'include' });
   pdfSteps.push('fetched ' + res.status);
   if (!res.ok) throw new Error('the address answered ' + res.status);
   const size = Number(res.headers.get('content-length') ?? 0);

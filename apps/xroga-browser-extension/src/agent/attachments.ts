@@ -142,7 +142,7 @@ export async function attachmentParts(
     out.push({
       type: 'text',
       text: note(
-        `these attached files are not read as text (${opaque.map(b => `${quote(b.name, 80)} id ${b.id}`).join('; ')}). To put one on a website, use upload with attachmentIds; do not say you cannot access it.`,
+        `these attached files are not read as text (${opaque.map(b => `${quote(b.name, 80)} id ${b.id}`).join('; ')}). ${opaque.some(b => /\.pdf$/i.test(b.name)) ? 'A PDF among them is part of what the user sent: read it all with read_pdf, url attachment:<its id>, before you act on the message. ' : ''}To put one on a website, use upload with attachmentIds; do not say you cannot access it.`,
       ),
       attached: { kind: 'file', label: opaque.map(b => `${quote(b.name, 80)} · id ${b.id}`).join('; ') },
     });
