@@ -242268,7 +242268,7 @@
     {
       "id": "test-suite:6ea3cb2efe7c0219d8b3",
       "sourcePath": "apps/xroga-browser-extension/src/side-panel/__tests__/message-time.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -242345,7 +242345,7 @@
     {
       "id": "test-suite:31cc31eb1cf599964693",
       "sourcePath": "apps/xroga-browser-extension/src/ui/__tests__/dictation.test.ts",
-      "declaredTests": 11,
+      "declaredTests": 12,
       "skipLocations": [],
       "focusLocations": []
     },
