@@ -59,6 +59,7 @@ flowchart LR
   endpoint_api_netlify_com["Source-defined endpoint api.netlify.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_nuget_org["Source-defined endpoint api.nuget.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_openai_com["Source-defined endpoint api.openai.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_api_openverse_org["Source-defined endpoint api.openverse.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_osv_dev["Source-defined endpoint api.osv.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_polyhaven_com["Source-defined endpoint api.polyhaven.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_api_sketchfab_com["Source-defined endpoint api.sketchfab.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -248,6 +249,7 @@ flowchart LR
   endpoint_support_bolt_new["Source-defined endpoint support.bolt.new - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_support_google_com["Source-defined endpoint support.google.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_temporal_io["Source-defined endpoint temporal.io - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_threejs_org["Source-defined endpoint threejs.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_token_actions_githubusercontent_com["Source-defined endpoint token.actions.githubusercontent.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_twitter_com["Source-defined endpoint twitter.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_typescriptlang_org["Source-defined endpoint typescriptlang.org - CONFIGURED_BUT_UNVERIFIED"]
@@ -275,6 +277,7 @@ flowchart LR
   endpoint_www_google_com["Source-defined endpoint www.google.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_googleapis_com["Source-defined endpoint www.googleapis.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_googletagmanager_com["Source-defined endpoint www.googletagmanager.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_www_gstatic_com["Source-defined endpoint www.gstatic.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_hubspot_com["Source-defined endpoint www.hubspot.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_instagram_com["Source-defined endpoint www.instagram.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_www_intercom_com["Source-defined endpoint www.intercom.com - CONFIGURED_BUT_UNVERIFIED"]
@@ -360,6 +363,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_api_netlify_com
   api -. "source host/reference; unverified" .-> endpoint_api_nuget_org
   api -. "source host/reference; unverified" .-> endpoint_api_openai_com
+  frontend -. "source host/reference; unverified" .-> endpoint_api_openverse_org
   api -. "source host/reference; unverified" .-> endpoint_api_osv_dev
   frontend -. "source host/reference; unverified" .-> endpoint_api_polyhaven_com
   frontend -. "source host/reference; unverified" .-> endpoint_api_sketchfab_com
@@ -549,6 +553,7 @@ flowchart LR
   frontend -. "source host/reference; unverified" .-> endpoint_support_bolt_new
   frontend -. "source host/reference; unverified" .-> endpoint_support_google_com
   frontend -. "source host/reference; unverified" .-> endpoint_temporal_io
+  frontend -. "source host/reference; unverified" .-> endpoint_threejs_org
   api -. "source host/reference; unverified" .-> endpoint_token_actions_githubusercontent_com
   frontend -. "source host/reference; unverified" .-> endpoint_twitter_com
   frontend -. "source host/reference; unverified" .-> endpoint_typescriptlang_org
@@ -576,6 +581,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_www_google_com
   api -. "source host/reference; unverified" .-> endpoint_www_googleapis_com
   frontend -. "source host/reference; unverified" .-> endpoint_www_googletagmanager_com
+  frontend -. "source host/reference; unverified" .-> endpoint_www_gstatic_com
   frontend -. "source host/reference; unverified" .-> endpoint_www_hubspot_com
   frontend -. "source host/reference; unverified" .-> endpoint_www_instagram_com
   frontend -. "source host/reference; unverified" .-> endpoint_www_intercom_com

@@ -189,6 +189,8 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   const text = active ? liveLabel(active, otherActive) : pendingLabel;
   const startedAt = runStartedAt ?? active?.startedAt ?? null;
   const elapsed = startedAt ? formatElapsed(now - startedAt) : '';
+  const current = times?.last && startedAt && times.last - startedAt >= 1000 ? now - times.last : 0;
+  const since = current >= 1000 ? formatElapsed(current) : '';
   const waiting = state === 'waiting';
   const WaitingIcon = active?.kind === 'approval' || active?.kind === 'connection' ? Hand : Clock;
   const hasStream = stream.length > 0;
@@ -204,6 +206,10 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
   return (
     <section className={styles.timeline} aria-label="Activity" data-state={state} data-testid="activity-timeline">
       <span className={styles.sr} role="status" aria-live="polite">{shortStep(lineText)}</span>
+      {/* What is being done now sits under the work already done, where the reader is, as the newest thing. */}
+      {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} times={times} now={now} flat={narrated} /> : null}
+      {/* The plan stays under the newest work while the run goes on, and leaves once every step is done. */}
+      {plan.some(entry => entry.type === 'note' && entry.planStatus !== 'done') ? <ProcessingStream entries={plan} rows={openRows} /> : null}
       <div className={styles.working} data-waiting={waiting ? 'true' : undefined}>
         {/* One thinking line. Pressing it shows the steps beneath it. */}
         <button type="button" className={`${styles.row} ${styles.liveLine}`} data-testid="live-line"
@@ -212,7 +218,8 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
           {waiting ? <WaitingIcon className={styles.icon} aria-hidden="true" /> : <BlackHoleIndicator family={family} />}
           {waiting ? null : <span className={styles.sr}>Working</span>}
           <span className={styles.liveText} dir="auto" title={lineText}>{shortStep(lineText)}</span>
-          {elapsed ? <span className={styles.meta} aria-hidden="true">{elapsed}</span> : null}
+          {/* What is going on now counts its own seconds from where the last step ended, beside the whole run's time. */}
+          {elapsed ? <span className={styles.meta} aria-hidden="true">{since ? `${since} · ${elapsed}` : elapsed}</span> : null}
           {hasDetails ? <ChevronDown className={styles.chevron} aria-hidden="true" /> : null}
         </button>
         {processing?.checklist && (!hasStream || processing.checklistSource === 'plan') ? <ProcessingSurface view={processing} listOnly /> : null}
@@ -236,9 +243,6 @@ export function ActivityTimeline({ model, now, runStartedAt = null, pendingLabel
         </div> : null}
         {note ? <p className={styles.note}>{note}</p> : null}
       </div>
-      {liveOpen && work.entries.length ? <ProcessingStream entries={work.entries} rows={openRows} times={times} now={now} flat={narrated} /> : null}
-      {/* The plan stays under the newest work while the run goes on, and leaves once every step is done. */}
-      {plan.some(entry => entry.type === 'note' && entry.planStatus !== 'done') ? <ProcessingStream entries={plan} rows={openRows} /> : null}
     </section>
   );
 }

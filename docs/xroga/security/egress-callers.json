@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "95679b0ed4814b9804af3a607e2f2de274beb8dd2cabf720674a384b15e68717",
+  "sourceTreeDigest": "eba4b1ec7cd06101c4f0bfa22b7d8ecc6d7b22a7dd8b3ad5faf24ebed7570af7",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -7397,6 +7397,22 @@
       ]
     },
     {
+      "id": "7a98a01a2fceee42cce7",
+      "file": "frontend/src/lib/site/scenes.js",
+      "line": 279,
+      "entryPoint": "findPhotos",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "8dc9dfea12396a023c893d388360f1528f7bee40f4092e44bcf227ab11e6806d",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "UNREVIEWED_FRONTEND_OR_SHARED_CALLER",
+      "tenantAuthority": "REQUIRES_SOURCE_TRACE",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "PENDING_SOURCE_TRACE",
+      "evidence": null
+    },
+    {
       "id": "195e486260bf940789dd",
       "file": "frontend/src/lib/supabase/authProviders.ts",
       "line": 5,
@@ -7738,6 +7754,7 @@
         "e079c51ab00e88b88aa7",
         "20618341b2f95ca0ba5e",
         "805931ff0dc022677403",
+        "7a98a01a2fceee42cce7",
         "195e486260bf940789dd",
         "eb39e5759b146603faf0",
         "e1ddea7115498d92341b"
@@ -7832,9 +7849,9 @@
     }
   ],
   "counts": {
-    "total": 255,
+    "total": 256,
     "reviewed": 255,
-    "pending": 0,
-    "unresolvedHighRiskBypasses": 0
+    "pending": 1,
+    "unresolvedHighRiskBypasses": 1
   }
 }

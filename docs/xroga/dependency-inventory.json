@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "b6a8b927426f58e2e00347963135bc63404308b6",
+  "source_sha": "cc89954cc656868dd8ea3fe3010c82a356a8d885",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -2609,6 +2609,40 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-api-openverse-org",
+      "provider": "Source-defined endpoint api.openverse.org",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/site/scenes.js"
+      ],
+      "hostnames": [
+        "api.openverse.org"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/site/scenes.js"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-api-osv-dev",
       "provider": "Source-defined endpoint api.osv.dev",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -3614,7 +3648,8 @@
         "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/papers/names.ts",
         "frontend/src/lib/runPreview.ts",
-        "frontend/src/lib/site/audit.js"
+        "frontend/src/lib/site/audit.js",
+        "frontend/src/lib/site/scenes.js"
       ],
       "hostnames": [
         "cdn.jsdelivr.net"
@@ -3661,7 +3696,8 @@
         "frontend/src/lib/liveRates.ts",
         "frontend/src/lib/papers/names.ts",
         "frontend/src/lib/runPreview.ts",
-        "frontend/src/lib/site/audit.js"
+        "frontend/src/lib/site/audit.js",
+        "frontend/src/lib/site/scenes.js"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -9674,6 +9710,40 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-threejs-org",
+      "provider": "Source-defined endpoint threejs.org",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/site/scenes.js"
+      ],
+      "hostnames": [
+        "threejs.org"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/site/scenes.js"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-token-actions-githubusercontent-com",
       "provider": "Source-defined endpoint token.actions.githubusercontent.com",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -10665,6 +10735,40 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/components/analytics/GoogleTag.tsx"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-www-gstatic-com",
+      "provider": "Source-defined endpoint www.gstatic.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "frontend/src/lib/site/scenes.js"
+      ],
+      "hostnames": [
+        "www.gstatic.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "frontend/src/lib/site/scenes.js"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -21194,7 +21298,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
+      "sha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c"
     },
     {
       "path": "backend/src/ai/buildEffort.ts",
@@ -21262,7 +21366,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "047eb05e08b71dfaab192e32b2f8bc2711c6100a813d50d012bf2c243c8ebafb"
+      "sha256": "7f48c0eae3a7397b6712c2c0f141a595ad2332ba6cb755d4d736d9cab062d092"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -21358,11 +21462,11 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "40081dfa77177787a5195ee7a5bd86519d173add62193fc4759ccbd7ff26d707"
+      "sha256": "5df24aa3ba8a8ab88eb4481bfdb470cb2c980824d344a14d0b25c77dec400cb7"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "2cae125401043ddcfde7509f92d1b2eec3faffd501ecef5e559e0dcbe7b35cb7"
+      "sha256": "4fdaadff7378efd940d8b7de9b5ea43f1c18f5cc7cf2d0a62f84b6b86f40fc96"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -25914,7 +26018,7 @@
     },
     {
       "path": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "c39934dd8c39db8a9db9a7cd6beb22b44bba7ee5e8f4312efa46d9e80a4ad990"
+      "sha256": "5e7448b424dc7da50d954047488051338bb363e3b78a475e40fbd8779c6c82c8"
     },
     {
       "path": "frontend/src/components/activity/BlackHoleIndicator.tsx",
@@ -28862,7 +28966,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "06d2986a280b241072d75e462c5fb771b1d67700b470e1f0a613101d2373164f"
+      "sha256": "d6980ee7d7edb0438916929c38aedc0a4935c6117f2390b1c8bbe42faccc932f"
     },
     {
       "path": "frontend/src/lib/browserBuilder/buildNotes.ts",
@@ -28982,7 +29086,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "sha256": "b0b72fdfd1499cb8cef17a5be953c9f223979c4d4a32d64cb6b34611f42c7424"
+      "sha256": "48878e4579dbbe3497915a9d416a6c69453999063890c7263ca4c8075b7d7755"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpers3d.ts",
@@ -29043,6 +29147,10 @@
     {
       "path": "frontend/src/lib/browserBuilder/helpersProduct.ts",
       "sha256": "7dccf286b876f3ba2c528c84b9427e776d28a30333884509b1930189b075a0c0"
+    },
+    {
+      "path": "frontend/src/lib/browserBuilder/helpersScenes.ts",
+      "sha256": "20a90f0f5a13aa16487a9d5547ab41552c8b7f25b6b7813946d39ac944577308"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersShape.ts",
@@ -29230,7 +29338,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/summary.ts",
-      "sha256": "91df8b41b6045b2aa1696f484bb80fb9fa05269f1fb13d93b296d8ff7fed242d"
+      "sha256": "88e44d66ab451f4a1b9d1ebed71d971b8a5b271f3f1eb09a5be64586fbd61e71"
     },
     {
       "path": "frontend/src/lib/browserBuilder/testStage.ts",
@@ -30978,7 +31086,7 @@
     },
     {
       "path": "frontend/src/lib/previewCheck.ts",
-      "sha256": "c85df490ef5a079cdaba6922ab99305ea4addb45506ffd25fa050050e6949537"
+      "sha256": "e3dee9c8d0a3c45e070125b0e4a8d5e352246124b7bf562953406763644e8410"
     },
     {
       "path": "frontend/src/lib/privateFileUrl.ts",
@@ -31271,6 +31379,14 @@
     {
       "path": "frontend/src/lib/site/parts.js",
       "sha256": "b49a1110ecc8365c3b9234c8933a49efd5713809588816111be3cbb2ec03f061"
+    },
+    {
+      "path": "frontend/src/lib/site/scenes.d.ts",
+      "sha256": "d2de6879b6b8463fcada6626da671ec000653d92e2a90c7b7f5efc4f1ba1f656"
+    },
+    {
+      "path": "frontend/src/lib/site/scenes.js",
+      "sha256": "fa42b9a49b95aa3c47053bc5dacc5b414c74141a55bab5fe43c741ae6446ba89"
     },
     {
       "path": "frontend/src/lib/siteHealthAudit.ts",
@@ -31610,7 +31726,7 @@
     },
     {
       "path": "frontend/src/lib/video/evidence.ts",
-      "sha256": "492c2925c32e74f51eb4871d2d20a7296ae4b90b78976599b1c05004779716e8"
+      "sha256": "588f049bc722b9d8b1b6b6fb70f4d2e81eb90dea6a874bd43ed54523c6bd53a8"
     },
     {
       "path": "frontend/src/lib/video/extras.ts",
@@ -39213,7 +39329,7 @@
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/browserBuilder/helpers.ts",
-      "line": 280,
+      "line": 282,
       "credentialsInUrl": false
     },
     {
@@ -42045,6 +42161,34 @@
       "credentialsInUrl": false
     },
     {
+      "hostname": "threejs.org",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 177,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 178,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "www.gstatic.com",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 213,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "api.openverse.org",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 273,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "cdn.deepseek.com",
       "protocol": "https:",
       "path": "frontend/src/lib/siteIcon.ts",
@@ -42685,91 +42829,91 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 322,
+      "line": 324,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 337,
+      "line": 339,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 379,
+      "line": 381,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 387,
+      "line": 389,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 387,
+      "line": 389,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 395,
+      "line": 397,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 486,
+      "line": 488,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 502,
+      "line": 504,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 502,
+      "line": 504,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 519,
+      "line": 521,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 519,
+      "line": 521,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 581,
+      "line": 583,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "line": 635,
+      "line": 637,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -43161,77 +43305,77 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 370,
+      "line": 373,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 418,
+      "line": 421,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 482,
+      "line": 485,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 483,
+      "line": 486,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 489,
+      "line": 492,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 489,
+      "line": 492,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 581,
+      "line": 584,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 583,
+      "line": 586,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 592,
+      "line": 595,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 918,
+      "line": 921,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 1047,
+      "line": 1050,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -56153,7 +56297,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/summary.ts",
-      "line": 111,
+      "line": 114,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

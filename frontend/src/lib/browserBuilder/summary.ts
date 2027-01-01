@@ -27,9 +27,12 @@ function services(files: readonly string[]): string {
   return sites.length ? `Links to ${sites.map((site) => `[${site}](https://${site})`).join(', ')}` : '';
 }
 
+/** Something to know, such as the terms a package comes with: it was looked at, so it is not called unchecked. */
+const ADVICE = /\) (?:has terms of its own|asks you to|does not allow commercial|limits what kind of business)/;
+
 /** What was tried and how it went, as one table. */
 function checks(passed: readonly string[], broken: readonly string[], untried: readonly string[]): string {
-  const rows = [...broken.map((text) => ['{triangle-alert red} Problem', text]), ...passed.map((text) => ['{circle-check green} Passed', text]), ...untried.map((text) => ['{info violet} Not checked', text])];
+  const rows = [...broken.map((text) => ['{triangle-alert red} Problem', text]), ...passed.map((text) => ['{circle-check green} Passed', text]), ...untried.map((text) => [ADVICE.test(text) ? '{info violet} Note' : '{info violet} Not checked', text])];
   return rows.length ? `### {shield-check blue} Checks\n| Result | What |\n| --- | --- |\n${rows.map(([mark, text]) => `| ${mark} | ${text!.replace(/\|/g, '\\|').replace(/\n+/g, ' ')} |`).join('\n')}` : '';
 }
 
