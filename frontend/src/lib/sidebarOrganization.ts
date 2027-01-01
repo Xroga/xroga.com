@@ -42,8 +42,9 @@ export async function loadSidebarChats(userId:string,offset=0,limit=100):Promise
  if(error) throw error; return (data||[]) as SidebarChat[];
 }
 /** Whole saved chats in a steady order, for copying all of them to this device. Reads only. */
-export async function sidebarChatPage(userId:string,from:number,size:number){
- const {data,error}=await owned(userId).from('xroga_sidebar_chats').select('id,title,prompt,preview,messages,created_at').eq('user_id',userId).order('id').range(from,from+size-1);
+export async function sidebarChatPage(userId:string,from:number,size:number,since?:string){
+ const all=owned(userId).from('xroga_sidebar_chats').select('id,title,prompt,preview,messages,created_at,updated_at').eq('user_id',userId);
+ const {data,error}=await (since?all.gte('updated_at',since):all).order('id').range(from,from+size-1);
  if(error) throw error; return data||[];
 }
 export async function loadSidebarChatById(userId:string,id:string):Promise<TerminalHistoryEntry|null>{

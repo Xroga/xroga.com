@@ -1,7 +1,9 @@
 /** The person's other computers, reached over the internet through Xroga. Each connects out; nothing is opened on it. */
 import type { ToolAnswer } from './agent';
 
-export interface Device { id: string; name: string; system: string; online: boolean; lastSeen: string | null }
+export interface Device { id: string; name: string; system: string; online: boolean; lastSeen: string | null;
+  /** A key a connected computer holds to finish tasks. It is not a computer steps can be sent to. */
+  background?: boolean }
 export type Api = <T>(path: string, init?: { method?: string; body?: string; signal?: AbortSignal }) => Promise<T>;
 export interface DeviceDeps {
   api: Api;
@@ -29,7 +31,7 @@ export const forgetDevices = () => { known = undefined; };
 /** Asked for at most every half minute; a signed-out or failing answer is simply no computers. */
 export async function devices(api: Api, fresh = false): Promise<Device[]> {
   if (!fresh && known && Date.now() - known.at < 30_000) return known.devices;
-  const found = await api<{ devices: Device[] }>(BASE).then(reply => reply.devices ?? []).catch(() => [] as Device[]);
+  const found = await api<{ devices: Device[] }>(BASE).then(reply => (reply.devices ?? []).filter(device => !device.background)).catch(() => [] as Device[]);
   known = { at: Date.now(), devices: found };
   return found;
 }

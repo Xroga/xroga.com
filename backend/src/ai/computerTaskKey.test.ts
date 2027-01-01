@@ -18,12 +18,21 @@ async function setup() {
   return { store, key, at: () => clock, pass: (ms: number) => { clock += ms; } };
 }
 
-test('the task key names its owner, renews itself by being used and lapses when left unused', async () => {
+test('the task key names its owner and stays good however long the computer was off', async () => {
   const { store, key, at, pass } = await setup();
   assert.match(key.token, devices.TASK_TOKEN_SHAPE);
-  for (let month = 0; month < 3; month += 1) { pass(29 * DAY); assert.equal((await devices.taskOwner(store, key.token, at())).userId, ALICE); }
-  pass(31 * DAY);
-  await assert.rejects(devices.taskOwner(store, key.token, at()), { status: 401 });
+  pass(400 * DAY);
+  assert.equal((await devices.taskOwner(store, key.token, at())).userId, ALICE);
+});
+
+test('task keys are not computers: marked apart, and never in the way of the computer limit', async () => {
+  const { store, at } = await setup();
+  for (let index = 0; index < 20; index += 1) await devices.addDevice(store, ALICE, `Server ${index}`, 'Linux');
+  await assert.rejects(devices.addDevice(store, ALICE, 'One more', 'Linux'), /Up to 20/);
+  await devices.addTaskKey(store, ALICE, 'Laptop', 'Mac', at());
+  const listed = await devices.listDevices(store, ALICE, at());
+  assert.equal(listed.filter(item => item.background).length, 2);
+  assert.equal(listed.filter(item => !item.background).length, 20);
 });
 
 test('removing it from the computer list ends it', async () => {

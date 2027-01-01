@@ -5,6 +5,7 @@ import { ChevronRight, CircleCheck, CircleSlash, CircleX, History, Trash2 } from
 import toast from 'react-hot-toast';
 import { apiFetch } from '@/lib/api';
 import type { HistoryRun, Operation } from '@/lib/computer/history';
+import type { Device } from '@/lib/computer/devices';
 import { Button } from '@/components/ui/Button';
 import { SettingsCard } from '@/components/settings/SettingsPrimitives';
 
@@ -19,11 +20,15 @@ export function ComputerActivityCard() {
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
 
+  const [keys, setKeys] = useState<Device[]>();
+
   async function work(what: () => Promise<void>) {
     setBusy(true);
     try { await what(); } catch (error) { toast.error((error as Error).message || 'The history could not be reached. Try it again.'); } finally { setBusy(false); }
   }
   const show = () => work(async () => setRuns((await apiFetch<{ runs: HistoryRun[] }>('/api/computer/history')).runs));
+  const showKeys = () => work(async () => setKeys((await apiFetch<{ devices: Device[] }>('/api/computer/devices')).devices.filter(device => device.background)));
+  const removeKey = (id: string) => work(async () => { await apiFetch(`/api/computer/devices/${id}`, { method: 'DELETE' }); setKeys(all => all?.filter(device => device.id !== id)); });
   const clear = () => work(async () => { await apiFetch('/api/computer/history', { method: 'DELETE' }); setRuns([]); setAsking(false); toast.success('Computer activity cleared'); });
 
   return (
@@ -77,6 +82,17 @@ export function ComputerActivityCard() {
           })}
         </ul>
       ) : null}
+      <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
+        <p className="text-xs text-[var(--text-secondary)]">Computers that may finish your tasks with the page closed. Each stays until you remove it.</p>
+        <Button variant="secondary" size="sm" className="mt-2" disabled={busy} onClick={() => void showKeys()}>{keys ? 'Refresh' : 'Show computers'}</Button>
+        {keys && !keys.length && <p className="mt-2 text-xs text-[var(--text-muted)]">None.</p>}
+        {keys?.map(device => (
+          <div key={device.id} className="mt-2 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <span className="min-w-0 flex-1 truncate">{device.name.replace('Background tasks: ', '')}{device.lastSeen ? `, last used ${new Date(device.lastSeen).toLocaleDateString()}` : ''}</span>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => void removeKey(device.id)}>Remove</Button>
+          </div>
+        ))}
+      </div>
     </SettingsCard>
   );
 }

@@ -39,8 +39,6 @@ export const TOKEN_SHAPE = /^xrc_[A-Za-z0-9_-]{43}$/;
 /** A key for one paired computer to ask for the next step of a task while no page is open. It can do nothing else: the key of a
  *  computer reached over the internet cannot spend model credit, and this one cannot take that computer's steps. */
 export const TASK_TOKEN_SHAPE = /^xrt_[A-Za-z0-9_-]{43}$/;
-/** Each use renews it. One left unused this long is refused, and the page makes another when a task next needs it. */
-export const TASK_KEY_IDLE_MS = 30 * 24 * 60 * 60_000;
 const BACKGROUND = 'Background tasks: ';
 const tasksOnly = (device: Device) => device.name.startsWith(BACKGROUND);
 export const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -48,8 +46,8 @@ const gone = () => new DeviceRefused('That computer is not on your list any more
 
 export async function listDevices(store: DeviceStore, userId: string, now = Date.now()) {
   return (await store.devices(userId)).filter(device => !device.revoked)
-    .map(device => ({ device, online: !tasksOnly(device) && now - device.lastSeen < ONLINE_MS }))
-    .map(({ device: { id, name, system, lastSeen }, online }) => ({ id, name, system, online, lastSeen: lastSeen ? new Date(lastSeen).toISOString() : null }));
+    .map(({ id, name, system, lastSeen, ...device }) => ({ id, name, system, online: !tasksOnly({ ...device, id, name, system, lastSeen }) && now - lastSeen < ONLINE_MS,
+      lastSeen: lastSeen ? new Date(lastSeen).toISOString() : null, ...(name.startsWith(BACKGROUND) ? { background: true } : {}) }));
 }
 
 /** The key is shown this once, to be written on the computer itself. */
@@ -59,7 +57,8 @@ export async function addDevice(store: DeviceStore, userId: string, name: string
   if (!clean) throw new DeviceRefused('Give the computer a name.');
   // Connecting the same computer again replaces its old key.
   for (const old of mine.filter(device => device.name.toLowerCase() === clean.toLowerCase())) await store.revoke(userId, old.id);
-  if (mine.filter(device => device.name.toLowerCase() !== clean.toLowerCase()).length >= MAX_DEVICES) throw new DeviceRefused(`Up to ${MAX_DEVICES} computers. Remove one first.`);
+  // A key for finishing tasks is not one more computer: it is outside the limit, and never makes a computer be refused.
+  if (prefix === 'xrc_' && mine.filter(device => !tasksOnly(device) && device.name.toLowerCase() !== clean.toLowerCase()).length >= MAX_DEVICES) throw new DeviceRefused(`Up to ${MAX_DEVICES} computers. Remove one first.`);
   const token = `${prefix}${randomBytes(32).toString('base64url')}`;
   return { id: await store.addDevice(userId, clean, system, tokenHash(token)), name: clean, token };
 }
@@ -70,10 +69,10 @@ export async function addTaskKey(store: DeviceStore, userId: string, name: strin
   return key;
 }
 
-/** Whose task this key may go on with. */
+/** Whose task this key may go on with. It stays good until the person removes it, however long the computer was off. */
 export async function taskOwner(store: DeviceStore, token: string, now = Date.now()) {
   const device = TASK_TOKEN_SHAPE.test(token) ? await store.deviceByToken(tokenHash(token)) : null;
-  if (!device || device.revoked || now - device.lastSeen > TASK_KEY_IDLE_MS) throw new DeviceRefused('This computer was removed from Xroga.', 401);
+  if (!device || device.revoked) throw new DeviceRefused('This computer was removed from Xroga.', 401);
   await store.seen(device.id, now);
   return { userId: device.userId, deviceId: device.id };
 }

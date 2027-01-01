@@ -22,9 +22,11 @@ const sha256 = async (lines: string[]) => Array.from(new Uint8Array(await crypto
 function joined(row: ServerChat, mine: ChatArchiveEntry | undefined): ChatArchiveEntry | undefined {
   const theirs = messagesOf(row);
   const have = new Map((mine?.messages ?? []).map(message => [message.id, message]));
-  if (mine && theirs.every(message => have.has(message.id))) return undefined;
+  // A reply this device only holds as an empty placeholder is finished from the server's; anything it does hold is kept.
+  const finished = (message: Message) => { const held = have.get(message.id); return held && (held.content || !message.content) ? held : message; };
+  if (mine && theirs.every(message => finished(message) === have.get(message.id))) return undefined;
   const onServer = new Set(theirs.map(message => message.id));
-  const messages = [...theirs.map(message => have.get(message.id) ?? message), ...(mine?.messages ?? []).filter(message => !onServer.has(message.id))];
+  const messages = [...theirs.map(finished), ...(mine?.messages ?? []).filter(message => !onServer.has(message.id))];
   return mine ? { ...mine, messages } : {
     id: row.id, title: row.title ?? '', prompt: row.prompt ?? '', preview: row.preview ?? '', messages,
     userMessageId: messages.find(message => message.role === 'user')?.id ?? '', assistantMessageId: messages.find(message => message.role === 'assistant')?.id,

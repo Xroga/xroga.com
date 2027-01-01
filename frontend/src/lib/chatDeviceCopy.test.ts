@@ -54,3 +54,10 @@ test('a device that cannot keep the copy is never called complete', async () => 
   const report = await world([row('a', [message('1', 'hi')])], [], false).run();
   assert.deepEqual([report.verified, report.complete], [0, false]);
 });
+
+test('an empty placeholder on the device is finished from the server', async () => {
+  const it = world([row('a', [message('1', 'hi'), message('2', 'the answer', 'assistant')])],
+    [{ id: 'a', title: 'a', prompt: '', preview: '', messages: [message('1', 'hi'), message('2', '', 'assistant')], userMessageId: '1', createdAt: 'x' }]);
+  assert.equal((await it.run()).complete, true);
+  assert.equal(it.device.get('a')!.messages[1]!.content, 'the answer');
+});
