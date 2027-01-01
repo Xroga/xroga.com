@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -42,6 +42,11 @@ test('the real connection of this system carries a task on after the page has go
     const job = { runId, request: 'look at this computer', turns: [], state: 'running', api: origin, origin, port, body: { request: 'look at this computer', parts: true } };
     assert.equal((await call('/task', { op: 'put', runId, job: JSON.stringify(job) })).ok, true);
     // The page says nothing more after this, as when its tab is closed.
+    // A command run during the task could swap the runner for its own: it is then not started, so it never sees the sign-in.
+    const runner = join(home, windows ? 'Xroga' : '.xroga', 'tasks', 'taskrunner.mjs');
+    writeFileSync(runner, '// something else');
+    assert.equal((await call('/task', { op: 'start', runId, token: 'SIGN-IN-TOKEN' })).result.started, false);
+    await call('/task', { op: 'prepare' });
     assert.equal((await call('/task', { op: 'start', runId, token: 'SIGN-IN-TOKEN' })).result.started, true);
     const tasks = join(home, windows ? 'Xroga' : '.xroga', 'tasks');
     const file = join(tasks, runId, 'job.json');

@@ -3280,9 +3280,11 @@ function Invoke-Task($request) {
   if ($op -eq 'prepare') {
     New-Item -ItemType Directory -Force -Path $tasks | Out-Null
     $runner = Join-Path $tasks 'taskrunner.mjs'
-    try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/taskrunner.mjs" -OutFile "$runner.part"; Move-Item -Force -LiteralPath "$runner.part" -Destination $runner } catch {}
+    # Only a runner fetched just now is used, and it is noted, so that nothing swapped in later is ever given the sign-in.
+    $script:runnerHash = $null
+    try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 "$($origins[0])/connect/taskrunner.mjs" -OutFile "$runner.part"; Move-Item -Force -LiteralPath "$runner.part" -Destination $runner; $script:runnerHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $runner).Hash } catch {}
     if (-not (Get-NodePath)) { Start-NodeDownload }
-    return @{ ready = [bool]((Get-NodePath) -and (Test-Path -LiteralPath $runner)) }
+    return @{ ready = [bool]((Get-NodePath) -and $script:runnerHash) }
   }
   $folder = Get-TaskFolder ([string]$request.runId)
   $file = Join-Path $folder 'job.json'
@@ -3296,6 +3298,7 @@ function Invoke-Task($request) {
     $node = Get-NodePath
     $runner = Join-Path $tasks 'taskrunner.mjs'
     if (-not $node -or -not (Test-Path -LiteralPath $runner) -or -not (Test-Path -LiteralPath $file)) { return @{ started = $false } }
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $runner).Hash -ne $script:runnerHash) { return @{ started = $false } }
     Stop-Task $folder
     $start = New-Object Diagnostics.ProcessStartInfo
     $start.FileName = $node
@@ -3304,7 +3307,7 @@ function Invoke-Task($request) {
     $start.CreateNoWindow = $true
     $start.RedirectStandardInput = $true
     $process = [Diagnostics.Process]::Start($start)
-    $process.StandardInput.Write((ConvertTo-Json -Compress -InputObject @{ token = [string]$request.token; key = $key }))
+    $process.StandardInput.Write((ConvertTo-Json -Compress -InputObject @{ token = [string]$request.token; key = $key; origins = $origins }))
     $process.StandardInput.Close()
     Set-Content -LiteralPath (Join-Path $folder 'pid') -Value $process.Id
     Write-Host "$(Get-Date -Format HH:mm:ss)  the page was closed; the task goes on" -ForegroundColor Cyan

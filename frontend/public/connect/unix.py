@@ -2742,15 +2742,18 @@ def invoke_task(request, origin):
     runner = os.path.join(TASKS, 'taskrunner.mjs')
     if op == 'prepare':
         os.makedirs(TASKS, exist_ok=True)
+        # Only a runner fetched just now is used, and it is noted, so that nothing swapped in later is ever given the sign-in.
+        STATE['runner'] = None
         with contextlib.suppress(Exception):
             with urllib.request.urlopen(ORIGINS[0] + '/connect/taskrunner.mjs', timeout=8) as got:
                 fresh = got.read()
             with open(runner, 'wb') as kept:
                 kept.write(fresh)
+            STATE['runner'] = hashlib.sha256(fresh).hexdigest()
         if not node_path() and not (STATE.get('node_fetch') and STATE['node_fetch'].is_alive()):
             STATE['node_fetch'] = threading.Thread(target=fetch_node, daemon=True)
             STATE['node_fetch'].start()
-        return {'ready': bool(node_path() and os.path.exists(runner))}
+        return {'ready': bool(node_path() and STATE['runner'])}
     folder = task_folder(str(request.get('runId')))
     file = os.path.join(folder, 'job.json')
     if op == 'put':
@@ -2763,10 +2766,13 @@ def invoke_task(request, origin):
         node = node_path()
         if not node or not os.path.exists(runner) or not os.path.exists(file):
             return {'started': False}
+        with open(runner, 'rb') as got:
+            if hashlib.sha256(got.read()).hexdigest() != STATE.get('runner'):
+                return {'started': False}
         stop_task(folder)
         # Its own session, so that closing this Terminal window does not end the task.
         running = subprocess.Popen([node, runner, folder], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        running.stdin.write(json.dumps({'token': str(request.get('token')), 'key': KEY}).encode())
+        running.stdin.write(json.dumps({'token': str(request.get('token')), 'key': KEY, 'origins': ORIGINS}).encode())
         running.stdin.close()
         STATE.setdefault('tasks', {})[folder] = running
         with open(os.path.join(folder, 'pid'), 'w') as kept:

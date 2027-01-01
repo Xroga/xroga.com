@@ -1507,6 +1507,17 @@ async function post(url, headers, body, signal) {
   if (!response.ok) throw Object.assign(new Error(`Request failed (${response.status})`), { status: response.status });
   return await response.json();
 }
+var trusted = (address) => {
+  const to = new URL(address);
+  return secrets.origins.some((origin) => {
+    const site = new URL(origin);
+    return to.origin === site.origin || to.protocol === "https:" && to.hostname === `api.${site.hostname.replace(/^www\./, "")}`;
+  });
+};
+if (!trusted(job.api)) {
+  save({ ...job, state: "failed", waitingFor: "a trusted address" });
+  process.exit(0);
+}
 await runDetached({
   store: { load: () => job, save },
   posix: job.posix,

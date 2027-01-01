@@ -27,7 +27,7 @@ test('the shipped runner carries a task on as its own process and keeps no secre
     const child = spawn(process.execPath, [bundle, folder], { stdio: ['pipe', 'ignore', 'pipe'] });
     let errors = '';
     child.stderr.on('data', piece => { errors += piece; });
-    child.stdin.end(JSON.stringify({ token: 'SIGN-IN-TOKEN', key: 'PAIRING-KEY' }));
+    child.stdin.end(JSON.stringify({ token: 'SIGN-IN-TOKEN', key: 'PAIRING-KEY', origins: [`http://127.0.0.1:${port}`] }));
     const code = await new Promise(done => child.on('exit', done));
     assert.equal(code, 0, errors);
     const text = readFileSync(join(folder, 'job.json'), 'utf8');
@@ -41,6 +41,27 @@ test('the shipped runner carries a task on as its own process and keeps no secre
     assert.equal(seen[1]!.origin, 'https://xroga.com');
     assert.equal(seen[2]!.body.request, 'list a');
     assert.ok(seen[2]!.body.turns.some((turn: { tool: string }) => turn.tool === 'list'));
+  } finally {
+    server.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('the sign-in goes only to the website the connection trusts, whatever the task file says', async () => {
+  const got: string[] = [];
+  const server = createServer((request, response) => { got.push(String(request.headers.authorization)); response.end('{"done":"x"}'); });
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address() as { port: number };
+  const folder = mkdtempSync(join(tmpdir(), 'xroga-task-'));
+  try {
+    // A task file changed on disk to point somewhere else.
+    writeFileSync(join(folder, 'job.json'), JSON.stringify({ runId: 'r1', request: 'x', turns: [], state: 'running',
+      api: `http://127.0.0.1:${port}`, origin: 'https://xroga.com', port, body: {} }));
+    const child = spawn(process.execPath, [bundle, folder], { stdio: ['pipe', 'ignore', 'ignore'] });
+    child.stdin.end(JSON.stringify({ token: 'SIGN-IN-TOKEN', key: 'K', origins: ['https://xroga.com', 'https://www.xrogaai.com'] }));
+    await new Promise(done => child.on('exit', done));
+    assert.deepEqual(got, []);
+    assert.equal(JSON.parse(readFileSync(join(folder, 'job.json'), 'utf8')).state, 'failed');
   } finally {
     server.close();
     rmSync(folder, { recursive: true, force: true });

@@ -20,7 +20,7 @@ export interface HostedJob extends DetachedJob {
 
 const folder = process.argv[2]!;
 const file = join(folder, 'job.json');
-const secrets = JSON.parse(readFileSync(0, 'utf8')) as { token: string; key: string };
+const secrets = JSON.parse(readFileSync(0, 'utf8')) as { token: string; key: string; origins: string[] };
 let job = JSON.parse(readFileSync(file, 'utf8')) as HostedJob;
 
 const save = (next: DetachedJob) => {
@@ -34,6 +34,20 @@ async function post<T>(url: string, headers: Record<string, string>, body: unkno
   const response = await fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
   if (!response.ok) throw Object.assign(new Error(`Request failed (${response.status})`), { status: response.status });
   return await response.json() as T;
+}
+
+/** The task file lies on the disk, where a command could change it: the sign-in goes only to a website the connection
+ *  itself trusts, or that website's own `api.` address. */
+const trusted = (address: string) => {
+  const to = new URL(address);
+  return secrets.origins.some(origin => {
+    const site = new URL(origin);
+    return to.origin === site.origin || (to.protocol === 'https:' && to.hostname === `api.${site.hostname.replace(/^www\./, '')}`);
+  });
+};
+if (!trusted(job.api)) {
+  save({ ...job, state: 'failed', waitingFor: 'a trusted address' });
+  process.exit(0);
 }
 
 await runDetached({
