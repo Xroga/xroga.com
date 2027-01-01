@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkManifestText } from './no-always-on.mjs';
 
 const sha = /^[a-f0-9]{40}$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
@@ -33,7 +34,7 @@ export function validateCloudRunRelease(actual, expected) {
     && expected.secretBindings.every(binding => typeof binding.name === 'string' && /^[A-Z][A-Z0-9_]*$/.test(binding.name)
       && typeof binding.secret === 'string' && /^[A-Za-z0-9_-]+$/.test(binding.secret)
       && /^[1-9][0-9]*$/.test(binding.version)), 'PINNED_SECRET_PARITY_REQUIRED');
-  requireCondition(expected.minInstances === 1 && Number.isInteger(expected.maxInstances)
+  requireCondition(expected.minInstances === 0 && Number.isInteger(expected.maxInstances)
     && expected.maxInstances >= 1 && expected.maxInstances <= 3, 'BOUNDED_INSTANCE_LIMIT_REQUIRED');
   requireCondition(actual?.service?.metadata?.name === expected.service, 'SERVICE_MISMATCH');
   const template = actual.service.spec?.template;
@@ -100,8 +101,11 @@ export function validateCloudRunRelease(actual, expected) {
     }
   }
   const annotations = template.metadata?.annotations ?? {};
-  requireCondition(annotations['run.googleapis.com/cpu-throttling'] === 'false'
-    && annotations['autoscaling.knative.dev/minScale'] === String(expected.minInstances)
+  // Paid only while a request is open. Work that outlives its client is held open through
+  // XROGA_KEEPALIVE_URL (backend/src/lib/stayAwake.ts), never by paying for idle instances.
+  requireCondition(annotations['run.googleapis.com/cpu-throttling'] === 'true' && env.has('XROGA_KEEPALIVE_URL')
+    && annotations['autoscaling.knative.dev/minScale'] === '0'
+    && checkManifestText(JSON.stringify(actual.service.metadata.annotations ?? {})).length === 0
     && annotations['autoscaling.knative.dev/maxScale'] === String(expected.maxInstances), 'BACKGROUND_CPU_OR_SCALE_MISMATCH');
   requireCondition(specification.timeoutSeconds === 3600, 'STREAM_TIMEOUT_MISMATCH');
   requireCondition(container.resources?.limits?.cpu === '1000m' && container.resources?.limits?.memory === '1Gi', 'RESOURCE_CEILING_MISMATCH');
