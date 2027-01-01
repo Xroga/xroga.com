@@ -54,6 +54,7 @@ GRANT USAGE ON SEQUENCE public.admin_audit_logs_id_seq TO service_role;
 CREATE INDEX IF NOT EXISTS xroga_provider_reservations_created_idx ON public.xroga_provider_reservations (created_at DESC);
 CREATE INDEX IF NOT EXISTS xroga_build_runs_created_idx ON public.xroga_build_runs (created_at DESC);
 
+-- dispatch_admitted_at is read through to_jsonb because the live database has it and the migration history does not.
 -- One row per model, voice or paid web call. Cost is Xroga's own metering, not a provider bill.
 CREATE OR REPLACE VIEW admin_analytics.calls AS
 SELECT r.id, r.user_id, r.created_at AS at, r.internal_route AS route,
@@ -72,8 +73,8 @@ SELECT r.id, r.user_id, r.created_at AS at, r.internal_route AS route,
   COALESCE(r.settled_micro_usd, 0)::numeric / 1000000 AS cost_usd,
   CASE WHEN r.status = 'settled' AND r.error_category IS NULL AND r.settled_at IS NOT NULL
     -- A hold settled long after its call (recovery of an abandoned one) is not a response time.
-    AND r.settled_at - COALESCE(r.dispatch_admitted_at, r.created_at) <= interval '10 minutes'
-    THEN round(extract(epoch FROM r.settled_at - COALESCE(r.dispatch_admitted_at, r.created_at)) * 1000) END AS duration_ms
+    AND r.settled_at - COALESCE((to_jsonb(r) ->> 'dispatch_admitted_at')::timestamptz, r.created_at) <= interval '10 minutes'
+    THEN round(extract(epoch FROM r.settled_at - COALESCE((to_jsonb(r) ->> 'dispatch_admitted_at')::timestamptz, r.created_at)) * 1000) END AS duration_ms
 FROM public.xroga_provider_reservations r;
 
 -- Connected apps. Sign-in handshake rows and permission settings are not connections; one app per person counts once.
