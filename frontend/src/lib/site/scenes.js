@@ -318,21 +318,80 @@ function carStage(target, { model = CONCEPT, colour = '#b3001b', background = nu
 }
 
 const PHOTOS = "https://api.openverse.org/v1/images/?license_type=commercial&mature=false&size=large&q=";
+// Wikimedia Commons: large, real, freely licensed photographs with no key. Two doors, as one may be closed to a network.
+const ARCHIVES = ["https://api.wikimedia.org/core/v1/commons/search/page", "https://commons.wikimedia.org/w/rest.php/v1/search/page"];
+const JUDGED = "incategory:Quality_images|Featured_pictures_on_Wikimedia_Commons|Valued_images";
+const readJson = (url) => fetch(url, { signal: AbortSignal.timeout(9000) }).then((answer) => (answer.ok ? answer.json() : null)).catch(() => null);
+
+async function archivePages(words) {
+  for (const door of ARCHIVES) {
+    const answer = await readJson(`${door}?limit=40&q=${encodeURIComponent(words)}`);
+    if (answer?.pages) return answer.pages;
+  }
+  return [];
+}
+
+/** Photographs from the archive, those its judges picked first. */
+async function fromArchive(query, count, wide) {
+  const fits = (one) => one.thumbnail && (!wide || one.thumbnail.width > one.thumbnail.height);
+  // Words about the picture itself are not what is in it, and would send the search elsewhere.
+  const words = String(query).trim().split(/\s+/), subject = words.filter((word) => !/^(studio|photo|photos|photograph|photography|product|shot|image|picture|professional|premium|luxury|cinematic|high|quality|resolution|hd|4k|background|website|hero)$/i.test(word));
+  const asked = subject.length ? subject : words;
+  // Every word must match there, so a long description is shortened until something does.
+  const tries = [...new Set([asked.join(" "), asked.slice(0, 2).join(" "), asked.slice(-2).join(" "), asked[asked.length - 1]])];
+  let found = [];
+  for (const said of tries) {
+    found = (await archivePages(`${said} filetype:bitmap filew:>2000 ${JUDGED}`)).filter(fits);
+    if (found.length < count) found = [...found, ...(await archivePages(`${said} filetype:bitmap filew:>2000`)).filter((one) => fits(one) && !found.some((had) => had.title === one.title))];
+    if (found.length) break;
+  }
+  if (!found.length) return [];
+  // A picture named after the very thing comes first; a describing word alone ("leather", "sports") is not the thing.
+  const thing = asked[asked.length - 1].toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/s$/, "");
+  const named = (one) => Number(one.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).some((word) => word === thing || word === `${thing}s`));
+  found.sort((a, b) => named(b) - named(a));
+  // Who made each one and under what licence, which showing it requires. The pictures are used even when this cannot be read.
+  const told = await readJson(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=LicenseShortName|Artist&titles=${encodeURIComponent(found.slice(0, 20).map((one) => one.title).join("|"))}`);
+  const about = new Map(Object.values(told?.query?.pages ?? {}).map((page) => [page.title, page.imageinfo?.[0]?.extmetadata]));
+  return found.map((one) => {
+    const address = one.thumbnail.url.replace(/^\/\//, "https://").split("?")[0];
+    const sized = (width) => address.replace(/\d+px-(?=[^/]*$)/, `${width}px-`);
+    const meta = about.get(one.title);
+    const artist = String(meta?.Artist?.value ?? "").replace(/<[^>]*>/g, "").trim().slice(0, 80);
+    return { url: sized(1920), small: sized(960), page: `https://commons.wikimedia.org/wiki/${encodeURIComponent(one.title.replace(/ /g, "_"))}`, credit: `${artist || "Wikimedia Commons"}, ${meta?.LicenseShortName?.value ?? "licence on its file page"}` };
+  });
+}
+
 /** Real, free-to-use photographs for a few words: [{ url, small, credit, page }]. Kept in this browser; [] when none can be had. */
 async function findPhotos(query, { count = 6, wide = true } = {}) {
-  const key = `xs-photos:${query}:${wide}`;
+  const key = `xs-photos2:${query}:${wide}`;
   try { const kept = JSON.parse(localStorage.getItem(key) ?? "null"); if (kept?.length) return kept.slice(0, count); } catch { /* storage may be closed */ }
   try {
-    const answer = await fetch(`${PHOTOS}${encodeURIComponent(query)}${wide ? "&aspect_ratio=wide" : ""}&page_size=20`, { signal: AbortSignal.timeout(9000) });
-    if (!answer.ok) return [];
-    const found = ((await answer.json()).results ?? []).filter((one) => one.url && one.width >= 900).map((one) => ({ url: one.url, small: one.thumbnail ?? one.url, page: one.foreign_landing_url ?? one.url, credit: `${one.creator || "Unknown"}, ${String(one.license).toUpperCase()}` }));
-    try { localStorage.setItem(key, JSON.stringify(found)); } catch { /* full or closed */ }
+    let found = await fromArchive(query, count, wide);
+    if (!found.length) {
+      // Openverse answers only a few searches a day without an account, so it is the last resort.
+      const answer = await readJson(`${PHOTOS}${encodeURIComponent(query)}${wide ? "&aspect_ratio=wide" : ""}&page_size=20`);
+      found = (answer?.results ?? []).filter((one) => one.url && one.width >= 900).map((one) => ({ url: one.url, small: one.thumbnail ?? one.url, page: one.foreign_landing_url ?? one.url, credit: `${one.creator || "Unknown"}, ${String(one.license).toUpperCase()}` }));
+    }
+    try { if (found.length) localStorage.setItem(key, JSON.stringify(found.slice(0, 20))); } catch { /* full or closed */ }
     return found.slice(0, count);
   } catch { return []; }
 }
 
+/** A large photograph is never a dead rectangle: the camera eases in on it and it leans a little toward the pointer. */
+function alive(box, picture) {
+  if (stillScene() || !picture.animate || box.clientWidth < 480 || box.clientHeight < 300) return;
+  picture.animate([{ transform: "scale(1.03)" }, { transform: "scale(1.13) translate(-1.6%, -1.1%)" }], { duration: 16000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+  picture.style.transition = "translate .9s cubic-bezier(.2,.7,.2,1)";
+  box.addEventListener("pointermove", (event) => {
+    const at = box.getBoundingClientRect();
+    picture.style.translate = `${((event.clientX - at.left) / at.width - 0.5) * -14}px ${((event.clientY - at.top) / at.height - 0.5) * -10}px`;
+  });
+  box.addEventListener("pointerleave", () => { picture.style.translate = "0px 0px"; });
+}
+
 /** Puts a real photograph in a box (its own size decides the crop). The box is never left empty: it holds a lit surface until, and unless, a picture loads. */
-async function photo(target, query, { pick = 0, alt = query } = {}) {
+async function photo(target, query, { pick = 0, alt = query, moving = true } = {}) {
   const box = oneOf(target);
   if (!box) return null;
   if (getComputedStyle(box).position === "static") box.style.position = "relative";
@@ -349,6 +408,7 @@ async function photo(target, query, { pick = 0, alt = query } = {}) {
       Object.assign(picture.style, { position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" });
       picture.title = `Photo: ${one.credit}`;
       box.prepend(picture);
+      if (moving) alive(box, picture);
       return one;
     }
   }
