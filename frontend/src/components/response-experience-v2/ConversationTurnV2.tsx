@@ -72,7 +72,7 @@ function PersonMessage({ content }: { content: string }) {
   </>;
 }
 
-export function ConversationTurnV2({ role, content, copyContent = content, prompt, message, richResponse, streaming, activity, controls, attachedFiles, madeFiles, onEdit, onBranch, children }: {
+export function ConversationTurnV2({ role, content, copyContent = content, prompt, message, richResponse, streaming, activity, controls, attachedFiles, madeFiles, onEdit, onBranch, stamp, children }: {
   role: 'user' | 'assistant'; content: string; copyContent?: string; prompt?: string;
   message?: ResponseInputV2; richResponse?: string;
   streaming: boolean; activity?: ReactNode; controls?: ReactNode; children?: ReactNode;
@@ -82,17 +82,21 @@ export function ConversationTurnV2({ role, content, copyContent = content, promp
   onEdit?: () => void;
   /** Opens a new chat from this turn, with this chat's conversation up to here. */
   onBranch?: () => void;
+  /** When it was sent, or whether and when its work was completed. */
+  stamp?: string;
 }) {
   return <div className={styles.turn} data-conversation-turn-v2={role}>
     {role === 'user' ? <>
       <AttachedFiles files={attachedFiles} />
       {content ? <PersonMessage content={content} /> : null}
+      {stamp ? <p className="m-0 self-end text-[11px] text-[var(--muted)]">{stamp}</p> : null}
       <TurnActions role={role} content={content} onEdit={onEdit} onBranch={onBranch} />
     </> : <>
       {activity && <div className={styles.activity}>{activity}</div>}
       {controls && <div className={styles.controls}>{controls}</div>}
       <div className={styles.answer} data-script={readingScript(content || copyContent)}>{children}</div>
       <MadeFiles files={madeFiles} />
+      {stamp ? <p className="m-0 text-[11px] text-[var(--muted)]">{stamp}</p> : null}
       {!streaming && <TurnActions role={role} content={copyContent} prompt={prompt} message={message} richResponse={richResponse} onBranch={onBranch} />}
     </>}
   </div>;

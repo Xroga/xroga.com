@@ -121,6 +121,8 @@ export interface BuildSession {
   best?: { files: BuildFiles; removed?: string[]; failures: string[] };
   /** When the finished build was first run. Repairing and improving it has a limit of time from here. */
   firstCheckedAt?: number;
+  /** When the work last ended, completed or not; cleared when it starts again. */
+  finishedAt?: number;
   /** Set once the finished game has been looked at: `looks` counts the reviews bought, `good` is the best working state so far. */
   art?: { looks: number; asked?: string[]; good?: { files: BuildFiles; removed?: string[]; failures: string[]; check: CheckResult; size: number } };
   /** Problems the project had before this change, found out once something still fails after a repair. */
@@ -244,7 +246,7 @@ const TAKEN_BACK = 'The last repair removed none of these problems and caused ne
 const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way. If the code is right for the real platform, the preview may be unable to run that call: write it another way that behaves the same.';
 /** A problem that outlives two repairs gets a different method each time. The build is never given up. */
 /** How long a build that already runs may go on being repaired before it is shown as it is. */
-export const REPAIR_TIME_MS = 12 * 60_000;
+export const REPAIR_TIME_MS = 20 * 60_000;
 
 const METHODS = [
   'Throw away the part that fails and write it again from scratch with a simpler design. Return the whole file, not edits.',
@@ -431,7 +433,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
     const held = (session.locked ?? []).filter((name) => was(name) !== undefined);
     if (change.files) change = { ...change, files: withModels(withHelpers(change.files)) };
     if (change.files && held.length) change = { ...change, files: { ...change.files, ...Object.fromEntries(held.map((name) => [name, was(name)!])) } };
-    session = { ...session, ...(change.status || change.files ? { writing: change.status ? undefined : session.writing, reasoning: change.status ? undefined : session.reasoning, live: undefined } : {}), ...change };
+    session = { ...session, ...(change.status || change.files ? { writing: change.status ? undefined : session.writing, reasoning: change.status ? undefined : session.reasoning, live: undefined } : {}), ...(change.status ? { finishedAt: ['done', 'needs_reader', 'cancelled'].includes(change.status) ? Date.now() : undefined } : {}), ...change };
     await deps.save({ ...session, live: undefined });
     show();
   };

@@ -114,7 +114,9 @@ export const PICTURES = 'window.__pictures=function(){var held={},unseen="data:i
 /** The page as it looks on this screen, drawn by the page itself: the document is copied into a picture and drawn on a canvas. */
 const SHOT = PICTURES + 'window.__shot=function(){return Promise.resolve(window.__before&&window.__before()).catch(function(){}).then(function(){return window.__pictures().catch(function(){return[]})}).then(function(got){return new Promise(function(resolve){try{if(window.__empty)return resolve("");var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
   + 'var css="";[].forEach.call(document.styleSheets,function(s){try{[].forEach.call(s.cssRules,function(r){css+=r.cssText+" "})}catch(e){}});'
-  + 'var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll("script,iframe,link"),function(e){e.remove()});'
+  + 'var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll("script,noscript,iframe,link"),function(e){e.remove()});'
+  // The drawing shows an animation at its first moment, where what fades in is not there yet: it is shown as it ends.
+  + 'var still=document.createElement("style");still.textContent="*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}";(clone.querySelector("body")||clone).appendChild(still);'
   + 'window.__putPictures(clone,got);'
   + CANVASES
   + 'var svg=\'<svg xmlns="http://www.w3.org/2000/svg" width="\'+w+\'" height="\'+h+\'"><foreignObject width="100%" height="100%"><style>\'+css.replace(/</g,"&lt;")+\'</style>\'+new XMLSerializer().serializeToString(clone)+\'</foreignObject></svg>\';'
