@@ -7,7 +7,7 @@ test('motion and effects are searched for, plain work is not', () => {
   assert.ok(huntQueries('A site with motion graphics and special effects').length >= 2);
   assert.ok(huntQueries('इस पर मोशन और इफेक्ट लगाओ').length >= 2);
   assert.equal(huntQueries('A shop', ['Find libraries — open: fluid cursor trail; open: svg morph']).join('|'), 'fluid cursor trail|svg morph');
-  assert.equal(huntQueries('cinematic 3d particles with effects and motion', [], true).length, 4);
+  assert.equal(huntQueries('cinematic 3d particles with effects and motion', [], true).length, 5);
 });
 
 test('only packages a page may use are offered, each with an address to import', async () => {
