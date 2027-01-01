@@ -16,11 +16,13 @@ import { remarkEntityRolesV2 } from './entityRegistry';
 import { supportedDiagramV2 } from './diagramSyntax';
 import { headingV2 } from './headingMark';
 import { withoutLongDashes } from '@/lib/longDashes';
+import { ComputerFiles } from '@/components/terminal/ComputerFiles';
 const MathV2 = lazy(() => import('./MathV2'));
 const ArchitectureV2 = lazy(() => import('./ArchitectureV2'));
 
 export function CodeV2({ text, language }: { text: string; language?: string }) {
   const id = useId();
+  if (language?.toLowerCase() === 'xroga-files') return <ComputerFiles text={text} />;
   const diagram = language?.toLowerCase() === 'mermaid' ? supportedDiagramV2(text) : undefined;
   if (diagram) return <><Suspense fallback={<PlainCodeV2 text={text} language={language} />}><ArchitectureV2 node={{ ...diagram, id: `diagram-${id.replaceAll(':', '')}` }} /></Suspense><details><summary>Diagram source</summary><PlainCodeV2 text={text} language={language} /></details></>;
   return <PlainCodeV2 text={text} language={language} />;

@@ -2,6 +2,7 @@
  * What is seen and heard of the people in a game or film: Xroga's own code, plain JavaScript, no download. Weapons and
  * tools in the hands, rigged character files with their own movements, and spoken lines. three.js is handed in.
  */
+import { watchModel } from './inspect.js';
 
 import { peopleHand } from './humans.js';
 
@@ -86,7 +87,7 @@ const MOVES = { idle: /idle|stand|breath/i, walk: /walk/i, run: /run|sprint|jog/
  * walking and running by how fast it goes; act('wave', 'hit', 'cheer', 'jump' or 'down') plays once over them;
  * at(seconds, name) poses it exactly, for films. parts.rightHand takes hold(). has lists the movements found.
  */
-function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.6, runSpeed = 4.5 } = {}) {
+function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.6, runSpeed = 4.5, name: called } = {}) {
   const scene = gltf.scene, root = new THREE.Group(), body = new THREE.Group(); body.add(scene); root.add(body);
   const box = new THREE.Box3().setFromObject(scene), tall = box.max.y - box.min.y || 1, size = high / tall;
   body.scale.setScalar(size); body.position.y = -box.min.y * size; body.rotation.y = turned;
@@ -105,6 +106,8 @@ function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.
   let once, onceName = '', left = 0;
   const me = {
     root, mixer, has: Object.keys(found), parts: { rightHand: hand },
+    /* A movement made with poseClip, played by name with act(). */
+    teach(name, clip) { found[name] = mixer.clipAction(clip); if (!me.has.includes(name)) me.has.push(name); return me; },
     act(name) {
       const action = found[name]; if (!action) return false;
       once?.fadeOut(0.15); once = action; onceName = name; left = action.getClip().duration;
@@ -135,6 +138,7 @@ function actor(THREE, gltf, { high = 1.8, turned = 0, clips = {}, walkSpeed = 1.
     pace: { walkSpeed, runSpeed },
     dispose() { mixer.stopAllAction(); root.parent?.remove(root); },
   };
+  watchModel(root, called || scene.name || 'character');
   return me;
 }
 
@@ -169,6 +173,14 @@ async function soundtrack(movie, lines = {}, { music, musicLoud = 0.25, context,
   let playing = [];
   return {
     stream: out.stream, context: audio,
+    /* The whole film's sound as one buffer, for saving frame by frame: record(..., { mediabunny, audio: await track.mix() }). */
+    mix(rate = 48000, Offline = globalThis.OfflineAudioContext) {
+      const all = new Offline(2, Math.max(1, Math.ceil(at * rate)), rate);
+      const add = (buffer, when, loud, loop) => { const source = all.createBufferSource(), gain = all.createGain(); source.buffer = buffer; source.loop = Boolean(loop); gain.gain.value = loud; source.connect(gain); gain.connect(all.destination); source.start(when); };
+      for (const line of voiced) add(line.buffer, line.at, 1);
+      if (tune) add(tune, 0, musicLoud, true);
+      return all.startRendering();
+    },
     start(from = 0) {
       this.stop(); audio.resume?.();
       const play = (buffer, when, loud, loop) => { const source = audio.createBufferSource(), gain = audio.createGain(); source.buffer = buffer; source.loop = Boolean(loop); gain.gain.value = loud; source.connect(gain); gain.connect(out); gain.connect(audio.destination); source.start(audio.currentTime + Math.max(0, when - from), Math.max(0, Math.min(from - when, buffer.duration))); source.stop(audio.currentTime + movie.long - from); playing.push(source); };

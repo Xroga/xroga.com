@@ -373,14 +373,21 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
   /** The measurement under way for each command. It runs on the computer beside the command that made the file. */
   const measuring = new Map<number, number>();
   let cannotMeasure = !deps.measure;
+  let unmeasured = 0;
   const measure = async (command: number, folders: string[]): Promise<string | undefined> => {
     if (cannotMeasure || !folders.length) return undefined;
     const got = await (!measuring.has(command) ? deps.measure!({ id: command, folders }, signal) : deps.tool('output', { id: measuring.get(command) }, true, signal)).catch(() => undefined);
     signal.throwIfAborted();
     const job = (got?.result ?? {}) as Job & { none?: boolean };
-    // A connection from before this existed cannot do it: it is not asked again in this task.
-    if (!got?.ok && !measuring.has(command)) cannotMeasure = true;
     if (got?.ok && job.running) measuring.set(command, Number(job.id)); else measuring.delete(command);
+    // A check that could not be made is said, never taken for a pass. A connection from before this existed cannot do
+    // it at all: after three failures it is not asked again in this task, and that is said too.
+    if (!got?.ok) {
+      unmeasured += 1;
+      // A helper that does not know this tool never will.
+      cannotMeasure = unmeasured >= 3 || /unknown tool/i.test(String(got?.error ?? ''));
+      return `CHECK NOT RUN: the files this command saved could not be measured${cannotMeasure ? ', and measuring is off for the rest of this task' : ''}. This is not a pass: look at the result yourself before calling it right.`;
+    }
     return got?.ok && !job.none && !job.running ? linesOf(String(job.output ?? '')) : undefined;
   };
   /** What a command says, with the measurement of what it saved. A picture hides a gap of 40 mm and a render of it takes
@@ -459,7 +466,8 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
     if (!job.running) { jobs.delete(id); tight = false; return answer; }
     if (again) seen.wait = Math.min(seen.wait * 2, LONGEST_WAIT_MS);
     const minutes = (from: number) => Math.round((now() - from) / 60_000);
-    return { ok: true, result: { ...job, runningForMinutes: minutes(seen.since), nothingNewForMinutes: minutes(seen.spoke), note: job.stands ? `Started: it ${job.stands} and keeps running until it is stopped. That is not unfinished work: go on and use it.` : job.working ? 'Still running and busy: it is using the processor or moving data, so silence is normal. Ask output again to go on waiting; do not start it a second time.' : 'Still running. Xroga waits for it without your help: ask output again only to go on waiting. If it has said nothing for far longer than this job should take, stop it with kill and do it another way, or tell the person.' } };
+    const idle = !job.stands && !job.working && now() - Math.max(seen.spoke, seen.worked) >= LONGEST_WAIT_MS;
+    return { ok: true, result: { ...job, runningForMinutes: minutes(seen.since), nothingNewForMinutes: minutes(seen.spoke), note: idle ? 'Idle: no output and no processor or data use for ten minutes or more. It is stuck or waiting for input, and waiting longer will not change that: stop it with kill and do the job another way.' : job.stands ? `Started: it ${job.stands} and keeps running until it is stopped. That is not unfinished work: go on and use it.` : job.working ? 'Still running and busy: it is using the processor or moving data, so silence is normal. Ask output again to go on waiting; do not start it a second time.' : 'Still running. Xroga waits for it without your help: ask output again only to go on waiting. If it has said nothing for far longer than this job should take, stop it with kill and do it another way, or tell the person.' } };
   };
   /** How long each thing was last waited for. */
   const waits = new Map<string, number>();
@@ -586,7 +594,9 @@ export async function runTask(deps: AgentDeps, signal: AbortSignal): Promise<str
       if (args.path && !args.region) {
         const path = String(args.path);
         album.delete(path);
-        const again = [...album].filter(([, look]) => !others.includes(look.image)).slice(-Math.min(EARLIER_LOOKS, MORE_PICTURES - others.length));
+        // slice(-0) is the whole list, and a step with too many pictures is refused whole.
+        const room = Math.max(0, Math.min(EARLIER_LOOKS, MORE_PICTURES - others.length));
+        const again = room ? [...album].filter(([, look]) => !others.includes(look.image)).slice(-room) : [];
         if (again.length) {
           others = [...again.map(([, look]) => look.image), ...others];
           const since = (at: number) => [...new Set(turns.slice(at).filter(turn => FILE_CHANGES.includes(turn.tool) && turn.args.path).map(turn => baseName(String(turn.args.path))))];

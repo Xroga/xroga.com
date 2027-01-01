@@ -4,3 +4,4 @@ export function placements(part?: { at?: number[]; turn?: number[]; mirror?: str
 export const CRAFT_FINISHES: Record<string, any>;
 export function creased(...args: any[]): any;
 export function craft(...args: any[]): any;
+export function blendSkin(THREE: any, part: { of: { at?: number[]; from?: number[]; to?: number[]; radius?: number; end?: number }[]; smooth?: number; detail?: number }): any;

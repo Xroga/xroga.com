@@ -195,7 +195,7 @@
     {
       "id": "038ced12b0f74e8d5e0f",
       "callSha256": "bbbf26a58be8e30ace8fcfaac921075adab2a85ca44b5d5b7c9f48a7ec48c8f3",
-      "sourceFileSha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
+      "sourceFileSha256": "5961ce095f461d633ef94f3b253ef85d85e98340e21f89e9f0f74d7c3566f1e0",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_PROVIDER_ENDPOINT_AND_NO_REDIRECT_ONLY_NOT_DNS_OR_FULL_EGRESS_CERTIFICATION",
       "tenantAuthority": "THREE_UPSTREAM_SDK_TENANT_ACCOUNT_AUTHORITY_AND_DATA_OBLIGATIONS_REMAIN_PENDING",
@@ -845,7 +845,7 @@
     {
       "id": "31380a8d5b9454a98a98",
       "callSha256": "a0d71e5343b7e075c2a6cc457c3529b7cd42c0e63f6f24c4ac73c42634730432",
-      "sourceFileSha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
+      "sourceFileSha256": "5961ce095f461d633ef94f3b253ef85d85e98340e21f89e9f0f74d7c3566f1e0",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_JSON_SDK_DISPATCH_AND_ACCOUNTING_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_OR_EXISTING_BOUNDED_ANONYMOUS_GUEST_LEASE_EACH_WIRE_RECHECKS_CURRENT_BINDING_COMPLETION_REQUIRES_SETTLEMENT_AND_ATOMIC_RECEIPT_OR_VERIFIED_CONSERVATIVE_GUEST_BUDGET_NO_RAW_ID_OR_CALLBACK_AUTHORITY",
@@ -970,7 +970,7 @@
     {
       "id": "9c345e07b723c086440e",
       "callSha256": "b201cd55707629944c3cc9ed885d6c704732c4f68b09d41b110d1880ebaffb85",
-      "sourceFileSha256": "e9851756076712b57c74cd472e87507aa66fe580c122d79bc2d8e4c4f6f4efb9",
+      "sourceFileSha256": "5961ce095f461d633ef94f3b253ef85d85e98340e21f89e9f0f74d7c3566f1e0",
       "disposition": "VERIFIED_GUARD",
       "trust": "SHARED_SSE_SDK_DISPATCH_AND_DEFERRED_ACCOUNTED_PUBLICATION_ONLY_NOT_UPSTREAM_PROVENANCE_OR_TOOL_CERTIFICATION",
       "tenantAuthority": "PRIVATE_REQUEST_ADMISSION_FROM_CANONICAL_TENANT_OR_OPERATIONS_RESERVATION_EACH_WIRE_RECHECKS_CURRENT_OWNER_PROJECT_RUN_CREDENTIAL_AUTHORITY_BINDING_NO_PUBLIC_DELTAS_UNTIL_SETTLEMENT_AND_EXACT_ATOMIC_RECEIPT_CANCELLATION_REVOCATION_AND_PUBLICATION_FAILURE_CANNOT_RETRY_MODEL",
@@ -5524,7 +5524,7 @@
     {
       "id": "63f1b9000b6b62805349",
       "callSha256": "4558550670f77b6ae46b27498c43079bed413db0531545ce281492e84c39763c",
-      "sourceFileSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+      "sourceFileSha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "FIXED_LOOPBACK_ADDRESS_OF_THE_HELPER_THE_READER_STARTED_PAIRING_KEY_NO_COOKIES",
       "tenantAuthority": "NO_SERVER_AUTHORITY_THE_HELPER_ON_THE_READERS_DEVICE_ENFORCES_THE_MODE",
@@ -5567,6 +5567,11 @@
         "review": "The call is unchanged. The build tool can now read files the lead names (approved read tool; .env, .pem and .key files are left out) and sends them to the builder.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+        "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
       }
     },
     {
@@ -6070,7 +6075,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71"
+          "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6100,6 +6105,11 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+        "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
       }
     },
     {
@@ -6113,7 +6123,7 @@
         {
           "path": "frontend/src/lib/computer/store.ts",
           "marker": "export const HELPER = 'http://127.0.0.1:47820';",
-          "sha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71"
+          "sha256": "d1d5fe137be005c96da5b5bed5bb8123d39696a14ab35596a646977dbc6d0f97"
         },
         {
           "path": "frontend/src/lib/computer/transport.test.ts",
@@ -6143,6 +6153,11 @@
         "review": "The call is unchanged. The calls in this record and what they rely on read the same; other parts of the file changed.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "previousSourceSha256": "ff3b7d60005c59b2c71b41c6faada680ffac96a1bd8d53fd4808e96dc2765e71",
+        "review": "Rechecked 2026-12-31: the calls in this record are unchanged. The store gained computer.open(), a new use of the same loopback helper call (list a folder, open a listed file or folder, only on the person's click); no new destination, credential, client or persistence call.",
+        "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun."
       }
     },
     {
@@ -7006,7 +7021,7 @@
     {
       "id": "7fad55b9d07af713afcc",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7014,12 +7029,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261226": {
@@ -7031,12 +7046,17 @@
       },
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
     },
     {
       "id": "af0abea41c40ff8c8a2f",
       "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7044,12 +7064,12 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261226": {
@@ -7061,6 +7081,11 @@
       },
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
     },
     {
@@ -7154,7 +7179,7 @@
     {
       "id": "078ebf34a540721248e5",
       "callSha256": "26e9dcb23b028584b2910a2035b1c8709b60f5841d55607d531e6e2ca1e69955",
-      "sourceFileSha256": "20b554f3c68938ad5e270fd7db96c77f39f98cbca634de4fbbedefc5278581a8",
+      "sourceFileSha256": "9f46c3ed5dd955f2000a838786f036f82678495431b353ab538515b929add0a8",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "NONE_GRANTED",
@@ -7162,7 +7187,7 @@
         {
           "path": "frontend/src/lib/game/actors.js",
           "marker": "async function soundtrack(",
-          "sha256": "20b554f3c68938ad5e270fd7db96c77f39f98cbca634de4fbbedefc5278581a8"
+          "sha256": "9f46c3ed5dd955f2000a838786f036f82678495431b353ab538515b929add0a8"
         }
       ],
       "securityRecheck20261226": {
@@ -7205,7 +7230,7 @@
     {
       "id": "08705bfd9d2277bb8355",
       "callSha256": "2c082c17b87b6596720cc723acbc33b111ad331d575660c3eed51959e0faedfa",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7213,7 +7238,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7234,7 +7259,7 @@
     {
       "id": "110b944142fca7063271",
       "callSha256": "0451c807053f7d2aa7dbd6dd4c242bf779c8e1cabee16d1ef54083ee9cd397dd",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7242,7 +7267,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7263,7 +7288,7 @@
     {
       "id": "9d40bbbb6e59393f7ec4",
       "callSha256": "2a6a6e4acceb70ff38fc637c6e6c5f5ea815f0a8e23931cf8a3cda93d575dcee",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7271,7 +7296,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7292,7 +7317,7 @@
     {
       "id": "9f192f4339983fa49ccd",
       "callSha256": "5a616d2cf1e96699a5f604d7dbfffe4fceb8f3e4900acf576c0ff3568eb0d60e",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7300,7 +7325,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7321,7 +7346,7 @@
     {
       "id": "c64fa0b2f8f58157eccd",
       "callSha256": "a8ddb033c5c56697d580c6ccd5d674e41e21ef7cb7dd916bbcbb1f964cdc7851",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7329,7 +7354,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7350,7 +7375,7 @@
     {
       "id": "8dee4cb098bb2a5dab40",
       "callSha256": "2052b482bc66e538eb621cd99006e234a60709096031416600e97cfde79ec558",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7358,7 +7383,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7379,7 +7404,7 @@
     {
       "id": "5c2f279d41dbfa6f5cf7",
       "callSha256": "22e772ee9eb1beb61e0ac76e716f02654d2bb75166bdcd7374b74224027e8440",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7387,7 +7412,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7408,7 +7433,7 @@
     {
       "id": "5e562ac57e752d8d7fa3",
       "callSha256": "254e41a9e0d6aa39d29b4fa6217b96872dadd78a471cfb1fcb5fff794f065cac",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7416,7 +7441,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7437,7 +7462,7 @@
     {
       "id": "5751dae234d061e91b17",
       "callSha256": "bddcabb4d3e7b88af20a500dda24e302e09079f82b84d907a96017df45c5a0b6",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7445,7 +7470,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7466,7 +7491,7 @@
     {
       "id": "1494afceeb3c7171ee24",
       "callSha256": "a93a1138009ac95d4d31c0c2bbc0f361d48e200482d8233a591c0e314ccc5331",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7474,7 +7499,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7495,7 +7520,7 @@
     {
       "id": "ae335f98e7bf9312c531",
       "callSha256": "254e41a9e0d6aa39d29b4fa6217b96872dadd78a471cfb1fcb5fff794f065cac",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7503,7 +7528,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7524,7 +7549,7 @@
     {
       "id": "ddde52b3bab64f8e9b39",
       "callSha256": "a2bfa2a09d1d9e91802246a977c0504436130f9a538db6fb6fb3f8b88f7c126b",
-      "sourceFileSha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0",
+      "sourceFileSha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2",
       "disposition": "VERIFIED_GUARD",
       "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
       "tenantAuthority": "THE_APPS_OWN_CHANNEL",
@@ -7532,7 +7557,7 @@
         {
           "path": "frontend/src/lib/game/play.js",
           "marker": "const viaSocket = (socket)",
-          "sha256": "4868ffae573fcd88ef0370779b4b9201c1799925bfc5a41894df1231e99281b0"
+          "sha256": "8715aa53209bc2aa01099d3f4ed78666fdfbd955257d19e22cebb818cebbabc2"
         }
       ],
       "securityRecheck20261226": {
@@ -7869,7 +7894,7 @@
     {
       "id": "c2889e318d19df39ff51",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7877,22 +7902,27 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
     },
     {
       "id": "fbd48846203cfe089f0c",
       "callSha256": "b2a7e6f3cb6651c1e3e30e06d80c3b4e578a86f8640c19dccbd8515c42c35283",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7900,22 +7930,27 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
     },
     {
       "id": "f65e1b91696630c70cab",
       "callSha256": "a73ddb60a8b2bca1023bd1357b00a7d517e3c2ffae9c2b6096f7b5c2ae0346fb",
-      "sourceFileSha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad",
+      "sourceFileSha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d",
       "disposition": "VERIFIED_GUARD",
       "trust": "LOOPBACK_HELPER_SENDER_AFTER_THE_PERSONS_APPROVAL",
       "tenantAuthority": "THE_PERSONS_OWN_COMPUTER",
@@ -7923,17 +7958,230 @@
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "await approve(name, args)",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         },
         {
           "path": "frontend/src/lib/computer/agent.ts",
           "marker": "const got = await deps.tool(name, sent, approved, signal);",
-          "sha256": "df2bf7e04ab00e590b349faea0db2860e30a33bdec0deaca34c61264cd7ca0ad"
+          "sha256": "c63dd997ac463f3929acc1c5aef98aa95e41f0e3a473e06e835a55edce0c648d"
         }
       ],
       "securityRecheck20261230": {
         "review": "The call still goes only to the helper on the person's own computer through deps.tool. The change sends a step again only after the approval card, and adds a question before a finished send or payment is repeated and before a large download or a new tool server. Source read 2026-12-30 by the coding agent that made the change; no separate human code review is claimed."
+      },
+      "securityRecheck20261231": {
+        "review": "Only the list of pictures shown to the model changed (slice(-0) returned every picture). The approval check and the call to the helper are unchanged.",
+        "limit": "Diff read only, with the agent tests.",
+        "ownerApproval": "Updated under the owner's 2026-12-31 full release authority for this work; not a separate approval of this record."
       }
+    },
+    {
+      "id": "981d59ba69898822456a",
+      "callSha256": "59590b078bf7040a221e1300bc19b383df1f4194e4e9abd754f626f55dab4c7a",
+      "sourceFileSha256": "b7df5cd488211b377fac0ac1fd395c249ae617f78f8d759275145abfcd64407f",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/cinema.js",
+          "marker": "async function footage(",
+          "sha256": "b7df5cd488211b377fac0ac1fd395c249ae617f78f8d759275145abfcd64407f"
+        }
+      ],
+      "review": "Reads the video, audio and picture addresses the generated app passes in (the person's own files). Runs in their page. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "2699e4ac0a794bf580b2",
+      "callSha256": "94cfcd9651abc78872e5d0096383bcdd832daedd1b8e8d0a04df2fd5b306e31d",
+      "sourceFileSha256": "72c1b43167c31d0fad1aa70a2c0554673c64854ad53d51294f52ceebb681b301",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/nodes.js",
+          "marker": "async function nodeEngine(",
+          "sha256": "72c1b43167c31d0fad1aa70a2c0554673c64854ad53d51294f52ceebb681b301"
+        }
+      ],
+      "review": "GET of compiled WebAssembly kernels from one fixed published version of TopoTopo on jsDelivr. No key and no person data sent. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "3a4cc96155f4f216653f",
+      "callSha256": "33a67e36c919c8db997a70be5c0d5562d6eb2279d55c85222c87a85a35b30830",
+      "sourceFileSha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/real.js",
+          "marker": "async function findModels(",
+          "sha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe"
+        }
+      ],
+      "review": "GET to the public Poly Haven catalogue at a fixed origin; no key and no person data sent. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "ab542e957d32dc2ba729",
+      "callSha256": "40ec7a7dafae8f212a368905170b1cf4bcc868b6ae0f4689db90e277b7b7ebcc",
+      "sourceFileSha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/real.js",
+          "marker": "async function havenModel(",
+          "sha256": "eaab65bf38f4308b62d7ddf45a078894aecad2242913aaf24ca7dd37417868fe"
+        }
+      ],
+      "review": "GET of a public Poly Haven model list at a fixed origin; no key and no person data sent. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "2e6bd1868bd355b87f2c",
+      "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
+      "sourceFileSha256": "aa95b184375681adc238be85c7049f04b703deb35a9173819ce84018208b8f8b",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/sculpted.js",
+          "marker": "function sculptFile(",
+          "sha256": "aa95b184375681adc238be85c7049f04b703deb35a9173819ce84018208b8f8b"
+        }
+      ],
+      "review": "GET of public CC0 body shape files; the address defaults to one fixed GitHub commit and can be changed only by the app's own code. No key and no person data sent. Source read on 2026-12-30 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "0e35ca191a7e759d6a29",
+      "callSha256": "aa0e3fc344589aefb42e13f783587574d25f4da861cb8770f81615cbfca08a32",
+      "sourceFileSha256": "ef4da79c4dac490c304fd541c2b1802cf8857cddd20c99afcf81995fc45a8e5c",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/computerFetch.ts",
+          "marker": "export async function fetchOnComputer(",
+          "sha256": "ef4da79c4dac490c304fd541c2b1802cf8857cddd20c99afcf81995fc45a8e5c"
+        }
+      ],
+      "review": "POST to the paired helper on this computer (127.0.0.1) with the pairing key, as the Computer Agent does. Only run/output/read/write; the command is built here from a file name and an address that both must match fixed patterns (grab3d.com/dl only), so no model or page text reaches the shell. Sent only when the person chose a mode that does not ask for everyday steps. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "476ae3c6f8b140faaaf7",
+      "callSha256": "524b43fac64dc47068317a7d59eb17d985568f0cf7398cf7e9d0600465ab5125",
+      "sourceFileSha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/eye.ts",
+          "marker": "async function preview(",
+          "sha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0"
+        }
+      ],
+      "review": "Looks at preview pictures before a model is chosen. GETs go to api.sketchfab.com with an id matching a fixed pattern, or to an address required to be on media.sketchfab.com; no credentials. The POST is the signed-in builder step on Xroga itself, carrying only the few words asked for and the public preview pictures; its answer is read only as numbers into the list already held. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "d8f9c31ded956197208a",
+      "callSha256": "0eafa41a73cbf7b63f36e79eb391bfe8a799fb842b80e5c4b4e9b78cd43cfa0c",
+      "sourceFileSha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/eye.ts",
+          "marker": "export async function checkByEye(",
+          "sha256": "886ac18f465f3ba86582a877dc73fa37a1d564c767a3d5b6ebda147821733af0"
+        }
+      ],
+      "review": "Looks at preview pictures before a model is chosen. GETs go to api.sketchfab.com with an id matching a fixed pattern, or to an address required to be on media.sketchfab.com; no credentials. The POST is the signed-in builder step on Xroga itself, carrying only the few words asked for and the public preview pictures; its answer is read only as numbers into the list already held. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "b2c511a4cb5e2da5871d",
+      "callSha256": "ebf4a7492f59a3fcf50662635a1d01fb9e876a1b05bdcfb43db2cdb7101ab924",
+      "sourceFileSha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/sources.ts",
+          "marker": "export async function grabCatalogue(",
+          "sha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba"
+        }
+      ],
+      "review": "GET of the public Grab3D catalogue at a fixed address; no key, cookie or person data sent. A file address from it is checked again before anything is fetched. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "fb4c6cff9e427d3bd87e",
+      "callSha256": "f650d85af66d5ece7459d14b4c62a6ffeddb2fcf2d34705d9260c5de4528ebf5",
+      "sourceFileSha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/sources.ts",
+          "marker": "const objaverse: Source",
+          "sha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba"
+        }
+      ],
+      "review": "GET of the model list shipped with this site (same origin, fixed path). Nothing about the person is sent. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "328f12694dac83b99ccf",
+      "callSha256": "2940eb63a93352d9aa011452cc8b01ea34e82f93caccfe7515417180494ec975",
+      "sourceFileSha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/sources.ts",
+          "marker": "const polyfork: Source",
+          "sha256": "46333f9cd78bb8702bdfb0f3033c1cbf76ce94a38549f8cc901dcbb4531b13ba"
+        }
+      ],
+      "review": "GET search on 3d.shep.bot at a fixed origin; only the few words naming the wanted object are sent; no key, cookie or account data. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "1ed97952648f2ef3173b",
+      "callSha256": "35c0381e0563298ea1a9124d486b2488c4d3e6ee0ab073e11111f83fcd3e279c",
+      "sourceFileSha256": "9dea8fbabd771a2f99648f9a39e84c1666c7955112364af77ac67562d188ff33",
+      "disposition": "REVIEWED_FIXED_DEPENDENCY",
+      "trust": "BROWSER_CALL_TO_A_PUBLIC_ASSET_SOURCE_OR_PAIRED_HELPER_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/models/vault.ts",
+          "marker": "export const ALLOWED",
+          "sha256": "9dea8fbabd771a2f99648f9a39e84c1666c7955112364af77ac67562d188ff33"
+        }
+      ],
+      "review": "GET of one model file. The address must match the allow-list beside the call (grab3d.com/dl, polyfork.dev/cdn, the Objaverse folder on huggingface.co); redirects are refused except to Hugging Face file hosts; no credentials are sent; size bounded; bytes are stored and parsed as a GLB, never executed. Source read on 2026-12-31 by the assistant; no separate human review is claimed."
+    },
+    {
+      "id": "1dc20260c21a78929f6b",
+      "callSha256": "40ec7a7dafae8f212a368905170b1cf4bcc868b6ae0f4689db90e277b7b7ebcc",
+      "sourceFileSha256": "ab98da8719a40d22c93b714ef0fca1fc6c41bb14f8ae653df2bc43374b6d247b",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/game/scanned.js",
+          "marker": "fetch(`https://api.polyhaven.com/files/${name}`)",
+          "sha256": "ab98da8719a40d22c93b714ef0fca1fc6c41bb14f8ae653df2bc43374b6d247b"
+        }
+      ],
+      "review": "Fixed public origin, and the name comes only from the fixed DRESSING list in the same file. No credential or personal data is sent. The file addresses in the answer are then loaded as Poly Haven gives them and are not restricted by this code. Source read by Claude on 2026-12-31; no separate human review is claimed."
     }
   ]
 }

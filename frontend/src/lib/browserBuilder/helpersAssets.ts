@@ -1,7 +1,9 @@
+import { CC0_COMMIT, CC0_MODELS } from './cc0Catalogue';
 /**
  * xroga-assets.js: real photographed surfaces and skies, and animated characters, that any page may use for free.
  * All are CC0 (public domain): surfaces and skies from Poly Haven, characters by Kay Lousberg (KayKit). The page fetches
- * them from their publishers when it runs; three.js and its loaders are handed in by the page.
+ * them from their publishers when it runs; three.js and its loaders are handed in by the page. It also searches and
+ * loads about 9,900 CC0 models (cc0Catalogue.ts).
  */
 const ASSETS = String.raw`
 const HAVEN = 'https://dl.polyhaven.org/file/ph-assets';
@@ -74,9 +76,14 @@ async function character(THREE, GLTFLoader, name, options) {
   const o = options || {}, file = await new GLTFLoader().loadAsync(characterAddress(name)), object = file.scene, mixer = new THREE.AnimationMixer(object);
   object.traverse((part) => { if (part.isMesh) { part.castShadow = part.receiveShadow = true; part.frustumCulled = false; } });
   if (o.scale) object.scale.setScalar(o.scale);
-  const names = file.animations.map((clip) => clip.name); let now = null;
+  return player(THREE, object, file.animations, 'Idle');
+}
+/** Plays the movements a loaded model brought with it. Gives { object, names, play(name, { once, fade, speed }), update(seconds) }. */
+function player(THREE, object, animations, first) {
+  const mixer = new THREE.AnimationMixer(object);
+  const names = animations.map((clip) => clip.name); let now = null;
   const play = (wanted, more) => {
-    const m = more || {}, clip = file.animations.find((c) => c.name === wanted) || file.animations.find((c) => c.name.toLowerCase().includes(String(wanted).toLowerCase()));
+    const m = more || {}, clip = animations.find((c) => c.name === wanted) || animations.find((c) => c.name.toLowerCase().includes(String(wanted).toLowerCase()));
     if (!clip) return false;
     const next = mixer.clipAction(clip);
     if (next === now && !m.once) return true;
@@ -84,9 +91,48 @@ async function character(THREE, GLTFLoader, name, options) {
     if (now && now !== next) now.crossFadeTo(next, m.fade === undefined ? 0.2 : m.fade, false);
     now = next; return true;
   };
-  play('Idle');
+  play(first);
   return { object, names, play, update: (seconds) => mixer.update(seconds) };
+}
+const LIBRARY = 'https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/' + CC0_COMMIT + '/packs/';
+let listed = null;
+function libraryList() {
+  return listed || (listed = CC0_MODELS.split('\n').flatMap((line) => { const [pack, names] = line.split('='); return names.split(',').map((rest) => ({ id: pack + '/' + rest.split('/').pop(), pack, name: rest.split('/').pop(), at: pack + '/models/' + (rest.includes('/') ? rest : rest + '/' + rest) })); }));
+}
+/**
+ * Searches about 9,900 free (CC0) models by words: vehicles, weapons, buildings, nature, furniture, food, people,
+ * animals, dinosaurs, monsters and more. Most are low-poly and flat coloured (Kenney, Quaternius, KayKit).
+ * Gives EVERY match as [{ id, pack, name, animated, blocky }], in pack order, not by preference: read them all and
+ * choose what suits this game. animated: its pack has movements. blocky: built from cubes.
+ */
+function findAsset(words) {
+  const asked = String(words).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
+  return libraryList().filter((m) => {
+    const text = (m.pack + ' ' + m.name).toLowerCase();
+    return asked.some((w) => text.includes(w));
+  }).map((m) => ({ id: m.id, pack: m.pack, name: m.name, animated: m.pack.includes('animated'), blocky: /cube|voxel|block/.test(m.pack) }));
+}
+/**
+ * Loads one of them by its id, standing on y = 0 and centred. options: { height } or { size } (longest side), in metres;
+ * play: a movement to start with. Animated ones list their movements in names. Null when it cannot be fetched.
+ */
+async function libraryModel(THREE, GLTFLoader, id, options) {
+  const o = options || {}, found = libraryList().find((m) => m.id === id) || libraryList().find((m) => m.name === id);
+  if (!found) return null;
+  try {
+    const file = await new GLTFLoader().loadAsync(LIBRARY + found.at + '.glb'), inner = file.scene, object = new THREE.Group();
+    inner.traverse((part) => { if (part.isMesh) { part.castShadow = part.receiveShadow = true; if (part.isSkinnedMesh) part.frustumCulled = false; } });
+    inner.updateMatrixWorld(true);
+    let box = new THREE.Box3().setFromObject(inner);
+    const tall = box.max.y - box.min.y, long = Math.max(box.max.x - box.min.x, tall, box.max.z - box.min.z);
+    const scale = o.height ? o.height / (tall || 1) : o.size ? o.size / (long || 1) : 1;
+    inner.scale.multiplyScalar(scale); inner.position.multiplyScalar(scale);
+    inner.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(inner);
+    inner.position.x -= (box.min.x + box.max.x) / 2; inner.position.z -= (box.min.z + box.max.z) / 2; inner.position.y -= box.min.y;
+    object.add(inner);
+    return player(THREE, object, file.animations, o.play || 'Idle');
+  } catch (error) { return null; }
 }
 `;
 
-export const XROGA_ASSETS = { body: ASSETS, names: ['surface', 'sky', 'prop', 'character', 'textureAddress', 'skyAddress', 'characterAddress', 'propAddress', 'PROPS'] };
+export const XROGA_ASSETS = { body: `const CC0_COMMIT = ${JSON.stringify(CC0_COMMIT)};\nconst CC0_MODELS = ${JSON.stringify(CC0_MODELS)};\n${ASSETS}`, names: ['surface', 'sky', 'prop', 'character', 'textureAddress', 'skyAddress', 'characterAddress', 'propAddress', 'PROPS', 'findAsset', 'libraryModel'] };

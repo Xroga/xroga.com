@@ -60,6 +60,16 @@ const connectSources = (hostedWorkspace ? [
   'https://en.wikipedia.org',
   'https://upload.wikimedia.org',
   'https://thumb.wikimedia.org',
+  // Free 3D models (CC0 and CC BY), searched and downloaded by the person's own browser and kept on their computer.
+  'https://grab3d.com',
+  'https://3d.shep.bot',
+  'https://polyfork.dev',
+  // Preview pictures looked at before a model is chosen.
+  'https://api.sketchfab.com',
+  'https://media.sketchfab.com',
+  'https://huggingface.co',
+  'https://*.huggingface.co',
+  'https://*.hf.co',
   configuredApiOrigin,
   driveStorageOrigin,
   ...(authBuildConfiguration.projectRef === 'local-disposable' ? ['http://127.0.0.1:54321', 'ws://127.0.0.1:54321'] : []),

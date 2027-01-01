@@ -3,6 +3,11 @@
  * genre and the parts it leans on. Only a request for a game gets any of this.
  */
 import { GAME_GUIDES } from './gameGuides.js';
+import { REPO_GUIDES } from './builderRepoGuides.js';
+
+const GUIDES: Readonly<Record<string, string>> = { ...GAME_GUIDES, ...REPO_GUIDES };
+/** Skills with which the picture itself is in depth; every such game gets the look rules learned on real productions. */
+const DEPTH_SKILLS = new Set(['three-d', 'proven-3d-libraries', 'game-kits']);
 import { MOTION_RULES } from './motionGuides.js';
 
 const GAME = /\b(?:game|games|gameplay|shooter|fps|rpg|platformer|roguelike|racer|racing game|tower[ -]defen[cs]e|open[ -]world|sandbox game|playable|arcade|roblox|minecraft|chess|sudoku|tetris)\b|گیم|गेम/i;
@@ -37,7 +42,7 @@ const PARTS: [string, RegExp][] = [
 export const wantsGame = (request: string): boolean => GAME.test(request);
 
 export const GAME_ROADMAP = `## game roadmap
-This is a game. Work out from the request what kind it is and what its best examples do, then build that, not a toy stand-in: a real world or board with detail everywhere the player looks (never a flat plane with plain boxes), characters and objects with shape and movement of their own, a clear goal with rising difficulty and something to win or lose, controls for keyboard, mouse and touch, a camera that helps, feedback on every action (animation, particles, shake, sound), music or ambience, a heads-up display, start, pause, win and lose screens with restart, and settings or progress that are saved when the game is long. Split it into focused modules. Plan the steps in the order that gives something playable early and then deepens it, and leave no step as a placeholder.`;
+This is a game. Work out from the request what kind it is and what its best examples do, then build that, not a toy stand-in: a real world or board with detail everywhere the player looks (never a flat plane with plain boxes), characters and objects with shape and movement of their own, a clear goal with rising difficulty and something to win or lose, controls for keyboard, mouse and touch, a camera that helps, feedback on every action (animation, particles, shake, sound), music or ambience, a heads-up display, start, pause, win and lose screens with restart, and settings or progress that are saved when the game is long. Split it into focused modules. Plan the steps in the order that gives something playable early and then deepens it, and leave no step as a placeholder. The bar is a commercial title of this kind, so also: the objective on screen as a short title with one line under it, key prompts that appear only when the key would do something, at least one set piece the player remembers (a chase, a collapse, a boss arriving, a storm breaking), and detail in the surroundings down to what lies on the ground. Creatures, characters, vehicles and weapons are artist-made or scanned models wherever a kit can fetch one; shapes made in code are for what no library has and for the moments before a download arrives.`;
 
 const MOTION = /\b(?:video|film|movie|trailer|teaser|promo|advert|commercial|motion graphics?|animat(?:ed?|ion)|explainer|launch page|landing page|3d (?:web)?site|scroll(?:ing)? (?:story|effect|animation))\b|ویڈیو|वीडियो/i;
 const FILM_SKILLS = new Set(['motion-graphics-and-video', 'original-films', 'animated-film']);
@@ -50,10 +55,10 @@ export function motionGuidance(request: string, skills: readonly string[] = []):
 }
 
 /** Every guide by name, so the planner picks them from what the request means, in any language. */
-export const gameGuideNames = (): string[] => Object.keys(GAME_GUIDES).map((name) => `guide:${name}`);
+export const gameGuideNames = (): string[] => Object.keys(GUIDES).map((name) => `guide:${name}`);
 /** The guides the planner named; a plan that names one says that this is a game, whatever words or language asked for it. */
 export const plannedGuides = (skills: readonly string[] = []): string[] =>
-  [...new Set(skills.map((name) => name.replace(/^guide:\s*/, '')).filter((name, at) => skills[at]!.startsWith('guide:') && Object.hasOwn(GAME_GUIDES, name)))];
+  [...new Set(skills.map((name) => name.replace(/^guide:\s*/, '')).filter((name, at) => skills[at]!.startsWith('guide:') && Object.hasOwn(GUIDES, name)))];
 
 /** The roadmap with the planner's guides, or without a plan the ones the request's words call for; '' when it is not for a game. */
 export function gameGuidance(request: string, skills: readonly string[] = []): string {
@@ -61,5 +66,7 @@ export function gameGuidance(request: string, skills: readonly string[] = []): s
   if (!planned.length && !wantsGame(asked)) return '';
   const chosen = (list: [string, RegExp][]) => list.filter(([, words]) => words.test(asked)).map(([name]) => name);
   const names = planned.length ? [...new Set([...planned, 'game-feel'])] : [...new Set([...chosen(GENRES), 'game-feel', ...chosen(PARTS)])];
-  return `${GAME_ROADMAP}\n\nThe guides below are design knowledge; where one says to run tests or report numbers that you cannot, build it correctly and move on.\n\n${names.map((name) => `## guide: ${name}\n${GAME_GUIDES[name]}`).join('\n\n')}`;
+  const deep = /\b3[ -]?d\b|three\.js|open[ -]world/i.test(asked) || skills.some((name) => DEPTH_SKILLS.has(name)) || names.some((name) => /^(three|cinematic)/.test(name));
+  if (deep) names.push(...['cinematic-look', 'cinematic-pitfalls'].filter((name) => !names.includes(name)));
+  return `${GAME_ROADMAP}\n\nThe guides below are design knowledge; where one says to run tests or report numbers that you cannot, build it correctly and move on.\n\n${names.map((name) => `## guide: ${name}\n${GUIDES[name]}`).join('\n\n')}`;
 }

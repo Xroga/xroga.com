@@ -122,8 +122,8 @@ import { COMPUTER_SKILLS, pickComputerSkills } from './computerSkills.js';
 const ask = (request: string) => String(computerStepMessages({ attempt: '00000000-0000-4000-8000-000000000000', request, computer: 'Windows 11', earlier: [], turns: [] })[0]!.content);
 
 test('the skills exist, with unique ids', () => {
-  assert.equal(COMPUTER_SKILLS.length, 115);
-  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 115);
+  assert.equal(COMPUTER_SKILLS.length, 117);
+  assert.equal(new Set(COMPUTER_SKILLS.map(skill => skill.id)).size, 117);
 });
 
 test('a running server is used, and nothing of the person is ended for room', () => {
@@ -975,4 +975,45 @@ test('a job of any kind brings the method for its programs and libraries', () =>
     ['turn these scanned pages into a searchable pdf with tesseract', 'office-documents'],
   ];
   for (const [request, id] of wanted) assert.ok(pickComputerSkills(request).some(skill => skill.id === id), `${request} -> ${pickComputerSkills(request).map(skill => skill.id)}`);
+});
+
+test('a step with too many pictures keeps the newest five instead of being refused', () => {
+  const picture = (n: number) => `data:image/jpeg;base64,${Buffer.from(String(n)).toString('base64')}`;
+  const parsed = computerStepSchema.parse({ attempt: '00000000-0000-4000-8000-000000000000', request: 'x', computer: 'y', turns: [], others: Array.from({ length: 8 }, (_, n) => picture(n)) });
+  assert.deepEqual(parsed.others, [3, 4, 5, 6, 7].map(picture));
+});
+
+test('a picture kept from an earlier look is not sent again once the files it showed have changed', () => {
+  const carried = '{"path":"hero.png"}\n[This is the picture attached below. You have not said yet what it shows: put that in "say", with what follows from it. It need not be taken again.]';
+  const base = { attempt: '00000000-0000-4000-8000-000000000000', request: 'make a dagger', computer: 'Windows 11', earlier: [], picture: 'data:image/jpeg;base64,AAAA', others: ['data:image/jpeg;base64,BBBB'] };
+  const sent = (turns: Array<{ tool: string; args: Record<string, unknown>; result: string }>) => JSON.stringify(computerStepMessages(computerStepSchema.parse({ ...base, turns })));
+  const look = { tool: 'see', args: { path: 'hero.png' }, result: carried };
+  const after = sent([look, { tool: 'edit', args: { path: 'blade.js' }, result: 'ok' }]);
+  assert.ok(!after.includes('image_url'));
+  assert.ok(!after.includes('picture attached below'));
+  assert.match(after, /look again/);
+  // Nothing has changed yet, or the look is fresh: the model still gets the pictures.
+  assert.ok(sent([look, { tool: 'output', args: { id: 1 }, result: 'ok' }]).includes('image_url'));
+  assert.ok(sent([{ tool: 'edit', args: { path: 'blade.js' }, result: 'ok' }, { ...look, result: '{"path":"hero.png"}' }]).includes('image_url'));
+});
+
+test('an edit that names its two texts another way still replaces something', () => {
+  const read = (value: unknown) => readComputerStep(JSON.stringify(value));
+  const sent = (args: Record<string, unknown>, tool = 'write') => {
+    const answer = read({ tool, args }) as { tool: string; args: Record<string, unknown> };
+    return [answer.tool, answer.args.old, answer.args.new];
+  };
+  for (const pair of [{ find: '1', replace: '2' }, { old_string: '1', new_string: '2' }, { old_text: '1', new_text: '2' }, { search: '1', replace: '2' }, { from: '1', to: '2' }]) {
+    assert.deepEqual(sent({ path: '/a/s.py', edits: [pair] }), ['edit', '1', '2'], JSON.stringify(pair));
+    assert.deepEqual(sent({ path: '/a/s.py', edits: pair }), ['edit', '1', '2'], `one, not in a list: ${JSON.stringify(pair)}`);
+    assert.deepEqual(sent({ path: '/a/s.py', ...pair }, 'edit'), ['edit', '1', '2'], `edit: ${JSON.stringify(pair)}`);
+  }
+});
+
+test('a measurement with a raw line break, as a shortened result has, is read and never throws', () => {
+  const base = { task: 't', turns: [] as Array<{ tool: string; args: Record<string, unknown>; result: string }> };
+  const open = (result: string) => ({ tool: 'write', args: { path: 'a.py' }, result });
+  const torn = '{"measured":"CHECK RESULT a.py: 2 open\n\t[middle cut]"}';
+  const odd = '{"measured":"a \\x escape that is not JSON"}';
+  for (const result of [torn, odd]) assert.ok(computerStepEffort({ ...base, turns: [open(result), open(result)] } as never));
 });

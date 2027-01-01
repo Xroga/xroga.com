@@ -3,7 +3,7 @@ import { withoutCredentialLines } from '../ai/safeContext.js';
 import { searchWebNotes } from '../ai/webNotes.js';
 import { WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS } from '../ai/responsePresentation.js';
 import { z } from 'zod';
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { authMiddleware, type AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import { chatCompletionStream, type ChatMessage, type ChatResult } from '../ai/openaiCompat.js';
@@ -50,13 +50,28 @@ const router = Router();
 /** `XROGA_COMPUTER_CONNECT=off` closes it. */
 const closed = () => process.env.XROGA_COMPUTER_CONNECT?.trim().toLowerCase() === 'off';
 
+/** A step that throws is answered, never left open: an unanswered one froze the person's task until the browser gave up. */
+function answered(handle: (req: AuthRequest, res: Response) => Promise<unknown>) {
+  return (req: AuthRequest, res: Response): void => {
+    void handle(req, res).catch((error: unknown) => {
+      console.error('[computer-step] failed', error instanceof Error ? error.name : typeof error);
+      if (!res.headersSent) res.status(500).json({ error: 'This step did not work. Please try again.' });
+      else res.end();
+    });
+  };
+}
+
 router.post('/step', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   if (closed()) return res.status(404).json({ error: 'Computer connection is unavailable.' });
   next();
-}, authMiddleware, async (req: AuthRequest, res) => {
+}, authMiddleware, answered(async (req: AuthRequest, res) => {
   const body = computerStepSchema.safeParse(req.body);
-  if (!body.success) return res.status(400).json({ error: 'This step is not valid.' });
+  if (!body.success) {
+    // Which field, never its value: a refused step ends the person's task and has to be traceable.
+    console.warn('[computer-step] refused', JSON.stringify(body.error.issues.slice(0, 5).map(issue => ({ path: issue.path.join('.'), code: issue.code }))));
+    return res.status(400).json({ error: 'This step is not valid.' });
+  }
   const controller = new AbortController();
   // With a computer connected the page starts the first step beside the ordinary answer, so a task loses no time, and drops it
   // unread when the answer is all that was needed. That was charged on every such message. A first step nobody received is given back.
@@ -99,8 +114,8 @@ router.post('/step', (_req, res, next) => {
         // The guard itself is what was admitted: wrapping it makes every call refused. The timer starts beside it.
         beforeDispatch: dispatch.beforeDispatch, onDispatch: () => { sent ??= Date.now() - began; if (first) quiet.alive(); },
         // One blank character is not a reply: on 2026-12-24 it cancelled the copy that would have answered, and nothing followed it.
-        onProviderDelta: piece => { if (piece.trim()) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(); } },
-        onActivity: (_answer, thought) => { if (thought) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(); } }, signal,
+        onProviderDelta: piece => { if (piece.trim()) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(piece.length); } },
+        onActivity: (_answer, thought) => { if (thought) { firstWord ??= Date.now() - began; if (claim()) quiet.alive(thought); } }, signal,
         credentialOverride: dispatch.credentialOverride,
       }),
     });
@@ -123,7 +138,11 @@ router.post('/step', (_req, res, next) => {
     if (!read) return res.status(502).json({ error: 'The step returned nothing usable. Try it again.' });
     return res.json(handBack(body.data, body.data.parts ? read : inOrder(read)));
   } catch (error) {
-    if (controller.signal.aborted || res.destroyed) return;
+    if (controller.signal.aborted || res.destroyed) {
+      // The page gave up or the person stopped: kept as times and counts, or a lost wait leaves nothing to trace.
+      console.warn('[computer-step-left]', JSON.stringify({ ...quiet.receipt(), effort: workingEffort(body.data), turns: body.data.turns.length }));
+      return;
+    }
     if (quiet.stalled) console.warn('[computer-step-stall]', JSON.stringify({ ...quiet.receipt(), effort: workingEffort(body.data), turns: body.data.turns.length, picture: Boolean(body.data.picture) }));
     if (quiet.stalled) return res.status(504).json({ error: 'The model stopped answering. Asking again.' });
     const failure = publicRuntimeFailure(error);
@@ -133,7 +152,7 @@ router.post('/step', (_req, res, next) => {
     quiet.done();
     res.removeListener('close', cancel);
   }
-});
+}));
 
 router.post('/transfer', authMiddleware, async (req: AuthRequest, res) => {
   res.setHeader('Cache-Control', 'no-store');

@@ -19,6 +19,12 @@
 //   kit.studio(renderer, scene, {sky, panels})           a dark room with hard bright panels, so metal looks like metal
 //   kit.motes(count, radius, color, size)                drifting sparks; call .step(seconds)
 //   kit.frame(camera, object, {fill, yaw, pitch, roll})  a close, tilted hero view that fills the picture
+//   kit.tint(object, ['#f6c15a', '#c01f6e', '#2a0a4a'], {axis})  colours that flow along a form (gold into magenta),
+//                                                        kept in the vertices so renders and the GLB both have them
+//   kit.sheer(colour, {glow, opacity, textures})         a see-through, self-lit material: phantom wings, crystal, spirit
+//   kit.drift(count, geometry, material, place(i))       loose feathers, petals, shards or embers that fall and turn
+//                                                        away from the form; call .step(seconds)
+//   kit.backdrop(scene, inner, outer)                    a deep studio backdrop with a soft pool of light
 (function () {
   window.artkit = function (THREE) {
     const V = THREE.Vector3;
@@ -124,7 +130,7 @@
       return { normalMap: texture(normal), roughnessMap: texture(rough) };
     }
 
-    function feather({ base = '#3a0a4a', tip = '#ff3d8b', shaft = '#ffd27a', rim = '#ffd9ec', barbs = 90, size = 512 } = {}) {
+    function feather({ base = '#2b2f36', tip = '#b9c2cc', shaft = '#e8e2d4', rim = '#f4f6f8', barbs = 90, size = 512 } = {}) {
       const outline = (g, s) => {
         g.beginPath();
         g.moveTo(s / 2, s);
@@ -204,7 +210,7 @@
     }
 
     function fan(count, place, textures, { bend = 0.18, material, solid = false } = {}) {
-      const surface = material ?? new THREE.MeshPhysicalMaterial({ ...textures, side: THREE.DoubleSide, alphaTest: 0.5, transparent: false, roughness: 0.45, metalness: 0.15, sheen: 0.6, sheenColor: new THREE.Color('#ff9ad1') });
+      const surface = material ?? new THREE.MeshPhysicalMaterial({ ...textures, side: THREE.DoubleSide, alphaTest: 0.5, transparent: false, roughness: 0.45, metalness: 0.15, sheen: 0.6, sheenColor: new THREE.Color('#ffffff') });
       const mesh = new THREE.InstancedMesh(solid ? plume({ bend }) : quill(bend), surface, count);
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), white = new THREE.Color('#fff');
       for (let i = 0; i < count; i++) {
@@ -331,10 +337,10 @@
       return group;
     }
 
-    function studio(renderer, scene, { sky = '#1a0626', panels = [['#fff1d6', 6, [4, 5, 3]], ['#ffe3b0', 3.5, [-2, 2, 7]], ['#bfd4ff', 2.5, [6, -1, 2]], ['#ff4fa0', 4, [-5, 1, -2]], ['#7a5cff', 3, [3, -3, -4]], ['#ffffff', 2, [-3, 4, 4]]] } = {}) {
+    function studio(renderer, scene, { sky = '#14161a', panels = [['#fff1d6', 6, [4, 5, 3]], ['#ffe3b0', 3.5, [-2, 2, 7]], ['#bfd4ff', 2.5, [6, -1, 2]], ['#ffd9b0', 4, [-5, 1, -2]], ['#9db8ff', 3, [3, -3, -4]], ['#ffffff', 2, [-3, 4, 4]]] } = {}) {
       const room = new THREE.Scene();
       // A sky that is bright above and dim below: metal and glass have something to reflect from every side.
-      const dome = new THREE.SphereGeometry(20, 48, 24), tone = [], low = new THREE.Color(sky), high = new THREE.Color('#cdbfd8'), middle = new THREE.Color(sky).lerp(high, 0.3);
+      const dome = new THREE.SphereGeometry(20, 48, 24), tone = [], low = new THREE.Color(sky), high = new THREE.Color('#c4c8ce'), middle = new THREE.Color(sky).lerp(high, 0.3);
       for (let i = 0; i < dome.attributes.position.count; i++) {
         const y = dome.attributes.position.getY(i) / 20;
         const c = y > 0 ? middle.clone().lerp(high, y) : middle.clone().lerp(low, Math.min(1, -y * 2));
@@ -357,7 +363,7 @@
       return scene.environment;
     }
 
-    function motes(count = 600, radius = 4, color = '#ffc56b', size = 0.05) {
+    function motes(count = 600, radius = 4, color = '#ffe6c4', size = 0.05) {
       const at = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) new V().randomDirection().multiplyScalar(radius * Math.cbrt(Math.random())).toArray(at, i * 3);
       const geometry = new THREE.BufferGeometry();
@@ -386,6 +392,55 @@
       camera.lookAt(centre);
     }
 
-    return { sweep, blade, plate, inlay, plume, gem, paint, relief, feather, quill, fan, scales, studio, motes, frame };
+    function tint(object, colours, { axis = 'y' } = {}) {
+      const stops = colours.map((c) => new THREE.Color(c)), i = { x: 0, y: 1, z: 2 }[axis];
+      object.updateWorldMatrix(true, true);
+      const box = new THREE.Box3().setFromObject(object), low = box.min.getComponent(i), size = box.max.getComponent(i) - low || 1;
+      object.traverse((mesh) => {
+        if (!mesh.isMesh) return;
+        const from = mesh.geometry.attributes.position, tone = new Float32Array(from.count * 3), at = new V(), c = new THREE.Color();
+        for (let n = 0; n < from.count; n++) {
+          const t = Math.min(1, Math.max(0, (at.fromBufferAttribute(from, n).applyMatrix4(mesh.matrixWorld).getComponent(i) - low) / size)) * (stops.length - 1);
+          c.copy(stops[Math.floor(t)]).lerp(stops[Math.min(stops.length - 1, Math.floor(t) + 1)], t % 1).toArray(tone, n * 3);
+        }
+        mesh.geometry.setAttribute('color', new THREE.BufferAttribute(tone, 3));
+        const whiten = (material) => Object.assign(material.clone(), { vertexColors: true, color: new THREE.Color('#ffffff') });
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(whiten) : whiten(mesh.material);
+      });
+      return object;
+    }
+    function sheer(colour = '#bcd4ff', { glow = 0.35, opacity = 0.5, textures } = {}) {
+      return new THREE.MeshPhysicalMaterial({ color: colour, emissive: colour, emissiveIntensity: glow, emissiveMap: textures?.map ?? null, map: textures?.map ?? null, normalMap: textures?.normalMap ?? null, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, roughness: 0.3, metalness: 0.1 });
+    }
+    function drift(count, geometry, material, place) {
+      const pieces = new THREE.InstancedMesh(geometry, material, count), holder = new THREE.Object3D();
+      const seeds = Array.from({ length: count }, (_, i) => ({ speed: 0.3 + Math.random(), turn: new V().randomDirection(), phase: Math.random(), ...place(i) }));
+      seeds.forEach((seed, i) => { if (seed.color) pieces.setColorAt(i, new THREE.Color(seed.color)); });
+      pieces.step = (seconds) => {
+        seeds.forEach((seed, i) => {
+          const age = (seed.phase + seconds * 0.06 * seed.speed) % 1, size = (seed.size ?? 0.15) * Math.sin(Math.PI * Math.min(0.95, 0.05 + age * 0.9));
+          holder.position.set(...seed.at).addScaledVector(new V(...(seed.fall ?? [0.6, -0.5, 0])), age);
+          holder.position.x += Math.sin(seconds * seed.speed + i) * 0.05;
+          holder.rotation.set(seed.turn.x * 6 + seconds * seed.speed, seed.turn.y * 6 + seconds * 0.6, seed.turn.z * 6);
+          holder.scale.setScalar(size);
+          holder.updateMatrix();
+          pieces.setMatrixAt(i, holder.matrix);
+        });
+        pieces.instanceMatrix.needsUpdate = true;
+      };
+      pieces.step(0);
+      return pieces;
+    }
+    function backdrop(scene, inner = '#2a2f3a', outer = '#07080b') {
+      scene.background = texture(Object.assign(canvas(1024), {}), true);
+      const g = scene.background.image.getContext('2d'), pool = g.createRadialGradient(512, 470, 30, 512, 512, 700);
+      pool.addColorStop(0, inner);
+      pool.addColorStop(1, outer);
+      g.fillStyle = pool;
+      g.fillRect(0, 0, 1024, 1024);
+      scene.background.needsUpdate = true;
+    }
+
+    return { tint, sheer, drift, backdrop, sweep, blade, plate, inlay, plume, gem, paint, relief, feather, quill, fan, scales, studio, motes, frame };
   };
 })();
