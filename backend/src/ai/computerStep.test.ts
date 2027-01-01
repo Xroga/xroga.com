@@ -1076,7 +1076,7 @@ test('a nameless write that also lists its needs is carried out, and what was re
   const read = readComputerStep('{"path":"C:\\\\a\\\\x.js","text":"secret words","needs":[{"what":"x","path":"C:\\\\a\\\\x.js"}]}');
   assert.equal(read && 'tool' in read ? read.tool : undefined, 'write');
   assert.ok(read && 'needs' in read && read.needs);
-  assert.deepEqual(replyShape('ok {"path":"a","to":"secret words"}'), ['before:3', 'path,to']);
+  assert.deepEqual(replyShape('ok {"path":"a","to":"secret words"}'), ['before:3', 'path,to', 'around:w']);
 });
 
 test('the first reply of a task is told, beside the request, to choose playbooks and search before writing; later replies are not', () => {
@@ -1086,3 +1086,62 @@ test('the first reply of a task is told, beside the request, to choose playbooks
   assert.doesNotMatch(user([{ tool: 'info', args: {}, result: 'Windows 11' }]), /for your first reply only/);
 });
 
+
+// Live 2027-01-01 (snowcat6): 43 of 127 steps began with bare details and had something behind them, and were thought through again.
+test('a look whose name was lost is carried out whatever stands behind it, since a look changes nothing', () => {
+  const read = (text: string) => readComputerStep(text) as { tool?: string; args?: unknown } | undefined;
+  assert.equal(read('{"path": "C:\\\\a\\\\shot.png"}\nNow I will look.')?.tool, 'see');
+  assert.equal(read('{"path": "C:\\\\a\\\\index.html", "from": 200} next part')?.tool, 'read');
+  assert.equal(read('{"path": "C:\\\\a\\\\plan.docx", "from": 2}')?.tool, 'document');
+  assert.equal(read('{"path": "C:\\\\a\\\\snowcat6", "from": 500}')?.tool, 'list');
+});
+
+test('tags left behind a call do not throw it away, and words behind a command still do', () => {
+  const read = (text: string) => readComputerStep(text) as { tool?: string; args?: Record<string, unknown> } | undefined;
+  assert.equal(read('{"command":"node a.mjs","cwd":"C:\\\\a"}\n</｜｜DSML｜｜parameter>\n</｜｜DSML｜｜invoke>\n</｜｜DSML｜｜tool_calls>')?.tool, 'run');
+  assert.equal(read('{"path":"C:\\\\a\\\\x.js","old":"1","new":"2"}</tool_call>')?.tool, 'edit');
+  assert.equal(read('{"command": "Remove-Item x"} deletes the file.'), undefined);
+  assert.equal(read('{"tool":"write","args":{"path":"a.html","text":"<p></p></args>"}}')?.args?.text, '<p></p></args>');
+});
+
+test('a nameless write given as changes only is a write', () => {
+  const got = readComputerStep('{"path":"C:\\\\a\\\\x.js","edits":[{"old":"1","new":"2"}]}') as { tool?: string } | undefined;
+  assert.equal(got?.tool, 'edit');
+});
+
+test('what stood around a rejected reply is logged as a shape, never as words', () => {
+  const shape = replyShape('{"command":"secret words"} then private thing </tool_call>').join(' ');
+  assert.match(shape, /around:w w w <\/tool_call>/);
+  assert.doesNotMatch(shape, /secret|private|thing/);
+});
+
+// Live 2027-01-01: a reply of 17,000 tokens' thought that only lacked its frame was thought through again from the start.
+test('a reply that is whole and only badly framed is restated without thinking again; a cut or long one is thought about', async () => {
+  const asked = async (first: string, finishReason = 'stop') => {
+    const plain: boolean[] = [];
+    const texts = [{ text: first, finishReason }, { text: '{"done":"ok"}', finishReason: 'stop' }];
+    await takeComputerStep([], async (_messages, _again, quick) => { plain.push(Boolean(quick)); return texts[plain.length - 1]!; });
+    return plain;
+  };
+  assert.deepEqual(await asked('{"command": "x"} then words'), [false, true]);
+  assert.deepEqual(await asked(`{"command": "${'x'.repeat(5000)}"} then words`), [false, false]);
+  assert.deepEqual(await asked('{"tool":"run","args":{"command":"x', 'length'), [false, false]);
+});
+
+// Live 2027-01-02 (snowcat7, shapes from the log): the start of the first call is lost on the way; its details, its closing tags
+// and any further calls arrive. Each such reply was thrown away and asked for again.
+test('a reply that lost the start of its first call keeps that call and the ones after it', () => {
+  const m = '｜｜DSML｜｜', close = `</${m} parameter>\n</${m} invoke>`;
+  const head = '{"path":"C:\\\\a\\\\make.mjs","text":"1","command":"node make.mjs","see":"C:\\\\a\\\\out.png"}';
+  const second = `<${m} invoke name="run">\n<${m} parameter name="args" string="true">{"command":"node snap.mjs","cwd":"C:\\\\a"}`;
+  const tools = (text: string) => {
+    const got = readComputerStep(text) as { tool?: string; after?: Array<{ tool: string }>; next?: Array<{ tool: string }> } | undefined;
+    return got && [got.tool, ...(got.after ?? []).map(call => call.tool), ...(got.next ?? []).map(call => call.tool)];
+  };
+  assert.deepEqual(tools(`${head}}${close}\n</${m} calls>`), ['write', 'run', 'see']);
+  assert.deepEqual(tools(`{"path":"C:\\\\a\\\\shot.png"}${close}\n${second}\n${close}\n</${m} calls>`), ['see', 'run']);
+  assert.deepEqual(tools(`{"path":"C:\\\\a\\\\shot.png"}${close}\n${second}`), ['see', 'run'], 'with the last closers gone too');
+  assert.deepEqual(tools(`{"command":"node a.mjs"}}${close}\n<${m} invoke name="see">\n<${m} parameter name="args" string="false">{"path":"C:\\\\a\\\\o.png"}</${m} parameter>`), ['run', 'see']);
+  assert.deepEqual(tools(`{"command":"node a.mjs"}${close}\n<${m} invoke name="run">\n<${m} parameter name="args" string="true">{"command":"cut`), ['run'], 'a call cut short is not guessed at');
+  assert.equal(readComputerStep(`{"path":"C:\\\\a","to":"C:\\\\b"}${close}`), undefined);
+});
