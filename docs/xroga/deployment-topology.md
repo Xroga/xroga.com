@@ -1,6 +1,6 @@
 # Deployment topology, source and dated evidence
 
-Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
+Source SHA: `325dcd8501911eb70a8f578f493256a613de65e8`; exact current source/config hashes are in the JSON. Uncommitted source is not an accepted release.
 
 | Dependency | Provider | State | Host/resource | Verification |
 | --- | --- | --- | --- | --- |
@@ -99,6 +99,7 @@ Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`; exact current source/con
 | endpoint-chromewebstore-googleapis-com | Source-defined endpoint chromewebstore.googleapis.com | CONFIGURED_BUT_UNVERIFIED | chromewebstore.googleapis.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-clinicaltrials-gov | Source-defined endpoint clinicaltrials.gov | CONFIGURED_BUT_UNVERIFIED | clinicaltrials.gov | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-cloud-google-com | Source-defined endpoint cloud.google.com | CONFIGURED_BUT_UNVERIFIED | cloud.google.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-cloud-langfuse-com | Source-defined endpoint cloud.langfuse.com | CONFIGURED_BUT_UNVERIFIED | cloud.langfuse.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-cloudflare-com | Source-defined endpoint cloudflare.com | CONFIGURED_BUT_UNVERIFIED | cloudflare.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-codeload-github-com | Source-defined endpoint codeload.github.com | CONFIGURED_BUT_UNVERIFIED | codeload.github.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-commons-wikimedia-org | Source-defined endpoint commons.wikimedia.org | CONFIGURED_BUT_UNVERIFIED | commons.wikimedia.org | NOT_INDEPENDENTLY_VERIFIED |
@@ -257,6 +258,7 @@ Source SHA: `b6a8b927426f58e2e00347963135bc63404308b6`; exact current source/con
 | endpoint-typescriptlang-org | Source-defined endpoint typescriptlang.org | CONFIGURED_BUT_UNVERIFIED | typescriptlang.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-upload-wikimedia-org | Source-defined endpoint upload.wikimedia.org | CONFIGURED_BUT_UNVERIFIED | upload.wikimedia.org | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-uploads-github-com | Source-defined endpoint uploads.github.com | CONFIGURED_BUT_UNVERIFIED | uploads.github.com | NOT_INDEPENDENTLY_VERIFIED |
+| endpoint-us-i-posthog-com | Source-defined endpoint us.i.posthog.com | CONFIGURED_BUT_UNVERIFIED | us.i.posthog.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-v0-dev | Source-defined endpoint v0.dev | CONFIGURED_BUT_UNVERIFIED | v0.dev | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-vercel-com | Source-defined endpoint vercel.com | CONFIGURED_BUT_UNVERIFIED | vercel.com | NOT_INDEPENDENTLY_VERIFIED |
 | endpoint-wa-me | Source-defined endpoint wa.me | CONFIGURED_BUT_UNVERIFIED | wa.me | NOT_INDEPENDENTLY_VERIFIED |
@@ -347,4 +349,4 @@ Historical findings below remain as review obligations, not fresh observations. 
 - P1 RELEASE_CONTROLS_UNENFORCED: Observed main and Production/Preview lack platform protection/restrictions; mandatory user release gates still apply. Owner command: 010; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 - P2 HOST_TOOLCHAIN_DRIFT: Vercel project configured Node 24.x; canonical CI/API image is 22.21.1; Fly host test workflow has no explicit setup-node. Owner command: 006; RECORDED_PRE_EXISTING_RISK_NOT_WAIVED.
 
-2686 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.
+2691 memory/filesystem candidates require semantic review. Static collections and scratch writes are not blanket durability defects or certificates. Source-defined optional hosts do not establish runtime reachability. No secrets, production rows, IAM, DNS, deployment or provider operation were changed by this inventory generation.

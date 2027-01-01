@@ -120,8 +120,8 @@
     }
   ],
   "counts": {
-    "total": 255,
-    "reviewed": 255,
+    "total": 257,
+    "reviewed": 257,
     "pending": 0,
     "unresolvedHighRiskReviewCandidates": 0
   },
@@ -1774,5 +1774,15 @@
       "unresolvedHighRiskReviewCandidates": 0
     },
     "countsFrom": "The stored egress-callers.json inventory; the counts were copied, not re-reviewed."
+  },
+  "adminConsoleSelfReview20270101": {
+    "previousCounts": {
+      "total": 255,
+      "reviewed": 255,
+      "pending": 0,
+      "unresolvedHighRiskReviewCandidates": 0
+    },
+    "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Two outbound call candidates were added for the founder console: the optional PostHog/Langfuse export and a local button handler named send. Counts updated only; no new proof or acceptance.",
+    "independentReview": "REQUIRED"
   }
 }
