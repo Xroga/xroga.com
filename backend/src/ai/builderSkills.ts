@@ -8,10 +8,11 @@ import { creativeSkill, mediaEditingSkill } from './videoInspectionSkill.js';
  */
 /** `building` marks guidance that only makes sense while an app is written, so an ordinary answer never carries it. */
 import { completeAppsSkill } from './completeApps.js';
+import { PRODUCT_LESSONS, STUDIED_SKILLS } from './studiedProducts.js';
 
 export interface BuilderSkill { name: string; description: string; body: string; building?: true }
 
-export const BUILDER_SKILLS: readonly BuilderSkill[] = [
+const WRITTEN_SKILLS: readonly BuilderSkill[] = [
   completeAppsSkill,
   ...growthSkills,
   { name: 'open-source-repositories', description: 'The person gives repositories (GitHub or GitLab), or asks for open-source ones to be found, whose abilities, skills or features they want used in what you build.',
@@ -168,6 +169,10 @@ export const BUILDER_SKILLS: readonly BuilderSkill[] = [
     body: './xroga-learn.js is added to the app for you: import it and do not write these rules again. rewards(deeds, { today, zone, levels: [{ name, from }], badges: [{ id, kind, times, points, days, within }], from, to, freeDays }) works everything out from the list of deeds { id, person, at, kind, points }: place, points, level, toNext, streak, longestStreak, streakEndsAfter and badges with the day they were earned. Keep only the deeds, each with an id that counts once, and write them on the server; never let the page send a number of points. goalState({ target, now, start, from, to, lower }, today) says whether a goal is on track, behind, reached or missed, what each day still needs and where this pace leads. Use the person\'s own time zone for days. Be kind: a broken streak shows the longest one and an easy next step, rankings are something people join, and nothing is lost by a day of rest when freeDays allows it.' },
 ];
 
+
+/** Each skill carries what was since learned from real products of its kind. */
+export const BUILDER_SKILLS: readonly BuilderSkill[] = [...WRITTEN_SKILLS, ...STUDIED_SKILLS]
+  .map((skill) => (PRODUCT_LESSONS[skill.name] ? { ...skill, body: `${skill.body} ${PRODUCT_LESSONS[skill.name]}` } : skill));
 
 export const skillCatalog = () => BUILDER_SKILLS.map((skill) => `- ${skill.name}: ${skill.description}`).join('\n');
 
