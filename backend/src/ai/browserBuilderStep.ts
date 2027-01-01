@@ -263,8 +263,14 @@ const shellAsk = () => `Write the page the person opens first, as index.html, co
 export function builderStepLimits(step: BuilderStep): { reasoningMode: ReasoningEffort; maxTokens: number } {
   // No step has a token cap of its own: the model writes what the step needs, and the account pays only for what is used.
   if (step.step === 'review') return { reasoningMode: 'none', maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
-  // The plan decides the structure, the skills and the shares, so it is never made without thinking.
-  if (step.step === 'plan') return { reasoningMode: higherEffort(settleEffort(step.request, 0), 'high'), maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
+  // The plan decides the structure, the skills and the shares, so it is thought about. A new website is the exception: its
+  // skills already settle the design, and thinking ran to its limit, returned nothing and was then planned in seconds
+  // without it, two minutes later (seen live 2027-01-01). Words that ask for hard thinking still get it.
+  if (step.step === 'plan') {
+    const asks = settleEffort(step.request, 0);
+    const site = !step.files && !step.outline && !wantsGame(step.request) && showcaseSkills(step.request).includes('award-website');
+    return { reasoningMode: site && asks === 'none' ? 'none' : higherEffort(asks, 'high'), maxTokens: WORKSPACE_ANSWER_MAX_OUTPUT_TOKENS };
+  }
   const settled = settleEffort(step.request, 0, step.step === 'repair' || step.step === 'write' ? step.effort : undefined);
   // Something new is thought about before it is written, as hard as its plan judged this work to need (owner decisions
   // 2026-12-29): a simple page may need none. Without that judgement it is written at high. A change to what exists stays

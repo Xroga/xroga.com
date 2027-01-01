@@ -10,3 +10,13 @@ test('the same words give the same direction, and different builds are spread wi
   const all = new Set(Array.from({ length: 200 }, (_, i) => designDirection(`a bakery site ${i}`)));
   assert.ok(all.size > 190, `${all.size}`);
 });
+
+test('a new website is planned at once; a game, a change and words that ask for hard thinking are thought about', async () => {
+  const { builderStepLimits } = await import('./browserBuilderStep.js');
+  const plan = (request: string, more: object = {}) => builderStepLimits({ step: 'plan', request, ...more } as never).reasoningMode;
+  const site = 'Build a cinematic one page website for a luxury watch brand with motion effects';
+  assert.equal(plan(site), 'none');
+  assert.notEqual(plan('Make a 3D racing game'), 'none');
+  assert.notEqual(plan(site, { files: { 'index.html': '<p></p>' } }), 'none');
+  assert.notEqual(plan(site + '. Use high effort.'), 'none');
+});
