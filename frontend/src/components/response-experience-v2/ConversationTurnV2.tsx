@@ -89,7 +89,7 @@ export function ConversationTurnV2({ role, content, copyContent = content, promp
     {role === 'user' ? <>
       <AttachedFiles files={attachedFiles} />
       {content ? <PersonMessage content={content} /> : null}
-      {stamp ? <p className="m-0 self-end text-[11px] text-[var(--muted)]">{stamp}</p> : null}
+      {stamp ? <p className="m-0 w-full text-right text-[11px] text-[var(--muted)]">{stamp}</p> : null}
       <TurnActions role={role} content={content} onEdit={onEdit} onBranch={onBranch} />
     </> : <>
       {activity && <div className={styles.activity}>{activity}</div>}

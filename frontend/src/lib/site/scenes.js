@@ -176,13 +176,16 @@ function scrollTimeline(section, items, { onChange } = {}) {
 
 const CARS = 'https://threejs.org/examples/models/gltf/';
 
+/** A finely modelled concept car (Khronos sample, CC BY 4.0): real wheels, brake discs, tread, glass and cabin. */
+const CONCEPT = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb';
+
 /**
  * A studio-lit 3D car that looks photographed: lacquered paint, reflections, a soft shadow, a slow turn and drag to
  * look around. Returns at once: paint(colour), view('front', 'side', 'rear', 'wheel', 'top'), turnTo(0 to 1),
  * roll(speed) turns the wheels while the car travels (0 stops them), ready.
- * Car model by vicent091036 (three.js examples): credit it on the page. Your own GLB goes in model.
+ * The default car is the Khronos CarConcept sample (CC BY 4.0): credit it on the page. Your own GLB goes in model.
  */
-function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', background = null, spin = 0.12 } = {}) {
+function carStage(target, { model = CONCEPT, colour = '#b3001b', background = null, spin = 0.12 } = {}) {
   sceneStyle();
   const box = oneOf(target);
   if (!box) return { paint() {}, view() {}, turnTo() {}, roll() {}, dispose() {}, ready: Promise.resolve(false) };
@@ -202,14 +205,14 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
     renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
     if (background) scene.background = new THREE.Color(background);
     const prefilter = new THREE.PMREMGenerator(renderer);
     scene.environment = prefilter.fromScene(new RoomEnvironment(), 0.04).texture;
     // A photographed studio then takes its place: its real soft boxes are what make paint and chrome read as metal.
     import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/RGBELoader.js/+esm')
       .then(({ RGBELoader }) => new RGBELoader().loadAsync('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr'))
-      .then((studio) => { if (!live) return; studio.mapping = THREE.EquirectangularReflectionMapping; scene.environment = prefilter.fromEquirectangular(studio).texture; studio.dispose(); })
+      .then((studio) => { if (!live) return; studio.mapping = THREE.EquirectangularReflectionMapping; scene.environment = prefilter.fromEquirectangular(studio).texture; scene.environmentRotation.y = 2.4; scene.environmentIntensity = 0.75; studio.dispose(); })
       .catch(() => {});
     const key = new THREE.DirectionalLight(0xffffff, 2.2);
     key.position.set(4, 7, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 8;
@@ -222,14 +225,18 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
     const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
     const car = (await new GLTFLoader().setDRACOLoader(draco).loadAsync(model)).scene;
     if (!live) return false;
-    const lacquer = new THREE.MeshPhysicalMaterial({ color: paintNow, metalness: 0.9, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.03 });
+    const lacquer = new THREE.MeshPhysicalMaterial({ color: paintNow, metalness: 0.72, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.03 });
     const bounds = new THREE.Box3().setFromObject(car), size = bounds.getSize(new THREE.Vector3()), middle = bounds.getCenter(new THREE.Vector3());
     const scale = 4.6 / Math.max(size.x, size.z);
     car.scale.setScalar(scale);
     car.position.set(-middle.x * scale, -bounds.min.y * scale, -middle.z * scale);
     let body = car.getObjectByName('body');
     car.traverse((part) => { if (part.isMesh) { part.castShadow = true; if (!body && /body|paint|carpaint/i.test(`${part.name} ${part.material?.name}`)) body = part; } });
-    if (body?.isMesh) body.material = lacquer;
+    // A body made of several panels is painted in all of them; a second accent paint is left as it was made.
+    const painted = [];
+    car.traverse((part) => { if (part.isMesh && /^paint [12]|body ?paint|carpaint/i.test(part.material?.name ?? '')) painted.push(part); });
+    if (painted.length) body = painted[0]; else if (body?.isMesh) painted.push(body);
+    for (const panel of painted) panel.material = lacquer;
     // The car that comes with the library has flat placeholder materials: give each surface what it is made of (colour,
     // metal, roughness), so tyres are rubber, wheels are metal and the cabin is dark, and put its shadow under it.
     const SURFACES = { Tires: [0x0c0c0d, 0, 0.88], Carbon_Fiber: [0x15161a, 0.5, 0.4], Carpet: [0x101011, 0, 1], Leather: [0x1d1a18, 0, 0.62], Leather_red: [0x3d1216, 0, 0.55], Interior_dark: [0x17181a, 0.1, 0.7], Interior_light: [0x35363a, 0.1, 0.65], plastic_gray: [0x232427, 0, 0.55], metal_gray: [0x8f939b, 1, 0.3], metal_chrome: [0xe8eaee, 1, 0.08] };
@@ -237,7 +244,7 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
     const pane = car.getObjectByName('glass');
     if (pane?.isMesh) pane.material = glass;
     car.traverse((part) => {
-      const surface = part.isMesh && part !== body && part !== pane && SURFACES[part.material?.name];
+      const surface = part.isMesh && !painted.includes(part) && part !== pane && SURFACES[part.material?.name];
       if (!surface) return;
       const [tone, metalness, roughness] = surface;
       part.material = part.material.clone();
@@ -248,21 +255,31 @@ function carStage(target, { model = `${CARS}ferrari.glb`, colour = '#b3001b', ba
       contact.rotation.x = -Math.PI / 2; contact.renderOrder = 2;
       car.add(contact);
     }
-    const wheels = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'].map((name) => car.getObjectByName(name)).filter(Boolean);
+    const wheels = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr', 'WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR'].map((name) => car.getObjectByName(name)).filter(Boolean);
     const holder = new THREE.Group();
     holder.add(car); scene.add(holder);
+    // The car seen again in the floor under it, faintly, as on a showroom's polished floor.
+    const mirrored = car.clone(true), faint = new Map();
+    mirrored.traverse((part) => {
+      if (!part.isMesh) return;
+      part.castShadow = false;
+      if (!faint.has(part.material)) faint.set(part.material, Object.assign(part.material.clone(), { transparent: true, opacity: 0.11, depthWrite: true }));
+      part.material = faint.get(part.material);
+    });
+    mirrored.scale.y *= -1; mirrored.position.y *= -1;
+    holder.add(mirrored);
     box.append(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI / 2 - 0.02; controls.target.set(0, 0.6, 0);
     const goal = new THREE.Vector3();
-    let moving = true, away = 7.4;
+    let moving = true, away = 10;
     const aim = () => goal.set(...(VIEWS[wanted] ?? VIEWS.front)).normalize().multiplyScalar(wanted === 'wheel' ? away * 0.62 : away).add(controls.target);
     const fit = () => {
       const width = box.clientWidth || 1, height = box.clientHeight || 1;
       renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
       // A narrow screen stands further back, so the whole car stays in the picture.
-      away = 7.4 * Math.max(1, 1.45 / camera.aspect);
+      away = 10 * Math.max(1, 1.45 / camera.aspect);
       aim(); moving = true;
     };
     fit();
