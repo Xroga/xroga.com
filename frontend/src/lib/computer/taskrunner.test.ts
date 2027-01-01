@@ -10,7 +10,7 @@ const bundle = resolve(__dirname, '../../../public/connect/taskrunner.mjs');
 const read = async (request: IncomingMessage) => { let text = ''; for await (const piece of request) text += piece; return JSON.parse(text); };
 
 test('the shipped runner carries a task on as its own process and keeps no secret on disk', async () => {
-  const seen: Array<{ url: string; auth: string; origin: string; body: any }> = [];
+  const seen: Array<{ url: string; auth: string; origin: string; body: { request?: string; turns: Array<{ tool: string }> } }> = [];
   let asked = 0;
   const server = createServer(async (request, response) => {
     seen.push({ url: request.url!, auth: String(request.headers.authorization), origin: String(request.headers.origin), body: await read(request) });

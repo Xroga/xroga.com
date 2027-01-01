@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { handover } from './handover';
 
 const setup = (answers: Record<string, unknown> = { prepare: { ready: true } }) => {
-  const sent: Array<{ body: any; keepalive?: boolean; auth: string }> = [];
+  const sent: Array<{ body: Record<string, string>; keepalive?: boolean; auth: string }> = [];
   const page = new EventTarget();
   const fetcher = async (_url: string | URL | Request, init?: RequestInit) => {
     const body = JSON.parse(String(init!.body));

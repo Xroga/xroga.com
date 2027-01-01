@@ -32,12 +32,12 @@ test('the real connection of this system carries a task on after the page has go
   const call = async (path: string, body: unknown) => {
     const response = await fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', body: JSON.stringify(body),
       headers: { authorization: `Bearer ${KEY}`, origin, 'content-type': 'application/json' } });
-    return await response.json() as { ok: boolean; result: any; error?: string };
+    return await response.json() as { ok: boolean; result: Record<string, string & boolean>; error?: string };
   };
   try {
-    let ready: any;
+    let ready: Awaited<ReturnType<typeof call>> | void;
     for (let at = 0; at < 120 && !ready; at += 1) ready = await call('/task', { op: 'prepare' }).catch(() => sleep(500).then(() => undefined));
-    assert.equal(ready.result.ready, true, JSON.stringify(ready));
+    assert.equal(ready!.result.ready, true, JSON.stringify(ready));
     const runId = 'run-12345678';
     const job = { runId, request: 'look at this computer', turns: [], state: 'running', api: origin, origin, port, body: { request: 'look at this computer', parts: true } };
     assert.equal((await call('/task', { op: 'put', runId, job: JSON.stringify(job) })).ok, true);
