@@ -1127,3 +1127,21 @@ test('a reply that is whole and only badly framed is restated without thinking a
   assert.deepEqual(await asked(`{"command": "${'x'.repeat(5000)}"} then words`), [false, false]);
   assert.deepEqual(await asked('{"tool":"run","args":{"command":"x', 'length'), [false, false]);
 });
+
+// Live 2027-01-02 (snowcat7, shapes from the log): the start of the first call is lost on the way; its details, its closing tags
+// and any further calls arrive. Each such reply was thrown away and asked for again.
+test('a reply that lost the start of its first call keeps that call and the ones after it', () => {
+  const m = '｜｜DSML｜｜', close = `</${m} parameter>\n</${m} invoke>`;
+  const head = '{"path":"C:\\\\a\\\\make.mjs","text":"1","command":"node make.mjs","see":"C:\\\\a\\\\out.png"}';
+  const second = `<${m} invoke name="run">\n<${m} parameter name="args" string="true">{"command":"node snap.mjs","cwd":"C:\\\\a"}`;
+  const tools = (text: string) => {
+    const got = readComputerStep(text) as { tool?: string; after?: Array<{ tool: string }>; next?: Array<{ tool: string }> } | undefined;
+    return got && [got.tool, ...(got.after ?? []).map(call => call.tool), ...(got.next ?? []).map(call => call.tool)];
+  };
+  assert.deepEqual(tools(`${head}}${close}\n</${m} calls>`), ['write', 'run', 'see']);
+  assert.deepEqual(tools(`{"path":"C:\\\\a\\\\shot.png"}${close}\n${second}\n${close}\n</${m} calls>`), ['see', 'run']);
+  assert.deepEqual(tools(`{"path":"C:\\\\a\\\\shot.png"}${close}\n${second}`), ['see', 'run'], 'with the last closers gone too');
+  assert.deepEqual(tools(`{"command":"node a.mjs"}}${close}\n<${m} invoke name="see">\n<${m} parameter name="args" string="false">{"path":"C:\\\\a\\\\o.png"}</${m} parameter>`), ['run', 'see']);
+  assert.deepEqual(tools(`{"command":"node a.mjs"}${close}\n<${m} invoke name="run">\n<${m} parameter name="args" string="true">{"command":"cut`), ['run'], 'a call cut short is not guessed at');
+  assert.equal(readComputerStep(`{"path":"C:\\\\a","to":"C:\\\\b"}${close}`), undefined);
+});

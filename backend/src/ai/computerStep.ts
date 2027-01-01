@@ -661,6 +661,30 @@ function readMarkupCall(text: string): ComputerReply | undefined {
   return first && readValue(others.length ? { ...first, next: others } : first);
 }
 
+const CLOSERS = new RegExp(`^[\\s}]*</${MARK}(?:parameter|invoke)>`);
+const OPENED = new RegExp(`(?=<${MARK}invoke name=")`);
+const ARGS = new RegExp(`<${MARK}parameter name="args"[^>]*>`);
+
+/**
+ * The reply as the model meant it when the start of its first call was lost on the way: that call's details, its closing tags,
+ * and then any further calls (live 2027-01-02). The first call is named by its details, as any call without a name is; the later
+ * ones carry their names. One that is cut short ends the list, since what follows it may depend on it.
+ */
+function headlessMarkup(text: string): string | undefined {
+  const [head] = objects(text), from = text.trimStart();
+  if (!head || !from.startsWith(head) || !CLOSERS.test(from.slice(head.length))) return undefined;
+  const calls = [withNames([head])];
+  if (!calls[0]) return undefined;
+  for (const block of from.slice(head.length).split(OPENED).slice(1)) {
+    const tool = /invoke name="(\w+)"/.exec(block)?.[1], opened = ARGS.exec(block);
+    const body = opened ? block.slice(opened.index + opened[0].length).trimStart() : '';
+    const [args] = objects(body);
+    if (!tool || !args || !body.startsWith(args)) break;
+    try { calls.push(JSON.stringify({ tool, args: parseReply(args) })); } catch { break; }
+  }
+  return calls.join('\n');
+}
+
 const named = (as: unknown): { as?: string } => typeof as === 'string' && /^[\p{L}_][\p{L}\p{N}_]{0,40}$/u.test(as) ? { as } : {};
 const texts = (value: unknown): string[] => (Array.isArray(value) ? value : []).filter((item): item is string => typeof item === 'string' && item.trim() !== '').map(item => item.trim());
 
@@ -1171,6 +1195,8 @@ function answerOf(text: string, parts: string[]): ComputerReply | undefined {
 export function readComputerStep(given: string): ComputerReply | undefined {
   const text = untagged(given);
   if (unreadable(text) || !says(text)) return undefined;
+  const restored = headlessMarkup(given);
+  if (restored) return readComputerStep(restored);
   if (/<[|｜]+DSML[|｜]/.test(text)) return readMarkupCall(text);
   const parts = objects(text);
   if (isMarkup(outside(text, parts)) || (/^\s*</.test(text) && isMarkup(text))) return readMarkupCall(text);
