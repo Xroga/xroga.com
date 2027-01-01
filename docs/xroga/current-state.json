@@ -241792,7 +241792,7 @@
     {
       "id": "test-suite:cb71d87774ecb5ab35c6",
       "sourcePath": "apps/xroga-browser-extension/src/browser-control/core/tools/__tests__/tabs-adopt.test.ts",
-      "declaredTests": 7,
+      "declaredTests": 8,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -241904,7 +241904,7 @@
     {
       "id": "test-suite:ac7a07b9d396abecafe0",
       "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/finish-tidy.test.ts",
-      "declaredTests": 3,
+      "declaredTests": 4,
       "skipLocations": [],
       "focusLocations": []
     },
