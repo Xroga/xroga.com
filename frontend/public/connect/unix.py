@@ -3,7 +3,7 @@
 # Xroga website that holds the pairing key, and enforces the permission mode itself. Nothing is installed.
 # Same protocol and rules as connect/windows.ps1. Uses only Python's standard library.
 import contextlib, hashlib, hmac, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time, zipfile
-import fnmatch, shlex, threading, urllib.parse
+import fnmatch, shlex, tarfile, threading, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.etree import ElementTree
 
@@ -2596,7 +2596,11 @@ class Handler(BaseHTTPRequestHandler):
                     STATE['update'] = fresh
                     STATE['stop'] = True
                 return self.reply(200, origin, {'ok': True, 'result': {'updating': updating}})
+            if self.path == '/task':
+                return self.reply(200, origin, {'ok': True, 'result': invoke_task(request, origin)})
             if self.path == '/disconnect':
+                for folder in list(STATE.get('tasks', {})):
+                    stop_task(folder)
                 forget()   # first: once stop is set the program may end at any moment
                 shutil.rmtree(OTHERS, ignore_errors=True)
                 STATE['disconnected'] = True
@@ -2657,6 +2661,128 @@ def remember(key):
         with open(handler, 'w') as out:
             out.write('[Desktop Entry]\nType=Application\nName=Xroga Connect\nExec=/bin/sh "%s"\nTerminal=true\nNoDisplay=true\nMimeType=x-scheme-handler/xroga-computer;\n' % starter)
         subprocess.run(['xdg-mime', 'default', 'xroga-computer.desktop', 'x-scheme-handler/xroga-computer'], check=True, capture_output=True, timeout=60)
+
+
+# --- Tasks that go on after the Xroga page is closed ---------------------------------------------------------
+# The page leaves a copy of the running task here and, when it is closed, asks for it to be carried on. The runner is
+# Xroga's own program from the Xroga website, run by Node. Sign-in and pairing keys go to it on standard input only.
+TASKS = os.path.join(HOME, '.xroga', 'tasks')
+NODE_HASHES = {
+    'darwin-arm64': 'c170d6554fba83d41d25a76cdbad85487c077e51fa73519e41ac885aa429d8af',
+    'darwin-x64': '8e3dc89614debe66c2a6ad2313a1adb06eb37db6cd6c40d7de6f7d987f7d1afd',
+    'linux-arm64': 'c86830dedf77f8941faa6c5a9c863bdfdd1927a336a46943decc06a38f80bfb2',
+    'linux-x64': '219a152ea859861d75adea578bdec3dce8143853c13c5187f40c40e77b0143b2',
+}
+
+
+def node_name():
+    arm = platform.machine().lower() in ('arm64', 'aarch64')
+    return 'node-v22.21.1-%s-%s' % ('darwin' if MAC else 'linux', 'arm64' if arm else 'x64')
+
+
+def node_path():
+    if os.environ.get('XROGA_NODE'):
+        return os.environ['XROGA_NODE']
+    own = os.path.join(HOME, '.xroga', node_name(), 'bin', 'node')
+    if os.path.exists(own):
+        return own
+    found = shutil.which('node')
+    if found:
+        with contextlib.suppress(Exception):
+            if int(subprocess.run([found, '--version'], capture_output=True, text=True, timeout=10).stdout.lstrip('v').split('.')[0]) >= 20:
+                return found
+    return None
+
+
+def fetch_node():
+    """Beside everything else, and unpacked only if it is exactly the file Node published."""
+    name = node_name()
+    os.makedirs(TASKS, exist_ok=True)
+    part = os.path.join(TASKS, name + '.part')
+    try:
+        urllib.request.urlretrieve('https://nodejs.org/dist/v22.21.1/%s.tar.gz' % name, part)
+        with open(part, 'rb') as got:
+            same = hashlib.sha256(got.read()).hexdigest() == NODE_HASHES[name.split('v22.21.1-')[1]]
+        if same:
+            with tarfile.open(part) as packed:
+                packed.extract('%s/bin/node' % name, os.path.join(HOME, '.xroga'))
+    finally:
+        with contextlib.suppress(OSError):
+            os.remove(part)
+
+
+def task_folder(run_id):
+    if not re.fullmatch(r'[A-Za-z0-9-]{8,64}', run_id):
+        raise ValueError('Unknown task.')
+    return os.path.join(TASKS, run_id)
+
+
+def stop_task(folder):
+    note = os.path.join(folder, 'pid')
+    try:
+        with open(note) as kept:
+            number = int(kept.readline())
+    except (OSError, ValueError):
+        return
+    running = STATE.setdefault('tasks', {}).pop(folder, None)
+    # Only the runner itself: after a restart of the computer the number may belong to something else.
+    asked = subprocess.run(['ps', '-p', str(number), '-o', 'command='], capture_output=True, text=True).stdout
+    if 'taskrunner.mjs' in asked:
+        with contextlib.suppress(OSError):
+            os.kill(number, signal.SIGKILL)
+    if running:
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            running.wait(3)
+    with contextlib.suppress(OSError):
+        os.remove(note)
+
+
+def invoke_task(request, origin):
+    op = str(request.get('op'))
+    runner = os.path.join(TASKS, 'taskrunner.mjs')
+    if op == 'prepare':
+        os.makedirs(TASKS, exist_ok=True)
+        with contextlib.suppress(Exception):
+            with urllib.request.urlopen(ORIGINS[0] + '/connect/taskrunner.mjs', timeout=8) as got:
+                fresh = got.read()
+            with open(runner, 'wb') as kept:
+                kept.write(fresh)
+        if not node_path() and not (STATE.get('node_fetch') and STATE['node_fetch'].is_alive()):
+            STATE['node_fetch'] = threading.Thread(target=fetch_node, daemon=True)
+            STATE['node_fetch'].start()
+        return {'ready': bool(node_path() and os.path.exists(runner))}
+    folder = task_folder(str(request.get('runId')))
+    file = os.path.join(folder, 'job.json')
+    if op == 'put':
+        stop_task(folder)
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        with open(file, 'w', encoding='utf-8') as kept:
+            kept.write(str(request.get('job')))
+        return {'kept': True}
+    if op == 'start':
+        node = node_path()
+        if not node or not os.path.exists(runner) or not os.path.exists(file):
+            return {'started': False}
+        stop_task(folder)
+        # Its own session, so that closing this Terminal window does not end the task.
+        running = subprocess.Popen([node, runner, folder], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        running.stdin.write(json.dumps({'token': str(request.get('token')), 'key': KEY}).encode())
+        running.stdin.close()
+        STATE.setdefault('tasks', {})[folder] = running
+        with open(os.path.join(folder, 'pid'), 'w') as kept:
+            kept.write(str(running.pid))
+        print(time.strftime('%H:%M:%S'), ' the page was closed; the task goes on', flush=True)
+        return {'started': True}
+    if op == 'take':
+        # The page is back: the runner stops and hands over what it has.
+        stop_task(folder)
+        job = None
+        if os.path.exists(file):
+            with open(file, encoding='utf-8') as kept:
+                job = kept.read()
+        shutil.rmtree(folder, ignore_errors=True)
+        return {'job': job}
+    raise ValueError('Unknown task request.')
 
 
 def forget():
