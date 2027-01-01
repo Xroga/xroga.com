@@ -1587,55 +1587,9 @@ export async function uploadChatFile(
       },
     );
 
-  const comma =
-    dataUrl.indexOf(
-      ',',
-    );
-
-  const dataBase64 =
-    comma >=
-    0
-      ? dataUrl.slice(
-          comma +
-          1,
-        )
-      : dataUrl;
-
-  const contentType =
-    file.type ||
-    'application/octet-stream';
-
-  try {
-    const data =
-      await apiFetch<{
-        url: string;
-      }>(
-        '/api/media/upload',
-
-        {
-          method:
-            'POST',
-
-          body:
-            JSON.stringify({
-              filename:
-                file.name,
-
-              contentType,
-
-              dataBase64,
-            }),
-        },
-      );
-
-    return data.url;
-  } catch {
-    return dataUrl.startsWith(
-      'data:',
-    )
-      ? dataUrl
-      : `data:${contentType};base64,${dataBase64}`;
-  }
+  // Kept as a data URL in this browser. The old upload route is retired: posting the file there only sent it to the
+  // server to be refused, and this same value was used.
+  return dataUrl;
 }
 
 /** The browser's own language and time zone, so answers can use the reader's currency and local examples. */
