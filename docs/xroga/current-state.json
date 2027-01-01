@@ -4421,7 +4421,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "b256b9de7a8449c2c074c55bd7ff497280a7e48913c0c8d1ffc454778364b30d",
+      "sha256": "7f48c0eae3a7397b6712c2c0f141a595ad2332ba6cb755d4d736d9cab062d092",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -88506,7 +88506,7 @@
       "id": "surface:1dacf962de020747d05b",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/activity/ActivityTimeline.tsx",
-      "sha256": "a261dc8c119830fc4e3567727d1df0eea97a82594961c89471ba13f6feb0d8dd",
+      "sha256": "5e7448b424dc7da50d954047488051338bb363e3b78a475e40fbd8779c6c82c8",
       "symbols": [
         "ActivityTimeline",
         "ActivityTimelineProps",
@@ -88524,6 +88524,7 @@
         "acted",
         "before",
         "changedFiles",
+        "current",
         "duration",
         "earlierSteps",
         "elapsed",
@@ -88550,6 +88551,7 @@
         "setLiveOpen",
         "setOpen",
         "shown",
+        "since",
         "startedAt",
         "steps",
         "summary",
@@ -135084,7 +135086,7 @@
       "id": "surface:59b4982fa6c06a84b18a",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/browserCheck.ts",
-      "sha256": "06d2986a280b241072d75e462c5fb771b1d67700b470e1f0a613101d2373164f",
+      "sha256": "d6980ee7d7edb0438916929c38aedc0a4935c6117f2390b1c8bbe42faccc932f",
       "symbols": [
         "ACT",
         "IMPORTED",
@@ -181246,7 +181248,7 @@
       "id": "surface:5db0c7634debe4a23416",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/previewCheck.ts",
-      "sha256": "c85df490ef5a079cdaba6922ab99305ea4addb45506ffd25fa050050e6949537",
+      "sha256": "e3dee9c8d0a3c45e070125b0e4a8d5e352246124b7bf562953406763644e8410",
       "symbols": [
         "CHECK_SANDBOX",
         "CONTROLS",
@@ -186087,11 +186089,10 @@
       "id": "surface:6b92f901d9a0bce93b5f",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/site/scenes.js",
-      "sha256": "fa42b9a49b95aa3c47053bc5dacc5b414c74141a55bab5fe43c741ae6446ba89",
+      "sha256": "8e2daa0902e958122f1bfcd4e7675eb582a2a1608fe13c10bfb828958460458b",
       "symbols": [
         "CARS",
         "PHOTOS",
-        "THREE_AT",
         "VIEWS",
         "aim",
         "all",
@@ -186209,7 +186210,13 @@
         "wipeIn",
         "year"
       ],
-      "imports": [],
+      "imports": [
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm"
+      ],
       "runtimeImports": [],
       "entryPoints": [],
       "callers": [],
@@ -186219,7 +186226,12 @@
         "declared-host:api.openverse.org",
         "declared-host:cdn.jsdelivr.net",
         "declared-host:threejs.org",
-        "declared-host:www.gstatic.com"
+        "declared-host:www.gstatic.com",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js/+esm",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -228278,7 +228290,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:6cd525db840090fb6f7e",
+      "id": "finding:7b3eb7a1d074d11110af",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 42,
       "kind": "SIMULATE",
@@ -228288,7 +228300,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:393d40de09240b70abb0",
+      "id": "finding:52be724ca960b83ea717",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 74,
       "kind": "PLACEHOLDER",
@@ -239142,9 +239154,9 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:608f6ebe79a19c3ccf45",
+      "id": "frontend-call:95c2cb33932489eb07ca",
       "sourcePath": "frontend/src/lib/site/scenes.js",
-      "line": 279,
+      "line": 278,
       "callee": "fetch",
       "reachable": false
     },
