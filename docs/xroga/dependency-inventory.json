@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "7e211b82382e5dc37ae416bdeb44573c9477e3ac",
+  "source_sha": "6ced5f55243973225e2ffd4cfc2dc5910b972cfe",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -8827,7 +8827,8 @@
         "backend/src/ai/skillLibrary.ts",
         "frontend/src/lib/game/humans.js",
         "frontend/src/lib/game/rigged.js",
-        "frontend/src/lib/game/sculpted.js"
+        "frontend/src/lib/game/sculpted.js",
+        "frontend/src/lib/site/scenes.js"
       ],
       "hostnames": [
         "raw.githubusercontent.com"
@@ -8857,7 +8858,8 @@
         "backend/src/ai/skillLibrary.ts",
         "frontend/src/lib/game/humans.js",
         "frontend/src/lib/game/rigged.js",
-        "frontend/src/lib/game/sculpted.js"
+        "frontend/src/lib/game/sculpted.js",
+        "frontend/src/lib/site/scenes.js"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -21368,7 +21370,7 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "sha256": "c5122e900964e7f4475b37ea94bfd96dd905f17ec58d8d0e6a0a3caccd215aea"
+      "sha256": "ba00ae7a1f991a6cb7193854c1cb10f4c091f1d1060af2ca6b6d7b7599113cbc"
     },
     {
       "path": "backend/src/ai/builderTables.ts",
@@ -21464,7 +21466,7 @@
     },
     {
       "path": "backend/src/ai/computerSkills.ts",
-      "sha256": "d6a3e87e706736a40fb4ea07dda118d756a0f59305e0e7c98cebf21f1db03d18"
+      "sha256": "2f84c38f5e56eb7db59c2a5abeab1bda630ea08f8e3658a69eced7b4d5c84074"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
@@ -27852,7 +27854,7 @@
     },
     {
       "path": "frontend/src/components/response-experience-v2/ConversationTurnV2.tsx",
-      "sha256": "015fa0a41bb356375422e3255e117617e536f7ae57561d53738b341e28da3392"
+      "sha256": "fe5a4c26a8de0b6862e349057cb6510782a3238b0b407ac21d6169e0910b112d"
     },
     {
       "path": "frontend/src/components/response-experience-v2/DataV2.tsx",
@@ -29152,7 +29154,7 @@
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersScenes.ts",
-      "sha256": "dee7c64e6de4d8d382c78d2500110ef671efc54edc1ef8a184a1701ae2194a94"
+      "sha256": "44d4fc248ffe3a81ab48823e96bb81184f52127e014027c301e2cf694fa00f9f"
     },
     {
       "path": "frontend/src/lib/browserBuilder/helpersShape.ts",
@@ -31388,7 +31390,7 @@
     },
     {
       "path": "frontend/src/lib/site/scenes.js",
-      "sha256": "b67d4f25c40a7ab13830ce7b653a6c80392b1a5d9df253117c7009ef30c40e92"
+      "sha256": "60d00880a2124c8d54fa57ea1e90d5399dc54b92fedcd8cf9f59b6192ebeed42"
     },
     {
       "path": "frontend/src/lib/siteHealthAudit.ts",
@@ -42174,66 +42176,73 @@
       "credentialsInUrl": false
     },
     {
-      "hostname": "cdn.jsdelivr.net",
+      "hostname": "raw.githubusercontent.com",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 199,
+      "line": 180,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 199,
+      "line": 202,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 199,
+      "line": 202,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 200,
+      "line": 202,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 200,
+      "line": 203,
       "credentialsInUrl": false
     },
     {
       "hostname": "cdn.jsdelivr.net",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 210,
+      "line": 203,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cdn.jsdelivr.net",
+      "protocol": "https:",
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 213,
       "credentialsInUrl": false
     },
     {
       "hostname": "dl.polyhaven.org",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 211,
+      "line": 214,
       "credentialsInUrl": false
     },
     {
       "hostname": "www.gstatic.com",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 222,
+      "line": 225,
       "credentialsInUrl": false
     },
     {
       "hostname": "api.openverse.org",
       "protocol": "https:",
       "path": "frontend/src/lib/site/scenes.js",
-      "line": 303,
+      "line": 320,
       "credentialsInUrl": false
     },
     {
@@ -43094,21 +43103,21 @@
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 176,
+      "line": 178,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 179,
+      "line": 181,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/builderSkills.ts",
-      "line": 197,
+      "line": 199,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -60203,6 +60212,13 @@
     {
       "path": "frontend/src/lib/site/effects.js",
       "line": 281,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/site/scenes.js",
+      "line": 262,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
