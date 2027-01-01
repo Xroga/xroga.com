@@ -31205,13 +31205,13 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46",
+      "sourceSha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c",
       "callIds": [
-        "23fa81a9ed920d7beaf2",
-        "34f70e4dd2d03c083266",
-        "916ce824d9917776a8d2",
-        "9ed9e23bb573959a3c07",
-        "e74263549f28e3c3289e"
+        "a284f602989925f9b784",
+        "9052ebd667d837e1646c",
+        "9fed86f34f446bc7f162",
+        "1a6e6b2026f30ebfc962",
+        "fc0bd4276d269bb500ef"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over regular-expression matches of text already in memory. No identity, database handle, client or storage authority is involved; this file opens no Supabase client.",
@@ -31220,17 +31220,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
+          "sha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
+          "sha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
+          "sha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c"
         }
       ],
       "dbCallReview20261225": {
@@ -33709,10 +33709,10 @@
     },
     {
       "path": "frontend/src/lib/video/evidence.ts",
-      "sourceSha256": "492c2925c32e74f51eb4871d2d20a7296ae4b90b78976599b1c05004779716e8",
+      "sourceSha256": "588f049bc722b9d8b1b6b6fb70f4d2e81eb90dea6a874bd43ed54523c6bd53a8",
       "callIds": [
         "c89c3312b0f5b2909282",
-        "69f97125f87c60e308b2"
+        "d98d772b92a6dd926940"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Built-in Array.from over values already in memory. These lines open no database, storage client or identity.",
@@ -33721,12 +33721,12 @@
         {
           "path": "frontend/src/lib/video/evidence.ts",
           "marker": "Array.from({ length: videos }, () => 0), shared: Math.min(ro",
-          "sha256": "492c2925c32e74f51eb4871d2d20a7296ae4b90b78976599b1c05004779716e8"
+          "sha256": "588f049bc722b9d8b1b6b6fb70f4d2e81eb90dea6a874bd43ed54523c6bd53a8"
         },
         {
           "path": "frontend/src/lib/video/evidence.ts",
           "marker": "Array.from({ length: videos }, () => each), shared: 0 };",
-          "sha256": "492c2925c32e74f51eb4871d2d20a7296ae4b90b78976599b1c05004779716e8"
+          "sha256": "588f049bc722b9d8b1b6b6fb70f4d2e81eb90dea6a874bd43ed54523c6bd53a8"
         }
       ],
       "backlogReview20261225": {
