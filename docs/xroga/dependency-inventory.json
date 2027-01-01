@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "cefcc6bb81176a675bc65d02d893dea864754b70",
+  "source_sha": "f72dc2c3d1d6d05850d5662a6b9b6d6ccc7bdb0f",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -21532,7 +21532,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "41a1a15bbf39a46c10eb54dcd8ca6e91a0a38e3080022590cb1f0ebec448036e"
+      "sha256": "07a40cf78bea072347694298175d4546be65f6865be60ce70524940563f13ca7"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -23660,7 +23660,7 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5"
+      "sha256": "f7efbc57033b4363613d3b9485ccbec3436936ec173a0c9fa308479c531fb4e3"
     },
     {
       "path": "backend/src/routes/computerDevices.ts",
@@ -43549,7 +43549,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 1098,
+      "line": 1113,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
