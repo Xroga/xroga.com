@@ -199,8 +199,8 @@ function carStage(target, { model = CONCEPT, colour = '#b3001b', background = nu
   let rolling = 0;
   const ready = (async () => {
     const [THREE, { GLTFLoader }, { DRACOLoader }, { RoomEnvironment }, { OrbitControls }] = await Promise.all([
-      import('https://cdn.jsdelivr.net/npm/three@0.170.0/+esm'), import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm'), import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js/+esm'),
-      import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm'), import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm')]);
+      import(/* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm'), import(/* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js/+esm'), import(/* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js/+esm'),
+      import(/* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js/+esm'), import(/* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm')]);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

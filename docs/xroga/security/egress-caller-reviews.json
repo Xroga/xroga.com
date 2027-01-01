@@ -4854,7 +4854,7 @@
     {
       "id": "19343161fc1afbd3f2fb",
       "callSha256": "e0dd4c3db934a9e16a5fd17e4c715e71ece2b715816fb1f48e18c3bbb91da185",
-      "sourceFileSha256": "d09f30e4e3118b9267cd4cc1bcc271c413ed8869b57890adf730b7f13c4c6b8f",
+      "sourceFileSha256": "daa27db0cc2e79ac55d5a6f87c4b6d48cf0ad20e750c0bb5015abf5a2ad9f015",
       "disposition": "VERIFIED_GUARD",
       "trust": "EXACT_AUTHENTICATED_MANUAL_PCM_TO_PINNED_FREE_CLOUDFLARE_ACCOUNT_AND_MODEL_ONLY",
       "tenantAuthority": "ISSUED_ACTOR_OWNER_RESERVATION_AUDIT_REVOCATION_CANCELLATION_AND_ZERO_SETTLEMENT_BEFORE_PUBLICATION_NO_PAID_FALLBACK",
@@ -8182,6 +8182,22 @@
         }
       ],
       "review": "Fixed public origin, and the name comes only from the fixed DRESSING list in the same file. No credential or personal data is sent. The file addresses in the answer are then loaded as Poly Haven gives them and are not restricted by this code. Source read by Claude on 2026-12-31; no separate human review is claimed."
+    },
+    {
+      "id": "7a98a01a2fceee42cce7",
+      "callSha256": "8dc9dfea12396a023c893d388360f1528f7bee40f4092e44bcf227ab11e6806d",
+      "sourceFileSha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "CODE_SHIPPED_INTO_THE_PERSONS_OWN_APP_NO_XROGA_AUTHORITY",
+      "tenantAuthority": "NONE_GRANTED",
+      "evidence": [
+        {
+          "path": "frontend/src/lib/site/scenes.js",
+          "marker": "const answer = await fetch(`${PHOTOS}${encodeURIComponent(query)}",
+          "sha256": "01601f39ef7c88605f8b7b16cdb3ede5a2448ddfad30088b51006eff9ce3d94c"
+        }
+      ],
+      "review": "Fixed public origin (api.openverse.org); the only thing sent is the encoded search words the built page asks with. No credential is sent and results are kept in that browser only. Picture addresses in the answer are then loaded as Openverse gives them and are not restricted by this code. Source read by Claude on 2027-01-01; no separate human review is claimed."
     }
   ]
 }

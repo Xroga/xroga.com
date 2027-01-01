@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, STEP_COPIES, stepCallKey, stepFailureReceipt, takeComputerStep, sentBack } from './computerStep.js';
+import { draftingWatch, DRAFTING_CHARS, whyUnusable, COMPUTER_TOOLS, computerStepEffort, computerStepMessages, computerStepSchema, computerStepCorrection, readComputerStep, NO_COMPUTER, handBack, STEP_COPIES, stepCallKey, stepFailureReceipt, takeComputerStep, sentBack } from './computerStep.js';
 
 test('a reply is a known tool call or an answer, and nothing else', () => {
   assert.deepEqual(readComputerStep('```json\n{"say":"Looking","tool":"list","args":{"path":"~"}}\n```'), { tool: 'list', args: { path: '~' }, say: 'Looking' });
@@ -1030,4 +1030,21 @@ test('a working step designs each piece for its own request and chooses found mo
   assert.match(system, /never a house style/i);
   assert.match(system, /grows out of that body/i);
   assert.match(system, /find models <words> --look/);
+});
+
+test('a step that drafts its file in thought is stopped once and told to write it, and debugging keeps all its thinking', () => {
+  const step = (result: string) => computerStepSchema.parse({ attempt: '11111111-1111-4111-8111-111111111111', request: 'make a scene', computer: 'Windows 11', turns: [{ tool: 'run', args: { command: 'node build.mjs' }, result }] });
+  const drafting = draftingWatch(step('{"exitCode":0}'), 'high')!;
+  drafting.thought(DRAFTING_CHARS - 1);
+  assert.equal(drafting.signal.aborted, false);
+  drafting.thought(2);
+  assert.equal(drafting.signal.aborted, true);
+  // Once the reply has started the thinking is over: nothing is thrown away.
+  const answering = draftingWatch(step('{"exitCode":0}'), 'high')!;
+  answering.answered();
+  answering.thought(DRAFTING_CHARS * 2);
+  assert.equal(answering.signal.aborted, false);
+  assert.equal(draftingWatch(step('Failed: TypeError in build.mjs'), 'high'), undefined);
+  assert.equal(draftingWatch(step('{"exitCode":0}'), 'max'), undefined);
+  assert.equal(draftingWatch(step('{"exitCode":0}'), 'none'), undefined);
 });

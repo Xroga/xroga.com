@@ -10,9 +10,10 @@ test('looking at a long command again updates its row instead of adding one', ()
   assert.equal(stepLabel('output', {}).did, 'Read the command output');
 });
 
-test('the working line is first and the plan last', () => {
+test('the working line comes after the work done and the plan', () => {
   const view = readFileSync(new URL('../../components/activity/ActivityTimeline.tsx', import.meta.url), 'utf8');
   const running = view.slice(view.indexOf('const work = splitLiveStep'));
-  assert.ok(running.indexOf('data-testid="live-line"') < running.indexOf('entries={work.entries}'));
+  // What is being done now sits under the work already done, so it is always the newest thing on screen.
   assert.ok(running.indexOf('entries={work.entries}') < running.indexOf('entries={plan}'));
+  assert.ok(running.indexOf('entries={plan}') < running.indexOf('data-testid="live-line"'));
 });
