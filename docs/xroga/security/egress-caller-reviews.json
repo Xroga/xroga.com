@@ -3447,7 +3447,7 @@
     {
       "id": "d836bcd400bd13ddac6c",
       "callSha256": "02080ee9df2029343f4a9ce242af5ea993a030cc7d8e206f90eb5ab207dd5d52",
-      "sourceFileSha256": "3345223b6dda367c08e50d05d9ee4b68dbdbabe5aee970b1351e8dc9daf11e06",
+      "sourceFileSha256": "691bae661e7c10cee92aee1ac15fcab89329364c40354017de4640e00358b6a3",
       "disposition": "REVIEWED_FIXED_DEPENDENCY",
       "trust": "LOCAL_FILE_OBJECT_URL_TO_EXPLICIT_USER_CLIPBOARD_ONLY",
       "tenantAuthority": "LOCAL_OR_SCOPED_FIXED_DEPENDENCY_ONLY_NO_NEW_ACTOR_PROVIDER_OR_CONSEQUENTIAL_ACTION_GRANT_HIGHER_CALLERS_UNPROMOTED",
@@ -7597,7 +7597,7 @@
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       },
       "securityRecheck20270101": {
-        "previousSourceSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+        "previousSourceSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
         "review": "The call is unchanged. Only the code that asks before a model download changed, so a refusal is remembered.",
         "limit": "Source read by Claude only. No separate human review is claimed."
       }
@@ -7624,7 +7624,7 @@
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       },
       "securityRecheck20270101": {
-        "previousSourceSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+        "previousSourceSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
         "review": "The call is unchanged. Only the code that asks before a model download changed, so a refusal is remembered.",
         "limit": "Source read by Claude only. No separate human review is claimed."
       }
@@ -7651,7 +7651,7 @@
         "ownerApproval": "Owner approved in chat on 2026-12-27: \"Yes, update them\", asked whether to commit these record updates once pinned to current main. No separate human code review is claimed."
       },
       "securityRecheck20270101": {
-        "previousSourceSha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa",
+        "previousSourceSha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b",
         "review": "The call is unchanged. Only the code that asks before a model download changed, so a refusal is remembered.",
         "limit": "Source read by Claude only. No separate human review is claimed."
       }

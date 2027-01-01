@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "0f8d99290bb172485fa5f1f323f07b31b23ee004dfa2e44aca3f0e0961d7fc76",
+  "sourceTreeDigest": "21794a30fba9db8e6e05275eb98f8f3bd8122cfcf5394ab7a5f19af64c820f91",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -7054,7 +7054,7 @@
     {
       "id": "cb38786a4bb8813f1f52",
       "file": "frontend/src/lib/local/ai.ts",
-      "line": 99,
+      "line": 106,
       "entryPoint": "askLocal",
       "transport": "send",
       "callee": "send",
@@ -7069,14 +7069,14 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ]
     },
     {
       "id": "3d8284c06a91a705ad7c",
       "file": "frontend/src/lib/local/ai.ts",
-      "line": 108,
+      "line": 115,
       "entryPoint": "run",
       "transport": "send",
       "callee": "send",
@@ -7091,14 +7091,14 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ]
     },
     {
       "id": "a4f67005bd11e7c854c1",
       "file": "frontend/src/lib/local/ai.ts",
-      "line": 117,
+      "line": 124,
       "entryPoint": "forgetModels",
       "transport": "send",
       "callee": "send",
@@ -7113,7 +7113,7 @@
         {
           "path": "frontend/src/lib/local/ai.ts",
           "marker": "send('forget', {})",
-          "sha256": "c1ed7571c3afa1431820eeefe302cd6e03d53d76671fafd2974ff87e91ba08fa"
+          "sha256": "b94b26fcb7c57ba040a376b41f81348d54722611dba6cd047c94a0d12477176b"
         }
       ]
     },

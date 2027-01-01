@@ -954,24 +954,33 @@ const nameless = (text: string, parts: string[]) => parts.length > 0 && !says(ou
 const SHAPES: Array<[Call['tool'], string[], string[]]> = [
   ['edit', ['path', 'old', 'new'], ['all']],
   ['write', ['path', 'text'], ['append', 'command', 'see', 'cwd']],
-  ['write', ['path', 'edits', 'command'], ['see', 'cwd']],
+  ['write', ['path', 'edits'], ['command', 'see', 'cwd']],
   ['run', ['command'], ['cwd', 'waitMs', 'admin', 'sandbox', 'files', 'on']],
   ['output', ['id'], ['waitMs', 'find']],
 ];
 /** What stands beside a call's details, not among them. Only "say" was set aside, so a nameless write that also listed its needs was thrown away. */
 const BESIDE = ['say', 'needs', 'skills', 'plan', 'step', 'check', 'then'];
+const MARKUP_WORD = /^(?:tool|tool_call|tool_calls|function_calls|calls|name|args|invoke|parameter|string|DSML|antml|json|think|run|write|edit|read|see|list|output)$/;
 /** The names in a reply that could not be used, and how much stood before them. Names only, never a value. */
 export function replyShape(text: string): string[] {
   const parts = objects(text);
+  // What stood around the details, as a shape: tags and tool names stay, every other word is only "w".
+  const around = outside(text, parts).replace(/[\p{L}\p{N}_]+/gu, word => MARKUP_WORD.test(word) ? word : 'w').replace(/\s+/g, ' ').trim().slice(0, 120);
   return [`before:${parts[0] ? text.indexOf(parts[0]) : text.length}`, ...parts.slice(0, 4).map(part => {
     try { return Object.keys(parseReply(part) as object).filter(name => /^[a-z_]{1,20}$/i.test(name)).join(','); } catch { return 'unparsed'; }
-  })];
+  }), ...(around ? [`around:${around}`] : [])];
 }
 function toolOf(details: unknown): Call['tool'] | undefined {
   if (!details || typeof details !== 'object' || Array.isArray(details)) return undefined;
   const names = Object.keys(details).filter(name => !BESIDE.includes(name));
   const path = (details as { path?: unknown }).path;
-  if (names.length === 1 && typeof path === 'string' && /\.\w{1,8}$/.test(path)) return /\.(?:png|jpe?g|bmp|gif|tiff?)$/i.test(path) ? 'see' : 'read';
+  // A path, alone or with where to go on from, is only ever a look: at a picture, a document, a file or a folder.
+  if (typeof path === 'string' && names.includes('path') && names.every(name => name === 'path' || name === 'from')) {
+    if (/\.(?:docx|xlsx|pptx)$/i.test(path)) return 'document';
+    // A folder alone may be one to make, so it is asked about; with "from" it can only be a look.
+    if (!/\.\w{1,8}$/.test(path)) return names.length === 2 ? 'list' : undefined;
+    return names.length === 1 && /\.(?:png|jpe?g|bmp|gif|tiff?)$/i.test(path) ? 'see' : 'read';
+  }
   return SHAPES.find(([, needs, may]) => needs.every(name => names.includes(name)) && names.every(name => needs.includes(name) || may.includes(name)))?.[0];
 }
 /** The same calls with their names put back, or nothing when even one of them could be for another tool. */
@@ -989,6 +998,11 @@ function withNames(parts: string[]): string | undefined {
   return calls.join('\n');
 }
 
+const LOOK = /^\{"tool":"(?:read|see|list|document)"/;
+/** Closing tags of the model's own call markup, left behind the JSON: with them there, a whole command was thrown away. */
+const LEFT_TAGS = /(?:\s*<\/(?:[|｜]+DSML[|｜]+ ?|antml:)?(?:invoke|parameter|tool_calls?|function_calls?|calls|args|tool)>)+\s*$/;
+const untagged = (text: string): string => /^\s*\{/.test(text) ? text.replace(LEFT_TAGS, '') : text;
+
 /**
  * A reply that opens with the bare details of a call and has more after them. On 2026-12-24 the names of two calls were lost on the way:
  * `{"path": ..., "text": ...}}cd ...; python make.py` was shown as the finished answer, just when a wrong workbook was being put right.
@@ -999,7 +1013,8 @@ function cutCall(text: string, parts: string[]): { call?: string } | undefined {
   const [first] = parts, from = text.trimStart();
   if (!first || !from.startsWith(first) || ACTION.test(first) || !says(outside(text, parts))) return undefined;
   const call = withNames([first]);
-  if (/^\s*}/.test(from.slice(first.length))) return call ? { call } : {};
+  // A look changes nothing, so it is taken whatever stands behind it; anything else might be an example and is asked about.
+  if (/^\s*}/.test(from.slice(first.length)) || (call && LOOK.test(call))) return call ? { call } : {};
   return call ? {} : undefined;
 }
 
@@ -1099,7 +1114,7 @@ function madeAlready(reply: ComputerReply, turns: ComputerStep['turns']): boolea
   return asked.every(one => done.has(one));
 }
 
-export async function takeComputerStep(messages: ChatMessage[], ask: (messages: ChatMessage[], again: boolean) => Promise<StepResult>, turns: ComputerStep['turns'] = []): Promise<ComputerReply | undefined> {
+export async function takeComputerStep(messages: ChatMessage[], ask: (messages: ChatMessage[], again: boolean, restate?: boolean) => Promise<StepResult>, turns: ComputerStep['turns'] = []): Promise<ComputerReply | undefined> {
   const usable = (result: StepResult) => result.finishReason === 'stop' ? readComputerStep(result.text) : undefined;
   let first: StepResult | undefined;
   try { first = await ask(messages, false); } catch (error) {
@@ -1115,7 +1130,9 @@ export async function takeComputerStep(messages: ChatMessage[], ask: (messages: 
   if (read) return read;
   const correction = first ? computerStepCorrection(first.finishReason, first.text) : { content: EMPTY_REPLY };
   if (!correction) return undefined;
-  return usable(await ask([...messages, { role: 'assistant', content: (first && unreadable(first.text) ? '(unreadable characters)' : first?.text.slice(0, 4_000)) || (first ? '(cut off)' : '(no text)') }, { role: 'user', content: correction.content }], true));
+  // Shown whole to itself with only its frame to mend, there is nothing left to decide: it was decided in the first reply.
+  const restate = first?.finishReason === 'stop' && first.text.length <= 4_000 && ['nameless', 'mixed', 'backslash', 'broken'].includes(whyUnusable(first.text));
+  return usable(await ask([...messages, { role: 'assistant', content: (first && unreadable(first.text) ? '(unreadable characters)' : first?.text.slice(0, 4_000)) || (first ? '(cut off)' : '(no text)') }, { role: 'user', content: correction.content }], true, restate));
 }
 
 /** Why the page sent the last answer back, for the log: a kind, never the words. A live run lost 10 s to one on 2026-12-24 and nothing said which. */
@@ -1151,7 +1168,8 @@ function answerOf(text: string, parts: string[]): ComputerReply | undefined {
   return isWholeAnswer(shown) ? { done: shown.trim() } : undefined;
 }
 
-export function readComputerStep(text: string): ComputerReply | undefined {
+export function readComputerStep(given: string): ComputerReply | undefined {
+  const text = untagged(given);
   if (unreadable(text) || !says(text)) return undefined;
   if (/<[|｜]+DSML[|｜]/.test(text)) return readMarkupCall(text);
   const parts = objects(text);
