@@ -31205,7 +31205,7 @@
     },
     {
       "path": "backend/src/ai/browserBuilderStep.ts",
-      "sourceSha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46",
+      "sourceSha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c",
       "callIds": [
         "23fa81a9ed920d7beaf2",
         "34f70e4dd2d03c083266",
@@ -31220,17 +31220,17 @@
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(page.content.matchAll(pattern)",
-          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
+          "sha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(outline.matchAll(/^- (.+)$/gm)",
-          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
+          "sha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c"
         },
         {
           "path": "backend/src/ai/browserBuilderStep.ts",
           "marker": "Array.from(text.matchAll(/```rename",
-          "sha256": "9dc270c6e626d9b773b6c01ccb5b12af3972ff15b819ac81d1f7685775e15c46"
+          "sha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c"
         }
       ],
       "dbCallReview20261225": {
