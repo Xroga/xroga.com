@@ -2984,7 +2984,7 @@
       "id": "surface:2c75e9d099988ae58334",
       "subsystem": "browser_sandbox",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "sha256": "1cd30a5478207d1ae638854fbe5e40dec7ffac09560e49b92b172b5ee7970f6c",
+      "sha256": "352bac6cfcdb59fd2f76563ac25c61225bc6caec7394d2b4f3121d0000a6cd80",
       "symbols": [
         "ADDRESS",
         "APP_WORDS",
@@ -3015,6 +3015,7 @@
         "PLAN_ASK",
         "PLAN_FIRST",
         "READY_FILES",
+        "REAL_THINGS",
         "REPORT",
         "REPORT_CHANGE",
         "REPOS",
@@ -3092,6 +3093,7 @@
         "listing",
         "local",
         "long",
+        "look",
         "lookInRepository",
         "lookInRepositoryWithNotes",
         "lookupGaps",
@@ -3139,6 +3141,7 @@
         "readBuilderStep",
         "readFinished",
         "readParts",
+        "real",
         "reasoningMode",
         "reliedOn",
         "renamed",
@@ -3181,6 +3184,7 @@
         "unnamedPage",
         "unseen",
         "used",
+        "usual",
         "wanted",
         "whichProject",
         "whole",
@@ -4421,7 +4425,7 @@
       "id": "surface:b206af7f30192cc6a3d8",
       "subsystem": "ai_execution",
       "sourcePath": "backend/src/ai/builderSkills.ts",
-      "sha256": "20b3db11b9d307cef7897c323c3c37a3c5ba768f99390832392d280a3e718f17",
+      "sha256": "57f638c7810d8f33c5a7f763155569b9d2f9b40c5cd46700dbcd238cd73b94be",
       "symbols": [
         "BUILDER_SKILLS",
         "BuilderSkill",
@@ -50975,7 +50979,7 @@
       "id": "surface:9bd59dc251f0f14ea40b",
       "subsystem": "backend_routes",
       "sourcePath": "backend/src/routes/voiceFree.ts",
-      "sha256": "d09f30e4e3118b9267cd4cc1bcc271c413ed8869b57890adf730b7f13c4c6b8f",
+      "sha256": "daa27db0cc2e79ac55d5a6f87c4b6d48cf0ad20e750c0bb5015abf5a2ad9f015",
       "symbols": [
         "MAX_CONCURRENT_PER_USER",
         "SPOKEN_LANGUAGES",
@@ -134275,7 +134279,7 @@
         "frontend/src/hooks/useBackgroundBuildJobs.ts:4",
         "frontend/src/hooks/useBuildCompletionAlerts.ts:4",
         "frontend/src/lib/browserBuilder/runner.ts:485",
-        "frontend/src/lib/browserBuilder/runner.ts:549",
+        "frontend/src/lib/browserBuilder/runner.ts:551",
         "frontend/src/lib/browserPush.ts:1",
         "frontend/src/lib/builderApi.ts:4",
         "frontend/src/lib/builderApiPhase2.ts:4",
@@ -134936,7 +134940,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/browserBuilder/runner.ts:539",
+        "frontend/src/lib/browserBuilder/runner.ts:541",
         "frontend/src/lib/video/placesAndTables.test.ts:119"
       ],
       "reachable": true,
@@ -135070,7 +135074,7 @@
         "frontend/src/lib/browserBuilder/assetMaker.ts:6",
         "frontend/src/lib/browserBuilder/assets.test.ts:3",
         "frontend/src/lib/browserBuilder/runner.ts:26",
-        "frontend/src/lib/browserBuilder/runner.ts:538"
+        "frontend/src/lib/browserBuilder/runner.ts:540"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -135725,15 +135729,20 @@
       "id": "surface:6bd863c1d312582429b9",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/deviceHabits.ts",
-      "sha256": "19f45258669e5d8d50cee3e29f4b2fdaf071ab6e913c787c81c3d772c4db8a9d",
+      "sha256": "972b83d25ec5dc6dc03ecd025d37083c0b31ba0c6b7a653169e3074adeaed2f5",
       "symbols": [
         "Disk",
         "HABIT_ROOM",
         "Habit",
+        "LESSONS",
         "Learned",
+        "all",
+        "before",
         "clearHabits",
+        "found",
         "habitAccount",
         "keepHabit",
+        "keepLessons",
         "key",
         "list",
         "plain",
@@ -135743,9 +135752,11 @@
         "write"
       ],
       "imports": [
+        "./places",
         "@/lib/supabase/client"
       ],
       "runtimeImports": [
+        "frontend/src/lib/browserBuilder/places.ts",
         "frontend/src/lib/supabase/client.ts"
       ],
       "entryPoints": [
@@ -137816,7 +137827,7 @@
         "frontend/src/lib/browserBuilder/capabilities.test.ts:3",
         "frontend/src/lib/browserBuilder/otherBuilds.test.ts:3",
         "frontend/src/lib/browserBuilder/recall.test.ts:6",
-        "frontend/src/lib/browserBuilder/runner.ts:516",
+        "frontend/src/lib/browserBuilder/runner.ts:518",
         "frontend/src/lib/browserBuilder/tables.test.ts:3",
         "frontend/src/lib/browserBuilder/uploadWide.test.ts:3"
       ],
@@ -140267,6 +140278,7 @@
         "frontend/src/app/(shell)/dashboard/automations/page.tsx",
         "frontend/src/app/(shell)/dashboard/projects/page.tsx",
         "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(shell)/settings/page.tsx",
         "frontend/src/app/(workspace)/layout.tsx",
         "frontend/src/app/(workspace)/workspace/page.tsx",
         "frontend/src/app/native-answer-evaluation/page.tsx",
@@ -140276,6 +140288,7 @@
       "callers": [
         "frontend/src/components/workspace/BrowserBuilder.tsx:15",
         "frontend/src/lib/browserBuilder/browserCheck.ts:10",
+        "frontend/src/lib/browserBuilder/deviceHabits.ts:1",
         "frontend/src/lib/browserBuilder/loop.ts:10",
         "frontend/src/lib/browserBuilder/places.test.ts:7",
         "frontend/src/lib/browserBuilder/pointer.ts:6",
@@ -140542,7 +140555,7 @@
       "id": "surface:eac5904e3aebad013ee2",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/programs.ts",
-      "sha256": "7d550ea45a64412046905594fda384ad8e6415433665bc7cdcd68d752a87fc06",
+      "sha256": "49d60cad644f6a26d7d20dd3194be427be859805329e241be444f45df50c0aef",
       "symbols": [
         "CANVASES",
         "CANVAS_TEXT",
@@ -140555,6 +140568,7 @@
         "MODULES",
         "OWN_TOOLING",
         "PACKAGES",
+        "PICTURES",
         "PRESS",
         "ProjectKind",
         "SCRIPTS",
@@ -141022,7 +141036,7 @@
       "id": "surface:dc11f820014cfd00bc3d",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/runner.ts",
-      "sha256": "bf285cbe3e5914e54aa10cab5bd418df239741c6fee6f281e47c725ca38a2499",
+      "sha256": "45f2bd821fa7b48db903bd67926061c6c6fdef662ac4c0057bf49363914ab6f9",
       "symbols": [
         "BuildView",
         "Deps",
@@ -141947,12 +141961,13 @@
       "id": "surface:911b9b349b427627ab5b",
       "subsystem": "browser_sandbox",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.ts",
-      "sha256": "88e44d66ab451f4a1b9d1ebed71d971b8a5b271f3f1eb09a5be64586fbd61e71",
+      "sha256": "1f2aa48bf363fe3ccd92c67b608ed18149b695196e8a512294ce2bee974070b2",
       "symbols": [
         "ADVICE",
         "HOME",
         "MADE_WITH",
         "PLUMBING",
+        "SEEN",
         "USES",
         "broke",
         "buildOutcome",
@@ -187282,7 +187297,7 @@
         "frontend/src/context/TerminalChatContext.tsx:23",
         "frontend/src/hooks/useAvatarUpdate.ts:3",
         "frontend/src/lib/api.ts:4",
-        "frontend/src/lib/browserBuilder/deviceHabits.ts:36",
+        "frontend/src/lib/browserBuilder/deviceHabits.ts:37",
         "frontend/src/lib/builderApi.ts:3",
         "frontend/src/lib/builderApiPhase2.ts:3",
         "frontend/src/lib/feedbackStorage.ts:1",
@@ -218755,7 +218770,7 @@
       "inlineResponse": true
     },
     {
-      "id": "registration:e8ca283257828f701cfb",
+      "id": "registration:a89c4d19fd64b875adf5",
       "sourcePath": "backend/src/routes/voiceFree.ts",
       "line": 38,
       "receiver": "router",
@@ -221635,8 +221650,8 @@
       "reason": "Literal Express registration traced through mounts; behavior/security not proven by registration."
     },
     {
-      "id": "route:46fc5164653c59248f77",
-      "registrationId": "registration:e8ca283257828f701cfb",
+      "id": "route:3bc4a2606f0d3fe3dac2",
+      "registrationId": "registration:a89c4d19fd64b875adf5",
       "sourcePath": "backend/src/routes/voiceFree.ts",
       "line": 38,
       "method": "POST",
@@ -222335,8 +222350,8 @@
       "reason": "Registration is conditional or inside a function; execution must be verified."
     },
     {
-      "id": "route:9d826c2467a1bf02f2fc",
-      "registrationId": "registration:e8ca283257828f701cfb",
+      "id": "route:77ac71bc3a6379cb2444",
+      "registrationId": "registration:a89c4d19fd64b875adf5",
       "sourcePath": "backend/src/routes/voiceFree.ts",
       "line": 38,
       "method": "POST",
@@ -228088,9 +228103,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:aa0a6e63f50b2352432d",
+      "id": "finding:bed18cce3b8d8e36222e",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 75,
+      "line": 78,
       "kind": "PLACEHOLDER",
       "reachable": true,
       "state": "PARTIAL",
@@ -228098,9 +228113,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:479c80434b97856cb651",
+      "id": "finding:a911cb73875adbd55bb3",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 156,
+      "line": 162,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -228108,9 +228123,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:7b308f3ebfad48d2b78d",
+      "id": "finding:189c5d677cfabeeaa650",
       "sourcePath": "backend/src/ai/browserBuilderStep.ts",
-      "line": 156,
+      "line": 162,
       "kind": "SIMULATION",
       "reachable": true,
       "state": "PARTIAL",
@@ -228308,7 +228323,7 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:a6579f1b6e52182f48f6",
+      "id": "finding:32a37c8111df0af81538",
       "sourcePath": "backend/src/ai/builderSkills.ts",
       "line": 74,
       "kind": "PLACEHOLDER",
@@ -233838,9 +233853,9 @@
       "nextEvidenceNeeded": "Inspect the enclosing function/caller and execute its acceptance journey; keep intentional illustrative content labeled."
     },
     {
-      "id": "finding:1edb647f33d9e8a6fd83",
+      "id": "finding:b5b31f56cc7b6084041f",
       "sourcePath": "frontend/src/lib/browserBuilder/summary.ts",
-      "line": 113,
+      "line": 116,
       "kind": "TODO",
       "reachable": true,
       "state": "PARTIAL",
@@ -243023,7 +243038,7 @@
     {
       "id": "test-suite:81f70af2ad9d34a9f065",
       "sourcePath": "backend/src/ai/browserBuilderStep.test.ts",
-      "declaredTests": 33,
+      "declaredTests": 36,
       "skipLocations": [],
       "focusLocations": []
     },
@@ -250835,7 +250850,7 @@
     {
       "id": "test-suite:a89035bcfb1c7af79805",
       "sourcePath": "frontend/src/lib/browserBuilder/deviceHabits.test.ts",
-      "declaredTests": 2,
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
