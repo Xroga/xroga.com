@@ -30,9 +30,12 @@ function services(files: readonly string[]): string {
 /** Something to know, such as the terms a package comes with: it was looked at, so it is not called unchecked. */
 const ADVICE = /\) (?:has terms of its own|asks you to|does not allow commercial|limits what kind of business)/;
 
+/** What was looked at and found wanting: it was checked, so it is not called unchecked either. */
+const SEEN = /^Seen when it was looked at/;
+
 /** What was tried and how it went, as one table. */
 function checks(passed: readonly string[], broken: readonly string[], untried: readonly string[]): string {
-  const rows = [...broken.map((text) => ['{triangle-alert red} Problem', text]), ...passed.map((text) => ['{circle-check green} Passed', text]), ...untried.map((text) => [ADVICE.test(text) ? '{info violet} Note' : '{info violet} Not checked', text])];
+  const rows = [...broken.map((text) => ['{triangle-alert red} Problem', text]), ...passed.map((text) => ['{circle-check green} Passed', text]), ...untried.map((text) => [ADVICE.test(text) ? '{info violet} Note' : SEEN.test(text) ? '{info violet} Still to improve' : '{info violet} Not checked', text])];
   return rows.length ? `### {shield-check blue} Checks\n| Result | What |\n| --- | --- |\n${rows.map(([mark, text]) => `| ${mark} | ${text!.replace(/\|/g, '\\|').replace(/\n+/g, ' ')} |`).join('\n')}` : '';
 }
 

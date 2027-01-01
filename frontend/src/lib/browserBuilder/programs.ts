@@ -95,10 +95,27 @@ const CANVASES = 'var copies=clone.querySelectorAll("canvas");[].forEach.call(do
   + '["display","position","top","left","right","bottom","margin","transform","transform-origin","z-index","opacity","visibility","filter","float","object-fit","background-color"].forEach(function(n){shown.style.setProperty(n,look.getPropertyValue(n))});'
   + 'shown.style.boxSizing="border-box";shown.style.width=cw+"px";shown.style.height=ch+"px";shown.style.maxWidth="none";shown.style.maxHeight="none";shown.setAttribute("src",flat.toDataURL());copies[i].replaceWith(shown)}catch(e){}});';
 
+/**
+ * A picture drawn this way shows nothing fetched from elsewhere, so every photograph looked broken to whoever judged it.
+ * Each is put into the copy as data; one its host will not hand over is marked as present and left out of the picture.
+ * A picture that truly failed to load is left as it is, so that is still seen.
+ */
+export const PICTURES = 'window.__pictures=function(){var held={},unseen="data:image/svg+xml,"+encodeURIComponent("<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"800\\" height=\\"500\\"><rect width=\\"800\\" height=\\"500\\" fill=\\"#8a8a8a\\"/></svg>");'
+  + 'var take=function(url){return held[url]||(held[url]=new Promise(function(done){var i=new Image(),late=setTimeout(function(){done(unseen)},3000);i.crossOrigin="anonymous";'
+  + 'i.onload=function(){clearTimeout(late);try{var k=Math.min(1,1000/Math.max(i.naturalWidth,1)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext("2d").drawImage(i,0,0,c.width,c.height);done(c.toDataURL("image/jpeg",0.8))}catch(e){done(unseen)}};'
+  + 'i.onerror=function(){clearTimeout(late);var plain=new Image();plain.onload=function(){done(unseen)};plain.onerror=function(){done("")};plain.src=url};i.src=url}))};'
+  + 'var far=function(u){return /^https?:/i.test(u)},jobs=[];'
+  + '[].forEach.call(document.querySelectorAll("img"),function(e,at){var u=e.currentSrc||e.src;if(far(u))jobs.push(take(u).then(function(d){return{at:at,src:d}}))});'
+  + '[].forEach.call(document.querySelectorAll("body,body *"),function(e,at){var b=getComputedStyle(e).backgroundImage,m=/url\\("?(https?:[^")]+)"?\\)/.exec(b);if(m&&jobs.length<60)jobs.push(take(m[1]).then(function(d){return d?{back:at,css:b.replace(m[0],"url(\\""+d+"\\")")}:{}}))});'
+  + 'return Promise.all(jobs)};'
+  + 'window.__putPictures=function(clone,got){var imgs=clone.querySelectorAll("img"),all=clone.querySelectorAll("body,body *");[].forEach.call(clone.querySelectorAll("source"),function(e){e.remove()});'
+  + 'got.forEach(function(one){if(one.src&&imgs[one.at]){imgs[one.at].removeAttribute("srcset");imgs[one.at].removeAttribute("loading");imgs[one.at].setAttribute("src",one.src)}if(one.css&&all[one.back])all[one.back].style.backgroundImage=one.css})};';
+
 /** The page as it looks on this screen, drawn by the page itself: the document is copied into a picture and drawn on a canvas. */
-const SHOT = 'window.__shot=function(){return Promise.resolve(window.__before&&window.__before()).catch(function(){}).then(function(){return new Promise(function(resolve){try{if(window.__empty)return resolve("");var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
+const SHOT = PICTURES + 'window.__shot=function(){return Promise.resolve(window.__before&&window.__before()).catch(function(){}).then(function(){return window.__pictures().catch(function(){return[]})}).then(function(got){return new Promise(function(resolve){try{if(window.__empty)return resolve("");var w=window.__wide||Math.min(document.documentElement.clientWidth||390,800),h=window.__wide?Math.round(w*0.625):Math.min(Math.max(Math.ceil(document.body.getBoundingClientRect().bottom+(window.scrollY||0)),200),1400);'
   + 'var css="";[].forEach.call(document.styleSheets,function(s){try{[].forEach.call(s.cssRules,function(r){css+=r.cssText+" "})}catch(e){}});'
   + 'var clone=document.documentElement.cloneNode(true);[].forEach.call(clone.querySelectorAll("script,iframe,link"),function(e){e.remove()});'
+  + 'window.__putPictures(clone,got);'
   + CANVASES
   + 'var svg=\'<svg xmlns="http://www.w3.org/2000/svg" width="\'+w+\'" height="\'+h+\'"><foreignObject width="100%" height="100%"><style>\'+css.replace(/</g,"&lt;")+\'</style>\'+new XMLSerializer().serializeToString(clone)+\'</foreignObject></svg>\';'
   + 'var img=new Image();var late=setTimeout(function(){resolve("")},4000);img.onload=function(){clearTimeout(late);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0);try{resolve(c.toDataURL("image/jpeg",window.__quality||(window.__wide?0.9:0.7)))}catch(e){resolve("")}};'
