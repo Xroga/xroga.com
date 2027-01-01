@@ -391,9 +391,15 @@ function withoutStalePictures(step: ComputerStep): ComputerStep {
   return { ...step, turns, picture: undefined, others: undefined };
 }
 
+/**
+ * Said beside the task, where it is read: the first reply comes without thought, and on 2027-01-01 it wrote a whole animal from
+ * tubes and balls at once, past every line about playbooks and real models further up.
+ */
+const FIRST_REPLY = `(Xroga, for your first reply only. A message to answer, or a job of one small action, is simply done. When the job makes, repairs or designs something of substance, this reply writes no file yet: it names in "skills" every playbook the job needs, gives "needs" with its "must" list, and looks at what will be built on. For anything shown that has a real shape (a living thing, a person, a vehicle, an object, a place, in 3D or as pictures) that look searches the real libraries first, one command such as: if (!(Test-Path gametool.mjs)) { iwr https://xroga.com/connect/gametool.mjs -OutFile gametool.mjs }; node gametool.mjs find models <the exact thing> --look 8, run in the project's folder. Writing starts with the next reply, with all of it in front of you.)`;
+
 export function computerStepMessages(sent: ComputerStep, notes = ''): ChatMessage[] {
   const step = withoutStalePictures(sent);
-  const task = [`The computer: ${step.computer}`, notes, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', learnedNote(step.learned), attachedNote(step.attached), `Task: ${step.request}`].filter(Boolean).join('\n\n');
+  const task = [`The computer: ${step.computer}`, notes, step.earlier.length ? `Earlier in this session:\n${step.earlier.join('\n')}` : '', learnedNote(step.learned), attachedNote(step.attached), `Task: ${step.request}`, step.turns.length || step.computer.startsWith(NO_COMPUTER) ? '' : FIRST_REPLY].filter(Boolean).join('\n\n');
   const shown = (step.attached ?? []).flatMap(file => file.picture ? [{ type: 'image_url' as const, image_url: { url: file.picture, detail: 'high' as const } }] : []);
   const messages: ChatMessage[] = [
     { role: 'system', content: step.computer.startsWith(NO_COMPUTER) ? teamSystem(step.computer.includes(EXTENSION)) : withSkills(SYSTEM, [step.request, step.about, ...step.earlier.slice(-2).map(text => text.slice(0, 2_000))].filter(Boolean).join(' '), step.computer, askedSkills(step.about)) },

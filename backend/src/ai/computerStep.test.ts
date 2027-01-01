@@ -1079,3 +1079,10 @@ test('a nameless write that also lists its needs is carried out, and what was re
   assert.deepEqual(replyShape('ok {"path":"a","to":"secret words"}'), ['before:3', 'path,to']);
 });
 
+test('the first reply of a task is told, beside the request, to choose playbooks and search before writing; later replies are not', () => {
+  const base = { attempt: '11111111-1111-4111-8111-111111111111', request: 'make a running horse', computer: 'Windows 11' };
+  const user = (turns: object[]) => JSON.stringify(computerStepMessages(computerStepSchema.parse({ ...base, turns }))[1]!.content);
+  assert.match(user([]), /find models <the exact thing>/);
+  assert.doesNotMatch(user([{ tool: 'info', args: {}, result: 'Windows 11' }]), /for your first reply only/);
+});
+
