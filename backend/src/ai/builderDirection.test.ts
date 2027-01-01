@@ -20,3 +20,12 @@ test('a new website is planned at once; a game, a change and words that ask for 
   assert.notEqual(plan(site, { files: { 'index.html': '<p></p>' } }), 'none');
   assert.notEqual(plan(site + '. Use high effort.'), 'none');
 });
+
+test('the writer is told what will be tried, before it writes', async () => {
+  const { builderStepMessages } = await import('./browserBuilderStep.js');
+  const asked = (more: object) => builderStepMessages({ step: 'write', request: 'Build a cafe website', plan: ['one page'], ...more } as never)
+    .map((message) => String(message.content)).join('\n');
+  assert.match(asked({}), /pass that the first time/);
+  assert.match(asked({ files: { 'index.html': '<p></p>' } }), /pass that the first time/);
+  assert.doesNotMatch(asked({ shell: true }), /pass that the first time/);
+});
