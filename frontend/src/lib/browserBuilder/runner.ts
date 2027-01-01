@@ -228,6 +228,9 @@ export function createRunner(storage: () => Store, deps: (repository: boolean, g
           }
           const warnings = dataWarnings(files, latest.base);
           if (warnings.length) ran.unchecked = [...warnings, ...ran.unchecked];
+          // A wait put there on purpose is a change to the files; the other warnings ask for a service or a backup.
+          const waits = warnings.filter((warning) => / on purpose, although nothing is loading/.test(warning));
+          if (waits.length) ran.improve = [...(ran.improve ?? []), ...waits];
           // Only a run shows an import of a file that is not there; what cannot run is read for it.
           const found = [...(projectKind(files) === 'other' ? missingImports(files, latest.base, latest.repo?.outline) : []), ...staticProblems(files, latest.base)];
           return found.length ? { ...ran, failures: [...found, ...ran.failures] } : ran;

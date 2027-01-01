@@ -40,8 +40,8 @@ const SEEN = /^Seen when it was looked at/;
 const NEEDS_SERVER = /fetch\(\s*["'`]\/(?!\/)|supabase|firebase|WebSocket|XMLHttpRequest|<form[^>]*\baction=|type=["']password|method\s*:\s*["'`](?:post|put|patch|delete)|\b(?:sign|log)[ -]?in\b/i;
 
 /** What was tried and how it went, as one table. */
-function checks(passed: readonly string[], broken: readonly string[], untried: readonly string[]): string {
-  const rows = [...broken.map((text) => ['{triangle-alert red} Problem', text]), ...passed.map((text) => ['{circle-check green} Passed', text]), ...untried.map((text) => [ADVICE.test(text) ? '{info violet} Note' : SEEN.test(text) ? '{info violet} Still to improve' : '{info violet} Not checked', text])];
+function checks(passed: readonly string[], broken: readonly string[], untried: readonly string[], better: readonly string[] = []): string {
+  const rows = [...broken.map((text) => ['{triangle-alert red} Problem', text]), ...passed.map((text) => ['{circle-check green} Passed', text]), ...untried.map((text) => [ADVICE.test(text) ? '{info violet} Note' : SEEN.test(text) || better.includes(text) ? '{info violet} Still to improve' : '{info violet} Not checked', text])];
   return rows.length ? `### {shield-check blue} Checks\n| Result | What |\n| --- | --- |\n${rows.map(([mark, text]) => `| ${mark} | ${text!.replace(/\|/g, '\\|').replace(/\n+/g, ' ')} |`).join('\n')}` : '';
 }
 
@@ -111,6 +111,9 @@ export function buildSummary(session: BuildSession): string {
     ...USES.filter(([kind]) => kind.test(code)).map(([, name]) => name)].filter((name, at, all) => all.indexOf(name) === at);
   // "Outside services, sign-in and saved data" is only worth saying when the code reaches for one.
   const untried = (session.check?.unchecked ?? []).filter((item) => !/^Outside services, sign-in/.test(item) || NEEDS_SERVER.test(Object.entries(session.files).filter(([name]) => !/(^|\/)xroga-/.test(name)).map(([, body]) => body).join('\n')));
+  const better = session.check?.improve ?? [];
+  // What was looked at and found wanting, or is only worth knowing, was not left unchecked.
+  const skipped = untried.some((item) => !ADVICE.test(item) && !SEEN.test(item) && !better.includes(item));
   return [
     opening,
     // Said by Xroga itself: the model's own words may still speak of pictures.
@@ -122,8 +125,8 @@ export function buildSummary(session: BuildSession): string {
     // A finished build's steps are already shown ticked in the plan above; listing them again was a second copy of the same story.
     own || finished ? '' : part('hammer blue', 'Done so far', steps.filter((step) => step.status === 'done').map((step) => step.title)),
     finished ? '' : part('list-todo orange', 'Not done yet', steps.filter((step) => step.status !== 'done').map((step) => step.title)),
-    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), untried),
+    checks(session.check?.checked ?? [], [...new Set(failures.map(inPlainWords))].filter(Boolean), untried, better),
     finished || failures.length ? '' : `### {arrow-right-circle blue} What to do next\nSend **continue** and I will finish the remaining steps from these files.`,
-    !finished ? '' : unresolved ? `**Built, with ${unresolved} ${unresolved === 1 ? 'check' : 'checks'} still not passing.** Ask me to fix ${unresolved === 1 ? 'it' : 'them'} and I will try another way.` : untried.length && !session.check?.checked.length ? '**Built, but not run.** Nothing here could run it, so it is untested; why is listed above.' : untried.length ? '**Built, and it passed every check that could be run.** What was not checked is listed above.' : '**Complete.**',
+    !finished ? '' : unresolved ? `**Built, with ${unresolved} ${unresolved === 1 ? 'check' : 'checks'} still not passing.** Ask me to fix ${unresolved === 1 ? 'it' : 'them'} and I will try another way.` : untried.length && !session.check?.checked.length ? '**Built, but not run.** Nothing here could run it, so it is untested; why is listed above.' : skipped ? '**Built, and it passed every check that could be run.** What was not checked is listed above.' : untried.length ? '**Built, and every check passed.** What is noted above is for you to know.' : '**Complete.**',
   ].filter(Boolean).join('\n\n');
 }

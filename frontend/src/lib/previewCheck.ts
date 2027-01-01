@@ -22,6 +22,8 @@ export interface PreviewCheckReport {
   responded?: boolean;
   /** Whether the page draws on a canvas, which a test cannot always read. */
   canvas?: boolean;
+  /** Whether anything was drawn on a canvas; absent when that could not be seen. */
+  drawn?: boolean;
 }
 
 const CONTROLS = 'button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],select,summary,a[href^="#"]';
@@ -34,6 +36,12 @@ addEventListener('securitypolicyviolation',function(e){errors.push('The browser 
 addEventListener('unhandledrejection',function(e){if(/-extension:/.test(e.reason&&e.reason.stack))return;errors.push(String(e.reason&&e.reason.message||e.reason)+(window.__where?__where(e.reason):''))});
 window.alert=function(){window.__xrogaSaid=true};window.confirm=function(){window.__xrogaSaid=true;return true};window.prompt=function(){window.__xrogaSaid=true;return ''};
 window.open=function(){return null};window.print=function(){window.__xrogaSaid=true};
+// Only in this test: what is drawn is counted and WebGL keeps its picture, so a canvas can be judged; and frames go on
+// in a tab that is not in view, where a browser would otherwise stop them and nothing would ever be drawn.
+var draw=window.__xrogaDraw={asked:0,drawn:0};
+if(window.HTMLCanvasElement){var context=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,options){if(/^(2d|webgl2?|experimental-webgl)$/.test(type)){draw.asked++;if(type!=='2d')options=Object.assign({},options,{preserveDrawingBuffer:true})}return context.call(this,type,options)}}
+[[window.CanvasRenderingContext2D,['fill','stroke','fillRect','strokeRect','drawImage','fillText','strokeText','putImageData']],[window.WebGLRenderingContext,['drawArrays','drawElements']],[window.WebGL2RenderingContext,['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements']]].forEach(function(kind){if(!kind[0])return;kind[1].forEach(function(name){var own=kind[0].prototype[name];if(own)kind[0].prototype[name]=function(){draw.drawn++;return own.apply(this,arguments)}})});
+if(window.requestAnimationFrame){var frame=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window),waiting={};window.requestAnimationFrame=function(run){var id,done=false,once=function(at){if(done)return;done=true;clearTimeout(waiting[id]);delete waiting[id];run(at===undefined?performance.now():at)};id=frame(once);waiting[id]=setTimeout(once,120);return id};window.cancelAnimationFrame=function(id){clearTimeout(waiting[id]);delete waiting[id];cancel(id)}}
 // A sealed page resolves every link, even "#section", against another address and would be replaced, so no link navigates.
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var to=a.getAttribute('href');e.preventDefault();if(to.length>1&&to.charAt(0)==='#'){var mark=document.getElementById(to.slice(1));if(mark){mark.scrollIntoView();window.__xrogaSaid=true}}},true);
 document.addEventListener('submit',function(e){e.preventDefault()},true);})();</script>`;
@@ -75,7 +83,7 @@ else if(answered.length)failed.push({name:name(el),error:'The page showed an err
 else if(!rests&&!moved&&place===scrollY+location.hash&&state===String(el.checked)+el.value&&!window.__xrogaSaid)quiet.push(name(el));}
 pointer.remove();
 // The page is then used as a person would: keys and a pointer on the screen, and whether anything answered is told truthfully.
-var responded=false,canvas=!!document.querySelector('canvas');
+var responded=false,drawn,canvas=!!document.querySelector('canvas');
 try{
 var fp=function(){var s=String(document.body.innerText.length)+'|'+document.body.innerText.slice(0,400)+'|'+document.querySelectorAll('*').length;
 Array.prototype.forEach.call(document.querySelectorAll('canvas'),function(c){try{var u=c.toDataURL();s+='|'+u.length+u.slice(-40)}catch(e){}});
@@ -89,12 +97,13 @@ var keys=[['Enter','Enter',13],[' ','Space',32],['ArrowRight','ArrowRight',39],[
 for(var k=0;k<keys.length;k++){send('keydown',keys[k][0],keys[k][1],keys[k][2]);await new Promise(function(r){setTimeout(r,180)});send('keyup',keys[k][0],keys[k][1],keys[k][2])}
 await new Promise(function(r){setTimeout(r,300)});
 responded=fp()!==first;
+if(canvas&&window.__xrogaDraw&&window.__xrogaDraw.asked)drawn=window.__xrogaDraw.drawn>0;
 if(errors.length>errorsBefore)failed.push({name:'the keyboard and the pointer',error:String(errors[errorsBefore]).slice(0,160)});
 }catch(error){}
 var visible=Array.prototype.some.call(document.body.querySelectorAll('*'),function(e){return shown(e)&&((e.innerText&&e.innerText.trim())||/^(CANVAS|IMG|SVG|VIDEO|IFRAME|PICTURE)$/i.test(e.tagName))});
 if(!visible)loadErrors.push('The screen is empty after opening: nothing is shown.');
 var over=document.documentElement.scrollWidth-innerWidth;if(innerWidth&&over>24)loadErrors.push('The page is '+over+'px wider than the '+innerWidth+'px screen, so it slides sideways and things look oversized or cut off. Fit every part to the screen.');
-parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors,responded:responded,canvas:canvas}},'*');
+parent.postMessage({xrogaCheck:${JSON.stringify(nonce)},report:{pressed:pressed,failed:failed,quiet:quiet,loadErrors:loadErrors,responded:responded,canvas:canvas,drawn:drawn}},'*');
 },300)});</script>`;
 
 export function previewCheckDocument(html: string, css: string, js: string, nonce: string): string {
@@ -130,6 +139,7 @@ export function readPreviewCheckReport(value: unknown): PreviewCheckReport | und
     loadErrors: report.loadErrors.slice(0, 5).map(problem),
     responded: report.responded === true,
     canvas: report.canvas === true,
+    ...(typeof report.drawn === 'boolean' ? { drawn: report.drawn } : {}),
   };
 }
 

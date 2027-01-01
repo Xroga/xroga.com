@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { PLAY } from './browserCheck';
+import { checkFromReport, PLAY } from './browserCheck';
+import { previewCheckOf } from '../previewCheck';
 import { modelSteps } from './modelSteps';
 import { checksDocument, programDocument } from './programs';
-import { newBuildSession, runBuild, type BuilderDeps, type CheckResult } from './loop';
+import { ART_PASSES, newBuildSession, runBuild, type BuilderDeps, type CheckResult } from './loop';
+import { buildSummary } from './summary';
 
 const pass: CheckResult = { failures: [], checked: ['Opened the page'], unchecked: [] };
 const frame = 'x'.repeat(1_000);
@@ -38,17 +40,17 @@ test('a game is looked at again after each repair and stops when nothing is left
   assert.ok(!calls.includes('review'));
 });
 
-test('no more than three repairs are ever made, and the last one is looked at too', async () => {
+test('repairs after a look are bounded, and the last one is looked at too', async () => {
   let version = 0;
   const { deps, calls } = world({ repair: async () => { calls.push('repair'); return { 'index.html': `<p>v${++version}</p>` }; } });
   const done = await build(deps);
-  assert.equal(calls.filter((call) => call === 'review').length, 4);
-  assert.equal(calls.filter((call) => call === 'repair').length, 3);
+  assert.equal(calls.filter((call) => call === 'review').length, ART_PASSES + 1);
+  assert.equal(calls.filter((call) => call === 'repair').length, ART_PASSES);
   // What the last look still saw is told, not dropped.
   assert.ok(done.check!.unresolved! > 0);
   assert.match(done.check!.unchecked.join(' '), /Seen when it was looked at/);
   assert.equal(done.status, 'done');
-  assert.equal(done.files['index.html'], '<p>v3</p>');
+  assert.equal(done.files['index.html'], `<p>v${ART_PASSES}</p>`);
 });
 
 test('a later pass that breaks the game falls back to the last version that worked', async () => {
@@ -123,4 +125,42 @@ test('what a look saw and no kept version answers is told as unresolved, never a
   assert.equal(done.status, 'done');
   assert.equal(done.check!.unresolved, 1);
   assert.match(done.check!.unchecked[0]!, /not yet improved: .*Add shadows/);
+});
+
+const slow = 'script.js waits 500 ms on purpose, although nothing is loading. Removing that wait makes the page faster.';
+
+test('what the check noticed is fixed before the build is finished, and is then no longer listed', async () => {
+  const asked: string[][] = [];
+  const { deps } = world({ review: async () => [], repair: async (_r, _f, failures) => { asked.push(failures); return { 'index.html': '<p>quick</p>' }; } },
+    [{ ...pass, unchecked: [slow], improve: [slow] }, pass]);
+  const done = await build(deps, 'Make a bakery website');
+  assert.equal(done.status, 'done');
+  assert.equal(done.files['index.html'], '<p>quick</p>');
+  assert.match(asked[0]!.join(' '), /fix this too: script\.js waits 500 ms/);
+  assert.deepEqual(done.check!.unchecked, []);
+  assert.match(buildSummary(done), /\*\*Complete\.\*\*/);
+});
+
+test('a note the repair cannot remove is asked for once and then told as still to improve, not as unchecked', async () => {
+  const noted: CheckResult = { ...pass, unchecked: [slow], improve: [slow] };
+  const { deps, calls } = world({ review: async () => [] }, [noted, noted]);
+  const done = await build(deps, 'Make a bakery website');
+  assert.equal(calls.filter((call) => call === 'repair').length, 1);
+  assert.match(buildSummary(done), /Still to improve \| script\.js/);
+  assert.doesNotMatch(buildSummary(done), /Not checked/);
+});
+
+test('a canvas that cannot be read for an answer is still judged by whether it draws', () => {
+  const report = { pressed: 1, failed: [], quiet: [], loadErrors: [], responded: false, canvas: true };
+  assert.match(checkFromReport({ ...report, drawn: true }).checked.join(' '), /it draws and raised no errors/);
+  assert.doesNotMatch(checkFromReport({ ...report, drawn: true }).unchecked.join(' '), /canvas/);
+  assert.match(checkFromReport({ ...report, drawn: false }).improve![0]!, /draws nothing/);
+  assert.match(checkFromReport(report).unchecked.join(' '), /cannot be read/);
+});
+
+test('the script that tries the controls is whole JavaScript', () => {
+  const page = previewCheckOf('<html><head></head><body><canvas></canvas></body></html>', 'n');
+  const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]!);
+  assert.ok(scripts.length >= 2);
+  for (const code of scripts) assert.doesNotThrow(() => new Function(code));
 });

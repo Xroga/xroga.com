@@ -533,6 +533,8 @@ export interface ChatMessage {
   buildNote?: { id: string; text: string };
   /** Names, kinds and small previews of the files sent with this message, shown above it. The files are not kept. */
   attachedFiles?: AttachmentCard[];
+  /** Words added to work that was already running: that work answers them, so they are never sent again by themselves. */
+  joinedRun?: true;
   /** Files made on this device for this answer. Their content stays in the browser tab. */
   madeFiles?: MadeCard[];
   agent?: string;
@@ -1685,6 +1687,22 @@ const stopRequestedRunIdRef =
     const timer = setTimeout(() => processNextRef.current(), 50);
     return () => clearTimeout(timer);
   }, [promptQueue.length, waitingReplyId]);
+
+  // A build runs on after its turn is over, so its end is what lets the waiting messages start.
+  useEffect(() => {
+    if (!promptQueue.length) return;
+    let was = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () => {
+      const id = lastBuildId(buildChatRef.current);
+      const building = Boolean(id && builds.view(id).running);
+      if (was && !building) timer = setTimeout(() => processNextRef.current(), 50);
+      was = building;
+    };
+    look();
+    const off = builds.subscribe(look);
+    return () => { off(); clearTimeout(timer); };
+  }, [promptQueue.length]);
 
   // When a build settles, its own words go into its message, so the chat explains it on any device. No files are kept. It is looked
   // up from the message, because the page that started the build may have been left since.
@@ -5609,7 +5627,7 @@ if (!replaced) setTimeout(processNextInQueue, 50);
       const taken = builds.add(running, text);
       if (taken === 'same') { toast('That is already part of this build.'); setPrompt(''); return; }
       if (taken) {
-        setMessages((current) => [...current, { id: crypto.randomUUID(), role: 'user', content: text, createdAt: Date.now() }]);
+        setMessages((current) => [...current, { id: crypto.randomUUID(), role: 'user', content: text, createdAt: Date.now(), joinedRun: true }]);
         toast('Added to the build that is running.');
         setPrompt('');
         return;

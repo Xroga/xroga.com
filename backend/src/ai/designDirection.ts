@@ -10,13 +10,24 @@ const AXES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['surface', ['flat colour fields with hairlines', 'soft layered shadows', 'frosted glass over colour', 'bold borders and offset shadows', 'grain and printed texture', 'glowing edges on dark']],
 ];
 
-/** A website's layout and motion come from the website directions, fitted to its subject: a drawn lot gave a "calm" page to a person who asked for it to feel alive (seen live 2026-12-31). */
+/**
+ * A website draws its layout, motion and depth from its own lists, every one of them lively: a drawn lot once gave a
+ * calm page to a person who asked for it to feel alive (seen live 2026-12-31), and with no lot at all every site of one
+ * kind came out the same shape (told by the owner 2027-01-02).
+ */
+const SITE: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['layout', ['an asymmetric editorial with oversized numerals', 'a pinned stage where the subject changes as the text passes', 'a sideways gallery driven by scrolling', 'full-screen chapters, each with its own colour world', 'one giant word the imagery shows through', 'layered depth with cut-outs passing in front of type', 'a split screen with one half held still', 'an overlapping magazine spread', 'a single object at the centre with facts orbiting it', 'stacked panels that fold away one over another']],
+  ['motion', ['a camera travelling through depth as the page scrolls', 'masked picture reveals and wipes between parts', 'type that assembles, stretches and splits', 'tilt, magnetism and light that follow the pointer', 'liquid distortion over pictures', 'particles that gather into shapes and scatter', 'parts that assemble and come apart on scroll', 'a looping ribbon or marquee that reacts to scroll speed']],
+  ['depth', ['a real-time 3D object the pointer can turn', 'a landscape or terrain in perspective behind the content', 'cards floating at different depths', 'a light shader backdrop that shifts with the section', 'photographs layered into a parallax scene', 'shadows and reflections that give the main subject a floor']],
+];
+
 export function designDirection(seed: string, website = false): string {
   let hash = 2166136261;
   for (const char of seed) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619) >>> 0;
-  const picks = AXES.map(([name, list], index) => {
+  const axes = website ? [...AXES.filter(([name]) => name !== 'layout' && name !== 'motion'), ...SITE] : AXES;
+  const picks = axes.map(([name, list], index) => {
     hash = Math.imul(hash ^ (hash >>> 15), 2246822507 + index * 2) >>> 0;
     return `${name}: ${list[hash % list.length]}`;
-  }).filter((pick) => !website || !/^(?:layout|motion):/.test(pick));
+  });
   return `A starting direction for this one, so it looks like no other: ${picks.join('; ')}. It gives way wherever the request, its pictures, its brand or its subject point elsewhere; a business tool keeps it restrained.`;
 }

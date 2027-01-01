@@ -15,6 +15,7 @@ import { CHECKS_FILE, checksDocument, programDocument, projectKind, syntaxDocume
 
 const SILENCE_MS = 20_000;
 const NOT_TRIED = ['Outside services, sign-in and saved data on a server'];
+const BLANK_CANVAS = 'A canvas on the page draws nothing at all. Make it draw what it is there for, or remove it.';
 
 /** The pages of a site, the home page first. */
 export function sitePages(files: BuildFiles): string[] {
@@ -193,14 +194,18 @@ export function pageFaults(files: BuildFiles): { failures: string[]; notes: stri
 
 export function checkFromReport(report: PreviewCheckReport | undefined): CheckResult {
   if (!report) return { failures: ['The page stopped answering while it was being tried.'], checked: [], unchecked: NOT_TRIED };
+  // A canvas whose answer to a key or a pointer cannot be read is still watched for whether it draws.
+  const unread = !report.responded && report.canvas === true;
+  const blank = unread && report.drawn === false;
   return {
+    ...(blank ? { improve: [BLANK_CANVAS] } : {}),
     failures: [
       ...report.loadErrors.map((error) => `While the page opened: ${error}`),
       ...report.failed.map((item) => `Using “${item.name}” raised: ${item.error}`),
       ...report.quiet.map((name) => `Nothing happens when “${name}” is used. Make it do what its label says, or remove it.`),
     ],
-    checked: ['Opened the page', ...(report.pressed > 0 ? [`Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`] : []), ...(report.responded ? ['Used the keyboard and the pointer on the screen, and it responded'] : [])],
-    unchecked: [...(!report.responded && report.canvas ? ['Used the keyboard and the pointer on the screen, but a drawing on a canvas cannot be read, so its response was not seen'] : []), ...NOT_TRIED],
+    checked: ['Opened the page', ...(report.pressed > 0 ? [`Tried ${report.pressed} ${report.pressed === 1 ? 'control' : 'controls'}`] : []), ...(report.responded ? ['Used the keyboard and the pointer on the screen, and it responded'] : []), ...(unread && report.drawn ? ['Watched the drawing on the canvas while it was used: it draws and raised no errors'] : [])],
+    unchecked: [...(blank ? [BLANK_CANVAS] : []), ...(unread && report.drawn === undefined ? ['Used the keyboard and the pointer on the screen, but a drawing on a canvas cannot be read, so its response was not seen'] : []), ...NOT_TRIED],
   };
 }
 
@@ -249,8 +254,10 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
         if (event.data.beat) return void clock?.heard();
         const problems = Array.isArray(event.data.problems) ? event.data.problems.filter((item: unknown): item is string => typeof item === 'string').slice(0, 12) : [];
         const shot = typeof event.data.shot === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(event.data.shot) && event.data.shot.length < (wide ? 4_000_000 : 900_000) ? event.data.shot : undefined;
-        const notes = Array.isArray(event.data.notes) ? event.data.notes.filter((item: unknown): item is string => typeof item === 'string').slice(0, 5).map((item: string) => item.slice(0, 300)) : [];
-        resolve(!event.data.engine ? notRun : { failures: problems, ...tried, unchecked: [...notes, ...tried.unchecked], ...(shot ? { picture: shot } : {}) });
+        const notes: string[] = Array.isArray(event.data.notes) ? event.data.notes.filter((item: unknown): item is string => typeof item === 'string').slice(0, 5).map((item: string) => item.slice(0, 300)) : [];
+        // A note saying the page could not be read is not a fault of the page; the others are.
+        const improve = notes.filter((item) => !/could not be checked/.test(item));
+        resolve(!event.data.engine ? notRun : { failures: problems, ...tried, unchecked: [...notes, ...tried.unchecked], ...(improve.length ? { improve } : {}), ...(shot ? { picture: shot } : {}) });
       };
       stop = () => reject(new Error('Cancelled'));
       if (signal?.aborted) return stop();
@@ -319,21 +326,27 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
   if (kind === 'other' && !sitePage(files) && (files['package.json'] !== undefined || !Object.keys(files).some((name) => /\.(?:css|js)$/i.test(name)))) return checkSyntax(files, signal, page);
   const faults = pageFaults(files);
   const run = await checkSite(files, signal, page);
-  const opened = { ...run, failures: [...run.failures, ...faults.failures], unchecked: [...faults.notes, ...run.unchecked] };
+  const opened = { ...run, failures: [...run.failures, ...faults.failures], unchecked: [...faults.notes, ...run.unchecked], improve: [...faults.notes, ...(run.improve ?? [])] };
   const home = sitePage(files);
   if (opened.failures.length || !home) return opened;
   // Each page that has checks of its own is opened with them; the home page is always looked at.
   const tests = files[CHECKS_FILE] ?? '';
   const checkedPages = sitePages(files).filter((name, index) => index === 0 || tests.includes(`'${name}'`) || tests.includes(`"${name}"`)).slice(0, PAGES);
   const failures: string[] = [];
-  const notes = new Set<string>();
+  const notes = new Set<string>(), better = new Set<string>();
   let picture: string | undefined;
   for (const name of checkedPages) {
-    const nonce = Math.random().toString(36).slice(2);
-    const tried = await runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name, true)!), tests, nonce, name), nonce, needsEngineFrame(sitePage(files, name)!), signal, page, undefined, needsEngineFrame(sitePage(files, name)!) ? PROGRAM_MS : PAGE_CHECKS_MS);
+    const runPage = () => {
+      const nonce = Math.random().toString(36).slice(2);
+      return runSealed(files, checksDocument(withMemoryStorage(sitePage(files, name, true)!), tests, nonce, name), nonce, needsEngineFrame(sitePage(files, name)!), signal, page, undefined, needsEngineFrame(sitePage(files, name)!) ? PROGRAM_MS : PAGE_CHECKS_MS);
+    };
+    let tried = await runPage();
+    // A run that gave no answer is tried once more before anything is called unchecked.
+    if (!tried.checked.length) tried = await runPage();
     // Checks that never reported are said to have not run, never passed over.
     if (!tried.checked.length) return { ...opened, unchecked: [...(tests ? ['The checks written for it did not finish, so they are not counted'] : []), ...opened.unchecked] };
     for (const said of tried.unchecked) if (!NOT_TRIED.includes(said) && !triedFor(files).unchecked.includes(said)) notes.add(said);
+    for (const said of tried.improve ?? []) better.add(said);
     // Checks share one page, so what one leaves behind (a saved booking) can fail the next. A failed check is tried
     // again alone on a fresh page, and only what fails there too is a fault of the app.
     // The reruns are independent fresh pages, so they are run side by side.
@@ -347,7 +360,7 @@ export async function checkInBrowser(files: BuildFiles, signal?: AbortSignal, pa
     failures.push(...real.map((failure) => (checkedPages.length > 1 ? `${name}: ${failure}` : failure)));
     picture ??= tried.picture;
   }
-  return { ...opened, unchecked: [...notes, ...opened.unchecked], ...(picture ? { picture } : {}), failures: [...opened.failures, ...failures], checked: [...opened.checked, 'Checked the layout at phone width', 'Looked for missing names, pale text and controls the keyboard cannot reach', ...(tests ? ['Ran the checks written for it'] : [])] };
+  return { ...opened, unchecked: [...notes, ...opened.unchecked], improve: [...new Set([...better, ...opened.improve])], ...(picture ? { picture } : {}), failures: [...opened.failures, ...failures], checked: [...opened.checked, 'Checked the layout at phone width', 'Looked for missing names, pale text and controls the keyboard cannot reach', ...(tests ? ['Ran the checks written for it'] : [])] };
 }
 
 /** How a finished build looks on a computer screen, for a video or poster about it. */
@@ -463,6 +476,7 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
     all.pressed += report.pressed;
     all.responded = all.responded || report.responded === true;
     all.canvas = all.canvas || report.canvas === true;
+    if (report.drawn !== undefined) all.drawn = all.drawn === true || report.drawn;
     all.failed.push(...report.failed.map((item) => ({ ...item, name: on + item.name })));
     all.quiet.push(...report.quiet.map((item) => on + item));
     all.loadErrors.push(...report.loadErrors.map((error) => on + error));

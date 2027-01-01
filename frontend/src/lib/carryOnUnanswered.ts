@@ -20,6 +20,8 @@ export function unanswered(messages: readonly ChatMessage[], now = Date.now()): 
     || reply.executionActivity?.some((step) => /computer-step|browser-step/.test(step.id)))) return undefined;
   const question = reply ? messages[messages.length - 2] : last;
   if (question?.role !== 'user' || !question.content?.trim() || question.content === CARRY_ON) return undefined;
+  // Added to work that was running: that work answers it. Sent again, it would be done and paid for twice.
+  if (question.joinedRun) return undefined;
   // Attached files are not kept with the message, so sending the words alone would answer something else.
   if (question.attachedFiles?.length || now - (question.createdAt ?? 0) > RECENT_MS) return undefined;
   return { question, ...(reply ? { replyId: reply.id } : {}), rest: messages.slice(0, reply ? -2 : -1) };

@@ -44,6 +44,8 @@ export interface CheckResult {
   checked: string[];
   /** What could not be tried here. */
   unchecked: string[];
+  /** Of those, faults a change to the files can remove. They are fixed before the build is finished, not only told. */
+  improve?: string[];
   /** How many problems were still there when the repairs stopped. */
   unresolved?: number;
   /** How the page looked on a phone screen, as a JPEG data address. Used for the review and never saved. */
@@ -126,7 +128,7 @@ export interface BuildSession {
   /** When the work last ended, completed or not; cleared when it starts again. */
   finishedAt?: number;
   /** Set once the finished game has been looked at: `looks` counts the reviews bought, `good` is the best working state so far. */
-  art?: { looks: number; asked?: string[]; good?: { files: BuildFiles; removed?: string[]; failures: string[]; check: CheckResult; size: number } };
+  art?: { looks: number; asked?: string[]; owed?: string; good?: { files: BuildFiles; removed?: string[]; failures: string[]; check: CheckResult; size: number } };
   /** Problems the project had before this change, found out once something still fails after a repair. */
   already?: string[];
   /** Errors the finished preview raised that were already sent back for repair. */
@@ -396,8 +398,10 @@ async function atOnce<T, R>(items: readonly T[], run: (item: T) => Promise<R>): 
 }
 
 /** The most times one request's game is looked at, each look followed by at most one repair. */
-export const ART_PASSES = 3;
+export const ART_PASSES = 4;
 const seenOnScreen = (findings: string[]) => findings.map((finding) => 'How it looks on screen: ' + finding);
+/** What the check noticed and a change can remove, asked for as part of the same repair. */
+const foundToo = (notes: readonly string[]) => notes.map((note) => 'Found by the check, fix this too: ' + note);
 
 /**
  * Runs a session until it is done or needs the reader. Giving it a saved session continues from the step that was
@@ -558,7 +562,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
     const stood = open.length ? { ...good.check, unresolved: (good.check.unresolved ?? 0) + open.length, unchecked: [...open, ...good.check.unchecked] } : good.check;
     await keep({
       status: 'done', art: { looks: session.art!.looks }, best: undefined, already: undefined, unapplied: undefined,
-      ...(better ? { check: { ...better, failures: [], ...(open.length ? { unresolved: open.length } : {}), unchecked: [...open, ...good.check.unchecked] } } : { files: good.files, removed: good.removed, check: stood }),
+      ...(better ? { check: { ...better, failures: [], ...(open.length ? { unresolved: (better.unresolved ?? 0) + open.length } : {}), unchecked: [...open, ...better.unchecked] } } : { files: good.files, removed: good.removed, check: stood }),
       plan: mark(noteLook(session.plan, better ? 'Looked at it and improved how it looks' : session.art!.looks > 1 ? 'Looked at it and kept the best version' : 'Looked at it and kept the version that works', 'done'), 'done'),
     });
   };
@@ -580,13 +584,16 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
     const size = picture?.length ?? 0;
     if (picture) void shots.add(session.id, picture, DESKTOP_SHOT);
     const findings = picture && !stopped() ? await judge(finished.files, picture) : [];
-    if (!findings.length || stopped()) {
+    // What still does nothing and what the check noticed are repaired with what was seen, so nothing is only listed.
+    const notes = finished.check.improve ?? [];
+    const owed = [...finished.left, ...foundToo(notes)];
+    if ((!findings.length && !owed.length) || stopped()) {
       await keep({ plan: noteLook(session.plan, size ? 'Looked at it while it runs' : 'It could not be looked at while running', 'done') });
       return false;
     }
     await keep({
-      status: 'repairing', art: { looks: 1, asked: findings, good: { files: session.files, removed: session.removed, failures: finished.left, check: finished.check, size } },
-      check: { ...finished.check, failures: seenOnScreen(findings) },
+      status: 'repairing', art: { looks: 1, asked: findings, owed: [...finished.left, ...notes].join('\n'), good: { files: session.files, removed: session.removed, failures: finished.left, check: finished.check, size } },
+      check: { ...finished.check, failures: [...owed, ...seenOnScreen(findings)] },
       plan: noteLook(session.plan, 'Improving how it looks', 'active'),
     });
     return true;
@@ -701,27 +708,32 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
         // The improved game has to run as well as the one it replaces, and must still show something.
         const good = session.art?.good;
         if (good) {
-          const now = check.failures.every(among(good.failures)) ? await deps.picture?.(session.files, signal).catch(() => undefined) : undefined;
+          const works = check.failures.every(among(good.failures));
+          const now = works ? await deps.picture?.(session.files, signal).catch(() => undefined) : undefined;
           if (stopped()) continue;
-          // A blank or black frame packs far smaller than a scene.
-          if (!now || now.length <= good.size * 0.35) { await finishArt(); return session; }
-          void shots.add(session.id, now, DESKTOP_SHOT);
-          const kept = { ...check, failures: [], unchecked: good.check.unchecked };
+          // A blank or black frame packs far smaller than a scene. Where no picture could be taken before either, the run decides.
+          if (!works || (good.size > 0 && (!now || now.length <= good.size * 0.35))) { await finishArt(); return session; }
+          if (now) void shots.add(session.id, now, DESKTOP_SHOT);
+          // What this run still found is told from this run, so what was fixed is no longer listed.
+          const kept: CheckResult = { ...check, failures: [], ...(check.failures.length ? { unresolved: check.failures.length } : {}), unchecked: [...check.failures.map(messageOf), ...check.unchecked] };
           const looks = session.art!.looks;
-          if (looks < ART_PASSES) {
+          if (looks < ART_PASSES && !late()) {
             // This is now the version to fall back to.
-            await keep({ art: { looks: looks + 1, good: { files: session.files, removed: session.removed, failures: good.failures, check: kept, size: now.length } }, plan: noteLook(session.plan, 'Looking at it again', 'active') });
-            const findings = await judge(session.files, now);
+            await keep({ art: { looks: looks + 1, owed: session.art!.owed, good: { files: session.files, removed: session.removed, failures: check.failures, check: kept, size: now?.length ?? 0 } }, plan: noteLook(session.plan, 'Looking at it again', 'active') });
+            const findings = now ? await judge(session.files, now) : [];
             if (stopped()) continue;
-            if (findings.length) {
-              await keep({ status: 'repairing', art: { ...session.art!, asked: findings }, check: { ...kept, failures: seenOnScreen(findings) }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
+            // The same list again means the last repair could not remove it: asking a third time only spends.
+            const owed = [...check.failures, ...(check.improve ?? [])].join('\n');
+            const again = owed && owed !== session.art!.owed ? [...check.failures, ...foundToo(check.improve ?? [])] : [];
+            if (findings.length || again.length) {
+              await keep({ status: 'repairing', art: { ...session.art!, asked: findings, owed }, check: { ...kept, failures: [...again, ...seenOnScreen(findings)] }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
               continue;
             }
             await finishArt(kept);
             return session;
           }
           // The last round of changes is looked at too: what is still wrong is told, never dropped.
-          const stillSeen = await judge(session.files, now);
+          const stillSeen = now ? await judge(session.files, now) : [];
           if (stopped()) continue;
           await finishArt(kept, stillSeen);
           return session;

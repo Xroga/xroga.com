@@ -63,3 +63,8 @@ test('two open copies of a chat keep each other’s messages, and one removed he
   // Saving again still keeps it, although this page never showed it.
   assert.ok(withMissing('c', [m('1', 1), m('mine', 9)], saved).some((message) => message.id === 'theirs'));
 });
+
+test('words added to work that was running are answered by that work and never sent again', () => {
+  const added = { id: 'added', role: 'user' as const, content: 'Also add a story section.', createdAt: Date.now(), joinedRun: true as const };
+  assert.equal(unanswered([added]), undefined);
+});
