@@ -134557,7 +134557,7 @@
         "frontend/src/lib/chatTurnReconnect.test.ts:7",
         "frontend/src/lib/cloudTerminalSessions.ts:6",
         "frontend/src/lib/community.ts:1",
-        "frontend/src/lib/computer/store.ts:25",
+        "frontend/src/lib/computer/store.ts:26",
         "frontend/src/lib/computer/store.ts:3",
         "frontend/src/lib/customApi.ts:1",
         "frontend/src/lib/driveApi.ts:3",
@@ -141533,7 +141533,7 @@
         "frontend/src/lib/browserBuilder/runner.test.ts:100",
         "frontend/src/lib/browserBuilder/runner.test.ts:3",
         "frontend/src/lib/browserBuilder/uploadWide.test.ts:6",
-        "frontend/src/lib/computer/store.ts:23",
+        "frontend/src/lib/computer/store.ts:24",
         "frontend/src/lib/uploadedProject.test.ts:4"
       ],
       "reachable": true,
@@ -145446,7 +145446,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/appWorker.test.ts:3",
-        "frontend/src/lib/computer/store.ts:24"
+        "frontend/src/lib/computer/store.ts:25"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -145529,7 +145529,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/attached.test.ts:3",
-        "frontend/src/lib/computer/store.ts:15"
+        "frontend/src/lib/computer/store.ts:16"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -145664,7 +145664,7 @@
       "callers": [
         "frontend/src/lib/computer/buildWorker.test.ts:5",
         "frontend/src/lib/computer/buildWorkerFiles.test.ts:3",
-        "frontend/src/lib/computer/store.ts:22"
+        "frontend/src/lib/computer/store.ts:23"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -145742,7 +145742,7 @@
       "id": "surface:8dffe5790fb86ba1a2fd",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/checkpoint.ts",
-      "sha256": "2e190deba0147b69e772832ba9e0911ed8a3bb1c0fbee210a1ce517d216055e8",
+      "sha256": "51a015bd1a6cd394f784189ba25392012d77ee4dc0541bfffca62f3e52ffbe4c",
       "symbols": [
         "CARRY_ON",
         "Checkpoint",
@@ -145813,10 +145813,11 @@
         "frontend/src/lib/computer/buildWorker.ts:9",
         "frontend/src/lib/computer/checkpoint.test.ts:3",
         "frontend/src/lib/computer/handoff.ts:8",
+        "frontend/src/lib/computer/handoverStore.test.ts:36",
         "frontend/src/lib/computer/keptWork.test.ts:5",
         "frontend/src/lib/computer/resume.test.ts:3",
         "frontend/src/lib/computer/saveBuild.ts:7",
-        "frontend/src/lib/computer/store.ts:12"
+        "frontend/src/lib/computer/store.ts:13"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -145834,6 +145835,7 @@
       ],
       "testCoverage": [
         "frontend/src/lib/computer/checkpoint.test.ts",
+        "frontend/src/lib/computer/handoverStore.test.ts",
         "frontend/src/lib/computer/keptWork.test.ts",
         "frontend/src/lib/computer/resume.test.ts"
       ],
@@ -145871,7 +145873,8 @@
       ],
       "entryPoints": [],
       "callers": [
-        "frontend/src/lib/computer/detached.test.ts:3"
+        "frontend/src/lib/computer/detached.test.ts:3",
+        "frontend/src/lib/computer/detachedMain.ts:9"
       ],
       "reachable": false,
       "persistenceDependencies": [],
@@ -145884,6 +145887,55 @@
       "testCoverage": [
         "frontend/src/lib/computer/detached.test.ts"
       ],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:acffba327dbd339754f1",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/computer/detachedMain.ts",
+      "sha256": "f3980159a2422b5e17596b5416d8b2d4b04e77da3910dc31b366a2afebf38736",
+      "symbols": [
+        "HostedJob",
+        "file",
+        "folder",
+        "job",
+        "post",
+        "reply",
+        "response",
+        "save",
+        "secrets",
+        "site",
+        "to",
+        "trusted"
+      ],
+      "imports": [
+        "./agent",
+        "./detached",
+        "node:fs",
+        "node:path"
+      ],
+      "runtimeImports": [
+        "frontend/src/lib/computer/detached.ts"
+      ],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "node:fs",
+        "node:path"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
       "state": "DEAD_OR_UNREACHABLE",
       "confidence": "LOW",
       "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
@@ -146209,7 +146261,7 @@
         "frontend/src/context/TerminalChatContext.tsx:103",
         "frontend/src/lib/computer/files.test.ts:3",
         "frontend/src/lib/computer/load.test.ts:7",
-        "frontend/src/lib/computer/store.ts:17"
+        "frontend/src/lib/computer/store.ts:18"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -146354,7 +146406,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/folder.test.ts:3",
-        "frontend/src/lib/computer/store.ts:29"
+        "frontend/src/lib/computer/store.ts:30"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -146438,7 +146490,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/github.test.ts:3",
-        "frontend/src/lib/computer/store.ts:18"
+        "frontend/src/lib/computer/store.ts:19"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -146502,7 +146554,7 @@
         "frontend/src/lib/computer/checkpoint.test.ts:4",
         "frontend/src/lib/computer/handoff.test.ts:3",
         "frontend/src/lib/computer/handoff.test.ts:49",
-        "frontend/src/lib/computer/store.ts:26"
+        "frontend/src/lib/computer/store.ts:27"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -146515,6 +146567,65 @@
       "testCoverage": [
         "frontend/src/lib/computer/checkpoint.test.ts",
         "frontend/src/lib/computer/handoff.test.ts"
+      ],
+      "state": "IMPLEMENTED_BUT_UNVERIFIED",
+      "confidence": "MEDIUM",
+      "reason": "Runtime import path traced from a registered entry point; source presence does not prove operational acceptance.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; EXTEND evidence and security where acceptance review finds gaps",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:c82e9e3c421202975c96",
+      "subsystem": "frontend",
+      "sourcePath": "frontend/src/lib/computer/handover.ts",
+      "sha256": "f142c88ad71f8954d89cbc8ba3675684006bf76d4227b889e02a988b02bac105",
+      "symbols": [
+        "Handover",
+        "answer",
+        "back",
+        "given",
+        "handover",
+        "job",
+        "kept",
+        "last",
+        "leave",
+        "left",
+        "ready",
+        "response",
+        "send",
+        "token"
+      ],
+      "imports": [
+        "./agent",
+        "./detached"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [
+        "frontend/src/app/(shell)/dashboard/agents/page.tsx",
+        "frontend/src/app/(shell)/dashboard/automations/page.tsx",
+        "frontend/src/app/(shell)/dashboard/projects/page.tsx",
+        "frontend/src/app/(shell)/layout.tsx",
+        "frontend/src/app/(workspace)/layout.tsx",
+        "frontend/src/app/(workspace)/workspace/page.tsx",
+        "frontend/src/app/native-answer-evaluation/page.tsx",
+        "frontend/src/app/os-preview/rich-results/page.tsx",
+        "frontend/src/app/share/[token]/page.tsx"
+      ],
+      "callers": [
+        "frontend/src/lib/computer/handover.test.ts:3",
+        "frontend/src/lib/computer/store.ts:12"
+      ],
+      "reachable": true,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [
+        "frontend/src/lib/computer/handover.test.ts"
       ],
       "state": "IMPLEMENTED_BUT_UNVERIFIED",
       "confidence": "MEDIUM",
@@ -146880,7 +146991,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/media.test.ts:7",
-        "frontend/src/lib/computer/store.ts:19"
+        "frontend/src/lib/computer/store.ts:20"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -147035,7 +147146,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/media.test.ts:8",
-        "frontend/src/lib/computer/store.ts:20"
+        "frontend/src/lib/computer/store.ts:21"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -147195,7 +147306,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/pdf.test.ts:12",
-        "frontend/src/lib/computer/store.ts:21"
+        "frontend/src/lib/computer/store.ts:22"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -147320,7 +147431,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/programs.test.ts:3",
-        "frontend/src/lib/computer/store.ts:16"
+        "frontend/src/lib/computer/store.ts:17"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -147563,7 +147674,7 @@
         "frontend/src/lib/computer/checkpoint.test.ts:5",
         "frontend/src/lib/computer/fileBytes.ts:3",
         "frontend/src/lib/computer/saveBuild.test.ts:3",
-        "frontend/src/lib/computer/store.ts:13"
+        "frontend/src/lib/computer/store.ts:14"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -147613,7 +147724,7 @@
       ],
       "callers": [
         "frontend/src/lib/computer/agent.ts:10",
-        "frontend/src/lib/computer/store.ts:14"
+        "frontend/src/lib/computer/store.ts:15"
       ],
       "reachable": true,
       "persistenceDependencies": [],
@@ -147635,7 +147746,7 @@
       "id": "surface:d9d4649892775c8f84e9",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "sha256": "e433778d9cd405e55499316d63c6608b8ced295cffde99ce3dd2b4dbad366abd",
+      "sha256": "0ddad4322b2deb86be17bfb244f4a54e0874b438afb1c117511c0efbc973c27f",
       "symbols": [
         "APP_MODE",
         "ComputerState",
@@ -147651,6 +147762,7 @@
         "attached",
         "attempt",
         "awake",
+        "away",
         "blocked",
         "broke",
         "browserBlocks",
@@ -147664,12 +147776,14 @@
         "covers",
         "describeHere",
         "done",
+        "ended",
         "error",
         "files",
         "first",
         "folder",
         "from",
         "given",
+        "hand",
         "held",
         "helper",
         "here",
@@ -147678,6 +147792,8 @@
         "installedPrograms",
         "keepMode",
         "key",
+        "lastBody",
+        "lastTurns",
         "learned",
         "line",
         "link",
@@ -147704,6 +147820,7 @@
         "reported",
         "request",
         "response",
+        "resume",
         "room",
         "runId",
         "saveBuiltFiles",
@@ -147735,6 +147852,7 @@
         "./folder",
         "./github",
         "./handoff",
+        "./handover",
         "./history",
         "./learned",
         "./media",
@@ -147765,6 +147883,7 @@
         "frontend/src/lib/computer/folder.ts",
         "frontend/src/lib/computer/github.ts",
         "frontend/src/lib/computer/handoff.ts",
+        "frontend/src/lib/computer/handover.ts",
         "frontend/src/lib/computer/history.ts",
         "frontend/src/lib/computer/learned.ts",
         "frontend/src/lib/computer/media.ts",
@@ -147798,6 +147917,7 @@
         "frontend/src/context/TerminalChatContext.tsx:97",
         "frontend/src/lib/computer/bootstrap.test.ts:5",
         "frontend/src/lib/computer/earlier.test.ts:4",
+        "frontend/src/lib/computer/handoverStore.test.ts:34",
         "frontend/src/lib/computer/mac.test.ts:3",
         "frontend/src/lib/computer/mac.test.ts:39",
         "frontend/src/lib/computer/permission.test.ts:18",
@@ -147820,6 +147940,7 @@
       "testCoverage": [
         "frontend/src/lib/computer/bootstrap.test.ts",
         "frontend/src/lib/computer/earlier.test.ts",
+        "frontend/src/lib/computer/handoverStore.test.ts",
         "frontend/src/lib/computer/mac.test.ts",
         "frontend/src/lib/computer/permission.test.ts",
         "frontend/src/lib/computer/runAttached.test.ts"
@@ -147935,7 +148056,7 @@
         "frontend/src/app/share/[token]/page.tsx"
       ],
       "callers": [
-        "frontend/src/lib/computer/store.ts:27",
+        "frontend/src/lib/computer/store.ts:28",
         "frontend/src/lib/computer/transfer.test.ts:9"
       ],
       "reachable": true,
@@ -208558,6 +208679,46 @@
       "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
     },
     {
+      "id": "surface:d9e5a8d35375b179b154",
+      "subsystem": "backend_infrastructure",
+      "sourcePath": "scripts/xroga/build-taskrunner.mjs",
+      "sha256": "7e8f53389c252c97d7579cb838b8c36e85167f14c2de7c4c0d24660c36cf3c80",
+      "symbols": [
+        "built",
+        "file",
+        "root"
+      ],
+      "imports": [
+        "esbuild",
+        "node:fs",
+        "node:path",
+        "node:url"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "esbuild",
+        "node:fs",
+        "node:path",
+        "node:url"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
       "id": "surface:45990e239070226a9f44",
       "subsystem": "browser_sandbox",
       "sourcePath": "scripts/xroga/check-app-browser.mjs",
@@ -208883,6 +209044,73 @@
         "node:path",
         "node:url",
         "tsx/esm/api"
+      ],
+      "authBoundary": [],
+      "tenantBoundary": [],
+      "approvalBoundary": [],
+      "costBoundary": [],
+      "evidenceBoundary": [],
+      "testCoverage": [],
+      "state": "DEAD_OR_UNREACHABLE",
+      "confidence": "LOW",
+      "reason": "No static runtime path from discovered entry roots; dynamic or external registration still requires review.",
+      "knownRisk": "Live provider state and full security behavior not established by static inventory.",
+      "recommendedDisposition": "KEEP; CANDIDATE_FOR_DEPRECATION only after dynamic-caller review",
+      "nextEvidenceNeeded": "Relevant unit/integration journeys and deployment/runtime evidence; review indirect/dynamic dispatch before declaring unused."
+    },
+    {
+      "id": "surface:30dfcaba4f4d3f65c074",
+      "subsystem": "browser_sandbox",
+      "sourcePath": "scripts/xroga/check-handover-browser.mjs",
+      "sha256": "7d5afe7ad3421a2f1b1ab984a9026bb69ba4ae9577f7f24ea999fdf8e3b1eb69",
+      "symbols": [
+        "KEY",
+        "again",
+        "at",
+        "back",
+        "browser",
+        "call",
+        "connect",
+        "context",
+        "hand",
+        "helper",
+        "home",
+        "origin",
+        "page",
+        "piece",
+        "port",
+        "runId",
+        "script",
+        "site",
+        "sleep",
+        "steps",
+        "tabClosed",
+        "windows"
+      ],
+      "imports": [
+        "esbuild",
+        "node:assert/strict",
+        "node:child_process",
+        "node:fs",
+        "node:http",
+        "node:os",
+        "node:path",
+        "playwright"
+      ],
+      "runtimeImports": [],
+      "entryPoints": [],
+      "callers": [],
+      "reachable": false,
+      "persistenceDependencies": [],
+      "externalProviderDependencies": [
+        "esbuild",
+        "node:assert/strict",
+        "node:child_process",
+        "node:fs",
+        "node:http",
+        "node:os",
+        "node:path",
+        "playwright"
       ],
       "authBoundary": [],
       "tenantBoundary": [],
@@ -227105,9 +227333,9 @@
       "state": "DEAD_OR_UNREACHABLE"
     },
     {
-      "id": "schedule:a2cee4bbcbd0389b8644",
+      "id": "schedule:429dbfa805ef67625ec7",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 358,
+      "line": 368,
       "kind": "setInterval",
       "symbol": "run",
       "reachable": true,
@@ -238986,6 +239214,13 @@
       "reachable": true
     },
     {
+      "id": "frontend-call:3681c16cb44fdba5b9c9",
+      "sourcePath": "frontend/src/lib/computer/detachedMain.ts",
+      "line": 34,
+      "callee": "fetch",
+      "reachable": false
+    },
+    {
       "id": "frontend-call:3b284f6d6c5e49b2687e",
       "sourcePath": "frontend/src/lib/computer/mcptool.test.ts",
       "line": 66,
@@ -239007,18 +239242,25 @@
       "reachable": true
     },
     {
-      "id": "frontend-call:b553457dc1363e1b5418",
+      "id": "frontend-call:b3f406945a8331eda3e5",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 113,
+      "line": 114,
       "callee": "fetch",
       "reachable": true
     },
     {
-      "id": "frontend-call:11eba17cff0bd2699b6b",
+      "id": "frontend-call:282161220590e176e38f",
       "sourcePath": "frontend/src/lib/computer/store.ts",
-      "line": 151,
+      "line": 152,
       "callee": "api.phase1.plan",
       "reachable": true
+    },
+    {
+      "id": "frontend-call:db14c5586da0d5bed43d",
+      "sourcePath": "frontend/src/lib/computer/taskHosting.test.ts",
+      "line": 33,
+      "callee": "fetch",
+      "reachable": false
     },
     {
       "id": "frontend-call:810ce3a370a27b77521e",
@@ -252561,6 +252803,20 @@
       "focusLocations": []
     },
     {
+      "id": "test-suite:6207a5dfbc7ef224201a",
+      "sourcePath": "frontend/src/lib/computer/handover.test.ts",
+      "declaredTests": 5,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:29d7f276e791b44fe27e",
+      "sourcePath": "frontend/src/lib/computer/handoverStore.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
       "id": "test-suite:5f91e8a4f897b117006f",
       "sourcePath": "frontend/src/lib/computer/history.test.ts",
       "declaredTests": 3,
@@ -252767,6 +253023,20 @@
       "id": "test-suite:9fc20d63aa4617417333",
       "sourcePath": "frontend/src/lib/computer/shareFolder.test.ts",
       "declaredTests": 2,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:e10d79f106468680b728",
+      "sourcePath": "frontend/src/lib/computer/taskHosting.test.ts",
+      "declaredTests": 1,
+      "skipLocations": [],
+      "focusLocations": []
+    },
+    {
+      "id": "test-suite:6b24a7c4072c6dab3374",
+      "sourcePath": "frontend/src/lib/computer/taskrunner.test.ts",
+      "declaredTests": 3,
       "skipLocations": [],
       "focusLocations": []
     },
