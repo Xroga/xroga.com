@@ -25,7 +25,7 @@ const MAX_CONCURRENT = 2;
 /** A recording this short is also written once as a whole at the end: a sentence heard in one piece is heard better. */
 const WHOLE_SECONDS = 30;
 /** How long the words wait for that better version once the pieces are written: never a long spinner for it. */
-const WHOLE_GRACE_MS = 1_200;
+const WHOLE_GRACE_MS = 2_000;
 
 export function dictationSupported(): boolean {
   return typeof AudioContext !== 'undefined' && typeof AudioWorkletNode !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;

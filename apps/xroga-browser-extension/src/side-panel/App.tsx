@@ -25,6 +25,7 @@ import { NoticeCard } from './NoticeCard';
 import { WhatsNewCard, useWhatsNew } from './WhatsNewCard';
 import { RatingCard, ratingMovedOn, useRatingCard } from './RatingCard';
 import { TabBar } from './TabBar';
+import { NewBuildBar } from './NewBuildBar';
 import { QueueList, RunBar } from './RunControls';
 import type { MessageKey } from '@src/ui/i18n';
 import type { PanelCommand } from '@src/ui/protocol';
@@ -775,6 +776,7 @@ export function App() {
       />
       </div>
       {XROGA_PRODUCT ? <Plugins open={pluginsOpen} onOpenChange={setPluginsOpen} /> : null}
+      <NewBuildBar />
       <Composer
         active={active}
         onPlugins={XROGA_PRODUCT ? () => setPluginsOpen(true) : undefined}
