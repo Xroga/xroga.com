@@ -270,6 +270,6 @@ test('a website is planned and written with real photographs or 3D, never drawn 
   const attempt = '11111111-1111-4111-8111-111111111111';
   const text = (step: object) => builderStepMessages(builderStepSchema.parse({ attempt, ...step }))[1]!.content as string;
   assert.match(text({ step: 'plan', request: 'Make a website for my sneaker brand' }), /real photographs/);
-  assert.match(text({ step: 'write', request: 'Make a website for my sneaker brand', plan: [] }), /Never plan a step that draws/);
-  assert.doesNotMatch(text({ step: 'plan', request: 'Make a chess game' }), /Never plan a step that draws/);
+  assert.match(text({ step: 'write', request: 'Make a website for my sneaker brand', plan: [] }), /they look real/);
+  assert.doesNotMatch(text({ step: 'plan', request: 'Make a chess game' }), /they look real/);
 });
