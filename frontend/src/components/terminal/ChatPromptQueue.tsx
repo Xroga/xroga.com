@@ -125,7 +125,7 @@ export function ChatPromptQueue({
         <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
           {heavyCount > 0
             ? `Build queue · ${heavyCount} waiting`
-            : `Queued · ${queue.length} ${queue.length === 1 ? 'command' : 'commands'}`}
+            : `Joining your running command · ${queue.length}`}
         </p>
         <button type="button" onClick={onClear} className="text-[9px] text-[var(--muted)] hover:text-red-400 flex items-center gap-0.5">
           <X className="w-3 h-3" /> Clear
@@ -150,8 +150,8 @@ export function ChatPromptQueue({
       </div>
       <p className="text-[9px] text-[var(--muted)] px-0.5">
         {heavyBuildActive
-          ? 'Your active build is protected. New builds queue; lightweight chat and planning can continue alongside it.'
-          : 'Sending while a response is active queues the next request. Shift+Enter can replace a lightweight answer; durable builds stay protected.'}
+          ? 'Your active build is protected. New builds start after it; chat and planning continue alongside it.'
+          : 'Added to the running command as soon as it can take it, or sent right after it. Nothing to press.'}
       </p>
     </div>
   );

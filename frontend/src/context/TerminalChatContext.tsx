@@ -1704,6 +1704,36 @@ const stopRequestedRunIdRef =
     return () => { off(); clearTimeout(timer); };
   }, [promptQueue.length]);
 
+  // Words that had to wait join the running command as soon as it can take them: a build or a computer task that had not
+  // started yet when they were sent. Nothing has to be pressed.
+  useEffect(() => {
+    if (!promptQueue.length) return;
+    const join = () => {
+      for (const item of queueRef.current) {
+        if (item.hold) continue;
+        const task = workIn(sessionIdRef.current);
+        let joined = false;
+        if (task?.taking) task.add(item.text);
+        else {
+          const id = buildIdsIn(buildChatRef.current).find((one) => builds.view(one).running && !builds.view(one).session?.after);
+          const taken = id ? builds.add(id, item.text) : false;
+          if (!taken) return;
+          joined = taken !== 'same';
+        }
+        queueRef.current = queueRef.current.filter((other) => other.id !== item.id);
+        setPromptQueue(queueRef.current);
+        if (joined) {
+          setMessages((current) => [...current, { id: crypto.randomUUID(), role: 'user', content: item.text, createdAt: item.createdAt, joinedRun: true }]);
+          toast('Added to the build that is running.');
+        }
+      }
+    };
+    join();
+    const off = builds.subscribe(join);
+    const again = setInterval(join, 2_000);
+    return () => { off(); clearInterval(again); };
+  }, [promptQueue]);
+
   // When a build settles, its own words go into its message, so the chat explains it on any device. No files are kept. It is looked
   // up from the message, because the page that started the build may have been left since.
   const buildsWithoutNote = messages.filter((message) => !message.buildNote).flatMap((message) => buildIdsIn([message])).join(' ');
