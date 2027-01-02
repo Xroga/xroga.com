@@ -28,3 +28,15 @@ Built and tested locally. Nothing has been committed, pushed, merged or deployed
 ## Rollback
 
 Revert the release commit. The tables are additive and can stay or be dropped.
+
+## Turning it on (the feature ships switched off)
+
+1. Apply `supabase/migrations/20270102100000_ai_workforce.sql` as a reviewed database change.
+2. Release the API with `WORKFORCE_ENABLED=true`, and check `/api/workforce/marketplace` with a signed-in request.
+3. Build the website with `NEXT_PUBLIC_WORKFORCE_ENABLED=true`.
+
+To turn it off, set both back to anything else and release again. The tables can stay.
+
+## Schedules
+
+Every N minutes (15 or more), chosen days with up to 12 times, a date or weekday of the month, chosen months (quarterly, yearly), or once, each with an optional end date. A schedule can be changed, paused, deleted or run now. There is no schedule started by an outside event.

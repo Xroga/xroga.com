@@ -89,11 +89,11 @@ export function TerminalDock() {
   const teamAsked = useTeamThread((state) => state.asked.length > 0);
 
   const emptyWorkspace =
-    !teamAsked &&
     hydrated &&
     !sessionRestoring &&
     messages.length === 0 &&
-    !loading;
+    !loading &&
+    !teamAsked;
 
   // An empty workspace must never be a black shell with no way to compose.
   // Older saved preferences may keep the chatbar hidden after navigating away
