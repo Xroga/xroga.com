@@ -50,6 +50,8 @@ export interface CheckResult {
   unresolved?: number;
   /** How the page looked on a phone screen, as a JPEG data address. Used for the review and never saved. */
   picture?: string;
+  /** What one frame of the running game cost on this computer, when it was timed. */
+  frameMs?: number;
 }
 
 
@@ -178,7 +180,7 @@ export interface BuilderDeps {
   assets?(files: BuildFiles, signal?: AbortSignal, onMaking?: (name: string) => void): Promise<{ files: BuildFiles; failures: string[] }>;
   check(files: BuildFiles, signal?: AbortSignal): Promise<CheckResult>;
   /** The running game on a desktop screen, as a JPEG data address; undefined when it cannot be pictured. */
-  picture?(files: BuildFiles, signal?: AbortSignal): Promise<string | undefined>;
+  picture?(files: BuildFiles, signal?: AbortSignal, timed?: (frameMs: number) => void): Promise<string | undefined>;
   /** What looks wrong in that picture, as code changes; [] when it looks right or nothing can judge it. */
   review?(request: string, files: BuildFiles, picture: string, signal?: AbortSignal, history?: string[]): Promise<string[]>;
   save(session: BuildSession): Promise<void>;
@@ -403,6 +405,14 @@ const seenOnScreen = (findings: string[]) => findings.map((finding) => 'How it l
 /** What the check noticed and a change can remove, asked for as part of the same repair. */
 const foundToo = (notes: readonly string[]) => notes.map((note) => 'Found by the check, fix this too: ' + note);
 
+/** A frame that costs more than this plays under 25 frames a second, which is not smooth. */
+export const SLOW_MS = 40;
+const rate = (ms: number) => Math.max(1, Math.round(1_000 / ms));
+const slowAsked = (ms: number) => (ms > SLOW_MS ? [`It runs at about ${rate(ms)} frames a second on this computer (${ms} ms a frame), which is not smooth. Keep every object, effect and detail that is seen, and make each frame cost less: draw repeated things with InstancedMesh or merged geometry, make geometry, textures and materials once and never inside the frame, give shadows and post effects no more passes or size than can be seen, and lower the drawing resolution while frames stay slow.`] : []);
+/** The check with the speed that was measured told to the person, and a slow one told as not done. */
+const timedCheck = (check: CheckResult, ms: number): CheckResult => (ms ? { ...check, frameMs: ms, checked: [...check.checked, `Timed the running game: about ${rate(ms)} frames a second on this computer`], unchecked: [...(ms > SLOW_MS ? [`It runs at about ${rate(ms)} frames a second on this computer, which is not yet smooth`] : []), ...check.unchecked] } : check);
+const NOT_JUDGED = 'The pictures of it running could not be judged, so how it looks was not checked';
+
 /**
  * Runs a session until it is done or needs the reader. Giving it a saved session continues from the step that was
  * saved: finished steps are not paid for again.
@@ -549,9 +559,11 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
     return { files: gone.length ? Object.fromEntries(Object.entries(files).filter(([name]) => !gone.includes(name))) : files, removed: all.length ? all : undefined };
   };
 
-  /** What looks wrong in a picture of these files; nothing when the looking itself fails. */
-  const judge = async (files: BuildFiles, picture: string): Promise<string[]> => {
-    try { return (await deps.review!(session.request, files, picture, signal, session.history)).slice(0, 12); } catch { return []; }
+  /** What looks wrong in a picture of these files; undefined when it could not be judged, which is never a pass. */
+  const judge = async (files: BuildFiles, picture: string): Promise<string[] | undefined> => {
+    for (let tried = 0; tried < 2 && !stopped(); tried++) {
+      try { return (await deps.review!(session.request, files, picture, signal, session.history)).slice(0, 12); } catch { /* one more try */ }
+    }
   };
 
   /** Ends the look-over: with the improved files when `better` says how they ran, else with the best version that worked. */
@@ -580,15 +592,19 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
       || !finished.left.every((failure) => DEAD.test(failure) || OWN_CHECK.test(failure))) return false;
     // Counted before anything is spent, so a reload never buys more looks than are allowed.
     await keep({ art: { looks: 1 }, files: finished.files, removed: finished.removed, plan: noteLook(session.plan, 'Looking at it while it runs', 'active') });
-    const picture = await deps.picture(finished.files, signal).catch(() => undefined);
+    let ms = 0;
+    const picture = await deps.picture(finished.files, signal, (cost) => { ms = cost; }).catch(() => undefined);
     const size = picture?.length ?? 0;
     if (picture) void shots.add(session.id, picture, DESKTOP_SHOT);
-    const findings = picture && !stopped() ? await judge(finished.files, picture) : [];
-    // What still does nothing and what the check noticed are repaired with what was seen, so nothing is only listed.
+    const judged = picture && !stopped() ? await judge(finished.files, picture) : undefined;
+    const findings = judged ?? [];
+    // What still does nothing, what the check noticed and a slow frame are repaired with what was seen, so nothing is only listed.
     const notes = finished.check.improve ?? [];
-    const owed = [...finished.left, ...foundToo(notes)];
+    const owed = [...finished.left, ...foundToo([...notes, ...slowAsked(ms)])];
+    Object.assign(finished.check, timedCheck(finished.check, ms));
+    if (picture && !judged) finished.check.unchecked = [NOT_JUDGED, ...finished.check.unchecked];
     if ((!findings.length && !owed.length) || stopped()) {
-      await keep({ plan: noteLook(session.plan, size ? 'Looked at it while it runs' : 'It could not be looked at while running', 'done') });
+      await keep({ plan: noteLook(session.plan, judged ? 'Looked at it while it runs' : 'It could not be looked at while running', 'done') });
       return false;
     }
     await keep({
@@ -709,22 +725,25 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
         const good = session.art?.good;
         if (good) {
           const works = check.failures.every(among(good.failures));
-          const now = works ? await deps.picture?.(session.files, signal).catch(() => undefined) : undefined;
+          let ms = 0;
+          const now = works ? await deps.picture?.(session.files, signal, (cost) => { ms = cost; }).catch(() => undefined) : undefined;
           if (stopped()) continue;
           // A blank or black frame packs far smaller than a scene. Where no picture could be taken before either, the run decides.
           if (!works || (good.size > 0 && (!now || now.length <= good.size * 0.35))) { await finishArt(); return session; }
           if (now) void shots.add(session.id, now, DESKTOP_SHOT);
           // What this run still found is told from this run, so what was fixed is no longer listed.
-          const kept: CheckResult = { ...check, failures: [], ...(check.failures.length ? { unresolved: check.failures.length } : {}), unchecked: [...check.failures.map(messageOf), ...check.unchecked] };
+          const kept: CheckResult = timedCheck({ ...check, failures: [], ...(check.failures.length ? { unresolved: check.failures.length } : {}), unchecked: [...check.failures.map(messageOf), ...check.unchecked] }, ms);
           const looks = session.art!.looks;
           if (looks < ART_PASSES && !late()) {
             // This is now the version to fall back to.
             await keep({ art: { looks: looks + 1, owed: session.art!.owed, good: { files: session.files, removed: session.removed, failures: check.failures, check: kept, size: now?.length ?? 0 } }, plan: noteLook(session.plan, 'Looking at it again', 'active') });
-            const findings = now ? await judge(session.files, now) : [];
+            const judged = now ? await judge(session.files, now) : undefined;
+            const findings = judged ?? [];
+            if (now && !judged) kept.unchecked = [NOT_JUDGED, ...kept.unchecked];
             if (stopped()) continue;
             // The same list again means the last repair could not remove it: asking a third time only spends.
-            const owed = [...check.failures, ...(check.improve ?? [])].join('\n');
-            const again = owed && owed !== session.art!.owed ? [...check.failures, ...foundToo(check.improve ?? [])] : [];
+            const owed = [...check.failures, ...(check.improve ?? []), ...(ms > SLOW_MS ? ['slow frames'] : [])].join('\n');
+            const again = owed && owed !== session.art!.owed ? [...check.failures, ...foundToo([...(check.improve ?? []), ...slowAsked(ms)])] : [];
             if (findings.length || again.length) {
               await keep({ status: 'repairing', art: { ...session.art!, asked: findings, owed }, check: { ...kept, failures: [...again, ...seenOnScreen(findings)] }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
               continue;
@@ -733,7 +752,9 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
             return session;
           }
           // The last round of changes is looked at too: what is still wrong is told, never dropped.
-          const stillSeen = now ? await judge(session.files, now) : [];
+          const last = now ? await judge(session.files, now) : undefined;
+          const stillSeen = last ?? [];
+          if (now && !last) kept.unchecked = [NOT_JUDGED, ...kept.unchecked];
           if (stopped()) continue;
           await finishArt(kept, stillSeen);
           return session;

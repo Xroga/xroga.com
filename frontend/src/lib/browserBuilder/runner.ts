@@ -544,7 +544,7 @@ export const builds = createRunner(
         return assetPlaces(files).size ? withAssets(files, async (...args) => (await import('./assetMaker')).makeAssets(...args), signal, onMaking) : { files, failures: [] };
       },
       check: checkInBrowser,
-      picture: lookAtGame,
+      picture: (files, signal, timed) => lookAtGame(files, signal, undefined, timed),
       packages: (packages, signal) => apiFetch('/api/browser-builder/packages', { method: 'POST', body: JSON.stringify({ packages }), signal }),
       syntax: checkSyntax,
       database: checkDatabase,

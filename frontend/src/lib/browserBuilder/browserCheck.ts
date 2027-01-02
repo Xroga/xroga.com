@@ -257,7 +257,8 @@ async function runSealed(files: BuildFiles, document: string, nonce: string, run
         const notes: string[] = Array.isArray(event.data.notes) ? event.data.notes.filter((item: unknown): item is string => typeof item === 'string').slice(0, 5).map((item: string) => item.slice(0, 300)) : [];
         // A note saying the page could not be read is not a fault of the page; the others are.
         const improve = notes.filter((item) => !/could not be checked/.test(item));
-        resolve(!event.data.engine ? notRun : { failures: problems, ...tried, unchecked: [...notes, ...tried.unchecked], ...(improve.length ? { improve } : {}), ...(shot ? { picture: shot } : {}) });
+        const frameMs = typeof event.data.pace === 'number' && event.data.pace > 0 && event.data.pace < 60_000 ? event.data.pace : undefined;
+        resolve(!event.data.engine ? notRun : { failures: problems, ...tried, unchecked: [...notes, ...tried.unchecked], ...(improve.length ? { improve } : {}), ...(shot ? { picture: shot } : {}), ...(frameMs ? { frameMs } : {}) });
       };
       stop = () => reject(new Error('Cancelled'));
       if (signal?.aborted) return stop();
@@ -401,7 +402,7 @@ export const SETTLE = 'var __busy=0,__asked=window.fetch&&window.fetch.bind(wind
  */
 export const PLAY = 'var __frame=window.requestAnimationFrame.bind(window),__stopped={};'
   // Off screen the browser draws no frames for a sealed page, so a timer gives them and the game still runs.
-  + 'window.requestAnimationFrame=function(cb){var done=false,id;var run=function(){if(done||__stopped[id])return;done=true;clearTimeout(id);cb(performance.now())};id=setTimeout(run,50);__frame(run);return id};'
+  + 'window.requestAnimationFrame=function(cb){var done=false,id;var run=function(){if(done||__stopped[id])return;done=true;clearTimeout(id);window.__frameRun?__frameRun(cb):cb(performance.now())};id=setTimeout(run,50);__frame(run);return id};'
   + 'window.cancelAnimationFrame=function(id){__stopped[id]=1;clearTimeout(id)};'
   + 'window.__before=async function(){var wait=function(ms){return new Promise(function(done){setTimeout(function(){window.__beat&&__beat();done()},ms)})};'
   + 'var at=function(){return document.querySelector("canvas")||document.body};'
@@ -430,15 +431,30 @@ export const ACT = 'var __played=window.__before;window.__before=async function(
   + 'for(var i=0;i<keys.length;i++){mouse("pointerdown");mouse("mousedown");send("keydown",keys[i][0],keys[i][1],keys[i][2]);await wait(220);send("keyup",keys[i][0],keys[i][1],keys[i][2]);mouse("pointerup");mouse("mouseup");mouse("click");await wait(160)}'
   + 'send("keydown","j","KeyJ",74);mouse("pointerdown");mouse("mousedown");await wait(120)};';
 
+/**
+ * After PLAY, what one frame of the running game costs on this computer. The frames of this sealed page come from a timer,
+ * so a rate counted here would be the timer's: each frame is timed instead, and the graphics card is made to finish it by
+ * reading one dot back. A game whose loop is one function has one entry; several loops add up.
+ */
+export const PACE = 'var __get=HTMLCanvasElement.prototype.getContext,__cards=[],__loops=new Map(),__dot=new Uint8Array(4),__timing=false;'
+  + 'HTMLCanvasElement.prototype.getContext=function(kind){var got=__get.apply(this,arguments);if(got&&/webgl/.test(kind)&&__cards.indexOf(got)<0)__cards.push(got);return got};'
+  + 'var __finish=function(gl){var held=gl.getParameter(gl.FRAMEBUFFER_BINDING);if(held)gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,__dot);if(held)gl.bindFramebuffer(gl.FRAMEBUFFER,held)};'
+  + 'window.__frameRun=function(cb){if(!__timing)return cb(performance.now());var from=performance.now();cb(from);__cards.forEach(__finish);var same=String(cb),took=__loops.get(same);if(!took)__loops.set(same,took=[]);took.push(performance.now()-from)};'
+  + 'var __shown=window.__before;window.__before=async function(){await __shown();var wait=function(ms){return new Promise(function(done){setTimeout(function(){window.__beat&&__beat();done()},ms)})};'
+  + '__timing=true;for(var i=0;i<8;i++)await wait(500);__timing=false;'
+  // The middle time of each loop that kept running: one slow first frame is not how it plays.
+  + 'var ms=0;__loops.forEach(function(took){if(took.length<4)return;took.sort(function(a,b){return a-b});ms+=took[took.length>>1]});window.__paceMs=Math.round(ms)};';
+
 /** Three moments of a build on a desktop screen, one under the other: how it opens, how it is after being played, and in
  * the middle of its action, for the look-over. */
-export async function lookAtGame(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
-  const [opened, played, acting, models] = await Promise.all([
+export async function lookAtGame(files: BuildFiles, signal?: AbortSignal, page: Document = document, timed?: (frameMs: number) => void): Promise<string | undefined> {
+  const [opened, acting, models] = await Promise.all([
     shoot(files, 'window.__before=function(){return window.__settled(3000,20000)};window.__quality=0.8;', signal, page),
-    shoot(files, PLAY + 'window.__quality=0.8;', signal, page),
     shoot(files, PLAY + ACT + 'window.__quality=0.8;', signal, page),
     shoot(files, PLAY + SHEET + 'window.__quality=0.85;', signal, page),
   ]);
+  // By itself, so the other runs of the same game do not slow the frames that are timed.
+  const played = await shoot(files, PLAY + PACE + 'window.__quality=0.8;', signal, page, timed);
   const moments = [opened, played, acting, models].filter((picture): picture is string => Boolean(picture));
   const both = moments.length > 1 ? await stacked(moments, page).catch(() => undefined) : undefined;
   // The server takes no larger a picture than this.
@@ -470,13 +486,15 @@ async function stacked(pictures: string[], page: Document): Promise<string | und
 /** Then close views of every creature and character the kits made, when there are any; nothing otherwise. */
 export const SHEET = 'var __moved=window.__before;window.__before=async function(){await __moved();if(!window.__xrogaSheet||!window.__xrogaSheet())window.__empty=1};';
 
-async function shoot(files: BuildFiles, before: string, signal: AbortSignal | undefined, page: Document): Promise<string | undefined> {
+async function shoot(files: BuildFiles, before: string, signal: AbortSignal | undefined, page: Document, timed?: (frameMs: number) => void): Promise<string | undefined> {
   const kind = projectKind(files), wide = 1280, nonce = Math.random().toString(36).slice(2), home = kind === 'site' ? sitePage(files) : undefined;
   const document = home ? checksDocument(withMemoryStorage(home), '', nonce) : kind === 'react' ? programDocument({ ...files, [CHECKS_FILE]: ' ' }, nonce) : undefined;
   if (!document) return;
   // The page is only looked at here: its controls are not all tried, and its own checks are not run.
   const looked = document.replace(/<head[^>]*>/i, (tag) => `${tag}<script>window.__wide=${wide};Object.defineProperty(window,'__press',{get:function(){},set:function(){}});${SETTLE}${before}</script>`);
-  return (await runSealed(files, looked, nonce, kind === 'react' || needsEngineFrame(home!), signal, page, undefined, undefined, wide)).picture;
+  const seen = await runSealed(files, looked, nonce, kind === 'react' || needsEngineFrame(home!), signal, page, undefined, undefined, wide);
+  if (seen.frameMs) timed?.(seen.frameMs);
+  return seen.picture;
 }
 
 /** How many pages of one site are opened and tried. */

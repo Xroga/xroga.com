@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { checkFromReport, PLAY } from './browserCheck';
+import { checkFromReport, PACE, PLAY } from './browserCheck';
 import { previewCheckOf } from '../previewCheck';
 import { modelSteps } from './modelSteps';
 import { checksDocument, programDocument } from './programs';
@@ -163,4 +163,45 @@ test('the script that tries the controls is whole JavaScript', () => {
   const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]!);
   assert.ok(scripts.length >= 2);
   for (const code of scripts) assert.doesNotThrow(() => new Function(code));
+});
+
+test('a game that runs slowly is repaired for speed, and the person is told what it measured', async () => {
+  let looked = 0;
+  const failures: string[][] = [];
+  const { deps } = world({
+    picture: async (_files, _signal, timed) => { timed?.(looked++ ? 20 : 200); return frame; },
+    review: async () => [],
+    repair: async (_request, _files, found) => { failures.push([...(found as string[])]); return { 'index.html': '<p>lighter</p>' }; },
+  });
+  const done = await build(deps);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0]!.join(' '), /about 5 frames a second/);
+  assert.equal(done.files['index.html'], '<p>lighter</p>');
+  assert.match(done.check!.checked.join(' '), /about 50 frames a second/);
+  assert.doesNotMatch(done.check!.unchecked.join(' '), /not yet smooth/);
+});
+
+test('a look that cannot be judged is said, never counted as looked at', async () => {
+  const { deps } = world({ review: async () => { throw new Error('down'); } });
+  const done = await build(deps);
+  assert.match(done.check!.unchecked.join(' '), /could not be judged/);
+  assert.ok(done.plan.some((step) => step.title === 'It could not be looked at while running'));
+});
+
+test('each running frame is timed and told as the middle cost of its loop', async () => {
+  let now = 0;
+  const context = {
+    HTMLCanvasElement: { prototype: { getContext: () => null } }, Map, Uint8Array, Math,
+    performance: { now: () => now }, setTimeout: (done: () => void) => { queueMicrotask(done); return 0; },
+  } as unknown as Record<string, unknown>;
+  context.window = context;
+  const loop = () => { now += 30; };
+  context.__before = async () => {};
+  runInNewContext(PACE, context);
+  const win = context as unknown as { __before: () => Promise<void>; __frameRun: (cb: () => void) => void; __paceMs: number; __beat?: () => void };
+  let frames = 0;
+  // A loop written as a new arrow each frame is still one loop.
+  win.__beat = () => { if (frames++ < 8) win.__frameRun(() => loop()); };
+  await win.__before();
+  assert.equal(win.__paceMs, 30);
 });
