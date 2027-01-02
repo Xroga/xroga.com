@@ -54,7 +54,8 @@ export function AppShell({ children, displayName, email }: AppShellProps) {
     pathname.startsWith('/dashboard/') ||
     pathname === '/settings' ||
     pathname.startsWith('/settings/') ||
-    pathname === '/team';
+    pathname === '/team' ||
+    pathname === '/schedules';
   const incognitoRaw = usePrivacyStore((s) => s.incognito);
   const incognito = hydrated && incognitoRaw;
   const effectiveSidebarOpen = hydrated ? sidebarOpen : true;

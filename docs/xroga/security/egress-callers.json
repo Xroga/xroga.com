@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "4e98834bb04fcff61b27faf4d22d1a150b151090490cf3044519784c155a976b",
+  "sourceTreeDigest": "5a22bb183a7ffe03facad72a8e773b7e46ffa2186b2a3e32a46347e737572a08",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -3638,7 +3638,7 @@
     {
       "id": "f7c7b055e4cc750b2341",
       "file": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 208,
+      "line": 143,
       "entryPoint": "open",
       "transport": "boundedPublicGet",
       "callee": "boundedPublicGet",
@@ -3653,7 +3653,7 @@
         {
           "path": "backend/src/services/integrations/scheduledPrompts.ts",
           "marker": "await boundedPublicGet(address",
-          "sha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+          "sha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
         }
       ]
     },

@@ -158,13 +158,14 @@ function NavIcon({ entry }: { entry: NavEntry }) {
 
 const navItems: NavEntry[] = [
   { href: '/dashboard', motion: 'pulse' as const, label: 'Dashboard', icon: LayoutDashboard, animated: LayoutGridIcon, tip: 'Recent activity, billing, plan, and usage.' },
+  { href: '/schedules', motion: 'pulse' as const, label: 'Schedules', icon: CalendarClock, animated: LucideClockIcon, tip: 'Tell Xroga what to do and when.' },
   {
     id: 'automations', href: '/dashboard/automations#browser-automation', label: 'Automations', icon: Workflow, animated: LucideWorkflowIcon,
     tip: 'Browser automation, workflows, scheduling, work packs and run history.',
     children: [
       { href: '/dashboard/automations#browser-automation', label: 'Browser Automation', icon: Globe, tip: 'Plan and review browser work.' },
       { href: '/dashboard/automations#workflows', label: 'Workflows', icon: Workflow, animated: LucideWorkflowIcon, tip: 'Design and review workflows.' },
-      { href: '/dashboard/automations#scheduled-tasks', label: 'Scheduled Tasks', icon: CalendarClock, animated: LucideClockIcon, tip: 'Plan recurring work.' },
+      { href: '/schedules', label: 'Scheduled Tasks', icon: CalendarClock, animated: LucideClockIcon, tip: 'Plan recurring work.' },
       { href: '/dashboard/automations#ai-employees', label: 'AI Employees', icon: Bot, animated: LucideBotIcon, tip: 'Explore specialist workers.' },
       { href: '/dashboard/automations#work-packs', label: 'Work Packs', icon: Package, animated: LucideBlocksIcon, tip: 'Explore reusable work packs.' },
       { href: '/dashboard/automations#run-history', label: 'Run History', icon: History, animated: LucideHistoryIcon, tip: 'Review automation runs.' },

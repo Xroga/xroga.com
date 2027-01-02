@@ -14,6 +14,7 @@ export const PRIVATE_PREFIXES = [
   '/settings',
   '/drive',
   '/team',
+  '/schedules',
   '/join',
   '/auth',
   '/onboarding',
