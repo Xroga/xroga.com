@@ -250,7 +250,7 @@ const TAKEN_BACK = 'The last repair removed none of these problems and caused ne
 const AGAIN = 'This problem was still there after the last repair. Find its real cause and fix it a different way. If the code is right for the real platform, the preview may be unable to run that call: write it another way that behaves the same.';
 /** A problem that outlives two repairs gets a different method each time. The build is never given up. */
 /** How long a build that already runs may go on being repaired before it is shown as it is. */
-export const REPAIR_TIME_MS = 20 * 60_000;
+export const REPAIR_TIME_MS = 10 * 60_000;
 
 const METHODS = [
   'Throw away the part that fails and write it again from scratch with a simpler design. Return the whole file, not edits.',
@@ -398,7 +398,7 @@ async function atOnce<T, R>(items: readonly T[], run: (item: T) => Promise<R>): 
 }
 
 /** The most times one request's game is looked at, each look followed by at most one repair. */
-export const ART_PASSES = 4;
+export const ART_PASSES = 2;
 const seenOnScreen = (findings: string[]) => findings.map((finding) => 'How it looks on screen: ' + finding);
 /** What the check noticed and a change can remove, asked for as part of the same repair. */
 const foundToo = (notes: readonly string[]) => notes.map((note) => 'Found by the check, fix this too: ' + note);

@@ -192,7 +192,7 @@ const CHAT_SKILLS = BUILDER_SKILLS.filter((skill) => !skill.building);
 /** Engineering guidance for a chat question, chosen by how rare the words it shares with a skill are. One shared word is never enough. */
 /** A showcase the person wants to look expensive. Its method is used whether or not the planner thought to pick it. */
 const SHOWCASE = /\bshow ?room\b|\b(?:luxury|premium|cinematic|high[- ]end|immersive)\b[^.\n]{0,80}\b(?:web ?site|site|landing|page|showcase|store|brand)\b|\b(?:web ?site|site|landing page|showcase)\b[^.\n]{0,80}\b(?:luxury|premium|cinematic|high[- ]end|immersive)\b/i;
-const WEBSITE = /\b(?:web ?site|landing ?page|home ?page|portfolio)\b|वेबसाइट|ویب ?سائٹ/i;
+const WEBSITE = /\b(?:web ?site|landing ?page|home ?page|portfolio)\b|\b(?:\d+|one|five|ten|single|multi)[- ]?page\s+(?:[\w-]+\s+){0,4}?site\b|\b(?:a|my|our)\s+(?:[\w-]+\s+){0,2}?site\s+(?:for|about)\b|वेबसाइट|ویب ?سائٹ/i;
 const PRODUCT = /\b(?:cars?|automotive|automobiles?|dealership|showroom|shoes?|sneakers?|watch(?:es)?|sunglasses|eyewear|furniture|chairs?|sofas?|couch|lamps?|lighting|bottles?|drinks?|beverages?|cameras?|speakers?|teas?|cups?|vases?|toys?|helmets?)\b/i;
 export const showcaseSkills = (request: string): string[] => {
   const asked = request.slice(0, 2_000);
