@@ -2,10 +2,10 @@
  * Who may open the founder analytics console.
  *
  * Every condition is read from the server: the allowlist from the API's own configuration, the email and its
- * confirmation from Supabase Auth, the role from the database, and the assurance level from the access token that
- * authMiddleware has already verified. Nothing is taken from a request body, header or query string.
+ * confirmation from Supabase Auth, and the role from the database. Nothing is taken from a request body, header or
+ * query string. No two-factor step is asked for (owner decision 2027-01-02): the account sign-in is the only proof.
  */
-export type ConsoleDenial = 'identity' | 'role' | 'assurance';
+export type ConsoleDenial = 'identity' | 'role';
 
 export const DEFAULT_ADMIN_EMAIL = 'hello@xroga.com';
 
@@ -16,22 +16,11 @@ export function adminAllowlist(env: NodeJS.ProcessEnv = process.env): string[] {
 }
 
 export function decideConsoleAccess(input: {
-  email?: string | null; emailConfirmedAt?: string | null; bannedUntil?: string | null; role?: unknown; aal?: unknown;
+  email?: string | null; emailConfirmedAt?: string | null; bannedUntil?: string | null; role?: unknown;
 }, allowlist: string[]): { allowed: true } | { allowed: false; reason: ConsoleDenial } {
   const email = input.email?.trim().toLowerCase();
   if (!email || !allowlist.includes(email) || !input.emailConfirmedAt) return { allowed: false, reason: 'identity' };
   if (input.bannedUntil && Date.parse(input.bannedUntil) > Date.now()) return { allowed: false, reason: 'identity' };
   if (input.role !== 'owner' && input.role !== 'admin') return { allowed: false, reason: 'role' };
-  if (input.aal !== 'aal2') return { allowed: false, reason: 'assurance' };
   return { allowed: true };
-}
-
-/** Reads a claim from a token whose signature has ALREADY been verified. Never call this on an unverified token. */
-export function verifiedTokenAssurance(token: string | undefined, userId: string): string | null {
-  try {
-    const payload = JSON.parse(Buffer.from(token!.split('.')[1]!, 'base64url').toString('utf8')) as { sub?: unknown; aal?: unknown };
-    return payload.sub === userId && typeof payload.aal === 'string' ? payload.aal : null;
-  } catch {
-    return null;
-  }
 }

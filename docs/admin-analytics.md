@@ -8,8 +8,10 @@ All of these, checked on the server for the page and again for every `/api/admin
 
 - signed in, with a confirmed email on the allowlist (`hello@xroga.com`, plus `XROGA_ADMIN_EMAILS`);
 - not banned;
-- `profiles.role` is `owner` or `admin`;
-- the session has two-factor assurance (`aal2`).
+- `profiles.role` is `owner` or `admin`.
+
+No two-factor step is asked for (owner decision 2027-01-02). Anyone who gets an administrator's sign-in can read
+every person's details and prompts and send them messages, so that password and mailbox need to be strong.
 
 Reads are written to `admin_audit_logs` first; if that write fails, no data is returned.
 
@@ -52,8 +54,7 @@ Neither has been tested against the real service.
 1. Get CI green. The security and inventory registers under `docs/xroga/` need a review of the changed files.
 2. Apply the migration to production. Rollback steps are in the file header.
 3. Give the `hello@xroga.com` profile the `owner` role. This also grants the existing owner and community powers.
-4. The owner turns on two-factor sign-in under Settings, Security.
-5. Deploy the API (Cloud Run), then the website (Vercel).
+4. Deploy the API (Cloud Run), then the website (Vercel).
 
 `/admin` now requires the checks above; ordinary staff who could open the old page no longer can.
 `/admin/feedback` and `/admin/community` are unchanged.

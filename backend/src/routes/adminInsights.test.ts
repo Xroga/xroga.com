@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { test, mock } from 'node:test';
 import express from 'express';
 import { createTenantContext } from '../security/tenantContext.js';
-import { adminAllowlist, decideConsoleAccess, verifiedTokenAssurance } from '../admin/access.js';
+import { adminAllowlist, decideConsoleAccess } from '../admin/access.js';
 import { configuredTargets, langfuseRequest, posthogRequest, runExport, type ExportRow, type ExportStore } from '../admin/export.js';
 import { buildInsights } from '../admin/insights.js';
 
@@ -28,14 +28,14 @@ const { default: router, dateRange, hideSecrets, parseMessage } = await import('
 
 const token = (claims: Record<string, unknown>) => `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.y`;
 
-async function serve(options: { signedIn?: boolean; aal?: string; userId?: string } = {}) {
+async function serve(options: { signedIn?: boolean; userId?: string } = {}) {
   const app = express();
   app.use(express.json());
   app.use((req: any, _res, next) => {
     const userId = options.userId ?? ADMIN;
     if (options.signedIn !== false) {
       req.userId = userId; req.tenantContext = createTenantContext({ userId, via: 'local_jwt' });
-      req.accessToken = token({ sub: userId, aal: options.aal ?? 'aal2' });
+      req.accessToken = token({ sub: userId, aal: 'aal1' });
     }
     next();
   });
@@ -52,27 +52,19 @@ test('the allowlist always holds the founder and only adds what the server is co
 });
 
 test('every founder condition is required', () => {
-  const ok = { email: 'Hello@xroga.com', emailConfirmedAt: '2026-01-01', role: 'owner', aal: 'aal2' };
+  const ok = { email: 'Hello@xroga.com', emailConfirmedAt: '2026-01-01', role: 'owner' };
   const decide = (patch: Record<string, unknown>) => decideConsoleAccess({ ...ok, ...patch }, adminAllowlist({}));
   assert.deepEqual(decide({}), { allowed: true });
   for (const [patch, reason] of [[{ email: 'hello@xroga.com.evil.test' }, 'identity'], [{ emailConfirmedAt: null }, 'identity'],
-    [{ bannedUntil: '2999-01-01' }, 'identity'], [{ role: 'member' }, 'role'], [{ aal: 'aal1' }, 'assurance']] as const) {
+    [{ bannedUntil: '2999-01-01' }, 'identity'], [{ role: 'member' }, 'role']] as const) {
     assert.deepEqual(decide(patch), { allowed: false, reason });
   }
-});
-
-test('assurance is read only from this person’s own token', () => {
-  assert.equal(verifiedTokenAssurance(token({ sub: ADMIN, aal: 'aal2' }), ADMIN), 'aal2');
-  assert.equal(verifiedTokenAssurance(token({ sub: 'someone-else', aal: 'aal2' }), ADMIN), null);
-  assert.equal(verifiedTokenAssurance('garbage', ADMIN), null);
-  assert.equal(verifiedTokenAssurance(undefined, ADMIN), null);
 });
 
 test('no route answers without a signed-in, verified founder', async () => {
   const paths = ['/me', '/overview', '/users', `/users/${ADMIN}`, '/activity', '/ai', '/features', '/retention', '/plugins', '/automations', '/prompts', '/health', '/insights', '/audit', '/settings'];
   const cases: Array<[Parameters<typeof serve>[0], () => void, number]> = [
     [{ signedIn: false }, () => {}, 401],
-    [{ aal: 'aal1' }, () => {}, 403],
     [{}, () => { state.role = 'member'; }, 403],
     [{}, () => { state.user = { ...account, email: 'normal@example.test' }; }, 403],
   ];

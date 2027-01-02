@@ -6,7 +6,7 @@ import { Router, type NextFunction, type Response } from 'express';
 import { getGlobalSupabaseAdmin } from '../security/serviceRoleGuard.js';
 import { requireTenantContext } from '../security/tenantContext.js';
 import type { AuthRequest } from '../middleware/auth.js';
-import { adminAllowlist, decideConsoleAccess, verifiedTokenAssurance } from '../admin/access.js';
+import { adminAllowlist, decideConsoleAccess } from '../admin/access.js';
 import { buildInsights } from '../admin/insights.js';
 import { configuredTargets, runExport, type ExportRow, type ExportStore, type ExportTarget } from '../admin/export.js';
 import { MODELS } from '../ai/models.js';
@@ -54,10 +54,10 @@ router.use((req: AuthRequest, res: Response, next: NextFunction) => {
       const user = account.data.user as { email?: string; email_confirmed_at?: string; banned_until?: string } | null;
       const decision = decideConsoleAccess({
         email: user?.email, emailConfirmedAt: user?.email_confirmed_at, bannedUntil: user?.banned_until,
-        role: profile.data?.role, aal: verifiedTokenAssurance(req.accessToken, userId),
+        role: profile.data?.role,
       }, adminAllowlist());
       if (!decision.allowed) {
-        res.status(403).json({ error: decision.reason === 'assurance' ? 'Two-factor verification required' : 'Administrator access required', code: decision.reason.toUpperCase() });
+        res.status(403).json({ error: 'Administrator access required', code: decision.reason.toUpperCase() });
         return;
       }
       next();

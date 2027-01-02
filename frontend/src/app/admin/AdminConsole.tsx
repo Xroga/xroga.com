@@ -233,7 +233,7 @@ function Settings({ apiUrl }: { apiUrl: string }) {
   };
   return <Simple apiUrl={apiUrl} path="/settings" render={(data) => (
     <>
-      <Table title="Administrators" note="To add one, set XROGA_ADMIN_EMAILS on both the API and the website, give the account the admin role, and have them turn on two-factor authentication." empty="" rows={data.administrators.map((email: string) => ({ email }))} columns={[{ key: 'email', label: 'Email' }]} />
+      <Table title="Administrators" note="To add one, set XROGA_ADMIN_EMAILS on both the API and the website, and give the account the admin role." empty="" rows={data.administrators.map((email: string) => ({ email }))} columns={[{ key: 'email', label: 'Email' }]} />
       <section className={styles.panel}>
         <h3>External analytics (optional)</h3>
         <p className={styles.muted}>Off until keys are set on the API server. Sends internal user ids, model, tokens, cost and timing, from the first time you press send. No emails, prompts or answers.</p>

@@ -8,12 +8,11 @@ const founder = { email: 'hello@xroga.com', email_confirmed_at: '2026-01-01' };
 
 test('the console page is withheld unless every founder condition holds', () => {
   const list = consoleAllowlist('');
-  assert.equal(consoleState(founder, 'owner', 'aal2', list), 'allowed');
-  assert.equal(consoleState(founder, 'owner', 'aal1', list), 'needs_mfa');
-  assert.equal(consoleState(founder, 'member', 'aal2', list), 'denied');
-  assert.equal(consoleState({ ...founder, email_confirmed_at: null }, 'owner', 'aal2', list), 'denied');
-  assert.equal(consoleState({ ...founder, email: 'user@example.test' }, 'admin', 'aal2', list), 'denied');
-  assert.equal(consoleState(null, 'owner', 'aal2', list), 'denied');
+  assert.equal(consoleState(founder, 'owner', list), 'allowed');
+  assert.equal(consoleState(founder, 'member', list), 'denied');
+  assert.equal(consoleState({ ...founder, email_confirmed_at: null }, 'owner', list), 'denied');
+  assert.equal(consoleState({ ...founder, email: 'user@example.test' }, 'admin', list), 'denied');
+  assert.equal(consoleState(null, 'owner', list), 'denied');
 });
 
 test('the middleware refuses the exact /admin route and the console stays unlisted and unrecorded', () => {
