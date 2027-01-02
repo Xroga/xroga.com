@@ -589,6 +589,42 @@
       "tests": "scripts/security/full-supabase-history.mjs",
       "evidence": "Access rules reviewed from the migration SQL on 2026-12-29. Table observed installed by the disposable full-history run for f897b5c1d. Not a per-user isolation test.",
       "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "admin_audit_logs",
+      "migration": "20270101000000_admin_analytics.sql",
+      "migrationSha256": "51f391ec66040746ffa2133487b9b60335096e4b6a748f9d49f46df46fb28c61",
+      "authorizationMigration": "20270101000000_admin_analytics.sql",
+      "authorizationSha256": "51f391ec66040746ffa2133487b9b60335096e4b6a748f9d49f46df46fb28c61",
+      "boundary": "RLS enabled with no browser policy. All privileges revoked from PUBLIC, anon, authenticated and service_role, then SELECT and INSERT only granted to the server service role.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "admin_provider_cost_records",
+      "migration": "20270101000000_admin_analytics.sql",
+      "migrationSha256": "51f391ec66040746ffa2133487b9b60335096e4b6a748f9d49f46df46fb28c61",
+      "authorizationMigration": "20270101000000_admin_analytics.sql",
+      "authorizationSha256": "51f391ec66040746ffa2133487b9b60335096e4b6a748f9d49f46df46fb28c61",
+      "boundary": "RLS enabled with no browser policy. All privileges revoked from PUBLIC, anon, authenticated and service_role, then SELECT and INSERT only granted to the server service role.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "admin_export_cursors",
+      "migration": "20270101000000_admin_analytics.sql",
+      "migrationSha256": "51f391ec66040746ffa2133487b9b60335096e4b6a748f9d49f46df46fb28c61",
+      "authorizationMigration": "20270101000000_admin_analytics.sql",
+      "authorizationSha256": "51f391ec66040746ffa2133487b9b60335096e4b6a748f9d49f46df46fb28c61",
+      "boundary": "RLS enabled with no browser policy. All privileges revoked from PUBLIC, anon, authenticated and service_role, then SELECT, INSERT and UPDATE granted to the server service role.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user isolation test and not production parity.",
+      "productionChanges": false
     }
   ]
 }

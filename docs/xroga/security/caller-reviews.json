@@ -16031,7 +16031,7 @@
     },
     {
       "path": "backend/src/routes/admin.ts",
-      "sourceSha256": "2e9c04a38f096a4b4d3711e53a3278d8850732e15014ee42b0a688e268275554",
+      "sourceSha256": "c838d65e14bfea3c32d8eeb201835f3f0e5283da4bed3f52373f4bc4511bc53d",
       "callIds": [
         "900b714de6b6407ee20d",
         "8f0a6deb321279d0013d",
@@ -16119,7 +16119,19 @@
         ],
         "disposition": "NARROW_EXCEPTION"
       },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
+      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json",
+      "adminConsoleSelfReview20270101": {
+        "previousSourceSha256": "2e9c04a38f096a4b4d3711e53a3278d8850732e15014ee42b0a688e268275554",
+        "previousCallIds": [
+          "900b714de6b6407ee20d",
+          "8f0a6deb321279d0013d",
+          "e433173f7cb36532848e",
+          "ad80bf6a15ca34880fe0"
+        ],
+        "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. The only change mounts the adminInsights router at /insights. The four recorded diagnostic calls are textually unchanged. The mounted router applies its own founder policy.",
+        "limit": "Source reading and local tests with a stand-in database only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "independentReview": "REQUIRED"
+      }
     },
     {
       "path": "backend/src/routes/billingWebhook.ts",
@@ -17841,7 +17853,7 @@
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "3c78e711174ffae50d371b374bde35386964e19a88820ecf3edff23a629194d4",
+      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
       "callIds": [
         "d84df34ff692e4fb31c1"
       ],
@@ -18266,14 +18278,23 @@
         "review": "Two scheduler-only global exceptions were added (chat turn sweep, stale hold recovery). The calls in turnStore.ts and staleProviderHolds.ts that use them have no tenant review record.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "adminConsoleSelfReview20270101": {
+        "previousSourceSha256": "3c78e711174ffae50d371b374bde35386964e19a88820ecf3edff23a629194d4",
+        "previousCallIds": [
+          "d84df34ff692e4fb31c1"
+        ],
+        "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. One global exception, founder_admin_console, was added. The recorded constructor and readiness calls are textually unchanged.",
+        "limit": "Source reading and local tests with a stand-in database only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "independentReview": "REQUIRED"
       }
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "3c78e711174ffae50d371b374bde35386964e19a88820ecf3edff23a629194d4",
+      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
       "callIds": [
-        "543459f59dc4a58828f9",
-        "14db11019ab09d228bf6"
+        "15350f4f8c0bb1950064",
+        "64d1b9dc4c6e4edd2473"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "Internal probeDatabaseReadiness selects only id from profiles with limit one under the fixed readiness_profile_probe operation; no request supplies a table, target user or operation.",
@@ -18464,13 +18485,23 @@
         "review": "Two scheduler-only global exceptions were added (chat turn sweep, stale hold recovery). The calls in turnStore.ts and staleProviderHolds.ts that use them have no tenant review record.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "adminConsoleSelfReview20270101": {
+        "previousSourceSha256": "3c78e711174ffae50d371b374bde35386964e19a88820ecf3edff23a629194d4",
+        "previousCallIds": [
+          "543459f59dc4a58828f9",
+          "14db11019ab09d228bf6"
+        ],
+        "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. One global exception, founder_admin_console, was added. The recorded constructor and readiness calls are textually unchanged.",
+        "limit": "Source reading and local tests with a stand-in database only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "independentReview": "REQUIRED"
       }
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "3c78e711174ffae50d371b374bde35386964e19a88820ecf3edff23a629194d4",
+      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
       "callIds": [
-        "d2d39b6d9e4f93776a5b"
+        "dd4e31311828894fd332"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "This internal constructor requires an exact own key of the immutable17-entry global operation registry and has no public administrative endpoint. Every named recipient independently proves its fixed operation, limited data projection, current staff/signature/capability authority where needed and actual positive/negative behavior. All other633 receiving inventory sites are already verified before this constructor is considered. Actual unknown, prototype and missing names fail before SDK construction, valid private routing/readiness uses execute, and revoked readiness SELECT denies without leaking identities. Returned SDK is privileged, not an enforced query sandbox. This exemption covers only named actual internal recipients, never arbitrary future queries or a user-selectable admin handle.",
@@ -18893,6 +18924,15 @@
         "review": "Two scheduler-only global exceptions were added (chat turn sweep, stale hold recovery). The calls in turnStore.ts and staleProviderHolds.ts that use them have no tenant review record.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "adminConsoleSelfReview20270101": {
+        "previousSourceSha256": "3c78e711174ffae50d371b374bde35386964e19a88820ecf3edff23a629194d4",
+        "previousCallIds": [
+          "d2d39b6d9e4f93776a5b"
+        ],
+        "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. One global exception, founder_admin_console, was added. The recorded constructor and readiness calls are textually unchanged.",
+        "limit": "Source reading and local tests with a stand-in database only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "independentReview": "REQUIRED"
       }
     },
     {
@@ -28601,35 +28641,6 @@
       "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
     },
     {
-      "path": "frontend/src/app/(shell)/admin/page.tsx",
-      "sourceSha256": "995af6cd7e5990488ff17887d0687d8c009888c8959cbbd4845b74aeacbdb2fe",
-      "callIds": [
-        "b605ee8256acf51c3655"
-      ],
-      "disposition": "SCOPED_BOUNDARY",
-      "authority": "Inspected full page or middleware, cookie-bound publishable server client and current_community_role SQL. The no-argument RPC derives auth.uid(), reads only that profile role with a fixed search_path, and cannot choose another identity. Founder routes additionally require confirmed identity and AAL2; admin routes preserve their broader staff policy.",
-      "reason": "Scoped source review only, not whole tenant certification. The caller cannot grant roles or authorize backend operations. Staged session revocation, profile lifecycle, downstream API enforcement and full release acceptance remain independently required.",
-      "evidence": [
-        {
-          "path": "frontend/src/lib/supabase/server.ts",
-          "marker": "config.publishableKey"
-        },
-        {
-          "path": "supabase/migrations/20260729192159_community_platform.sql",
-          "marker": "where id = (select auth.uid())"
-        }
-      ],
-      "beforeCurrentMainIntegration": {
-        "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
-        "sourceSha256": "995af6cd7e5990488ff17887d0687d8c009888c8959cbbd4845b74aeacbdb2fe",
-        "callIds": [
-          "b605ee8256acf51c3655"
-        ],
-        "disposition": "SCOPED_BOUNDARY"
-      },
-      "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
-    },
-    {
       "path": "frontend/src/app/(shell)/dashboard/integrations/page.tsx",
       "sourceSha256": "81539326e197aa01731cbec24ef215a5ccd804a2f30ea2cfe4ec821c67245a38",
       "callIds": [
@@ -30714,9 +30725,9 @@
     },
     {
       "path": "frontend/src/lib/supabase/middleware.ts",
-      "sourceSha256": "cf02023ee5b3a7b24e029cc5a9d9942ef78f10ad8b6fc6b6200948a75d7364c7",
+      "sourceSha256": "7ef59b698857a6ba295c7b5295cdf113be2166fa161b41e6458c553ddb78b36d",
       "callIds": [
-        "71c2982aa1ada8b5b30c"
+        "8af2330d31539b273ba5"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "Inspected full page or middleware, cookie-bound publishable server client and current_community_role SQL. The no-argument RPC derives auth.uid(), reads only that profile role with a fixed search_path, and cannot choose another identity. Founder routes additionally require confirmed identity and AAL2; admin routes preserve their broader staff policy.",
@@ -30769,6 +30780,15 @@
         "reviewedFrom": "43ed343c2",
         "review": "Read adf7ca21b and dd063bd13: signed-in users may stay on forgot-password and confirm pages and land on /workspace; signInForPairing redirects only /workspace?browserPair to /auth/login with a same-site next path. The recorded current_community_role call is unchanged apart from position.",
         "findings": "docs/xroga/evidence/security-rereview-20261224/FINDINGS.md"
+      },
+      "adminConsoleSelfReview20270101": {
+        "previousSourceSha256": "cf02023ee5b3a7b24e029cc5a9d9942ef78f10ad8b6fc6b6200948a75d7364c7",
+        "previousCallIds": [
+          "71c2982aa1ada8b5b30c"
+        ],
+        "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Added a 403 for /admin when the console policy denies the signed-in account. The previously recorded call is unchanged apart from position.",
+        "limit": "Source reading and local tests with a stand-in database only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "independentReview": "REQUIRED"
       }
     },
     {
@@ -31474,9 +31494,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5",
+      "sourceSha256": "f7efbc57033b4363613d3b9485ccbec3436936ec173a0c9fa308479c531fb4e3",
       "callIds": [
-        "e0eaf12836c9a2058fb9"
+        "30c1e80b7a75e78af95e"
       ],
       "disposition": "SCOPED_BOUNDARY",
       "authority": "The /devices owner routes are mounted behind authMiddleware and build the store from getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)). ownerRoutes takes userId only from requireTenantContext and passes it to every store call.",
@@ -31485,7 +31505,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "router.use('/devices', offline, authMiddleware, ownerRoutes(req => supabaseDeviceStore(getTenantSupabaseAdmin(requireTenantContext(req.tenantContext)))));",
-          "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5"
+          "sha256": "f7efbc57033b4363613d3b9485ccbec3436936ec173a0c9fa308479c531fb4e3"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -31528,9 +31548,9 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sourceSha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5",
+      "sourceSha256": "f7efbc57033b4363613d3b9485ccbec3436936ec173a0c9fa308479c531fb4e3",
       "callIds": [
-        "c813b131e6449f5076a7"
+        "69426de5b8e2e053790e"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "getGlobalSupabaseAdmin('computer_device_agent') is the registered narrow exception for this exact source. The /agent routes accept only a Bearer xrc_ key of fixed shape; poll and finishJob authenticate it by hash on an unrevoked device and touch only that device's own queued or running steps.",
@@ -31539,7 +31559,7 @@
         {
           "path": "backend/src/routes/computer.ts",
           "marker": "getGlobalSupabaseAdmin('computer_device_agent')",
-          "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5"
+          "sha256": "f7efbc57033b4363613d3b9485ccbec3436936ec173a0c9fa308479c531fb4e3"
         },
         {
           "path": "backend/src/routes/computerDevices.ts",
@@ -33815,6 +33835,105 @@
         "reviewedFrom": "74b409b37",
         "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
       }
+    },
+    {
+      "path": "frontend/src/app/admin/page.tsx",
+      "sourceSha256": "a885a7ded684b90a5040712f99bb10b4ace38b4b3d9d896ff7c68d14bccfb0b4",
+      "callIds": [
+        "0ed278a41b719b592afb"
+      ],
+      "disposition": "REVIEWED_GAP",
+      "authority": "Cookie-bound publishable server client. The no-argument current_community_role RPC derives auth.uid() and cannot choose another identity.",
+      "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. The page reads only the signed-in role to choose between not found, second-factor entry and the console. It serves no data; the API decides again.",
+      "evidence": [
+        {
+          "path": "supabase/migrations/20260729192159_community_platform.sql",
+          "marker": "where id = (select auth.uid())"
+        }
+      ]
+    },
+    {
+      "path": "frontend/src/lib/supabase/middleware.ts",
+      "sourceSha256": "7ef59b698857a6ba295c7b5295cdf113be2166fa161b41e6458c553ddb78b36d",
+      "callIds": [
+        "7653f8170783ebb73c31"
+      ],
+      "disposition": "REVIEWED_GAP",
+      "authority": "Cookie-bound publishable server client. The no-argument current_community_role RPC derives auth.uid() and cannot choose another identity.",
+      "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. The new call reads the signed-in role to refuse /admin early. It can only deny; it grants nothing.",
+      "evidence": [
+        {
+          "path": "supabase/migrations/20260729192159_community_platform.sql",
+          "marker": "where id = (select auth.uid())"
+        }
+      ]
+    },
+    {
+      "path": "backend/src/routes/adminInsights.ts",
+      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "callIds": [
+        "bcbcc28859f22e8ea466",
+        "10bc393158c31948f966",
+        "36a99f75e4b92564de8b",
+        "d1971b576194286fc5ec",
+        "8df14888a2f61b5a49e4",
+        "9b40f23c6f5cc4172503",
+        "f7892f41a31e91f82357",
+        "5ee1ef75dd5f9d98676c"
+      ],
+      "disposition": "REVIEWED_GAP",
+      "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
+      "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Platform-wide reads and three narrow writes for the founder console. Gap: no proof against a real Supabase project.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder"
+        },
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "an email or id in the request body cannot grant access"
+        }
+      ]
+    },
+    {
+      "path": "backend/src/admin/export.ts",
+      "sourceSha256": "9038441b55c730ee70b5a6434384afbfe694cc17b9b728888cbeafe1e4cab7b2",
+      "callIds": [
+        "47bcc4afd4a4c9b74c3a"
+      ],
+      "disposition": "REVIEWED_GAP",
+      "authority": "Reached only from the founder-only export route; no database client is created in this file.",
+      "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. A local map lookup matched by the scanner. Export persistence goes through the store passed in by the founder-only route.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder"
+        },
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "an email or id in the request body cannot grant access"
+        }
+      ]
+    },
+    {
+      "path": "backend/src/admin/access.ts",
+      "sourceSha256": "d80f7cc8087ab1dfe5f45f54a2d7724e790e09c3090a8e81dfeacce8a5d0af2b",
+      "callIds": [
+        "85757e344119958ffe9d"
+      ],
+      "disposition": "REVIEWED_GAP",
+      "authority": "Pure functions over values the server has already verified; no database, storage or network access.",
+      "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. An in-memory set or array conversion matched by the scanner. The file holds the console policy and opens no database client.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder"
+        },
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "an email or id in the request body cannot grant access"
+        }
+      ]
     }
   ],
   "retiredSourceReviews": [
@@ -34076,6 +34195,39 @@
           "reviewedFrom": "74b409b37",
           "review": "Backlog review 2026-12-25: every REVIEW_REQUIRED caller left after the 2026-12-24 follow-up was read in place with its callers, route mount and migration or SQL. Manual review only; not a structured security certificate."
         }
+      }
+    },
+    {
+      "reason": "The page moved to frontend/src/app/admin/page.tsx and its admin-or-owner redirect was replaced by the narrower console policy. The original review is retained and not remapped to the new call.",
+      "parent": "325dcd8501911eb70a8f578f493256a613de65e8",
+      "review": {
+        "path": "frontend/src/app/(shell)/admin/page.tsx",
+        "sourceSha256": "995af6cd7e5990488ff17887d0687d8c009888c8959cbbd4845b74aeacbdb2fe",
+        "callIds": [
+          "b605ee8256acf51c3655"
+        ],
+        "disposition": "SCOPED_BOUNDARY",
+        "authority": "Inspected full page or middleware, cookie-bound publishable server client and current_community_role SQL. The no-argument RPC derives auth.uid(), reads only that profile role with a fixed search_path, and cannot choose another identity. Founder routes additionally require confirmed identity and AAL2; admin routes preserve their broader staff policy.",
+        "reason": "Scoped source review only, not whole tenant certification. The caller cannot grant roles or authorize backend operations. Staged session revocation, profile lifecycle, downstream API enforcement and full release acceptance remain independently required.",
+        "evidence": [
+          {
+            "path": "frontend/src/lib/supabase/server.ts",
+            "marker": "config.publishableKey"
+          },
+          {
+            "path": "supabase/migrations/20260729192159_community_platform.sql",
+            "marker": "where id = (select auth.uid())"
+          }
+        ],
+        "beforeCurrentMainIntegration": {
+          "ref": "92043b72c20e5a12636dee079d760a1e5708b48f",
+          "sourceSha256": "995af6cd7e5990488ff17887d0687d8c009888c8959cbbd4845b74aeacbdb2fe",
+          "callIds": [
+            "b605ee8256acf51c3655"
+          ],
+          "disposition": "SCOPED_BOUNDARY"
+        },
+        "integrationContinuation": "docs/xroga/evidence/command-010/integration-20261029/SOURCE-RECONCILIATION.json"
       }
     }
   ]

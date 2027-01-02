@@ -5,6 +5,7 @@ import { getSupabasePublicConfig } from './config';
 import { isPublicPath, requiresUserLookup } from './routeAccess';
 import { signInForPairing } from '../workspaceAccess';
 import { authorizeFounderRequest } from '../osFounderAccess';
+import { consoleState } from '../adminConsoleAccess';
 
 function authUnavailableResponse(request: NextRequest, isPublicPage: boolean) {
   if (isPublicPage) return NextResponse.next({ request });
@@ -107,6 +108,16 @@ export async function updateSession(request: NextRequest) {
       },
     });
     if (!decision.allowed) return new NextResponse('Access denied.', {
+      status: 403,
+      headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow, noarchive' },
+    });
+  }
+
+  // The analytics console: only an allowlisted administrator is sent the page. A missing second factor is not refused
+  // here, because the page is where it is entered; no data is served until the API sees it.
+  if (pathname === '/admin' || pathname === '/admin/') {
+    const { data: role, error } = await supabase.rpc('current_community_role');
+    if (consoleState(user, error ? null : role, null) === 'denied') return new NextResponse('Access denied.', {
       status: 403,
       headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow, noarchive' },
     });

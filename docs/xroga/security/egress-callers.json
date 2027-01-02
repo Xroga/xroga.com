@@ -1,13 +1,40 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "024498d240d70a4782dadea4955bd1a579fa7b553b160f9c130af223aa14ced0",
+  "sourceTreeDigest": "50cb4f9e20127e3bc34f55dd903d96565bea9d2b2e02db17c3593316d68043cb",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
     "A fixed hostname is not proof of tenant, data or action safety"
   ],
   "callers": [
+    {
+      "id": "5e63426f65b998c91590",
+      "file": "backend/src/admin/export.ts",
+      "line": 93,
+      "entryPoint": "runExport",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "42b2983b8b1775ad17dd9d28cb93b37a18f51e22d507288abe20f20ac08e84d0",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "AUTHOR_SELF_REVIEW_20270101_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "FOUNDER_ONLY_ROUTE._DESTINATION_COMES_FROM_SERVER_ENVIRONMENT,_HTTPS_EXCEPT_LOOPBACK,_REDIRECTS_REFUSED,_IDS_AND_COUNTS_ONLY._NOT_TESTED_AGAINST_THE_REAL_SERVICES.",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "export is off without keys and sends ids and counts only",
+          "sha256": "1f64a5a30d487da0115b5e847e529b33e0b91f88cd6c23e5d0df646e2e40d794"
+        },
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "the export cursor moves only after the receiver accepts",
+          "sha256": "1f64a5a30d487da0115b5e847e529b33e0b91f88cd6c23e5d0df646e2e40d794"
+        }
+      ]
+    },
     {
       "id": "b63cd2fbebbd56d79acd",
       "file": "backend/src/ai/answerPictures.ts",
@@ -5201,6 +5228,28 @@
       ]
     },
     {
+      "id": "76ae4e8d389dc26a3fdc",
+      "file": "frontend/src/app/admin/AdminConsole.tsx",
+      "line": 341,
+      "entryPoint": "Settings",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "b39cc814609a6b90e9201312261ae4faebdf0cc8836501b4872d918232ec902b",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "AUTHOR_SELF_REVIEW_20270101_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "A_LOCAL_BUTTON_HANDLER_NAMED_SEND._IT_CALLS_THE_CONFIGURED_XROGA_API_EXPORT_ROUTE,_WHICH_REFUSES_ANYONE_BUT_THE_VERIFIED_FOUNDER.",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder",
+          "sha256": "1f64a5a30d487da0115b5e847e529b33e0b91f88cd6c23e5d0df646e2e40d794"
+        }
+      ]
+    },
+    {
       "id": "be1e785f2ee1037bb1c0",
       "file": "frontend/src/app/api/browser-view/route.ts",
       "line": 47,
@@ -7502,40 +7551,12 @@
   ],
   "reviewPackets": [
     {
-      "id": "EGRESS-PACKET-e2629613b42444f3",
-      "transport": "boundedPublicGet",
-      "consequenceCandidate": "HTTP_TRANSPORT",
-      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
-      "callerIds": [
-        "b63cd2fbebbd56d79acd",
-        "0e0e3527ad05d7405c68",
-        "7039d803bdd94f0b157c",
-        "5ed2120bbd7466d4c21f",
-        "90c62dd04b83e45e1c68",
-        "42b94382bd37c3f50c6c",
-        "fdd267e2bdbe455ca637",
-        "cd9013aa3fb869fdac91",
-        "83834d34bdcfc0b016bb",
-        "7415b9c13ced3db60b0a",
-        "3b5107eb25ad794d96e7",
-        "27bc04b09f554f8a04b0",
-        "f7aa2007f50742984f8d",
-        "cc40611e19d1a7f81e4b",
-        "d66980567533e41c564e",
-        "876f159c0707d1500d34",
-        "e192039e5f5047de85c5",
-        "f7c7b055e4cc750b2341",
-        "be1e785f2ee1037bb1c0",
-        "651ba21f8a976701efbf",
-        "4f66984cbd60464e857e"
-      ]
-    },
-    {
       "id": "EGRESS-PACKET-955ac478354641db",
       "transport": "send",
       "consequenceCandidate": "MESSAGE_OR_WEBSOCKET",
       "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
       "callerIds": [
+        "5e63426f65b998c91590",
         "829a3bc8d038da7fe69a",
         "d30ba481406e46fbe68f",
         "cc44c4a870c338bc90b5",
@@ -7584,6 +7605,7 @@
         "944a5617b246ddcc7a6f",
         "33adb167ae3aa360df14",
         "f48e5f4e537c7e879b0a",
+        "76ae4e8d389dc26a3fdc",
         "5b19b5ab231e0280efc7",
         "6631f0cfac960ae10cff",
         "e0aa33d2494c480caeb3",
@@ -7627,6 +7649,35 @@
         "cb38786a4bb8813f1f52",
         "3d8284c06a91a705ad7c",
         "a4f67005bd11e7c854c1"
+      ]
+    },
+    {
+      "id": "EGRESS-PACKET-e2629613b42444f3",
+      "transport": "boundedPublicGet",
+      "consequenceCandidate": "HTTP_TRANSPORT",
+      "scope": "GROUPING_NOT_SEMANTIC_CERTIFICATION",
+      "callerIds": [
+        "b63cd2fbebbd56d79acd",
+        "0e0e3527ad05d7405c68",
+        "7039d803bdd94f0b157c",
+        "5ed2120bbd7466d4c21f",
+        "90c62dd04b83e45e1c68",
+        "42b94382bd37c3f50c6c",
+        "fdd267e2bdbe455ca637",
+        "cd9013aa3fb869fdac91",
+        "83834d34bdcfc0b016bb",
+        "7415b9c13ced3db60b0a",
+        "3b5107eb25ad794d96e7",
+        "27bc04b09f554f8a04b0",
+        "f7aa2007f50742984f8d",
+        "cc40611e19d1a7f81e4b",
+        "d66980567533e41c564e",
+        "876f159c0707d1500d34",
+        "e192039e5f5047de85c5",
+        "f7c7b055e4cc750b2341",
+        "be1e785f2ee1037bb1c0",
+        "651ba21f8a976701efbf",
+        "4f66984cbd60464e857e"
       ]
     },
     {
@@ -7855,8 +7906,8 @@
     }
   ],
   "counts": {
-    "total": 256,
-    "reviewed": 256,
+    "total": 258,
+    "reviewed": 258,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }

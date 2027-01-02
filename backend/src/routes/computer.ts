@@ -135,7 +135,9 @@ router.post('/step', (_req, res, next) => {
     // One path: a reply that is not an action or an answer is corrected here, at once, with the model's own words shown
     // back to it. Asking the browser to repeat the same request after growing waits only repeats the same mistake.
     // A step may first ask for exact figures; only the person's own words name a web page a job may read.
-    const read = await takeComputerStep(messages, async (turn, again) => {
+    const read = await takeComputerStep(messages, async (turn, again, restate) => {
+      // A restatement of a reply already thought out is asked for at once.
+      if (restate) effort = 'none';
       const { result } = await askCalculating(turn, '', (told, work, level) => { effort = higherEffort(effort, level); return ask(told, again, work); }, { person: body.data.request, signal: controller.signal });
       answers.push(result);
       return result;
