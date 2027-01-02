@@ -86,7 +86,7 @@ export async function realPhotos(subjects: readonly string[], signal: AbortSigna
   }
   if (!lists.length) return '';
   return 'REAL PHOTOGRAPHS FOR THIS SITE, found and checked for this build. Write these exact addresses into the page, and never another: do not write code that searches for pictures, '
-    + 'and draw nothing to stand in for one. Each file name says what its picture shows: use those that really show this site\'s subject and leave the rest. The opening screen leads with a large one of them, brought to life with a slow camera push, layers parting in parallax or a light sweep; '
+    + 'and draw nothing to stand in for one. Each file name says what its picture shows: use those that really show this site\'s subject and leave the rest. Where the brand is the person\'s own (no real maker sells it), none of another maker\'s products is shown as theirs and nothing from another era: lead with a 3D model instead and use these only for settings and materials. The opening screen leads with a large one of them, brought to life with a slow camera push, layers parting in parallax or a light sweep; '
     + 'every product, card and section that shows a real thing has its own. Each is wide, so crop with object-fit:cover, and link each picture\'s credit page.\n'
     + lists.join('\n');
 }
