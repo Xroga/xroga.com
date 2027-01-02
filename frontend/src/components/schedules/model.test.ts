@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { byDay, changesFrom, formFor, matches, monthGrid, wallTime, type Task, reportsOf, comingUp, excerpt } from './model';
+import { byDay, changesFrom, formFor, matches, monthGrid, wallTime, type Task, reportsOf, comingUp, excerpt, timesAreValid } from './model';
 
 const task = (change: Partial<Task> = {}): Task => ({ id: 'a', name: 'Report', task: 'Write the report', kinds: [], repeat: { kind: 'daily', time: '09:00', days: [1] }, when: 'every Monday at 09:00',
   timezone: 'Europe/London', condition: null, status: 'active', nextRunAt: null, lastRunAt: null, does: [], reads: [], upcoming: [], runs: [], ...change });
@@ -47,4 +47,11 @@ test('reports are newest first without empty checks, and what comes next is soon
   assert.deepEqual(reportsOf(tasks).map((one) => one.run.id), ['new', 'old']);
   assert.deepEqual(comingUp(tasks).map((one) => one.id), ['b', 'a']);
   assert.equal(excerpt('## Report\n**Asked:** [site](https://example.com)'), 'Report Asked: site');
+});
+
+test('a monthly task keeps everything that was not changed', () => {
+  const monthly = task({ repeat: { kind: 'monthly', time: '09:00', weekday: 5, nth: -1, everyMonths: 3, start: '2027-01-02', left: 4 } });
+  assert.deepEqual(changesFrom(monthly, formFor(monthly)), {});
+  assert.deepEqual(changesFrom(monthly, { ...formFor(monthly), also: '18:00' }), { repeat: { kind: 'monthly', time: '09:00', also: ['18:00'], weekday: 5, nth: -1, everyMonths: 3, start: '2027-01-02', left: 4 } });
+  assert.equal(timesAreValid('13:00, 25:00'), false);
 });

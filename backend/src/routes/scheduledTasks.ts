@@ -3,7 +3,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import type { AuthRequest } from '../middleware/auth.js';
 import { requireTenantContext } from '../security/tenantContext.js';
-import { editScheduledTask, handleScheduleMessage, removeScheduledTasks, runScheduledTaskNow, ScheduleRefusal, scheduleBoard, setScheduledTaskPaused } from '../services/integrations/scheduledPrompts.js';
+import { editScheduledTask, handleScheduleMessage, removeScheduledTasks, runScheduledTaskNow, ScheduleRefusal, scheduleBoard, setScheduledTaskPaused, skipNextRun } from '../services/integrations/scheduledPrompts.js';
 
 const router = Router();
 
@@ -29,6 +29,8 @@ router.post('/scheduled-tasks/chat', async (req: AuthRequest, res: Response) => 
 const taskId = z.string().uuid();
 const changeBody = z.object({
   paused: z.boolean().optional(),
+  /** Leave out the coming run only. */
+  skip: z.literal(true).optional(),
   name: z.string().max(200).optional(),
   repeat: z.record(z.unknown()).optional(),
   timeZone: z.string().max(100).optional(),
@@ -54,9 +56,10 @@ board('/scheduled-tasks', 'get', async (_req, context) => ({ tasks: await schedu
 board('/scheduled-tasks/:id', 'patch', async (req, context, id) => {
   const parsed = changeBody.safeParse(req.body);
   if (!parsed.success) throw new ScheduleRefusal('That change could not be read.', 400);
-  const { paused, name, repeat, timeZone } = parsed.data;
+  const { paused, skip, name, repeat, timeZone } = parsed.data;
   if (name !== undefined || repeat !== undefined || timeZone !== undefined) await editScheduledTask(context, id, { name, repeat, timezone: timeZone });
   if (paused !== undefined) await setScheduledTaskPaused(context, id, paused);
+  if (skip) await skipNextRun(context, id);
   return { ok: true };
 });
 board('/scheduled-tasks/:id/run', 'post', async (_req, context, id) => ({ run: await runScheduledTaskNow(context, id) }));

@@ -1,6 +1,6 @@
 # Schedules page
 
-Local work on branch `claude/schedules-app-20270102`. Committed locally, not pushed or deployed.
+Local work on branch `claude/schedules-app-20270102`. Not deployed.
 
 ## How people use it
 
@@ -19,6 +19,15 @@ Local work on branch `claude/schedules-app-20270102`. Committed locally, not pus
 It uses the existing prompt scheduler (`scheduledPrompts.ts`); no new scheduler, table or migration.
 New endpoints, all owner-scoped: `GET /api/phase1/scheduled-tasks`, `PATCH /…/:id`,
 `POST /…/:id/run`, `DELETE /…/:id`.
+
+## What can be scheduled
+
+Once; every N minutes (optionally only some days and hours); daily or weekly, also every few weeks and
+several times a day; monthly, quarterly and yearly, by date, last day or nth weekday; with a first day,
+a last day or a number of runs. Reminders, web research, page checks, reads and actions in connected
+apps, alerts on a condition and watching for something new. Tasks can be changed, paused, resumed,
+skipped once, run now and deleted, by chat or on the page. The page has a guide with examples
+("What can I ask?"). Not possible: a run cannot use the person's own computer or pay for anything.
 
 ## Try it locally
 

@@ -1,8 +1,10 @@
 /** What the Schedules page shows and the small calculations behind it. The server decides every time a task runs. */
 
+interface Limits { start?: string; until?: string; left?: number }
 export type Repeat =
-  | { kind: 'every'; minutes: number }
-  | { kind: 'daily'; time: string; days?: number[] }
+  | ({ kind: 'every'; minutes: number; days?: number[]; from?: string; to?: string } & Limits)
+  | ({ kind: 'daily'; time: string; also?: string[]; days?: number[]; everyWeeks?: number } & Limits)
+  | ({ kind: 'monthly'; time: string; also?: string[]; date?: number; weekday?: number; nth?: number; everyMonths?: number } & Limits)
   | { kind: 'once'; at: string };
 
 export interface Run { id: string; at: string; status: 'running' | 'told' | 'quiet' | 'failed'; answer: string | null }
@@ -90,11 +92,25 @@ export const moment = (iso: string, now = new Date()): string => `${dayLabel(new
 
 export interface TimeForm {
   name: string;
-  kind: 'daily' | 'every' | 'once';
+  kind: 'daily' | 'monthly' | 'every' | 'once';
   time: string;
+  /** More times on the same day, as typed: "13:00, 18:00". */
+  also: string;
   days: number[];
   every: number;
   unit: 'minutes' | 'hours' | 'days';
+  from: string;
+  to: string;
+  everyWeeks: number;
+  everyMonths: number;
+  /** A date of the month (-1 is the last day), or 0 to pick a weekday of the month instead. */
+  date: number;
+  weekday: number;
+  nth: number;
+  start: string;
+  until: string;
+  /** Stop after this many more runs; empty means never. */
+  left: string;
   /** Wall-clock time in the task's own time zone, as a date-time input holds it. */
   local: string;
 }
@@ -106,25 +122,42 @@ export function wallTime(iso: string, timeZone: string): string {
 }
 
 export function formFor(task: Task): TimeForm {
-  const form: TimeForm = { name: task.name, kind: task.repeat.kind, time: '09:00', days: [], every: 1, unit: 'hours', local: '' };
+  const form: TimeForm = { name: task.name, kind: task.repeat.kind, time: '09:00', also: '', days: [], every: 1, unit: 'hours', from: '', to: '', everyWeeks: 1, everyMonths: 1,
+    date: 1, weekday: 1, nth: 1, start: '', until: '', left: '', local: '' };
   const repeat = task.repeat;
-  if (repeat.kind === 'daily') { form.time = repeat.time; form.days = repeat.days ?? []; }
-  if (repeat.kind === 'once') form.local = wallTime(repeat.at, task.timezone);
+  if (repeat.kind === 'once') return { ...form, local: wallTime(repeat.at, task.timezone) };
+  Object.assign(form, { start: repeat.start ?? '', until: repeat.until ?? '', left: repeat.left === undefined ? '' : String(repeat.left) });
   if (repeat.kind === 'every') {
     form.unit = repeat.minutes % 1440 === 0 ? 'days' : repeat.minutes % 60 === 0 ? 'hours' : 'minutes';
     form.every = repeat.minutes / (form.unit === 'days' ? 1440 : form.unit === 'hours' ? 60 : 1);
+    return { ...form, days: repeat.days ?? [], from: repeat.from ?? '', to: repeat.to ?? '' };
   }
-  return form;
+  Object.assign(form, { time: repeat.time, also: (repeat.also ?? []).join(', ') });
+  if (repeat.kind === 'daily') return { ...form, days: repeat.days ?? [], everyWeeks: repeat.everyWeeks ?? 1 };
+  return { ...form, everyMonths: repeat.everyMonths ?? 1, date: repeat.date ?? 0, weekday: repeat.weekday ?? 1, nth: repeat.nth ?? 1 };
+}
+
+const timesTyped = (text: string) => text.split(/[,;\s]+/).filter(Boolean);
+/** Each extra time has to read as one, such as 13:00. */
+export const timesAreValid = (text: string) => timesTyped(text).every((one) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(one));
+
+export function repeatFrom(form: TimeForm): Record<string, unknown> {
+  if (form.kind === 'once') return { kind: 'once', local: form.local };
+  const days = [...form.days].sort();
+  const limits = { ...(form.start ? { start: form.start } : {}), ...(form.until ? { until: form.until } : {}), ...(form.left.trim() ? { left: Number(form.left) } : {}) };
+  if (form.kind === 'every') return { kind: 'every', minutes: form.every * (form.unit === 'days' ? 1440 : form.unit === 'hours' ? 60 : 1),
+    ...(days.length ? { days } : {}), ...(form.from ? { from: form.from } : {}), ...(form.to ? { to: form.to } : {}), ...limits };
+  const also = timesTyped(form.also);
+  const at = { time: form.time, ...(also.length ? { also } : {}) };
+  if (form.kind === 'daily') return { kind: 'daily', ...at, days, ...(form.everyWeeks > 1 ? { everyWeeks: form.everyWeeks } : {}), ...limits };
+  return { kind: 'monthly', ...at, ...(form.date ? { date: form.date } : { weekday: form.weekday, nth: form.nth }), ...(form.everyMonths > 1 ? { everyMonths: form.everyMonths } : {}), ...limits };
 }
 
 /** Only what the person changed is sent, so renaming a task never moves its next run. */
 export function changesFrom(task: Task, form: TimeForm): { name?: string; repeat?: Record<string, unknown> } {
   const before = formFor(task);
-  const repeatOf = (one: TimeForm): Record<string, unknown> => one.kind === 'daily' ? { kind: 'daily', time: one.time, days: [...one.days].sort() }
-    : one.kind === 'once' ? { kind: 'once', local: one.local }
-    : { kind: 'every', minutes: one.every * (one.unit === 'days' ? 1440 : one.unit === 'hours' ? 60 : 1) };
   return {
     ...(form.name.trim() !== before.name ? { name: form.name.trim() } : {}),
-    ...(JSON.stringify(repeatOf(form)) !== JSON.stringify(repeatOf(before)) ? { repeat: repeatOf(form) } : {}),
+    ...(JSON.stringify(repeatFrom(form)) !== JSON.stringify(repeatFrom(before)) ? { repeat: repeatFrom(form) } : {}),
   };
 }

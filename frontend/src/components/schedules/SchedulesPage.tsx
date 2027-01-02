@@ -10,11 +10,12 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { AlertTriangle, ArrowUp, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock, Copy, Download, FileText, Globe, ListChecks, Loader2, MessageSquare, Newspaper, Pause, Pencil, Play, Plug, Plus, Search, Trash2, X, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowUp, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock, Copy, Download, FileText, Globe, ListChecks, Loader2, MessageSquare, Newspaper, Pause, Pencil, Play, Plug, Plus, Search, SkipForward, Trash2, X, Zap } from 'lucide-react';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { apiFetch } from '@/lib/api';
-import { byDay, changesFrom, clock, comingUp, dayKey, dayLabel, excerpt, formFor, matches, moment, monthGrid, needsAttention, reportsOf, type Filter, type Report, type Run, type Task, type TimeForm } from './model';
+import { byDay, changesFrom, clock, comingUp, dayKey, dayLabel, excerpt, formFor, matches, moment, monthGrid, needsAttention, reportsOf, timesAreValid, type Filter, type Report, type Run, type Task, type TimeForm } from './model';
 import { ConnectedApps } from './ConnectedApps';
+import { Guide } from './Guide';
 import styles from './schedules.module.css';
 
 const BASE = '/api/phase1/scheduled-tasks';
@@ -76,7 +77,7 @@ export function SchedulesPage() {
     return () => window.clearInterval(timer);
   }, [signedIn, load]);
 
-  const send = async (event?: FormEvent) => {
+  const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     const message = draft.trim().replace(/^\/schedule\b\s*/i, '');
     if (!message || sending) return;
@@ -109,10 +110,10 @@ export function SchedulesPage() {
         <Link href="/workspace" className={styles.link}><MessageSquare size={14} aria-hidden />Workspace chat</Link>
       </header>
 
-      <form className={styles.composer} onSubmit={send}>
+      <form className={styles.composer} onSubmit={submit}>
         <label htmlFor="schedule-prompt" className={styles.srOnly}>What should Xroga do, and when?</label>
         <textarea id="schedule-prompt" rows={1} value={draft} disabled={!signedIn} onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) void send(event); }}
+          onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) void submit(event); }}
           placeholder="What should happen, and when?" />
         <button type="submit" className={styles.send} aria-label="Schedule it" title="Schedule it" disabled={!signedIn || sending || !draft.trim()}>
           {sending ? <Loader2 size={18} className={styles.spin} aria-hidden /> : <ArrowUp size={18} aria-hidden />}
@@ -138,6 +139,8 @@ export function SchedulesPage() {
           </div>
         )}
       </div>
+
+      <Guide pick={(text) => { setDraft(text); document.getElementById('schedule-prompt')?.focus(); }} canPick={signedIn} />
 
       {signedIn && (
         <>
@@ -232,6 +235,9 @@ function TaskCard({ task, reload, open }: { task: Task; reload: () => Promise<vo
         {task.status !== 'finished' && (task.status === 'paused'
           ? <IconButton label="Resume" disabled={!!busy} onClick={() => void act('resume', () => patch({ paused: false }))}><Play size={15} /></IconButton>
           : <IconButton label="Pause" disabled={!!busy} onClick={() => void act('pause', () => patch({ paused: true }))}><Pause size={15} /></IconButton>)}
+        {task.status !== 'finished' && task.status !== 'paused' && task.repeat.kind !== 'once' && (
+          <IconButton label="Skip the next run" disabled={!!busy} onClick={() => void act('skip', () => patch({ skip: true }))}><SkipForward size={15} /></IconButton>
+        )}
         <IconButton label="Change" disabled={!!busy} expanded={panel === 'edit'} onClick={() => toggle('edit')}><Pencil size={15} /></IconButton>
         <IconButton label="Delete" danger disabled={!!busy} expanded={panel === 'delete'} onClick={() => toggle('delete')}><Trash2 size={15} /></IconButton>
       </div>
@@ -263,7 +269,14 @@ function IconButton({ label, danger, disabled, expanded, onClick, children }: { 
 function EditForm({ task, busy, save, close }: { task: Task; busy: boolean; save: (changes: Record<string, unknown>) => void; close: () => void }) {
   const [form, setForm] = useState<TimeForm>(() => formFor(task));
   const set = (change: Partial<TimeForm>) => setForm((now) => ({ ...now, ...change }));
-  const ready = form.name.trim().length >= 3 && (form.kind === 'daily' ? !!form.time : form.kind === 'once' ? !!form.local : form.every >= 1);
+  const number = (value: string, least = 1) => Math.max(least, Math.floor(Number(value)) || least);
+  const ready = form.name.trim().length >= 3 && (form.kind === 'once' ? !!form.local : form.kind === 'every' ? form.every >= 1 && (!form.from || !form.to || form.from < form.to) : !!form.time && timesAreValid(form.also));
+  const days = (
+    <fieldset><legend>Days (none means every day)</legend>
+      {[1, 2, 3, 4, 5, 6, 0].map((day) => <button type="button" key={day} aria-pressed={form.days.includes(day)}
+        onClick={() => set({ days: form.days.includes(day) ? form.days.filter((one) => one !== day) : [...form.days, day] })}>{WEEK[day]}</button>)}
+    </fieldset>
+  );
   return (
     <form className={styles.edit} onSubmit={(event) => {
       event.preventDefault();
@@ -274,26 +287,52 @@ function EditForm({ task, busy, save, close }: { task: Task; busy: boolean; save
     }}>
       <label>Name<input value={form.name} maxLength={80} onChange={(event) => set({ name: event.target.value })} /></label>
       <label>Runs<select value={form.kind} onChange={(event) => set({ kind: event.target.value as TimeForm['kind'] })}>
-        <option value="daily">At a time of day</option><option value="every">Every so often</option><option value="once">Once</option>
+        <option value="daily">Daily or weekly</option><option value="monthly">Monthly or yearly</option><option value="every">Every so often</option><option value="once">Once</option>
       </select></label>
-      {form.kind === 'daily' && (
+      {form.kind === 'monthly' && (
         <>
-          <label>At<input type="time" value={form.time} onChange={(event) => set({ time: event.target.value })} /></label>
-          <fieldset><legend>Days (none means every day)</legend>
-            {[1, 2, 3, 4, 5, 6, 0].map((day) => <button type="button" key={day} aria-pressed={form.days.includes(day)}
-              onClick={() => set({ days: form.days.includes(day) ? form.days.filter((one) => one !== day) : [...form.days, day] })}>{WEEK[day]}</button>)}
-          </fieldset>
+          <label>On<select value={form.date} onChange={(event) => set({ date: Number(event.target.value) })}>
+            {Array.from({ length: 31 }, (_, index) => <option key={index + 1} value={index + 1}>Day {index + 1}</option>)}
+            <option value={-1}>The last day</option><option value={0}>A weekday of the month</option>
+          </select></label>
+          {form.date === 0 && (
+            <>
+              <label>Which<select value={form.nth} onChange={(event) => set({ nth: Number(event.target.value) })}>
+                <option value={1}>First</option><option value={2}>Second</option><option value={3}>Third</option><option value={4}>Fourth</option><option value={5}>Fifth</option><option value={-1}>Last</option>
+              </select></label>
+              <label>Weekday<select value={form.weekday} onChange={(event) => set({ weekday: Number(event.target.value) })}>
+                {[1, 2, 3, 4, 5, 6, 0].map((day) => <option key={day} value={day}>{WEEK[day]}</option>)}
+              </select></label>
+            </>
+          )}
+          <label>Every … months (12 is yearly)<input type="number" min={1} max={120} value={form.everyMonths} onChange={(event) => set({ everyMonths: number(event.target.value) })} /></label>
         </>
       )}
+      {(form.kind === 'daily' || form.kind === 'monthly') && (
+        <>
+          <label>At<input type="time" value={form.time} onChange={(event) => set({ time: event.target.value })} /></label>
+          <label>Also at<input value={form.also} placeholder="13:00, 18:00" onChange={(event) => set({ also: event.target.value })} /></label>
+        </>
+      )}
+      {form.kind === 'daily' && <>{days}<label>Every … weeks<input type="number" min={1} max={52} value={form.everyWeeks} onChange={(event) => set({ everyWeeks: number(event.target.value) })} /></label></>}
       {form.kind === 'every' && (
         <>
-          <label>Every<input type="number" min={1} value={form.every} onChange={(event) => set({ every: Math.max(0, Math.floor(Number(event.target.value))) })} /></label>
+          <label>Every<input type="number" min={1} value={form.every} onChange={(event) => set({ every: number(event.target.value) })} /></label>
           <label>Unit<select value={form.unit} onChange={(event) => set({ unit: event.target.value as TimeForm['unit'] })}>
             <option value="minutes">minutes</option><option value="hours">hours</option><option value="days">days</option>
           </select></label>
+          <label>Only from<input type="time" value={form.from} onChange={(event) => set({ from: event.target.value })} /></label>
+          <label>Until<input type="time" value={form.to} onChange={(event) => set({ to: event.target.value })} /></label>
+          {days}
         </>
       )}
-      {form.kind === 'once' && <label>On<input type="datetime-local" value={form.local} onChange={(event) => set({ local: event.target.value })} /></label>}
+      {form.kind === 'once' ? <label>On<input type="datetime-local" value={form.local} onChange={(event) => set({ local: event.target.value })} /></label> : (
+        <>
+          <label>Starts<input type="date" value={form.start} onChange={(event) => set({ start: event.target.value })} /></label>
+          <label>Ends<input type="date" value={form.until} min={form.start || undefined} onChange={(event) => set({ until: event.target.value })} /></label>
+          <label>Stop after (runs)<input type="number" min={1} value={form.left} placeholder="never" onChange={(event) => set({ left: event.target.value })} /></label>
+        </>
+      )}
       <p className={styles.muted}>Times are in {task.timezone}.</p>
       <div className={styles.actions}>
         <button type="submit" className={styles.primary} disabled={busy || !ready}>Save</button>

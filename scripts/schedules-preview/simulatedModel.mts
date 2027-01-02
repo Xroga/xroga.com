@@ -15,13 +15,41 @@ function clockIn(text: string): string | null {
   return hour < 24 ? `${String(hour).padStart(2, '0')}:${found[2] ?? '00'}` : null;
 }
 
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const NTH: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, last: -1 };
+
 function repeatIn(text: string, now: Date): Record<string, unknown> | null {
+  const times = /for the next (\d+) times/i.exec(text)?.[1];
+  const until = new RegExp(`until (\\d{1,2}) (${MONTHS.join('|')})`, 'i').exec(text);
+  const dated = (month: number, date: number) => `${now.getUTCFullYear()}-${String(month + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+  const limit = {
+    ...(times ? { times: Number(times) } : {}),
+    ...(until ? { until: dated(MONTHS.indexOf(until[2]!.toLowerCase()), Number(until[1])) } : {}),
+    ...(/starting next month/i.test(text) ? { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString().slice(0, 10) } : {}),
+  };
+  const second = /\band\s+(\d{1,2})\s*(am|pm)\b/i.exec(text);
+  const also = second ? { also: [`${String((Number(second[1]) % 12) + (second[2]!.toLowerCase() === 'pm' ? 12 : 0)).padStart(2, '0')}:00`] } : {};
+  const time = clockIn(text) ?? '09:00';
+  const nth = new RegExp(`\\b(first|second|third|fourth|last)\\s+(${DAYS.join('|')}) of (?:each|every|the) month`, 'i').exec(text);
+  if (nth) return { kind: 'monthly', time, weekday: DAYS.indexOf(nth[2]!.toLowerCase()), nth: NTH[nth[1]!.toLowerCase()], ...limit };
+  const yearly = new RegExp(`every year on (\\d{1,2}) (${MONTHS.join('|')})`, 'i').exec(text);
+  if (yearly) {
+    const month = String(MONTHS.indexOf(yearly[2]!.toLowerCase()) + 1).padStart(2, '0');
+    return { kind: 'monthly', time, date: Number(yearly[1]), everyMonths: 12, start: `${now.getUTCFullYear()}-${month}-01`, ...limit };
+  }
+  const monthly = /on the (\d{1,2})(?:st|nd|rd|th)? of (?:each|every) month/i.exec(text);
+  if (monthly) return { kind: 'monthly', time, date: Number(monthly[1]), ...limit };
+  const otherWeek = new RegExp(`every other (${DAYS.join('|')})`, 'i').exec(text);
+  if (otherWeek) return { kind: 'daily', time, days: [DAYS.indexOf(otherWeek[1]!.toLowerCase())], everyWeeks: 2, ...limit };
+  const window = /between (\d{1,2}) and (\d{1,2})/i.exec(text);
+  const hours = window ? { from: `${window[1]!.padStart(2, '0')}:00`, to: `${String(Number(window[2]) < Number(window[1]) ? Number(window[2]) + 12 : Number(window[2])).padStart(2, '0')}:00` } : {};
   const every = /every\s+(\d+)\s*(minute|hour|day)s?/i.exec(text);
-  if (every) return { kind: 'every', minutes: Number(every[1]) * ({ minute: 1, hour: 60, day: 1440 } as const)[every[2]!.toLowerCase() as 'minute'] };
+  if (every) return { kind: 'every', minutes: Number(every[1]) * ({ minute: 1, hour: 60, day: 1440 } as const)[every[2]!.toLowerCase() as 'minute'],
+    ...hours, ...(/weekdays/i.test(text) ? { days: [1, 2, 3, 4, 5] } : {}), ...limit };
   if (/every hour|hourly/i.test(text)) return { kind: 'every', minutes: 60 };
   const days = DAYS.flatMap((day, index) => new RegExp(`\\b${day}`, 'i').test(text) ? [index] : []);
-  if (/every\s+weekday|weekdays/i.test(text)) return { kind: 'daily', time: clockIn(text) ?? '09:00', days: [1, 2, 3, 4, 5] };
-  if (/every|daily|weekly/i.test(text)) return { kind: 'daily', time: clockIn(text) ?? '09:00', ...(days.length ? { days } : {}) };
+  if (/every\s+weekday|weekdays/i.test(text)) return { kind: 'daily', time, ...also, days: [1, 2, 3, 4, 5], ...limit };
+  if (/every|daily|weekly/i.test(text)) return { kind: 'daily', time, ...also, ...(days.length ? { days } : {}), ...limit };
   if (/tomorrow|today|tonight|\bon\b|\bin \d+/i.test(text)) {
     const soon = /\bin (\d+)\s*(minute|hour)/i.exec(text);
     const at = new Date(now);
@@ -62,6 +90,7 @@ export function simulatedModel(system: string, user: string): string {
   if (/what('s| is)? (scheduled|on my schedule)|list/i.test(message)) return JSON.stringify({ action: 'list' });
   if (/^\s*(please )?pause\b/i.test(message)) return act('pause');
   if (/^\s*(please )?resume\b/i.test(message)) return act('resume');
+  if (/^\s*(please )?skip\b/i.test(message)) return act('skip');
   if (/^\s*(please )?run\b.*\bnow\b/i.test(message)) return act('run');
   if (/^\s*(please )?(delete|remove|cancel|stop)\b/i.test(message)) return act('remove');
   const zone = /\(([A-Za-z_]+\/[A-Za-z_\/]+|UTC)\)/.exec(user)?.[1] ?? 'UTC';
@@ -77,6 +106,9 @@ export function simulatedModel(system: string, user: string): string {
     const time = clockIn(`at ${to.trim()}`) ?? /\d\d:\d\d/.exec(when!)?.[0] ?? '09:00';
     return JSON.stringify({ action: 'change', ids, name, task, repeat: { kind: 'daily', time, days: days.length ? days : oldDays }, sources: JSON.parse(/sources: (\[.*?\])/.exec(line)?.[1] ?? '[]'), reply: 'Changed.' });
   }
+  // Waiting for something new or changed on a page: checked often, and told only then.
+  const watched = /^\s*(?:tell me when|when a new)\b/i.test(message) ? /\b([a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s,]*)?)/i.exec(message)?.[1] : undefined;
+  if (watched) return JSON.stringify({ action: 'create', task: message.trim(), name: `Watch ${watched}`, new: true, sources: [{ kind: 'page', value: watched }], repeat: { kind: 'every', minutes: 15 }, reply: 'Done, it is watched. (Understood by the simulated preview.)' });
   const repeat = repeatIn(message, now);
   if (!repeat) return JSON.stringify({ action: 'none', reply: 'When should that happen? (This preview only understands simple English such as “every Monday at 9” or “remind me tomorrow at 5 pm”.)' });
   const remind = /remind me\b(?:.*?\bto\b)?\s*(.*)/i.exec(message);

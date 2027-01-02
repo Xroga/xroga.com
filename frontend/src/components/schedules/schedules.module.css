@@ -143,3 +143,11 @@
   .spin { animation: none; }
   :is(.page, .overlay) button, .card { transition: none; }
 }
+
+.guide > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; color: var(--mute); list-style: none; padding: 4px 2px; }
+.guide > summary::-webkit-details-marker { display: none; }
+.guideGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
+.guideGrid section { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--glass); }
+.guideGrid h3 { margin: 0; font-size: 14px; }
+.guideGrid p { margin: 0; }
+.page .guideGrid button { justify-content: flex-start; text-align: left; white-space: normal; height: auto; padding: 7px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.35; }

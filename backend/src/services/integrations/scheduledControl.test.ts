@@ -114,3 +114,33 @@ test('coming runs of a task that runs many times a day appear once for each day'
   assert.equal(upcomingRuns({ kind: 'daily', time: '09:00', days: [1] }, 'UTC', '2027-01-04T09:00:00.000Z', now).length, 9);
   assert.deepEqual(upcomingRuns({ kind: 'once', at: '2027-01-03T09:00:00.000Z' }, 'UTC', null, now), []);
 });
+
+test('a chat can set up monthly rules, skip one run, and a counted task stops after its runs', async () => {
+  const schedules = await import('./scheduledPrompts.js');
+  const { createTenantContext } = await import('../../security/tenantContext.js');
+  const mine = createTenantContext({ userId: user, via: 'persisted_owner' });
+  db.business_automation_rules = []; db.business_automation_events = []; told = [];
+  const row = () => db.business_automation_rules![0]!;
+
+  decision = { action: 'create', task: 'Research my competitors', repeat: { kind: 'monthly', time: '16:00', weekday: 5, nth: -1, times: 2 }, reply: 'Done.' };
+  const said = await schedules.handleScheduleMessage(mine, { message: 'last Friday of the month, twice', timeZone: 'UTC' });
+  assert.match(said.reply, /every month on the last Friday at 16:00, 2 more times/);
+
+  // Skipping moves to the run after, and does not use one of the counted runs.
+  const first = String(row().next_run_at);
+  decision = { action: 'skip', ids: [row().id] };
+  assert.equal((await schedules.handleScheduleMessage(mine, { message: 'skip the next one', timeZone: 'UTC' })).changed, 'updated');
+  assert.ok(String(row().next_run_at) > first);
+  assert.equal((row().repeat as Row).left, 2);
+
+  // Each due run counts one down; after the last one the task is finished.
+  for (const left of [1, 0]) {
+    row().next_run_at = new Date(Date.now() - 60_000).toISOString();
+    await schedules.processDueScheduledTasks();
+    assert.equal((row().repeat as Row).left, left);
+    assert.equal(row().enabled, left > 0);
+  }
+  assert.equal(told.length, 2);
+  assert.equal((await schedules.scheduleBoard(mine))[0]!.status, 'finished');
+  await assert.rejects(() => schedules.skipNextRun(mine, String(row().id)), /already finished/);
+});

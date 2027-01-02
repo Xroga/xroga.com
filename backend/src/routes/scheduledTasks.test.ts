@@ -9,7 +9,7 @@ import { createTenantContext } from '../security/tenantContext.js';
 const user = '11111111-1111-4111-8111-111111111111';
 let asked: unknown[] = [], failure: Error | undefined;
 mock.module('../services/integrations/scheduledPrompts.js', { namedExports: {
-  editScheduledTask: async () => undefined, removeScheduledTasks: async () => 0, runScheduledTaskNow: async () => undefined, scheduleBoard: async () => [], setScheduledTaskPaused: async () => undefined,
+  editScheduledTask: async () => undefined, removeScheduledTasks: async () => 0, runScheduledTaskNow: async () => undefined, scheduleBoard: async () => [], setScheduledTaskPaused: async () => undefined, skipNextRun: async () => undefined,
   ScheduleRefusal: class extends Error { constructor(message: string, readonly status = 409) { super(message); } },
   handleScheduleMessage: async (context: { userId: string }, input: unknown) => {
   asked.push([context.userId, input]);

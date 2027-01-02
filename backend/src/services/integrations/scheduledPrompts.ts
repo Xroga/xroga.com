@@ -18,11 +18,9 @@ import { connectWords } from './composioClient.js';
 import { itemsIn, lookAtPage, namesAMoment, whatIsNew, type Look, type Seen } from './newItems.js';
 import { dropUnusedTriggers, offerInstantAlert, triggersOf } from './taskTriggers.js';
 import { fieldsIn, parseAction, prepareScheduledAction, runScheduledAction, type ScheduledAction } from './scheduledActions.js';
+import { anchored, describeRepeat, nextRunAfter, parseRepeat, upcomingRuns, validTimezone, zonedToUtc, type Repeat } from './scheduleRepeat.js';
 
-export type Repeat =
-  | { kind: 'every'; minutes: number }
-  | { kind: 'daily'; time: string; days?: number[] }
-  | { kind: 'once'; at: string };
+export { describeRepeat, nextRunAfter, parseRepeat, upcomingRuns, zonedToUtc, type Repeat };
 
 export interface ScheduledTask {
   id: string;
@@ -74,73 +72,6 @@ function seenIn(sources: readonly TaskSource[]): Record<string, Seen> {
   } catch { return {}; }
 }
 
-function validTimezone(tz: unknown): string {
-  if (typeof tz !== 'string' || !tz.trim()) return 'UTC';
-  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return tz; } catch { return 'UTC'; }
-}
-
-function partsIn(tz: string, ms: number) {
-  const out: Record<string, number> = {};
-  for (const part of new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms))) {
-    if (part.type !== 'literal') out[part.type] = Number(part.value);
-  }
-  return { year: out.year!, month: out.month!, day: out.day!, hour: out.hour! % 24, minute: out.minute!, second: out.second! };
-}
-
-/** The instant at a wall-clock time in a time zone (daylight saving included). */
-export function zonedToUtc(year: number, month: number, day: number, hour: number, minute: number, tz: string): number {
-  const guess = Date.UTC(year, month - 1, day, hour, minute);
-  const offset = (ms: number) => { const p = partsIn(tz, ms); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000; };
-  const first = guess - offset(guess);
-  return guess - offset(first);
-}
-
-export function parseRepeat(value: unknown): Repeat {
-  const r = value as Record<string, unknown> | null;
-  if (!r || typeof r !== 'object') throw new Error('Say when it should run.');
-  if (r.kind === 'every') {
-    const minutes = Math.round(Number(r.minutes));
-    if (!Number.isFinite(minutes) || minutes < 1) throw new Error('Say how often it should run.');
-    return { kind: 'every', minutes: Math.min(minutes, 5_256_000) };
-  }
-  if (r.kind === 'daily') {
-    const time = typeof r.time === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(r.time.trim()) ? r.time.trim().padStart(5, '0') : null;
-    if (!time) throw new Error('Say what time of day it should run.');
-    const days = Array.isArray(r.days) ? [...new Set(r.days.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : [];
-    return days.length && days.length < 7 ? { kind: 'daily', time, days } : { kind: 'daily', time };
-  }
-  if (r.kind === 'once') {
-    const at = typeof r.at === 'string' ? Date.parse(r.at) : NaN;
-    if (!Number.isFinite(at)) throw new Error('Say when it should run.');
-    return { kind: 'once', at: new Date(at).toISOString() };
-  }
-  throw new Error('Say when it should run.');
-}
-
-/** The next time after `after`, or null when a one-time task has run. */
-export function nextRunAfter(repeat: Repeat, tz: string, after: number): number | null {
-  if (repeat.kind === 'every') return after + repeat.minutes * 60_000;
-  if (repeat.kind === 'once') { const at = Date.parse(repeat.at); return at > after ? at : null; }
-  const [hour, minute] = repeat.time.split(':').map(Number) as [number, number];
-  const today = partsIn(tz, after);
-  for (let i = 0; i <= 8; i++) {
-    const day = new Date(Date.UTC(today.year, today.month - 1, today.day + i));
-    if (repeat.days?.length && !repeat.days.includes(day.getUTCDay())) continue;
-    const at = zonedToUtc(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), hour, minute, tz);
-    if (at > after) return at;
-  }
-  return null;
-}
-
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-export function describeRepeat(repeat: Repeat, tz: string): string {
-  if (repeat.kind === 'every') return repeat.minutes % 1440 === 0 ? `every ${repeat.minutes / 1440 === 1 ? 'day' : `${repeat.minutes / 1440} days`}`
-    : repeat.minutes % 60 === 0 ? `every ${repeat.minutes / 60 === 1 ? 'hour' : `${repeat.minutes / 60} hours`}` : repeat.minutes === 1 ? 'every minute' : `every ${repeat.minutes} minutes`;
-  if (repeat.kind === 'once') return `once, on ${new Intl.DateTimeFormat('en-GB', { timeZone: tz, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(repeat.at))}`;
-  const when = repeat.days?.length ? `every ${repeat.days.map((d) => DAY_NAMES[d]).join(', ')}` : 'every day';
-  return `${when} at ${repeat.time}`;
-}
-
 interface Row {
   id: string; user_id: string; name: string; request: string; steps: unknown; repeat: unknown; condition: string | null; timezone: string | null;
   enabled: boolean; next_run_at: string | null; last_run_at: string | null; created_at: string;
@@ -158,8 +89,8 @@ export async function createScheduledTask(context: TenantContext, input: { task:
   const { userId } = requireTenantContext(context);
   const task = String(input.task ?? '').trim();
   if (task.length < 3) throw new Error('Say what the task should do.');
-  const repeat = parseRepeat(input.repeat);
   const timezone = validTimezone(input.timezone);
+  const repeat = anchored(parseRepeat(input.repeat), timezone);
   const next = nextRunAfter(repeat, timezone, Date.now());
   if (next === null) throw new Error('That time has already passed.');
   const name = (String(input.name ?? '').trim() || task).replace(/\s+/g, ' ').slice(0, 80);
@@ -461,10 +392,17 @@ export async function processDueScheduledTasks(): Promise<void> {
       .lte('next_run_at', new Date(now).toISOString()).order('next_run_at', { ascending: true }).limit(50);
     if (error) throw new Error('Scheduled tasks could not be loaded.');
     await Promise.all(((data ?? []) as Row[]).map(async (row) => {
-      let next: number | null;
-      try { next = nextRunAfter(parseRepeat(row.repeat), validTimezone(row.timezone), now); } catch { next = null; }
+      let next: number | null, counted: Record<string, unknown> | undefined;
+      try {
+        let repeat = parseRepeat(row.repeat);
+        if (repeat.kind !== 'once' && repeat.left) {
+          repeat = { ...repeat, left: repeat.left - 1 };
+          counted = { ...(row.repeat as Record<string, unknown>), left: repeat.left };
+        }
+        next = nextRunAfter(repeat, validTimezone(row.timezone), now);
+      } catch { next = null; }
       const { data: won } = await admin.from('business_automation_rules')
-        .update({ next_run_at: next === null ? null : new Date(next).toISOString(), enabled: next !== null, last_run_at: new Date(now).toISOString(), updated_at: new Date(now).toISOString() })
+        .update({ next_run_at: next === null ? null : new Date(next).toISOString(), enabled: next !== null, last_run_at: new Date(now).toISOString(), updated_at: new Date(now).toISOString(), ...(counted ? { repeat: counted } : {}) })
         .eq('id', row.id).eq('user_id', row.user_id).eq('enabled', true).eq('next_run_at', row.next_run_at!).select('id').maybeSingle();
       if (won) claimed.push(row);
     }));
@@ -526,7 +464,7 @@ export async function editScheduledTask(context: TenantContext, id: string, chan
   if (change.repeat !== undefined || change.timezone !== undefined) {
     const timezone = validTimezone(change.timezone ?? row.timezone);
     let repeat: Repeat;
-    try { repeat = parseRepeat(change.repeat === undefined ? row.repeat : resolveRepeat(change.repeat, timezone)); }
+    try { repeat = anchored(parseRepeat(change.repeat === undefined ? row.repeat : resolveRepeat(change.repeat, timezone)), timezone); }
     catch (error) { throw new ScheduleRefusal((error as Error).message, 400); }
     const next = nextRunAfter(repeat, timezone, Date.now());
     if (next === null) throw new ScheduleRefusal('That time has already passed.', 400);
@@ -536,6 +474,15 @@ export async function editScheduledTask(context: TenantContext, id: string, chan
   }
   if (!Object.keys(update).length) return toTask(row);
   return toTask(await saveRule(row, update));
+}
+
+/** Leaves out the coming run and carries on with the one after it. */
+export async function skipNextRun(context: TenantContext, id: string): Promise<ScheduledTask> {
+  const row = await ownRule(context, id);
+  if (!row.enabled || !row.next_run_at) throw new ScheduleRefusal(isPaused(row) ? 'It is paused, so nothing is coming up to skip.' : 'That task has already finished.');
+  const next = nextRunAfter(parseRepeat(row.repeat), validTimezone(row.timezone), Math.max(Date.parse(row.next_run_at), Date.now()));
+  if (next === null) throw new ScheduleRefusal('This is its only coming run. Delete it or pause it instead.');
+  return toTask(await saveRule(row, { next_run_at: new Date(next).toISOString() }));
 }
 
 /** Runs it now, beside its usual times, and gives back what it found. The usual next time does not move. */
@@ -564,16 +511,6 @@ export interface ScheduleBoardTask extends Omit<ScheduledTask, 'sources' | 'last
   /** The coming run times; a task that runs many times a day appears once for each day. */
   upcoming: string[];
   runs: ScheduledRun[];
-}
-
-const AHEAD_MS = 62 * 86_400_000;
-export function upcomingRuns(repeat: Repeat, tz: string, first: string | null, now = Date.now()): string[] {
-  if (!first) return [];
-  const out: string[] = [];
-  const often = repeat.kind === 'every' && repeat.minutes < 1440;
-  for (let at: number | null = Math.max(Date.parse(first), now); at !== null && at <= now + AHEAD_MS && out.length < 62;
-    at = often ? at + 86_400_000 : nextRunAfter(repeat, tz, at)) out.push(new Date(at).toISOString());
-  return out;
 }
 
 /** Everything the Schedules page shows: every task of this person, also paused and finished ones, with its last runs. */
@@ -606,12 +543,13 @@ export async function scheduleBoard(context: TenantContext): Promise<ScheduleBoa
 const MANAGE_SYSTEM = [
   'You manage the scheduled tasks of one person in an AI workspace. A scheduled task runs a request later, once or again and again, and the result reaches the person as a notification. It can also act in their connected apps, and watch something and tell them or act only when a condition holds.',
   'Read the latest message with the recent conversation, in any language and any wording, and reply with JSON only:',
-  '{"action":"create|change|pause|resume|run|list|remove|none","task":"the complete instruction to run each time, written so it makes sense on its own later, without when or how often it runs (that is in repeat), in the language of the person","name":"a short title","sources":[{"kind":"remind|app|page|search","value":"..."}],"do":["..."],"repeat":{"kind":"every","minutes":60} or {"kind":"daily","time":"HH:MM","days":[0-6, Sunday is 0, leave out for every day]} or {"kind":"once","local":"YYYY-MM-DDTHH:MM"},"new":true only when it waits for something new,"condition":"only for alerts: what must be true for the person to be told","ids":["ids of the tasks to change or remove"],"all":false,"reply":"a short answer to the person, in their language"}',
+  '{"action":"create|change|pause|resume|skip|run|list|remove|none","task":"the complete instruction to run each time, written so it makes sense on its own later, without when or how often it runs (that is in repeat), in the language of the person","name":"a short title","sources":[{"kind":"remind|app|page|search","value":"..."}],"do":["..."],"repeat":one of the shapes below,"new":true only when it waits for something new,"condition":"only for alerts: what must be true for the person to be told","ids":["ids of the tasks to change or remove"],"all":false,"reply":"a short answer to the person, in their language"}',
+  'repeat is exactly one of: {"kind":"every","minutes":60} with, only when said, "days" and "from" and "to" (HH:MM, such as working hours); {"kind":"daily","time":"HH:MM"} with "days" (0-6, Sunday is 0; leave out for every day), "also" (more times of the same day) and "everyWeeks" (2 for every other week); {"kind":"monthly","time":"HH:MM","date":1-31 or -1 for the last day} or {"kind":"monthly","time":"HH:MM","weekday":0-6,"nth":1-5 or -1 for the last}, with "everyMonths" (3 for quarterly, 12 for yearly) and "also"; {"kind":"once","local":"YYYY-MM-DDTHH:MM"}. Every kind but once can have "start" (YYYY-MM-DD, the first day; for yearly it gives the month), "until" (YYYY-MM-DD, the last day) and "times" (stop after that many runs).',
   'sources is what a run needs, all of it fetched at the same moment. remind: a plain reminder; value is the finished text they will read, and it is the only source. app: data from an app or account of theirs (their shop, sales, mail, calendar, sheets, analytics); value is one read request that names the app when it is known, such as Get the orders of today from Shopify. page: one web address to open live, to check that it works or read what it says. search: one web search for current public facts. Give every one the task needs, and none when it needs no outside facts.',
   'do is what a run changes or sends in their apps, one line for each action, written as a complete order that names the app, the action and exactly where it goes, all taken from the words of the person: the address, channel, page, or the link of the sheet and its tab. Text that is only known at a run is written as a name in double braces, never the place it goes to, such as Append a row to the tab Prices of the Google Sheet <its link> with the values {{date}}, {{price}}. Leave do out when nothing has to be changed or sent; when a needed address or link is missing, use none and ask for it.',
   'new: true when the task reacts to things that arrive or are added, each one once: a new email, order, payment, message, issue, file, row, booking, post, job or article, in an app of theirs or on a page or feed. Its sources are app or page, and an app value asks for the newest ones first, with no date in it, such as Get the 25 newest emails in the inbox of Gmail. condition then says which of the new things count, and is left out when all do. A line in do is carried out for each new thing by itself. Leave new out for everything else, such as a level that is crossed or a regular report.',
   'create: they want something done later or repeatedly, a reminder, or an alert. Times are in their local time, given below; resolve words like tomorrow, tonight, Friday or in two hours against it. If no time is said, choose a sensible one and say it in the reply; an alert with no time said is checked every hour, or more often when it is urgent (every minute is the fastest); a task with new is checked every 15 minutes unless they want it faster.',
-  'change: they want an existing task different; give its id and every field of the task as it should be afterwards. list: they ask what is scheduled; the reply names each task, when it runs, when it is next, and its last result. remove: they want one, several or all of their tasks stopped, turned off, cancelled or deleted; give the ids, all=true only when they mean every task. pause: they want tasks to stop for now and be kept (pause, hold, not this week); resume: start paused ones again; give the ids, all=true only when they mean every task. A task marked paused stays paused until resumed. run: they want one existing task done right now, once; give its id. Never create a second task for one that exists: when they speak of a task already listed, change, pause, resume or run that one. If what to do is unclear, or an alert or check does not say which app or website and the conversation does not either, use none and ask one short question in reply.',
+  'change: they want an existing task different; give its id and every field of the task as it should be afterwards. list: they ask what is scheduled; the reply names each task, when it runs, when it is next, and its last result. remove: they want one, several or all of their tasks stopped, turned off, cancelled or deleted; give the ids, all=true only when they mean every task. pause: they want tasks to stop for now and be kept (pause, hold, not this week); resume: start paused ones again; give the ids, all=true only when they mean every task. A task marked paused stays paused until resumed. skip: they want only the coming run of a task left out and the later ones kept (skip today, not this time); give the ids. run: they want one existing task done right now, once; give its id. Never create a second task for one that exists: when they speak of a task already listed, change, pause, resume or run that one. If what to do is unclear, or an alert or check does not say which app or website and the conversation does not either, use none and ask one short question in reply.',
   'A run cannot use their own computer or pay for anything. When they ask for that, schedule the part that can be done and say plainly in the reply what will not happen by itself. For create, the reply also says the result comes as a notification and that they can tell you to stop it at any time.',
 ].join('\n');
 
@@ -707,6 +645,22 @@ export async function handleScheduleMessage(context: TenantContext, input: { mes
         const saved = await setScheduledTaskPaused(context, task.id, pause);
         after.set(task.id, saved);
         lines.push(pause ? `Paused **${saved.name}**. It is kept until you resume it.` : `Resumed ${describeTask(saved)}`);
+      } catch (caught) {
+        if (!(caught instanceof ScheduleRefusal)) throw caught;
+        lines.push(`**${task.name}**: ${caught.message}`);
+      }
+    }
+    return { reply: lines.join('\n'), tasks: existing.map((t) => after.get(t.id) ?? t), changed: after.size ? 'updated' : null };
+  }
+  if (decision.action === 'skip') {
+    const chosen = decision.all ? existing.filter((t) => t.nextRunAt) : existing.filter((t) => ids.includes(t.id));
+    if (!chosen.length) return { reply: existing.length ? `Which one should I skip once?\n\n${existing.map(describeTask).join('\n')}` : 'You have no scheduled tasks.', tasks: existing, changed: null };
+    const lines: string[] = [], after = new Map<string, ScheduledTask>();
+    for (const task of chosen) {
+      try {
+        const saved = await skipNextRun(context, task.id);
+        after.set(task.id, saved);
+        lines.push(`Skipped the coming run of ${describeTask(saved)}`);
       } catch (caught) {
         if (!(caught instanceof ScheduleRefusal)) throw caught;
         lines.push(`**${task.name}**: ${caught.message}`);
