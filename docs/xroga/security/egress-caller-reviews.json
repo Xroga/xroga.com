@@ -6911,7 +6911,7 @@
     {
       "id": "f7c7b055e4cc750b2341",
       "callSha256": "3bf1b0421bfc49047d3ba7e0d69602b3c570119482dfdd97ede4c5597f8e6e27",
-      "sourceFileSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef",
+      "sourceFileSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e",
       "disposition": "VERIFIED_GUARD",
       "trust": "PUBLIC_ADDRESS_ONLY_SIZE_TIME_AND_REDIRECT_LIMITS",
       "tenantAuthority": "THE_PERSONS_OWN_SCHEDULED_TASK",
@@ -6919,7 +6919,7 @@
         {
           "path": "backend/src/services/integrations/scheduledPrompts.ts",
           "marker": "await boundedPublicGet(address",
-          "sha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+          "sha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
         }
       ],
       "securityRecheck20261226": {
@@ -6928,6 +6928,10 @@
         "review": "Opens the page the person asked to watch.",
         "limit": "Source read only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "ownerApproval": "Owner approved in chat on 2026-12-26: \"Yes, update them\""
+      },
+      "schedulesPageRebinding": {
+        "previousSourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef",
+        "review": "Author's own review on 2027-01-02, not independent: the reviewed call is unchanged; only other lines of this file changed for the Schedules page."
       }
     },
     {

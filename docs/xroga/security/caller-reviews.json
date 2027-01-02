@@ -29301,9 +29301,9 @@
     },
     {
       "path": "frontend/src/components/dashboard/WorkspaceNewTerminal.tsx",
-      "sourceSha256": "a4b351fce54d855ebe49298107b56e27c5d60ddbd895d022b1124ca7c16397c6",
+      "sourceSha256": "bf4b4bc3002c2c206914d09cb556a6ce26bdab727e2ca9c082a396d55214ab52",
       "callIds": [
-        "60ae38f8f5292c4638c0"
+        "8780c6a072ddb4afaaee"
       ],
       "disposition": "NOT_PERSISTENCE",
       "authority": "Native Array.from materializes locally queried menu buttons for keyboard focus navigation. The subsequent index/focus operations touch the DOM only. No database, storage client, credential or provider write is involved.",
@@ -29328,6 +29328,13 @@
           "ed5669121537ca504798"
         ],
         "finding": "The reviewed calls are unchanged; only their positions moved."
+      },
+      "schedulesPageRebinding": {
+        "previousSourceSha256": "a4b351fce54d855ebe49298107b56e27c5d60ddbd895d022b1124ca7c16397c6",
+        "review": "Author's own review on 2027-01-02, not independent: the reviewed call is unchanged; only other lines of this file changed for the Schedules page.",
+        "previousCallIds": [
+          "60ae38f8f5292c4638c0"
+        ]
       }
     },
     {

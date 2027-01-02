@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "bc57906a204ee1e7561e8fe9f03e8c3a759327ab8f3c21acec205ede2ab3441b",
+  "reviewRegistrySha256": "41f447a38b28138225517b1f5a63c0a1b22f27bc840896acb1a4e3810058908b",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
-    "privilegedFactorySites": 275,
-    "persistenceCandidates": 1653,
-    "ownerPredicateCandidates": 332,
-    "reviewRequired": 547,
+    "privilegedFactorySites": 280,
+    "persistenceCandidates": 1666,
+    "ownerPredicateCandidates": 342,
+    "reviewRequired": 560,
     "reviewedCandidates": 1106,
-    "unresolvedSafetyCandidates": 611,
+    "unresolvedSafetyCandidates": 624,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 27
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 547,
+    "REVIEW_REQUIRED": 560,
     "SCOPED_BOUNDARY": 656,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 311,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1577,
+    "unresolvedCandidateBoundaries": 1590,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -7056,111 +7056,155 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "6129722dc8a95901e2c7"
+        "id": "301e6f069dff29283630"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "3dbbabace51911433af6"
+        "id": "440cccff867bbe75259c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "b10d79ab3588b58694cf"
+        "id": "94e9942010f560a188e9"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f14847acb618d71beffd"
+        "id": "78202b182c508477fa2e"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "2022e597159e17c772be"
+        "id": "d2405c0eb651eb7c8eb9"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "8e60ff7b2c7a1a5b04ef"
+        "id": "d138c556be61e6923b3b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "3ce6b922de114b45b660"
+        "id": "fff4fc2e1eaf179caacd"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "baecb1fbe2c1adcd2896"
+        "id": "6476088c1112d53fdce5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "54f520c8bd7254396eed"
+        "id": "55f29fee7b5f931c6b6c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "b9a98430ba1ef62269c5"
+        "id": "06f54b79bb31fec9e820"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d98855f4a7404e54692b"
+        "id": "9fac57e06c2b68687d86"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1b6188d0ff574cc08ef0"
+        "id": "2d16b26d98abaa9870dc"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "c02bb0df437c876b7072"
+        "id": "7bd73e6ebbd942f4043c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "e1c48f3926b8c1586b2c"
+        "id": "9a9feb48ff6924bb46d5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7c453fd1f72a65b9eac6"
+        "id": "33714c4fc4b13998034c"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5bfb00d7bcef3c05a1db"
+        "id": "c921c1e3761f08870aad"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d44ef925e0e793164529"
+        "id": "785f22c454d7f8b5c26b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "58d894325f6a4a83f3ed"
+        "id": "34900021b34cae80d6f0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7f14c207affc9bba021e"
+        "id": "0ad0cb1de24f74cbc44b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "8ef20ebded69c58eda1d"
+        "id": "d3567add8d0050980463"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "62721af55eb90a555b52"
+        "id": "5e741f4cfbbdc4b61db6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "00db383e0c9163f68a58"
+        "id": "8c98b4f08b7293c2e5fe"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "1a34024458d9fbea5913"
+        "id": "91d5a5a414e5815053a6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "cb1219fe432885efe667"
+        "id": "7602333496de5307e0bc"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "b9b959af7ccf6811b698"
+        "id": "117daac150ada7115304"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5f914c7423e5fa4f03b2"
+        "id": "da0bdd824a8cf6895410"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "13f80b8e3246e0b485ab"
+        "id": "5275a8b2be4fe6839d95"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "32b0fe501bde23a77af6"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "e490c9897b17be4ad402"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "54291684ee99aaa15a82"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "311c9211953454105d04"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "19a8bb0d0dcf7852b226"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "e761b49fb7455e098c18"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "8a4d32b9eee61f10e940"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "524733bd410f9c664879"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "a76fce9ccb05b1d46c09"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "94e80ba4eeab5f6b7d3d"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "de6d1601af86894bc742"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7996,7 +8040,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "60ae38f8f5292c4638c0"
+        "id": "8780c6a072ddb4afaaee"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8049,6 +8093,14 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "b7da7c544e1d23eb4355"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "33e19ffe5b91706e6e73"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "491c1b64f30b6e082c80"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10504,111 +10556,155 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "6129722dc8a95901e2c7"
+        "id": "301e6f069dff29283630"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "3dbbabace51911433af6"
+        "id": "440cccff867bbe75259c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "b10d79ab3588b58694cf"
+        "id": "94e9942010f560a188e9"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "f14847acb618d71beffd"
+        "id": "78202b182c508477fa2e"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "2022e597159e17c772be"
+        "id": "d2405c0eb651eb7c8eb9"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "8e60ff7b2c7a1a5b04ef"
+        "id": "d138c556be61e6923b3b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "3ce6b922de114b45b660"
+        "id": "fff4fc2e1eaf179caacd"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "baecb1fbe2c1adcd2896"
+        "id": "6476088c1112d53fdce5"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "54f520c8bd7254396eed"
+        "id": "55f29fee7b5f931c6b6c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "b9a98430ba1ef62269c5"
+        "id": "06f54b79bb31fec9e820"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "d98855f4a7404e54692b"
+        "id": "9fac57e06c2b68687d86"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "1b6188d0ff574cc08ef0"
+        "id": "2d16b26d98abaa9870dc"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "c02bb0df437c876b7072"
+        "id": "7bd73e6ebbd942f4043c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "e1c48f3926b8c1586b2c"
+        "id": "9a9feb48ff6924bb46d5"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "7c453fd1f72a65b9eac6"
+        "id": "33714c4fc4b13998034c"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5bfb00d7bcef3c05a1db"
+        "id": "c921c1e3761f08870aad"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "d44ef925e0e793164529"
+        "id": "785f22c454d7f8b5c26b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "58d894325f6a4a83f3ed"
+        "id": "34900021b34cae80d6f0"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "7f14c207affc9bba021e"
+        "id": "0ad0cb1de24f74cbc44b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "8ef20ebded69c58eda1d"
+        "id": "d3567add8d0050980463"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "62721af55eb90a555b52"
+        "id": "5e741f4cfbbdc4b61db6"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "00db383e0c9163f68a58"
+        "id": "8c98b4f08b7293c2e5fe"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "1a34024458d9fbea5913"
+        "id": "91d5a5a414e5815053a6"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "cb1219fe432885efe667"
+        "id": "7602333496de5307e0bc"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "b9b959af7ccf6811b698"
+        "id": "117daac150ada7115304"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5f914c7423e5fa4f03b2"
+        "id": "da0bdd824a8cf6895410"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "13f80b8e3246e0b485ab"
+        "id": "5275a8b2be4fe6839d95"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "32b0fe501bde23a77af6"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "e490c9897b17be4ad402"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "54291684ee99aaa15a82"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "311c9211953454105d04"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "19a8bb0d0dcf7852b226"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "e761b49fb7455e098c18"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "8a4d32b9eee61f10e940"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "524733bd410f9c664879"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "a76fce9ccb05b1d46c09"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "94e80ba4eeab5f6b7d3d"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "de6d1601af86894bc742"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10693,6 +10789,14 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "cc37fb70a2844d10a3f7"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "33e19ffe5b91706e6e73"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "491c1b64f30b6e082c80"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15720,7 +15824,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "60ae38f8f5292c4638c0"
+        "id": "8780c6a072ddb4afaaee"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -15989,10 +16093,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1653,
+    "currentCallers": 1666,
     "structuredVerified": 76,
-    "structuredUnproven": 1577,
-    "manualUnresolved": 611,
+    "structuredUnproven": 1590,
+    "manualUnresolved": 624,
     "manualUnsupported": 966,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -36066,301 +36170,422 @@
       "sourceSha256": "a9706e18b71540bb5e2c4f0e399455a8a40768c65cab238a112e8c4aaf6d75e1"
     },
     {
-      "id": "6129722dc8a95901e2c7",
+      "id": "301e6f069dff29283630",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 163,
+      "line": 98,
       "enclosing": "createScheduledTask",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_automation_rules",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "3dbbabace51911433af6",
+      "id": "440cccff867bbe75259c",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 163,
+      "line": 98,
       "enclosing": "createScheduledTask",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "b10d79ab3588b58694cf",
+      "id": "94e9942010f560a188e9",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 174,
+      "line": 109,
       "enclosing": "listScheduledTasks",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "f14847acb618d71beffd",
+      "id": "78202b182c508477fa2e",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 175,
+      "line": 110,
       "enclosing": "listScheduledTasks",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "2022e597159e17c772be",
+      "id": "d2405c0eb651eb7c8eb9",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 180,
+      "line": 115,
       "enclosing": "listScheduledTasks",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_automation_events",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "8e60ff7b2c7a1a5b04ef",
+      "id": "d138c556be61e6923b3b",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 193,
+      "line": 128,
       "enclosing": "removeScheduledTasks",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "3ce6b922de114b45b660",
+      "id": "fff4fc2e1eaf179caacd",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 193,
+      "line": 128,
       "enclosing": "removeScheduledTasks",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "baecb1fbe2c1adcd2896",
+      "id": "6476088c1112d53fdce5",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 282,
+      "line": 217,
       "enclosing": "remember",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "54f520c8bd7254396eed",
+      "id": "55f29fee7b5f931c6b6c",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 282,
+      "line": 217,
       "enclosing": "remember",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "b9a98430ba1ef62269c5",
+      "id": "06f54b79bb31fec9e820",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 303,
+      "line": 238,
       "enclosing": "produceNew",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_automation_events",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "d98855f4a7404e54692b",
+      "id": "9fac57e06c2b68687d86",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 303,
+      "line": 238,
       "enclosing": "produceNew",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "1b6188d0ff574cc08ef0",
+      "id": "2d16b26d98abaa9870dc",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 307,
+      "line": 242,
       "enclosing": "produceNew",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "c02bb0df437c876b7072",
+      "id": "7bd73e6ebbd942f4043c",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 307,
+      "line": 242,
       "enclosing": "produceNew",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "e1c48f3926b8c1586b2c",
+      "id": "9a9feb48ff6924bb46d5",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 403,
+      "line": 338,
       "enclosing": "runTask",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "7c453fd1f72a65b9eac6",
+      "id": "33714c4fc4b13998034c",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 339,
+      "enclosing": "runTask",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_events",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "c921c1e3761f08870aad",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 344,
+      "enclosing": "runTask",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_events",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "785f22c454d7f8b5c26b",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 355,
+      "enclosing": "runTask",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_events",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "34900021b34cae80d6f0",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 360,
+      "enclosing": "runTask",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_rules",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "0ad0cb1de24f74cbc44b",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 369,
+      "enclosing": "recoverCutOffRuns",
+      "kind": "PRIVILEGED_FACTORY",
+      "target": "getSupabaseAdmin",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "d3567add8d0050980463",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 370,
+      "enclosing": "recoverCutOffRuns",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_events",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "5e741f4cfbbdc4b61db6",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 373,
+      "enclosing": "recoverCutOffRuns",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_events",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "8c98b4f08b7293c2e5fe",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 376,
+      "enclosing": "recoverCutOffRuns",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_rules",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "91d5a5a414e5815053a6",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 390,
+      "enclosing": "processDueScheduledTasks",
+      "kind": "PRIVILEGED_FACTORY",
+      "target": "getSupabaseAdmin",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "7602333496de5307e0bc",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 391,
+      "enclosing": "processDueScheduledTasks",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_rules",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "117daac150ada7115304",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
       "line": 404,
-      "enclosing": "runTask",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "business_automation_events",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
-    },
-    {
-      "id": "5bfb00d7bcef3c05a1db",
-      "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 409,
-      "enclosing": "runTask",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "business_automation_events",
-      "ownerPredicateCandidate": true,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
-    },
-    {
-      "id": "d44ef925e0e793164529",
-      "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 420,
-      "enclosing": "runTask",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "business_automation_events",
-      "ownerPredicateCandidate": true,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
-    },
-    {
-      "id": "58d894325f6a4a83f3ed",
-      "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 425,
-      "enclosing": "runTask",
+      "enclosing": "processDueScheduledTasks",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_automation_rules",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "7f14c207affc9bba021e",
+      "id": "da0bdd824a8cf6895410",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 433,
-      "enclosing": "recoverCutOffRuns",
+      "line": 423,
+      "enclosing": "ownRule",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_rules",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "5275a8b2be4fe6839d95",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 423,
+      "enclosing": "ownRule",
+      "kind": "PRIVILEGED_FACTORY",
+      "target": "getSupabaseAdmin",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "32b0fe501bde23a77af6",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 432,
+      "enclosing": "saveRule",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_rules",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "e490c9897b17be4ad402",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 432,
+      "enclosing": "saveRule",
+      "kind": "PRIVILEGED_FACTORY",
+      "target": "getSupabaseAdmin",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "54291684ee99aaa15a82",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 492,
+      "enclosing": "runScheduledTaskNow",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_events",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "311c9211953454105d04",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 492,
+      "enclosing": "runScheduledTaskNow",
+      "kind": "PRIVILEGED_FACTORY",
+      "target": "getSupabaseAdmin",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "19a8bb0d0dcf7852b226",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 519,
+      "enclosing": "scheduleBoard",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "8ef20ebded69c58eda1d",
+      "id": "e761b49fb7455e098c18",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 434,
-      "enclosing": "recoverCutOffRuns",
+      "line": 520,
+      "enclosing": "scheduleBoard",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_rules",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "8a4d32b9eee61f10e940",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 527,
+      "enclosing": "scheduleBoard",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "business_automation_events",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
-    },
-    {
-      "id": "62721af55eb90a555b52",
-      "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 437,
-      "enclosing": "recoverCutOffRuns",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "business_automation_events",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "00db383e0c9163f68a58",
+      "id": "524733bd410f9c664879",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 440,
-      "enclosing": "recoverCutOffRuns",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "business_automation_rules",
-      "ownerPredicateCandidate": true,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
-    },
-    {
-      "id": "1a34024458d9fbea5913",
-      "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 454,
-      "enclosing": "processDueScheduledTasks",
-      "kind": "PRIVILEGED_FACTORY",
-      "target": "getSupabaseAdmin",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
-    },
-    {
-      "id": "cb1219fe432885efe667",
-      "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 455,
-      "enclosing": "processDueScheduledTasks",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "business_automation_rules",
-      "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
-    },
-    {
-      "id": "b9b959af7ccf6811b698",
-      "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 461,
-      "enclosing": "processDueScheduledTasks",
-      "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "business_automation_rules",
-      "ownerPredicateCandidate": true,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
-    },
-    {
-      "id": "5f914c7423e5fa4f03b2",
-      "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 553,
+      "line": 618,
       "enclosing": "handleScheduleMessage",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
-      "target": "business_automation_rules",
+      "target": "business_automation_events",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
-      "id": "13f80b8e3246e0b485ab",
+      "id": "a76fce9ccb05b1d46c09",
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 553,
+      "line": 618,
       "enclosing": "handleScheduleMessage",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": true,
       "review": "REVIEW_REQUIRED",
-      "sourceSha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "94e80ba4eeab5f6b7d3d",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 628,
+      "enclosing": "handleScheduleMessage",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "business_automation_rules",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
+    },
+    {
+      "id": "de6d1601af86894bc742",
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 628,
+      "enclosing": "handleScheduleMessage",
+      "kind": "PRIVILEGED_FACTORY",
+      "target": "getSupabaseAdmin",
+      "ownerPredicateCandidate": true,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
       "id": "d0c5c1677fb8f965eef6",
@@ -43556,7 +43781,7 @@
       }
     },
     {
-      "id": "60ae38f8f5292c4638c0",
+      "id": "8780c6a072ddb4afaaee",
       "path": "frontend/src/components/dashboard/WorkspaceNewTerminal.tsx",
       "line": 229,
       "enclosing": "FeatureCard",
@@ -43564,7 +43789,7 @@
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "a4b351fce54d855ebe49298107b56e27c5d60ddbd895d022b1124ca7c16397c6",
+      "sourceSha256": "bf4b4bc3002c2c206914d09cb556a6ce26bdab727e2ca9c082a396d55214ab52",
       "semanticReview": {
         "authority": "Native Array.from materializes locally queried menu buttons for keyboard focus navigation. The subsequent index/focus operations touch the DOM only. No database, storage client, credential or provider write is involved.",
         "reason": "Exact current-source receiver and surrounding data flow were inspected. Only the native in-memory conversion is excluded. No adjacent authority, persistence or provider boundary is certified.",
@@ -44214,6 +44439,28 @@
           }
         ]
       }
+    },
+    {
+      "id": "33e19ffe5b91706e6e73",
+      "path": "frontend/src/components/schedules/SchedulesPage.tsx",
+      "line": 295,
+      "enclosing": "EditForm",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "3836262a06c5e1153fa346b1740fce432cc77d404a571adf34d1033c344b31cc"
+    },
+    {
+      "id": "491c1b64f30b6e082c80",
+      "path": "frontend/src/components/schedules/model.ts",
+      "line": 80,
+      "enclosing": "monthGrid",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "ae8ca4f373c6117e702751a39abbdd76025db8de4227de31c72eb0c6abe3bf0a"
     },
     {
       "id": "834dfeacf2127b255bdd",

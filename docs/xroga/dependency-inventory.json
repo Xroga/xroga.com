@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "79660fa894a3802e1b0403faf68fdf8bb6f91acb",
+  "source_sha": "4395ad219deb06ecae8cf45dbfb7a9b143c9bcba",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -22593,7 +22593,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "fe78493e9d97f64c76de8f1131a127688d27ec5228836659c8fd5150b0386563"
+      "sha256": "f7abd0a127912f3decffa73d364ed70f80ac3bf8cac0187b7a4189eb7c907877"
     },
     {
       "path": "backend/src/ai/usageAccounting.ts",
@@ -24017,7 +24017,7 @@
     },
     {
       "path": "backend/src/routes/scheduledTasks.ts",
-      "sha256": "7b1d677c22168a37dc92b84adb62a1d8c4e96572e2dad3b81cbd8848e92fdfa3"
+      "sha256": "846d12fdd3b11138602f662957e003d123346f24905056557a81296f21e3adc1"
     },
     {
       "path": "backend/src/routes/showcase.ts",
@@ -24772,12 +24772,16 @@
       "sha256": "a9706e18b71540bb5e2c4f0e399455a8a40768c65cab238a112e8c4aaf6d75e1"
     },
     {
+      "path": "backend/src/services/integrations/scheduleRepeat.ts",
+      "sha256": "8cf5d98b472a8d6a3d3e1fa89aa48d3cbed33eeebdddde6b3f160449a64ddff4"
+    },
+    {
       "path": "backend/src/services/integrations/scheduledActions.ts",
       "sha256": "7027a60940959788fa28575dd412fdaa4d4c45e91c9c06cd896af2f555e2a705"
     },
     {
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "sha256": "96edab8df1339d8a7f6b14d2dc87713796074eee76a764d70fb669efa40a4cef"
+      "sha256": "7b1c6345b00f3e8a217c4985cf3190d728f431a44030b954a24e536ce240483e"
     },
     {
       "path": "backend/src/services/integrations/severalAtOnce.ts",
@@ -25812,6 +25816,10 @@
       "sha256": "ed5cd1055ae4cf4c14cc8b7d2f746fb4f4c96f1c8d6cb32e45de5e3b9f782aea"
     },
     {
+      "path": "frontend/src/app/(shell)/schedules/page.tsx",
+      "sha256": "2094fa4c82c11826870edda420b5dba980c8234250ce029e6f0e0f5605d05ddf"
+    },
+    {
       "path": "frontend/src/app/(shell)/settings/page.tsx",
       "sha256": "3da7fc6ae667f0a8fb5e3e1f66bdfb7731196ebb76c33c06261fdea447f04436"
     },
@@ -26713,7 +26721,7 @@
     },
     {
       "path": "frontend/src/components/dashboard/WorkspaceNewTerminal.tsx",
-      "sha256": "a4b351fce54d855ebe49298107b56e27c5d60ddbd895d022b1124ca7c16397c6"
+      "sha256": "bf4b4bc3002c2c206914d09cb556a6ce26bdab727e2ca9c082a396d55214ab52"
     },
     {
       "path": "frontend/src/components/dashboard/WorkspaceResumeList.tsx",
@@ -27645,7 +27653,7 @@
     },
     {
       "path": "frontend/src/components/layout/AppShell.tsx",
-      "sha256": "d901c37299e83937a2703cabb38f69a75ceabee67a6fd7108fc74867d964e24e"
+      "sha256": "12ae86a58d844971b3bc6bb47b7088fda9f1df663cd129ff59c39ce2ea3afe67"
     },
     {
       "path": "frontend/src/components/layout/BetaExpectationBanner.tsx",
@@ -27709,7 +27717,7 @@
     },
     {
       "path": "frontend/src/components/layout/Sidebar.tsx",
-      "sha256": "6fe8be3d55224a3022431cc3e795ed62718f1f5ea4ed9e20b9d945e07d40e83a"
+      "sha256": "56295f93b3b238b8936844b8d957bbb2c7806a092bb9c4b73dc7c27a49f0a2b2"
     },
     {
       "path": "frontend/src/components/layout/SidebarActionMenu.tsx",
@@ -28306,6 +28314,22 @@
     {
       "path": "frontend/src/components/response-experience-v2/status.ts",
       "sha256": "5aed0a29453103811205d9df6af1c921f897acb7ec4312f778015c6279ecaee8"
+    },
+    {
+      "path": "frontend/src/components/schedules/ConnectedApps.tsx",
+      "sha256": "11adbbc38c7e2c6a8fbc07205cfc079cb05d7982d747d21ee8e30d453ce02785"
+    },
+    {
+      "path": "frontend/src/components/schedules/Guide.tsx",
+      "sha256": "b7339459ba1760b95a9cc1ce8fb668e90812bcb8432af3a10642b5bd6feb05eb"
+    },
+    {
+      "path": "frontend/src/components/schedules/SchedulesPage.tsx",
+      "sha256": "3836262a06c5e1153fa346b1740fce432cc77d404a571adf34d1033c344b31cc"
+    },
+    {
+      "path": "frontend/src/components/schedules/model.ts",
+      "sha256": "ae8ca4f373c6117e702751a39abbdd76025db8de4227de31c72eb0c6abe3bf0a"
     },
     {
       "path": "frontend/src/components/seo/EditorialPage.tsx",
@@ -29169,7 +29193,7 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "sha256": "0b60aa1491f24fcaaae16e193b147089bb34fe9f2818648e1ff2c0b7c4d82f45"
+      "sha256": "3f85e429d09c126a04ac4dfb239706eb063838d416a67518e93200ba877d9d9b"
     },
     {
       "path": "frontend/src/context/TerminalScrollContext.tsx",
@@ -31497,11 +31521,11 @@
     },
     {
       "path": "frontend/src/lib/publicMarketing.ts",
-      "sha256": "9d06cb0d4a00ed76873ad81b6a1a18ae39dee562a5a5faccea91043c9e4b65f7"
+      "sha256": "45ea4be39d84c708e3e2224730e7b14e7e5ef34ff5113b2848c55b457794935a"
     },
     {
       "path": "frontend/src/lib/publicUrlInventory.ts",
-      "sha256": "a1affd2947d7058af5f503acef66d58b616b311bcbb4262c526bcafa6e0370c6"
+      "sha256": "0faa3c8a52a98b2d8b53eace1f3697b8bd9d27f64fc790c8a1537ccfeab14b15"
     },
     {
       "path": "frontend/src/lib/publish/types.ts",
@@ -31613,7 +31637,7 @@
     },
     {
       "path": "frontend/src/lib/scheduledTaskAnswer.ts",
-      "sha256": "f978e84061f248cc9a6752a31b933604f03eaa955fc03b96cd9e2edee2584736"
+      "sha256": "ee6cae77119270624a3813e43f0741357a9cad9b59b0390516106e428e1b2394"
     },
     {
       "path": "frontend/src/lib/semanticExecution.ts",
@@ -32425,7 +32449,7 @@
     },
     {
       "path": "frontend/src/store/useComposerToolsStore.ts",
-      "sha256": "9d50dc34cf43994ef9f0fab4921a0bd8f59dcc979584afe2e39ede941ec6f72d"
+      "sha256": "261218497f1be20a34e89ebd0f7162dc7fa3b47329c92a9107c35946b3b22a21"
     },
     {
       "path": "frontend/src/store/useCurrencyStore.ts",
@@ -39603,7 +39627,7 @@
       "hostname": "github.com",
       "protocol": "https:",
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 4928,
+      "line": 4932,
       "credentialsInUrl": false
     },
     {
@@ -52398,6 +52422,20 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "backend/src/services/integrations/scheduleRepeat.ts",
+      "line": 54,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/integrations/scheduleRepeat.ts",
+      "line": 64,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "backend/src/services/integrations/scheduledActions.ts",
       "line": 18,
       "scope": "FUNCTION_LOCAL",
@@ -52420,35 +52458,28 @@
     },
     {
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 107,
+      "line": 246,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 311,
+      "line": 268,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 333,
+      "line": 297,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 362,
-      "scope": "FUNCTION_LOCAL",
-      "mechanism": "PROCESS_MEMORY_CANDIDATE",
-      "status": "REQUIRES_SEMANTIC_REVIEW"
-    },
-    {
-      "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 375,
+      "line": 310,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -52462,7 +52493,28 @@
     },
     {
       "path": "backend/src/services/integrations/scheduledPrompts.ts",
-      "line": 558,
+      "line": 609,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 633,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 642,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/integrations/scheduledPrompts.ts",
+      "line": 658,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -55471,6 +55523,13 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "frontend/src/components/schedules/model.ts",
+      "line": 68,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "frontend/src/components/showcase/ShowcaseBrowser.tsx",
       "line": 46,
       "scope": "FUNCTION_LOCAL",
@@ -55773,28 +55832,28 @@
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 713,
+      "line": 714,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 801,
+      "line": 802,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2548,
+      "line": 2549,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/context/TerminalChatContext.tsx",
-      "line": 2581,
+      "line": 2582,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -60505,7 +60564,7 @@
     },
     {
       "path": "frontend/src/lib/publicMarketing.ts",
-      "line": 47,
+      "line": 48,
       "scope": "MODULE_LIFETIME",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -61688,7 +61747,7 @@
     },
     {
       "path": "frontend/src/store/useComposerToolsStore.ts",
-      "line": 183,
+      "line": 190,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
