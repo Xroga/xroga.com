@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "79660fa894a3802e1b0403faf68fdf8bb6f91acb",
+  "source_sha": "0b56124a03191fdea4c6acd6ab9f59a9bcceb5da",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -32,6 +32,8 @@
         "NEXT_PUBLIC_SUPABASE_URL",
         "NEXT_PUBLIC_VERCEL_ENV",
         "NEXT_PUBLIC_VOICE_ENGINE",
+        "NEXT_PUBLIC_WORKFORCE_ENABLED",
+        "NEXT_PUBLIC_WORKFORCE_PREVIEW_URL",
         "NEXT_PUBLIC_XROGA_AUTH_BASE_URL",
         "NEXT_PUBLIC_XROGA_AUTH_PROJECT_REF",
         "NEXT_PUBLIC_XROGA_BROWSER_RUNS",
@@ -383,6 +385,10 @@
         "XROGA_GCE_VERIFY_ONLY",
         "XROGA_GCE_ZONE",
         "XROGA_PREVIEW_BASE_DOMAIN",
+        "XROGA_PREVIEW_DATA",
+        "XROGA_PREVIEW_MODEL_KEY",
+        "XROGA_PREVIEW_MODEL_NAME",
+        "XROGA_PREVIEW_MODEL_URL",
         "XROGA_PREVIEW_SCHEME",
         "XROGA_PREVIEW_SIGNING_SECRET",
         "XROGA_SANDBOX_BROWSER_IMAGE",
@@ -12277,6 +12283,7 @@
         "backend/src/scripts/runCanonicalWorker.ts",
         "backend/src/services/integrations/credentialVaultRuntime.ts",
         "backend/src/services/integrations/customApi.ts",
+        "backend/src/services/workforce/production.ts",
         "backend/src/storage/databaseTls.ts",
         "backend/src/storage/migration/cliContext.ts",
         "backend/src/storage/policy.ts",
@@ -12396,6 +12403,7 @@
         "VERCEL_PROJECT_PRODUCTION_URL",
         "VERCEL_TOKEN",
         "VERCEL_URL",
+        "WORKFORCE_ENABLED",
         "XAI_API_KEY",
         "XROGA_ADMIN_EMAILS",
         "XROGA_ALLOWED_MODELS",
@@ -12536,6 +12544,7 @@
         "backend/src/scripts/runCanonicalWorker.ts",
         "backend/src/services/integrations/credentialVaultRuntime.ts",
         "backend/src/services/integrations/customApi.ts",
+        "backend/src/services/workforce/production.ts",
         "backend/src/storage/databaseTls.ts",
         "backend/src/storage/migration/cliContext.ts",
         "backend/src/storage/policy.ts",
@@ -15436,6 +15445,44 @@
       ]
     },
     {
+      "name": "NEXT_PUBLIC_WORKFORCE_ENABLED",
+      "consuming_sources": [
+        "frontend/src/components/workforce/api.ts"
+      ],
+      "environments": [
+        "frontend build/browser/SSR"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "frontend"
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_WORKFORCE_PREVIEW_URL",
+      "consuming_sources": [
+        "frontend/src/components/workforce/api.ts"
+      ],
+      "environments": [
+        "frontend build/browser/SSR"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "frontend"
+      ]
+    },
+    {
       "name": "NEXT_PUBLIC_XROGA_AUTH_BASE_URL",
       "consuming_sources": [
         "frontend/src/lib/supabase/config.ts"
@@ -15599,6 +15646,7 @@
         "backend/src/services/integrations/userProviderKeys.ts",
         "backend/src/services/integrations/vercelAuth.ts",
         "backend/src/services/publish/chromeWebStore.ts",
+        "backend/src/services/workforce/localPreview.ts",
         "backend/src/synthesis/livePreview/signing.ts",
         "backend/src/synthesis/projectRuntime/secretManager.ts",
         "frontend/src/app/api/showcase/aura/chat/route.ts",
@@ -15608,6 +15656,7 @@
         "frontend/src/components/homepage-next/phase1/useOrchestration.ts",
         "frontend/src/components/homepage-next/s04/useScene.ts",
         "frontend/src/components/native-openui/renderer-config.ts",
+        "frontend/src/components/workforce/api.ts",
         "frontend/src/lib/api.ts"
       ],
       "environments": [
@@ -15790,6 +15839,7 @@
       "consuming_sources": [
         "backend/src/builder/qa/qaHostMain.ts",
         "backend/src/index.ts",
+        "backend/src/services/workforce/localPreview.ts",
         "backend/src/workers/browserCoordinatorHost.ts"
       ],
       "environments": [
@@ -17576,6 +17626,25 @@
         "endpoint-example-invalid",
         "endpoint-fcm-googleapis-com",
         "endpoint-public-example-invalid"
+      ]
+    },
+    {
+      "name": "WORKFORCE_ENABLED",
+      "consuming_sources": [
+        "backend/src/services/workforce/production.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "runtime-controls-and-conditional-aliases"
       ]
     },
     {
@@ -19944,6 +20013,82 @@
       "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
       "mechanisms": [
         "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "google-execution"
+      ]
+    },
+    {
+      "name": "XROGA_PREVIEW_DATA",
+      "consuming_sources": [
+        "backend/src/services/workforce/localPreview.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "google-execution"
+      ]
+    },
+    {
+      "name": "XROGA_PREVIEW_MODEL_KEY",
+      "consuming_sources": [
+        "backend/src/services/workforce/localPreview.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "DESTRUCTURED_ENV_READER"
+      ],
+      "dependency_ids": [
+        "google-execution"
+      ]
+    },
+    {
+      "name": "XROGA_PREVIEW_MODEL_NAME",
+      "consuming_sources": [
+        "backend/src/services/workforce/localPreview.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "DESTRUCTURED_ENV_READER"
+      ],
+      "dependency_ids": [
+        "google-execution"
+      ]
+    },
+    {
+      "name": "XROGA_PREVIEW_MODEL_URL",
+      "consuming_sources": [
+        "backend/src/services/workforce/localPreview.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "DESTRUCTURED_ENV_READER"
       ],
       "dependency_ids": [
         "google-execution"
@@ -23361,7 +23506,7 @@
     },
     {
       "path": "backend/src/index.ts",
-      "sha256": "d520fbcbc78f1fe3e0afdd15f920337c0e1d888c78dda99882d830db4c781400"
+      "sha256": "f816b288d8f1ef13c3448b3f5b759c8cd920e9a834c114334a0676d7ca9e2ba1"
     },
     {
       "path": "backend/src/lib/adaptiveOrchestrator.ts",
@@ -23853,7 +23998,7 @@
     },
     {
       "path": "backend/src/routes/businessAutomationScheduler.ts",
-      "sha256": "d54bc18121a0ed2278163297d7560feabeb8e78f6f31f4b4b7c83a233a264393"
+      "sha256": "686b514c91e2257920f03de1a3edf25ac5e46e216042525bca7f750df8d0fafb"
     },
     {
       "path": "backend/src/routes/businessAutomationWebhook.ts",
@@ -24082,6 +24227,10 @@
     {
       "path": "backend/src/routes/workLeases.ts",
       "sha256": "37dd406b42ddc2db79cda17d9a88fa037544ffab67d8efcd79ebbe0eac111e85"
+    },
+    {
+      "path": "backend/src/routes/workforce.ts",
+      "sha256": "c638f800931c8e7c8eabbbef33239557f47a91741f37c30163f71b20310277b5"
     },
     {
       "path": "backend/src/runtime/installSafeLogging.ts",
@@ -25000,6 +25149,46 @@
       "sha256": "ac8196ed5a7156a7ba26c7d74222136b5176c7479aeb3814712868b3585d0351"
     },
     {
+      "path": "backend/src/services/workforce/catalog.ts",
+      "sha256": "d9298294aeb3880489e42ebf87918ada21981270a02ae1a35cc9ab38fa901726"
+    },
+    {
+      "path": "backend/src/services/workforce/engine.ts",
+      "sha256": "7d38d6f507209e9d023780624bac354ebfcffd280849c96ae489e05a6d61635e"
+    },
+    {
+      "path": "backend/src/services/workforce/localPreview.ts",
+      "sha256": "cfb3f73a9dfaf1527a166b8e97adc5f2a687d884784069e2ed0bbb97ecd63c00"
+    },
+    {
+      "path": "backend/src/services/workforce/production.ts",
+      "sha256": "52c14dab827327409a790806f35f8c80086f82d6321443af3cdedbb8ec3a44c5"
+    },
+    {
+      "path": "backend/src/services/workforce/roles.ts",
+      "sha256": "0879b0b326d8b0fe87dc0e394067a08cb16057366151385c0475069d90fb529f"
+    },
+    {
+      "path": "backend/src/services/workforce/schedule.ts",
+      "sha256": "b37afbac364b8bf2f95ec9db8d798f4171cf2c3c4ac347d0447f842e9f423f78"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "sha256": "35e4fe5515275a390e3b3455eb7a957d2dc722294318a1caa720e3be20cac8c6"
+    },
+    {
+      "path": "backend/src/services/workforce/store.ts",
+      "sha256": "0f2f4f46b180fab16e259ec59d8087b1252c5954529109a318e6735730cc44d3"
+    },
+    {
+      "path": "backend/src/services/workforce/testing.ts",
+      "sha256": "c94349ec2a91d1a79d3051d99a91282d78e67573614fcb1360ff919f8e7db658"
+    },
+    {
+      "path": "backend/src/services/workforce/types.ts",
+      "sha256": "b109cada9b5a4ddcf3d2c3fd1a74ff8e9da203779aa2d4a47aa60c99069fac1c"
+    },
+    {
       "path": "backend/src/storage/artifactSink.ts",
       "sha256": "5bb207831a9f32a0e48ece32a103d56b099287d90d77dbbb4d74d6ecb5b57717"
     },
@@ -25800,6 +25989,10 @@
       "sha256": "f6393053ff29337b90d15d4f5794c0fb78140b2c3a846787e2e2df619dae21e7"
     },
     {
+      "path": "frontend/src/app/(shell)/employees/page.tsx",
+      "sha256": "a58cfd7223eeb6e52472f3008d0136a4b4b2682d25224b596e966e3eaf757d90"
+    },
+    {
       "path": "frontend/src/app/(shell)/error.tsx",
       "sha256": "2afc1c2bf12ca0f2f5b538e4d3528d4ca5372da4ca9028a688fc914581bb7c0b"
     },
@@ -26429,7 +26622,7 @@
     },
     {
       "path": "frontend/src/components/automations/AutomationsWorkspace.tsx",
-      "sha256": "9e4c9981d117653ee8ddfb50d7166d282671829b673447deb91fa0194b990b76"
+      "sha256": "17e1cb2f8ca4087ac83760cc1b86ed5eb96b59d18ee632bdf84c0ba69344cb56"
     },
     {
       "path": "frontend/src/components/automations/BrowserRun.tsx",
@@ -26641,7 +26834,7 @@
     },
     {
       "path": "frontend/src/components/dashboard/DashboardView.tsx",
-      "sha256": "62523b2c561e31bb41a9f416405b4ecc0a1a9621607b9739f5815994741b581d"
+      "sha256": "ea37635a7616d250f685238a8e6ef5958df377a20e3e24e34bf22d7135f36f51"
     },
     {
       "path": "frontend/src/components/dashboard/DashboardWelcome.tsx",
@@ -27709,7 +27902,7 @@
     },
     {
       "path": "frontend/src/components/layout/Sidebar.tsx",
-      "sha256": "6fe8be3d55224a3022431cc3e795ed62718f1f5ea4ed9e20b9d945e07d40e83a"
+      "sha256": "1b308cb2b07fba43641908f5e71fff62909844b0d1f54c73afde379147e6a54e"
     },
     {
       "path": "frontend/src/components/layout/SidebarActionMenu.tsx",
@@ -28765,11 +28958,11 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "sha256": "c3aff4d0ed9bda2e65bafee67c082f3c96ee274cc291ba03938e80b7c121c3b1"
+      "sha256": "2f5afccbd3f17c80dcab4f167fb79ebb309e01d0cb7481314b31bd0757432435"
     },
     {
       "path": "frontend/src/components/terminal/TerminalDock.tsx",
-      "sha256": "443be1fbd5fb5a1d001e59c6246bcab672ee9bc2e2e4bc0b51b79edb2f56cc9a"
+      "sha256": "95e027be75ddbc48d0a9e56a2638126fff0b15e1b1938fb4b5a0f84c5436424a"
     },
     {
       "path": "frontend/src/components/terminal/TerminalLiveActivity.tsx",
@@ -29130,6 +29323,98 @@
     {
       "path": "frontend/src/components/ui/useTerminalPopoverPalette.ts",
       "sha256": "81371b6fdd69bf7b4371cf14e1324e88b46f1db5e9a155a920ba2fdbf5f7c429"
+    },
+    {
+      "path": "frontend/src/components/workforce/AskBox.tsx",
+      "sha256": "7e9714fd10885038264983798ae8841a8658ec2e4b7eba78efd5c4f11b132852"
+    },
+    {
+      "path": "frontend/src/components/workforce/Builder.tsx",
+      "sha256": "27875af415a9cdfb4edd652d7987b1b107b904430022808043fe15f6f250d4ca"
+    },
+    {
+      "path": "frontend/src/components/workforce/CatFace.tsx",
+      "sha256": "58b7b92b168bfa919d47583c2ab2700b136ec063a47c1311767d8078bb0c960e"
+    },
+    {
+      "path": "frontend/src/components/workforce/Dialog.tsx",
+      "sha256": "8f9fad291b2b3bad5a2aceaff9fc30b97a14b5c709a446a301f0f1ec56be619c"
+    },
+    {
+      "path": "frontend/src/components/workforce/EmployeesApp.tsx",
+      "sha256": "d19de23cbf41e01c6a86d628dfa2b5f2003de37bbb3cfeb0c0b2ab954b389659"
+    },
+    {
+      "path": "frontend/src/components/workforce/Home.tsx",
+      "sha256": "93dc2b2941361424b10add9fcd8d0d43c438a7bb0a9c8ed413a300cf4a4292ee"
+    },
+    {
+      "path": "frontend/src/components/workforce/Invitations.tsx",
+      "sha256": "b5af55443c13b813ec2d808f2b9f94daceac0f8cee9589f994f0eddd2e84fa30"
+    },
+    {
+      "path": "frontend/src/components/workforce/Marketplace.tsx",
+      "sha256": "51b69987fedbca9e1d7ca6692c6abce87d760a3406d9ff212666516b4b164809"
+    },
+    {
+      "path": "frontend/src/components/workforce/Onboarding.tsx",
+      "sha256": "7ca98ece53dcfe789b048946b7692a17ad8fb44493d5fff8a91d6ff8661b3f78"
+    },
+    {
+      "path": "frontend/src/components/workforce/Profile.tsx",
+      "sha256": "5d2ef9c7bcab4f3fb1e8095bc68d5b6b33c23c03fece7e710e1d1e31749757d8"
+    },
+    {
+      "path": "frontend/src/components/workforce/Schedules.tsx",
+      "sha256": "27dd837fbb7a6a662121293f7821a0c290da5391ff15bf0cc51974a504fe535f"
+    },
+    {
+      "path": "frontend/src/components/workforce/Team.tsx",
+      "sha256": "619fd2ba07245a8a82314389fe713e7fb450cdc34b169e5ffdfbaab19ee8c6f8"
+    },
+    {
+      "path": "frontend/src/components/workforce/TeamThread.tsx",
+      "sha256": "1ba4548ffa9068c807662098797ca3280f5eb410fd051ebae5f9056779aabb8e"
+    },
+    {
+      "path": "frontend/src/components/workforce/Work.tsx",
+      "sha256": "97d5da774175a685e15181683d73a1ada2819cca0d255a8541ab2308e20c07e1"
+    },
+    {
+      "path": "frontend/src/components/workforce/WorkspacePanel.tsx",
+      "sha256": "d3668a46194ebfd26ee0c62c4e34b7c6fb9076c1e6517c29d2ea3d0a3f05aa65"
+    },
+    {
+      "path": "frontend/src/components/workforce/api.ts",
+      "sha256": "cfda43deb668ed7d2e65a65d4536d87d17436349e8fcbf14e952a90521c1f4f6"
+    },
+    {
+      "path": "frontend/src/components/workforce/characters.ts",
+      "sha256": "dcf03714e0e550419a12d74ade50dff79e02388b295f5ddfdbd38edaa1d8e891"
+    },
+    {
+      "path": "frontend/src/components/workforce/mentionables.ts",
+      "sha256": "45ca287ef674a863e3910f7cc0a7e6246ab8ff3359a07e176a5cc53c67691099"
+    },
+    {
+      "path": "frontend/src/components/workforce/scheduleText.ts",
+      "sha256": "13812bb5f2ab60dd9acaf1dee56e31e8024fa1061a4b43bdaec30f39b2635eb6"
+    },
+    {
+      "path": "frontend/src/components/workforce/send.ts",
+      "sha256": "b171c8eef4128abdfd3a2850d3ae5f1a0b8231c82e41b8b731b2210dec58758c"
+    },
+    {
+      "path": "frontend/src/components/workforce/states.ts",
+      "sha256": "2ab3db0bc6cbf2446fef98d8e188f95a39d55776fd640b04cc5dc82e9820fe1c"
+    },
+    {
+      "path": "frontend/src/components/workforce/threadStore.ts",
+      "sha256": "5e037efc34572b43f3bfb0c95a04aeaac04d3d3f6b66c484ef49c4729b52ef10"
+    },
+    {
+      "path": "frontend/src/components/workforce/useWorkforce.ts",
+      "sha256": "03e57c460e1b3ede6441e08517a19650c95b89180b7343efc2afd71e019f8566"
     },
     {
       "path": "frontend/src/components/workspace/BrowserBuilder.tsx",
@@ -31501,7 +31786,7 @@
     },
     {
       "path": "frontend/src/lib/publicUrlInventory.ts",
-      "sha256": "a1affd2947d7058af5f503acef66d58b616b311bcbb4262c526bcafa6e0370c6"
+      "sha256": "6a688145016024cc41a2cdf72526b3ddd8554a270efddf3554f450ff81a4f995"
     },
     {
       "path": "frontend/src/lib/publish/types.ts",
@@ -34962,42 +35247,42 @@
       "hostname": "localhost",
       "protocol": "http:",
       "path": "backend/src/index.ts",
-      "line": 134,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "xroga.com",
-      "protocol": "https:",
-      "path": "backend/src/index.ts",
-      "line": 135,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "www.xroga.com",
-      "protocol": "https:",
-      "path": "backend/src/index.ts",
       "line": 136,
       "credentialsInUrl": false
     },
     {
-      "hostname": "xrogaaicom.vercel.app",
+      "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 137,
       "credentialsInUrl": false
     },
     {
-      "hostname": "xroga-api.fly.dev",
+      "hostname": "www.xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
       "line": 138,
       "credentialsInUrl": false
     },
     {
+      "hostname": "xrogaaicom.vercel.app",
+      "protocol": "https:",
+      "path": "backend/src/index.ts",
+      "line": 139,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "xroga-api.fly.dev",
+      "protocol": "https:",
+      "path": "backend/src/index.ts",
+      "line": 140,
+      "credentialsInUrl": false
+    },
+    {
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "backend/src/index.ts",
-      "line": 256,
+      "line": 258,
       "credentialsInUrl": false
     },
     {
@@ -52923,6 +53208,174 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "backend/src/services/workforce/engine.ts",
+      "line": 82,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/engine.ts",
+      "line": 83,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/engine.ts",
+      "line": 94,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/engine.ts",
+      "line": 96,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/engine.ts",
+      "line": 240,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/schedule.ts",
+      "line": 22,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/schedule.ts",
+      "line": 44,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "line": 22,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "line": 35,
+      "scope": "INSTANCE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "line": 54,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "line": 154,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "line": 168,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "line": 178,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "line": 181,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "line": 231,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/service.ts",
+      "line": 244,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/store.ts",
+      "line": 41,
+      "scope": "INSTANCE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/store.ts",
+      "line": 57,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "FILESYSTEM_WRITE_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/store.ts",
+      "line": 58,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "FILESYSTEM_WRITE_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/testing.ts",
+      "line": 9,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/testing.ts",
+      "line": 10,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/testing.ts",
+      "line": 11,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/testing.ts",
+      "line": 19,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "FILESYSTEM_WRITE_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/services/workforce/testing.ts",
+      "line": 20,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "FILESYSTEM_WRITE_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "backend/src/storage/memoryObjectStore.ts",
       "line": 18,
       "scope": "INSTANCE_LIFETIME",
@@ -55640,28 +56093,28 @@
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 354,
+      "line": 372,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 355,
+      "line": 373,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 356,
+      "line": 374,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 470,
+      "line": 488,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -55739,6 +56192,118 @@
     {
       "path": "frontend/src/components/terminal/useButtonHints.ts",
       "line": 15,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/AskBox.tsx",
+      "line": 28,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Invitations.tsx",
+      "line": 11,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Marketplace.tsx",
+      "line": 16,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Marketplace.tsx",
+      "line": 20,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Onboarding.tsx",
+      "line": 20,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Onboarding.tsx",
+      "line": 28,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Onboarding.tsx",
+      "line": 59,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Profile.tsx",
+      "line": 174,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Schedules.tsx",
+      "line": 168,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Team.tsx",
+      "line": 22,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Team.tsx",
+      "line": 25,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Team.tsx",
+      "line": 102,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/Team.tsx",
+      "line": 139,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/characters.ts",
+      "line": 83,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/characters.ts",
+      "line": 102,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/components/workforce/states.ts",
+      "line": 24,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -60512,7 +61077,7 @@
     },
     {
       "path": "frontend/src/lib/publicUrlInventory.ts",
-      "line": 170,
+      "line": 171,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"

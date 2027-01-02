@@ -1,6 +1,6 @@
 # Secret and environment name inventory
 
-Values are forbidden. Source SHA: `79660fa894a3802e1b0403faf68fdf8bb6f91acb`. Names and source discovery do not prove that a capability is configured or accepted.
+Values are forbidden. Source SHA: `0b56124a03191fdea4c6acd6ab9f59a9bcceb5da`. Names and source discovery do not prove that a capability is configured or accepted.
 
 | Name | Classification | Requirement | Dependency |
 | --- | --- | --- | --- |
@@ -135,6 +135,8 @@ Values are forbidden. Source SHA: `79660fa894a3802e1b0403faf68fdf8bb6f91acb`. Na
 | NEXT_PUBLIC_SUPABASE_URL | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | frontend, endpoint-127-0-0-1 |
 | NEXT_PUBLIC_VERCEL_ENV | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | frontend |
 | NEXT_PUBLIC_VOICE_ENGINE | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | frontend |
+| NEXT_PUBLIC_WORKFORCE_ENABLED | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | frontend |
+| NEXT_PUBLIC_WORKFORCE_PREVIEW_URL | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | frontend |
 | NEXT_PUBLIC_XROGA_AUTH_BASE_URL | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | frontend, endpoint-127-0-0-1 |
 | NEXT_PUBLIC_XROGA_AUTH_PROJECT_REF | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | frontend, endpoint-127-0-0-1 |
 | NEXT_PUBLIC_XROGA_BROWSER_RUNS | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | frontend, endpoint-example-com, endpoint-your-website-com |
@@ -224,6 +226,7 @@ Values are forbidden. Source SHA: `79660fa894a3802e1b0403faf68fdf8bb6f91acb`. Na
 | WHOP_PLAN_ID | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-127-0-0-1, endpoint-api-whop-com, endpoint-example-invalid, endpoint-fcm-googleapis-com, endpoint-public-example-invalid |
 | WHOP_REDIRECT_URL | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-127-0-0-1, endpoint-api-whop-com, endpoint-example-invalid, endpoint-fcm-googleapis-com, endpoint-public-example-invalid |
 | WHOP_WEBHOOK_SECRET | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | endpoint-127-0-0-1, endpoint-api-whop-com, endpoint-example-invalid, endpoint-fcm-googleapis-com, endpoint-public-example-invalid |
+| WORKFORCE_ENABLED | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
 | XAI_API_KEY | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | runtime-controls-and-conditional-aliases |
 | XB01_DISPOSABLE_SUPABASE | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-127-0-0-1, endpoint-api-github-com, endpoint-api-vercel-com, endpoint-api-whop-com, endpoint-backend-composio-dev, endpoint-example-invalid, endpoint-fcm-googleapis-com, endpoint-fixture, endpoint-fixture-invalid, endpoint-fixture-supabase-co, endpoint-fixtureproject-supabase-co, endpoint-public-example-invalid, endpoint-whop-com |
 | XB01_LOCAL_DATABASE_URL | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | endpoint-127-0-0-1, endpoint-api-whop-com, endpoint-backend-composio-dev, endpoint-example-invalid, endpoint-fcm-googleapis-com, endpoint-fixture-invalid, endpoint-public-example-invalid |
@@ -338,6 +341,10 @@ Values are forbidden. Source SHA: `79660fa894a3802e1b0403faf68fdf8bb6f91acb`. Na
 | XROGA_PLAN_ROUTING_MODES_JSON | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | runtime-controls-and-conditional-aliases |
 | XROGA_PLATFORM_CONFIG_FILE | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | api, credential-store |
 | XROGA_PREVIEW_BASE_DOMAIN | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | google-execution |
+| XROGA_PREVIEW_DATA | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | google-execution |
+| XROGA_PREVIEW_MODEL_KEY | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | google-execution |
+| XROGA_PREVIEW_MODEL_NAME | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | google-execution |
+| XROGA_PREVIEW_MODEL_URL | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | google-execution |
 | XROGA_PREVIEW_SCHEME | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | google-execution |
 | XROGA_PREVIEW_SIGNING_SECRET | SERVER_CREDENTIAL | CONDITIONAL_ON_CAPABILITY | google-execution, endpoint-127-0-0-1 |
 | XROGA_PROJECT_RUNTIME_PROVIDER | RUNTIME_CONFIGURATION | OPTIONAL_OR_DEFAULTED | endpoint-metadata-google-internal |

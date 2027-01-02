@@ -120,8 +120,8 @@
     }
   ],
   "counts": {
-    "total": 260,
-    "reviewed": 260,
+    "total": 262,
+    "reviewed": 262,
     "pending": 0,
     "unresolvedHighRiskReviewCandidates": 0
   },
@@ -1804,6 +1804,17 @@
       "unresolvedHighRiskReviewCandidates": 0
     },
     "review": "SELF-REVIEW by Claude, the change author, on 2027-01-02. Not independently reviewed, and not a security approval. Two outbound call candidates were added for the founder console's user details and traffic sources, recorded in egress-caller-reviews.json.",
+    "limit": "Counts updated only; no separate human review or runtime proof is claimed.",
+    "independentReview": "REQUIRED"
+  },
+  "workforceSelfReview20270102": {
+    "previousCounts": {
+      "total": 260,
+      "reviewed": 260,
+      "pending": 0,
+      "unresolvedHighRiskReviewCandidates": 0
+    },
+    "review": "SELF-REVIEW by Claude, the change author, on 2027-01-02. Not independently reviewed, and not a security approval. Two outbound call candidates were added for AI employees (the browser's calls to /api/workforce and a developer-only local preview), recorded in egress-caller-reviews.json.",
     "limit": "Counts updated only; no separate human review or runtime proof is claimed.",
     "independentReview": "REQUIRED"
   }
