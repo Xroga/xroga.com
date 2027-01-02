@@ -735,9 +735,15 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
             await finishArt(kept);
             return session;
           }
-          // The last round of changes is looked at too: what is still wrong is told, never dropped.
-          const stillSeen = now ? await judge(session.files, now) : [];
+          // The last round of changes is looked at too. What it sees is repaired once more rather than left as a list
+          // (owner 2027-01-02: a finished build leaves nothing "still to improve"). That closing repair is run, not
+          // looked at again: a look always finds one more thing. Past the time limit what was seen is told.
+          const stillSeen = now && looks <= ART_PASSES ? await judge(session.files, now) : [];
           if (stopped()) continue;
+          if (stillSeen.length && looks === ART_PASSES && !late()) {
+            await keep({ status: 'repairing', art: { looks: looks + 1, asked: stillSeen, owed: session.art!.owed, good: { files: session.files, removed: session.removed, failures: check.failures, check: kept, size: now!.length } }, check: { ...kept, failures: seenOnScreen(stillSeen) }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
+            continue;
+          }
           await finishArt(kept, stillSeen);
           return session;
         }
