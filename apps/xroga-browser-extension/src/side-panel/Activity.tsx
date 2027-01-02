@@ -82,6 +82,11 @@ export function lastLines(thought: string): string {
   return `…${tail.slice(at >= 0 && at < 200 ? at : tail.indexOf(' ') + 1).trim()}`;
 }
 
+/** A step this long is explained; one this much longer is given a way out. */
+export const SLOW_MS = 20_000;
+export const VERY_SLOW_MS = 180_000;
+const working_ = (phase: Phase | undefined) => Boolean(phase && phase !== 'waiting');
+
 /** The current time, every second while `live`. */
 function useNow(live: boolean): number {
   const [now, setNow] = useState(Date.now);
@@ -123,6 +128,8 @@ export function Activity({ rows, phase, start, end, group, bare, thought, next }
   if (asked.current.key !== askedKey) asked.current = { key: askedKey, at: Date.now() };
   const waitMs = askedKey ? now - asked.current.at : 0;
   const quiet = !thought && !next && waitMs >= 10_000;
+  // A long step is said for what it is, large enough to be seen: the person is not left thinking it has hung.
+  const slowMs = working_(phase) ? Math.max(stepMs, thought || next ? 0 : waitMs) : 0;
   const latest = rows.findLast(row => row.status !== 'running' && row.status !== 'waiting');
   const pages = distinctPages(rows);
   const first = group ? rows[0] : undefined;
@@ -173,6 +180,11 @@ export function Activity({ rows, phase, start, end, group, bare, thought, next }
             <Row key={row.toolCallId} row={row} live={Boolean(phase)} />
           ))}
         </ul>
+      ) : null}
+      {!bare && slowMs >= SLOW_MS ? (
+        <p className="rounded-lg border border-cyan-600/50 bg-cyan-500/10 px-2.5 py-1.5 text-sm font-semibold text-nb-fg" data-role="slow-step">
+          {t(slowMs >= VERY_SLOW_MS ? 'activity.verySlow' : 'activity.slow', { time: elapsed(slowMs) })}
+        </p>
       ) : null}
       {phase && !bare && !running && (thought || next || quiet) ? (
         <div className="ml-2.5 flex flex-col gap-0.5 border-l border-nb-border pl-3 text-xs text-nb-muted" data-role="thinking-live">

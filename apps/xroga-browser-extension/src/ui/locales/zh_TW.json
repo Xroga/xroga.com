@@ -74,6 +74,8 @@
   "activity.between": "正在等待下一則更新…",
   "activity.next": "下一步：{action}",
   "activity.stillWaiting": "正在等待 AI 回覆（{time}）。回覆一到就顯示下一步。",
+  "activity.slow": "我仍在處理，並沒有卡住（此步驟已用 {time}）。無需重新傳送指令。",
+  "activity.verySlow": "此步驟已用 {time}，遠超正常時間。如果仍無進展，請按停止，然後重新傳送指令。",
   "activity.writing": "正在撰寫回覆…",
   "activity.stepOutcome": "{action} · {outcome}",
   "activity.unconfirmed": "未收到完成更新",

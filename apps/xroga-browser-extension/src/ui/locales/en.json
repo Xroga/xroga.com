@@ -74,6 +74,8 @@
   "activity.between": "Reading the results and choosing the next step…",
   "activity.next": "Next: {action}",
   "activity.stillWaiting": "Waiting for the AI’s reply ({time}). The next step shows as soon as it arrives.",
+  "activity.slow": "I’m still working on this, it isn’t stuck ({time} on this step). No need to send the command again.",
+  "activity.verySlow": "This step has taken {time}, much longer than usual. If nothing moves, press Stop and send the command again.",
   "activity.writing": "Writing response…",
   "activity.stepOutcome": "{action} · {outcome}",
   "activity.unconfirmed": "No completion update",
