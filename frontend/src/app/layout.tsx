@@ -1,3 +1,4 @@
+import { FirstTouch } from '@/components/growth/FirstTouch';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import '@/styles/xroga-fonts.css';
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body suppressHydrationWarning className={`theme-black ${rootFontVariables} font-sans antialiased`}>
         <SiteJsonLd />
         <RootProviders>{children}</RootProviders>
+        <FirstTouch />
         {productionTelemetry&&<GoogleTag />}
         {productionTelemetry&&<MicrosoftClarity />}
       </body>

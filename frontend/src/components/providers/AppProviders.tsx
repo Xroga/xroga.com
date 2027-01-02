@@ -7,6 +7,8 @@ import { usePrivacyStore } from '@/store/usePrivacyStore';
 import { tokenUsageFromSummary } from '@/lib/tokenUsageFromSummary';
 import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityContext';
 import { NotificationExperience } from '@/components/notifications/NotificationExperience';
+import { TeamMessage } from '@/components/notifications/TeamMessage';
+import { RecordVisit } from '@/components/growth/RecordVisit';
 
 const FETCH_TIMEOUT_MS = 8000;
 
@@ -98,5 +100,5 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     };
   }, [workspaceIdentity.status, setTokenUsage, setPlanInfo, setProfile]);
 
-  return <>{children}<NotificationExperience /></>;
+  return <>{children}<NotificationExperience /><TeamMessage /><RecordVisit /></>;
 }

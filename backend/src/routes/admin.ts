@@ -67,4 +67,8 @@ router.get('/deployments', async (req: AuthRequest, res) => {
 import engineeringOperatorRouter from './engineeringOperator.js';
 router.use('/engineering', engineeringOperatorRouter);
 
+// Founder analytics console. Applies its own narrower founder policy on top of the two mounts above.
+import adminInsightsRouter from './adminInsights.js';
+router.use('/insights', adminInsightsRouter);
+
 export default router;

@@ -97,6 +97,7 @@ flowchart LR
   endpoint_chromewebstore_googleapis_com["Source-defined endpoint chromewebstore.googleapis.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_clinicaltrials_gov["Source-defined endpoint clinicaltrials.gov - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_cloud_google_com["Source-defined endpoint cloud.google.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_cloud_langfuse_com["Source-defined endpoint cloud.langfuse.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_cloudflare_com["Source-defined endpoint cloudflare.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_codeload_github_com["Source-defined endpoint codeload.github.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_commons_wikimedia_org["Source-defined endpoint commons.wikimedia.org - CONFIGURED_BUT_UNVERIFIED"]
@@ -256,6 +257,7 @@ flowchart LR
   endpoint_typescriptlang_org["Source-defined endpoint typescriptlang.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_upload_wikimedia_org["Source-defined endpoint upload.wikimedia.org - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_uploads_github_com["Source-defined endpoint uploads.github.com - CONFIGURED_BUT_UNVERIFIED"]
+  endpoint_us_i_posthog_com["Source-defined endpoint us.i.posthog.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_v0_dev["Source-defined endpoint v0.dev - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_vercel_com["Source-defined endpoint vercel.com - CONFIGURED_BUT_UNVERIFIED"]
   endpoint_wa_me["Source-defined endpoint wa.me - CONFIGURED_BUT_UNVERIFIED"]
@@ -402,6 +404,7 @@ flowchart LR
   api -. "source host/reference; unverified" .-> endpoint_chromewebstore_googleapis_com
   api -. "source host/reference; unverified" .-> endpoint_clinicaltrials_gov
   frontend -. "source host/reference; unverified" .-> endpoint_cloud_google_com
+  api -. "source host/reference; unverified" .-> endpoint_cloud_langfuse_com
   frontend -. "source host/reference; unverified" .-> endpoint_cloudflare_com
   api -. "source host/reference; unverified" .-> endpoint_codeload_github_com
   api -. "source host/reference; unverified" .-> endpoint_commons_wikimedia_org
@@ -561,6 +564,7 @@ flowchart LR
   frontend -. "source host/reference; unverified" .-> endpoint_typescriptlang_org
   frontend -. "source host/reference; unverified" .-> endpoint_upload_wikimedia_org
   api -. "source host/reference; unverified" .-> endpoint_uploads_github_com
+  api -. "source host/reference; unverified" .-> endpoint_us_i_posthog_com
   frontend -. "source host/reference; unverified" .-> endpoint_v0_dev
   api -. "source host/reference; unverified" .-> endpoint_vercel_com
   frontend -. "source host/reference; unverified" .-> endpoint_wa_me
