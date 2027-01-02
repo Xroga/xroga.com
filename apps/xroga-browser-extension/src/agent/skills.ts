@@ -253,7 +253,18 @@ export const SKILLS: Skill[] = [
       '- Send the Workspace ONE complete request: what the person asked in their words, the quality wanted, and for each repository its link, licence, which ability to use and how. Ask it to read them and use those abilities. Do not script the design for it: leave it room to think.',
       '- Every build must fit every screen: say so in the request (fluid layout and type, no fixed widths, checked on phone, tablet, laptop and desktop). Then check the preview itself with screenshot width 390, 820, 1366 and 1920: nothing cut off, overlapping, oversized or spread thin. Send back what is wrong at which width, and look again.',
       '- If the Workspace does not use an ability after being asked, say exactly which one is missing and ask it to clone or import that repository in full and set it up, with the link. You cannot clone or run a repository from the browser yourself; never say you did.',
+      '- Aim above the minimum, so it looks made by a studio, and say so in the request: real written content in every section (no lorem, placeholder pictures or dead links), its own look (type scale, colours, spacing), motion and hover states where they help, empty, loading and error states, working forms and navigation, readable contrast, fast loading. Before finishing, open every page and press every control; whatever is dull, broken or unfinished goes back with what to change. What was asked is never swapped for something else.',
       '- Wait for the build, open its preview and test it like a user (click through, scroll every scene). Compare screenshots with the reference, scene by scene, and send each difference back to the same new chat. Keep going until it matches and works: one failed build or one missing ability is a reason for another way (another repository, a smaller step, a clearer request), not for stopping. Finish with the preview address, the repositories really used and, only if something truly could not be done, what and why.',
+    ].join('\n'),
+  },
+  {
+    id: 'finished-work',
+    when: has(/\b(?:write|create|make|prepare|draft|design|compile|generate)\b[^.?!]{0,60}\b(?:documents?|reports?|spread ?sheets?|sheets?|presentations?|slides?|deck|dashboard|proposal|resume|cv|invoice|letter|plan|article|post|flyer|poster|logo|banner|thumbnail|infographic)\b/i),
+    body: [
+      'Making something the person will use or show (a document, sheet, presentation or design):',
+      '- Deliver it finished and better than the bare minimum: everything asked, plus what a good specialist adds without being told (a clear structure and title, consistent styling, totals, a summary or a chart where numbers are compared, sources for facts). Nothing asked is replaced or left out.',
+      '- Real content only: no placeholders, no invented facts, names, prices or contact details; what cannot be known is marked as missing.',
+      '- Before finishing, look at the result as the reader will: nothing cut off, overlapping, empty or misspelled, figures add up, links open. Fix what you find, then report.',
     ].join('\n'),
   },
   {

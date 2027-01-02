@@ -61,3 +61,13 @@ describe('a finish with parts left is sent back to try another way', () => {
     expect(scripted.calls.length).toBe(2);
   });
 });
+
+describe('what is made is held to a finished standard', () => {
+  it('a build and a document each get their playbook; a plain question gets neither', async () => {
+    const { skillsFor: playbooksFor } = await import('../skills');
+    const ids = (t: string) => JSON.stringify(playbooksFor(t));
+    expect(ids('Build me a website for my cafe')).toContain('build-with-xroga');
+    expect(ids('Make a sales report spreadsheet from this page')).toContain('finished-work');
+    expect(ids('What is the weather today?')).not.toContain('finished-work');
+  });
+});
