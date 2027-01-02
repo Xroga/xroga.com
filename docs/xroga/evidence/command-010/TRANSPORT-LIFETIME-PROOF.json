@@ -1043,7 +1043,7 @@
     },
     {
       "path": "backend/src/ai/universal/semanticRequestPlanner.ts",
-      "sha256": "fe78493e9d97f64c76de8f1131a127688d27ec5228836659c8fd5150b0386563",
+      "sha256": "f7abd0a127912f3decffa73d364ed70f80ac3bf8cac0187b7a4189eb7c907877",
       "beforeTxtDownloadRoutingSha256": "450d77c6f89e9334ef2345d316895580732bda5b614ad3d87d42f4d4643f75fa",
       "beforeInlineCalculatorRoutingSha256": "58e3fa0ea9ec46ed2aa0be0c7aa6ca0777c213059c12f3cd6ecf04a6a2ab6e29",
       "beforePlannerCompletionDiagnosticsSha256": "6ca81b0c9234195e6159d1e03735a21ce50d50cf1e8f71b53cb62199bf95cb26",
@@ -1805,6 +1805,11 @@
     },
     "review": "SELF-REVIEW by Claude, the change author, on 2027-01-02. Not independently reviewed, and not a security approval. Two outbound call candidates were added for the founder console's user details and traffic sources, recorded in egress-caller-reviews.json.",
     "limit": "Counts updated only; no separate human review or runtime proof is claimed.",
+    "independentReview": "REQUIRED"
+  },
+  "schedulesPageSelfReview20270102": {
+    "previousSha256": "fe78493e9d97f64c76de8f1131a127688d27ec5228836659c8fd5150b0386563",
+    "review": "SELF-REVIEW by Claude, the change author, on 2027-01-02. Not independently reviewed, and not a security approval. One sentence of the planner's instructions changed to describe the wider scheduled tasks; no transport, call, tool or grant changed.",
     "independentReview": "REQUIRED"
   }
 }

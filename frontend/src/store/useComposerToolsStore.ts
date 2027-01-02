@@ -80,6 +80,13 @@ export const COMPOSER_PRESETS = {
  */
 export const COMPOSER_COMMANDS = [
   {
+    id: 'schedule',
+    command: '/schedule',
+    label: 'Schedule it',
+    description: 'Do this later or on repeat. The report lands in Schedules.',
+    prompt: '/schedule ',
+  },
+  {
     id: 'build',
     command: '/build',
     label: 'Build a product',

@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "missionId": "WORKSPACE-SCHEDULES-PAGE-20270102",
+  "baseSha": "26cc85eca0bc32bef624f069882c0bd90065867f",
+  "requirementIds": ["XR-ORIGINAL-F076"],
+  "state": "CODE_COMPLETE",
+  "risk": "medium",
+  "scope": "A Schedules page for the existing prompt scheduler, /schedule in the Workspace chat, and wider timing: monthly, yearly, every few weeks, several times a day, time windows, start and end dates, a number of runs and skipping one run.",
+  "changedFiles": ["backend/src/ai/universal/semanticRequestPlanner.ts","backend/src/routes/scheduledTasks.test.ts","backend/src/routes/scheduledTasks.ts","backend/src/services/integrations/scheduleRepeat.test.ts","backend/src/services/integrations/scheduleRepeat.ts","backend/src/services/integrations/scheduledControl.test.ts","backend/src/services/integrations/scheduledPrompts.ts","docs/schedules-page.md","frontend/src/app/(shell)/schedules/page.tsx","frontend/src/components/dashboard/WorkspaceNewTerminal.tsx","frontend/src/components/layout/AppShell.tsx","frontend/src/components/layout/Sidebar.tsx","frontend/src/components/schedules/ConnectedApps.tsx","frontend/src/components/schedules/Guide.tsx","frontend/src/components/schedules/SchedulesPage.tsx","frontend/src/components/schedules/model.test.ts","frontend/src/components/schedules/model.ts","frontend/src/components/schedules/schedules.module.css","frontend/src/context/TerminalChatContext.tsx","frontend/src/lib/publicMarketing.ts","frontend/src/lib/publicUrlInventory.ts","frontend/src/lib/scheduledTaskAnswer.test.ts","frontend/src/lib/scheduledTaskAnswer.ts","frontend/src/store/useComposerToolsStore.ts","scripts/schedules-preview.mjs","scripts/schedules-preview/api.mts","scripts/schedules-preview/simulatedModel.mts","docs/xroga/missions/workspace-schedules-page-20270102.json"],
+  "decisions": { "keep": ["The one existing prompt scheduler, its table and its Cloud Scheduler tick", "The approval boundary for actions in apps"], "extend": ["Repeat rules and task controls", "Workspace composer commands"], "replace": [], "deprecate": [] },
+  "architecture": { "change": "extends_canonical", "reason": "New fields on the existing repeat value and owner-scoped endpoints over the same rows. No new scheduler or execution path.", "rfc": null },
+  "schemaImpact": { "changed": false, "migrations": [], "rollout": "No migration. The repeat value is stored in the existing JSON column.", "rollback": "Rows using the new timing kinds or fields would not be read correctly by the older server, so delete or pause those before returning to an older API release." },
+  "securityImpact": {
+    "auth": { "changed": false, "description": "Existing signed-in middleware." },
+    "tenant": { "changed": true, "description": "New list, change, run, skip and delete endpoints. Every read and write is filtered by the verified user id; tests cover another user being refused." },
+    "approval": { "changed": false, "description": "No approval behaviour changes. Run now on a task that acts in an app asks for a second press." },
+    "credentials": { "changed": false, "description": "No credential changes." },
+    "egress": { "changed": false, "description": "No new outbound destinations." },
+    "cost": { "changed": true, "description": "People can start a run on demand; it is reserved and settled like a scheduled run. One run per five seconds per task and none while one is working." },
+    "billing": { "changed": false, "description": "No billing changes." }
+  },
+  "tests": [
+    { "command": "tsx --test backend/src/services/integrations/scheduleRepeat.test.ts", "scope": "Every timing kind, limits, daylight saving and refused rules.", "negative": true, "reference": "backend/src/services/integrations/scheduleRepeat.test.ts" },
+    { "command": "tsx --experimental-test-module-mocks --test backend/src/services/integrations/scheduledControl.test.ts", "scope": "Owner-only control, pause, change, run, skip and counted runs over a stand-in database.", "negative": true, "reference": "backend/src/services/integrations/scheduledControl.test.ts" }
+  ],
+  "rollout": "Merge only. The website production deploy is held and the API is released by hand; release the API before the website.",
+  "rollback": "Revert the merge commit; no database change.",
+  "knownGaps": ["Reading requests with a real model was not tried; the local preview simulates it.", "Real database, Cloud Scheduler, web search, notifications and connected apps were not tried.", "Reviews in the security registers are the author's own."],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": ["docs/xroga/missions/workspace-schedules-page-20270102.json"],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": { "state": "BLOCKED", "blockers": ["Owner decision on release; website activation hold; live API release is not on main."], "authenticatedE2e": "BLOCKED", "stagedSecurity": "NOT_APPLICABLE", "liveUrl": null, "deployedSha": null }
+}
