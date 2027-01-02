@@ -1139,6 +1139,45 @@ const newEnoughForAnimals = (files: BuildFiles): BuildFiles => Object.fromEntrie
   .map(([path, text]) => [path, /\.(?:html?|[cm]?[jt]sx?|json)$/i.test(path) && !text.startsWith(HEADER) ? text.replace(OLD_THREE, 'three@0.182.0') : text]));
 
 /** The build with each helper it asks for and does not have, in the module style of the file that asks. */
+const NAMED_IMPORT = /\bimport\s*\{([^}]*)\}\s*from\s*["']((?:\.{1,2}\/|@\/)[^"']*?(xroga-[a-z0-9]+))(?:\.js)?["']/g;
+
+/**
+ * Writers mix up which library a name is in (riseWords asked of xroga-site, thirty broken imports in one site, seen live
+ * 2027-01-02). The library that was asked passes the name on from the one that has it, so nothing needs repairing.
+ */
+function passedOn(files: BuildFiles, out: BuildFiles): BuildFiles {
+  const wanted = new Map<string, Map<string, string>>();
+  for (const [from, body] of Object.entries(files)) {
+    if (!/\.(?:[cm]?[jt]sx?|html?)$/i.test(from) || body.startsWith(HEADER)) continue;
+    for (const match of body.matchAll(NAMED_IMPORT)) {
+      const asked = HELPERS[match[3]!];
+      if (!asked) continue;
+      const parts = match[2]!.startsWith('@/') ? ['src'] : from.split('/').slice(0, -1);
+      for (const step of match[2]!.replace(/^@\//, '').split('/')) { if (step === '..') parts.pop(); else if (step !== '.') parts.push(step); }
+      const path = parts.join('/').replace(/\.js$/, '') + '.js';
+      for (const item of match[1]!.split(',')) {
+        const name = item.trim().split(/\s+as\s+/)[0]!;
+        if (!/^[A-Za-z_$][\w$]*$/.test(name) || asked.names.includes(name)) continue;
+        const holder = Object.entries(HELPERS).find(([, other]) => !other.needs && other.names.includes(name))?.[0];
+        if (holder) wanted.set(path, (wanted.get(path) ?? new Map()).set(name, holder));
+      }
+    }
+  }
+  for (const [path, names] of wanted) {
+    const kit = out[path];
+    if (!kit?.startsWith(HEADER) || !/\nexport \{[^}]*\};\n$/.test(kit)) continue;
+    const folder = path.slice(0, path.lastIndexOf('/') + 1);
+    let lines = '';
+    for (const [name, holder] of names) {
+      const beside = `${folder}${holder}.js`, helper = HELPERS[holder]!;
+      if (out[beside] === undefined) out = { ...out, [beside]: `${HEADER}${helper.body}export { ${helper.names.join(', ')} };\n` };
+      if (out[beside]!.startsWith(HEADER)) lines += `export { ${name} } from './${holder}.js';\n`;
+    }
+    out = { ...out, [path]: kit + lines };
+  }
+  return out;
+}
+
 export function withHelpers(files: BuildFiles): BuildFiles {
   let out = files;
   for (const [from, body] of Object.entries(files)) {
@@ -1163,6 +1202,7 @@ export function withHelpers(files: BuildFiles): BuildFiles {
       if (helper.needs && out['package.json'] !== undefined) out = { ...out, 'package.json': withDependencies(out['package.json'], helper.needs) };
     }
   }
+  out = passedOn(files, out);
   if (Object.entries(out).some(([path, text]) => /xroga-animals\.js$/.test(path) && text.startsWith(HEADER))) out = newEnoughForAnimals(out);
   return withImportMap(out);
 }
