@@ -64,3 +64,20 @@ Session replay, heatmaps, feature flags, experiments, page-view and click tracki
 run and disconnection history, per-feature cost on model calls, automatic scheduled export, and an Azure cost
 connection (no Azure integration exists in this codebase; invoices can be entered by hand). Helicone, OpenReplay,
 OpenObserve, Umami, Activepieces and Metabase are not integrated.
+
+## Part two: prompts, people, sources and messages
+
+Migration `20270102000000_admin_people.sql`; same founder-only access and audit log.
+
+- **All Prompts** shows what people typed in saved conversations. Credential shapes and card numbers are hidden by
+  pattern, which cannot catch everything. Guest chats and deleted conversations are not included. The privacy page
+  states that staff can read prompts.
+- **What Users Do** groups prompts by keyword, so the percentages are estimates.
+- **User Details** shows name, email, phone (only if the person added one), username, sign-in method, approximate
+  country and city, and arrival source.
+- **Traffic Sources** counts from the release day. The referring site, campaign tags and first page are remembered in
+  the visitor's browser and recorded after sign-in; location comes from the hosting edge's headers, and IP addresses
+  are not stored. Accounts older than a day when first recorded are labelled "Joined before tracking". A visitor can
+  alter their own values, so use them for counting only.
+- **Messages** writes to the existing in-app notifications and shows a card until it is closed. It sends no email and
+  has no replies.

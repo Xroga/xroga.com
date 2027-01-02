@@ -36,7 +36,8 @@ export default function PrivacyPage() {
         <h2 className="text-lg font-semibold">2. Data we collect</h2>
         <ul className="list-disc pl-5 space-y-1 text-[var(--muted)]">
           <li>Account: email, display name, authentication identifiers (via Supabase Auth), and an optional, unverified contact phone number if you provide one.</li>
-          <li>Product usage: prompts, project files, and privacy-safe capacity accounting needed for billing fairness.</li>
+          <li>Product usage: prompts, project files, and privacy-safe capacity accounting needed for billing fairness. Authorized Xroga staff can read saved prompts to support you and improve the product.</li>
+          <li>Visits: the site that referred you, campaign tags, the first page you opened, and an approximate location (country and city) derived from your connection. We do not store your IP address for this.</li>
           <li>Integrations you connect: GitHub / Vercel tokens stored to push and deploy on your behalf.</li>
           <li>Payments: processed by Whop — we do not store full card numbers.</li>
         </ul>

@@ -17853,7 +17853,7 @@
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+      "sourceSha256": "7639c7f7ca8060a1eafc109b4a1430855023483ee0d5880c758138239743c254",
       "callIds": [
         "d84df34ff692e4fb31c1"
       ],
@@ -18287,14 +18287,23 @@
         "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. One global exception, founder_admin_console, was added. The recorded constructor and readiness calls are textually unchanged.",
         "limit": "Source reading and local tests with a stand-in database only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "independentReview": "REQUIRED"
+      },
+      "adminPeopleSelfReview20270102": {
+        "previousSourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+        "previousCallIds": [
+          "d84df34ff692e4fb31c1"
+        ],
+        "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. The founder_admin_console entry names two more tables and in-app messages. Other entries and calls are unchanged.",
+        "limit": "Source reading and local tests with a stand-in database only.",
+        "independentReview": "REQUIRED"
       }
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+      "sourceSha256": "7639c7f7ca8060a1eafc109b4a1430855023483ee0d5880c758138239743c254",
       "callIds": [
-        "15350f4f8c0bb1950064",
-        "64d1b9dc4c6e4edd2473"
+        "7b2ec213d60710674240",
+        "0066283b58763b0acef6"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "Internal probeDatabaseReadiness selects only id from profiles with limit one under the fixed readiness_profile_probe operation; no request supplies a table, target user or operation.",
@@ -18495,13 +18504,23 @@
         "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. One global exception, founder_admin_console, was added. The recorded constructor and readiness calls are textually unchanged.",
         "limit": "Source reading and local tests with a stand-in database only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
         "independentReview": "REQUIRED"
+      },
+      "adminPeopleSelfReview20270102": {
+        "previousSourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+        "previousCallIds": [
+          "15350f4f8c0bb1950064",
+          "64d1b9dc4c6e4edd2473"
+        ],
+        "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. The founder_admin_console entry names two more tables and in-app messages. Other entries and calls are unchanged.",
+        "limit": "Source reading and local tests with a stand-in database only.",
+        "independentReview": "REQUIRED"
       }
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+      "sourceSha256": "7639c7f7ca8060a1eafc109b4a1430855023483ee0d5880c758138239743c254",
       "callIds": [
-        "dd4e31311828894fd332"
+        "8842e80472a4f2756365"
       ],
       "disposition": "NARROW_EXCEPTION",
       "authority": "This internal constructor requires an exact own key of the immutable17-entry global operation registry and has no public administrative endpoint. Every named recipient independently proves its fixed operation, limited data projection, current staff/signature/capability authority where needed and actual positive/negative behavior. All other633 receiving inventory sites are already verified before this constructor is considered. Actual unknown, prototype and missing names fail before SDK construction, valid private routing/readiness uses execute, and revoked readiness SELECT denies without leaking identities. Returned SDK is privileged, not an enforced query sandbox. This exemption covers only named actual internal recipients, never arbitrary future queries or a user-selectable admin handle.",
@@ -18932,6 +18951,15 @@
         ],
         "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. One global exception, founder_admin_console, was added. The recorded constructor and readiness calls are textually unchanged.",
         "limit": "Source reading and local tests with a stand-in database only. Earlier disposable or CI proof named in this record was for the older source and was not rerun.",
+        "independentReview": "REQUIRED"
+      },
+      "adminPeopleSelfReview20270102": {
+        "previousSourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+        "previousCallIds": [
+          "dd4e31311828894fd332"
+        ],
+        "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. The founder_admin_console entry names two more tables and in-app messages. Other entries and calls are unchanged.",
+        "limit": "Source reading and local tests with a stand-in database only.",
         "independentReview": "REQUIRED"
       }
     },
@@ -33870,16 +33898,16 @@
     },
     {
       "path": "backend/src/routes/adminInsights.ts",
-      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
       "callIds": [
-        "bcbcc28859f22e8ea466",
-        "10bc393158c31948f966",
-        "36a99f75e4b92564de8b",
-        "d1971b576194286fc5ec",
-        "8df14888a2f61b5a49e4",
-        "9b40f23c6f5cc4172503",
-        "f7892f41a31e91f82357",
-        "5ee1ef75dd5f9d98676c"
+        "c7db646120c1a8f705aa",
+        "12a44c26ec8be9f89946",
+        "25ca437fe60978c29d05",
+        "0907c7f13bd0cf467f5b",
+        "a77eb4013423d34322d6",
+        "f909ef9264b1753d2e92",
+        "d46046536116c6a9962c",
+        "9f178a80d572c7c737b5"
       ],
       "disposition": "REVIEWED_GAP",
       "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
@@ -33893,7 +33921,23 @@
           "path": "backend/src/routes/adminInsights.test.ts",
           "marker": "an email or id in the request body cannot grant access"
         }
-      ]
+      ],
+      "adminPeopleSelfReview20270102": {
+        "previousSourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+        "previousCallIds": [
+          "bcbcc28859f22e8ea466",
+          "10bc393158c31948f966",
+          "36a99f75e4b92564de8b",
+          "d1971b576194286fc5ec",
+          "8df14888a2f61b5a49e4",
+          "9b40f23c6f5cc4172503",
+          "f7892f41a31e91f82357",
+          "5ee1ef75dd5f9d98676c"
+        ],
+        "review": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. Added founder-only reads of prompts, identity, location and source, and one write that sends an in-app message. Every route is behind the same founder check and audit log.",
+        "limit": "Source reading and local tests with a stand-in database only.",
+        "independentReview": "REQUIRED"
+      }
     },
     {
       "path": "backend/src/admin/export.ts",
@@ -33932,6 +33976,54 @@
         {
           "path": "backend/src/routes/adminInsights.test.ts",
           "marker": "an email or id in the request body cannot grant access"
+        }
+      ]
+    },
+    {
+      "path": "backend/src/routes/adminInsights.ts",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
+      "callIds": [
+        "b3204ff21acc22adeda5"
+      ],
+      "disposition": "REVIEWED_GAP",
+      "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each call is audit logged first.",
+      "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. New founder console or notification code. Gap: no proof against a real Supabase project.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder"
+        }
+      ]
+    },
+    {
+      "path": "frontend/src/app/admin/AdminConsole.tsx",
+      "sourceSha256": "a2add83343e756a20b64fff6c7175c1e4f00564147f27de8660dfb63c79fe87a",
+      "callIds": [
+        "518f2aa50a29b0adfdb0"
+      ],
+      "disposition": "REVIEWED_GAP",
+      "authority": "No database client is opened by this code; a local call matched by the scanner, or the existing notification API.",
+      "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. New founder console or notification code. Gap: no proof against a real Supabase project.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder"
+        }
+      ]
+    },
+    {
+      "path": "frontend/src/app/api/first-touch/route.ts",
+      "sourceSha256": "d6e5fde5ae656567aab8a4694db4d5509caafb3c02a1063a9d689fc81c6a64b1",
+      "callIds": [
+        "cc37fb70a2844d10a3f7"
+      ],
+      "disposition": "REVIEWED_GAP",
+      "authority": "Cookie-bound publishable server client. record_visit takes the account from auth.uid() and cannot write another person.",
+      "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. Writes the signed-in person's own arrival source and approximate location. Gap: no proof against a real Supabase project.",
+      "evidence": [
+        {
+          "path": "supabase/migrations/20270102000000_admin_people.sql",
+          "marker": "person uuid := auth.uid();"
         }
       ]
     }

@@ -1,27 +1,27 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "50d665ad90b1ce49a1b485ff5e147461dc139ef24534d7f35ae8cc5bf3f03364",
+  "reviewRegistrySha256": "bc57906a204ee1e7561e8fe9f03e8c3a759327ab8f3c21acec205ede2ab3441b",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
     "privilegedFactorySites": 275,
-    "persistenceCandidates": 1651,
+    "persistenceCandidates": 1653,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 548,
-    "reviewedCandidates": 1103,
-    "unresolvedSafetyCandidates": 609,
+    "reviewRequired": 547,
+    "reviewedCandidates": 1106,
+    "unresolvedSafetyCandidates": 611,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 27
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 548,
+    "REVIEW_REQUIRED": 547,
     "SCOPED_BOUNDARY": 656,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 311,
-    "REVIEWED_GAP": 61
+    "REVIEWED_GAP": 64
   },
   "acceptance": {
     "version": 1,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1575,
+    "unresolvedCandidateBoundaries": 1577,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -5648,35 +5648,39 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "bcbcc28859f22e8ea466"
+        "id": "c7db646120c1a8f705aa"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "10bc393158c31948f966"
+        "id": "12a44c26ec8be9f89946"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "36a99f75e4b92564de8b"
+        "id": "25ca437fe60978c29d05"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "d1971b576194286fc5ec"
+        "id": "0907c7f13bd0cf467f5b"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "8df14888a2f61b5a49e4"
+        "id": "b3204ff21acc22adeda5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "9b40f23c6f5cc4172503"
+        "id": "a77eb4013423d34322d6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "f7892f41a31e91f82357"
+        "id": "f909ef9264b1753d2e92"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "5ee1ef75dd5f9d98676c"
+        "id": "d46046536116c6a9962c"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "9f178a80d572c7c737b5"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -6192,15 +6196,15 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "dd4e31311828894fd332"
+        "id": "8842e80472a4f2756365"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "15350f4f8c0bb1950064"
+        "id": "7b2ec213d60710674240"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "64d1b9dc4c6e4edd2473"
+        "id": "0066283b58763b0acef6"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7932,7 +7936,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "7f011a6246dda4985dae"
+        "id": "518f2aa50a29b0adfdb0"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -7945,6 +7949,10 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "0ed278a41b719b592afb"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "cc37fb70a2844d10a3f7"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10124,35 +10132,39 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "bcbcc28859f22e8ea466"
+        "id": "c7db646120c1a8f705aa"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "10bc393158c31948f966"
+        "id": "12a44c26ec8be9f89946"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "36a99f75e4b92564de8b"
+        "id": "25ca437fe60978c29d05"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "d1971b576194286fc5ec"
+        "id": "0907c7f13bd0cf467f5b"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "8df14888a2f61b5a49e4"
+        "id": "b3204ff21acc22adeda5"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "9b40f23c6f5cc4172503"
+        "id": "a77eb4013423d34322d6"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "f7892f41a31e91f82357"
+        "id": "f909ef9264b1753d2e92"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "5ee1ef75dd5f9d98676c"
+        "id": "d46046536116c6a9962c"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "9f178a80d572c7c737b5"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -10672,11 +10684,15 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
-        "id": "7f011a6246dda4985dae"
+        "id": "518f2aa50a29b0adfdb0"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "0ed278a41b719b592afb"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "cc37fb70a2844d10a3f7"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -14028,15 +14044,15 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "dd4e31311828894fd332"
+        "id": "8842e80472a4f2756365"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "15350f4f8c0bb1950064"
+        "id": "7b2ec213d60710674240"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "64d1b9dc4c6e4edd2473"
+        "id": "0066283b58763b0acef6"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -15973,10 +15989,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1651,
+    "currentCallers": 1653,
     "structuredVerified": 76,
-    "structuredUnproven": 1575,
-    "manualUnresolved": 609,
+    "structuredUnproven": 1577,
+    "manualUnresolved": 611,
     "manualUnsupported": 966,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -26897,15 +26913,15 @@
       }
     },
     {
-      "id": "bcbcc28859f22e8ea466",
+      "id": "c7db646120c1a8f705aa",
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 23,
+      "line": 26,
       "enclosing": "<module>",
       "kind": "PRIVILEGED_FACTORY",
       "target": "getGlobalSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
       "semanticReview": {
         "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
         "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Platform-wide reads and three narrow writes for the founder console. Gap: no proof against a real Supabase project.",
@@ -26922,15 +26938,15 @@
       }
     },
     {
-      "id": "10bc393158c31948f966",
+      "id": "12a44c26ec8be9f89946",
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 48,
+      "line": 51,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "profiles",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
       "semanticReview": {
         "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
         "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Platform-wide reads and three narrow writes for the founder console. Gap: no proof against a real Supabase project.",
@@ -26947,15 +26963,15 @@
       }
     },
     {
-      "id": "36a99f75e4b92564de8b",
+      "id": "25ca437fe60978c29d05",
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 69,
+      "line": 72,
       "enclosing": "audit",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "admin_audit_logs",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
       "semanticReview": {
         "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
         "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Platform-wide reads and three narrow writes for the founder console. Gap: no proof against a real Supabase project.",
@@ -26972,15 +26988,15 @@
       }
     },
     {
-      "id": "d1971b576194286fc5ec",
+      "id": "0907c7f13bd0cf467f5b",
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 74,
+      "line": 77,
       "enclosing": "rpc",
       "kind": "RPC_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
       "semanticReview": {
         "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
         "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Platform-wide reads and three narrow writes for the founder console. Gap: no proof against a real Supabase project.",
@@ -26997,15 +27013,36 @@
       }
     },
     {
-      "id": "8df14888a2f61b5a49e4",
+      "id": "b3204ff21acc22adeda5",
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 183,
+      "line": 239,
+      "enclosing": "<module>",
+      "kind": "RPC_CANDIDATE",
+      "target": "admin_send_message",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEWED_GAP",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
+      "semanticReview": {
+        "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each call is audit logged first.",
+        "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. New founder console or notification code. Gap: no proof against a real Supabase project.",
+        "evidence": [
+          {
+            "path": "backend/src/routes/adminInsights.test.ts",
+            "marker": "no route answers without a signed-in, verified founder"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a77eb4013423d34322d6",
+      "path": "backend/src/routes/adminInsights.ts",
+      "line": 250,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "admin_audit_logs",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
       "semanticReview": {
         "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
         "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Platform-wide reads and three narrow writes for the founder console. Gap: no proof against a real Supabase project.",
@@ -27022,15 +27059,15 @@
       }
     },
     {
-      "id": "9b40f23c6f5cc4172503",
+      "id": "f909ef9264b1753d2e92",
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 210,
+      "line": 277,
       "enclosing": "<module>",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "admin_provider_cost_records",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
       "semanticReview": {
         "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
         "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Platform-wide reads and three narrow writes for the founder console. Gap: no proof against a real Supabase project.",
@@ -27047,15 +27084,15 @@
       }
     },
     {
-      "id": "f7892f41a31e91f82357",
+      "id": "d46046536116c6a9962c",
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 220,
+      "line": 287,
       "enclosing": "cursor",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "admin_export_cursors",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
       "semanticReview": {
         "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
         "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Platform-wide reads and three narrow writes for the founder console. Gap: no proof against a real Supabase project.",
@@ -27072,15 +27109,15 @@
       }
     },
     {
-      "id": "5ee1ef75dd5f9d98676c",
+      "id": "9f178a80d572c7c737b5",
       "path": "backend/src/routes/adminInsights.ts",
-      "line": 230,
+      "line": 297,
       "enclosing": "advance",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "admin_export_cursors",
       "ownerPredicateCandidate": false,
       "review": "REVIEWED_GAP",
-      "sourceSha256": "6b97d3a62c49c75bf0a4ed212fb304293f8aa35d897dbbcec92ce8591ec53294",
+      "sourceSha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01",
       "semanticReview": {
         "authority": "Server-verified user, database role, server allowlist, confirmed email and AAL2 are checked before any query; each data read is audit logged first.",
         "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-01. Not independently reviewed, and not a security approval. Platform-wide reads and three narrow writes for the founder console. Gap: no proof against a real Supabase project.",
@@ -30856,7 +30893,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "SCOPED_BOUNDARY",
-      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+      "sourceSha256": "7639c7f7ca8060a1eafc109b4a1430855023483ee0d5880c758138239743c254",
       "semanticReview": {
         "authority": "The internal tenant constructor requires the original WeakSet-issued context before returning the SDK. Primitive/cloned contexts fail, including direct real-fixture calls. Existing actual receiving routes/services bind exact owner/resource/parent predicates and validate their receipts independently. All other633 receiving inventory sites already verify, so their guards are not inferred from construction. Actual owned profile use and separate own/foreign high-risk route matrices exercise legitimate receivers. The SDK remains privileged and no RLS sandbox or permission for an arbitrary future query is claimed.",
         "reason": "Exact original007 scope verified at 0aa0c7008f4e3a4ca932d8c3f5f423eea9a555c0. Authenticated disposable source, all ten structured criteria and all636 receiving/caller boundaries pass with four full21-stage branch/integrated baselines. Routing uses original issued context and exact persistence receipt; private global history is a fixed500-row17th named exception with owner/run terminal filtering. Three constructor proofs require every other633 boundary independently verified and do not claim SDK RLS. Endpoint proof reconciles222 registrations/29 unchanged modules with actual API/database high-risk matrices. Manual kind matches the actual structured scope: SCOPED_BOUNDARY. No new provider, Phase3 grant/custody or Phase4 egress acceptance is inferred.",
@@ -30885,7 +30922,7 @@
       }
     },
     {
-      "id": "dd4e31311828894fd332",
+      "id": "8842e80472a4f2756365",
       "path": "backend/src/security/serviceRoleGuard.ts",
       "line": 45,
       "enclosing": "getGlobalSupabaseAdmin",
@@ -30893,7 +30930,7 @@
       "target": "getSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "NARROW_EXCEPTION",
-      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+      "sourceSha256": "7639c7f7ca8060a1eafc109b4a1430855023483ee0d5880c758138239743c254",
       "semanticReview": {
         "authority": "This internal constructor requires an exact own key of the immutable17-entry global operation registry and has no public administrative endpoint. Every named recipient independently proves its fixed operation, limited data projection, current staff/signature/capability authority where needed and actual positive/negative behavior. All other633 receiving inventory sites are already verified before this constructor is considered. Actual unknown, prototype and missing names fail before SDK construction, valid private routing/readiness uses execute, and revoked readiness SELECT denies without leaking identities. Returned SDK is privileged, not an enforced query sandbox. This exemption covers only named actual internal recipients, never arbitrary future queries or a user-selectable admin handle.",
         "reason": "Exact original007 scope verified at 0aa0c7008f4e3a4ca932d8c3f5f423eea9a555c0. Authenticated disposable source, all ten structured criteria and all636 receiving/caller boundaries pass with four full21-stage branch/integrated baselines. Routing uses original issued context and exact persistence receipt; private global history is a fixed500-row17th named exception with owner/run terminal filtering. Three constructor proofs require every other633 boundary independently verified and do not claim SDK RLS. Endpoint proof reconciles222 registrations/29 unchanged modules with actual API/database high-risk matrices. Manual kind matches the actual structured scope: NARROW_EXCEPTION. No new provider, Phase3 grant/custody or Phase4 egress acceptance is inferred.",
@@ -30922,7 +30959,7 @@
       }
     },
     {
-      "id": "15350f4f8c0bb1950064",
+      "id": "7b2ec213d60710674240",
       "path": "backend/src/security/serviceRoleGuard.ts",
       "line": 49,
       "enclosing": "probeDatabaseReadiness",
@@ -30930,7 +30967,7 @@
       "target": "profiles",
       "ownerPredicateCandidate": false,
       "review": "NARROW_EXCEPTION",
-      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+      "sourceSha256": "7639c7f7ca8060a1eafc109b4a1430855023483ee0d5880c758138239743c254",
       "semanticReview": {
         "authority": "Internal probeDatabaseReadiness selects only id from profiles with limit one under the fixed readiness_profile_probe operation; no request supplies a table, target user or operation.",
         "reason": "Only error presence is used to report infrastructure readiness; selected identities are not returned, persisted or logged. This is a read-only platform readiness exception and grants neither user access nor founder privileges. Other registered global operations require their own recipient review.",
@@ -30943,7 +30980,7 @@
       }
     },
     {
-      "id": "64d1b9dc4c6e4edd2473",
+      "id": "0066283b58763b0acef6",
       "path": "backend/src/security/serviceRoleGuard.ts",
       "line": 49,
       "enclosing": "probeDatabaseReadiness",
@@ -30951,7 +30988,7 @@
       "target": "getGlobalSupabaseAdmin",
       "ownerPredicateCandidate": false,
       "review": "NARROW_EXCEPTION",
-      "sourceSha256": "98ebf66e0d306e2fbbea918fee99bf0090e9e03c782d98ac9f6c616875919f64",
+      "sourceSha256": "7639c7f7ca8060a1eafc109b4a1430855023483ee0d5880c758138239743c254",
       "semanticReview": {
         "authority": "Internal probeDatabaseReadiness selects only id from profiles with limit one under the fixed readiness_profile_probe operation; no request supplies a table, target user or operation.",
         "reason": "Only error presence is used to report infrastructure readiness; selected identities are not returned, persisted or logged. This is a read-only platform readiness exception and grants neither user access nor founder privileges. Other registered global operations require their own recipient review.",
@@ -42871,15 +42908,25 @@
       }
     },
     {
-      "id": "7f011a6246dda4985dae",
+      "id": "518f2aa50a29b0adfdb0",
       "path": "frontend/src/app/admin/AdminConsole.tsx",
-      "line": 249,
+      "line": 149,
       "enclosing": "Journeys",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
-      "review": "REVIEW_REQUIRED",
-      "sourceSha256": "4e11eb887d5be559907032c3f8396b4f48c801414fe22322f6fc3d1ca72b1482"
+      "review": "REVIEWED_GAP",
+      "sourceSha256": "a2add83343e756a20b64fff6c7175c1e4f00564147f27de8660dfb63c79fe87a",
+      "semanticReview": {
+        "authority": "No database client is opened by this code; a local call matched by the scanner, or the existing notification API.",
+        "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. New founder console or notification code. Gap: no proof against a real Supabase project.",
+        "evidence": [
+          {
+            "path": "backend/src/routes/adminInsights.test.ts",
+            "marker": "no route answers without a signed-in, verified founder"
+          }
+        ]
+      }
     },
     {
       "id": "83779ac5d4b86b4ed00a",
@@ -42973,6 +43020,27 @@
           {
             "path": "supabase/migrations/20260729192159_community_platform.sql",
             "marker": "where id = (select auth.uid())"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cc37fb70a2844d10a3f7",
+      "path": "frontend/src/app/api/first-touch/route.ts",
+      "line": 26,
+      "enclosing": "POST",
+      "kind": "RPC_CANDIDATE",
+      "target": "record_visit",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEWED_GAP",
+      "sourceSha256": "d6e5fde5ae656567aab8a4694db4d5509caafb3c02a1063a9d689fc81c6a64b1",
+      "semanticReview": {
+        "authority": "Cookie-bound publishable server client. record_visit takes the account from auth.uid() and cannot write another person.",
+        "reason": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. Writes the signed-in person's own arrival source and approximate location. Gap: no proof against a real Supabase project.",
+        "evidence": [
+          {
+            "path": "supabase/migrations/20270102000000_admin_people.sql",
+            "marker": "person uuid := auth.uid();"
           }
         ]
       }

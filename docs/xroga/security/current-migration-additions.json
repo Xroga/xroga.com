@@ -625,6 +625,30 @@
       "tests": "scripts/security/full-supabase-history.mjs",
       "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user isolation test and not production parity.",
       "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "user_acquisition",
+      "migration": "20270102000000_admin_people.sql",
+      "migrationSha256": "39b26ac2f8619b4f87dc8ee7ec63af464f384d236665b9aeb20a5429f50876e2",
+      "authorizationMigration": "20270102000000_admin_people.sql",
+      "authorizationSha256": "39b26ac2f8619b4f87dc8ee7ec63af464f384d236665b9aeb20a5429f50876e2",
+      "boundary": "RLS enabled with no browser policy and no table privilege for any API role. A signed-in person can write only their own row through record_visit, which takes the account from auth.uid(); reading is through SECURITY DEFINER functions granted to the server service role only.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "admin_messages",
+      "migration": "20270102000000_admin_people.sql",
+      "migrationSha256": "39b26ac2f8619b4f87dc8ee7ec63af464f384d236665b9aeb20a5429f50876e2",
+      "authorizationMigration": "20270102000000_admin_people.sql",
+      "authorizationSha256": "39b26ac2f8619b4f87dc8ee7ec63af464f384d236665b9aeb20a5429f50876e2",
+      "boundary": "RLS enabled with no browser policy and no table privilege for any API role. Written and read only through SECURITY DEFINER functions granted to the server service role only.",
+      "tests": "scripts/security/full-supabase-history.mjs",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user isolation test and not production parity.",
+      "productionChanges": false
     }
   ]
 }

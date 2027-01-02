@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "50cb4f9e20127e3bc34f55dd903d96565bea9d2b2e02db17c3593316d68043cb",
+  "sourceTreeDigest": "4e98834bb04fcff61b27faf4d22d1a150b151090490cf3044519784c155a976b",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -26,12 +26,12 @@
         {
           "path": "backend/src/routes/adminInsights.test.ts",
           "marker": "export is off without keys and sends ids and counts only",
-          "sha256": "1f64a5a30d487da0115b5e847e529b33e0b91f88cd6c23e5d0df646e2e40d794"
+          "sha256": "043a0a8c8b95c3d8c21c6246ba5ddff945990fa7da8b1b34316affeae573ac3f"
         },
         {
           "path": "backend/src/routes/adminInsights.test.ts",
           "marker": "the export cursor moves only after the receiver accepts",
-          "sha256": "1f64a5a30d487da0115b5e847e529b33e0b91f88cd6c23e5d0df646e2e40d794"
+          "sha256": "043a0a8c8b95c3d8c21c6246ba5ddff945990fa7da8b1b34316affeae573ac3f"
         }
       ]
     },
@@ -5230,7 +5230,7 @@
     {
       "id": "76ae4e8d389dc26a3fdc",
       "file": "frontend/src/app/admin/AdminConsole.tsx",
-      "line": 341,
+      "line": 241,
       "entryPoint": "Settings",
       "transport": "send",
       "callee": "send",
@@ -5245,7 +5245,29 @@
         {
           "path": "backend/src/routes/adminInsights.test.ts",
           "marker": "no route answers without a signed-in, verified founder",
-          "sha256": "1f64a5a30d487da0115b5e847e529b33e0b91f88cd6c23e5d0df646e2e40d794"
+          "sha256": "043a0a8c8b95c3d8c21c6246ba5ddff945990fa7da8b1b34316affeae573ac3f"
+        }
+      ]
+    },
+    {
+      "id": "c6a608d8b21815a9eb75",
+      "file": "frontend/src/app/admin/people.tsx",
+      "line": 172,
+      "entryPoint": "MessageForm",
+      "transport": "send",
+      "callee": "send",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "AUTHOR_SELF_REVIEW_20270102_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "A_LOCAL_BUTTON_HANDLER_NAMED_SEND._IT_CALLS_THE_XROGA_API_MESSAGE_ROUTE,_WHICH_REFUSES_ANYONE_BUT_THE_VERIFIED_FOUNDER.",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder",
+          "sha256": "043a0a8c8b95c3d8c21c6246ba5ddff945990fa7da8b1b34316affeae573ac3f"
         }
       ]
     },
@@ -5661,6 +5683,28 @@
           "path": "docs/xroga/evidence/command-010/integration-20261029/EGRESS-REVIEWS.json",
           "marker": "7a469e291cb12e3566f6",
           "sha256": "56179d982c91be56551bcfcea3f4c9fc6c658ab80f07e9153d96e3de840037a0"
+        }
+      ]
+    },
+    {
+      "id": "21070e12355b5dca5535",
+      "file": "frontend/src/components/growth/RecordVisit.tsx",
+      "line": 16,
+      "entryPoint": "RecordVisit",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "3d8b8566a98dd891684cef90346ab1254d359cbde1c37ad57783dd61d887d843",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "AUTHOR_SELF_REVIEW_20270102_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "SAME_ORIGIN_RELATIVE_PATH._THE_SERVER_ROUTE_REQUIRES_A_VERIFIED_SESSION_AND_WRITES_ONLY_THAT_ACCOUNTS_ROW.",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/app/api/first-touch/route.ts",
+          "marker": "if (!user) return new NextResponse(null, { status: 401 });",
+          "sha256": "d6e5fde5ae656567aab8a4694db4d5509caafb3c02a1063a9d689fc81c6a64b1"
         }
       ]
     },
@@ -7606,6 +7650,7 @@
         "33adb167ae3aa360df14",
         "f48e5f4e537c7e879b0a",
         "76ae4e8d389dc26a3fdc",
+        "c6a608d8b21815a9eb75",
         "5b19b5ab231e0280efc7",
         "6631f0cfac960ae10cff",
         "e0aa33d2494c480caeb3",
@@ -7777,6 +7822,7 @@
         "f6a75877b1bf49789cea",
         "9187c5480b950d1fad4d",
         "4d6615378bab39e757f0",
+        "21070e12355b5dca5535",
         "fe9ce5d32d8c52cdd3c3",
         "52851686fc818e0e4c5f",
         "d836bcd400bd13ddac6c",
@@ -7906,8 +7952,8 @@
     }
   ],
   "counts": {
-    "total": 258,
-    "reviewed": 258,
+    "total": 260,
+    "reviewed": 260,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }
