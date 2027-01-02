@@ -13,8 +13,8 @@ defineCheck({
   title: 'Batch tool',
   description: 'One model call runs click-until, a skipped conditional step and a read on a real page; the run needs two replies.',
   async run() {
-    await seedFixtureModel();
-    await chrome.storage.local.set({ 'nb.providers': [FIXTURE_PROVIDER] });
+    await seedFixtureModel(64000);
+    await chrome.storage.local.set({ 'nb.providers': [{ ...FIXTURE_PROVIDER, models: [{ name: "fixture-model", overrides: { contextWindow: 64000 } }] }] });
     await scriptReplies([
       {
         toolCalls: [
@@ -80,7 +80,7 @@ defineCheck({
       return report;
     } finally {
       for (const t of [view, page]) await chrome.tabs.remove(t.id!).catch(() => undefined);
-      await chrome.storage.local.set({ 'nb.providers': [FIXTURE_PROVIDER] });
+      await chrome.storage.local.set({ 'nb.providers': [{ ...FIXTURE_PROVIDER, models: [{ name: "fixture-model", overrides: { contextWindow: 64000 } }] }] });
     }
   },
 });

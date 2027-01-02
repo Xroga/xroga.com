@@ -4,6 +4,7 @@ import type {
   AttachmentRef,
   ConversationSummary,
   DisplayEntry,
+  LiveReply,
   OpenPrompt,
   PanelEvent,
   ScopeTab,
@@ -17,7 +18,7 @@ export interface PanelState {
   /** The conversation's live model and effort; null when it has none and the panel makes one. */
   live: LivePair | null;
   entries: DisplayEntry[];
-  streaming: { id: string; text: string } | null;
+  streaming: LiveReply | null;
   status: RunStatus;
   reason?: string;
   /** How the latest run ended: shown under its answer. */
@@ -61,6 +62,17 @@ function upsert(entries: DisplayEntry[], entry: DisplayEntry): DisplayEntry[] {
   if (i < 0) return [...entries, entry];
   const next = entries.slice();
   next[i] = entry;
+  return next;
+}
+
+/** The last command's reply keeps how its run ended, as the stored one does, so it still says so under a later command. */
+function markEnd(entries: DisplayEntry[], status: RunStatus, outcome: PanelState['outcome']): DisplayEntry[] {
+  if (status === 'idle' || status === 'running' || status === 'awaiting_user') return entries;
+  const at = entries.findLastIndex(e => e.kind === 'assistant' || e.kind === 'user');
+  const last = entries[at];
+  if (last?.kind !== 'assistant') return entries;
+  const next = entries.slice();
+  next[at] = { ...last, ran: { status, ...(outcome ? { outcome } : {}) } };
   return next;
 }
 
@@ -112,7 +124,7 @@ export function reduce(state: PanelState, event: PanelEvent): PanelState {
     case 'message_start':
       return { ...state, streaming: { id: event.id, text: '' } };
     case 'message_update':
-      return { ...state, streaming: { id: event.id, text: event.text } };
+      return { ...state, streaming: { id: event.id, text: event.text, thought: event.thought, next: event.next } };
     case 'message_end':
       return {
         ...state,
@@ -130,7 +142,7 @@ export function reduce(state: PanelState, event: PanelEvent): PanelState {
     case 'live':
       return event.conversationId === state.conversationId ? { ...state, live: event.pair } : state;
     case 'run_status':
-      return { ...state, status: event.status, reason: event.reason, outcome: event.outcome, startedAt: event.startedAt ?? state.startedAt };
+      return { ...state, status: event.status, reason: event.reason, outcome: event.outcome, startedAt: event.startedAt ?? state.startedAt, entries: markEnd(state.entries, event.status, event.outcome) };
     case 'queue':
       return { ...state, queue: event.items, returned: event.returned ?? state.returned };
     case 'prompt_open':

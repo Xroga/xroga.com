@@ -104,13 +104,16 @@ defineCheck({
       if ((await group()) !== groupBefore) throw new Error('opening a conversation moved the tab to another group');
 
       // Sending in it takes it up: the tab moves to its group, and the panel stays enabled.
+      let joined = -1;
       const takingUp = await panelsDisabled(async () => {
         await panel(id, 'type-send', { text: 'More about laptops' });
+        // Read while the task works: one that has ended takes its group away.
+        joined = await waitFor(group, g => g !== groupBefore && g !== -1, 'the tab joined its group');
         await waitForText(id, 'You said: More about laptops');
         await done();
       });
       if (takingUp.includes(id)) throw new Error('taking up a conversation disabled the side panel on its tab');
-      const groupAfter = await waitFor(group, g => g !== groupBefore && g !== -1, 'the tab joined its group');
+      const groupAfter = joined;
 
       // A conversation with a tab of its own opens there, and this panel keeps what it shows. The panel on that tab
       // shows a past conversation first, and goes back to its own.
@@ -158,13 +161,15 @@ defineCheck({
       await panel(id, 'click', { label: 'History' });
       await panel(id, 'fill', { label: 'Search conversations', text: 'tables' });
       await waitFor(dialog, b => b.includes(secondTitle), 'the second listed again');
+      // A finished task has no group: deleting what the panel shows leaves the tab where it is now.
+      const beforeDelete = await group();
       await panel(id, 'click', { label: 'Delete' });
       await waitFor(dialog, b => b.includes('Cancel'), 'delete asks to confirm');
       await panel(id, 'click', { label: 'Delete' });
       await waitFor(dialog, b => !b.includes(secondTitle), 'the second deleted');
       await panel(id, 'click', { label: 'Close' });
       await waitForText(id, 'You said: More about laptops');
-      if ((await group()) !== groupAfter) throw new Error('deleting a shown conversation moved the tab');
+      if ((await group()) !== beforeDelete) throw new Error('deleting a shown conversation moved the tab');
 
       // Delete the conversation this tab belongs to: the panel goes back to an empty chat.
       await panel(id, 'click', { label: 'History' });

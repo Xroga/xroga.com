@@ -21,7 +21,7 @@ export function plain(text: unknown): string {
 }
 
 function showTab(tabId?: number): void {
-  if (tabId !== undefined) void chrome.tabs.update(tabId, { active: true });
+  if (tabId !== undefined) void chrome.tabs.update(tabId, { active: true }).catch(() => undefined);
 }
 
 function Frame({

@@ -22,6 +22,10 @@ const MIN_SEGMENT_SECONDS = 0.25;
 const MAX_GAIN = 10;
 const STRAY_SECONDS = 6;
 const MAX_CONCURRENT = 2;
+/** A recording this short is also written once as a whole at the end: a sentence heard in one piece is heard better. */
+const WHOLE_SECONDS = 30;
+/** How long the words wait for that better version once the pieces are written: never a long spinner for it. */
+const WHOLE_GRACE_MS = 2_000;
 
 export function dictationSupported(): boolean {
   return typeof AudioContext !== 'undefined' && typeof AudioWorkletNode !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
@@ -38,8 +42,17 @@ export function voiceLevel(samples: Float32Array): number {
 export function toDictationWav(samples: Float32Array, rate: number): Uint8Array {
   const frames = Math.floor((samples.length * DICTATION_RATE) / rate);
   const out = new Float32Array(frames);
+  const step = rate / DICTATION_RATE;
   for (let i = 0; i < frames; i++) {
-    const position = (i * rate) / DICTATION_RATE;
+    const position = i * step;
+    if (step > 1) {
+      // Averaged over the span each new sample stands for: picking single samples folds high sounds into the speech.
+      const end = Math.min(samples.length, position + step);
+      let sum = 0;
+      for (let at = Math.floor(position); at < end; at++) sum += samples[at] * (Math.min(at + 1, end) - Math.max(at, position));
+      out[i] = sum / (end - position);
+      continue;
+    }
     const left = Math.floor(position);
     const right = Math.min(left + 1, samples.length - 1);
     const fraction = position - left;
@@ -65,6 +78,20 @@ const WRITABLE = ['ur', 'hi', 'en', 'ar', 'pa', 'bn', 'fa', 'tr', 'es', 'fr', 'd
 const SOUND_ALIKE = ['ur', 'hi'];
 
 /**
+ * One reply can itself switch between the Urdu and the Hindi writing part way through. Which to ask for then: the one
+ * the person reads, else the one already used, else the one most of the reply is in.
+ */
+function mixedScripts(text: string, readers: ReadonlySet<string>, spoken?: string): 'ur' | 'hi' | undefined {
+  const hindi = text.match(/[\u0900-\u0963\u0970-\u097F]/g)?.length ?? 0;
+  const urdu = text.match(/[\u0620-\u064A\u0671-\u06D3]/g)?.length ?? 0;
+  if (!hindi || !urdu) return undefined;
+  if (readers.has('ur') && !readers.has('hi')) return 'ur';
+  if (readers.has('hi') && !readers.has('ur')) return 'hi';
+  if (spoken === 'ur' || spoken === 'hi') return spoken;
+  return urdu > hindi ? 'ur' : 'hi';
+}
+
+/**
  * Automatic detection judges every piece alone, so one recording can come back in two scripts, or a short piece in a
  * language nobody spoke. Such a piece is written again in the language of the rest; for Urdu and Hindi the browser's
  * own languages say which script this person reads. Nobody picks anything.
@@ -78,6 +105,15 @@ export function steadyLanguage(
   const open = (heard: Heard) => (typeof heard === 'string' ? { text: heard, language: undefined } : heard);
   return async wav => {
     const first = open(await transcribe(wav));
+    const mixed = mixedScripts(first.text, readers, spoken);
+    if (mixed) {
+      spoken ??= mixed;
+      try {
+        return open(await transcribe(wav, mixed)).text || first.text;
+      } catch {
+        return first.text;
+      }
+    }
     const heard = first.language;
     if (!heard || !WRITABLE.includes(heard)) return first.text;
     const seconds = (wav.length - 44) / 2 / DICTATION_RATE;
@@ -306,13 +342,21 @@ export class Dictation {
   #queue: ReturnType<typeof createQueue>;
   #stopped = false;
   #onEnd: () => void;
+  #transcribe: (wav: Uint8Array) => Promise<string>;
+  #heard: Float32Array[] = [];
+  #pieces = 0;
+  #taken = false;
 
-  private constructor(stream: MediaStream, context: AudioContext, queue: ReturnType<typeof createQueue>, onEnd: () => void) {
+  private constructor(stream: MediaStream, context: AudioContext, queue: ReturnType<typeof createQueue>, transcribe: (wav: Uint8Array) => Promise<string>, onEnd: () => void) {
+    this.#transcribe = transcribe;
     this.#stream = stream;
     this.#context = context;
     this.#queue = queue;
     this.#onEnd = onEnd;
-    this.#segmenter = createSegmenter(context.sampleRate, segment => queue.add(segment));
+    this.#segmenter = createSegmenter(context.sampleRate, segment => {
+      this.#pieces++;
+      queue.add(segment);
+    });
   }
 
   /** Starts listening, or says why it cannot. */
@@ -338,7 +382,7 @@ export class Dictation {
     try {
       await context.resume();
       await context.audioWorklet.addModule(chrome.runtime.getURL(WORKLET_PATH));
-      const dictation = new Dictation(stream, context, createQueue(transcribe), onEnd);
+      const dictation = new Dictation(stream, context, createQueue(transcribe), transcribe, onEnd);
       await dictation.#begin();
       return dictation;
     } catch {
@@ -363,6 +407,7 @@ export class Dictation {
         this.levels.push(voiceLevel(data));
         if (this.levels.length > WAVE_HISTORY) this.levels.splice(0, this.levels.length - WAVE_HISTORY);
         this.#segmenter.push(data);
+        if (this.#segmenter.seconds <= WHOLE_SECONDS) this.#heard.push(data.slice());
         if (this.#segmenter.seconds >= MAX_DICTATION_SECONDS) this.#onEnd();
       };
       const mute = this.#context.createGain();
@@ -389,8 +434,17 @@ export class Dictation {
       this.#release();
       this.#segmenter.flush();
     }
+    // Both are asked at once: the pieces (mostly written already) and, for a short recording, the whole.
+    const whole = this.#whole();
     await this.#queue.settle();
     const { text, error } = this.#queue.result();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const better = error !== undefined || !text ? await whole : await Promise.race([whole, new Promise<string>(resolve => (timer = setTimeout(() => resolve(''), WHOLE_GRACE_MS)))]);
+    clearTimeout(timer);
+    if (better) {
+      this.#queue.dispose();
+      return better;
+    }
     this.#queue.dispose();
     // What was understood travels with the error, so it still reaches the chat box.
     if (error !== undefined) {
@@ -399,8 +453,21 @@ export class Dictation {
     return text;
   }
 
+  /** The whole of a short recording written in one go; empty when it does not apply or cannot be done. */
+  async #whole(): Promise<string> {
+    if (this.#taken || this.#pieces < 2 || this.#segmenter.seconds > WHOLE_SECONDS) return '';
+    const all = new Float32Array(this.#heard.reduce((n, c) => n + c.length, 0));
+    let at = 0;
+    for (const chunk of this.#heard) {
+      all.set(chunk, at);
+      at += chunk.length;
+    }
+    return (await this.#transcribe(toDictationWav(all, this.#context.sampleRate)).catch(() => '')).trim();
+  }
+
   /** Words already understood, for the chat box while the rest is still being sent. */
   takeReady(): string {
+    this.#taken = true;
     return this.#queue.takeReady();
   }
 

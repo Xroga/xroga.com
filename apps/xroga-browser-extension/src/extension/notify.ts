@@ -63,7 +63,7 @@ function onClicked(id: string): void {
   chrome.sidePanel.open({ tabId }).catch(() => undefined);
   void chrome.tabs.update(tabId, { active: true }).then(tab => {
     if (tab?.windowId !== undefined) void chrome.windows.update(tab.windowId, { focused: true });
-  });
+  }, () => undefined);
 }
 
 /** The click listener, once chrome.notifications exists: when the worker starts, or when the user allows it later. */

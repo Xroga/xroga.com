@@ -128,6 +128,8 @@ export type EntryBody =
       /** A note or the page header from the extension; never the user's words. */
       appOwned?: { kind: 'notice' | 'header' };
       meta?: MessageMeta;
+      /** How the run that ended on this reply ended, kept so an older command still says whether it was finished. */
+      ran?: { status: RunStatus; outcome?: 'success' | 'partial' | 'failed' };
     }
   | { type: 'ui'; kind: 'write-card' | 'handover' | 'notice' | 'download' | 'lead-file'; data: unknown }
   | { type: 'intent'; toolCallId: string; tool: string; args: unknown }

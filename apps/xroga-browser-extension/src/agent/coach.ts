@@ -79,6 +79,12 @@ export class Coach {
     if (this.#calls.length > WINDOW) this.#calls.shift();
   }
 
+  /** Something else is handling the current trouble: the failures so far are not counted again. */
+  defer(): void {
+    this.#lastLook = this.now();
+    this.#calls = [];
+  }
+
   /** A turn finished. */
   turn(): void {
     this.#turns++;
@@ -98,6 +104,11 @@ export class Coach {
   /** A moment worth one look whatever the cool-down (the run's first change): the reason is given with the look. */
   check(why: string): void {
     this.#asked = why;
+  }
+
+  /** Whether the look now due is one asked for by name (the first change), which the run waits for; a look for trouble or slowness runs beside it. */
+  get waitsFor(): boolean {
+    return this.#asked !== null;
   }
 
   /** Why a look is due now, or null. */

@@ -1,4 +1,5 @@
 // The product's wiring in the service worker. Listener registration stays synchronous at worker start.
+import './closed-tab';
 import './panel';
 import '../update/background';
 import { registerBotCheckNotice } from './bot-check-notice';

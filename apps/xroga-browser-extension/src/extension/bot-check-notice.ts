@@ -38,7 +38,7 @@ async function tell(url: string | undefined, conversationId: string | undefined)
     void chrome.tabs.query({ url: `${new URL(url).origin}/*` }).then(tabs => {
       const tab = tabs[0];
       if (tab?.id === undefined) return;
-      void chrome.tabs.update(tab.id, { active: true });
+      void chrome.tabs.update(tab.id, { active: true }).catch(() => undefined);
       if (tab.windowId !== undefined) void chrome.windows.update(tab.windowId, { focused: true });
     });
   };

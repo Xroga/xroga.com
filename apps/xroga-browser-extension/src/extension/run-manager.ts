@@ -1,9 +1,15 @@
 // The RunManager: one run per active conversation, the panel commands, run records and statuses. The worker owns the
 // run; panels are views that can close and reopen.
+import type { ResolvedModel } from '@src/agent/run';
 import { capabilityNote, ON_DEMAND_TOOLS } from '@src/agent/capability-router';
 import { pdfName, printTab } from './page-pdf';
 import { spendOf } from './spend';
 import { clearCutOff, markCutOff, takeOne, takeToResume } from './auto-resume';
+import { CRASH_KEY, CRASH_NOTE, takeRestart, worthRestarting, isNetworkDrop, NETWORK_TRIES } from './crash-repair';
+import { chromeRepairStore, REPAIR_KEY } from '@src/agent/repair-memory';
+import { chromeExperienceStore, EXPERIENCE_KEY } from '@src/agent/experience';
+import { SWITCHED_OFF_REASON, switchedOff } from './restart-cause';
+import { asksToGoOn, hold, isHeld, release } from './held-tasks';
 import { jobAlerts } from '@src/agent/job-alerts';
 import { runPythonRepl } from '@src/agent/python-repl';
 import { runSiteScan } from '@src/agent/site-scan';
@@ -39,7 +45,7 @@ import { namedTabs } from './named-tabs';
 import { editXlsx } from '@src/agent/xlsx-edit';
 import { readSheet } from '@src/agent/sheet-read';
 import { DOCUMENT_MIME, bytesToBase64, describeDocument, makeDocumentBytes, normalizeDocument } from '@src/agent/document-tool';
-import { AgentLoop, REASONING_DROPPED, STOPPED_BY_USER, STOPPED_NOTE } from '@src/agent/loop';
+import { AgentLoop, REASONING_DROPPED, STOPPED_BY_USER, STOPPED_EARLIER, STOPPED_NOTE } from '@src/agent/loop';
 import type { LoopEnd } from '@src/agent/loop';
 import type { HostPort } from '@src/agent/ports';
 import type { Session, UserStepDetails } from '@src/browser-control';
@@ -55,6 +61,7 @@ import { postedOn, webHits, webPosts } from '@src/agent/hunt-web';
 import { readFeedInTab, sitePagePosts } from '@src/agent/hunt-pages';
 import { conversationMemory } from '@src/agent/hunt-memory';
 import { checkDomain } from '@src/agent/domain-check';
+import { verifyEmails } from '@src/agent/verify-emails';
 import { browserFinder } from '@src/agent/email-finder';
 import type { SourceStats } from '@src/agent/opportunities';
 import { judgeIntent } from '@src/agent/intent-judge';
@@ -125,6 +132,8 @@ import { createAgentSession, layerPort } from './agent-session';
 import { TabScope } from './bindings';
 import { PageBorder, injectBorder, listenForBorder, showActionPoint, toolLabel } from './border';
 import { RunTimings } from '@src/agent/timing';
+import { PageHolds, pageLocksOn } from './page-hold';
+import { onPersonInput } from './interference';
 import { PERF_KEY, recordPerf, recordPluginFailure } from './perf';
 import { addPromptRoute, controllerReady } from './layer';
 import { Permissions } from './permissions';
@@ -214,6 +223,7 @@ export class RunManager {
   #modes = new Map<string, Conversation['mode']>();
   #records = new Map<string, RunRecord>();
   #canonicalRuns = new Map<string, string>();
+  #runModels = new Map<string, ResolvedModel>();
   readonly scope: TabScope;
   /** The glow on the pages a working run acts on. */
   readonly border: PageBorder;
@@ -229,7 +239,25 @@ export class RunManager {
    */
   #returned = new Map<string, QueuedMessage[]>();
   #connectionLost = new Set<string>();
-  #stayOnTab = new Set<string>();
+  /** Stopped by the person and not sent anything since: no timer of ours starts it again. */
+  #stoppedByPerson = new Set<string>();
+  /** Whether the person asked for the view to follow a task. In the product it does not unless asked: the screen stays where the person is. */
+  /** A parallel worker's task, so that its pages are locked and opened with it. */
+  #parentOf = new Map<string, string>();
+  #holderOf(conversationId: string): string {
+    return this.#parentOf.get(conversationId) ?? conversationId;
+  }
+  readonly holds = new PageHolds(
+    {
+      say: (id, text, tone) => void this.#notice(id, text, tone).catch(() => undefined),
+      stop: id => void this.#stopForPerson(id).catch(() => undefined),
+    },
+    pageLocksOn,
+  );
+  #follow = new Map<string, boolean>();
+  #mayFollow(conversationId: string): boolean {
+    return this.#follow.get(conversationId) ?? !XROGA_PRODUCT;
+  }
   #pauseRequested = new Set<string>();
   #autoResumes = new Map<string, number>();
   #settling = new Set<string>();
@@ -313,6 +341,7 @@ export class RunManager {
       tabsOf: conversationId => this.scope.tabsOf(conversationId),
       scopedTabs: () => this.scope.scopedTabs(),
       enabled: async () => ((await settingsStorage.get()) ?? DEFAULT_SETTINGS).pageBorder,
+      home: async tabId => (await this.scope.originOf(tabId)) === 'start',
       inject: injectBorder,
       unreachable: async (tabId, working) => {
         await chrome.action?.setBadgeText({ tabId, text: working ? 'AI' : '' });
@@ -320,6 +349,10 @@ export class RunManager {
       },
     });
     listenForBorder(this.border);
+    onPersonInput(tabId => {
+      const id = this.#conversationOfSessionTab(tabId);
+      if (id && this.#runs.has(id)) this.holds.person(this.#holderOf(id), tabId);
+    });
     // A worker that stopped during a run leaves its pages with a border, and the extension id they check is still
     // there: no run works at worker start, so every scoped tab loses it.
     void this.border.start().catch(() => undefined);
@@ -329,6 +362,7 @@ export class RunManager {
       conversationOf: tabId => this.#conversationOfSessionTab(tabId),
       tabUrl: async tabId => (await chrome.tabs.get(tabId).catch(() => null))?.url ?? '',
       remember: site => this.permissions.allow(site),
+      typedAlready: conversationId => (this.#queues.get(conversationId)?.length ?? 0) > 0,
     });
     // The layer's prompts for tabs a conversation's session holds come to the broker.
     addPromptRoute({ owns: tabId => this.#conversationOfSessionTab(tabId) !== null, prompt: this.broker.userPrompt() });
@@ -384,6 +418,18 @@ export class RunManager {
       items: [...(this.#queues.get(conversationId) ?? [])],
       ...(returned ? { returned } : {}),
     });
+  }
+
+  /** The person's Stop, and the stop for a locked page that kept being unlocked and used. */
+  async #stopForPerson(conversationId: string): Promise<void> {
+    this.#pauseRequested.delete(conversationId);
+    // Stop is final: nothing that was waiting to pick the task up again may do so.
+    this.#autoResumes.delete(conversationId);
+    this.#stoppedByPerson.add(conversationId);
+    void hold(conversationId).catch(() => undefined);
+    void clearCutOff(conversationId).catch(() => undefined);
+    if (this.#runs.has(conversationId)) this.#stop(conversationId);
+    else if (XROGA_PRODUCT) await this.#cancelParked(conversationId);
   }
 
   /**
@@ -481,19 +527,25 @@ export class RunManager {
     // Controller start-up and the permission store load do not depend on each other.
     const [controller] = await Promise.all([controllerReady, this.permissions.ready()]);
     const session = createAgentSession(controller, {
-      decideWrite: question => this.permissions.decide(this.#modes.get(conversationId) ?? 'ask', question),
+      decideWrite: question => {
+        // A tab where something was sent, deleted or uploaded holds the person's result: it is not closed when the task ends.
+        void this.scope.keep(question.tabId);
+        return this.permissions.decide(this.#modes.get(conversationId) ?? 'ask', question);
+      },
       urlPolicy: this.permissions.navigationPolicy(),
       // The watching rule: a tab becomes visible only while the user is on the conversation's tabs.
-      reveal: async () => !this.#stayOnTab.has(conversationId) && await this.scope.watching(conversationId),
+      reveal: async () => this.#mayFollow(conversationId) && await this.scope.watching(conversationId),
       onTabJoined: (tabId, how) => {
         if (how === 'shared') return;
         void (async () => {
-          const watching = !this.#stayOnTab.has(conversationId) && await this.scope.watching(conversationId);
+          const watching = this.#mayFollow(conversationId) && await this.scope.watching(conversationId);
           await this.scope.add(conversationId, tabId, 'agent');
           // Chrome brings a page-opened tab forward; out of view, the user's tab goes back on top.
           if (how === 'page-opened' && !watching) await this.scope.restoreView(tabId);
         })();
       },
+    }, tabId => {
+      if (this.#runs.has(conversationId)) this.holds.work(this.#holderOf(conversationId), tabId);
     });
     this.#sessions.set(conversationId, session);
     // A tab on a blocked site stays out; the run says so through the layer's refusals.
@@ -541,6 +593,29 @@ export class RunManager {
     postWorkspace({ type: 'activity-history', runId, steps });
   }
 
+  /**
+   * The person closed Xroga's panel and none is open: every task waits where it is. Nothing starts it again by itself
+   * (no retry, no reconnect, no restart); Resume or a new message does.
+   */
+  async panelClosed(): Promise<void> {
+    const ids = new Set([...this.#runs.keys(), ...this.#autoResumes.keys()]);
+    for (const run of await listRuns()) if (UNFINISHED.has(run.status)) ids.add(run.conversationId);
+    for (const id of ids) {
+      this.#stoppedByPerson.add(id);
+      this.#autoResumes.delete(id);
+      await hold(id).catch(() => undefined);
+      await clearCutOff(id).catch(() => undefined);
+      if (!this.#runs.has(id)) continue;
+      this.#pauseRequested.add(id);
+      this.#stop(id);
+    }
+    // The tabs Xroga opened go with its panel, those of paused and finished tasks alike. The person's own tabs stay.
+    await Promise.all((await this.scope.tasksWithAgentTabs()).map(async id => {
+      await this.#runs.get(id)?.done.catch(() => undefined);
+      await this.scope.finish(id).catch(() => undefined);
+    }));
+  }
+
   async controlCanonical(type: 'pause-task' | 'resume-task', runId: string): Promise<void> {
     const active = [...this.#canonicalRuns.entries()].find(([, id]) => id === runId)?.[0];
     if (type === 'pause-task') {
@@ -552,6 +627,8 @@ export class RunManager {
     }
     const record = (await listRuns()).find(run => run.canonicalBrowserRunId === runId);
     if (!record || !['capped', 'interrupted'].includes(record.status)) return;
+    this.#stoppedByPerson.delete(record.conversationId);
+    await release(record.conversationId).catch(() => undefined);
     if (!record.canonicalBrowserFinish && !(await this.scope.tabsOf(record.conversationId)).length) {
       postWorkspace({ type: 'resume-unavailable', runId });
       return;
@@ -583,6 +660,7 @@ export class RunManager {
         : tool === 'tabs' && (action === 'open' || action === 'select') ? data?.data?.activeTabId : undefined;
       if (typeof tabId === 'number') {
         void showActionPoint(tabId, { x: 0, y: 0 }, tool === 'navigate' ? 'navigation' : 'tab').catch(() => undefined);
+        if (this.#runs.has(conversationId)) this.holds.work(this.#holderOf(conversationId), tabId);
       }
     }
     const runId = this.#canonicalRuns.get(conversationId);
@@ -615,6 +693,13 @@ export class RunManager {
       const conversationId = run.conversationId;
       const branch = await activeBranch(conversationId);
       const plan = planRestore(run, branch);
+      // Switched off by the person, not cut off: nothing continues until they say so (see restart-cause.ts).
+      const off = plan.status === 'interrupted' && (run.status === 'running' || run.status === 'interrupted') && (await switchedOff());
+      if (off) {
+        plan.reason = SWITCHED_OFF_REASON;
+        await hold(conversationId).catch(() => undefined);
+        await clearCutOff(conversationId).catch(() => undefined);
+      }
       const writer = new RunWriter(conversationId, run.runId);
       for (const r of plan.results) {
         const delivered = r.text.includes('delivery unknown') ? 'unknown' : false;
@@ -658,7 +743,7 @@ export class RunManager {
       if (plan.reopen) void this.#reopen(conversationId, record, plan.reopen);
       // The restart (not the person) cut this run: it goes on by itself from its saved state. A run on the Workspace connection waits for that connection
       // (reportCanonicalCheckpoint resumes it); a run in this browser starts again now. Quick repeated cuts are counted, a run that held for a while is not.
-      if (run.status === 'running' && plan.status === 'interrupted' && !takenOver(run)) {
+      if (!off && run.status === 'running' && plan.status === 'interrupted' && !takenOver(run)) {
         void markCutOff(conversationId).catch(() => undefined);
         if (!run.canonicalBrowserRunId) void this.#resumeAfterRestart(conversationId);
       }
@@ -794,33 +879,57 @@ export class RunManager {
       case 'send':
         return this.#send(connection, command);
       case 'stop':
-        this.#pauseRequested.delete(command.conversationId);
-        if (this.#runs.has(command.conversationId)) this.#stop(command.conversationId);
-        else if (XROGA_PRODUCT) await this.#cancelParked(command.conversationId);
+        return this.#stopForPerson(command.conversationId);
+      case 'page-lock':
+        if (connection.conversationId === command.conversationId) this.holds.set(command.conversationId, command.lock);
         return;
       case 'follow-agent':
         if (connection.conversationId === command.conversationId) {
-          if (command.follow) this.#stayOnTab.delete(command.conversationId);
-          else this.#stayOnTab.add(command.conversationId);
+          this.#follow.set(command.conversationId, command.follow);
         }
         return;
       case 'jump-agent': {
         if (connection.conversationId !== command.conversationId) return;
-        const tabId = this.#sessions.get(command.conversationId)?.activeTabId;
-        if (tabId != null) await chrome.tabs.update(tabId, { active: true }).catch(() => undefined);
+        // The tab being worked in may be gone (closed once read): the next one that still exists is shown. The tab's window comes to
+        // the front too: the button must work when the task runs in another window.
+        const candidates = [this.#sessions.get(command.conversationId)?.activeTabId, ...(await this.scope.tabsOf(command.conversationId)).reverse()];
+        let tab: chrome.tabs.Tab | undefined;
+        for (const id of candidates) {
+          if (id != null) tab = await chrome.tabs.update(id, { active: true }).catch(() => undefined);
+          if (tab) break;
+        }
+        if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
         return;
       }
       case 'pause':
-        if (XROGA_PRODUCT && this.#canonicalRuns.has(command.conversationId)) {
+        this.#stoppedByPerson.add(command.conversationId);
+        void hold(command.conversationId).catch(() => undefined);
+        this.#autoResumes.delete(command.conversationId);
+        void clearCutOff(command.conversationId).catch(() => undefined);
+        // Any run that is working stops here, one the server has no record of yet included: a button that only sometimes pauses is no control.
+        if (this.#runs.has(command.conversationId)) {
           this.#pauseRequested.add(command.conversationId);
           this.#stop(command.conversationId);
         }
         return;
       case 'queue': {
+        // The task is waiting on a question: what was typed is the answer, not something to hold until a card is clicked.
+        const question = this.broker.promptsOf(command.conversationId).find(p => p.kind === 'ask-input');
+        // The task ended or was parked while the panel still showed it working: nothing would ever take a queued message, so it is sent as a message now.
+        if (!question && !this.#runs.has(command.conversationId) && connection.tabId !== null) {
+          const conversation = await getConversation(command.conversationId);
+          if (conversation) {
+            return this.#send(connection, {
+              type: 'send', tabId: connection.tabId, conversationId: command.conversationId, text: command.text,
+              attachments: command.attachments, context: [], mode: conversation.mode, model: null, reasoning: 'none',
+            });
+          }
+        }
         const queue = this.#queues.get(command.conversationId) ?? [];
         queue.push({ id: command.id, text: command.text, attachments: command.attachments, at: new Date().toISOString() });
         this.#queues.set(command.conversationId, queue);
         this.#emitQueue(command.conversationId);
+        if (question) await this.broker.answer(question.id, { outcome: 'continue', data: 'The answer is the message the person typed, which follows.' });
         return;
       }
       case 'unqueue': {
@@ -834,9 +943,13 @@ export class RunManager {
       }
       case 'continue':
         if (!(await this.#takeUp(connection, command.conversationId))) return;
+        this.#stoppedByPerson.delete(command.conversationId);
+        await release(command.conversationId).catch(() => undefined);
         return this.#continue(command.conversationId, 'capped', 'the user pressed Continue; go on with the task.');
       case 'resume':
         if (!(await this.#takeUp(connection, command.conversationId))) return;
+        this.#stoppedByPerson.delete(command.conversationId);
+        await release(command.conversationId).catch(() => undefined);
         return this.#continue(
           command.conversationId,
           'interrupted',
@@ -1082,6 +1195,11 @@ export class RunManager {
         RATING_ANSWER_KEY,
         // Xroga's own local stores: workflow hints and run timings are the user's data too.
         HINTS_KEY,
+        // What was learned from the person's tasks.
+        REPAIR_KEY,
+        EXPERIENCE_KEY,
+        CRASH_KEY,
+        'xroga.taskRecipes',
         MEMORY_KEY,
         USER_SKILLS_KEY,
         PERF_KEY,
@@ -1141,6 +1259,7 @@ export class RunManager {
   }
 
   async #send(connection: PanelConnection, command: Extract<PanelCommand, { type: 'send' }>): Promise<void> {
+    if (command.conversationId) this.#stoppedByPerson.delete(command.conversationId);
     // Files sent without words are still a task.
     const text = command.text.trim() || (XROGA_PRODUCT && command.attachments.length ? 'Use the attached files.' : '');
     if (
@@ -1176,18 +1295,31 @@ export class RunManager {
         return;
       }
     }
+    // One task at a time takes everything typed: a new message never opens a second task beside a running one.
+    const running = command.conversationId ? null : await this.#runningIn(command.tabId);
+    if (running) {
+      await this.scope.add(running, command.tabId, 'start', { move: true });
+      await this.#subscribe(connection, command.tabId, running);
+      const queue = this.#queues.get(running) ?? [];
+      queue.push({ id: crypto.randomUUID(), text, attachments: command.attachments, at: new Date().toISOString() });
+      this.#queues.set(running, queue);
+      this.#emitQueue(running);
+      return;
+    }
     let conversation: Conversation | undefined;
     if (command.conversationId) {
       conversation = await getConversation(command.conversationId);
       // A message to a paused or stopped task carries that task on with the new words added: it shows in the chat and the run picks up from its checkpoint
       // at once. Before, it was refused ("Resume or stop the saved task first"), so the message never appeared and nothing ran (tester, 2026-12-23).
-      if (XROGA_PRODUCT && conversation && !this.#runs.has(conversation.id) && text) {
+      if (XROGA_PRODUCT && conversation && !this.#runs.has(conversation.id) && (text || command.attachments.length)) {
         const saved = await getRun(conversation.id);
-        if (saved?.canonicalBrowserRunId && (saved.status === 'interrupted' || saved.status === 'capped')) {
+        // The person had stopped that task and now asks for something else: it is ended, not carried into the new command.
+        if (saved?.status === 'interrupted' && !asksToGoOn(text) && (await isHeld(conversation.id))) await this.#cancelParked(conversation.id);
+        else if (saved?.canonicalBrowserRunId && ['interrupted', 'capped', 'awaiting_user'].includes(saved.status)) {
           if (!(await this.#takeUp(connection, conversation.id))) return;
           // Files sent to a paused task go with its message; they were dropped here before.
           const { files, warnings } = await this.#takeAttachments(conversation.id, conversation, command.attachments);
-          const entry = await appendEntry(conversation.id, { type: 'message', message: { role: 'user', parts: [{ type: 'text', text }, ...files] } });
+          const entry = await appendEntry(conversation.id, { type: 'message', message: { role: 'user', parts: [...(text ? [{ type: 'text' as const, text }] : []), ...files] } });
           this.emit(conversation.id, {
             type: 'message_end',
             entry: {
@@ -1227,7 +1359,8 @@ export class RunManager {
     if (XROGA_PRODUCT && !this.#runs.has(conversationId)) {
       const selected = new Set(command.context.flatMap(item => item.kind === 'tab' ? [item.tabId] : []));
       for (const tabId of await this.scope.tabsOf(conversationId)) {
-        if (tabId !== command.tabId && !selected.has(tabId)) await this.scope.detach(tabId);
+        // Tabs the agent opened for this chat stay with it: a follow-up continues on them instead of opening everything again.
+        if (tabId !== command.tabId && !selected.has(tabId) && (await this.scope.originOf(tabId)) !== 'agent') await this.scope.detach(tabId);
       }
     }
     // Tabs selected in the draft join the run now.
@@ -1288,6 +1421,10 @@ export class RunManager {
     });
     // What happened to the files is said after the message they came with.
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
+    if (await isHeld(conversationId)) {
+      await release(conversationId);
+      if (!asksToGoOn(text)) await new RunWriter(conversationId, newId()).appNote(STOPPED_EARLIER);
+    }
     if (startUrl) await openStartPage(command.tabId, startUrl);
     // The run takes the pair this message carried, whatever was chosen since.
     this.#launch(
@@ -1311,7 +1448,7 @@ export class RunManager {
     if (!refs.length) return { files: [], warnings };
     const out: Array<Extract<MessagePart, { type: 'attachment' }>> = [];
     let total = (await listBlobs(conversationId)).reduce((n, b) => n + b.size, 0);
-    const vision = await resolveModel(await livePair(conversationId))
+    const vision = await this.#modelOf(conversationId)
       .then(m => m.profile.vision)
       .catch(() => true);
     for (const ref of refs) {
@@ -1362,6 +1499,10 @@ export class RunManager {
     entryId?: string,
     text?: string,
   ): Promise<void> {
+    // A run that has already shown how it ended is only putting things away: Retry pressed then waits for it, and is not refused.
+    const ending = this.#runs.get(conversationId);
+    const shown = this.#records.get(conversationId)?.status;
+    if (ending && shown && shown !== 'running' && shown !== 'awaiting_user') await ending.done.catch(() => undefined);
     if (this.#runs.has(conversationId)) {
       this.journal.direct(conversationId, connection.sink, { type: 'error', message: 'run.stopFirst' });
       return;
@@ -1446,6 +1587,14 @@ export class RunManager {
     }
   }
 
+  /**
+   * The model this conversation's run uses. Helpers inside a tool (judging posts, writing searches) ask it: in the
+   * product it is the Xroga run's model, and there is no model of the person's own to fall back on.
+   */
+  async #modelOf(conversationId: string): Promise<ResolvedModel> {
+    return this.#runModels.get(conversationId) ?? resolveModel(await livePair(conversationId));
+  }
+
   async #agentTool(
     conversationId: string,
     call: ToolCallRequest,
@@ -1526,8 +1675,10 @@ export class RunManager {
       // Only a tab of this task, and only the document open in it (sheet-read.ts builds the address from the tab, not from the model).
       const tabs = await this.scope.tabsOf(conversationId);
       const open = await Promise.all(tabs.map(id => chrome.tabs.get(id).catch(() => null)));
-      const sheet = typeof args.tabId === 'number' ? open.find(t => t?.id === args.tabId) : open.find(t => t?.url?.startsWith('https://docs.google.com/spreadsheets/'));
-      if (!sheet?.url) return { text: 'error: no Google Sheet is open in a tab of this task.', isError: true };
+      let sheet = typeof args.tabId === 'number' ? open.find(t => t?.id === args.tabId) : open.find(t => t?.url?.startsWith('https://docs.google.com/spreadsheets/'));
+      // The sheet the person has in front of them counts too (it may still belong to another of their chats); any other tab of theirs does not.
+      if (!sheet && typeof args.tabId === 'number') sheet = await chrome.tabs.get(args.tabId).then(t => (t.active && t.url?.startsWith('https://docs.google.com/spreadsheets/') ? t : undefined), () => undefined);
+      if (!sheet?.url) return { text: 'error: no Google Sheet is open in a tab of this task. Open the sheet’s address with navigate (or ask the person to bring it in front), then read it.', isError: true };
       const read = await readSheet(sheet.url, { range: typeof args.range === 'string' ? args.range : undefined, fromRow: typeof args.fromRow === 'number' ? args.fromRow : undefined });
       return { text: read.text, isError: !read.ok };
     }
@@ -1758,7 +1909,7 @@ export class RunManager {
           ? `; a file named ${quote(check.filename, 120)} was already there, so a number was added`
           : `; it was saved under that name instead of ${quote(check.filename, 120)}`;
     return {
-      text: `save_file · saved ${quote(saved.name, 120)} (${check.bytes} bytes)${saveAs ? '' : ' in the Downloads folder'}${note}.`,
+      text: `save_file · saved ${quote(saved.name, 120)} (${check.bytes} bytes)${saveAs ? '' : ' in the Downloads folder'}${note}.${/\.html?$/i.test(saved.name) ? ' The browser cannot open a saved file, so do not navigate to it: tell the person to double-click it in Downloads.' : ''}`,
       isError: false,
     };
   }
@@ -1820,7 +1971,7 @@ export class RunManager {
     const conversation = await getConversation(conversationId);
     if (!conversation) return;
     try {
-      const model = await resolveModel(await livePair(conversationId));
+      const model = await this.#modelOf(conversationId);
       const settings = (await settingsStorage.get()) ?? DEFAULT_SETTINGS;
       const tools = toolsForRun({ vision: model.profile.vision });
       const system = agentSystemPrompt({
@@ -1926,6 +2077,10 @@ export class RunManager {
   async #setStatus(record: RunRecord, status: RunStatus, reason?: string): Promise<void> {
     record.status = status;
     record.reason = reason;
+    const holder = this.#holderOf(record.conversationId);
+    if (status === 'awaiting_user') this.holds.wait(holder);
+    else if (status === 'running') this.holds.resume(holder);
+    else if (holder === record.conversationId) this.holds.release(holder);
     await updateRun(record.conversationId, current =>
       current?.runId === record.runId
         ? {
@@ -2030,6 +2185,7 @@ export class RunManager {
           actions: completedBrowserTools(record.runId, branch),
           localStatus: 'stopped',
         };
+        record.steering = [...(this.#queues.get(conversationId) ?? [])];
         await putRun(record);
       }
       await this.#settleBrowserFinish(record, true);
@@ -2066,7 +2222,7 @@ export class RunManager {
         runId,
         leafEntryId: conversation.leafId,
         status: 'running',
-        steering: [],
+        steering: [...(this.#queues.get(conversationId) ?? [])],
         turns: resumed?.turns ?? 0,
         usage: resumed?.usage ?? ZERO_USAGE,
         debt: restore?.debt ?? [],
@@ -2082,6 +2238,9 @@ export class RunManager {
       // Counted here, before the model resolves, since every run that starts is counted when it ends.
       void count('runs.started');
       let end: LoopEnd | undefined;
+      let crashed = false;
+      let offline = false;
+      let resumesByItself = false;
       let canonical: Awaited<ReturnType<typeof startXrogaModelRun>> | undefined;
       // Adaptive: no reasoning on routine turns, high after an error, a result in doubt or a read-back of written work, max on a stall (measured 2026-11-23: 17 of 18 replica tasks, about a third to a half faster than high on routine work).
       // Adaptive, never above high (owner: no max). Planning turns and every turn after an error, a result in doubt or a read-back of written work run at high; routine
@@ -2094,7 +2253,7 @@ export class RunManager {
       // adaptive is the default. The model is DeepSeek V4.1 Flash 1214. It thinks first, drops to none on routine turns, and goes back to high after an error, a result in doubt, a read-back or a stall.
       // A measuring setting for developers: `xroga_effort_mode` in extension storage is none, adaptive or high. Unset means adaptive.
       const mode = ((await chrome.storage.local.get('xroga_effort_mode').catch(() => ({})) as { xroga_effort_mode?: unknown }).xroga_effort_mode);
-      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'high' ? new EffortControl('high', { fixed: true }) : new EffortControl('none', { ladder: true, onChange: snap => void chrome.storage.local.set({ [`xroga_effort_${conversationId}`]: snap }).catch(() => undefined) });
+      const effort = mode === 'none' ? new EffortControl('none', { fixed: true }) : mode === 'high' ? new EffortControl('high', { fixed: true }) : new EffortControl('none', { ladder: true, noMax: true, onChange: snap => void chrome.storage.local.set({ [`xroga_effort_${conversationId}`]: snap }).catch(() => undefined) });
       let lookFirst = false;
       let interrupted: ReturnType<typeof planRestore>['results'] = [];
       try {
@@ -2136,19 +2295,25 @@ export class RunManager {
             effort,
           );
           record.canonicalBrowserRunId = canonical.runId;
+          record.steering = [...(this.#queues.get(conversationId) ?? [])];
           await putRun(record);
           if (canonical.activeRunLimit) this.#activeRunLimits.set(conversationId, canonical.activeRunLimit);
           // The wall-clock segment is renewed before it ends, by the server, while the run is alive; there is no total time limit.
           const arm = (remaining: number): void => {
             if (deadline) clearTimeout(deadline);
-            const renewIn = remaining - 6 * 60_000;
-            deadline = setTimeout(async () => {
+            const endsAt = Date.now() + remaining;
+            const renew = async (): Promise<void> => {
               const next = await canonical!.extend();
-              if (next.remainingMs > 8 * 60_000) arm(next.remainingMs);
-              else {
-                deadline = setTimeout(() => controller.abort(), Math.max(1_000, next.remainingMs || remaining - renewIn));
-              }
-            }, Math.max(1_000, renewIn));
+              // The run may have ended while the request was out: no timer is left behind for it.
+              if (controller.signal.aborted || (this.#runs.get(conversationId)?.runId ?? runId) !== runId) return;
+              if (next.remainingMs > 8 * 60_000) return arm(next.remainingMs);
+              // One lost request must not end a long task: it is asked again each minute while this segment still has time.
+              const left = next.remainingMs || endsAt - Date.now();
+              deadline = left > 45_000
+                ? setTimeout(() => void renew(), Math.min(60_000, left - 30_000))
+                : setTimeout(() => controller.abort(), Math.max(1_000, left));
+            };
+            deadline = setTimeout(() => void renew(), Math.max(1_000, remaining - 6 * 60_000));
           };
           renewDeadline = arm;
           arm(canonical.remainingMs);
@@ -2182,10 +2347,12 @@ export class RunManager {
           );
         }
         const model = canonical?.model ?? (await resolveModel(await starting));
+        this.#runModels.set(conversationId, model);
         const settings = (await settingsStorage.get()) ?? DEFAULT_SETTINGS;
         record.model = await runModel(model.ref);
         if (record.model) {
           // Written now, so a run the restart cuts still counts its model's outcome.
+          record.steering = [...(this.#queues.get(conversationId) ?? [])];
           await putRun(record);
           void runStarted(record.model, model.reasoning, conversation.mode, model.profile.vision, this.#runs.size > 1);
         }
@@ -2238,10 +2405,15 @@ export class RunManager {
         // and a page closed to this country is opened from a saved one whichever of them meets it (a layer of their own left the workers without it, 2026-12-25).
         const tabLayer = withLocation(layerPort(session, this.border), location, site => loopRef?.askedForPerson(site) ?? false);
         // Every turn waits for every tool it is sent: the run starts with the core and what this request is known to need, and loads the rest by name.
+        // A conversation keeps the tools it has had: a list that shrinks or grows between requests is paid for again instead of read from the cache.
+        const toolsKey = `xroga_tools_${conversationId}`;
+        const had = ((await chrome.storage.local.get(toolsKey).catch(() => ({}))) as Record<string, string[] | undefined>)[toolsKey] ?? [];
         const { tools, full: fullTools } = startingTools(fullToolList, askedText, {
+          keep: had,
           guidance: playbooks,
           files: askedEntry?.type === 'message' && askedEntry.message.parts.some(part => part.type === 'attachment'),
         });
+        void chrome.storage.local.set({ [toolsKey]: tools.map(t => t.name) }).catch(() => undefined);
         const timings = new RunTimings(undefined, runId);
         // The connected-app tools this run's searches found, by name, so a call to one reaches the guarded routes.
         const appTools = new Map<string, AppToolInfo>();
@@ -2268,6 +2440,12 @@ export class RunManager {
         const sourcesRefused = new Map<string, string>();
         const loop = new AgentLoop({
           selfCheck: true,
+          persist: true,
+          edited: tabId => void this.scope.keep(tabId),
+          repair: chromeRepairStore,
+          experience: chromeExperienceStore,
+          // Any prompt on screen, this run's or a worker's: waiting for the person is never a hung call.
+          waitingOnPerson: () => [...this.#runs.keys()].some(id => this.broker.promptsOf(id).length > 0),
           pickPlaybooks: (task, signal) => neededPlaybooks(model, task, playbookCatalog(), signal),
           effort,
           timings,
@@ -2315,7 +2493,8 @@ export class RunManager {
               }
             : undefined,
           attachmentPreviewChars: canonical ? 8_000 : undefined,
-          thumbnail,
+          // Large enough to be read when opened in the chat.
+          thumbnail: (data: string, mediaType: string) => thumbnail(data, mediaType, 1100),
           localScreenshots: !!canonical,
           // Owner decision 2026-12-03: when no bundled skill fits a task, look in the public skill catalogs (a few keywords of the request, never the request itself, a page or a file).
           onlineSkills: true,
@@ -2363,14 +2542,15 @@ export class RunManager {
             if (call.toolName === 'find_contacts') return findContacts(call.input, { layer: tabLayer, signal, sitemapPages: home => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             if (call.toolName === 'outreach') return manageOutreach(call.input);
             if (call.toolName === 'domain_check') return checkDomain(call.input, { signal });
+            if (call.toolName === 'verify_emails') return verifyEmails(call.input, { signal });
             if (call.toolName === 'job_alerts') return jobAlerts(call.input);
             const contactDeps = () => ({ layer: tabLayer, signal, sitemapPages: (home: URL) => this.#sitemapContactPages(home, signal), fetchHtml: pageHtml, allowed: reachable });
             // Who a buyer is and where they publish an address, when their post and profile show none (email-finder.ts).
-            const lookUp = (progress?: (line: string) => void) => browserFinder({ layer: tabLayer, signal, say: async () => sayWith(await resolveModel(await livePair(conversationId)), signal), contacts: sites => contactsFor(sites, contactDeps()), html: pageHtml, allowed: reachable, ...(progress ? { progress } : {}) });
+            const lookUp = (progress?: (line: string) => void) => browserFinder({ layer: tabLayer, signal, say: async () => sayWith(await this.#modelOf(conversationId), signal), contacts: sites => contactsFor(sites, contactDeps()), html: pageHtml, allowed: reachable, ...(progress ? { progress } : {}) });
             if (call.toolName === 'leads' && (call.input as { action?: unknown } | null)?.action === 'enrich') {
               // Contacts for every saved lead at once, read on this device from each lead's own site.
               const deps = contactDeps();
-              return enrichLeads(call.input, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal), lookUp());
+              return enrichLeads(call.input, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal), lookUp(progress), { progress, stopped: () => signal.aborted });
             }
             if (call.toolName === 'leads') {
               const done = await manageLeads(call.input);
@@ -2380,7 +2560,7 @@ export class RunManager {
                 const only = (input.leads ?? []).filter(l => !l.email && (l.website || l.url)).map(l => String(l.website || l.url).trim());
                 if (only.length) {
                   const deps = contactDeps();
-                  const more = await enrichLeads({ action: 'enrich', only }, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal)).catch(() => null);
+                  const more = await enrichLeads({ action: 'enrich', only }, entries => contactsFor(entries, deps), undefined, undefined, posts => readAuthors(posts, signal), undefined, { stopped: () => signal.aborted }).catch(() => null);
                   if (more) return { ...done, text: `${done.text}\n\n${more.text}` };
                 }
               }
@@ -2408,7 +2588,7 @@ export class RunManager {
               return {
                 request,
                 signal,
-                judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
+                judge: async (offer, posts) => judgeIntent(await this.#modelOf(conversationId), offer, posts, signal),
                 shown: opportunitiesShown,
                 waiting: opportunitiesWaiting, seen,
                 kept: opportunityAnswers,
@@ -2445,19 +2625,19 @@ export class RunManager {
                   html: pageHtml,
                   tab: url => readTextInTab(tabLayer, url, signal),
                   list: url => readFeedInTab(tabLayer, url, signal),
-                  judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
+                  judge: async (offer, posts) => judgeIntent(await this.#modelOf(conversationId), offer, posts, signal),
                   allowed: reachable,
                   progress,
                 }, seen, stats),
                 pages: async (ask, seen, stats) => sitePagePosts(ask, {
                   signal,
                   page: url => readFeedInTab(tabLayer, url, signal),
-                  say: sayWith(await resolveModel(await livePair(conversationId)), signal),
-                  judge: async (offer, posts) => judgeIntent(await resolveModel(await livePair(conversationId)), offer, posts, signal),
+                  say: sayWith(await this.#modelOf(conversationId), signal),
+                  judge: async (offer, posts) => judgeIntent(await this.#modelOf(conversationId), offer, posts, signal),
                   allowed: reachable,
                   progress,
                 }, seen, stats),
-                widen: async state => widen(state, sayWith(await resolveModel(await livePair(conversationId)), signal), url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 12_000, attempts: 2 }).then(r => r.json())),
+                widen: async state => widen(state, sayWith(await this.#modelOf(conversationId), signal), url => resilientFetch(url, { credentials: 'omit', signal }, { timeoutMs: 12_000, attempts: 2 }).then(r => r.json())),
                 places: placeMemory(sourceStats),
                 memory: conversationMemory(conversationId),
                 save: async leads => Number((await manageLeads({ action: 'save', leads })).text.match(/· (\d+) added/)?.[1] ?? 0),
@@ -2609,7 +2789,9 @@ The name ${asked} was not offered in this task. Do not search again: call one of
                   canonical?.lastErrorCode ? ` (${canonical.lastErrorCode})` : ''
                 }`
           : end.reason;
-        if (end.status === 'failed' && reason) await this.#notice(conversationId, reason, paused ? 'info' : 'error');
+        // Said once: while it keeps retrying by itself, the same line after every attempt filled the chat.
+        const retrying = paused && !pausedByUser && !outOfAllowance && (this.#autoResumes.get(conversationId) ?? 0) > 0;
+        if (end.status === 'failed' && reason && !retrying) await this.#notice(conversationId, reason, paused ? 'info' : 'error');
         if (end.status === 'stopped' && !paused && !this.#connectionLost.has(conversationId)) {
           await this.#notice(conversationId, STOPPED_BY_USER, 'info');
           await new RunWriter(conversationId, runId).appNote(STOPPED_NOTE);
@@ -2629,24 +2811,40 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         }
       } catch (error) {
         const message = error instanceof ModelUnavailable ? error.message : `The run failed: ${String(error)}`;
-        await this.#notice(conversationId, message, 'error');
-        record.outcome = 'failed';
-        await this.#setStatus(
-          record,
-          this.#connectionLost.has(conversationId) ||
-            this.#pauseRequested.has(conversationId) ||
-            (resumed && !canonical)
-            ? 'interrupted'
-            : 'failed',
-          message,
-        );
+        // A fault of ours, not a decision of the person's: the run is put down where it was and picked up again by itself.
+        const ours = XROGA_PRODUCT && !controller.signal.aborted && !this.#pauseRequested.has(conversationId) &&
+          !this.#connectionLost.has(conversationId) && !this.#workerConversations.has(conversationId);
+        // A dropped connection is not a fault of the task: it waits and goes on, and does not use up the restarts kept for real breakage.
+        const tries = this.#autoResumes.get(conversationId) ?? 0;
+        offline = ours && isNetworkDrop(error) && tries < NETWORK_TRIES;
+        if (offline) this.#autoResumes.set(conversationId, tries + 1);
+        crashed = offline || (ours && !(error instanceof ModelUnavailable) && worthRestarting(error) && !isNetworkDrop(error) &&
+          (await takeRestart(conversationId).catch(() => false)));
+        if (crashed) {
+          console.warn('[self-repair] the run broke and is started again from its saved state:', error);
+          if (!offline) await this.#notice(conversationId, 'Something inside Xroga broke. It is starting this task again from its last step by itself.', 'info');
+          else if (tries === 0) await this.#notice(conversationId, 'The internet connection dropped. Your task is saved and goes on by itself when the connection is back.', 'info');
+          await this.#setStatus(record, 'interrupted', offline ? 'Waiting for the internet connection.' : 'Starting again from the last step.');
+        } else {
+          await this.#notice(conversationId, message, 'error');
+          record.outcome = 'failed';
+          await this.#setStatus(
+            record,
+            this.#connectionLost.has(conversationId) ||
+              this.#pauseRequested.has(conversationId) ||
+              (resumed && !canonical)
+              ? 'interrupted'
+              : 'failed',
+            message,
+          );
+        }
       } finally {
         clearTimeout(deadline);
         void releaseLocations(run => run === conversationId).catch(() => undefined);
         this.broker.withdrawAll(conversationId);
         const connectionLost = this.#connectionLost.delete(conversationId);
         const pausedByUser = this.#pauseRequested.delete(conversationId) && end?.status !== 'done';
-        if (connectionLost && !pausedByUser && end?.status !== 'done') void markCutOff(conversationId).catch(() => undefined);
+        if ((connectionLost || offline) && !pausedByUser && end?.status !== 'done') void markCutOff(conversationId).catch(() => undefined);
         else void clearCutOff(conversationId).catch(() => undefined);
         if (canonical) {
           const finishedRunId = canonical.runId;
@@ -2667,7 +2865,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               ? assistant.message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('\n')
               : undefined);
           if (status === 'completed' && !result?.trim()) status = 'failed';
-          if (status !== 'cancelled') {
+          if (status !== 'cancelled' && !crashed) {
             void learnFromRun({
               conversationId,
               tabIds: record.tabs ?? [],
@@ -2681,6 +2879,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
             end?.status === 'awaiting_user' ||
             pausedByUser ||
             connectionLost ||
+            crashed ||
             canonical.requestInterrupted
           ) {
             postWorkspace({ type: 'paused', runId: finishedRunId });
@@ -2690,6 +2889,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
               canonical.requestInterrupted &&
               !pausedByUser &&
               !connectionLost &&
+              !crashed &&
               !controller.signal.aborted &&
               // A request the network dropped (Wi-Fi gone, laptop asleep, connection reset) is the same kind of hiccup as a timeout: no decision, picked up again by itself.
               // So is a busy or briefly unreachable model or gateway (the server's own busy codes, a 5xx, a rate limit): those runs used to stop for good until
@@ -2698,7 +2898,9 @@ The name ${asked} was not offered in this task. Do not search again: call one of
             ) {
               const tries = this.#autoResumes.get(conversationId) ?? 0;
               this.#autoResumes.set(conversationId, tries + 1);
+              resumesByItself = true;
               setTimeout(() => {
+                if (this.#stoppedByPerson.has(conversationId)) return;
                 void this.#continue(conversationId, 'interrupted', 'the model request timed out and the run resumed by itself; observe before acting.').catch(() => undefined);
               }, Math.min(2000 * 2 ** Math.min(tries, 5), 60_000));
             }
@@ -2726,6 +2928,17 @@ The name ${asked} was not offered in this task. Do not search again: call one of
         await this.#closeSession(conversationId).catch(() => undefined);
         // A worker compact result goes to its parent; a parent that ended stops the workers it still has.
         const wasWorker = this.#workerConversations.has(conversationId);
+        // Its tabs are closed however it ended. They stay while it only waits: for an answer, for the person who paused it, or to go on by itself.
+        const waits = crashed || offline || connectionLost || pausedByUser || resumesByItself
+          || end?.status === 'awaiting_user' || record.status === 'awaiting_user' || !!this.#queues.get(conversationId)?.length;
+        if (!waits) {
+          const tidied = await this.scope.finish(conversationId).catch(() => ({ closed: 0, documents: [] as string[] }));
+          const succeeded = end?.status === 'done' && end.outcome === 'success' && !end.chat;
+          const closed = tidied.closed ? `I closed ${tidied.closed} tab${tidied.closed === 1 ? '' : 's'} I had opened; your own tabs are still open.` : '';
+          const documents = tidied.documents.length ? `\nSaved in: ${tidied.documents.join(' ')}` : '';
+          if (!wasWorker && succeeded) await this.#notice(conversationId, `Task finished.${closed ? ` ${closed}` : ''} What should I do next?${documents}`, 'info');
+          else if (!wasWorker && closed) await this.#notice(conversationId, `${closed}${documents}`, 'info');
+        }
         if (this.#workerConversations.has(conversationId)) {
           const branch = await activeBranch(conversationId).catch(() => []);
           const assistant = branch.findLast(entry => entry.type === 'message' && entry.message.role === 'assistant');
@@ -2752,9 +2965,12 @@ The name ${asked} was not offered in this task. Do not search again: call one of
           void ratingStorage.set(u => afterFinishedRun(u, new Date(), conversationId)).catch(() => undefined);
         }
         this.#runs.delete(conversationId);
+        if (crashed) setTimeout(() => { if (!this.#stoppedByPerson.has(conversationId)) void this.#continue(conversationId, 'interrupted', CRASH_NOTE).catch(() => undefined); }, offline ? Math.min(3_000 * 2 ** Math.min(this.#autoResumes.get(conversationId) ?? 0, 5), 60_000) : 2_000);
         this.#records.delete(conversationId);
-        // A message queued as the run was ending is sent now, as the next message. Stop gave the queue back already.
-        if (canonical && ['interrupted', 'capped', 'awaiting_user'].includes(record.status)) {
+        // A message queued as the run was ending is sent now, as the next message. Stop gave the queue back already. A run that is starting again keeps it.
+        if (crashed) {
+          this.#emitQueue(conversationId);
+        } else if (canonical && ['interrupted', 'capped', 'awaiting_user'].includes(record.status)) {
           const returned = this.#queues.get(conversationId)?.splice(0) ?? [];
           if (returned.length) this.#emitQueue(conversationId, returned);
         } else if (!controller.signal.aborted) await this.#sendQueued(conversationId);
@@ -2853,6 +3069,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
       if (updated) this.emit(conversation.id, { type: 'conversation', conversation: updated });
       this.emit(conversation.id, { type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at } });
       this.#launch(conversation.id, undefined, live);
+      this.#parentOf.set(conversation.id, parentId);
       return { conversationId: conversation.id, windowId: win.id, tabId, ...(personWindow ? { personWindow: true } : {}) };
     } catch (error) {
       if (sharedTab) await chrome.tabs.remove(tabId).catch(() => undefined);
@@ -2872,6 +3089,21 @@ The name ${asked} was not offered in this task. Do not search again: call one of
     const { files, warnings } = await this.#takeAttachments(conversationId, conversation, item.attachments);
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
     return { text: item.text, parts: files };
+  }
+
+  /** The task running in this tab's window, when exactly one is (workers are its own, not tasks of the person's). */
+  async #runningIn(tabId: number): Promise<string | null> {
+    const parents = [...this.#runs.keys()].filter(id => !this.#workerConversations.has(id));
+    // One task running anywhere takes it; with several, the one working in this window.
+    if (parents.length < 2) return parents[0] ?? null;
+    const windowId = (await chrome.tabs.get(tabId).catch(() => null))?.windowId;
+    const here: string[] = [];
+    for (const id of parents) {
+      for (const own of await this.scope.tabsOf(id)) {
+        if ((await chrome.tabs.get(own).catch(() => null))?.windowId === windowId) { here.push(id); break; }
+      }
+    }
+    return here.length === 1 ? here[0]! : null;
   }
 
   async #sendQueued(conversationId: string): Promise<void> {

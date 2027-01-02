@@ -73,6 +73,8 @@ export type PanelCommand =
   | { type: 'export'; conversationId: string }
   | { type: 'follow-agent'; conversationId: string; follow: boolean }
   | { type: 'jump-agent'; conversationId: string }
+  /** Unlock or lock the pages the task works in. */
+  | { type: 'page-lock'; conversationId: string; lock: boolean }
   | { type: 'share-tab' | 'unshare-tab'; conversationId: string; tabId: number }
   /** "Screenshot of this tab": taken through the layer, answered with an `attached` event. */
   | { type: 'screenshot-tab'; tabId: number; conversationId: string | null }
@@ -132,6 +134,8 @@ export type DisplayEntry =
       quotes?: Array<{ text: string; url: string; title: string }>;
       /** The page outline the loop sent with the message when the run began. */
       opened?: true;
+      /** Typed while the task ran: shown inside that task's block, not as a new request. */
+      added?: true;
       at: string;
     }
   | {
@@ -145,6 +149,8 @@ export type DisplayEntry =
       /** When the run that wrote the reply began. */
       runStartedAt?: string;
       stopReason?: string;
+      /** How the run that ended on this reply ended. */
+      ran?: { status: RunStatus; outcome?: 'success' | 'partial' | 'failed' };
       tools: ToolRow[];
     }
   | { kind: 'notice'; id: string; text: string; tone: 'info' | 'warn' | 'error'; at: string }
@@ -186,6 +192,14 @@ export interface ScopeTab {
   origin: 'agent' | 'user' | 'start';
 }
 
+/** The reply being made: its text so far, the latest of the model's thinking, and the tool it has started to write a call of. */
+export interface LiveReply {
+  id: string;
+  text: string;
+  thought?: string;
+  next?: string;
+}
+
 export type AgentEvent =
   | { type: 'agent_start'; runId: string }
   | { type: 'agent_end'; runId: string }
@@ -194,7 +208,7 @@ export type AgentEvent =
   /** A model reply begins streaming. */
   | { type: 'message_start'; id: string }
   /** The text so far of the streaming reply (deltas coalesced to about 50 ms). */
-  | { type: 'message_update'; id: string; text: string }
+  | ({ type: 'message_update' } & LiveReply)
   /** An entry was written: the panel adds or replaces it by id. */
   | { type: 'message_end'; entry: DisplayEntry }
   | { type: 'tool_execution_start'; messageId: string; row: ToolRow }
@@ -226,7 +240,7 @@ export type PanelEventBody =
       queue: QueuedMessage[];
       prompts: OpenPrompt[];
       /** The reply streaming now, if any. */
-      streaming?: { id: string; text: string };
+      streaming?: LiveReply;
       /** The live pair from `storage.session`; absent when there is none and the panel makes one. */
       live?: LivePair;
     }

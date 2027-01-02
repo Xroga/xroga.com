@@ -101,7 +101,7 @@ export async function snapshot(
   else if (args.scope) {
     // `dialog "Link WhatsApp"`: the subtree of the one container with that role and name, without a snapshot first to find its ref.
     const whole = await observeTab(ctx, { mode: 'all' });
-    const node = findContainer(whole.tree, args.scope);
+    const node = findContainer(whole.tree, args.scope, true);
     scope = { frameId: node.frameId, backendNodeId: node.backendNodeId! };
   }
   const observation = await observeTab(ctx, { mode: args.mode, scope, window: args.window });
@@ -299,6 +299,16 @@ export async function find(ctx: ToolContext, args: FindArgs): Promise<ToolOutcom
   };
 }
 
+/** The words inside the page's closed <details> sections, which are not in the outline. */
+const COLLAPSED = `Array.from(document.querySelectorAll('details:not([open])'), d => Array.from(d.childNodes).filter(n => n.nodeName !== 'SUMMARY').map(n => n.textContent).join(' ').replace(/\\s+/g, ' ').trim() && ((d.querySelector('summary')?.textContent || 'Section').replace(/\\s+/g, ' ').trim() + ': ' + Array.from(d.childNodes).filter(n => n.nodeName !== 'SUMMARY').map(n => n.textContent).join(' ').replace(/\\s+/g, ' ').trim())).filter(Boolean).join('\\n').slice(0, 30000)`;
+
+async function collapsedText(ctx: ToolContext): Promise<string> {
+  const { cdp } = await ctx.attach();
+  const res = await cdp.send<{ result?: { value?: unknown } }>(undefined, 'Runtime.evaluate', { expression: COLLAPSED, returnByValue: true }).catch(() => undefined);
+  const text = res?.result?.value;
+  return typeof text === 'string' && text ? `\n\nSections closed on screen:\n${text}` : '';
+}
+
 export async function read(
   ctx: ToolContext,
   args: ReadArgs,
@@ -375,6 +385,8 @@ ${renderContent(roots, 'markdown')}`;
       : await cdp.send<{ result?: { value?: string } }>(undefined, 'Runtime.evaluate', { expression: 'document.documentElement.outerHTML', returnByValue: true });
     content = cleanSource(String(res.result?.value ?? ''));
   } else content = renderContent(roots, args.format ?? 'markdown');
+  // A closed section is not on screen, so the outline leaves it out; a person who says to read the page means it too.
+  if (!args.ref && (args.format === undefined || args.format === 'markdown' || args.format === 'article')) content += await collapsedText(ctx);
   if (args.match) {
     const g = grepContent(content, args.match, args.context ?? 2);
     return { data: { content: g.text, offset: 0, remaining: 0 }, lines: [`read · tab ${tab.tabId} · ${quote(observation.title)} · ${g.matches} matching lines of ${g.lines}`], pageText: g.text, notices: [] };
@@ -394,6 +406,20 @@ export async function screenshot(ctx: ToolContext, args: ScreenshotArgs): Promis
   const attachment = await ctx.attach();
   const tab = ctx.tab();
   const { cdp } = attachment;
+  if (args.width) {
+    // The page laid out as a screen of that width would show it, then put back.
+    const { width, ...rest } = args;
+    const phone = width <= 500;
+    await cdp.send(undefined, 'Emulation.setDeviceMetricsOverride', { width, height: phone ? 844 : width <= 1024 ? 1180 : 900, deviceScaleFactor: 1, mobile: phone });
+    try {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      tab.last = undefined;
+      return await screenshot(ctx, rest);
+    } finally {
+      await cdp.send(undefined, 'Emulation.clearDeviceMetricsOverride').catch(() => undefined);
+      tab.last = undefined;
+    }
+  }
   const frames = await attachment.topology.frames();
   const scroll = await scrollOffset(cdp, undefined);
   if (args.tooltips) {

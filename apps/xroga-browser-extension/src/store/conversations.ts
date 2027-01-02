@@ -163,6 +163,7 @@ export async function getRun(conversationId: string): Promise<RunRecord | undefi
 
 export async function putRun(run: RunRecord): Promise<void> {
   await (await db()).put('runs', { ...run, updatedAt: now() });
+  await noteEnd(run);
 }
 
 /** Mutate a checkpoint inside one transaction so a stale queue or prompt cannot overwrite its run status. */
@@ -175,7 +176,34 @@ export async function updateRun(
   const next = update(current);
   if (next && next !== current) await tx.store.put({ ...next, updatedAt: now() });
   await tx.done;
+  if (next && next !== current) await noteEnd(next);
   return next;
+}
+
+/** Writes how a run ended onto its last reply. A record only: failing to write it never fails the run. */
+async function noteEnd(run: RunRecord): Promise<void> {
+  if (run.status === 'idle' || run.status === 'running' || run.status === 'awaiting_user') return;
+  try {
+    const tx = (await db()).transaction(['conversations', 'entries'], 'readwrite');
+    const entries = tx.objectStore('entries');
+    let id = (await tx.objectStore('conversations').get(run.conversationId))?.leafId;
+    while (id) {
+      const entry = await entries.get(id);
+      if (!entry) break;
+      if (entry.type === 'message' && !entry.appOwned) {
+        // A command with no reply of its own has nothing to write on; the one above it keeps its own record.
+        if (entry.message.role === 'user') break;
+        if (entry.message.role === 'assistant') {
+          await entries.put({ ...entry, ran: { status: run.status, ...(run.outcome ? { outcome: run.outcome } : {}) } });
+          break;
+        }
+      }
+      id = entry.parentId;
+    }
+    await tx.done;
+  } catch {
+    // The run's own record is written; only this line under an older reply is missing.
+  }
 }
 
 export async function listRuns(): Promise<RunRecord[]> {

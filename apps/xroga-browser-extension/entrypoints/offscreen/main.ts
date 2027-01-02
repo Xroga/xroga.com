@@ -606,12 +606,19 @@ async function mediaWork(url: string, action: string, o: { from: number; seconds
 // answers posted back. Removing the frame stops the program.
 const programs = new Map<string, { frame: HTMLIFrameElement; finish: (r: { output: string; error?: string }) => void }>();
 
-function runProgram(id: string, code: string, tools: string[], reply: (r: unknown) => void): void {
+function runProgram(id: string, code: string, tools: string[], reply: (r: unknown) => void, again = true): void {
   const frame = document.createElement('iframe');
   frame.src = chrome.runtime.getURL('ptc.html');
   frame.style.display = 'none';
   // The page answers in well under a second. When it never does, the program did not start, and that is said at once instead of waiting for ever.
-  const started = setTimeout(() => finish({ output: '', error: 'the program could not start (its page did not answer), so nothing ran. Use the tools directly instead.' }), 5_000);
+  // Nothing has run when the page is silent, so one fresh page is tried before giving up (a busy machine can be slow to load it).
+  const started = setTimeout(() => {
+    if (!again) return finish({ output: '', error: 'the program could not start (its page did not answer), so nothing ran. Use the tools directly instead.' });
+    if (!programs.delete(id)) return;
+    window.removeEventListener('message', onMessage);
+    frame.remove();
+    runProgram(id, code, tools, reply, false);
+  }, 8_000);
   const finish = (r: { output: string; error?: string }) => {
     clearTimeout(started);
     if (!programs.delete(id)) return;
@@ -636,6 +643,22 @@ function runProgram(id: string, code: string, tools: string[], reply: (r: unknow
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   if (message?.target !== 'offscreen') return;
+  if (message.type === 'beep') {
+    // Two short tones: the person touched a page a run is working on.
+    const sound = new AudioContext();
+    for (const at of [0, 0.22]) {
+      const tone = sound.createOscillator();
+      const volume = sound.createGain();
+      tone.frequency.value = 880;
+      volume.gain.value = 0.25;
+      tone.connect(volume).connect(sound.destination);
+      tone.start(sound.currentTime + at);
+      tone.stop(sound.currentTime + at + 0.15);
+    }
+    setTimeout(() => void sound.close(), 800);
+    reply({ ok: true });
+    return;
+  }
   if (message.type === 'ptc-run') {
     runProgram(String(message.id), String(message.code), (message.tools as string[]) ?? [], reply);
     return true;

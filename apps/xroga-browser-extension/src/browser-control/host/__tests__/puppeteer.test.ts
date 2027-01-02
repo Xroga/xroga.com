@@ -49,3 +49,19 @@ describe('connectTab (a failed attach leaves the debugger detached)', () => {
     expect(transport.close).not.toHaveBeenCalled();
   });
 });
+
+describe('letting go of a tab that has already closed', () => {
+  it('handles the rejected detach, and puts chrome.debugger back', async () => {
+    const detach = vi.fn(() => Promise.reject(new Error('No tab with given id 7.')));
+    const debuggerApi = { detach: detach as unknown };
+    vi.stubGlobal('chrome', { debugger: debuggerApi });
+    // What Puppeteer's own close does: detach without waiting.
+    transport.close = vi.fn(() => void (debuggerApi.detach as (t: { tabId: number }) => Promise<void>)({ tabId: 7 }));
+    connect.mockRejectedValue(new Error('timed out'));
+    await expect(connectTab(7)).rejects.toThrow('timed out');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(detach).toHaveBeenCalledWith({ tabId: 7 });
+    expect(debuggerApi.detach).toBe(detach);
+    vi.unstubAllGlobals();
+  });
+});

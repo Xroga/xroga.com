@@ -7,6 +7,7 @@
 // work in this page, not control of the operating system's mouse.
 import { DEFAULT_SETTINGS, settingsStorage } from '@src/store/settings';
 import type { RunStatus } from '@src/store/types';
+import { markDisturbed, PERSON_INPUT, personInput } from './interference';
 
 export type BorderState = 'on' | 'hidden' | 'off';
 
@@ -17,6 +18,10 @@ export interface PointerCommand {
   y?: number;
   kind?: PointerKind;
   label?: string;
+  /** Show the red notice: the person touched the page. */
+  warn?: boolean;
+  /** The tab the command was given in: it is marked as such, on the page and in the tab strip. */
+  home?: boolean;
 }
 
 export interface BorderPorts {
@@ -36,6 +41,8 @@ export interface BorderPorts {
   visible?(tabId: number): Promise<boolean>;
   /** Runs `setBorder(state, pointer)` in the tab's top frame, or in one document of it; resolves when it has. */
   inject(tabId: number, state: BorderState, documentId?: string, pointer?: PointerCommand): Promise<void>;
+  /** Whether the task was started in this tab. */
+  home?(tabId: number): Promise<boolean>;
   /**
    * A page that cannot show the overlay (a blank tab, an error page, a browser page) is marked on the toolbar button instead, so
    * the user still sees which tab Xroga works in. `true` while the task works there, `false` to clear it.
@@ -80,6 +87,10 @@ export class PageBorder {
   #hiding = new Map<number, Promise<void>>();
   /** The last verified action point of each tab. Dropped when the document changes: old coordinates would be stale. */
   #anchors = new Map<number, { x: number; y: number; kind: PointerKind }>();
+  /** Tabs the agent has acted in while its run works: only there is the person's input a disturbance. */
+  #worked = new Set<number>();
+  /** Tabs a task was started in: they carry the mark. */
+  #home = new Set<number>();
   /** The status each working conversation shows now. */
   #labels = new Map<string, string>();
   /** The newest overlay command per tab, so a slow visibility check never lets an old 'on' land after a later 'off'. */
@@ -102,7 +113,10 @@ export class PageBorder {
       this.#labels.delete(conversationId);
     }
     for (const tabId of await this.ports.tabsOf(conversationId)) {
-      if (status !== 'running') this.#anchors.delete(tabId);
+      if (status !== 'running') {
+        this.#anchors.delete(tabId);
+        this.#worked.delete(tabId);
+      }
       await this.#apply(tabId);
     }
   }
@@ -159,6 +173,25 @@ export class PageBorder {
     this.#send(tabId, 'on', undefined, command);
   }
 
+  /** The agent acted in this tab; true the first time, when its frames are still to be watched. */
+  worked(tabId: number): boolean {
+    if (this.#worked.has(tabId)) return false;
+    this.#worked.add(tabId);
+    return true;
+  }
+
+  /** The person touched a tab the run works in: the notice goes on the page. */
+  warn(tabId: number, conversationId: string | null = null): void {
+    void (conversationId ? Promise.resolve(conversationId) : this.#wanted(tabId)).then(id => {
+      if (id && !this.#capturing.get(tabId)) this.#send(tabId, 'on', undefined, { ...this.#pointerFor(tabId, id), warn: true });
+    });
+  }
+
+  /** Whether the run is working in this tab, having acted in it. */
+  async working(tabId: number): Promise<boolean> {
+    return this.#worked.has(tabId) && (await this.#wanted(tabId)) !== null;
+  }
+
   /**
    * A screenshot of a tab: the border and pointer fade out first, waiting at most HIDE_WAIT_MS, and come back after. A tab
    * with no border is captured at once. Screenshots of one tab that overlap share one fade: a second 'hidden' would return
@@ -195,12 +228,16 @@ export class PageBorder {
   /** The conversation a tab belongs to when its run is working and the border is on; otherwise null. */
   async #wanted(tabId: number): Promise<string | null> {
     const conversationId = await this.ports.conversationOf(tabId);
-    return conversationId !== null && this.#running.has(conversationId) && (await this.ports.enabled()) ? conversationId : null;
+    if (conversationId === null || !this.#running.has(conversationId) || !(await this.ports.enabled())) return null;
+    // Known before anything is drawn, so drawing itself never waits: a late 'on' must not land after an 'off'.
+    if (await this.ports.home?.(tabId).catch(() => false)) this.#home.add(tabId);
+    else this.#home.delete(tabId);
+    return this.#running.has(conversationId) ? conversationId : null;
   }
 
   #pointerFor(tabId: number, conversationId: string): PointerCommand {
     const anchor = this.#anchors.get(tabId);
-    return { ...(anchor ?? {}), label: this.#labels.get(conversationId) ?? (anchor ? KIND_LABEL[anchor.kind] : NEUTRAL_LABEL) };
+    return { ...(anchor ?? {}), label: this.#labels.get(conversationId) ?? (anchor ? KIND_LABEL[anchor.kind] : NEUTRAL_LABEL), ...(this.#home.has(tabId) ? { home: true } : {}) };
   }
 
   async #apply(tabId: number): Promise<void> {
@@ -250,12 +287,15 @@ export function setBorder(state: BorderState, pointer?: PointerCommand | null): 
   const KEY = '__nanobrowserBorder';
   type Border = {
     host: HTMLElement;
+    root: ShadowRoot;
     glow: HTMLElement;
     ptr: HTMLElement;
     chip: HTMLElement;
     ring: HTMLElement;
     timer: ReturnType<typeof setInterval>;
     onHide: () => void;
+    blink?: ReturnType<typeof setInterval>;
+    mark?: HTMLLinkElement;
   };
   const g = globalThis as unknown as Record<string, Border | undefined>;
   // An older worker drew a short-lived pointer of its own; never leave one behind after an update.
@@ -264,6 +304,8 @@ export function setBorder(state: BorderState, pointer?: PointerCommand | null): 
     const b = g[KEY];
     if (!b) return;
     clearInterval(b.timer);
+    clearInterval(b.blink);
+    b.mark?.remove();
     removeEventListener('pagehide', b.onHide);
     b.host.remove();
     g[KEY] = undefined;
@@ -319,6 +361,7 @@ export function setBorder(state: BorderState, pointer?: PointerCommand | null): 
     }, 2000);
     b = {
       host,
+      root,
       glow: root.querySelector('.glow') as HTMLElement,
       ptr: root.querySelector('.ptr') as HTMLElement,
       chip: root.querySelector('.chip') as HTMLElement,
@@ -329,6 +372,38 @@ export function setBorder(state: BorderState, pointer?: PointerCommand | null): 
     g[KEY] = b;
   }
   const { glow, ptr, chip, ring } = b;
+  if (pointer?.home && !b.blink) {
+    // Inside the glow, so a screenshot for the model never shows it.
+    const banner = document.createElement('div');
+    banner.style.cssText = 'position:absolute;top:8px;left:50%;transform:translateX(-50%);max-width:90%;background:#0f766e;color:#fff;padding:7px 14px;border-radius:999px;border:2px solid #fff;box-shadow:0 4px 16px #0006;font:700 13px/1.3 system-ui;white-space:nowrap';
+    banner.textContent = '★ Xroga main tab: you gave your command here';
+    glow.appendChild(banner);
+    // The tab's icon blinks, so the tab is found among many. data-xroga-mark keeps the page-is-quiet count from seeing it.
+    const link = document.createElement('link');
+    link.rel = 'icon';
+    link.setAttribute('data-xroga-mark', '');
+    const dot = (colour: string) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${colour}"/><path d="M10 10l12 12M22 10L10 22" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`);
+    const frames = [dot('#0f766e'), dot('#f59e0b')];
+    let at = 0;
+    link.href = frames[0]!;
+    document.head?.appendChild(link);
+    b.mark = link;
+    b.blink = setInterval(() => { link.href = frames[(at ^= 1)]!; }, 900);
+  }
+  if (pointer?.warn) {
+    let box = b.root.querySelector<HTMLElement & { hideAt?: ReturnType<typeof setTimeout> }>('.warn');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'warn';
+      box.style.cssText = 'position:absolute;top:14px;left:50%;transform:translateX(-50%);max-width:90%;background:#d70015;color:#fff;padding:12px 18px;border-radius:12px;border:2px solid #fff;box-shadow:0 6px 24px #0008;font:700 14px/1.4 system-ui;text-align:center';
+      box.textContent = 'Xroga is working on this page. Please do not touch it — the task continues. To take over, press “Pause and take over” in the Xroga panel.';
+      b.root.appendChild(box);
+    }
+    const shown = box;
+    shown.style.display = 'block';
+    clearTimeout(shown.hideAt);
+    shown.hideAt = setTimeout(() => (shown.style.display = 'none'), 6000);
+  }
   if (pointer) {
     if (typeof pointer.label === 'string') {
       chip.textContent = 'Xroga · ' + pointer.label;
@@ -411,10 +486,69 @@ export async function showActionPoint(tabId: number, point: { x: number; y: numb
   await activeBorder?.point(tabId, point, kind);
 }
 
+/** An action was dispatched to a tab, whether or not a pointer is drawn for it. */
+export function noteWorkedTab(tabId: number): void {
+  if (activeBorder?.worked(tabId)) watchTab({ tabId, allFrames: true });
+}
+
+function watchTab(target: chrome.scripting.InjectionTarget): void {
+  void chrome.scripting.executeScript({ target, func: watchFrame, injectImmediately: true }).catch(() => undefined);
+}
+
+/**
+ * Runs in every frame of a tab the run works in (Docs and Sheets take keys in a frame of their own): trusted input goes to the worker, which
+ * tells the person's from the agent's. Passed whole to executeScript, so it uses nothing from outside its body.
+ */
+export function watchFrame(): void {
+  const g = globalThis as { __xrogaWatch?: boolean };
+  if (g.__xrogaWatch) return;
+  g.__xrogaWatch = true;
+  const kinds: Record<string, string> = { mousedown: 'mouse', keydown: 'key', wheel: 'wheel', touchstart: 'touch' };
+  let events: Array<{ t: number; kind: string; x?: number; y?: number }> = [];
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const send = () => {
+    waiting = undefined;
+    const batch = events;
+    events = [];
+    try {
+      void chrome.runtime.sendMessage({ type: 'xroga-person-input', events: batch }).catch(() => undefined);
+    } catch {
+      /* the extension was reloaded */
+    }
+  };
+  const see = (e: Event) => {
+    if (!e.isTrusted) return;
+    const m = e as MouseEvent;
+    const vv = (globalThis as { visualViewport?: { offsetLeft: number; offsetTop: number } }).visualViewport;
+    events.push({ t: Date.now(), kind: kinds[e.type]!, ...(typeof m.clientX === 'number' ? { x: m.clientX - (vv?.offsetLeft ?? 0), y: m.clientY - (vv?.offsetTop ?? 0) } : {}) });
+    if (events.length > 20) events.shift();
+    waiting ??= setTimeout(send, 300);
+  };
+  for (const type of Object.keys(kinds)) addEventListener(type, see, { capture: true, passive: true });
+}
+
 /** New documents in a tab's top frame, and the Settings switch. Registered at worker start. */
 export function listenForBorder(border: PageBorder): void {
   activeBorder = border;
   chrome.tabs.onActivated.addListener(({ tabId }) => void border.shown(tabId).catch(() => undefined));
+  chrome.runtime.onMessage?.addListener((message, sender) => {
+    const tabId = sender.tab?.id;
+    if (message?.type !== PERSON_INPUT || sender.id !== chrome.runtime.id || tabId === undefined || !Array.isArray(message.events)) return;
+    void border
+      .working(tabId)
+      .then(working => {
+        if (working && personInput(tabId, message.events, sender.frameId === 0).warn) border.warn(tabId);
+      }, () => undefined);
+  });
+  chrome.webNavigation.onCommitted.addListener(details => {
+    // A new document in a watched tab (any frame) is watched too.
+    void border.working(details.tabId).then(working => working && watchTab({ tabId: details.tabId, documentIds: [details.documentId] }), () => undefined);
+  });
+  // The person typed an address or went back in a tab the run works in: the next step looks before it goes on.
+  chrome.webNavigation.onCommitted.addListener(details => {
+    if (details.frameId !== 0 || !details.transitionQualifiers?.some(q => q === 'from_address_bar' || q === 'forward_back')) return;
+    void border.working(details.tabId).then(working => working && markDisturbed(details.tabId), () => undefined);
+  });
   chrome.webNavigation.onCommitted.addListener(details => {
     if (details.frameId === 0) void border.committed(details.tabId, details.documentId).catch(() => undefined);
   });

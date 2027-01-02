@@ -345,10 +345,12 @@ export function Composer({
       }
       if (!alive.current) return;
       if (said) add(said);
-      else if (!early) setVoiceNotice({ title: 'composer.voiceNothingTitle', text: t('composer.voiceNothing') });
+      else if (!early) setSendSpoken(false), setVoiceNotice({ title: 'composer.voiceNothingTitle', text: t('composer.voiceNothing') });
     } catch (error) {
       const { partial } = error as { partial?: string };
       if (partial) add(partial);
+      // What could not be fully written is the person's to check before it goes.
+      setSendSpoken(false);
       setVoiceNotice({
         title: 'composer.voiceErrorTitle',
         text: t('composer.voiceError', { error: (error as Error).message || String(error) }),
@@ -461,8 +463,34 @@ export function Composer({
     if (text) el.style.height = `${Math.min(el.scrollHeight, MAX_INPUT_HEIGHT())}px`;
   }, [text]);
 
-  const send = () => {
-    if (sendBlocked) return;
+  // Enter pressed while a file is still being read is kept and sent the moment it is ready, never dropped.
+  const [waitingToSend, setWaitingToSend] = useState(false);
+  useEffect(() => {
+    if (!waitingToSend || sendBlocked) return;
+    setWaitingToSend(false);
+    send();
+    // Runs once, when the wait ends, with what the composer holds then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitingToSend, sendBlocked]);
+
+  // Enter while speaking ends the recording and writes the words into the box; Enter again sends them (pressed while they are still coming, they go once written).
+  const [sendSpoken, setSendSpoken] = useState(false);
+  useEffect(() => {
+    if (!sendSpoken || voice !== 'idle') return;
+    setSendSpoken(false);
+    send();
+    // Runs once, when the words are in the box.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendSpoken, voice]);
+
+  const send = (byKey = false) => {
+    if (phase.current === 'recording' && byKey) return void finishRecording();
+    if (phase.current === 'recording' || phase.current === 'transcribing') {
+      setSendSpoken(true);
+      if (phase.current === 'recording') void finishRecording();
+      return;
+    }
+    if (sendBlocked) return setWaitingToSend(true);
     if (onSignIn) {
       if (text.trim()) onSignIn();
       return;
@@ -496,6 +524,9 @@ export function Composer({
           <CloseIcon size={13} />
         </button>
         <VoiceWave levels={recorder.current instanceof Dictation ? recorder.current.levels : []} className="h-6 min-w-0 flex-1 text-nb-fg" />
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-cyan-600 dark:text-cyan-300" aria-hidden="true">
+          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+        </span>
       </div>
     ) : voice === 'transcribing' ? (
       <p role="status" className="mx-3 mb-1 text-xs text-nb-muted">
@@ -587,7 +618,7 @@ export function Composer({
             slash && items.length ? `nb-launcher-${Math.min(selected, items.length - 1)}` : undefined
           }
           aria-label={t('composer.placeholder')}
-          placeholder={t('composer.placeholder')}
+          placeholder={active ? t('composer.placeholderAdd') : t('composer.placeholder')}
           disabled={noModel}
           className="max-h-[min(50vh,400px)] min-h-[clamp(44px,9vh,96px)] w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-[15px] placeholder:text-nb-muted focus:outline-none disabled:cursor-not-allowed"
           onChange={e => {
@@ -627,7 +658,7 @@ export function Composer({
             if (e.key === 'Enter' && !e.shiftKey && !composing) {
               e.preventDefault();
               // While the agent works, Enter queues the message.
-              send();
+              send(true);
               return;
             }
             if (e.key === 'ArrowUp' && history.length && (text === '' || recall !== null)) {
@@ -639,7 +670,7 @@ export function Composer({
           }}
         />
         {dictationBar}
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 px-2 pb-2 max-[419px]:gap-1">
+        <div data-role="composer-row" className="flex min-w-0 items-center gap-1.5 px-2 pb-2 max-[419px]:gap-1">
           {onAttach ? (
             <>
               <div className="relative shrink-0">
@@ -650,7 +681,7 @@ export function Composer({
                   aria-expanded={menu}
                   disabled={!canAttach || full}
                   title={full ? t('composer.attachFull', { count: MAX_FILES }) : undefined}
-                  className="flex size-7 items-center justify-center rounded-lg text-nb-muted transition-colors hover:bg-nb-surface hover:text-nb-fg disabled:opacity-40 disabled:hover:bg-transparent"
+                  className="flex size-7 items-center justify-center rounded-full bg-sky-600 text-white transition-colors hover:bg-sky-700 disabled:opacity-40"
                   onClick={() => setMenu(open => !open)}>
                   <PlusIcon size={18} />
                 </button>
@@ -703,12 +734,12 @@ export function Composer({
             </>
           ) : null}
           {onPlugins ? (
-            <button type="button" className="flex h-7 items-center gap-1 rounded-lg px-1.5 text-xs text-nb-muted hover:bg-nb-surface hover:text-nb-fg"
+            <button type="button" className="flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded-full bg-violet-600 px-2 text-xs font-medium text-white hover:bg-violet-700"
               onClick={onPlugins} aria-haspopup="dialog" aria-label="Plugins" title="Plugins">
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M15.4 5.6a2 2 0 1 0-3.4-1.4V6H8a2 2 0 0 0-2 2v3h-1a2 2 0 0 0 0 4h1v3a2 2 0 0 0 2 2h4v-1a2 2 0 0 1 4 0v1h2a2 2 0 0 0 2-2v-4h-1a2 2 0 0 1 0-4h1V8a2 2 0 0 0-2-2h-2.6Z" />
               </svg>
-              <span className="max-[419px]:sr-only">Plugins</span>
+              <span className="max-[499px]:sr-only">Plugins</span>
             </button>
           ) : null}
           {onPlugins ? <FullAccessToggle /> : null}
@@ -732,7 +763,7 @@ export function Composer({
           <span className="flex-1" />
           {transcribe !== undefined ? (
             <>
-              {voice === 'recording' ? (
+              {voice === 'recording' && !dictating ? (
                 <span className="shrink-0 text-xs tabular-nums text-red-600 dark:text-red-300" aria-hidden="true">
                   {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
                 </span>
@@ -756,10 +787,10 @@ export function Composer({
                       : 'composer.voice',
                 )}
                 disabled={noModel}
-                className={`flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-40 disabled:hover:bg-transparent ${voice === 'recording' ? 'animate-pulse bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-300' : 'text-nb-muted hover:bg-nb-surface hover:text-nb-fg'}`}
+                className={`flex size-7 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 disabled:hover:bg-transparent ${voice === 'recording' ? 'animate-pulse bg-red-600 text-white' : 'bg-orange-500 text-white hover:bg-orange-600'}`}
                 onClick={pressMic}>
                 {voice === 'transcribing' ? (
-                  <SpinnerIcon size={15} className="text-nb-link motion-safe:animate-spin" />
+                  <SpinnerIcon size={15} className="motion-safe:animate-spin" />
                 ) : (
                   <MicIcon size={17} />
                 )}
@@ -767,12 +798,25 @@ export function Composer({
             </>
           ) : null}
           {active ? (
+            // Said in words beside Stop: what is typed now joins the running task (the same as pressing Enter).
             <button
               type="button"
-              className="flex shrink-0 items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-red-700"
+              aria-label={t('composer.addToTask')}
+              title={t('composer.addToTaskHint')}
+              disabled={!model}
+              className="flex min-w-7 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full bg-nb-accent px-3 max-[419px]:px-2 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-nb-accent-strong disabled:opacity-40"
+              onClick={() => (text.trim() || files.length || quotes.length ? send() : input.current?.focus())}>
+              <PlusIcon size={13} />
+              <span className="truncate max-[359px]:sr-only">{t('composer.addToTask')}</span>
+            </button>
+          ) : null}
+          {active ? (
+            <button
+              type="button"
+              className="flex shrink-0 items-center gap-1 rounded-full bg-red-600 px-3 max-[419px]:px-2 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-red-700"
               onClick={onStop}>
               <StopIcon size={13} />
-              <span className="max-[279px]:sr-only">{t('composer.stop')}</span>
+              <span className="max-[399px]:sr-only">{t('composer.stop')}</span>
             </button>
           ) : (
             <button
@@ -781,7 +825,7 @@ export function Composer({
               aria-label={t('composer.send')}
               title={t('composer.send')}
               className="flex size-7 shrink-0 items-center justify-center rounded-full bg-nb-accent text-white shadow-sm transition-colors hover:bg-nb-accent-strong disabled:opacity-40 disabled:shadow-none disabled:hover:bg-nb-accent"
-              onClick={send}>
+              onClick={() => send()}>
               <SendIcon size={14} />
             </button>
           )}

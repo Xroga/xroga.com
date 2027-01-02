@@ -27,9 +27,17 @@ const bank = tab(4, 10, 'https://bank.example.com/accounts', 'My Bank');
 describe('tabs adopt: use a tab the user already has open', () => {
   it('shares the one matching tab of the same window and makes it active', async () => {
     const { ctx, session, host } = fakeCtx([mine, editor, otherWindow, bank], [1], 1);
+    session.shouldReveal.mockResolvedValue(true);
     await tabs(ctx, { intent: 'use the open editor', action: 'adopt', url: 'tracedraw' } as never);
     expect(session.shareTab).toHaveBeenCalledWith(2, 'shared');
     expect(host.tabs.activate).toHaveBeenCalledWith(2);
+  });
+
+  it('leaves the screen where it is while the view does not follow the task', async () => {
+    const { ctx, session, host } = fakeCtx([mine, editor, otherWindow, bank], [1], 1);
+    await tabs(ctx, { intent: 'use the open editor', action: 'adopt', url: 'tracedraw' } as never);
+    expect(session.shareTab).toHaveBeenCalledWith(2, 'shared');
+    expect(host.tabs.activate).not.toHaveBeenCalled();
   });
 
   it('never considers a tab of another window, and never names a tab that does not match', async () => {

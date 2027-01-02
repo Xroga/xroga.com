@@ -310,7 +310,8 @@ export function probeMain(): void {
   const fileChunks = new Map<string, string[]>();
   try {
     new MutationObserver(records => {
-      mutationCount += records.length;
+      // The extension's own blinking tab icon is not the page changing.
+      for (const r of records) if (!(r.target as Partial<Element>).hasAttribute?.('data-xroga-mark')) mutationCount++;
     }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   } catch {
     // A document without a root yet; counting starts with the next document.

@@ -108,6 +108,7 @@ export const ScreenshotArgsSchema = z.strictObject({
   ...readCommon,
   ref: ref.optional().describe('Only this element'),
   fullPage: z.boolean().optional(),
+  width: z.number().int().min(320).max(2560).optional().describe('See the page at this screen width, such as 390 or 1920'),
   ifChanged: z.boolean().optional().describe('Return no image when the picture is the same as the last one of this tab'),
   labels: z.boolean().optional().describe('Draw ref labels over actionable elements'),
   grid: z.boolean().optional().describe('Draw a 0 to 1 coordinate grid, for placing pointer actions on a painted canvas'),

@@ -25,7 +25,7 @@ defineCheck({
   description:
     'Queue and steering, Stop with returned messages, no Take over and a message after Stop, Continue after the cap.',
   async run() {
-    await seedFixtureModel();
+    await seedFixtureModel(64000);
     const page = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
     await waitForLoad(page.id!);
     const view = await chrome.tabs.create({
@@ -40,21 +40,23 @@ defineCheck({
     try {
       // 1. Queue and steering: the second message waits while the first turn works, then reaches the model.
       await scriptReplies([
-        { toolCalls: [{ name: 'read', input: {} }], delayMs: 1500 },
+        { toolCalls: [{ name: 'read', input: {} }], delayMs: 5000 },
         { text: 'Answered with the steering.', run: true },
       ]);
       await panel(id, 'type-send', { text: 'Read the page' });
       await sleep(300);
-      await panel(id, 'type-send', { text: 'Also count the words' });
-      report.queued = (await until(body, b => b.includes('Sent when the current action finishes'), 'queued')).includes(
+      await panel(id, 'fill', { label: 'Ask anything…', text: 'Also count the words' });
+      await panel(id, 'click', { label: 'Add to task' });
+      report.queued = (await until(body, b => b.includes('Added to this task: read at the next step'), 'queued')).includes(
         'Also count the words',
       );
       // The queue is in the run record too, so a worker restart would hand it back.
-      const scope = (await chrome.storage.session.get('nb.scope'))['nb.scope'] as
-        { tabs: Record<string, { conversationId: string }> } | undefined;
-      const stored = await getRun(scope?.tabs[id]?.conversationId ?? '');
-      report.queueStored = !!stored?.steering.some(q => q.text === 'Also count the words');
-      await waitForText(id, 'Answered with the steering.');
+      report.queueStored = !!(await until(async () => {
+        const scope = (await chrome.storage.session.get('nb.scope'))['nb.scope'] as { tabs: Record<string, { conversationId: string }> } | undefined;
+        const stored = await getRun(scope?.tabs[id]?.conversationId ?? '');
+        return stored?.steering.some(q => q.text === 'Also count the words') ? 'yes' : '';
+      }, Boolean, 'stored'));
+      await waitForText(id, 'Answered with the steering.', 20_000);
       const requests = await ofTheRun();
       report.steeringDelivered = JSON.stringify(requests.at(-1)).includes('Also count the words');
       await until(
@@ -103,6 +105,17 @@ defineCheck({
       const afterStop = await ofTheRun();
       report.stopNoteSent = JSON.stringify(afterStop.at(-1)).includes('the user stopped the run');
       await until(status, s => s === 'Done', 'done 3');
+
+      // A new command after Stop does not carry the stopped one along.
+      await scriptReplies([{ text: 'Slow third', delayMs: 4000, run: true }, { text: 'Did the new one.', run: true }]);
+      await panel(id, 'type-send', { text: 'Fill the whole form' });
+      await sleep(400);
+      await panel(id, 'click', { label: 'Stop' });
+      await until(status, s => s === 'Stopped', 'stopped again');
+      await panel(id, 'type-send', { text: 'Tell me the page title' });
+      await waitForText(id, 'Did the new one.');
+      report.stoppedNotCarried = JSON.stringify((await ofTheRun()).at(-1)).includes('Do not continue it or any part of it');
+      await until(status, s => s === 'Done', 'done 4');
 
       // 4. The turn cap and Continue.
       const settings = (await chrome.storage.local.get('nb.settings'))['nb.settings'] ?? {};

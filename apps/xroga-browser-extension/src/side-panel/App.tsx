@@ -25,6 +25,7 @@ import { NoticeCard } from './NoticeCard';
 import { WhatsNewCard, useWhatsNew } from './WhatsNewCard';
 import { RatingCard, ratingMovedOn, useRatingCard } from './RatingCard';
 import { TabBar } from './TabBar';
+import { NewBuildBar } from './NewBuildBar';
 import { QueueList, RunBar } from './RunControls';
 import type { MessageKey } from '@src/ui/i18n';
 import type { PanelCommand } from '@src/ui/protocol';
@@ -37,6 +38,7 @@ import { HistoryIcon, LogoMark, NewChatIcon, SettingsIcon } from '@src/ui/icons'
 import { websiteUrl } from '@src/ui/links';
 import { Plugins } from './Plugins';
 import { XROGA_PRODUCT } from '@src/xroga/product';
+import { HOLD_KEY } from '@src/extension/page-hold';
 import { XROGA_REF } from '@src/xroga/model';
 import { WORKSPACE_ENVIRONMENT } from '@src/xroga/workspace';
 
@@ -181,7 +183,15 @@ export function App() {
   const [held, setHeld] = useState<string | null>(null);
   /** Tabs picked with @ before the conversation exists; shared with the first message. */
   const [pluginsOpen, setPluginsOpen] = useState(false);
-  const [stayOnTabFor, setStayOnTabFor] = useState<string>();
+  const [followFor, setFollowFor] = useState<string>();
+  /** Which tasks' pages are locked against the person's clicks and scrolling, or unlocked by them. */
+  const [holds, setHolds] = useState<Record<string, 'locked' | 'open'>>({});
+  useEffect(() => {
+    const read = () => void chrome.storage.session?.get(HOLD_KEY).then(stored => setHolds((stored[HOLD_KEY] ?? {}) as Record<string, 'locked' | 'open'>), () => undefined);
+    read();
+    chrome.storage.session?.onChanged.addListener(read);
+    return () => chrome.storage.session?.onChanged.removeListener(read);
+  }, []);
   const [pendingTabs, setPendingTabs] = useState<Array<{ tabId: number; title: string }>>([]);
   const [confirmNewChat, setConfirmNewChat] = useState(false);
   /** Text to put back into the composer: queued messages returned on Stop, or one taken back to edit. */
@@ -229,6 +239,8 @@ export function App() {
     let room = (XROGA_PRODUCT ? MAX_XROGA_FILES : MAX_FILES) - files.length;
     const available = MAX_XROGA_FILES - files.length;
     if (XROGA_PRODUCT && list.length > available) setAttachError('Attach up to ten files per task.');
+    // A file past the limit is not kept: say so, or it looks attached.
+    if (!XROGA_PRODUCT && list.length > room) setAttachError(t('composer.attachFull', { count: MAX_FILES }));
     for (let file of XROGA_PRODUCT ? list.slice(0, Math.max(0, available)) : list) {
       if (XROGA_PRODUCT && /\.(?:pdf|docx|xlsx)$/i.test(file.name) && file.size <= MAX_XROGA_FILE) {
         try {
@@ -371,8 +383,6 @@ export function App() {
     void settingsStorage.set(s => ({ ...s, defaultModel: next.model, reasoning: next.reasoning }));
   };
   const active = isActive(state.status);
-  // A queued message the person sent "now": the current step is stopped, then this goes out as the next message of the same conversation.
-  const [sendNow, setSendNow] = useState<string | null>(null);
   const ratingCard = useRatingCard(state.conversationId, state.startedAt, active, XROGA_PRODUCT || !!whatsNew);
   /** Sends a command the user gave that starts a run; with the rating card showing, it is their Maybe later. */
   const startRun = (command: PanelCommand) => {
@@ -489,15 +499,6 @@ export function App() {
     setQuotes([]);
     clearFiles();
   };
-
-  useEffect(() => {
-    if (sendNow === null || active) return;
-    const text = sendNow;
-    setSendNow(null);
-    sendMessage(text);
-    // sendMessage reads this render's state; it is meant to run once when the stopped task is idle.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sendNow, active]);
 
   const runShortcut = (s: SavedShortcut) => {
     if (XROGA_PRODUCT && !paired) return signIn();
@@ -734,17 +735,26 @@ export function App() {
         prompts={state.prompts}
         answer={(promptId, answer) => client?.send({ type: 'answer', promptId, answer })}
       />
+      {active && state.conversationId && holds[state.conversationId] ? (
+        <div className="flex flex-wrap items-center gap-2 px-3 pb-1 text-xs" data-role="page-hold">
+          <span className="text-nb-muted">{holds[state.conversationId] === 'locked' ? '🔒 Page locked while I work' : '🔓 Page unlocked'}</span>
+          <button type="button" className="rounded-full border border-amber-600 bg-amber-600 px-2.5 py-1 font-medium text-white hover:bg-amber-700"
+            onClick={() => state.conversationId && client?.send({ type: 'page-lock', conversationId: state.conversationId, lock: holds[state.conversationId] !== 'locked' })}>
+            {holds[state.conversationId] === 'locked' ? 'Unlock page' : 'Lock page'}
+          </button>
+        </div>
+      ) : null}
       {XROGA_PRODUCT && active && state.conversationId ? (
         <div className="flex flex-wrap items-center gap-2 px-3 pb-1 text-xs text-nb-muted">
-          <button type="button" aria-pressed={stayOnTabFor !== state.conversationId}
-            className="rounded px-1 py-0.5 hover:bg-nb-surface"
+          <button type="button" aria-pressed={followFor === state.conversationId}
+            className="rounded-full border border-teal-600 bg-teal-600 px-2.5 py-1 font-medium text-white hover:bg-teal-700 aria-[pressed=false]:bg-transparent aria-[pressed=false]:text-teal-700 dark:aria-[pressed=false]:text-teal-300"
             onClick={() => {
               if (!state.conversationId) return;
-              const follow = stayOnTabFor === state.conversationId;
-              setStayOnTabFor(follow ? undefined : state.conversationId);
+              const follow = followFor !== state.conversationId;
+              setFollowFor(follow ? state.conversationId : undefined);
               client?.send({ type: 'follow-agent', conversationId: state.conversationId, follow });
-            }}>{stayOnTabFor === state.conversationId ? 'Stay on current tab' : 'Follow agent'}</button>
-          <button type="button" className="rounded px-1 py-0.5 underline hover:bg-nb-surface"
+            }}>{followFor === state.conversationId ? 'Following the task' : 'Follow the task'}</button>
+          <button type="button" className="rounded-full border border-indigo-600 bg-indigo-600 px-2.5 py-1 font-medium text-white hover:bg-indigo-700"
             onClick={() => state.conversationId && client?.send({ type: 'jump-agent', conversationId: state.conversationId })}>
             Jump to task tab
           </button>
@@ -776,12 +786,6 @@ export function App() {
         onDelete={item =>
           state.conversationId && client?.send({ type: 'unqueue', conversationId: state.conversationId, id: item.id })
         }
-        onSendNow={item => {
-          if (!state.conversationId || !client) return;
-          client.send({ type: 'unqueue', conversationId: state.conversationId, id: item.id });
-          setSendNow(item.text);
-          client.send({ type: 'stop', conversationId: state.conversationId });
-        }}
       />
       <TabBar
         tabs={XROGA_PRODUCT || !state.conversationId ? pendingTabs.map(p => ({ ...p, url: '', origin: 'user' as const })) : state.tabs}
@@ -792,6 +796,7 @@ export function App() {
       />
       </div>
       {XROGA_PRODUCT ? <Plugins open={pluginsOpen} onOpenChange={setPluginsOpen} /> : null}
+      <NewBuildBar />
       <Composer
         active={active}
         onPlugins={XROGA_PRODUCT ? () => setPluginsOpen(true) : undefined}

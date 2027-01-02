@@ -77,9 +77,10 @@ export function scrubCredentialLike(text: string): string {
     try {
       const u = new URL(url);
       let changed = false;
+      // The whole parameter goes, name and value: the server refuses a link for the name alone, so "token=removed" was still refused.
       for (const key of [...u.searchParams.keys()]) {
         if (SECRET_PARAM.test(key)) {
-          u.searchParams.set(key, 'removed');
+          u.searchParams.delete(key);
           changed = true;
         }
       }
@@ -117,6 +118,31 @@ export function diagnoseSecretShape(value: unknown, path = '$', depth = 0): stri
     }
   }
   return null;
+}
+
+/** The server reads a long string in pieces of this many characters, each starting this far before its boundary (checkDataBounded). */
+const SERVER_PIECE = 20_000;
+const SERVER_OVERLAP = 256;
+
+function sendable(text: string): string {
+  // Half an emoji (text cut in the middle of one) makes the server's check fail, which it reports as a secret, and the run stays stuck on it.
+  let out = text.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '\ufffd');
+  // A whole emoji across one of the server's cuts is halved by the server itself, so it is replaced too. Lengths stay as they are.
+  for (let cut = SERVER_PIECE - SERVER_OVERLAP; cut < out.length; cut += SERVER_PIECE) {
+    for (const at of [cut, cut + SERVER_OVERLAP]) {
+      const code = out.charCodeAt(at);
+      if (code >= 0xdc00 && code <= 0xdfff) out = `${out.slice(0, at - 1)}  ${out.slice(at + 1)}`;
+    }
+  }
+  return out;
+}
+
+/** The last step before a model request leaves: every string in it, made readable to the server's check. */
+export function sendableDeep<T>(value: T): T {
+  if (typeof value === 'string') return sendable(value) as unknown as T;
+  if (Array.isArray(value)) return value.map(v => sendableDeep(v)) as unknown as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, sendableDeep(v)])) as T;
+  return value;
 }
 
 /** Keys whose value is image bytes: never changed. */

@@ -22,7 +22,8 @@ defineCheck({
     await seedFixtureModel();
     await scriptReplies([
       { toolCalls: [{ name: 'tabs', input: { action: 'open', url: `${FIXTURE_ORIGIN}/c-effects.html` } }] },
-      { toolCalls: [{ name: 'done', input: { outcome: 'success', summary: 'Opened the effects page.' } }] },
+      // The task then waits for an answer: one that had ended would have closed the tab it opened.
+      { text: 'Opened the effects page.', toolCalls: [{ name: 'ask_user', input: { question: 'Go on?' } }] },
     ]);
     const start = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/c-text.html`, active: false });
     const other = await chrome.tabs.create({ url: `${FIXTURE_ORIGIN}/index.html`, active: false });
@@ -72,8 +73,8 @@ defineCheck({
 
       // Share a tab with @.
       await panel(id, 'fill', { label: 'Ask anything…', text: '@Fixt' });
-      await sleep(400);
-      await panel(id, 'click', { label: 'Fixtures' });
+      // The list of tabs may take a moment to be there.
+      await until(async () => (await panel(id, 'click', { label: 'Fixtures' })).ok, ok => ok === true, 'the tab is offered after @');
       await until(
         async () => (await chrome.tabs.get(other.id!)).groupId,
         g => g === startTab.groupId,

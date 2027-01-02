@@ -54,11 +54,26 @@ export function namedTools(text: string, tools: readonly AgentTool[]): string[] 
  * The tool list a run starts with, and the full list it can load from (absent when everything is already in). What is already known to be needed is wired in from the first
  * turn: the tools the request's words fit, the ones its skills and guidance name, and the file tools when a file came with it.
  */
-export function startingTools(full: AgentTool[], request: string, known: { guidance?: string; files?: boolean } = {}): { tools: AgentTool[]; full?: AgentTool[] } {
+const HUNT_TOOLS: ReadonlySet<string> = new Set(['find_opportunities', 'find_contacts', 'leads', 'outreach', 'job_alerts', 'find_businesses', 'find_hiring', 'hunt_leads']);
+// English and Roman Urdu/Hindi words that mean people, companies, work or reaching out are wanted.
+const HUNT_WORDS = /lead|client|customer|prospect|job|hiring|hire|recruit|vacan|career|business|compan|agenc|vendor|supplier|founder|startup|investor|sponsor|influencer|creator|buyer|seller|freelanc|gig|project|work for|contact|e-?mail|phone|outreach|pitch|message|follow.?up|sales|market|opportunit|find people|dhoond|dhundh|kaam|naukri|gahak|grahak/i;
+
+const WORKER_TOOLS: ReadonlySet<string> = new Set(['start_parallel_tasks', 'parallel_task_status']);
+// Asked for by name, many items, or several separate things to cover.
+const SPLIT_WORDS = /\b([3-9]\d|\d{3,})\b|agents?\b|workers?\b|parallel|leads?\b|clients|customers|prospects|jobs\b|compare|several|multiple|research|each of|for each|एजेंट|वर्कर|ایجنٹ/i;
+
+export function startingTools(full: AgentTool[], request: string, known: { guidance?: string; files?: boolean; keep?: readonly string[] } = {}): { tools: AgentTool[]; full?: AgentTool[] } {
   const rest = full.filter(t => !CORE_TOOLS.has(t.name));
   const fits = new Set(matchCapabilities(request, capabilityEntries(rest)).map(hit => hit.call.split(' ')[0]));
-  for (const name of [...namedTools(known.guidance ?? '', rest), ...(known.files ? FILE_TOOLS : [])]) fits.add(name);
-  const deferred = rest.filter(t => !fits.has(t.name));
+  for (const name of [...namedTools(known.guidance ?? '', rest), ...(known.files ? FILE_TOOLS : []), ...(known.keep ?? [])]) fits.add(name);
+  // Asked to close tabs: the one tool that closes many at once is there from the first reply.
+  if (/tab|टैब|ٹیب/i.test(request) && /clos|band|बंद|بند/i.test(request)) fits.add('browser_data');
+  // Client, job and business hunting is paid for on every turn it is offered: left out when the request plainly is not about that.
+  // Only a plain English request is judged this way; in any other script the words cannot be read, so the tools stay.
+  const hunting = !/^[\x00-\x7F\u2018-\u201D\u2026]*$/.test(request) || HUNT_WORDS.test(`${request}\n${known.guidance ?? ''}`);
+  // A worker is a whole run of its own, paid like one: offered from the start only for work that splits.
+  const splits = SPLIT_WORDS.test(`${request}\n${known.guidance ?? ''}`);
+  const deferred = full.filter(t => !fits.has(t.name) && (!CORE_TOOLS.has(t.name) || (!hunting && HUNT_TOOLS.has(t.name)) || (!splits && WORKER_TOOLS.has(t.name))));
   if (!deferred.length) return { tools: full };
   return { tools: [...full.filter(t => !deferred.includes(t)), loadTool(deferred)], full };
 }

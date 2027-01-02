@@ -42,9 +42,9 @@ export function FullAccessToggle() {
       className={'flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs font-medium disabled:opacity-60 ' +
         (on ? 'border-green-600 bg-green-600 text-white hover:bg-green-700' : 'border-nb-border text-nb-muted hover:bg-nb-surface hover:text-nb-fg')}>
       <span aria-hidden="true" className={'inline-block size-2 rounded-full ' + (on ? 'bg-white' : 'bg-nb-muted')} />
-      <span className="whitespace-nowrap max-[419px]:sr-only">{label}</span>
+      <span className="whitespace-nowrap max-[499px]:sr-only">{label}</span>
       {/* A narrow panel gets the short words, so the whole row (and Stop) stays inside the chat bar. */}
-      <span aria-hidden="true" className="whitespace-nowrap max-[279px]:hidden min-[420px]:hidden">{mode === undefined ? 'Full' : on ? 'Full: ON' : 'Full: OFF'}</span>
+      <span aria-hidden="true" className="whitespace-nowrap max-[279px]:hidden min-[500px]:hidden">{mode === undefined ? 'Full' : on ? 'Full: ON' : 'Full: OFF'}</span>
       {on ? <span aria-hidden="true" className="min-[280px]:hidden">✓</span> : null}
     </button>
   );

@@ -72,6 +72,16 @@ const SHOULD: Array<[string, string]> = [
   ['why is my checkout page slow, find the failing requests and console errors', 'page-speed-and-errors'],
   ['compare the price of an iphone 16 across three shops and find the cheapest delivery', 'price-comparison-shopping'],
   ['does this site offer webmcp tools for agents, list the registered page tools and call one', 'tools-a-page-offers-an-agent'],
+  ['which open source repositories do browser automation', 'open-source-browser'],
+  ['give me open source github repos for agent planning and orchestration', 'open-source-agents'],
+  ['open source repositories for a web crawler or scraping library', 'open-source-research'],
+  ['open source github repos for prospect enrichment and osint', 'open-source-prospecting'],
+  ['open source repositories for agent memory deduplication and tracing', 'open-source-reliability'],
+  ['open source repo library for mjml responsive email templates', 'open-source-email-templates'],
+  ['open source repositories for an smtp mail server delivery library', 'open-source-email-sending'],
+  ['open source repositories for email validation spf dkim dmarc', 'open-source-email-validation'],
+  ['open source repositories for newsletter campaign crm helpdesk inbox', 'open-source-campaigns-crm'],
+  ['open source repositories for workflow automation scheduler', 'open-source-automation'],
 ];
 
 // Near-misses: the words overlap a skill, the need is another one. None of them should put the skill that shares its words first.

@@ -132,7 +132,8 @@ async function searchOnce(ctx: ToolContext, args: WebSearchArgs): Promise<ToolOu
     const here = ctx.tabId;
     const hereUrl = typeof here === 'number' ? ((await ctx.controller.host.tabs.get(here).catch(() => undefined))?.url ?? '') : '';
     // Only a tab this session still holds: a tab let go during the run failed the whole search with TAB_NOT_IN_SESSION (live hunt, 2026-12-23).
-    const inPlace = typeof here === 'number' && ctx.session.hasTab(here) && !busy.has(here) && isStartOrResults(hereUrl);
+    // Only while the view follows the task: otherwise the page the person is on stays as it is and the search has a tab of its own.
+    const inPlace = typeof here === 'number' && ctx.session.hasTab(here) && !busy.has(here) && isStartOrResults(hereUrl) && (await ctx.session.shouldReveal(here));
     let tabId: number;
     if (inPlace) {
       tabId = here as number;

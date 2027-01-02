@@ -32,7 +32,9 @@ export const chromeTabHost: TabHost = {
     return (await chrome.tabs.query({})).filter(t => t.id !== undefined).map(toHostTab);
   },
   async open(url, options = {}) {
-    const tab = await chrome.tabs.create({ url, active: options.active ?? true, openerTabId: options.openerTabId });
+    // The new tab must go in its opener's window: Chrome refuses one that would open in whichever window is in front.
+    const opener = options.openerTabId === undefined ? undefined : await chrome.tabs.get(options.openerTabId).catch(() => undefined);
+    const tab = await chrome.tabs.create({ url, active: options.active ?? true, ...(opener ? { openerTabId: opener.id, windowId: opener.windowId } : {}) });
     if (tab.id !== undefined) tabOpenedHook?.(tab.id, options.active === false);
     return toHostTab(tab);
   },

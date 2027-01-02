@@ -1,7 +1,7 @@
 // Activity follows worker events and actual response text.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { elapsed, phaseOf } from '../Activity';
+import { Activity, elapsed, phaseOf } from '../Activity';
 import { Transcript } from '../Transcript';
 import type { DisplayEntry, ToolRow } from '@src/ui/protocol';
 
@@ -137,5 +137,14 @@ describe('activity status line', () => {
       )?.length ?? 0;
     expect(lines({ waiting: false })).toBe(0);
     expect(lines()).toBe(2);
+  });
+});
+
+describe('screenshots in the chat', () => {
+  it('stay in view while the steps are folded away', () => {
+    const rows = [{ toolCallId: 's1', tool: 'screenshot', args: {}, status: 'done', thumbnail: 'data:image/jpeg;base64,AAAA' }] as unknown as ToolRow[];
+    const html = renderToStaticMarkup(<Activity rows={rows} start={0} end={1000} />);
+    expect(html).toContain('data-role="shots"');
+    expect(html).toContain('src="data:image/jpeg;base64,AAAA"');
   });
 });

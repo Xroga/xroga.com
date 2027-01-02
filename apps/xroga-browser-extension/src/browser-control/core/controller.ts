@@ -30,6 +30,10 @@ import { TOOL_HANDLERS } from './tools';
 import { maskSecrets, redactArgs } from './redact';
 import { MASK } from './perception/masking';
 
+/** What a read reports when the page changed under it: safe to read again. A person detaching the debugger is not among them. */
+export const PAGE_MOVED = /Cannot find context with specified id|Execution context was destroyed|Inspected target navigated|No frame (with|for) |Session with given id not found/i;
+const PAGE_MOVED_RETRY_MS = 400;
+
 export interface ControllerHost {
   attacher: Attacher;
   tabs: TabHost;
@@ -426,7 +430,7 @@ export class Controller {
           state.attaching = null;
         });
     }
-    return state.attaching;
+    return answeredInTime(state.attaching, tabId);
   }
 
   #policiesFor(tabId: number): UrlPolicy[] {
@@ -511,6 +515,27 @@ export function toProtocolError(error: unknown, readOnly: boolean): ProtocolErro
     `[layer] internal error: ${(error instanceof Error ? error.stack : String(error))?.replace(/\n\s*/g, ' | ')}`,
   );
   return new LayerError('INTERNAL', message, { delivered: readOnly ? false : 'unknown' }).toProtocol();
+}
+
+/** A healthy tab connects in milliseconds. A frozen page holds the connection for as long as it stays frozen (minutes were seen). */
+export const ATTACH_WAIT_MS = 20_000;
+
+/** Waits for a tab's connection, but not for ever. The connection goes on being made, so a later call finds it ready. */
+function answeredInTime<T>(pending: Promise<T>, tabId: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new LayerError(
+            'TIMEOUT',
+            `The page in tab ${tabId} has not answered for ${ATTACH_WAIT_MS / 1000} seconds: it is frozen or very busy. Nothing was done. Reload it, open the address in a new tab, or try it again shortly.`,
+          ),
+        ),
+      ATTACH_WAIT_MS,
+    );
+  });
+  return Promise.race([pending, late]).finally(() => clearTimeout(timer));
 }
 
 export class Session {
@@ -818,7 +843,13 @@ export class Session {
         if (tabId !== null && (tool === 'press' || (tool === 'type' && !(args as { target?: unknown }).target))) await refuseIfPersonMovedFocus(ctx);
         return handler(ctx, args);
       };
-      const outcome = tabId === null ? await run() : await this.controller.locks.run(tabId, run);
+      const attempt = () => (tabId === null ? run() : this.controller.locks.run(tabId, run));
+      // A read that lost its page for a moment (a redirect or reload while it was read) is read once more instead of reported as a failed step.
+      const outcome = await attempt().catch(async (error: unknown) => {
+        if (!readOnly || options.signal?.aborted || !PAGE_MOVED.test(error instanceof Error ? error.message : String(error))) throw error;
+        await new Promise(resolve => setTimeout(resolve, PAGE_MOVED_RETRY_MS));
+        return attempt();
+      });
       result = this.#render(tool, outcome, tabId);
     } catch (error) {
       const protocolError = toProtocolError(error, readOnly);

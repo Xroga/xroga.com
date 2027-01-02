@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Source data</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<h1>Source data</h1>
+<p>Brief: MARK-HEADING copy the price list into the form.</p>
+<table><thead><tr><th>Item</th><th>Price</th></tr></thead><tbody id="rows"></tbody></table>
+<details><summary>Terms</summary><p>MARK-COLLAPSED delivery within 9 days.</p></details>
+<p>Note</p><textarea aria-label="Notes">MARK-TEXTAREA call before delivery</textarea>
+<input aria-label="Reference" value="MARK-INPUT-7731">
+<div contenteditable="true" aria-label="Editor">MARK-EDITABLE paragraph in an editor</div>
+<div id="host"></div>
+<iframe title="Supplier" src="http://127.0.0.1:8787/c-source-frame.html" width="500" height="120"></iframe>
+<script>
+  document.getElementById('rows').innerHTML = Array.from({ length: 600 }, (_, i) => `<tr><td>Item ${i + 1}</td><td>${(i + 1) * 3} USD</td></tr>`).join('');
+  document.getElementById('host').attachShadow({ mode: 'closed' }).innerHTML = '<p>MARK-SHADOW warranty two years</p>';
+</script>
+</body>
+</html>

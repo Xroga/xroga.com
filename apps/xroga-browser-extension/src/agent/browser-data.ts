@@ -9,11 +9,11 @@ export const BROWSER_DATA_TOOL = {
   source: 'agent' as const,
   group: 'working' as const,
   description:
-    "The person's own browser: history_search, bookmarks_search, bookmark_add, tabs_all, tabs_duplicates, tabs_group, tabs_group_by_site, tabs_ungroup, downloads_list (recent downloads: name, state, size). History and bookmarks need the person's permission in Settings. Nothing is closed or deleted.",
+    "The person's own browser: history_search, bookmarks_search, bookmark_add, tabs_all, tabs_duplicates, tabs_group, tabs_group_by_site, tabs_ungroup, tabs_close (many at once, by tabIds; only when the person asked to close tabs), downloads_list (recent downloads: name, state, size). History and bookmarks need the person's permission in Settings. Only tabs_close closes anything; pinned tabs and the tab in front stay.",
   parameters: {
     type: 'object',
     properties: {
-      action: { type: 'string', enum: ['history_search', 'bookmarks_search', 'bookmark_add', 'tabs_all', 'tabs_duplicates', 'tabs_group', 'tabs_group_by_site', 'tabs_ungroup', 'downloads_list'] },
+      action: { type: 'string', enum: ['history_search', 'bookmarks_search', 'bookmark_add', 'tabs_all', 'tabs_duplicates', 'tabs_group', 'tabs_group_by_site', 'tabs_ungroup', 'tabs_close', 'downloads_list'] },
       text: { type: 'string', maxLength: 200 },
       days: { type: 'number', minimum: 1, maximum: 3650 },
       max: { type: 'number', minimum: 1, maximum: 500 },
@@ -30,6 +30,8 @@ export const BROWSER_DATA_TOOL = {
 export const READ_ACTIONS = new Set(['history_search', 'bookmarks_search', 'tabs_all', 'tabs_duplicates', 'downloads_list']);
 
 export interface TabInfo {
+  pinned?: boolean;
+  active?: boolean;
   id?: number;
   windowId?: number;
   groupId?: number;
@@ -164,6 +166,16 @@ export async function runBrowserData(args: Record<string, unknown>, api?: Chrome
         lines.push(`- ${p.host}: ${p.tabIds.length} tabs → group ${groupId}`);
       }
       return { text: [`tabs · ${plans.length} groups made by site (nothing closed; tabs_ungroup undoes it)`, ...lines].join('\n'), isError: false };
+    }
+    if (action === 'tabs_close') {
+      const wanted = new Set((Array.isArray(args.tabIds) ? args.tabIds : []).map(Number));
+      if (!wanted.size) return { text: 'error: tabs_close needs tabIds (see tabs_all).', isError: true };
+      // The tab in front of each window and pinned tabs stay: the person is looking at one and kept the other on purpose.
+      const open = tabs.filter(t => t.id !== undefined && wanted.has(t.id));
+      const close = open.filter(t => !t.pinned && !t.active && !/^chrome-extension:/i.test(t.url ?? '')).map(t => t.id!);
+      if (close.length) await c.tabs.remove(close);
+      const kept = open.length - close.length;
+      return { text: `closed ${close.length} tabs${kept ? `; ${kept} kept (in front, pinned or an extension page)` : ''}${wanted.size > open.length ? `; ${wanted.size - open.length} were already gone` : ''}. Reopen one with Ctrl+Shift+T.`, isError: false };
     }
     if (action === 'tabs_ungroup') {
       const ids = (Array.isArray(args.tabIds) ? args.tabIds : []).map(Number).filter(n => Number.isInteger(n));

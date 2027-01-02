@@ -4,6 +4,7 @@ import { PANEL_PORT_NAME } from '@src/ui/protocol';
 import type { PanelCommand, PanelEvent } from '@src/ui/protocol';
 import type { PanelConnection, RunManager } from './run-manager';
 import { observeCommand } from './analytics';
+import { pauseIfClosed } from './panel-closed';
 
 export function listenForPanels(manager: RunManager): void {
   const panelUrl = chrome.runtime.getURL('/sidepanel.html');
@@ -26,6 +27,8 @@ export function listenForPanels(manager: RunManager): void {
       open = false;
       manager.connections.delete(connection);
       connection.unsubscribe?.();
+      // A real side panel has no tab of its own; the same page opened in a tab (development, checks) is not "closing Xroga".
+      if (!port.sender?.tab) void pauseIfClosed(manager, connection);
     });
     const run = (command: PanelCommand) =>
       handle(manager, connection, command).catch(error => {

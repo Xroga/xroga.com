@@ -3,7 +3,7 @@
 // blocked sites and tab placement passed in.
 import type { Controller, Session, SessionConfig, TabsData } from '@src/browser-control';
 import type { LayerPort } from '@src/agent/ports';
-import { showActionPoint, type PageBorder } from './border';
+import { noteWorkedTab, showActionPoint, type PageBorder } from './border';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 import { noteActionPoint } from './screen-record';
 
@@ -13,7 +13,7 @@ export const AGENT_LABELS = ['[Nanobrowser note', 'browser-state', 'agent-notes'
 /** ask_user waits 15 minutes in agent sessions: a person may be in another window. */
 export const ASK_TIMEOUT_MS = 15 * 60_000;
 
-export function createAgentSession(controller: Controller, config: SessionConfig = {}): Session {
+export function createAgentSession(controller: Controller, config: SessionConfig = {}, worked?: (tabId: number) => void): Session {
   return controller.createSession({
     capabilities: ['human', 'files'],
     // Files come from chat attachments, or from a path on the person's own computer that they wrote in the chat (the agent loop checks that).
@@ -25,6 +25,8 @@ export function createAgentSession(controller: Controller, config: SessionConfig
     // each action's place is kept while a recording runs (record_screen), and shown on the page in the product build
     onActionPoint: async (tabId, point, kind) => {
       noteActionPoint(tabId, point, kind);
+      noteWorkedTab(tabId);
+      worked?.(tabId);
       if (XROGA_PRODUCT) await showActionPoint(tabId, point, kind);
     },
     ...config,

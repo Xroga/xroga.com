@@ -6,7 +6,9 @@ import { parseCsv } from './sheet-read';
 import type { AgentTool } from './tools';
 
 export interface GridStepResult { ok: boolean; text: string; errorCode?: string }
-export type GridCall = (tool: 'type' | 'press', input: Record<string, unknown>) => Promise<GridStepResult>;
+/** Google's Name Box carries no label, so a search by name finds only the menu button beside it: its fixed id finds the box. */
+export const NAME_BOX_CSS = '#t-name-box, input.waffle-name-box';
+export type GridCall = (tool: 'type' | 'press' | 'find', input: Record<string, unknown>) => Promise<GridStepResult>;
 export interface GridArgs { rows: unknown[][]; cell?: string; tabId?: number; overwrite?: boolean; header?: unknown[] }
 
 /** Lead-book fields as sheet columns, in the order a lead list is read. */
@@ -183,9 +185,14 @@ export async function runWriteGrid(args: GridArgs, call: GridCall, readBack?: Re
     let moved: GridStepResult = { ok: false, text: '' };
     for (const role of ['combobox', 'textbox']) {
       moved = await call('type', { ...tab, target: { role, name: 'Name Box' }, text: `${addr.toUpperCase()}\n`, intent });
-      if (moved.ok) break;
+      if (moved.ok) return moved;
     }
-    return moved;
+    const found = await call('find', { ...tab, css: NAME_BOX_CSS });
+    const ref = found.ok ? /\[([a-z]{1,4}\d+)\]/.exec(found.text)?.[1] : undefined;
+    if (!ref) return moved;
+    // The box holds the current address, and typing alone adds to it: it is selected first, so the new address replaces it.
+    const selected = await call('press', { ...tab, target: { ref }, keys: 'Mod+a', intent });
+    return selected.ok ? call('type', { ...tab, text: `${addr.toUpperCase()}\n`, intent }) : selected;
   };
   if (at) {
     const moved = await goTo(args.cell!);

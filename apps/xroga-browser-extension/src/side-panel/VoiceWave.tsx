@@ -35,5 +35,11 @@ export function VoiceWave({ levels, className }: { levels: number[]; className?:
     draw();
     return () => cancelAnimationFrame(frame);
   }, [levels]);
-  return <canvas ref={canvas} className={className} aria-hidden="true" data-testid="voice-wave" />;
+  // The canvas is laid over its box: a canvas in the flow has the width of its own drawing, which is set from the box, and could push the box
+  // past the panel on a scaled screen.
+  return (
+    <div className={`relative ${className ?? ''}`}>
+      <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden="true" data-testid="voice-wave" />
+    </div>
+  );
 }

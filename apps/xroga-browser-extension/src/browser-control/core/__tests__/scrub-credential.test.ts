@@ -16,7 +16,7 @@ describe('scrubCredentialLike', () => {
     expect(serverSecretValue.test(page)).toBe(true);
     const clean = scrubCredentialLike(page);
     expect(serverSecretValue.test(clean)).toBe(false);
-    expect(clean).toContain('Contact us at https://agency.test/contact?ref=home&session_token=removed&page=2 today.');
+    expect(clean).toContain('Contact us at https://agency.test/contact?ref=home&page=2 today.');
     expect(clean).toContain('credential-like text removed');
     expect(clean).toContain('https://www.google.com/sorry/index?continue=');
   });

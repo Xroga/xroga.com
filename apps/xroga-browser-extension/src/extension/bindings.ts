@@ -1,6 +1,7 @@
 // TabScope: which conversation each tab belongs to, how it came to be there, and each conversation's tab group. The
 // panel's address carries nothing: the worker keeps the map, in storage.session, since tab IDs do not outlive the
 // browser session. Grouping needs no permission; the group's title and colour need tabGroups, which is optional.
+import { RESULT_DOC, tidyPlan, type TaskTab } from './finish-tidy';
 import { siteOf } from '@src/browser-control';
 import { closeTabKeepingPanel } from '@src/browser-control/host/chrome-host';
 import type { RunStatus } from '@src/store/types';
@@ -8,11 +9,29 @@ import type { ScopeTab } from '@src/ui/protocol';
 import { PANEL_PATH } from './panel';
 import { XROGA_PRODUCT } from '@src/xroga/product';
 
+/** Runs in the page: typed text that is still there. Search boxes do not count. A page that cannot answer has none. */
+function typedAndUnsent(): boolean {
+  const fields = document.querySelectorAll('textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="email"], input[type="tel"]');
+  return [...fields].some(el => {
+    const name = el.getAttribute('name') ?? '';
+    if (el.matches('[role="searchbox"], [role="combobox"]') || /^(q|query|search)$/i.test(name)) return false;
+    const field = el as HTMLInputElement;
+    const value = typeof field.value === 'string' ? field.value : (el.textContent ?? '');
+    return value.trim() !== '' && value !== (field.defaultValue ?? '');
+  });
+}
+
+async function hasDraft(tabId: number): Promise<boolean> {
+  const asked = chrome.scripting?.executeScript({ target: { tabId }, func: typedAndUnsent }).then(r => r[0]?.result === true, () => false);
+  // A page that does not answer does not hold the end of a task back.
+  return asked ? Promise.race([asked, new Promise<boolean>(resolve => setTimeout(() => resolve(false), 1_500))]) : false;
+}
+
 const KEY = 'nb.scope';
 const GROUP_BRAND = XROGA_PRODUCT ? 'Xroga' : 'Nanobrowser';
 
 interface ScopeState {
-  tabs: Record<string, { conversationId: string; origin: ScopeTab['origin'] }>;
+  tabs: Record<string, { conversationId: string; origin: ScopeTab['origin']; kept?: boolean }>;
   groups: Record<string, { groupId: number; windowId: number }>;
 }
 
@@ -152,6 +171,15 @@ export class TabScope {
     return { ok: true };
   }
 
+  /** The tab holds something the task made or sent: it stays open when the task ends. */
+  async keep(tabId: number): Promise<void> {
+    const state = await load();
+    const bound = state.tabs[tabId];
+    if (!bound || bound.kept) return;
+    bound.kept = true;
+    await save();
+  }
+
   /** Unshares a tab: it leaves the group, its panel is disabled, and it stays open. */
   async remove(
     conversationId: string,
@@ -196,6 +224,40 @@ export class TabScope {
     }
     delete state.groups[conversationId];
     await save();
+  }
+
+  /**
+   * A task ended: the coloured group goes, the tabs Xroga opened are closed, and the person's stay shared, so a follow-up goes on with them.
+   * Returns how many were closed, and the documents among them.
+   */
+  async finish(conversationId: string): Promise<{ closed: number; documents: string[] }> {
+    const state = await load();
+    const tabs: TaskTab[] = [];
+    for (const [id, b] of Object.entries(state.tabs)) {
+      if (b.conversationId !== conversationId) continue;
+      const tab = await chrome.tabs.get(Number(id)).catch(() => null);
+      if (tab) tabs.push({ id: tab.id!, url: tab.url ?? '', active: !!tab.active, pinned: !!tab.pinned, origin: b.origin, kept: b.kept });
+    }
+    // Asked side by side, and only of the pages that do not save themselves.
+    await Promise.all(tabs.map(async t => {
+      if (t.origin === 'agent' && !RESULT_DOC.test(t.url)) t.draft = await hasDraft(t.id);
+    }));
+    const plan = tidyPlan(tabs);
+    // The group is retired first: leaving it must not read as the person taking a tab away.
+    delete state.groups[conversationId];
+    for (const id of plan.close) delete state.tabs[id];
+    await save();
+    if (plan.activate !== undefined) await chrome.tabs.update(plan.activate, { active: true }).catch(() => undefined);
+    for (const id of plan.close) await closeTabKeepingPanel(id).catch(() => undefined);
+    for (const tab of tabs) if (!plan.close.includes(tab.id)) await chrome.tabs.ungroup(tab.id).catch(() => undefined);
+    if (plan.close.length) this.hooks.changed(conversationId, [], plan.close);
+    return { closed: plan.close.length, documents: plan.documents };
+  }
+
+  /** The tasks that still have tabs Xroga opened. */
+  async tasksWithAgentTabs(): Promise<string[]> {
+    const state = await load();
+    return [...new Set(Object.values(state.tabs).filter(b => b.origin === 'agent').map(b => b.conversationId))];
   }
 
   async agentTabCount(conversationId: string): Promise<number> {
@@ -288,6 +350,8 @@ export class TabScope {
     if (this.#grouping.has(tabId)) return;
     const state = await load();
     const owner = state.tabs[tabId]?.conversationId;
+    // Out of a group this extension has retired itself: still the task's tab.
+    if (owner && groupId < 0 && !state.groups[owner]) return;
     const joined = Object.entries(state.groups).find(([, g]) => g.groupId === groupId)?.[0];
     if (owner && owner !== joined) await this.remove(owner, tabId, { ungroup: false, keepPanel: !!joined });
     if (joined && owner !== joined) {

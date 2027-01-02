@@ -100,3 +100,19 @@ describe('write_grid checks itself in a sheet', () => {
     expect(sheet.cells[2]).toEqual(rows[1]);
   });
 });
+
+describe('a Name Box with no label', () => {
+  it('is found by its id and typed into', async () => {
+    const calls: Array<{ tool: string; input: Record<string, unknown> }> = [];
+    const r = await runWriteGrid({ cell: 'A1', rows: [['a']] }, async (tool, input) => {
+      calls.push({ tool, input });
+      if (tool === 'find') return { ok: true, text: '[gq7] textbox "" = "A1"' };
+      const target = input.target as { role?: string } | undefined;
+      return target?.role ? { ok: false, text: 'error NO_MATCH' } : { ok: true, text: 'typed' };
+    });
+    expect(r.ok).toBe(true);
+    // The old address is selected in the box first, so the new one replaces it instead of joining it.
+    expect(calls.map(c => c.tool).join()).toContain('find,press,type');
+    expect(calls.find(c => c.tool === 'press')?.input).toMatchObject({ target: { ref: 'gq7' }, keys: 'Mod+a' });
+  });
+});

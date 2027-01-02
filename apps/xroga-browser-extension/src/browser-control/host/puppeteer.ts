@@ -1,6 +1,7 @@
 // The only module that imports Puppeteer. It connects through ExtensionTransport (chrome.debugger) and
 // hands out the page whose frame manager tracks frames, out-of-process iframes included.
 import { logAgentInput } from './cdp-session';
+import { openForAgent } from './page-lock';
 import { connect, ExtensionTransport } from 'puppeteer-core/internal/puppeteer-core-browser.js';
 import type { KeyInput, PageEvent, ProtocolType } from 'puppeteer-core/internal/puppeteer-core-browser.js';
 import type { Browser } from 'puppeteer-core/internal/api/Browser.js';
@@ -28,11 +29,27 @@ export async function connectTab(tabId: number): Promise<PuppeteerConnection> {
   if (send) transport.send = (message: string) => {
     try {
       const m = JSON.parse(message) as { method?: unknown; params?: unknown };
-      if (typeof m.method === 'string' && m.method.startsWith('Input.')) logAgentInput(tabId, m.method, (m.params ?? {}) as Record<string, unknown>);
+      if (typeof m.method === 'string' && m.method.startsWith('Input.')) {
+        logAgentInput(tabId, m.method, (m.params ?? {}) as Record<string, unknown>);
+        setTimeout(openForAgent(tabId), 250);
+      }
     } catch {
       /* not JSON: nothing to log */
     }
     return send(message);
+  };
+  // Puppeteer lets go of the debugger without waiting: on a tab that has already closed that is an uncaught error.
+  const close = typeof transport.close === 'function' ? transport.close.bind(transport) : undefined;
+  if (close && typeof chrome !== 'undefined') transport.close = () => {
+    const detach = chrome.debugger.detach;
+    const quiet = (target: chrome.debugger.Debuggee) =>
+      Promise.resolve((detach as (t: chrome.debugger.Debuggee) => Promise<void>).call(chrome.debugger, target)).catch(() => undefined);
+    chrome.debugger.detach = quiet as typeof detach;
+    try {
+      close();
+    } finally {
+      chrome.debugger.detach = detach;
+    }
   };
   // The debugger is attached from here on: any failure detaches it again, or the tab could not be attached later.
   let browser: Browser | undefined;
