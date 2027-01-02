@@ -386,6 +386,15 @@ export async function pictureOfBuild(files: BuildFiles, signal?: AbortSignal, pa
 }
 
 /**
+ * A picture is taken once what the page asked for has arrived: a 3D model of twelve megabytes took longer than the three
+ * seconds once waited, so a working car was reported missing and "repaired" again and again (seen live 2027-01-02).
+ */
+export const SETTLE = 'var __busy=0,__asked=window.fetch&&window.fetch.bind(window);'
+  + 'if(__asked)window.fetch=function(){__busy++;var over=function(){__busy--};var got=__asked.apply(null,arguments);got.then(function(r){try{r.clone().arrayBuffer().then(over,over)}catch(e){over()}},over);return got};'
+  + 'window.__settled=function(least,most){var from=Date.now(),quiet=from;return new Promise(function(done){(function look(){var now=Date.now();if(__busy>0)quiet=now;window.__beat&&__beat();'
+  + 'if(now-from>=most||now-from>=least&&now-quiet>=1200)return done();setTimeout(look,200)})()})};';
+
+/**
  * Plays a little before the picture: through the title menu, then the usual movement keys, so what is judged is the
  * running game and not its menu or loading screen. Escape and P are left out, since they pause. Only a button of the
  * page is ever pressed, never a link or a download.
@@ -401,7 +410,7 @@ export const PLAY = 'var __frame=window.requestAnimationFrame.bind(window),__sto
   + 'var pressed=[],starter=function(){return [].filter.call(document.querySelectorAll("button,[role=button],input[type=button],input[type=submit]"),function(b){'
   + 'if(pressed.indexOf(b)>=0||b.disabled||!b.getClientRects().length||(b.closest&&b.closest("a,[download]")))return false;var look=getComputedStyle(b);if(look.visibility==="hidden"||look.pointerEvents==="none"||look.opacity==="0")return false;'
   + 'var t=String(b.textContent||b.value||"").replace(/\\s+/g," ").trim();return t.length<30&&/\\b(play|start|begin|go|sail|hunt|drive|fight|enter|race|new game)\\b/i.test(t)&&!/how|help|setting|option|download|share|full ?screen/i.test(t)})[0]};'
-  + 'await wait(2500);'
+  + 'await (window.__settled?window.__settled(2500,20000):wait(2500));'
   // A game still loading shows its button late, and a menu is often followed by a second one.
   + 'for(var round=0;round<3;round++){var start=starter();for(var i=0;!start&&!round&&i<12;i++){await wait(500);start=starter()}if(!start)break;pressed.push(start);start.click();await wait(1200)}'
   + 'var c=document.querySelector("canvas");if(c){var r=c.getBoundingClientRect(),o={bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};["pointerdown","mousedown","pointerup","mouseup","click"].forEach(function(t){c.dispatchEvent(new(t.charAt(0)==="p"?PointerEvent:MouseEvent)(t,o))})}'
@@ -425,7 +434,7 @@ export const ACT = 'var __played=window.__before;window.__before=async function(
  * the middle of its action, for the look-over. */
 export async function lookAtGame(files: BuildFiles, signal?: AbortSignal, page: Document = document): Promise<string | undefined> {
   const [opened, played, acting, models] = await Promise.all([
-    shoot(files, 'window.__before=function(){return new Promise(function(done){setTimeout(done,3000)})};window.__quality=0.8;', signal, page),
+    shoot(files, 'window.__before=function(){return window.__settled(3000,20000)};window.__quality=0.8;', signal, page),
     shoot(files, PLAY + 'window.__quality=0.8;', signal, page),
     shoot(files, PLAY + ACT + 'window.__quality=0.8;', signal, page),
     shoot(files, PLAY + SHEET + 'window.__quality=0.85;', signal, page),
@@ -466,7 +475,7 @@ async function shoot(files: BuildFiles, before: string, signal: AbortSignal | un
   const document = home ? checksDocument(withMemoryStorage(home), '', nonce) : kind === 'react' ? programDocument({ ...files, [CHECKS_FILE]: ' ' }, nonce) : undefined;
   if (!document) return;
   // The page is only looked at here: its controls are not all tried, and its own checks are not run.
-  const looked = document.replace(/<head[^>]*>/i, (tag) => `${tag}<script>window.__wide=${wide};Object.defineProperty(window,'__press',{get:function(){},set:function(){}});${before}</script>`);
+  const looked = document.replace(/<head[^>]*>/i, (tag) => `${tag}<script>window.__wide=${wide};Object.defineProperty(window,'__press',{get:function(){},set:function(){}});${SETTLE}${before}</script>`);
   return (await runSealed(files, looked, nonce, kind === 'react' || needsEngineFrame(home!), signal, page, undefined, undefined, wide)).picture;
 }
 
