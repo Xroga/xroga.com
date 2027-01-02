@@ -25,8 +25,8 @@ const words = (text: string) => new Set(text.toLowerCase().split(/[^a-z0-9+#]+/)
 const short = (name: string) => name.split('/')[1]!.toLowerCase();
 
 const LEAST = 5, MOST = 10, MOST_PER_AREA = 3;
-/** A site has many sections, each of which draws on two or three. */
-const SITE_LEAST = 8, SITE = /\b(?:web ?site|landing ?page|home ?page|portfolio|pages?)\b|वेबसाइट|ویب ?سائٹ/i;
+/** A whole site draws on at least ten (owner 2027-01-02), with room to spare: each of its sections on one or two or more. */
+const SITE_LEAST = 12, SITE = /\b(?:web ?site|landing ?page|home ?page|portfolio|pages?)\b|वेबसाइट|ویب ?سائٹ/i;
 
 /** Areas whose way of working serves any job: reading code, checking it, trying it in a browser, carrying a task through. */
 const ALWAYS = ['Code intelligence and static analysis', 'Evaluation, observability and guardrails', 'Browser automation and web crawling', 'Coding agents and runtimes', 'Memory and knowledge'];

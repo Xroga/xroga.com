@@ -12,11 +12,11 @@ test('all 300 repositories are listed, each once, with what it is', () => {
 test('every command draws on at least five, and not always the same five', () => {
   const asks = ['build a luxury car showroom website', 'a bakery landing page with a booking form', 'make the hero bigger'];
   const sets = asks.map((request) => repoPicks(request).map((r) => r.name));
-  for (const set of sets) assert.ok(set.length >= 5 && set.length <= 10 && new Set(set).size === set.length, set.join());
+  for (const set of sets) assert.ok(set.length >= 5 && set.length <= 12 && new Set(set).size === set.length, set.join());
   assert.ok(new Set(sets.map((set) => set.join())).size > 1);
   // Those drawn on only for how the work is done bring no code, so a small request stays small.
   assert.ok(repoNotes(asks[0]!).length < 5000);
-  assert.ok(repoPicks(asks[0]!).length >= 8, 'a site draws on more, for its sections');
+  for (const site of asks.slice(0, 2)) assert.ok(repoPicks(site).length >= 10, 'a site draws on at least ten, for its sections');
 });
 
 test('a job with several parts gets several areas, a few at a time', () => {
