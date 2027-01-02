@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLAN_COVERS, SITE_PAGES, SITE_PARTS, SITE_SUBJECT, builderStepLimits, builderStepMessages, readBuilderStep, type BuilderStep } from './browserBuilderStep.js';
+import { DESIGN_BRIEF, PLAN_COVERS, SITE_PAGES, SITE_PARTS, SITE_SUBJECT, builderStepLimits, builderStepMessages, readBuilderStep, type BuilderStep } from './browserBuilderStep.js';
 import { showcaseSkills } from './builderSkills.js';
 
 const attempt = '00000000-0000-4000-8000-000000000000';
@@ -28,6 +28,7 @@ test('whoever writes a website is told what a finished one has', () => {
   assert.ok(!said({ step: 'write', attempt, request: 'Make a calculator app', plan: ['Write it'] }).includes(SITE_PARTS));
   assert.match(SITE_PARTS, /every section has something in motion/);
   assert.match(SITE_PARTS, /a full 360 degrees/);
+  assert.ok(said({ step: 'plan', attempt, request: 'Make a website for my shoe shop' }).includes(DESIGN_BRIEF));
   assert.match(SITE_PARTS, /never wraps to a second line/);
   assert.match(SITE_PARTS, /plain single-colour boxes are not acceptable/);
   assert.ok(said({ step: 'plan', attempt, request: 'Make a website for my shoe shop' }).includes(SITE_SUBJECT));
