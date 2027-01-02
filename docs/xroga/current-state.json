@@ -209732,7 +209732,7 @@
       "id": "surface:a741178549139c6d7626",
       "subsystem": "backend_infrastructure",
       "sourcePath": "scripts/security/schema-catalog.mjs",
-      "sha256": "d37053f216594e9ce03fbd4f01f213434bb1bbd595c90e6a7e7dced6eff94fa7",
+      "sha256": "1a8085993d5e8cc7cb96ee13f18a6b228808c915bedc575f7c754292c75e9db9",
       "symbols": [
         "assertDisposableSource",
         "collectSchemaCatalog",
