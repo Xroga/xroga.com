@@ -9,6 +9,7 @@ import { withHelpers } from './helpers';
 import { withModels } from '../model3d/modelModule';
 import { messageOf } from './places';
 import { DESKTOP_SHOT, PHONE_SHOT, shots } from './shots';
+import { unstyledPages } from './unstyled';
 export type Effort = 'none' | 'high' | 'max';
 export type StepStatus = 'pending' | 'active' | 'done' | 'failed';
 export interface PlanStep { id: string; title: string; status: StepStatus }
@@ -282,7 +283,15 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
   const end = () => over.abort(signal?.reason);
   if (signal?.aborted) end(); else signal?.addEventListener('abort', end, { once: true });
   const reports: Array<string | undefined> = [];
-  await Promise.all(parts.map(async (share, index) => {
+  // A website's pages written beside their stylesheet invent class names it never defines, and the page shows unstyled
+  // (seen live 2027-01-02). The share that holds the styles is written first and the pages are written reading it.
+  const styled = parts.map((share) => share.some((path) => path.endsWith('.css')));
+  const pagesWait = styled.some(Boolean) && parts.some((share, index) => !styled[index] && share.some((path) => path.endsWith('.html')));
+  const sheetsText = () => Object.entries(files).filter(([name]) => /\.(?:css|js)$/.test(name)).map(([name, body]) => `--- ${name} ---\n${body}`).join('\n');
+  const agreed = () => (pagesWait && Object.keys(files).some((name) => name.endsWith('.css'))
+    ? `${session.agreement ?? ''}\nThe shared stylesheet and scripts are already written. Use exactly their class names, ids and structure; style anything new of your own page in a <style> inside it, so no class is left without a rule.\n${sheetsText()}`.slice(0, 60_000)
+    : session.agreement ?? '');
+  const writeShare = async (share: string[], index: number) => {
     // A share that fell short is asked once more, for just what it still lacks, at once: it does not wait for the others.
     for (let round = 0; round < 2; round++) {
       const wanted = share.filter((path) => files[path] === undefined);
@@ -290,7 +299,7 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
       try {
         const reply = read(await deps.write(session.request, titles, 'none', over.signal, undefined, {
           ...more(session),
-          part: { files: wanted, others: parts.flat().filter((path) => !wanted.includes(path)), agreement: session.agreement ?? '', first: index === 0 },
+          part: { files: wanted, others: parts.flat().filter((path) => !wanted.includes(path)), agreement: agreed(), first: index === 0 },
         }));
         if (need || signal?.aborted) return;
         // The others are writing without the data asked for, and every share is written again once it has been read, so
@@ -303,7 +312,13 @@ async function writeShares(session: BuildSession, deps: BuilderDeps, signal: Abo
         if (Object.keys(here).length) await arrived(here);
       } catch (error) { fault ??= error; }
     }
-  })).finally(() => signal?.removeEventListener('abort', end));
+  };
+  const write = (chosen: (index: number) => boolean) => Promise.all(parts.map((share, index) => (chosen(index) ? writeShare(share, index) : undefined)));
+  await (async () => {
+    if (!pagesWait) { await write(() => true); return; }
+    await write((index) => styled[index]!);
+    if (!need) await write((index) => !styled[index]);
+  })().finally(() => signal?.removeEventListener('abort', end));
   if (need) return { files: {}, whole: false, need };
   const report = reports.find(Boolean);
   // Nothing at all came back: the refusal or fault is the reader's to see.
@@ -707,6 +722,8 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
         if (media?.failures.length) ran.failures = [...media.failures, ...ran.failures];
         // A change that is not in the files is a failure even when what is there runs.
         const check = session.unapplied?.length ? { ...ran, failures: [...session.unapplied, ...ran.failures] } : ran;
+        // Read from the files, since the browser raises nothing for a page that shows unstyled.
+        if (!session.repo && !session.upload) check.failures = [...unstyledPages(session.files), ...check.failures];
         if (session.reach?.length) check.unchecked = [...session.reach, ...check.unchecked];
         // The improved game has to run as well as the one it replaces, and must still show something.
         const good = session.art?.good;
@@ -715,7 +732,14 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
           const now = works ? await deps.picture?.(session.files, signal).catch(() => undefined) : undefined;
           if (stopped()) continue;
           // A blank or black frame packs far smaller than a scene. Where no picture could be taken before either, the run decides.
-          if (!works || (good.size > 0 && (!now || now.length <= good.size * 0.35))) { await finishArt(); return session; }
+          if (!works || (good.size > 0 && (!now || now.length <= good.size * 0.35))) {
+            // A repair that broke something is given that to fix once, instead of everything it improved being thrown away.
+            if (!works && !session.art!.retried && !late()) {
+              await keep({ status: 'repairing', art: { ...session.art!, retried: true }, check: { ...check, failures: [...check.failures, ...seenOnScreen(session.art!.asked ?? [])] }, plan: noteLook(session.plan, 'Improving how it looks', 'active') });
+              continue;
+            }
+            await finishArt(); return session;
+          }
           if (now) void shots.add(session.id, now, DESKTOP_SHOT);
           // What this run still found is told from this run, so what was fixed is no longer listed.
           const kept: CheckResult = { ...check, failures: [], ...(check.failures.length ? { unresolved: check.failures.length } : {}), unchecked: [...check.failures.map(messageOf), ...check.unchecked] };

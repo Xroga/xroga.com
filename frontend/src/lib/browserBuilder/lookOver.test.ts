@@ -54,7 +54,9 @@ test('repairs after a look are bounded, and what the last look saw gets one clos
 
 test('a closing repair that breaks the run keeps the working version and tells what was not improved', async () => {
   let version = 0;
-  const checks = [...Array.from({ length: ART_PASSES + 1 }, () => pass), { failures: ['It raised an error'], checked: [], unchecked: [] }];
+  const broke = { failures: ['It raised an error'], checked: [], unchecked: [] };
+  // It breaks, and breaks again when given the fault to fix: only then is it given up.
+  const checks = [...Array.from({ length: ART_PASSES + 1 }, () => pass), broke, broke];
   const { deps } = world({ repair: async () => ({ 'index.html': `<p>v${++version}</p>` }) }, checks);
   const done = await build(deps);
   assert.equal(done.status, 'done');
@@ -64,11 +66,19 @@ test('a closing repair that breaks the run keeps the working version and tells w
 
 test('a later pass that breaks the game falls back to the last version that worked', async () => {
   let version = 0;
-  const { deps, calls } = world({ repair: async () => ({ 'index.html': `<p>v${++version}</p>` }) }, [pass, pass, { failures: ['It raised an error'], checked: [], unchecked: [] }]);
+  const { deps, calls } = world({ repair: async () => ({ 'index.html': `<p>v${++version}</p>` }) }, [pass, pass, { failures: ['It raised an error'], checked: [], unchecked: [] }, { failures: ['It raised an error'], checked: [], unchecked: [] }]);
   const done = await build(deps);
   assert.equal(done.files['index.html'], '<p>v1</p>');
   assert.equal(done.status, 'done');
   assert.equal(calls.filter((call) => call === 'review').length, 2);
+});
+
+test('a repair that breaks something is given that to fix before anything is thrown away', async () => {
+  let version = 0, looks = 0;
+  const { deps } = world({ repair: async () => ({ 'index.html': `<p>v${++version}</p>` }), review: async () => (looks++ ? [] : ['The hero has no styles']) }, [pass, { failures: ['It raised an error'], checked: [], unchecked: [] }]);
+  const done = await build(deps);
+  assert.equal(done.files['index.html'], '<p>v2</p>');
+  assert.ok(!done.check!.unresolved);
 });
 
 test('other requests, and a game with nothing to change, are left as they are', async () => {
@@ -84,7 +94,7 @@ test('other requests, and a game with nothing to change, are left as they are', 
 });
 
 test('a change that breaks the game, blanks it or fails leaves the working version', async () => {
-  const broken = world({}, [pass, { failures: ['It raised an error'], checked: [], unchecked: [] }]);
+  const broken = world({}, [pass, { failures: ['It raised an error'], checked: [], unchecked: [] }, { failures: ['It raised an error'], checked: [], unchecked: [] }]);
   let looks = 0;
   const blank = world({ picture: async () => (looks++ ? 'x' : frame) });
   const thrown = world({ repair: async () => { throw new Error('No balance'); } });
@@ -96,7 +106,7 @@ test('a change that breaks the game, blanks it or fails leaves the working versi
     assert.equal(done.files['index.html'], '<p>plain</p>');
     assert.deepEqual(done.check!.failures, []);
   }
-  assert.equal(broken.calls.filter((call) => call === 'repair').length, 1);
+  assert.equal(broken.calls.filter((call) => call === 'repair').length, 2);
 });
 
 test('the look-over is sent once, even when it gets no answer', async () => {
