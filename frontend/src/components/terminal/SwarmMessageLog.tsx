@@ -116,13 +116,15 @@ function endOfTranscript(root: HTMLElement, space: HTMLElement | null): number {
 function holdAtEnd(root: HTMLElement, body: HTMLElement, space: () => HTMLElement | null): () => void {
   const pin = () => root.scrollTo({ top: endOfTranscript(root, space()), behavior: 'instant' });
   const moves = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-  const observer = new ResizeObserver(pin);
+  let timer = 0;
+  // A long chat can fill in many seconds after it opens, so the wait starts again every time it grows.
+  const observer = new ResizeObserver(() => { pin(); window.clearTimeout(timer); timer = window.setTimeout(stop, 20_000); });
   const stop = () => {
     observer.disconnect();
     window.clearTimeout(timer);
     for (const move of moves) root.removeEventListener(move, stop);
   };
-  const timer = window.setTimeout(stop, 4_000);
+  timer = window.setTimeout(stop, 20_000);
   for (const move of moves) root.addEventListener(move, stop, { passive: true });
   observer.observe(body);
   observer.observe(root);
