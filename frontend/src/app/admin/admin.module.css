@@ -46,3 +46,7 @@
   .sidebar strong { display: none; }
   .main { padding: 14px 12px 40px; }
 }
+.prompt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow-y: auto; }
+.compose { display: flex; flex-direction: column; gap: 8px; }
+.console textarea { background: var(--console-bg); color: var(--console-ink); border: 1px solid var(--console-line); border-radius: 8px; padding: 8px 10px; font: inherit; resize: vertical; }
+.pick { display: block; padding: 3px 0; }
