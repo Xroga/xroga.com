@@ -263,11 +263,15 @@ export interface Request {
 
 /** Diagnosed stalls in a row, with no action that changed anything between them, after which a run ends with its findings (see afterToolCall). */
 export const NO_PROGRESS_STALLS = 4;
+/** How many times a finish with parts left undone is sent back to try another way. */
+export const PERSIST_ROUNDS = 3;
 
 export interface LoopOptions {
   /** A call put something into the page of this tab. */
   edited?: (tabId: number) => void;
   /** The run checks itself: an independent end check of the request against the trace, and a coach look at the first change (product and eval runs set it; scripted tests have no reply for those calls). */
+  /** Send a finish with parts not done back to try another way (the product runs; bounded by PERSIST_ROUNDS). */
+  persist?: boolean;
   selfCheck?: boolean;
   /** Self-repair: what broke before and what got past it, shared by every run. Product runs give it; without it nothing is remembered or looked up. */
   repair?: RepairStore;
@@ -1629,6 +1633,11 @@ ${ledger}` : ''),
     return `Earlier messages in this chat, oldest first:\n${earlier.join('\n')}\n\nThe latest message:\n${said.at(-1)!.slice(0, 3_000)}`;
   }
 
+  /** Finishes sent back because parts were left not done, and the work count at the last one. */
+  #persisted = 0;
+  #persistedAt = 0;
+  /** This turn offered only `done` (a loop guard): its finish is taken as it is. */
+  #onlyDone = false;
   /** A finish that gave up with nothing tried was sent back once. */
   #gaveUpSent = false;
   /** An answer with no work done was sent back once. */
@@ -1691,6 +1700,14 @@ ${ledger}` : ''),
     if (outcomeArg !== 'success' && this.#workCalls === 0 && !Number.isFinite(delivered) && !this.#gaveUpSent) {
       this.#gaveUpSent = true;
       return { call, kind, isError: true, text: 'Not finished: nothing has been tried yet. Do not ask for what you can get yourself. Do the task with the tools: look at the attached files, the page and the sites, take another way if one is closed. If it truly needs the person (a sign-in, a payment, a choice only they can make), ask with ask_user; if it is truly impossible or they called it off, call done again and say exactly why.' };
+    }
+    // Finishing with parts left after some work ("half done, then not done") is sent back to take another way. Never a loop: at most PERSIST_ROUNDS times,
+    // each after the first only if the run did new work since, and never over a loop guard's own finish.
+    if (this.options.persist && outcomeArg !== 'success' && !Number.isFinite(delivered) && !this.#onlyDone && this.#workCalls > this.#persistedAt && this.#persisted < PERSIST_ROUNDS) {
+      this.#persisted++;
+      this.#persistedAt = this.#workCalls;
+      const left = this.#plan.hasLedger && this.#plan.ledgerOpen().length ? ` The list shows ${this.#plan.ledgerSummary()}.` : '';
+      return { call, kind, isError: true, text: `Not finished yet: this ends the task with parts not done, and the person asked for all of it.${left} For each part that is left, read why it failed (the exact error), then do it a different way: another control, the keyboard, a pointer action from a screenshot, a short script, the site's own menu or settings, another page, site or source, or make the piece yourself. Keep what already works and do not redo it. A part that needs the person (a sign-in, password, payment, code, choice or permission) is asked with ask_user, then carried on. If the person declined or stopped it, or it truly does not exist or cannot be done from a browser, call done again and give the exact reason for each part.` };
     }
     const open = this.#debt.filter(d => d.state === 'open');
     if (outcomeArg === 'success' && open.length) {
@@ -2145,6 +2162,7 @@ ${ledger}` : ''),
         emit({ type: 'turn_start', turn: this.#turns });
         let sent = check.request ?? request;
         // A loop whose warnings were ignored: this one turn offers only `done`, so the agent reports what it has seen.
+        this.#onlyDone = this.#finishNow;
         if (this.#finishNow) {
           this.#finishNow = false;
           // Offered only done, a model still tends to call another tool (15 such failures measured): the turn says plainly what is wanted.

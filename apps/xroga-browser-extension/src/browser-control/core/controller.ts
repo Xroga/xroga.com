@@ -30,6 +30,10 @@ import { TOOL_HANDLERS } from './tools';
 import { maskSecrets, redactArgs } from './redact';
 import { MASK } from './perception/masking';
 
+/** What a read reports when the page changed under it: safe to read again. A person detaching the debugger is not among them. */
+export const PAGE_MOVED = /Cannot find context with specified id|Execution context was destroyed|Inspected target navigated|No frame (with|for) |Session with given id not found/i;
+const PAGE_MOVED_RETRY_MS = 400;
+
 export interface ControllerHost {
   attacher: Attacher;
   tabs: TabHost;
@@ -839,7 +843,13 @@ export class Session {
         if (tabId !== null && (tool === 'press' || (tool === 'type' && !(args as { target?: unknown }).target))) await refuseIfPersonMovedFocus(ctx);
         return handler(ctx, args);
       };
-      const outcome = tabId === null ? await run() : await this.controller.locks.run(tabId, run);
+      const attempt = () => (tabId === null ? run() : this.controller.locks.run(tabId, run));
+      // A read that lost its page for a moment (a redirect or reload while it was read) is read once more instead of reported as a failed step.
+      const outcome = await attempt().catch(async (error: unknown) => {
+        if (!readOnly || options.signal?.aborted || !PAGE_MOVED.test(error instanceof Error ? error.message : String(error))) throw error;
+        await new Promise(resolve => setTimeout(resolve, PAGE_MOVED_RETRY_MS));
+        return attempt();
+      });
       result = this.#render(tool, outcome, tabId);
     } catch (error) {
       const protocolError = toProtocolError(error, readOnly);

@@ -2440,6 +2440,7 @@ export class RunManager {
         const sourcesRefused = new Map<string, string>();
         const loop = new AgentLoop({
           selfCheck: true,
+          persist: true,
           edited: tabId => void this.scope.keep(tabId),
           repair: chromeRepairStore,
           experience: chromeExperienceStore,
