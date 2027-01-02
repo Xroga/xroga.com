@@ -127903,7 +127903,7 @@
       "id": "surface:96c636bdc082da399e4c",
       "subsystem": "frontend",
       "sourcePath": "frontend/src/components/terminal/TerminalDock.tsx",
-      "sha256": "8e998ba9734ea27c785d3fc0c71b93b706b150579478e84587b43e0f5fe5b50f",
+      "sha256": "95e027be75ddbc48d0a9e56a2638126fff0b15e1b1938fb4b5a0f84c5436424a",
       "symbols": [
         "TerminalDock",
         "chatbarHidden",
