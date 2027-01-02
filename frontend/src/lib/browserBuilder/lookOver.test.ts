@@ -40,17 +40,26 @@ test('a game is looked at again after each repair and stops when nothing is left
   assert.ok(!calls.includes('review'));
 });
 
-test('repairs after a look are bounded, and the last one is looked at too', async () => {
+test('repairs after a look are bounded, and what the last look saw gets one closing repair instead of a list', async () => {
   let version = 0;
   const { deps, calls } = world({ repair: async () => { calls.push('repair'); return { 'index.html': `<p>v${++version}</p>` }; } });
   const done = await build(deps);
   assert.equal(calls.filter((call) => call === 'review').length, ART_PASSES + 1);
-  assert.equal(calls.filter((call) => call === 'repair').length, ART_PASSES);
-  // What the last look still saw is told, not dropped.
-  assert.ok(done.check!.unresolved! > 0);
-  assert.match(done.check!.unchecked.join(' '), /Seen when it was looked at/);
+  assert.equal(calls.filter((call) => call === 'repair').length, ART_PASSES + 1);
+  assert.ok(!done.check!.unresolved);
+  assert.doesNotMatch(done.check!.unchecked.join(' '), /Seen when it was looked at/);
+  assert.equal(done.status, 'done');
+  assert.equal(done.files['index.html'], `<p>v${ART_PASSES + 1}</p>`);
+});
+
+test('a closing repair that breaks the run keeps the working version and tells what was not improved', async () => {
+  let version = 0;
+  const checks = [...Array.from({ length: ART_PASSES + 1 }, () => pass), { failures: ['It raised an error'], checked: [], unchecked: [] }];
+  const { deps } = world({ repair: async () => ({ 'index.html': `<p>v${++version}</p>` }) }, checks);
+  const done = await build(deps);
   assert.equal(done.status, 'done');
   assert.equal(done.files['index.html'], `<p>v${ART_PASSES}</p>`);
+  assert.match(done.check!.unchecked.join(' '), /Seen when it was looked at/);
 });
 
 test('a later pass that breaks the game falls back to the last version that worked', async () => {
