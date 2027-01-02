@@ -4,6 +4,7 @@
  * the subject calls for come with install lines and code, so a small request stays quick to answer.
  */
 import { REPO_CAPABILITIES, type RepoCapability } from './repoCapabilities.data.js';
+import { OWN_VERSIONS } from './repoOwnVersions.js';
 
 /** The kind of work each area serves, in the words people ask for it. */
 const AREAS: ReadonlyArray<[area: string, asks: RegExp]> = [
@@ -72,7 +73,8 @@ export function repoPicks(request: string, all: readonly RepoCapability[] = REPO
 
 const line = (repo: RepoCapability) => `- ${repo.name} (${repo.licence || 'licence not stated'}${repo.lang ? `, ${repo.lang}` : ''}): ${repo.about}`
   + `${repo.install ? ` Install: ${repo.install}${repo.command ? ' (also a command-line program)' : ''}.` : ` Source: https://github.com/${repo.name}.`}`
-  + (repo.usage ? `\n  From its README:\n${repo.usage.split('\n').map((l) => '    ' + l).join('\n')}` : '');
+  + (repo.usage ? `\n  From its README:\n${repo.usage.split('\n').map((l) => '    ' + l).join('\n')}` : '')
+  + (OWN_VERSIONS[repo.name] ? `\n  Where the person wants this in their own product, write Xroga’s own version and copy none of its code: ${OWN_VERSIONS[repo.name]}` : '');
 
 /** "Which repositories do you have?" gets every name, by area. */
 const ASKS_FOR_ALL = /\b(?:which|what|list|show)\b[^.?!]{0,40}\b(?:repos?|repositor(?:y|ies))\b[^.?!]{0,30}\b(?:you|xroga)\b|\b300 (?:repos?|repositories)\b/i;

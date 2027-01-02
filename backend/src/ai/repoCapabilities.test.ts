@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { repoAnswerNotes, repoNotes, repoPicks } from './repoCapabilities.js';
 import { REPO_CAPABILITIES } from './repoCapabilities.data.js';
+import { OWN_VERSIONS } from './repoOwnVersions.js';
 
 test('all 300 repositories are listed, each once, with what it is', () => {
   assert.equal(REPO_CAPABILITIES.length, 300);
@@ -34,6 +35,13 @@ test('a repository named outright is always included, and the whole list is give
 test('an answer in words carries them only when software of that kind is the subject', () => {
   for (const request of ['what time is it in Lahore', 'find me good estate agents', 'write a poem about memory']) assert.equal(repoAnswerNotes(request), '', request);
   assert.match(repoAnswerNotes('how do I build an app that reads text out of scanned PDF invoices?'), /OPEN-SOURCE PROJECTS/);
+});
+
+test('every project whose licence would bind the person’s code has Xroga’s own way of building it', () => {
+  const strict = REPO_CAPABILITIES.filter((r) => /GPL|SSPL|non-?commercial|BUSL|Elastic/i.test(r.licence));
+  assert.equal(strict.length, 25);
+  for (const repo of strict) assert.ok((OWN_VERSIONS[repo.name] ?? '').length > 80, repo.name);
+  assert.match(repoNotes(`use ${strict[0]!.name} in my product`), /write Xroga’s own version/);
 });
 
 test('every install command names a package and nothing else', () => {
