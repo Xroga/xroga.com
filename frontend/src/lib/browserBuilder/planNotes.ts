@@ -41,6 +41,11 @@ export function noteLook(plan: PlanStep[], title: string, status: PlanStep['stat
   return put(plan, [{ id: NOTE + 'look', title, status }]);
 }
 
+/** Told while something not built in is being found, so the longer wait is explained (owner 2027-01-02). */
+export function noteHunt(plan: PlanStep[], status: PlanStep['status']): PlanStep[] {
+  return put(plan, [{ id: NOTE + 'hunt', title: 'Not built in yet: finding open-source projects for it (a little longer)', status }]);
+}
+
 export function noteChecked(plan: PlanStep[], checked: string[]): PlanStep[] {
   const settled = plan.map((step) => (step.id.startsWith(NOTE + 'repair-') ? { ...step, status: 'done' as const } : step));
   return put(settled, checked.map((line, index) => ({ id: NOTE + 'checked-' + index, title: line, status: 'done' as const })));

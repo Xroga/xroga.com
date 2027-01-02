@@ -4,7 +4,7 @@
  * requires.
  */
 import { lineBroke } from '../chatRunControl';
-import { applyModelPlan, isModelStep, noteLook, noteRepair, requestTitle } from './planNotes';
+import { applyModelPlan, isModelStep, noteHunt, noteLook, noteRepair, requestTitle } from './planNotes';
 import { withHelpers } from './helpers';
 import { withModels } from '../model3d/modelModule';
 import { messageOf } from './places';
@@ -468,6 +468,8 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
     // What one lookup has no room for follows at once, instead of the model being asked to ask again.
     const found: { files: BuildFiles; notes: string } = { files: {}, notes: '' };
     const looked = [...(session.looked ?? [])], left: string[] = [];
+    const hunting = asks.some((ask) => ask.open?.length);
+    if (hunting) await keep({ plan: noteHunt(session.plan, 'active') });
     let used = 0;
     for (const ask of asks) {
       const names = KINDS.flatMap((kind) => (ask[kind] ?? []).map((item) => [kind, item] as const));
@@ -503,6 +505,7 @@ async function buildPass(start: BuildSession, deps: BuilderDeps, signal?: AbortS
     await keep({
       lookups: [...(session.lookups ?? []), { asked, found: saw.slice(0, 4_000), files: names }].slice(-40),
       notes, looked, far,
+      ...(hunting ? { plan: noteHunt(session.plan, 'done') } : {}),
       ...(names.length ? {
         base: { ...found.files, ...session.base },
         files: Object.keys(session.files).length ? { ...found.files, ...session.files } : session.files,
