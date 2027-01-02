@@ -242684,7 +242684,7 @@
     {
       "id": "test-suite:ac7a07b9d396abecafe0",
       "sourcePath": "apps/xroga-browser-extension/src/extension/__tests__/finish-tidy.test.ts",
-      "declaredTests": 4,
+      "declaredTests": 6,
       "skipLocations": [],
       "focusLocations": []
     },
