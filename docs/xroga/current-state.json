@@ -243657,7 +243657,7 @@
     {
       "id": "test-suite:771d9faff7c1003ef71c",
       "sourcePath": "apps/xroga-browser-extension/src/agent/__tests__/persist.test.ts",
-      "declaredTests": 5,
+      "declaredTests": 7,
       "skipLocations": [],
       "focusLocations": []
     },
