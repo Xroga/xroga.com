@@ -1,6 +1,7 @@
 // The only module that imports Puppeteer. It connects through ExtensionTransport (chrome.debugger) and
 // hands out the page whose frame manager tracks frames, out-of-process iframes included.
 import { logAgentInput } from './cdp-session';
+import { openForAgent } from './page-lock';
 import { connect, ExtensionTransport } from 'puppeteer-core/internal/puppeteer-core-browser.js';
 import type { KeyInput, PageEvent, ProtocolType } from 'puppeteer-core/internal/puppeteer-core-browser.js';
 import type { Browser } from 'puppeteer-core/internal/api/Browser.js';
@@ -28,7 +29,10 @@ export async function connectTab(tabId: number): Promise<PuppeteerConnection> {
   if (send) transport.send = (message: string) => {
     try {
       const m = JSON.parse(message) as { method?: unknown; params?: unknown };
-      if (typeof m.method === 'string' && m.method.startsWith('Input.')) logAgentInput(tabId, m.method, (m.params ?? {}) as Record<string, unknown>);
+      if (typeof m.method === 'string' && m.method.startsWith('Input.')) {
+        logAgentInput(tabId, m.method, (m.params ?? {}) as Record<string, unknown>);
+        setTimeout(openForAgent(tabId), 250);
+      }
     } catch {
       /* not JSON: nothing to log */
     }

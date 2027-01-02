@@ -1,6 +1,7 @@
 // Raw CDP commands through chrome.debugger, sent to the session of a frame that Puppeteer reports.
 // Elements are never reached through Puppeteer; every element command goes through here.
 import { LayerError } from '../protocol/errors';
+import { openForAgent } from './page-lock';
 
 /** The pseudo session ID ExtensionTransport gives the page target. chrome.debugger addresses it with no sessionId. */
 export const PAGE_SESSION_ALIAS = 'pageTargetSessionId';
@@ -72,6 +73,8 @@ export async function sendRaw<T = unknown>(
   if (method.startsWith('Input.')) logAgentInput(tabId, method, params as Record<string, unknown>);
   const debuggerSessionId = normalizeSessionId(sessionId);
   if (debuggerSessionId) target.sessionId = debuggerSessionId;
+  // A locked page ignores all input, the agent's too: it is opened for this one.
+  const close = method.startsWith('Input.') && method !== 'Input.setIgnoreInputEvents' ? openForAgent(tabId) : undefined;
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -90,5 +93,6 @@ export async function sendRaw<T = unknown>(
     return (await Promise.race(cancel ? [command, timeout, cancel] : [command, timeout])) as T;
   } finally {
     clearTimeout(timer);
+    close?.();
   }
 }

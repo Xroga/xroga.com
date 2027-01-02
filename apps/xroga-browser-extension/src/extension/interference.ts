@@ -10,6 +10,12 @@ export const WARN_EVERY_MS = 4_000;
 const disturbed = new Set<number>();
 let warnedAt = 0;
 
+let listener: ((tabId: number) => void) | undefined;
+/** Told of every batch of the person's own input on a page a run works in. */
+export function onPersonInput(call: (tabId: number) => void): void {
+  listener = call;
+}
+
 /** True once after the person used this tab or took it elsewhere: the run looks at it again before going on. */
 export function takeDisturbed(tabId: number): boolean {
   return disturbed.delete(tabId);
@@ -23,6 +29,7 @@ export function markDisturbed(tabId: number): void {
 export function personInput(tabId: number, events: SeenInput[], topFrame = true, now = Date.now()): { warn: boolean } {
   if (!unexplained(events, recentAgentInput(tabId, 10_000), topFrame).length) return { warn: false };
   markDisturbed(tabId);
+  listener?.(tabId);
   if (now - warnedAt < WARN_EVERY_MS) return { warn: false };
   warnedAt = now;
   void ensureOffscreen()

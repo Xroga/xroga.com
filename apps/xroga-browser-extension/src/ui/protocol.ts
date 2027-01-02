@@ -73,6 +73,8 @@ export type PanelCommand =
   | { type: 'export'; conversationId: string }
   | { type: 'follow-agent'; conversationId: string; follow: boolean }
   | { type: 'jump-agent'; conversationId: string }
+  /** Unlock or lock the pages the task works in. */
+  | { type: 'page-lock'; conversationId: string; lock: boolean }
   | { type: 'share-tab' | 'unshare-tab'; conversationId: string; tabId: number }
   /** "Screenshot of this tab": taken through the layer, answered with an `attached` event. */
   | { type: 'screenshot-tab'; tabId: number; conversationId: string | null }

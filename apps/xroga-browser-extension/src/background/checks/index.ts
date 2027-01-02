@@ -86,3 +86,4 @@ import './long-type';
 import './interference';
 import './screen-widths';
 import './shot-zoom';
+import './page-lock';

@@ -132,6 +132,8 @@ import { createAgentSession, layerPort } from './agent-session';
 import { TabScope } from './bindings';
 import { PageBorder, injectBorder, listenForBorder, showActionPoint, toolLabel } from './border';
 import { RunTimings } from '@src/agent/timing';
+import { PageHolds, pageLocksOn } from './page-hold';
+import { onPersonInput } from './interference';
 import { PERF_KEY, recordPerf, recordPluginFailure } from './perf';
 import { addPromptRoute, controllerReady } from './layer';
 import { Permissions } from './permissions';
@@ -240,6 +242,18 @@ export class RunManager {
   /** Stopped by the person and not sent anything since: no timer of ours starts it again. */
   #stoppedByPerson = new Set<string>();
   /** Whether the person asked for the view to follow a task. In the product it does not unless asked: the screen stays where the person is. */
+  /** A parallel worker's task, so that its pages are locked and opened with it. */
+  #parentOf = new Map<string, string>();
+  #holderOf(conversationId: string): string {
+    return this.#parentOf.get(conversationId) ?? conversationId;
+  }
+  readonly holds = new PageHolds(
+    {
+      say: (id, text, tone) => void this.#notice(id, text, tone).catch(() => undefined),
+      stop: id => void this.#stopForPerson(id).catch(() => undefined),
+    },
+    pageLocksOn,
+  );
   #follow = new Map<string, boolean>();
   #mayFollow(conversationId: string): boolean {
     return this.#follow.get(conversationId) ?? !XROGA_PRODUCT;
@@ -335,6 +349,10 @@ export class RunManager {
       },
     });
     listenForBorder(this.border);
+    onPersonInput(tabId => {
+      const id = this.#conversationOfSessionTab(tabId);
+      if (id && this.#runs.has(id)) this.holds.person(this.#holderOf(id), tabId);
+    });
     // A worker that stopped during a run leaves its pages with a border, and the extension id they check is still
     // there: no run works at worker start, so every scoped tab loses it.
     void this.border.start().catch(() => undefined);
@@ -400,6 +418,18 @@ export class RunManager {
       items: [...(this.#queues.get(conversationId) ?? [])],
       ...(returned ? { returned } : {}),
     });
+  }
+
+  /** The person's Stop, and the stop for a locked page that kept being unlocked and used. */
+  async #stopForPerson(conversationId: string): Promise<void> {
+    this.#pauseRequested.delete(conversationId);
+    // Stop is final: nothing that was waiting to pick the task up again may do so.
+    this.#autoResumes.delete(conversationId);
+    this.#stoppedByPerson.add(conversationId);
+    void hold(conversationId).catch(() => undefined);
+    void clearCutOff(conversationId).catch(() => undefined);
+    if (this.#runs.has(conversationId)) this.#stop(conversationId);
+    else if (XROGA_PRODUCT) await this.#cancelParked(conversationId);
   }
 
   /**
@@ -514,6 +544,8 @@ export class RunManager {
           if (how === 'page-opened' && !watching) await this.scope.restoreView(tabId);
         })();
       },
+    }, tabId => {
+      if (this.#runs.has(conversationId)) this.holds.work(this.#holderOf(conversationId), tabId);
     });
     this.#sessions.set(conversationId, session);
     // A tab on a blocked site stays out; the run says so through the layer's refusals.
@@ -628,6 +660,7 @@ export class RunManager {
         : tool === 'tabs' && (action === 'open' || action === 'select') ? data?.data?.activeTabId : undefined;
       if (typeof tabId === 'number') {
         void showActionPoint(tabId, { x: 0, y: 0 }, tool === 'navigate' ? 'navigation' : 'tab').catch(() => undefined);
+        if (this.#runs.has(conversationId)) this.holds.work(this.#holderOf(conversationId), tabId);
       }
     }
     const runId = this.#canonicalRuns.get(conversationId);
@@ -846,14 +879,9 @@ export class RunManager {
       case 'send':
         return this.#send(connection, command);
       case 'stop':
-        this.#pauseRequested.delete(command.conversationId);
-        // Stop is final: nothing that was waiting to pick the task up again may do so.
-        this.#autoResumes.delete(command.conversationId);
-        this.#stoppedByPerson.add(command.conversationId);
-        void hold(command.conversationId).catch(() => undefined);
-        void clearCutOff(command.conversationId).catch(() => undefined);
-        if (this.#runs.has(command.conversationId)) this.#stop(command.conversationId);
-        else if (XROGA_PRODUCT) await this.#cancelParked(command.conversationId);
+        return this.#stopForPerson(command.conversationId);
+      case 'page-lock':
+        if (connection.conversationId === command.conversationId) this.holds.set(command.conversationId, command.lock);
         return;
       case 'follow-agent':
         if (connection.conversationId === command.conversationId) {
@@ -2049,6 +2077,10 @@ export class RunManager {
   async #setStatus(record: RunRecord, status: RunStatus, reason?: string): Promise<void> {
     record.status = status;
     record.reason = reason;
+    const holder = this.#holderOf(record.conversationId);
+    if (status === 'awaiting_user') this.holds.wait(holder);
+    else if (status === 'running') this.holds.resume(holder);
+    else if (holder === record.conversationId) this.holds.release(holder);
     await updateRun(record.conversationId, current =>
       current?.runId === record.runId
         ? {
@@ -3036,6 +3068,7 @@ The name ${asked} was not offered in this task. Do not search again: call one of
       if (updated) this.emit(conversation.id, { type: 'conversation', conversation: updated });
       this.emit(conversation.id, { type: 'message_end', entry: { kind: 'user', id: entry.id, text, at: entry.at } });
       this.#launch(conversation.id, undefined, live);
+      this.#parentOf.set(conversation.id, parentId);
       return { conversationId: conversation.id, windowId: win.id, tabId, ...(personWindow ? { personWindow: true } : {}) };
     } catch (error) {
       if (sharedTab) await chrome.tabs.remove(tabId).catch(() => undefined);

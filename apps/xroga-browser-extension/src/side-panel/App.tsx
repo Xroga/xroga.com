@@ -38,6 +38,7 @@ import { HistoryIcon, LogoMark, NewChatIcon, SettingsIcon } from '@src/ui/icons'
 import { websiteUrl } from '@src/ui/links';
 import { Plugins } from './Plugins';
 import { XROGA_PRODUCT } from '@src/xroga/product';
+import { HOLD_KEY } from '@src/extension/page-hold';
 import { XROGA_REF } from '@src/xroga/model';
 import { WORKSPACE_ENVIRONMENT } from '@src/xroga/workspace';
 
@@ -183,6 +184,14 @@ export function App() {
   /** Tabs picked with @ before the conversation exists; shared with the first message. */
   const [pluginsOpen, setPluginsOpen] = useState(false);
   const [followFor, setFollowFor] = useState<string>();
+  /** Which tasks' pages are locked against the person's clicks and scrolling, or unlocked by them. */
+  const [holds, setHolds] = useState<Record<string, 'locked' | 'open'>>({});
+  useEffect(() => {
+    const read = () => void chrome.storage.session?.get(HOLD_KEY).then(stored => setHolds((stored[HOLD_KEY] ?? {}) as Record<string, 'locked' | 'open'>), () => undefined);
+    read();
+    chrome.storage.session?.onChanged.addListener(read);
+    return () => chrome.storage.session?.onChanged.removeListener(read);
+  }, []);
   const [pendingTabs, setPendingTabs] = useState<Array<{ tabId: number; title: string }>>([]);
   const [confirmNewChat, setConfirmNewChat] = useState(false);
   /** Text to put back into the composer: queued messages returned on Stop, or one taken back to edit. */
@@ -726,6 +735,15 @@ export function App() {
         prompts={state.prompts}
         answer={(promptId, answer) => client?.send({ type: 'answer', promptId, answer })}
       />
+      {active && state.conversationId && holds[state.conversationId] ? (
+        <div className="flex flex-wrap items-center gap-2 px-3 pb-1 text-xs" data-role="page-hold">
+          <span className="text-nb-muted">{holds[state.conversationId] === 'locked' ? '🔒 Page locked while I work' : '🔓 Page unlocked'}</span>
+          <button type="button" className="rounded-full border border-amber-600 bg-amber-600 px-2.5 py-1 font-medium text-white hover:bg-amber-700"
+            onClick={() => state.conversationId && client?.send({ type: 'page-lock', conversationId: state.conversationId, lock: holds[state.conversationId] !== 'locked' })}>
+            {holds[state.conversationId] === 'locked' ? 'Unlock page' : 'Lock page'}
+          </button>
+        </div>
+      ) : null}
       {XROGA_PRODUCT && active && state.conversationId ? (
         <div className="flex flex-wrap items-center gap-2 px-3 pb-1 text-xs text-nb-muted">
           <button type="button" aria-pressed={followFor === state.conversationId}

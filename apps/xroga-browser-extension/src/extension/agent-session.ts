@@ -13,7 +13,7 @@ export const AGENT_LABELS = ['[Nanobrowser note', 'browser-state', 'agent-notes'
 /** ask_user waits 15 minutes in agent sessions: a person may be in another window. */
 export const ASK_TIMEOUT_MS = 15 * 60_000;
 
-export function createAgentSession(controller: Controller, config: SessionConfig = {}): Session {
+export function createAgentSession(controller: Controller, config: SessionConfig = {}, worked?: (tabId: number) => void): Session {
   return controller.createSession({
     capabilities: ['human', 'files'],
     // Files come from chat attachments, or from a path on the person's own computer that they wrote in the chat (the agent loop checks that).
@@ -26,6 +26,7 @@ export function createAgentSession(controller: Controller, config: SessionConfig
     onActionPoint: async (tabId, point, kind) => {
       noteActionPoint(tabId, point, kind);
       noteWorkedTab(tabId);
+      worked?.(tabId);
       if (XROGA_PRODUCT) await showActionPoint(tabId, point, kind);
     },
     ...config,
