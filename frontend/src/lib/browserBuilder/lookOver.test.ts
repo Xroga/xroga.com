@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { checkFromReport, PACE, PLAY } from './browserCheck';
 import { previewCheckOf } from '../previewCheck';
 import { modelSteps } from './modelSteps';
-import { checksDocument, programDocument } from './programs';
+import { checksDocument, programDocument, TALL } from './programs';
 import { ART_PASSES, newBuildSession, runBuild, type BuilderDeps, type CheckResult } from './loop';
 import { buildSummary } from './summary';
 
@@ -204,4 +204,16 @@ test('each running frame is timed and told as the middle cost of its loop', asyn
   win.__beat = () => { if (frames++ < 8) win.__frameRun(() => loop()); };
   await win.__before();
   assert.equal(win.__paceMs, 30);
+});
+
+test('a button stretched into a block is told, a card that holds more is not', () => {
+  const button = (text: string, height: number, children = 0) => ({ textContent: text, children: { length: children }, getBoundingClientRect: () => ({ height }) });
+  const told: string[] = [];
+  for (const list of [[button('Start', 48), button('Pick a car', 300, 2)], [button('Start Hunt', 236)]]) {
+    const window = {} as { __tall: (note: (text: string) => void) => void };
+    runInNewContext(TALL, { window, Math, document: { querySelectorAll: () => list } });
+    window.__tall((text) => told.push(text));
+  }
+  assert.equal(told.length, 1);
+  assert.match(told[0]!, /\u201cStart Hunt\u201d is 236 pixels tall/);
 });

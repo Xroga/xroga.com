@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { builderStepMessages, builderStepSchema } from './browserBuilderStep.js';
-import { GAME_KITS, GAME_KITS_SKILL, gameKitsBody } from './builderGameKits.js';
+import { GAME_KITS, GAME_KITS_SKILL, gameKitsBody, planKitsBody } from './builderGameKits.js';
 
 const written = (request: string, skill: string) => builderStepMessages(builderStepSchema.parse({ step: 'write', attempt: '11111111-1111-4111-8111-111111111111', request, skills: [skill], plan: ['Write the code'] })).map((message) => String(message.content)).join('\n');
 const told = (request: string) => written(request, 'games-and-animation');
@@ -16,6 +16,14 @@ test('a game being written is told of the finished kits, once', () => {
 test('other work does not carry them', () => {
   const asked = written('a booking form for a dentist', 'forms-and-input');
   assert.ok(!asked.includes('## game-kits'));
+});
+
+test('the planner is told of the close parts by name, briefly', () => {
+  const told = planKitsBody('a first-person jungle dinosaur shooter');
+  assert.match(told, /- realAnimal, animalMove: /);
+  assert.match(told, /- jungleWorld, firstPerson: FIRST PERSON SHOOTER IN A JUNGLE/);
+  assert.ok(told.length < 4_000, String(told.length));
+  assert.equal(planKitsBody('a sudoku'), '');
 });
 
 test('the text holds no unfinished placeholder', () => {

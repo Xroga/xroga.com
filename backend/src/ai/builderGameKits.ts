@@ -18,7 +18,7 @@ export const GAME_KITS: readonly GameKit[] = [
   { id: 'vfx.effects', exports: ['effects', 'cinematicFrame'], asks: /\b(?:fire|smoke|explosion|magic|lightning|portal|effect)/i, checked: 'browser render', limit: 'not a world',
     line: 'EFFECTS IN ANY 3D GAME (fire, smoke, explosion, magic, lightning, shield, portal, black hole, snow, dust): const fx = effects(THREE, scene, { camera }); fx.fire({ at, size }), fx.smoke({ at, size }), fx.explosion({ at, size }), fx.spell({ from, to, kind: "frost", onHit }), fx.lightning, fx.shield, fx.portal, fx.blackHole, fx.snow, fx.dust; call fx.update(dt) each frame. For bloom and film grade: const film = cinematicFrame(THREE, { renderer, scene, camera, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, effects: fx }); then film.render(dt) instead of renderer.render.' },
   { id: 'shooter.jungle', exports: ['jungleWorld', 'firstPerson'], asks: /\b(?:shoot|fps|hunt|jungle|drone|survival|horror)/i, checked: 'browser play', limit: 'clumpy tree crowns',
-    line: 'FIRST PERSON SHOOTER IN A JUNGLE (hunting, survival, monsters or drones in a dense forest): import { jungleWorld, firstPerson } and GLTFLoader from three/addons/loaders/GLTFLoader.js; make a renderer, a Scene and a PerspectiveCamera(72), put the canvas in a full screen div, then const world = jungleWorld(THREE, { renderer, scene, camera, GLTFLoader, time: "day" }); firstPerson(THREE, { renderer, scene, camera, world, waves: 4, enemies: "mixed", title: "CANOPY HUNT" }). time is day, dawn or dusk; enemies is mixed, stalkers or drones. It runs its own loop, controls, rifle, HUD, sound and restart, so add no lights and no animation loop.' },
+    line: 'FIRST PERSON SHOOTER IN A JUNGLE (hunting, survival, monsters or drones in a dense forest): import { jungleWorld, firstPerson } and GLTFLoader from three/addons/loaders/GLTFLoader.js; make a renderer, a Scene and a PerspectiveCamera(72), put the canvas in a full screen div, then const world = jungleWorld(THREE, { renderer, scene, camera, GLTFLoader, time: "day" }); firstPerson(THREE, { renderer, scene, camera, world, waves: 4, enemies: "mixed", title: "CANOPY HUNT" }). time is day, dawn or dusk; enemies is mixed, stalkers or drones. It runs its own loop, controls, rifle, HUD, sound and restart, so add no lights and no animation loop. For other enemies or rules (dinosaurs, hunting, a story), use jungleWorld alone as the world and write the weapon and enemies yourself: each frame world.move(dt); world.render(); the ground is world.height(x, z), solid things are world.obstacles (each { x, z, r, high }), stay within world.limit of the middle, and await world.ready before starting.' },
   { id: 'flight.dragon', exports: ['dragonFlight'], asks: /\b(?:dragon|fly|flight|wings)/i, checked: 'browser play', limit: 'one mount',
     line: 'DRAGON FLYING GAME: const game = dragonFlight(THREE, { renderer, scene, camera, seed, mood: "evening", gates: 12 }); each frame game.update(dt); game.render(). Mountains, lake, rings, beacons, dragon, rider, keys, camera and HUD are included; game.state holds next, lit, time and done.' },
   { id: 'model.closeview', exports: ['watchModel'], asks: /\b(?:creature|monster|animal|character|model|hybrid|beast|vehicle|robot)/i, checked: 'browser render', limit: 'pictures for the review only; it changes nothing in the game',
@@ -138,6 +138,16 @@ export function gameKitsBody(request = ''): string {
   const rest = GAME_KITS.filter((kit) => !best.includes(kit));
   const lines = (kits: readonly GameKit[]) => kits.map((kit) => kit.line).join('\n\n');
   return [INTRO, ...(best.length ? [`CLOSEST TO THIS REQUEST, IF THEY SERVE IT:\n\n${lines(best)}`, `ALSO AVAILABLE:\n\n${lines(rest)}`] : [lines(rest)])].join('\n\n');
+}
+
+/**
+ * What the planner is told: only each close part's name and what it is. The planner decides the files and shares the
+ * writers follow, so a part it never hears of is rebuilt from nothing (a dinosaur game drew green blobs beside a real
+ * T. rex, seen live 2027-01-02).
+ */
+export function planKitsBody(request: string): string {
+  const lines = GAME_KITS.filter((kit) => kit.asks.test(request)).map((kit) => `- ${kit.exports.join(', ')}: ${kit.line.slice(0, kit.line.indexOf(':'))}`);
+  return lines.length ? ['FINISHED PARTS XROGA ALREADY HAS (their full use is given to whoever writes the code). Plan the build around the ones that serve this request, and name the part in the step that uses it. Never plan to make from nothing a creature, animal, world or vehicle that one of them gives. Where a whole-game part cannot hold this request\'s own enemies or rules, plan to use the other parts and write those yourself.', ...lines].join('\n') : '';
 }
 
 // The parts a website can use as well as a game, and the subjects that call for each. The words are tighter than a
