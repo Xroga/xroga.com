@@ -8213,6 +8213,74 @@
         }
       ],
       "review": "GET only, to fixed public origins written in this file (api.openverse.org, api.wikimedia.org, commons.wikimedia.org, en.wikipedia.org); what is sent is the encoded search words the built page asks with and picture titles those archives returned. No credential is sent; results stay in that browser. Picture addresses in the answers are loaded as given and are not restricted by this code. Source read by Claude on 2027-01-01; no separate human review is claimed."
+    },
+    {
+      "id": "5e63426f65b998c91590",
+      "callSha256": "42b2983b8b1775ad17dd9d28cb93b37a18f51e22d507288abe20f20ac08e84d0",
+      "sourceFileSha256": "9038441b55c730ee70b5a6434384afbfe694cc17b9b728888cbeafe1e4cab7b2",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "AUTHOR_SELF_REVIEW_20270101_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "FOUNDER_ONLY_ROUTE._DESTINATION_COMES_FROM_SERVER_ENVIRONMENT,_HTTPS_EXCEPT_LOOPBACK,_REDIRECTS_REFUSED,_IDS_AND_COUNTS_ONLY._NOT_TESTED_AGAINST_THE_REAL_SERVICES.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "export is off without keys and sends ids and counts only",
+          "sha256": "043a0a8c8b95c3d8c21c6246ba5ddff945990fa7da8b1b34316affeae573ac3f"
+        },
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "the export cursor moves only after the receiver accepts",
+          "sha256": "043a0a8c8b95c3d8c21c6246ba5ddff945990fa7da8b1b34316affeae573ac3f"
+        }
+      ],
+      "evidenceRebound20270102": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. The cited file changed; the cited marker is still present."
+    },
+    {
+      "id": "76ae4e8d389dc26a3fdc",
+      "callSha256": "b39cc814609a6b90e9201312261ae4faebdf0cc8836501b4872d918232ec902b",
+      "sourceFileSha256": "a2add83343e756a20b64fff6c7175c1e4f00564147f27de8660dfb63c79fe87a",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "AUTHOR_SELF_REVIEW_20270101_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "A_LOCAL_BUTTON_HANDLER_NAMED_SEND._IT_CALLS_THE_CONFIGURED_XROGA_API_EXPORT_ROUTE,_WHICH_REFUSES_ANYONE_BUT_THE_VERIFIED_FOUNDER.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder",
+          "sha256": "043a0a8c8b95c3d8c21c6246ba5ddff945990fa7da8b1b34316affeae573ac3f"
+        }
+      ],
+      "evidenceRebound20270102": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. The cited file changed; the cited marker is still present.",
+      "sourceRebound20270102": "SELF-REVIEW by Claude, the author of this change, on 2027-01-02. Not independently reviewed, and not a security approval. Same call; other parts of the file changed."
+    },
+    {
+      "id": "c6a608d8b21815a9eb75",
+      "callSha256": "35d621560f562ee95e77be3cd98718e419d07100ddfc9dcaef565476ddcf3607",
+      "sourceFileSha256": "ba24755ade28926142c01a46a3a0b5f5248ca88c95f9d1c827b8255954fe9d3d",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "AUTHOR_SELF_REVIEW_20270102_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "A_LOCAL_BUTTON_HANDLER_NAMED_SEND._IT_CALLS_THE_XROGA_API_MESSAGE_ROUTE,_WHICH_REFUSES_ANYONE_BUT_THE_VERIFIED_FOUNDER.",
+      "evidence": [
+        {
+          "path": "backend/src/routes/adminInsights.test.ts",
+          "marker": "no route answers without a signed-in, verified founder",
+          "sha256": "043a0a8c8b95c3d8c21c6246ba5ddff945990fa7da8b1b34316affeae573ac3f"
+        }
+      ]
+    },
+    {
+      "id": "21070e12355b5dca5535",
+      "callSha256": "3d8b8566a98dd891684cef90346ab1254d359cbde1c37ad57783dd61d887d843",
+      "sourceFileSha256": "8277bc29809f5405712f75f5232954284527a97a1637bcddf563170aa35ef71c",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "AUTHOR_SELF_REVIEW_20270102_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "SAME_ORIGIN_RELATIVE_PATH._THE_SERVER_ROUTE_REQUIRES_A_VERIFIED_SESSION_AND_WRITES_ONLY_THAT_ACCOUNTS_ROW.",
+      "evidence": [
+        {
+          "path": "frontend/src/app/api/first-touch/route.ts",
+          "marker": "if (!user) return new NextResponse(null, { status: 401 });",
+          "sha256": "d6e5fde5ae656567aab8a4694db4d5509caafb3c02a1063a9d689fc81c6a64b1"
+        }
+      ]
     }
   ]
 }

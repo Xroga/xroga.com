@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "source_sha": "cefcc6bb81176a675bc65d02d893dea864754b70",
+  "source_sha": "79660fa894a3802e1b0403faf68fdf8bb6f91acb",
   "assessment": "READ_ONLY_RUNTIME_AUDIT",
   "dependencies": [
     {
@@ -4092,6 +4092,46 @@
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
         "frontend/src/components/response-experience-v2/entityRegistry.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
+      "dependency_id": "endpoint-cloud-langfuse-com",
+      "provider": "Source-defined endpoint cloud.langfuse.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "backend/src/admin/export.ts"
+      ],
+      "hostnames": [
+        "cloud.langfuse.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [
+        "ADMIN_LANGFUSE_HOST",
+        "ADMIN_LANGFUSE_PUBLIC_KEY",
+        "ADMIN_LANGFUSE_SECRET_KEY",
+        "ADMIN_POSTHOG_HOST",
+        "ADMIN_POSTHOG_PROJECT_KEY"
+      ],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "backend/src/admin/export.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
@@ -9966,6 +10006,46 @@
       "evidence_ids": []
     },
     {
+      "dependency_id": "endpoint-us-i-posthog-com",
+      "provider": "Source-defined endpoint us.i.posthog.com",
+      "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
+      "environment": "PRODUCTION",
+      "state": "CONFIGURED_BUT_UNVERIFIED",
+      "runtime_owner": "backend/API or explicitly proposed component",
+      "config_sources": [
+        "backend/src/admin/export.ts"
+      ],
+      "hostnames": [
+        "us.i.posthog.com"
+      ],
+      "resource_id": null,
+      "region": "Not verified",
+      "auth_mechanism": "Existing adapter-owned credentials/authorization; see names and source",
+      "secret_names": [
+        "ADMIN_LANGFUSE_HOST",
+        "ADMIN_LANGFUSE_PUBLIC_KEY",
+        "ADMIN_LANGFUSE_SECRET_KEY",
+        "ADMIN_POSTHOG_HOST",
+        "ADMIN_POSTHOG_PROJECT_KEY"
+      ],
+      "inbound_callers": [
+        "api or named source callers; operational reachability not inferred"
+      ],
+      "outbound_dependencies": [],
+      "health_readiness": "Reference/asset hosts may need no service health check; adapter admission/liveness is unverified. No external action or paid health probe performed",
+      "timeout": "Adapter-specific; no fabricated central timeout",
+      "retry_policy": "Source-specific; no live retry test claimed",
+      "idempotency_expectation": "Required for consequential writes; verify canonical authority in Command 008",
+      "data_classification": "User data may be involved; tenant scope requires independent checks",
+      "failure_mode": "Safe user-facing failure required; internal details restricted",
+      "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
+      "observability_source": [
+        "backend/src/admin/export.ts"
+      ],
+      "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
+      "evidence_ids": []
+    },
+    {
       "dependency_id": "endpoint-v0-dev",
       "provider": "Source-defined endpoint v0.dev",
       "purpose": "Source-defined external host: adapter endpoint, public asset, evidence/reference or optional capability. Not automatically an infrastructure service; lifecycle/caller requires independent verification",
@@ -12155,6 +12235,7 @@
       "state": "CONFIGURED_BUT_UNVERIFIED",
       "runtime_owner": "backend/API or explicitly proposed component",
       "config_sources": [
+        "backend/src/admin/access.ts",
         "backend/src/ai/answerReview.ts",
         "backend/src/ai/black-hole/cutover.ts",
         "backend/src/ai/engineeringOperator.ts",
@@ -12210,7 +12291,8 @@
         "frontend/src/app/api/release/route.ts",
         "frontend/src/app/api/showcase/aura/chat/route.ts",
         "frontend/src/app/native-answer-evaluation/page.tsx",
-        "frontend/src/app/share/[token]/page.tsx"
+        "frontend/src/app/share/[token]/page.tsx",
+        "frontend/src/lib/adminConsoleAccess.ts"
       ],
       "hostnames": [],
       "resource_id": null,
@@ -12315,6 +12397,7 @@
         "VERCEL_TOKEN",
         "VERCEL_URL",
         "XAI_API_KEY",
+        "XROGA_ADMIN_EMAILS",
         "XROGA_ALLOWED_MODELS",
         "XROGA_ANSWER_REVIEW_USERS",
         "XROGA_AUTOMATION_SCHEDULER_AUDIENCE",
@@ -12411,6 +12494,7 @@
       "failure_mode": "Safe user-facing failure required; internal details restricted",
       "fallback_behaviour": "See source and recorded risks; no fallback newly enabled",
       "observability_source": [
+        "backend/src/admin/access.ts",
         "backend/src/ai/answerReview.ts",
         "backend/src/ai/black-hole/cutover.ts",
         "backend/src/ai/engineeringOperator.ts",
@@ -12466,13 +12550,114 @@
         "frontend/src/app/api/release/route.ts",
         "frontend/src/app/api/showcase/aura/chat/route.ts",
         "frontend/src/app/native-answer-evaluation/page.tsx",
-        "frontend/src/app/share/[token]/page.tsx"
+        "frontend/src/app/share/[token]/page.tsx",
+        "frontend/src/lib/adminConsoleAccess.ts"
       ],
       "production_verification": "NOT_INDEPENDENTLY_VERIFIED",
       "evidence_ids": []
     }
   ],
   "environment_names": [
+    {
+      "name": "ADMIN_LANGFUSE_HOST",
+      "consuming_sources": [
+        "backend/src/admin/export.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "endpoint-cloud-langfuse-com",
+        "endpoint-us-i-posthog-com"
+      ]
+    },
+    {
+      "name": "ADMIN_LANGFUSE_PUBLIC_KEY",
+      "consuming_sources": [
+        "backend/src/admin/export.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "SERVER_CREDENTIAL",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "CONDITIONAL_ON_CAPABILITY",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "endpoint-cloud-langfuse-com",
+        "endpoint-us-i-posthog-com"
+      ]
+    },
+    {
+      "name": "ADMIN_LANGFUSE_SECRET_KEY",
+      "consuming_sources": [
+        "backend/src/admin/export.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "SERVER_CREDENTIAL",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "CONDITIONAL_ON_CAPABILITY",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "endpoint-cloud-langfuse-com",
+        "endpoint-us-i-posthog-com"
+      ]
+    },
+    {
+      "name": "ADMIN_POSTHOG_HOST",
+      "consuming_sources": [
+        "backend/src/admin/export.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "endpoint-cloud-langfuse-com",
+        "endpoint-us-i-posthog-com"
+      ]
+    },
+    {
+      "name": "ADMIN_POSTHOG_PROJECT_KEY",
+      "consuming_sources": [
+        "backend/src/admin/export.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "SERVER_CREDENTIAL",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "CONDITIONAL_ON_CAPABILITY",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "endpoint-cloud-langfuse-com",
+        "endpoint-us-i-posthog-com"
+      ]
+    },
     {
       "name": "AGNES_API_KEY",
       "consuming_sources": [
@@ -17627,6 +17812,26 @@
       ]
     },
     {
+      "name": "XROGA_ADMIN_EMAILS",
+      "consuming_sources": [
+        "backend/src/admin/access.ts",
+        "frontend/src/lib/adminConsoleAccess.ts"
+      ],
+      "environments": [
+        "backend/operator or inherited system context"
+      ],
+      "secret_class": "RUNTIME_CONFIGURATION",
+      "rotation_owner": "Xroga operations; user-owned integrations require account owner approval",
+      "requiredness": "OPTIONAL_OR_DEFAULTED",
+      "startup_validation": "Source-specific lazy/configuration checks; no secret-value presence or universal startup enforcement claimed",
+      "mechanisms": [
+        "STATIC_ENV_READER"
+      ],
+      "dependency_ids": [
+        "runtime-controls-and-conditional-aliases"
+      ]
+    },
+    {
       "name": "XROGA_ALLOWED_MODELS",
       "consuming_sources": [
         "backend/src/ai/routerConfig.ts"
@@ -21231,6 +21436,18 @@
       "sha256": "67c10a7fd52c35b16c5b6ba0bf3c2b76b532cf68a0c1dfe1565190df9a835d7b"
     },
     {
+      "path": "backend/src/admin/access.ts",
+      "sha256": "d80f7cc8087ab1dfe5f45f54a2d7724e790e09c3090a8e81dfeacce8a5d0af2b"
+    },
+    {
+      "path": "backend/src/admin/export.ts",
+      "sha256": "9038441b55c730ee70b5a6434384afbfe694cc17b9b728888cbeafe1e4cab7b2"
+    },
+    {
+      "path": "backend/src/admin/insights.ts",
+      "sha256": "28215a11306404c17ea9275cd4a08c48047f61e61bd10ea48bde853eee5e813f"
+    },
+    {
       "path": "backend/src/ai/acrossRepository.ts",
       "sha256": "5d004138e79e38ae71f0e91b188ccbbc3f18429c8c99544226373202b083349f"
     },
@@ -21532,7 +21749,7 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "sha256": "41a1a15bbf39a46c10eb54dcd8ca6e91a0a38e3080022590cb1f0ebec448036e"
+      "sha256": "eeb732bb15dd4268469f3319f688ccf7f95d2857227706e600d7829aba26070a"
     },
     {
       "path": "backend/src/ai/computerTransfer.ts",
@@ -23580,7 +23797,11 @@
     },
     {
       "path": "backend/src/routes/admin.ts",
-      "sha256": "2e9c04a38f096a4b4d3711e53a3278d8850732e15014ee42b0a688e268275554"
+      "sha256": "c838d65e14bfea3c32d8eeb201835f3f0e5283da4bed3f52373f4bc4511bc53d"
+    },
+    {
+      "path": "backend/src/routes/adminInsights.ts",
+      "sha256": "2ddf047645525ca4355e2e22b4ae6dcc1fee69cadf4e32e7f2854bae12d93d01"
     },
     {
       "path": "backend/src/routes/analytics.ts",
@@ -23660,7 +23881,7 @@
     },
     {
       "path": "backend/src/routes/computer.ts",
-      "sha256": "c6b99e9eff9b00a986c27b774acafb274538e9d783f358351f2ec7710a6bd0d5"
+      "sha256": "f7efbc57033b4363613d3b9485ccbec3436936ec173a0c9fa308479c531fb4e3"
     },
     {
       "path": "backend/src/routes/computerDevices.ts",
@@ -24072,7 +24293,7 @@
     },
     {
       "path": "backend/src/security/frontendScope.local.integration.ts",
-      "sha256": "111b5a6f631c56051fc6eeda8138aa5a8e8b62b503bb0c67e483daebbb2c3206"
+      "sha256": "1f85cc3a9d8f1f4fc7c23ceb733f3d48c0c63a68f27d1e87e2934de3e8ccda05"
     },
     {
       "path": "backend/src/security/genericSdk.local.integration.ts",
@@ -24200,7 +24421,7 @@
     },
     {
       "path": "backend/src/security/serviceRoleGuard.ts",
-      "sha256": "3c78e711174ffae50d371b374bde35386964e19a88820ecf3edff23a629194d4"
+      "sha256": "7639c7f7ca8060a1eafc109b4a1430855023483ee0d5880c758138239743c254"
     },
     {
       "path": "backend/src/security/softwareAgentSdk.local.integration.ts",
@@ -25415,10 +25636,6 @@
       "sha256": "25e82c6c4867a397fc50f57ce2eb48510a8614126c55efc157435f0b34fbfb2d"
     },
     {
-      "path": "frontend/src/app/(shell)/admin/page.tsx",
-      "sha256": "995af6cd7e5990488ff17887d0687d8c009888c8959cbbd4845b74aeacbdb2fe"
-    },
-    {
       "path": "frontend/src/app/(shell)/dashboard/actions/confirm/[id]/page.tsx",
       "sha256": "e30317dfbbdbc92828b585f83e685a44b845e4b7e39bb7d8604a1ecda81908db"
     },
@@ -25619,12 +25836,32 @@
       "sha256": "efe306523a0287809fa93e22d5eeeefd558f5e195c5d9a437f3a0b2a497e5fea"
     },
     {
+      "path": "frontend/src/app/admin/AdminConsole.tsx",
+      "sha256": "a2add83343e756a20b64fff6c7175c1e4f00564147f27de8660dfb63c79fe87a"
+    },
+    {
+      "path": "frontend/src/app/admin/MfaStepUp.tsx",
+      "sha256": "9769740de56b9975d455ec4d6996c033218fdbb72126c1245c05345654cb8a0a"
+    },
+    {
       "path": "frontend/src/app/admin/community/page.tsx",
       "sha256": "8791cb3af7da75e7bd24283460a2893b714ca3fd3ef0dd1b811059491b90e1a2"
     },
     {
       "path": "frontend/src/app/admin/feedback/page.tsx",
       "sha256": "58080fc13d8389ee7feb467b7d672489c8ccfa558e2ce6a70f5e3c5cd9281ac8"
+    },
+    {
+      "path": "frontend/src/app/admin/page.tsx",
+      "sha256": "a885a7ded684b90a5040712f99bb10b4ace38b4b3d9d896ff7c68d14bccfb0b4"
+    },
+    {
+      "path": "frontend/src/app/admin/people.tsx",
+      "sha256": "ba24755ade28926142c01a46a3a0b5f5248ca88c95f9d1c827b8255954fe9d3d"
+    },
+    {
+      "path": "frontend/src/app/admin/shared.tsx",
+      "sha256": "0b646abd58040d22c7d1c4a7435a75a86197988cded808d978d6fee2c050f10f"
     },
     {
       "path": "frontend/src/app/ai-app-builder/page.tsx",
@@ -25649,6 +25886,10 @@
     {
       "path": "frontend/src/app/api/browser-view/route.ts",
       "sha256": "32a340e8c942c965f0ec08179234ee7431efb32f77dceb6a809ee7b1b9451293"
+    },
+    {
+      "path": "frontend/src/app/api/first-touch/route.ts",
+      "sha256": "d6e5fde5ae656567aab8a4694db4d5509caafb3c02a1063a9d689fc81c6a64b1"
     },
     {
       "path": "frontend/src/app/api/geo/route.ts",
@@ -25888,7 +26129,7 @@
     },
     {
       "path": "frontend/src/app/layout.tsx",
-      "sha256": "838122fee2c402ecf1feebbed26753371ee942607077c927f919e33758ccab44"
+      "sha256": "a64ecf4cd94cb73652a1c96520e2dbd4b6c3431fc9c06f806c1e272ec569f0ab"
     },
     {
       "path": "frontend/src/app/learn/page.tsx",
@@ -25984,7 +26225,7 @@
     },
     {
       "path": "frontend/src/app/privacy/page.tsx",
-      "sha256": "5b7aa5f805e3f2672abdc015fef6da65c056ce8a6ac26714e1afa868bf1ee5b6"
+      "sha256": "a10a80f0f1008809e94c6ee274b478d8948b018a9ab9972e9d528bd936cb5f1a"
     },
     {
       "path": "frontend/src/app/ref/[code]/page.tsx",
@@ -26601,6 +26842,14 @@
     {
       "path": "frontend/src/components/game-builder/SceneOutline.tsx",
       "sha256": "5a07361cbd22edb604c65d6a09f303ea1980273cc09a083984207070577c7301"
+    },
+    {
+      "path": "frontend/src/components/growth/FirstTouch.tsx",
+      "sha256": "892a9083e6d8df6e46b011e5cbe435538d2914c6290ab77b6fb359d0467c0197"
+    },
+    {
+      "path": "frontend/src/components/growth/RecordVisit.tsx",
+      "sha256": "8277bc29809f5405712f75f5232954284527a97a1637bcddf563170aa35ef71c"
     },
     {
       "path": "frontend/src/components/homepage-next/ambient/Ambient.tsx",
@@ -27807,6 +28056,10 @@
       "sha256": "db693be2392490144fbd096f3567f8e3164398489991c0b326f036f6d0c1b0ef"
     },
     {
+      "path": "frontend/src/components/notifications/TeamMessage.tsx",
+      "sha256": "03be81d5cbb5d104f8100479889354826990725dd89f361ba583fb93b487d164"
+    },
+    {
       "path": "frontend/src/components/os-preview/Command2Sections.tsx",
       "sha256": "2f011d4c98ae3a12b59a81f588660f13470ad6ffd1cf501f86e4cb33298f40df"
     },
@@ -27860,7 +28113,7 @@
     },
     {
       "path": "frontend/src/components/providers/AppProviders.tsx",
-      "sha256": "143e7d2d1e51d624755e178ae964bfa6adbd09de33c0f9b14dce3a923bd0e36f"
+      "sha256": "b06c85b2057a6452d7388bba6de8d9fb597954cb50e685abc4e85c86d686bb13"
     },
     {
       "path": "frontend/src/components/providers/CurrencyDetector.tsx",
@@ -28959,6 +29212,10 @@
       "sha256": "71915ab3cd61ba38ad1c7a450c26854fd6c0086c4302710bf8db290184577f0d"
     },
     {
+      "path": "frontend/src/lib/adminConsoleAccess.ts",
+      "sha256": "3d7efa2c8864e83c42c402418d085340766b0fc669180aa9e7012282a63fd20b"
+    },
+    {
       "path": "frontend/src/lib/agentProcessingFormat.ts",
       "sha256": "b448f6c82f8053f1948625134715add2ce80d045db0aff4b8a0c7fe9f0f60a14"
     },
@@ -29953,6 +30210,10 @@
     {
       "path": "frontend/src/lib/film/voices.js",
       "sha256": "b0cd72c7e9f26e5caf6b6889afb4cd33ecba7273eedbd9d81d019a8142f363b4"
+    },
+    {
+      "path": "frontend/src/lib/firstTouch.ts",
+      "sha256": "94cbcac6c5d12201391c37ce0df57204ed1fd8728e15421bbcb041d2a061346b"
     },
     {
       "path": "frontend/src/lib/flowLinks.ts",
@@ -31548,7 +31809,7 @@
     },
     {
       "path": "frontend/src/lib/supabase/middleware.ts",
-      "sha256": "cf02023ee5b3a7b24e029cc5a9d9942ef78f10ad8b6fc6b6200948a75d7364c7"
+      "sha256": "7ef59b698857a6ba295c7b5295cdf113be2166fa161b41e6458c553ddb78b36d"
     },
     {
       "path": "frontend/src/lib/supabase/oauthReturn.ts",
@@ -33402,6 +33663,20 @@
     }
   ],
   "source_endpoints": [
+    {
+      "hostname": "us.i.posthog.com",
+      "protocol": "https:",
+      "path": "backend/src/admin/export.ts",
+      "line": 29,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "cloud.langfuse.com",
+      "protocol": "https:",
+      "path": "backend/src/admin/export.ts",
+      "line": 71,
+      "credentialsInUrl": false
+    },
     {
       "hostname": "commons.wikimedia.org",
       "protocol": "https:",
@@ -37620,28 +37895,21 @@
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "frontend/src/app/layout.tsx",
-      "line": 24,
+      "line": 25,
       "credentialsInUrl": false
     },
     {
       "hostname": "xroga.com",
       "protocol": "https:",
       "path": "frontend/src/app/layout.tsx",
-      "line": 26,
+      "line": 27,
       "credentialsInUrl": false
     },
     {
       "hostname": "analytics.ahrefs.com",
       "protocol": "https:",
       "path": "frontend/src/app/layout.tsx",
-      "line": 61,
-      "credentialsInUrl": false
-    },
-    {
-      "hostname": "api.xroga.com",
-      "protocol": "https:",
-      "path": "frontend/src/app/layout.tsx",
-      "line": 69,
+      "line": 62,
       "credentialsInUrl": false
     },
     {
@@ -37649,6 +37917,13 @@
       "protocol": "https:",
       "path": "frontend/src/app/layout.tsx",
       "line": 70,
+      "credentialsInUrl": false
+    },
+    {
+      "hostname": "api.xroga.com",
+      "protocol": "https:",
+      "path": "frontend/src/app/layout.tsx",
+      "line": 71,
       "credentialsInUrl": false
     },
     {
@@ -42533,6 +42808,13 @@
   ],
   "fallback_candidates": [
     {
+      "path": "backend/src/admin/access.ts",
+      "line": 15,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "backend/src/ai/acrossRepository.ts",
       "line": 56,
       "scope": "FUNCTION_LOCAL",
@@ -43542,14 +43824,14 @@
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 939,
+      "line": 963,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
       "path": "backend/src/ai/computerStep.ts",
-      "line": 1098,
+      "line": 1137,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
@@ -50625,6 +50907,34 @@
       "status": "REQUIRES_SEMANTIC_REVIEW"
     },
     {
+      "path": "backend/src/routes/adminInsights.ts",
+      "line": 31,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/routes/adminInsights.ts",
+      "line": 32,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/routes/adminInsights.ts",
+      "line": 33,
+      "scope": "MODULE_LIFETIME",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "backend/src/routes/adminInsights.ts",
+      "line": 233,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
       "path": "backend/src/routes/billingWebhook.ts",
       "line": 128,
       "scope": "FUNCTION_LOCAL",
@@ -55520,6 +55830,13 @@
     {
       "path": "frontend/src/hooks/useBuildCompletionAlerts.ts",
       "line": 20,
+      "scope": "FUNCTION_LOCAL",
+      "mechanism": "PROCESS_MEMORY_CANDIDATE",
+      "status": "REQUIRES_SEMANTIC_REVIEW"
+    },
+    {
+      "path": "frontend/src/lib/adminConsoleAccess.ts",
+      "line": 9,
       "scope": "FUNCTION_LOCAL",
       "mechanism": "PROCESS_MEMORY_CANDIDATE",
       "status": "REQUIRES_SEMANTIC_REVIEW"
