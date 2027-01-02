@@ -20,6 +20,8 @@ import { curatedWorkPacks } from "./workPacksV2";
 import { WorkPacksGallery } from "./WorkPacksGallery";
 import { Activity, ActivityStrip, useRuns } from "./Activity";
 import { People } from "./PeopleAndPacks";
+import Link from "next/link";
+import { WORKFORCE_ON } from "@/components/workforce/api";
 import { Schedules } from "./Schedules";
 import { ConnectedAppAutomations } from "./ConnectedAppAutomations";
 import { BrowserStudio } from "./BrowserStudio";
@@ -305,7 +307,20 @@ function Workspace() {
       )}
       {route.section === "workflows" && <WorkflowEditor onSelect={select} />}
       {route.section === "scheduled-tasks" && <><ConnectedAppAutomations /><Schedules onSelect={select} /></>}
-      {route.section === "ai-employees" && <People onSelect={select} />}
+      {route.section === "ai-employees" && !WORKFORCE_ON && <People onSelect={select} />}
+      {route.section === "ai-employees" && WORKFORCE_ON && (
+        <>
+          <section className={styles.section}>
+            <h2>Your AI employees</h2>
+            <p>Hire them, give them real work, schedules, apps and training, and follow everything they do.</p>
+            <Link href="/employees">Open AI Employees</Link>
+          </section>
+          <details>
+            <summary>Earlier specialist drafts on this device</summary>
+            <People onSelect={select} />
+          </details>
+        </>
+      )}
       {route.section === "work-packs" && (
         <WorkPacksGallery
           key={route.detail || "catalog"}

@@ -3,14 +3,15 @@ import {verifyGoogleServiceToken} from '../lib/googleServiceToken.js';
 import { Router, type Request, type Response } from 'express';
 import { processDueBusinessAutomations } from '../services/integrations/businessAutomations.js';
 import { processDueScheduledTasks } from '../services/integrations/scheduledPrompts.js';
+import { processDueWorkforce } from '../services/workforce/production.js';
 import {googleBackgroundSelected} from '../workers/googleSwarmQueue.js';
 import {maintainGoogleDeliveries,tidyAfterTick} from '../workers/googleDeliveryMaintenance.js';
 
 const router = Router();
 export const verifyBusinessAutomationSchedulerToken=verifyGoogleServiceToken;
 
-/** What one tick of the clock does: app automations and the tasks people set in chat, at the same time. Trouble in one never holds back the other. */
-export const DUE_WORK = [processDueBusinessAutomations, processDueScheduledTasks, () => cleanStorage()];
+/** What one tick of the clock does: app automations, the tasks people set in chat and AI employees' schedules, at the same time. Trouble in one never holds back the other. */
+export const DUE_WORK = [processDueBusinessAutomations, processDueScheduledTasks, processDueWorkforce, () => cleanStorage()];
 
 const CLEAN_EVERY_MS = 6 * 60 * 60_000;
 let cleanedAt = 0;

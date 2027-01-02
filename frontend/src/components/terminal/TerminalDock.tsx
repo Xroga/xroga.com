@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { WorkspaceStartHeader, WorkspaceStartCards } from '@/components/dashboard/WorkspaceNewTerminal';
+import { useTeamThread } from '@/components/workforce/threadStore';
 import startStyles from '@/components/dashboard/WorkspaceNewTerminal.module.css';
 
 export function TerminalDock() {
@@ -84,7 +85,11 @@ export function TerminalDock() {
     sessionRestoring,
   } = useTerminalChat();
 
+  // Work asked of AI employees is a conversation too, so the start screen gives it room.
+  const teamAsked = useTeamThread((state) => state.asked.length > 0);
+
   const emptyWorkspace =
+    !teamAsked &&
     hydrated &&
     !sessionRestoring &&
     messages.length === 0 &&
