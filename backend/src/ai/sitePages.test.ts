@@ -26,6 +26,8 @@ test('every share of a website is written at once, however long the request', ()
 test('whoever writes a website is told what a finished one has', () => {
   assert.ok(said({ step: 'write', attempt, request: 'Make a website for my salon with a WhatsApp button', plan: ['Write the site'] }).includes(SITE_PARTS));
   assert.ok(!said({ step: 'write', attempt, request: 'Make a calculator app', plan: ['Write it'] }).includes(SITE_PARTS));
+  assert.match(SITE_PARTS, /every section has something in motion/);
+  assert.match(SITE_PARTS, /a full 360 degrees/);
 });
 
 test('an answer with commands to run is given to the person, a file without a name is asked again', () => {
