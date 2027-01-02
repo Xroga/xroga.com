@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "AST_CANDIDATES_NOT_BLANKET_SECURITY_CERTIFICATION",
-  "sourceTreeDigest": "4e98834bb04fcff61b27faf4d22d1a150b151090490cf3044519784c155a976b",
+  "sourceTreeDigest": "fdcfd1f873fa5ea6cb9150126e0bf1e7780d7390402f5f0d717fec8843193ebe",
   "limitations": [
     "SDK internals, generated/deployed code and reflection require semantic review",
     "Static inclusion is not proof of route reachability",
@@ -4113,6 +4113,33 @@
       ]
     },
     {
+      "id": "b835ab1c4209d6e80ef6",
+      "file": "backend/src/services/workforce/localPreview.ts",
+      "line": 28,
+      "entryPoint": "ownModel",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "ef57e7b1dd96a06246ae2d695131f4cfc1909ff8f8255008608ca7008746e3c1",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "AUTHOR_SELF_REVIEW_20270102_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "Developer_preview_only._Refuses_to_start_in_production_and_the_server_entry_point_does_not_import_it._Address_and_key_are_the_developers_own;_redirects_are_refused.",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "DISABLED_WITH_PROOF",
+      "evidence": [
+        {
+          "path": "backend/src/services/workforce/localPreview.ts",
+          "marker": "if (process.env.NODE_ENV === 'production') throw new Error('The local workforce preview never runs in production.');",
+          "sha256": "cfb3f73a9dfaf1527a166b8e97adc5f2a687d884784069e2ed0bbb97ecd63c00"
+        },
+        {
+          "path": "scripts/workforce-preview.mjs",
+          "marker": "src/services/workforce/localPreview.ts",
+          "sha256": "1830c339871e557332a2a49fa48aeb4d3ba3a86aa14c556ccd92a9e69d590636"
+        }
+      ]
+    },
+    {
       "id": "ff5705ad221b1e6169e6",
       "file": "backend/src/storage/r2ObjectStore.ts",
       "line": 123,
@@ -5855,6 +5882,38 @@
           "path": "frontend/src/lib/avatarPersistence.test.ts",
           "marker": "avatar upload derives owner path",
           "sha256": "4395d9a9d0dd4a138a50cc4d64f1676ff22f75139930b8ab3864fd9f5839d936"
+        }
+      ]
+    },
+    {
+      "id": "2cadb169a08f17c45a34",
+      "file": "frontend/src/components/workforce/api.ts",
+      "line": 40,
+      "entryPoint": "workforce",
+      "transport": "fetch",
+      "callee": "fetch",
+      "callSha256": "7d672354a93a8a3af6ade2834b80ff749c2c90df94f8975e1a27e9b18531b2b9",
+      "destination": "DYNAMIC_OR_SDK_INTERNAL",
+      "trust": "AUTHOR_SELF_REVIEW_20270102_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "The_browser_calls_only_the_Xroga_API_under_/api/workforce_(a_loopback_preview_address_is_possible_only_outside_production_builds)._The_server_takes_the_account_from_the_verified_session.",
+      "currentProtection": "NOT_CERTIFIED",
+      "risk": "HIGH_RISK_PENDING_REVIEW",
+      "disposition": "VERIFIED_GUARD",
+      "evidence": [
+        {
+          "path": "frontend/src/components/workforce/api.ts",
+          "marker": "process.env.NODE_ENV !== \"production\" ? process.env.NEXT_PUBLIC_WORKFORCE_PREVIEW_URL",
+          "sha256": "cfda43deb668ed7d2e65a65d4536d87d17436349e8fcbf14e952a90521c1f4f6"
+        },
+        {
+          "path": "backend/src/routes/workforce.ts",
+          "marker": "requireTenantContext(req.tenantContext)",
+          "sha256": "c638f800931c8e7c8eabbbef33239557f47a91741f37c30163f71b20310277b5"
+        },
+        {
+          "path": "backend/src/index.ts",
+          "marker": "app.use('/api/workforce', authMiddleware, createWorkforceRouter(workforce));",
+          "sha256": "f816b288d8f1ef13c3448b3f5b759c8cd920e9a834c114334a0676d7ca9e2ba1"
         }
       ]
     },
@@ -7819,6 +7878,7 @@
         "07ca232e98dcc1720801",
         "af32a0c4970ae3e8f71e",
         "f9561fae45e8a423d1f5",
+        "b835ab1c4209d6e80ef6",
         "f6a75877b1bf49789cea",
         "9187c5480b950d1fad4d",
         "4d6615378bab39e757f0",
@@ -7826,6 +7886,7 @@
         "fe9ce5d32d8c52cdd3c3",
         "52851686fc818e0e4c5f",
         "d836bcd400bd13ddac6c",
+        "2cadb169a08f17c45a34",
         "17eb7688177f87ad219b",
         "c09bb8607fa4d00f23b7",
         "cdb06c27a9af2703e05c",
@@ -7952,8 +8013,8 @@
     }
   ],
   "counts": {
-    "total": 260,
-    "reviewed": 260,
+    "total": 262,
+    "reviewed": 262,
     "pending": 0,
     "unresolvedHighRiskBypasses": 0
   }

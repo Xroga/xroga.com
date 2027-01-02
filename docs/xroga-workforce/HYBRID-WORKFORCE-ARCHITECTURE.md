@@ -14,7 +14,7 @@
 | Apps | `production.ts` | Composio business read, action and confirmation services |
 | Schedules | `service.tick()` | the existing scheduler tick and `parseRepeat`/`nextRunAfter` |
 | Human members | `production.ts` | Xroga Teams and its one-time invitation links |
-| Data | `supabase/migrations/20270102000000_ai_workforce.sql` | — |
+| Data | `supabase/migrations/20270102100000_ai_workforce.sql` | — |
 
 ## In the Workspace
 

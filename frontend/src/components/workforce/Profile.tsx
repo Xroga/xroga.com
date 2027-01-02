@@ -54,7 +54,7 @@ export function Profile({ data, employee, market, call, previewUser, onBack, onO
 
   useEffect(() => { thread.current?.scrollTo({ top: thread.current.scrollHeight }); }, [lines.length, sending, current?.status]);
 
-  async function send(said: string, chat: boolean) {
+  async function give(said: string, chat: boolean) {
     if (!said.trim() || sending || !canAsk) return;
     setSending(true);
     try {
@@ -103,10 +103,10 @@ export function Profile({ data, employee, market, call, previewUser, onBack, onO
             {sending && <div className={styles.bubble}><p className={styles.dots}>•••</p></div>}
           </div>
           {canAsk ? (
-            <form className={styles.bar} onSubmit={(e) => { e.preventDefault(); void send(text, justChat); }}>
+            <form className={styles.bar} onSubmit={(e) => { e.preventDefault(); void give(text, justChat); }}>
               <textarea aria-label={`Message ${employee.name}`} rows={2} value={text} maxLength={8000} onChange={(e) => setText(e.target.value)}
                 placeholder={justChat ? `Ask ${employee.name} something…` : template?.jobs[0]?.ask ?? `Tell ${employee.name} what to do…`}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(text, justChat); } }} />
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void give(text, justChat); } }} />
               <div className={styles.barRow}>
                 <div className={styles.switch} role="radiogroup" aria-label="Send as">
                   <button type="button" role="radio" aria-checked={!justChat} onClick={() => setJustChat(false)}>Do it</button>
@@ -153,7 +153,7 @@ export function Profile({ data, employee, market, call, previewUser, onBack, onO
                   <article key={j.ask}>
                     <p>{j.ask}</p>
                     <div className={styles.row}>
-                      <button className={styles.primary} disabled={!canAsk || sending} onClick={() => { setTab("Now"); void send(j.ask, false); }}><Play size={13} aria-hidden="true" /> Run</button>
+                      <button className={styles.primary} disabled={!canAsk || sending} onClick={() => { setTab("Now"); void give(j.ask, false); }}><Play size={13} aria-hidden="true" /> Run</button>
                       {admin && <button onClick={() => schedule(j.title, j.ask, j.daily ?? "09:00")}><CalendarClock size={13} aria-hidden="true" /> Daily {j.daily ?? "09:00"}</button>}
                     </div>
                   </article>

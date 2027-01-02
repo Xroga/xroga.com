@@ -6,7 +6,7 @@ Built and tested locally. Nothing has been committed, pushed, merged or deployed
 
 1. Bring the branch up to date with `main`.
 2. Regenerate the repository records that track source files: `reconcile-requirements.mjs`, `inventory.mjs` and the runtime inventory (`check-runtime-config.mjs` names the drift), then rerun `npm run verify:baseline` in a clean checkout.
-3. Apply `20270102000000_ai_workforce.sql` on staging, then production, **before** the API. Without the tables, `/api/workforce` fails and the scheduler tick logs an error each run.
+3. Apply `20270102100000_ai_workforce.sql` on staging, then production, **before** the API. Without the tables, `/api/workforce` fails and the scheduler tick logs an error each run.
 4. With a real account on staging: sign in, hire, run a project, invite a second person, approve one real app change, and let one schedule run.
 5. Check the scheduler tick is calling the API, and that the account's model budget is charged for employee tasks.
 

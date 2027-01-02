@@ -21,9 +21,12 @@ const OWNER = '11111111-1111-4111-8111-111111111111';
 const MEMBER = '22222222-2222-4222-8222-222222222222';
 const { XROGA_PREVIEW_MODEL_URL: url, XROGA_PREVIEW_MODEL_KEY: key, XROGA_PREVIEW_MODEL_NAME: name } = process.env;
 
+// A developer's tool: it stands in for sign-in, so it refuses to start on a server.
+if (process.env.NODE_ENV === 'production') throw new Error('The local workforce preview never runs in production.');
+
 const ownModel: Model = async (_context, system, user, json, signal) => {
   const response = await fetch(`${url!.replace(/\/$/, '')}/chat/completions`, {
-    method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    method: 'POST', signal, redirect: 'error', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: name, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], ...(json ? { response_format: { type: 'json_object' } } : {}) }),
   });
   if (!response.ok) throw new Error(`The model answered ${response.status}.`);

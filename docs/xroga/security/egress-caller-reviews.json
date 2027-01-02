@@ -8281,6 +8281,51 @@
           "sha256": "d6e5fde5ae656567aab8a4694db4d5509caafb3c02a1063a9d689fc81c6a64b1"
         }
       ]
+    },
+    {
+      "id": "b835ab1c4209d6e80ef6",
+      "callSha256": "ef57e7b1dd96a06246ae2d695131f4cfc1909ff8f8255008608ca7008746e3c1",
+      "sourceFileSha256": "cfb3f73a9dfaf1527a166b8e97adc5f2a687d884784069e2ed0bbb97ecd63c00",
+      "disposition": "DISABLED_WITH_PROOF",
+      "trust": "AUTHOR_SELF_REVIEW_20270102_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "Developer_preview_only._Refuses_to_start_in_production_and_the_server_entry_point_does_not_import_it._Address_and_key_are_the_developers_own;_redirects_are_refused.",
+      "evidence": [
+        {
+          "path": "backend/src/services/workforce/localPreview.ts",
+          "marker": "if (process.env.NODE_ENV === 'production') throw new Error('The local workforce preview never runs in production.');",
+          "sha256": "cfb3f73a9dfaf1527a166b8e97adc5f2a687d884784069e2ed0bbb97ecd63c00"
+        },
+        {
+          "path": "scripts/workforce-preview.mjs",
+          "marker": "src/services/workforce/localPreview.ts",
+          "sha256": "1830c339871e557332a2a49fa48aeb4d3ba3a86aa14c556ccd92a9e69d590636"
+        }
+      ]
+    },
+    {
+      "id": "2cadb169a08f17c45a34",
+      "callSha256": "7d672354a93a8a3af6ade2834b80ff749c2c90df94f8975e1a27e9b18531b2b9",
+      "sourceFileSha256": "cfda43deb668ed7d2e65a65d4536d87d17436349e8fcbf14e952a90521c1f4f6",
+      "disposition": "VERIFIED_GUARD",
+      "trust": "AUTHOR_SELF_REVIEW_20270102_NOT_INDEPENDENT_NOT_A_SECURITY_APPROVAL",
+      "tenantAuthority": "The_browser_calls_only_the_Xroga_API_under_/api/workforce_(a_loopback_preview_address_is_possible_only_outside_production_builds)._The_server_takes_the_account_from_the_verified_session.",
+      "evidence": [
+        {
+          "path": "frontend/src/components/workforce/api.ts",
+          "marker": "process.env.NODE_ENV !== \"production\" ? process.env.NEXT_PUBLIC_WORKFORCE_PREVIEW_URL",
+          "sha256": "cfda43deb668ed7d2e65a65d4536d87d17436349e8fcbf14e952a90521c1f4f6"
+        },
+        {
+          "path": "backend/src/routes/workforce.ts",
+          "marker": "requireTenantContext(req.tenantContext)",
+          "sha256": "c638f800931c8e7c8eabbbef33239557f47a91741f37c30163f71b20310277b5"
+        },
+        {
+          "path": "backend/src/index.ts",
+          "marker": "app.use('/api/workforce', authMiddleware, createWorkforceRouter(workforce));",
+          "sha256": "f816b288d8f1ef13c3448b3f5b759c8cd920e9a834c114334a0676d7ca9e2ba1"
+        }
+      ]
     }
   ]
 }

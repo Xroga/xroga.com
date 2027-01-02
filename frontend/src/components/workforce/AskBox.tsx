@@ -35,7 +35,7 @@ export function AskBox({ data, target, onTarget, previewUser = "owner", market, 
     return () => clearInterval(timer);
   }, [text]);
 
-  async function send() {
+  async function give() {
     const said = text.trim();
     if (!said || busy) return;
     if (!company || !active.length || viewer) return void ask();
@@ -70,10 +70,10 @@ export function AskBox({ data, target, onTarget, previewUser = "owner", market, 
           ))}
         </div>
       )}
-      <form className={styles.bar} onSubmit={(event) => { event.preventDefault(); void send(); }}>
+      <form className={styles.bar} onSubmit={(event) => { event.preventDefault(); void give(); }}>
         <textarea aria-label="What do you need done?" rows={2} value={text} maxLength={8000} onChange={(e) => setText(e.target.value)}
           placeholder={prompts[turn % prompts.length]}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void give(); } }} />
         <div className={styles.barRow}>
           {call && <button type="button" onClick={() => void ask()} disabled={!text.trim() || Boolean(busy)} title="A short answer first. Nothing is started."><Zap size={14} aria-hidden="true" />{busy === "ask" ? "Thinking…" : "Quick answer"}</button>}
           {company && active.length > 0 && !viewer && (
