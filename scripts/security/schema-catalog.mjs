@@ -54,7 +54,11 @@ export function validateCurrentMigrationAdditions(additions,files,readMigration)
     admin_provider_cost_records:['20270101000000_admin_analytics.sql','20270101000000_admin_analytics.sql'],
     admin_export_cursors:['20270101000000_admin_analytics.sql','20270101000000_admin_analytics.sql'],
     user_acquisition:['20270102000000_admin_people.sql','20270102000000_admin_people.sql'],
-    admin_messages:['20270102000000_admin_people.sql','20270102000000_admin_people.sql']};
+    admin_messages:['20270102000000_admin_people.sql','20270102000000_admin_people.sql'],
+    workforce_companies:['20270102100000_ai_workforce.sql','20270102100000_ai_workforce.sql'],workforce_employees:['20270102100000_ai_workforce.sql','20270102100000_ai_workforce.sql'],
+    workforce_people:['20270102100000_ai_workforce.sql','20270102100000_ai_workforce.sql'],workforce_duties:['20270102100000_ai_workforce.sql','20270102100000_ai_workforce.sql'],
+    workforce_projects:['20270102100000_ai_workforce.sql','20270102100000_ai_workforce.sql'],workforce_tasks:['20270102100000_ai_workforce.sql','20270102100000_ai_workforce.sql'],
+    workforce_notes:['20270102100000_ai_workforce.sql','20270102100000_ai_workforce.sql'],workforce_events:['20270102100000_ai_workforce.sql','20270102100000_ai_workforce.sql']};
   assert.deepEqual(additions.tables.map(t=>`${t.schema}.${t.table_name}`),Object.keys(reviewed).map(name=>'public.'+name));
   for(const entry of additions.tables){
     assert.deepEqual([entry.migration,entry.authorizationMigration],reviewed[entry.table_name],'Only the explicitly reviewed creation and ownership migrations apply');

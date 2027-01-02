@@ -6,6 +6,9 @@ import UpdateNotice from '@/components/workspace/UpdateNotice';
 import { TerminalSkinPicker } from '@/components/terminal/TerminalSkinPicker';
 import { WorkspaceLauncher } from '@/components/terminal/WorkspaceLauncher';
 import { WorkspacePeopleControls } from '@/components/terminal/WorkspacePeopleControls';
+import { WorkforcePanel } from '@/components/workforce/WorkspacePanel';
+import { TeamThread } from '@/components/workforce/TeamThread';
+import { useTeamThread } from '@/components/workforce/threadStore';
 import {
   useThemeStore,
   WORKSPACE_MAX_WIDTH,
@@ -232,7 +235,9 @@ export function DashboardView({ browserOperator }: { browserOperator?: ReactNode
    * something to scroll.
    */
   const hasConversation = messages.length > 0;
-  const showNewTerminal = hydrated && !hasConversation && !loading && !sessionRestoring && !workspaceOpen && !incognito;
+  // Work asked of AI employees is part of the conversation, so the start screen makes room for it.
+  const teamAsked = useTeamThread((state) => state.asked.length > 0);
+  const showNewTerminal = hydrated && !teamAsked && !hasConversation && !loading && !sessionRestoring && !workspaceOpen && !incognito;
 
   const terminalPane = (
     <div
@@ -241,6 +246,7 @@ export function DashboardView({ browserOperator }: { browserOperator?: ReactNode
       data-conversation={hasConversation ? 'true' : 'false'}
     >
       <SwarmMessageLog chromeless incognito={incognito} />
+      {!incognito && <TeamThread />}
     </div>
   );
 
@@ -283,6 +289,7 @@ export function DashboardView({ browserOperator }: { browserOperator?: ReactNode
             <div className="xv-workspace-header-tools">
               {browserOperator ? <div className={scrollPolish.browserControl}>{browserOperator}</div> : null}
               <WorkspaceLauncher control="project" />
+              <WorkforcePanel />
               <WorkspacePeopleControls />
               <WorkspaceLauncher control="visibility" />
               <TerminalSkinPicker />

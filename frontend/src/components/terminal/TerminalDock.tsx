@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { useProjectWorkspaceStore } from '@/store/useProjectWorkspaceStore';
 import { useTerminalChat } from '@/context/TerminalChatContext';
 import { WorkspaceStartHeader, WorkspaceStartCards } from '@/components/dashboard/WorkspaceNewTerminal';
+import { useTeamThread } from '@/components/workforce/threadStore';
 import startStyles from '@/components/dashboard/WorkspaceNewTerminal.module.css';
 
 export function TerminalDock() {
@@ -84,11 +85,15 @@ export function TerminalDock() {
     sessionRestoring,
   } = useTerminalChat();
 
+  // Work asked of AI employees is a conversation too, so the start screen gives it room.
+  const teamAsked = useTeamThread((state) => state.asked.length > 0);
+
   const emptyWorkspace =
     hydrated &&
     !sessionRestoring &&
     messages.length === 0 &&
-    !loading;
+    !loading &&
+    !teamAsked;
 
   // An empty workspace must never be a black shell with no way to compose.
   // Older saved preferences may keep the chatbar hidden after navigating away

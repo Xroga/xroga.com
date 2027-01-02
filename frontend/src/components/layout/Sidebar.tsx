@@ -98,6 +98,7 @@ import { useWorkspaceIdentity } from '@/components/layout/WorkspaceIdentityConte
 import { useWorkspaceAuthGate, type WorkspaceAuthGateReason } from '@/components/workspace/WorkspaceAuthGate';
 import { rememberGuestAuthIntent } from '@/lib/guestWorkspace';
 import { SidebarNotificationButton, SidebarNotificationCenter } from '@/components/notifications/SidebarNotificationCenter';
+import { WORKFORCE_ON } from '@/components/workforce/api';
 
 /**
  * The sidebar nav, as a mix of links and groups.
@@ -170,7 +171,7 @@ const navItems: NavEntry[] = [
       { href: '/dashboard/automations#run-history', label: 'Run History', icon: History, animated: LucideHistoryIcon, tip: 'Review automation runs.' },
     ],
   },
-  { href: '/dashboard/automations#ai-employees', motion: 'pulse' as const, label: 'AI Employees', icon: Bot, animated: LucideBotIcon, tip: 'Delegate work to specialized employees.' },
+  { href: WORKFORCE_ON ? '/employees' : '/dashboard/automations#ai-employees', motion: 'pulse' as const, label: 'AI Employees', icon: Bot, animated: LucideBotIcon, tip: 'Delegate work to specialized employees.' },
   { href: '/dashboard/integrations', motion: 'pulse' as const, label: 'Plugins', icon: Link2, animated: ConnectIcon, tip: 'Connect GitHub, Slack, databases, and tools.' },
   {
     id: 'library', href: '/dashboard/library', label: 'Library', icon: Library, animated: LucideFoldersIcon, newSection: true,

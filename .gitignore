@@ -78,3 +78,6 @@ backend/src/sandbox/google/__pycache__/
 scripts/local/__pycache__/
 # Copied from the installed OCR packages before a build.
 frontend/public/ocr/
+
+# Local AI Employees preview data
+/.local/

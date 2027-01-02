@@ -1,0 +1,131 @@
+{
+  "version": "1.0",
+  "missionId": "AI-EMPLOYEES-WORKFORCE-20270102",
+  "baseSha": "548bdbaa57073379f7d372db0593910f62a0387c",
+  "requirementIds": [
+    "XR-FAMILY-ai-employees",
+    "XR-MISSION-044"
+  ],
+  "state": "IN_PROGRESS",
+  "risk": "high",
+  "scope": "AI Employees at /employees: a company of human members and AI cat employees with a marketplace, delegation with review, approvals for app changes, schedules, 85 roles with ready-made jobs, a custom builder, quick answers, invitations to existing Xroga accounts and use from inside the Workspace. Built and tested locally; not released.",
+  "changedFiles": [
+    "backend/src/services/workforce/localPreview.ts",
+    "docs/xroga-workforce/HYBRID-WORKFORCE-ARCHITECTURE.md",
+    "docs/xroga-workforce/PRODUCTION-READINESS.md",
+    "docs/xroga-workforce/TEST-REPORT.md",
+    "docs/xroga/missions/ai-employees-workforce-20270102.json",
+    "docs/xroga/security/caller-reviews.json",
+    "docs/xroga/security/current-migration-additions.json",
+    "docs/xroga/security/egress-caller-reviews.json",
+    "docs/xroga/security/egress-callers.json",
+    "docs/xroga/security/privileged-callers.json",
+    "docs/xroga/security/rls-audit.md",
+    "frontend/src/components/workforce/AskBox.tsx",
+    "frontend/src/components/workforce/Profile.tsx",
+    "scripts/security/schema-catalog.test.mjs"
+  ],
+  "decisions": {
+    "keep": [
+      "The sub-agent task graph, account model budget, Composio business services, scheduler tick and Xroga Teams",
+      "The Automations page and its ten roles"
+    ],
+    "extend": [
+      "The scheduler tick runs due employee schedules",
+      "The sidebar AI Employees entry opens /employees",
+      "The Workspace header gets an AI team panel, and a message starting with @team or an employee name goes to the workforce",
+      "Xroga Teams account search and invitations"
+    ],
+    "replace": [],
+    "deprecate": []
+  },
+  "architecture": {
+    "change": "extends_canonical",
+    "reason": "Delegation runs on the existing sub-agent task graph and schedules on the existing tick; no new orchestrator or scheduler.",
+    "rfc": null
+  },
+  "schemaImpact": {
+    "changed": true,
+    "migrations": [
+      "supabase/migrations/20270102100000_ai_workforce.sql"
+    ],
+    "rollout": "Additive: eight new tables with row level security on and service-role access only. Apply before the API that uses them.",
+    "rollback": "Revert the code, then drop the eight workforce_* tables; no existing table is altered."
+  },
+  "securityImpact": {
+    "auth": {
+      "changed": false,
+      "description": "The new routes sit behind the existing sign-in middleware."
+    },
+    "tenant": {
+      "changed": true,
+      "description": "New company-scoped data; the server checks the account role in the company on every read and change."
+    },
+    "approval": {
+      "changed": true,
+      "description": "App changes proposed by an employee wait for an owner or admin, are claimed so they run once, and money is refused."
+    },
+    "credentials": {
+      "changed": false,
+      "description": "Apps are used through the existing server services; no token reaches a model or browser."
+    },
+    "egress": {
+      "changed": true,
+      "description": "Employees may read and change the owner’s connected apps within their allowed list and level, only in work an owner or admin started."
+    },
+    "cost": {
+      "changed": true,
+      "description": "Each task is a model call reserved on the owner’s budget, with a monthly task limit per employee and bounded team size."
+    },
+    "billing": {
+      "changed": false,
+      "description": "No price or billing change."
+    }
+  },
+  "tests": [
+    {
+      "command": "tsx --test backend/src/services/workforce/workforce.test.ts",
+      "scope": "Other accounts see nothing; members cannot hire, approve or raise access; read-only employees never act; approvals run once; pause, limit and cancel stop work; schedules run once.",
+      "negative": true,
+      "reference": "backend/src/services/workforce/workforce.test.ts"
+    },
+    {
+      "command": "tsx --test backend/src/routes/workforce.test.ts",
+      "scope": "The HTTP routes, including refusals.",
+      "negative": true,
+      "reference": "backend/src/routes/workforce.test.ts"
+    },
+    {
+      "command": "tsx --tsconfig frontend/tsconfig.json --test frontend/src/components/workforce/characters.test.ts",
+      "scope": "Every character has a distinct face; states come from real task records; only a leading @team or @name message is taken from the Workspace chat.",
+      "negative": false,
+      "reference": "frontend/src/components/workforce/characters.test.ts"
+    }
+  ],
+  "rollout": "Only after the owner verifies locally and orders it: regenerate repository records, apply the migration, then release through the existing pipeline.",
+  "rollback": "Revert the release commit (the sidebar returns to the Automations page) and drop the eight workforce_* tables if unused.",
+  "knownGaps": [
+    "No real Supabase, model or Composio run; authenticated E2E and staged security checks are not done.",
+    "A read from an app an employee may not use is made by the shared read service and then discarded.",
+    "Inventory, requirements-ledger and runtime records must be regenerated at release time.",
+    "Event triggers and webhooks for employees are not built; cats are vector faces, not 3D models; @ answers show in the Workspace conversation but are not saved into chat history."
+  ],
+  "placeholderClaimsRemaining": [],
+  "evidenceRefs": [
+    "backend/src/services/workforce/workforce.test.ts",
+    "docs/xroga-workforce/TEST-REPORT.md"
+  ],
+  "claimsFullProductCompletion": false,
+  "claimsAllBatchCommandsComplete": false,
+  "release": {
+    "state": "BLOCKED",
+    "blockers": [
+      "The owner has not yet verified or ordered a release.",
+      "Authenticated E2E and staged security verification required."
+    ],
+    "authenticatedE2e": "BLOCKED",
+    "stagedSecurity": "BLOCKED",
+    "liveUrl": null,
+    "deployedSha": null
+  }
+}

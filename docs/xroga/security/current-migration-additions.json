@@ -649,6 +649,102 @@
       "tests": "scripts/security/full-supabase-history.mjs",
       "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user isolation test and not production parity.",
       "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "workforce_companies",
+      "migration": "20270102100000_ai_workforce.sql",
+      "migrationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "authorizationMigration": "20270102100000_ai_workforce.sql",
+      "authorizationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "boundary": "RLS enabled with no browser policy and no table privilege for anon or authenticated. Only the server service role reads and writes, and the workforce service decides access from the verified session and company role.",
+      "tests": "backend/src/services/workforce/workforce.test.ts",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user database isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "workforce_employees",
+      "migration": "20270102100000_ai_workforce.sql",
+      "migrationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "authorizationMigration": "20270102100000_ai_workforce.sql",
+      "authorizationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "boundary": "RLS enabled with no browser policy and no table privilege for anon or authenticated. Only the server service role reads and writes, and the workforce service decides access from the verified session and company role.",
+      "tests": "backend/src/services/workforce/workforce.test.ts",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user database isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "workforce_people",
+      "migration": "20270102100000_ai_workforce.sql",
+      "migrationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "authorizationMigration": "20270102100000_ai_workforce.sql",
+      "authorizationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "boundary": "RLS enabled with no browser policy and no table privilege for anon or authenticated. Only the server service role reads and writes, and the workforce service decides access from the verified session and company role.",
+      "tests": "backend/src/services/workforce/workforce.test.ts",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user database isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "workforce_duties",
+      "migration": "20270102100000_ai_workforce.sql",
+      "migrationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "authorizationMigration": "20270102100000_ai_workforce.sql",
+      "authorizationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "boundary": "RLS enabled with no browser policy and no table privilege for anon or authenticated. Only the server service role reads and writes, and the workforce service decides access from the verified session and company role.",
+      "tests": "backend/src/services/workforce/workforce.test.ts",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user database isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "workforce_projects",
+      "migration": "20270102100000_ai_workforce.sql",
+      "migrationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "authorizationMigration": "20270102100000_ai_workforce.sql",
+      "authorizationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "boundary": "RLS enabled with no browser policy and no table privilege for anon or authenticated. Only the server service role reads and writes, and the workforce service decides access from the verified session and company role.",
+      "tests": "backend/src/services/workforce/workforce.test.ts",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user database isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "workforce_tasks",
+      "migration": "20270102100000_ai_workforce.sql",
+      "migrationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "authorizationMigration": "20270102100000_ai_workforce.sql",
+      "authorizationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "boundary": "RLS enabled with no browser policy and no table privilege for anon or authenticated. Only the server service role reads and writes, and the workforce service decides access from the verified session and company role.",
+      "tests": "backend/src/services/workforce/workforce.test.ts",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user database isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "workforce_notes",
+      "migration": "20270102100000_ai_workforce.sql",
+      "migrationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "authorizationMigration": "20270102100000_ai_workforce.sql",
+      "authorizationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "boundary": "RLS enabled with no browser policy and no table privilege for anon or authenticated. Only the server service role reads and writes, and the workforce service decides access from the verified session and company role.",
+      "tests": "backend/src/services/workforce/workforce.test.ts",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user database isolation test and not production parity.",
+      "productionChanges": false
+    },
+    {
+      "schema": "public",
+      "table_name": "workforce_events",
+      "migration": "20270102100000_ai_workforce.sql",
+      "migrationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "authorizationMigration": "20270102100000_ai_workforce.sql",
+      "authorizationSha256": "02d553b373244cc2647aab164708e8110f21ed36f3fc736616c2bbd16dfd9910",
+      "boundary": "RLS enabled with no browser policy and no table privilege for anon or authenticated. Only the server service role reads and writes, and the workforce service decides access from the verified session and company role.",
+      "tests": "backend/src/services/workforce/workforce.test.ts",
+      "evidence": "SELF-REVIEW by the author of the migration on 2027-01-02 from its SQL; independent review required. Not a per-user database isolation test and not production parity.",
+      "productionChanges": false
     }
   ]
 }

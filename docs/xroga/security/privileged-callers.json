@@ -1,23 +1,23 @@
 {
   "version": "1.1",
   "schemaObservationSha256": "646aa80f4ea883d9534cc5298b007c81e5a7bdc88975a30cd391ec31ad298b17",
-  "reviewRegistrySha256": "bc57906a204ee1e7561e8fe9f03e8c3a759327ab8f3c21acec205ede2ab3441b",
+  "reviewRegistrySha256": "1e6d1b864dc6c48424e84f32b8213403a84995839c9ae1326846b30c5011b2d9",
   "scope": "STATIC_CANDIDATES_AND_MANUAL_BOUNDARY_REVIEW_NOT_SECURITY_CERTIFICATION",
   "releaseGate": "BLOCKED_CRITERION_EVIDENCE",
   "counts": {
     "observedTables": 118,
     "rlsEnabled": 118,
-    "privilegedFactorySites": 275,
-    "persistenceCandidates": 1653,
+    "privilegedFactorySites": 276,
+    "persistenceCandidates": 1660,
     "ownerPredicateCandidates": 332,
-    "reviewRequired": 547,
+    "reviewRequired": 554,
     "reviewedCandidates": 1106,
-    "unresolvedSafetyCandidates": 611,
+    "unresolvedSafetyCandidates": 618,
     "certifiedScopedPrivilegedCallers": 0,
     "registeredNarrowGlobalExceptions": 27
   },
   "outcomes": {
-    "REVIEW_REQUIRED": 547,
+    "REVIEW_REQUIRED": 554,
     "SCOPED_BOUNDARY": 656,
     "NARROW_EXCEPTION": 75,
     "NOT_PERSISTENCE": 311,
@@ -29,7 +29,7 @@
     "scope": "COMMAND_007_CRITERION_EVIDENCE_NOT_BATCH_OR_PRODUCTION_ACCEPTANCE",
     "certifiedScopedPrivilegedCallers": 0,
     "verifiedCandidateBoundaries": 76,
-    "unresolvedCandidateBoundaries": 1577,
+    "unresolvedCandidateBoundaries": 1584,
     "criteria": [
       {
         "id": "XB01-C007-AC01",
@@ -7612,6 +7612,30 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
+        "id": "754c207e1f874d28d180"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "b058c9699f8a6ed188f0"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "b346be20d97b35a1df06"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "3a15e5567742d573dcb5"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "a033ea1260b79d9ac5c7"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "74c98a1b96183db618e5"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
         "id": "d9ca1dc70978e28dc077"
       },
       {
@@ -8052,7 +8076,7 @@
       },
       {
         "code": "MISSING_CALLER_REVIEW",
-        "id": "e84a17b4e32175cb6b10"
+        "id": "17ea86f98a58407ab197"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -8061,6 +8085,10 @@
       {
         "code": "MISSING_CALLER_REVIEW",
         "id": "8e9b157c7d4fd26ad135"
+      },
+      {
+        "code": "MISSING_CALLER_REVIEW",
+        "id": "db718555e048668cd032"
       },
       {
         "code": "MISSING_CALLER_REVIEW",
@@ -10664,6 +10692,30 @@
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "754c207e1f874d28d180"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "b058c9699f8a6ed188f0"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "b346be20d97b35a1df06"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "3a15e5567742d573dcb5"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "a033ea1260b79d9ac5c7"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "74c98a1b96183db618e5"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "8831772e1415698008d8"
       },
       {
@@ -10693,6 +10745,10 @@
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
         "id": "cc37fb70a2844d10a3f7"
+      },
+      {
+        "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
+        "id": "db718555e048668cd032"
       },
       {
         "code": "UNRESOLVED_MANUAL_TENANT_REVIEW",
@@ -15776,7 +15832,7 @@
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
-        "id": "e84a17b4e32175cb6b10"
+        "id": "17ea86f98a58407ab197"
       },
       {
         "code": "UNSUPPORTED_MANUAL_DISPOSITION",
@@ -15989,10 +16045,10 @@
     ]
   },
   "reviewAgreement": {
-    "currentCallers": 1653,
+    "currentCallers": 1660,
     "structuredVerified": 76,
-    "structuredUnproven": 1577,
-    "manualUnresolved": 611,
+    "structuredUnproven": 1584,
+    "manualUnresolved": 618,
     "manualUnsupported": 966,
     "agreedVerified": 76,
     "proofAwaitingManualReconciliation": 0
@@ -40090,6 +40146,72 @@
       }
     },
     {
+      "id": "754c207e1f874d28d180",
+      "path": "backend/src/services/workforce/production.ts",
+      "line": 32,
+      "enclosing": "insert",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "52c14dab827327409a790806f35f8c80086f82d6321443af3cdedbb8ec3a44c5"
+    },
+    {
+      "id": "b058c9699f8a6ed188f0",
+      "path": "backend/src/services/workforce/production.ts",
+      "line": 38,
+      "enclosing": "select",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "52c14dab827327409a790806f35f8c80086f82d6321443af3cdedbb8ec3a44c5"
+    },
+    {
+      "id": "b346be20d97b35a1df06",
+      "path": "backend/src/services/workforce/production.ts",
+      "line": 45,
+      "enclosing": "update",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "52c14dab827327409a790806f35f8c80086f82d6321443af3cdedbb8ec3a44c5"
+    },
+    {
+      "id": "3a15e5567742d573dcb5",
+      "path": "backend/src/services/workforce/production.ts",
+      "line": 51,
+      "enclosing": "remove",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "52c14dab827327409a790806f35f8c80086f82d6321443af3cdedbb8ec3a44c5"
+    },
+    {
+      "id": "a033ea1260b79d9ac5c7",
+      "path": "backend/src/services/workforce/production.ts",
+      "line": 91,
+      "enclosing": "<module>",
+      "kind": "RPC_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "52c14dab827327409a790806f35f8c80086f82d6321443af3cdedbb8ec3a44c5"
+    },
+    {
+      "id": "74c98a1b96183db618e5",
+      "path": "backend/src/services/workforce/production.ts",
+      "line": 91,
+      "enclosing": "<module>",
+      "kind": "PRIVILEGED_FACTORY",
+      "target": "getTenantSupabaseAdmin",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "52c14dab827327409a790806f35f8c80086f82d6321443af3cdedbb8ec3a44c5"
+    },
+    {
       "id": "d9ca1dc70978e28dc077",
       "path": "backend/src/storage/artifactSink.ts",
       "line": 21,
@@ -44321,15 +44443,15 @@
       }
     },
     {
-      "id": "e84a17b4e32175cb6b10",
+      "id": "17ea86f98a58407ab197",
       "path": "frontend/src/components/terminal/TerminalChatBar.tsx",
-      "line": 457,
+      "line": 475,
       "enclosing": "TerminalChatBar",
       "kind": "TABLE_OR_BUCKET_CANDIDATE",
       "target": "<dynamic>",
       "ownerPredicateCandidate": false,
       "review": "NOT_PERSISTENCE",
-      "sourceSha256": "c3aff4d0ed9bda2e65bafee67c082f3c96ee274cc291ba03938e80b7c121c3b1",
+      "sourceSha256": "2f5afccbd3f17c80dcab4f167fb79ebb309e01d0cb7481314b31bd0757432435",
       "semanticReview": {
         "authority": "Manually inspected the candidate receiver and surrounding expression. This is a built-in Array, Uint8Array or Buffer conversion in TerminalChatBar, with no database or Storage client receiver.",
         "reason": "The conservative scanner records every from method. This specific conversion creates in-memory render, collection or binary data. Exclusion applies only to this call, not adjacent storage, upload, rendering, authentication or egress behavior.",
@@ -44446,6 +44568,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "db718555e048668cd032",
+      "path": "frontend/src/components/workforce/Schedules.tsx",
+      "line": 143,
+      "enclosing": "ScheduleForm",
+      "kind": "TABLE_OR_BUCKET_CANDIDATE",
+      "target": "<dynamic>",
+      "ownerPredicateCandidate": false,
+      "review": "REVIEW_REQUIRED",
+      "sourceSha256": "27dd837fbb7a6a662121293f7821a0c290da5391ff15bf0cc51974a504fe535f"
     },
     {
       "id": "4608e26b4675284b9c95",

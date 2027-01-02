@@ -48,6 +48,8 @@ import scheduledTasksRouter from './routes/scheduledTasks.js';
 import appFilesRouter from './routes/appFiles.js';
 import businessAutomationWebhookRouter from './routes/businessAutomationWebhook.js';
 import businessAutomationSchedulerRouter from './routes/businessAutomationScheduler.js';
+import { createWorkforceRouter } from './routes/workforce.js';
+import { workforce, workforceOn } from './services/workforce/production.js';
 import storageReconcileRouter from './routes/storageReconcileScheduler.js';
 import browserRunInternalRouter from './routes/browserRunInternal.js';
 import { startBusinessAutomationScheduler } from './services/integrations/businessAutomations.js';
@@ -264,6 +266,7 @@ app.use('/chat', simpleChatRouter);
 
 app.use('/api/swarm', authMiddleware, swarmRouter);
 app.use('/api/v1', authMiddleware, v1Router);
+if (workforceOn()) app.use('/api/workforce', authMiddleware, createWorkforceRouter(workforce));
 app.use(
   '/api/phase1',
   phase1AuthMiddleware,

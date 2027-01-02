@@ -58,6 +58,9 @@ import { XrogaVoiceControl } from './XrogaVoiceControl';
 import { WorkingElsewhere } from './WorkingElsewhere';
 import { getSelectedRepoContext } from '@/lib/repoContext';
 import { nativeWorkSkillById, buildNativeWorkSkillPrompt } from '@/lib/nativeWorkSkills';
+import { PREVIEW_URL } from '@/components/workforce/api';
+import { sendMention } from '@/components/workforce/send';
+import { useMentionables } from '@/components/workforce/mentionables';
 
 const MIN_INPUT_H = 32;
 const COMPOSER_PLACEHOLDERS = [
@@ -307,6 +310,21 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
     const text = computer.state().connected || computer.state().folder ? raw : autocorrectText(raw);
     if (!text && files.length === 0 && videoIds.length === 0) return;
     hints.dismiss('send');
+    // "@team …" or "@<AI employee> …" gives the work to the AI workforce instead of the chat.
+    if (!incognito && raw.startsWith('@') && (!isGuest || PREVIEW_URL) && files.length === 0 && videoIds.length === 0) {
+      try {
+        if (await sendMention(raw)) {
+          setDraft('');
+          draftRef.current = '';
+          lastExternalPrompt.current = '';
+          setPrompt('');
+          return;
+        }
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Your AI team could not take this. Try again.');
+        return;
+      }
+    }
     if (!incognito && !isGuest && isLocalChromeRequest(raw)) {
       setBrowserPrompted(true);
       const goal = raw.replace(/^\s*\/chrome\s*/i, '').trim();
@@ -613,8 +631,11 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
 
   const shortcutMatch = !incognito ? draft.match(/(?:^|\s)([@/])([\w-]*)$/) : null;
   const shortcutQuery = shortcutMatch?.[2].toLowerCase() ?? '';
+  // AI employees can be named only at the start of a message, which is where they are listed.
+  const mentionables = useMentionables(/^\s*@[\w-]*$/.test(draft) && !incognito && (!isGuest || Boolean(PREVIEW_URL)));
   const shortcutActions = shortcutMatch?.[1] === '@'
     ? [
+        ...(/^\s*@[\w-]*$/.test(draft) ? mentionables.map(one => ({ key: one.name, label: one.title, description: one.title, group: 'AI employees' })) : []),
         { key: 'files', label: 'Files and folders', description: 'Attach from your device', group: 'Add' },
         { key: 'project', label: 'Current project', description: 'Insert selected repository and branch', group: 'Add' },
         { key: 'browser', label: 'Browser automation', description: 'Prepare an editable browser task', group: 'Xroga workspace' },
@@ -623,7 +644,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
         { key: 'sketch', label: 'Sketch', description: 'Describe a visual concept in your prompt', group: 'Xroga workspace' },
         { key: 'employees', label: 'AI Employees', description: 'Prepare a specialist delegation request', group: 'Xroga workspace' },
         { key: 'plugins', label: 'Connected apps', description: 'Choose an available integration', group: 'Plugins' },
-      ].filter(action => action.key.includes(shortcutQuery) || action.label.toLowerCase().includes(shortcutQuery) || action.group.toLowerCase().includes(shortcutQuery))
+      ].filter(action => action.key.toLowerCase().includes(shortcutQuery) || action.label.toLowerCase().includes(shortcutQuery) || action.group.toLowerCase().includes(shortcutQuery))
     : shortcutMatch?.[1] === '/'
       ? [
           ...COMPOSER_COMMANDS.map(action => ({ key: action.id, label: action.label, description: action.description, group: 'Commands' })),
@@ -639,6 +660,7 @@ export function TerminalChatBar({ starter = false }: { starter?: boolean }) {
   function chooseShortcut(key: string) {
     if (!shortcutMatch) return;
     const prefix = draft.slice(0, draft.length - shortcutMatch[0].trimStart().length);
+    if (mentionables.some(one => one.name === key)) { const next = `@${key} `; setDraft(next); draftRef.current = next; window.requestAnimationFrame(() => textareaRef.current?.focus()); return; }
     if (key === 'files' || key === 'tool-files') { setDraft(prefix); draftRef.current = prefix; requestFilePicker(); return; }
     if (key === 'plugins' || key === 'tool-apps') { setDraft(prefix); draftRef.current = prefix; setIntegrationsOpen(true); return; }
     if (key.startsWith('skill-')) { setDraft(prefix); draftRef.current = prefix; useComposerToolsStore.getState().toggleSkill(key.slice(6)); window.requestAnimationFrame(() => textareaRef.current?.focus()); return; }
