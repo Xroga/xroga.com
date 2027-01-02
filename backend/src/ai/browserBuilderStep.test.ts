@@ -201,9 +201,9 @@ test('which project is asked only for a change that may be about another one', (
   for (const more of [{ files: { 'a.html': '1' } }, { projects: [] }, { files: { 'a.html': '1' }, projects: [], repository: true }]) assert.doesNotMatch(ask(more), /language is project/);
 });
 
-test('a plan is always made with thinking, for something new and for a large change', () => {
+test('a new build is planned at once unless asked to think; a large change is thought through', () => {
   const limits = (step: object) => builderStepLimits(builderStepSchema.parse({ attempt, ...step })).reasoningMode;
-  assert.equal(limits({ step: 'plan', request: 'make me a shop' }), 'high');
+  assert.equal(limits({ step: 'plan', request: 'make me a shop' }), 'none');
   assert.equal(limits({ step: 'plan', request: 'use maximum thinking, make me a shop' }), 'max');
   assert.equal(limits({ step: 'plan', request: 'split this into modules', files: { 'a.js': '1' }, outline: 'b.js' }), 'high');
   assert.equal(limits({ step: 'write', request: 'make the title blue', plan: [], files: { 'a.js': '1' } }), 'none');
@@ -254,13 +254,13 @@ test('a plan with no files is asked again, not put to the person', () => {
   assert.equal(readBuilderStep('write', 'PLAN:\n- Build the hero\n\nI built the page from the video, a'), undefined);
 });
 
-test('a website’s look is thought about: the files beside the page, a video to rebuild, and what was seen on screen', () => {
+test('a website is written at once; a video to rebuild and what was seen on screen are thought about', () => {
   const attempt = '11111111-1111-4111-8111-111111111111';
   const effort = (step: object) => builderStepLimits(builderStepSchema.parse({ attempt, request: 'a luxury car showroom website', ...step })).reasoningMode;
   const share = (first: boolean) => ({ files: ['styles.css'], others: ['index.html'], agreement: 'one page', first });
   assert.equal(effort({ step: 'write', plan: [] }), 'none');
   assert.equal(effort({ step: 'write', plan: [], part: share(true) }), 'none');
-  assert.equal(effort({ step: 'write', plan: [], part: share(false) }), 'high');
+  assert.equal(effort({ step: 'write', plan: [], part: share(false) }), 'none');
   assert.equal(effort({ step: 'write', plan: [], attachments: [{ url: 'data:text/plain;base64,eA==', name: 'xroga-video-index.txt' }] }), 'high');
   assert.equal(effort({ step: 'repair', files: {}, failures: ['How it looks on screen: the hero is blank'], effort: 'none' }), 'high');
   assert.equal(effort({ step: 'repair', files: {}, failures: ['boom'], effort: 'none' }), 'none');

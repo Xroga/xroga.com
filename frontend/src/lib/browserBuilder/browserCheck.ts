@@ -349,7 +349,7 @@ async function tryIt(files: BuildFiles, signal: AbortSignal | undefined, page: D
   if (opened.failures.length || !home) return opened;
   // Each page that has checks of its own is opened with them; the home page is always looked at.
   const tests = files[CHECKS_FILE] ?? '';
-  const checkedPages = sitePages(files).filter((name, index) => index === 0 || tests.includes(`'${name}'`) || tests.includes(`"${name}"`)).slice(0, PAGES);
+  const checkedPages = sitePages(files).filter((name, index) => index === 0 || tests.includes(`'${name}'`) || tests.includes(`"${name}"`));
   const failures: string[] = [];
   const notes = new Set<string>(), better = new Set<string>();
   let picture: string | undefined;
@@ -497,8 +497,15 @@ async function shoot(files: BuildFiles, before: string, signal: AbortSignal | un
   return seen.picture;
 }
 
-/** How many pages of one site are opened and tried. */
-const PAGES = 12;
+/** How many pages of one site are opened side by side; every page is opened, however many the site has. */
+const PAGES = 6;
+
+/** Every page is tried, a few at a time, so none is left unchecked and a large site does not open all at once. */
+async function inTurns<T, R>(items: readonly T[], run: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let at = 0; at < items.length; at += PAGES) out.push(...await Promise.all(items.slice(at, at + PAGES).map(run)));
+  return out;
+}
 
 /** Every page is opened and its controls tried; a problem says which page it was met on. */
 async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, page: Document): Promise<CheckResult> {
@@ -509,11 +516,11 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
   const all: PreviewCheckReport = { pressed: 0, failed: [], quiet: [], loadErrors: [], responded: false, canvas: false };
   // Desktop, further pages and the phone width are independent, so they are tried side by side.
   const [reports, phone] = await Promise.all([
-    Promise.all(pages.slice(0, PAGES).map((name) => tryPage(sitePage(files, name, true)!, signal, page))),
+    inTurns(pages, (name) => tryPage(sitePage(files, name, true)!, signal, page)),
     // The home page is used again at phone width, where a menu button is what the reader taps.
     tryPage(sitePage(files)!, signal, page, 390, 780),
   ]);
-  for (const [index, name] of pages.slice(0, PAGES).entries()) {
+  for (const [index, name] of pages.entries()) {
     const report = reports[index];
     const on = pages.length > 1 ? `${name}: ` : '';
     if (!report) return checkFromReport(undefined);
@@ -532,8 +539,7 @@ async function checkSite(files: BuildFiles, signal: AbortSignal | undefined, pag
   }
   const result = checkFromReport(all);
   if (pages.length === 1) return result;
-  const opened = Math.min(pages.length, PAGES);
-  return { ...result, checked: [`Opened ${opened} pages`, ...result.checked.slice(1)], unchecked: [...(pages.length > opened ? [`${pages.length - opened} more pages were not opened`] : []), ...result.unchecked] };
+  return { ...result, checked: [`Opened ${pages.length} pages`, ...result.checked.slice(1)] };
 }
 
 async function tryPage(document: string, signal: AbortSignal | undefined, page: Document, width = 1024, height = 768): Promise<PreviewCheckReport | undefined> {

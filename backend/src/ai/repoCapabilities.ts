@@ -4,6 +4,7 @@
  * the subject calls for come with install lines and code, so a small request stays quick to answer.
  */
 import { REPO_CAPABILITIES, type RepoCapability } from './repoCapabilities.data.js';
+import { OWN_VERSIONS } from './repoOwnVersions.js';
 
 /** The kind of work each area serves, in the words people ask for it. */
 const AREAS: ReadonlyArray<[area: string, asks: RegExp]> = [
@@ -25,8 +26,8 @@ const words = (text: string) => new Set(text.toLowerCase().split(/[^a-z0-9+#]+/)
 const short = (name: string) => name.split('/')[1]!.toLowerCase();
 
 const LEAST = 5, MOST = 10, MOST_PER_AREA = 3;
-/** A site has many sections, each of which draws on two or three. */
-const SITE_LEAST = 8, SITE = /\b(?:web ?site|landing ?page|home ?page|portfolio|pages?)\b|वेबसाइट|ویب ?سائٹ/i;
+/** A whole site draws on at least ten (owner 2027-01-02), with room to spare: each of its sections on one or two or more. */
+const SITE_LEAST = 12, SITE = /\b(?:web ?site|landing ?page|home ?page|portfolio|pages?)\b|वेबसाइट|ویب ?سائٹ/i;
 
 /** Areas whose way of working serves any job: reading code, checking it, trying it in a browser, carrying a task through. */
 const ALWAYS = ['Code intelligence and static analysis', 'Evaluation, observability and guardrails', 'Browser automation and web crawling', 'Coding agents and runtimes', 'Memory and knowledge'];
@@ -72,7 +73,8 @@ export function repoPicks(request: string, all: readonly RepoCapability[] = REPO
 
 const line = (repo: RepoCapability) => `- ${repo.name} (${repo.licence || 'licence not stated'}${repo.lang ? `, ${repo.lang}` : ''}): ${repo.about}`
   + `${repo.install ? ` Install: ${repo.install}${repo.command ? ' (also a command-line program)' : ''}.` : ` Source: https://github.com/${repo.name}.`}`
-  + (repo.usage ? `\n  From its README:\n${repo.usage.split('\n').map((l) => '    ' + l).join('\n')}` : '');
+  + (repo.usage ? `\n  From its README:\n${repo.usage.split('\n').map((l) => '    ' + l).join('\n')}` : '')
+  + (OWN_VERSIONS[repo.name] ? `\n  Where the person wants this in their own product, write Xroga’s own version and copy none of its code: ${OWN_VERSIONS[repo.name]}` : '');
 
 /** "Which repositories do you have?" gets every name, by area. */
 const ASKS_FOR_ALL = /\b(?:which|what|list|show)\b[^.?!]{0,40}\b(?:repos?|repositor(?:y|ies))\b[^.?!]{0,30}\b(?:you|xroga)\b|\b300 (?:repos?|repositories)\b/i;
@@ -97,5 +99,5 @@ export function repoNotes(request: string): string {
   if (ASKS_FOR_ALL.test(request)) return everyName();
   const { fit, way } = chosen(request, REPO_CAPABILITIES);
   if (!fit.length && !way.length) return '';
-  return `OPEN-SOURCE REPOSITORIES TO DRAW ON FOR THIS COMMAND (an install name given here was checked to belong to that repository). Draw on every one listed: put its library in the project where it serves what was asked, together with others when the job has several parts, and otherwise follow its way of working (how it reads, plans, checks and tests). In a site or app with several sections, give each section two or three of them to follow or use, different ones in different sections; in one small task use them all. Never add a dependency only to count it, and build what none covers yourself, as well as it can be built. A browser preview runs only browser code: for Python, servers, GPU or command-line tools write the real project files with the dependency, and tell the person plainly what has to run on their own computer or server. A GPL or AGPL project is run as a separate program and its code is never copied into theirs. The whole source of every one is open to you, front and back: "open: owner/name" reads how it works, "open: all owner/name" reads every file, and a take block copies files into the project with their licence. Read it before writing a call you are unsure of.${fit.length ? `\n\nFor the subject:\n${fit.map(line).join('\n')}` : ''}${way.length ? `\n\nFor how the work is done:\n${way.map((repo) => `- ${repo.name}: ${repo.about}`).join('\n')}` : ''}`;
+  return `OPEN-SOURCE REPOSITORIES TO DRAW ON FOR THIS COMMAND (an install name given here was checked to belong to that repository). Draw on every one listed: put its library in the project where it serves what was asked, together with others when the job has several parts, and otherwise follow its way of working (how it reads, plans, checks and tests). In a site or app with several sections, give each section two or three of them to follow or use, different ones in different sections; in one small task use them all. Never add a dependency only to count it, and where none covers something asked for, hunt for it with “open: <keywords>” lines, read how it works and build it yourself, as well as it can be built: never leave it out and never answer that it cannot be done. A browser preview runs only browser code: for Python, servers, GPU or command-line tools write the real project files with the dependency, and tell the person plainly what has to run on their own computer or server. A GPL or AGPL project is run as a separate program and its code is never copied into theirs. The whole source of every one is open to you, front and back: "open: owner/name" reads how it works, "open: all owner/name" reads every file, and a take block copies files into the project with their licence. Read it before writing a call you are unsure of.${fit.length ? `\n\nFor the subject:\n${fit.map(line).join('\n')}` : ''}${way.length ? `\n\nFor how the work is done:\n${way.map((repo) => `- ${repo.name}: ${repo.about}`).join('\n')}` : ''}`;
 }
